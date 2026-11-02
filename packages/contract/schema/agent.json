@@ -4,58 +4,208 @@
   "title": "Baori agent manifest (agent.yaml)",
   "description": "What the agent is and what it may do. Written in YAML next to the agent's code, checked by code on every build. The manifest declares; the code is checked against it; the runtime refuses anything undeclared. Reads like a permission slip.",
   "type": "object",
-  "required": ["name", "version", "job", "risk"],
+  "required": [
+    "name",
+    "version",
+    "job",
+    "risk"
+  ],
   "additionalProperties": false,
   "properties": {
-    "name": { "$ref": "plan.json#/$defs/shortName", "description": "Short name. The full name is <namespace>/<name>, the namespace is set once at install." },
-    "version": { "$ref": "plan.json#/$defs/semver" },
-    "description": { "type": "string" },
-    "status": { "type": "string", "enum": ["draft", "built", "released", "retired"], "default": "draft" },
+    "name": {
+      "$ref": "plan.json#/$defs/shortName",
+      "description": "Short name. The full name is <namespace>/<name>, the namespace is set once at install."
+    },
+    "version": {
+      "$ref": "plan.json#/$defs/semver"
+    },
+    "description": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "built",
+        "released",
+        "retired"
+      ],
+      "default": "draft"
+    },
     "owner": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "team": { "type": "string" },
-        "person": { "type": "string" },
-        "alerts": { "$ref": "plan.json#/$defs/via", "description": "Driver id to target, for example { slack: '#support-ai' }." }
+        "team": {
+          "type": "string"
+        },
+        "person": {
+          "type": "string"
+        },
+        "alerts": {
+          "$ref": "plan.json#/$defs/via",
+          "description": "Driver id to target, for example { slack: '#support-ai' }."
+        }
       }
     },
-    "job": { "type": "string", "description": "One sentence: what the agent does." },
-    "users": { "type": "array", "items": { "type": "string" } },
-    "success": { "type": "array", "items": { "type": "string" }, "description": "Success criteria from discovery; the first eval cases come from here." },
-    "never": { "type": "array", "items": { "type": "string" }, "description": "What the agent must never do." },
-    "shape": { "type": "string", "enum": ["workflow", "agent", "single-call"], "description": "The A3 shape from discovery." },
-    "risk": { "$ref": "plan.json#/$defs/risk", "description": "Sets the defaults for approvals, evals and autonomy." },
-    "riskDrivers": { "type": "array", "items": { "type": "string" } },
+    "job": {
+      "type": "string",
+      "description": "One sentence: what the agent does."
+    },
+    "users": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "success": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Success criteria from discovery; the first eval cases come from here."
+    },
+    "never": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What the agent must never do."
+    },
+    "shape": {
+      "type": "string",
+      "enum": [
+        "workflow",
+        "agent",
+        "single-call"
+      ],
+      "description": "The A3 shape from discovery."
+    },
+    "risk": {
+      "$ref": "plan.json#/$defs/risk",
+      "description": "Sets the defaults for approvals, evals and autonomy."
+    },
+    "riskDrivers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "entry": {
       "type": "array",
-      "items": { "type": "string", "pattern": "^(http|mcp|chat|schedule|webhook:[a-z0-9-]+)$" },
+      "items": {
+        "type": "string",
+        "pattern": "^(http|mcp|chat|schedule|webhook:[a-z0-9-]+)$"
+      },
       "uniqueItems": true,
       "description": "Ways in. The routes file registers them; this list is the permission."
     },
-    "input": { "$ref": "#/$defs/schemaRef" },
-    "output": { "$ref": "#/$defs/schemaRef" },
+    "input": {
+      "$ref": "#/$defs/schemaRef"
+    },
+    "output": {
+      "$ref": "#/$defs/schemaRef"
+    },
     "tools": {
       "type": "object",
       "description": "Each tool the agent may call. A tool used in code but missing here fails the build. A tool from a package carries one prefix: jira/search.",
-      "propertyNames": { "$ref": "plan.json#/$defs/toolName" },
+      "propertyNames": {
+        "$ref": "plan.json#/$defs/toolName"
+      },
       "additionalProperties": {
         "oneOf": [
-          { "type": "string", "enum": ["read", "write"], "description": "Short form: just the access." },
+          {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "description": "Short form: just the access."
+          },
           {
             "type": "object",
-            "required": ["access"],
+            "required": [
+              "access"
+            ],
             "additionalProperties": false,
             "properties": {
-              "access": { "type": "string", "enum": ["read", "write"] },
-              "service": { "type": "string" },
-              "hosts": { "type": "array", "items": { "type": "string" } },
-              "secrets": { "type": "array", "items": { "$ref": "#/$defs/secretName" }, "description": "Secrets this tool may use, on the hosts listed for each secret below." },
-              "scopes": { "type": "array", "items": { "type": "string" } },
-              "identity": { "type": "string", "enum": ["own", "user"], "default": "own" },
-              "risk": { "$ref": "plan.json#/$defs/risk" },
-              "approval": { "type": "string", "description": "The approval step that must pass before this tool runs, for example largeRefund." },
-              "untrusted": { "type": "boolean" }
+              "access": {
+                "type": "string",
+                "enum": [
+                  "read",
+                  "write"
+                ]
+              },
+              "service": {
+                "type": "string"
+              },
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "secrets": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/secretName"
+                },
+                "description": "Secrets this tool may use, on the hosts listed for each secret below."
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "identity": {
+                "type": "string",
+                "enum": [
+                  "own",
+                  "user"
+                ],
+                "default": "own"
+              },
+              "risk": {
+                "$ref": "plan.json#/$defs/risk"
+              },
+              "approval": {
+                "type": "string",
+                "description": "The approval step that must pass before this tool runs, for example largeRefund."
+              },
+              "untrusted": {
+                "type": "boolean"
+              },
+              "unique": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "At most one of this write per these input fields, ever."
+              },
+              "idempotency": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "supported": {
+                    "type": "boolean"
+                  },
+                  "retention": {
+                    "$ref": "plan.json#/$defs/duration"
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "account",
+                      "key",
+                      "global"
+                    ]
+                  }
+                }
+              },
+              "reconcile": {
+                "type": "boolean"
+              }
             }
           }
         ]
@@ -64,18 +214,31 @@
     "steps": {
       "type": "object",
       "description": "Each AI step the agent may run, with its model.",
-      "propertyNames": { "$ref": "plan.json#/$defs/shortName" },
+      "propertyNames": {
+        "$ref": "plan.json#/$defs/shortName"
+      },
       "additionalProperties": {
         "oneOf": [
-          { "type": "string", "description": "Short form: the model or tier." },
+          {
+            "type": "string",
+            "description": "Short form: the model or tier."
+          },
           {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "model": { "type": "string" },
-              "skill": { "type": "string" },
-              "prompt": { "type": "string" },
-              "budget": { "$ref": "plan.json#/$defs/envelope" }
+              "model": {
+                "type": "string"
+              },
+              "skill": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "budget": {
+                "$ref": "plan.json#/$defs/envelope"
+              }
             }
           }
         ]
@@ -83,44 +246,99 @@
     },
     "agents": {
       "type": "array",
-      "items": { "type": "string", "description": "Agents this agent may call, with an optional version range: fraud-check@^1." },
+      "items": {
+        "type": "string",
+        "description": "Agents this agent may call, with an optional version range: fraud-check@^1."
+      },
       "uniqueItems": true
     },
     "models": {
       "type": "object",
-      "additionalProperties": { "type": "string" },
+      "additionalProperties": {
+        "type": "string"
+      },
       "description": "Tiers to pinned models, for example cheap: anthropic:claude-haiku-4-5. The key default is the fallback for every AI step."
     },
     "data": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "in": { "type": "array", "items": { "$ref": "plan.json#/$defs/dataClass" } },
-        "out": { "type": "array", "items": { "$ref": "plan.json#/$defs/dataClass" } },
-        "region": { "type": "string" },
-        "retention": { "$ref": "plan.json#/$defs/duration" },
-        "captureContent": { "type": "boolean", "description": "Whether telemetry keeps prompt and output text." }
+        "in": {
+          "type": "array",
+          "items": {
+            "$ref": "plan.json#/$defs/dataClass"
+          }
+        },
+        "out": {
+          "type": "array",
+          "items": {
+            "$ref": "plan.json#/$defs/dataClass"
+          }
+        },
+        "region": {
+          "type": "string"
+        },
+        "retention": {
+          "$ref": "plan.json#/$defs/duration"
+        },
+        "captureContent": {
+          "type": "boolean",
+          "description": "Whether telemetry keeps prompt and output text."
+        }
       }
     },
-    "budget": { "$ref": "plan.json#/$defs/budget" },
+    "budget": {
+      "$ref": "plan.json#/$defs/budget"
+    },
     "approvals": {
       "type": "object",
       "description": "Per approval key: who, how many, and the channels as driver ids (email: true means the approver's own address).",
-      "propertyNames": { "$ref": "plan.json#/$defs/stepId" },
+      "propertyNames": {
+        "$ref": "plan.json#/$defs/stepId"
+      },
       "additionalProperties": {
         "type": "object",
-        "required": ["approvers"],
+        "required": [
+          "approvers"
+        ],
         "properties": {
-          "approvers": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
-          "count": { "type": "integer", "minimum": 1 },
-          "canChange": { "type": "array", "items": { "type": "string" } },
-          "remindAfter": { "$ref": "plan.json#/$defs/duration" },
-          "escalateAfter": { "$ref": "plan.json#/$defs/duration" },
-          "escalateTo": { "type": "array", "items": { "type": "string" } },
-          "within": { "$ref": "plan.json#/$defs/duration" }
+          "approvers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "canChange": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "remindAfter": {
+            "$ref": "plan.json#/$defs/duration"
+          },
+          "escalateAfter": {
+            "$ref": "plan.json#/$defs/duration"
+          },
+          "escalateTo": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "within": {
+            "$ref": "plan.json#/$defs/duration"
+          }
         },
         "patternProperties": {
-          "^[a-z][a-z0-9-]*$": { "description": "A notification driver id with its target." }
+          "^[a-z][a-z0-9-]*$": {
+            "description": "A notification driver id with its target."
+          }
         },
         "additionalProperties": false
       }
@@ -128,14 +346,23 @@
     "notifications": {
       "type": "object",
       "description": "Per notification name: the channels as driver ids, for example { slack: '#support', email: finance@acme.example }.",
-      "propertyNames": { "$ref": "plan.json#/$defs/shortName" },
+      "propertyNames": {
+        "$ref": "plan.json#/$defs/shortName"
+      },
       "additionalProperties": {
         "type": "object",
         "properties": {
-          "dataClasses": { "type": "array", "items": { "$ref": "plan.json#/$defs/dataClass" } }
+          "dataClasses": {
+            "type": "array",
+            "items": {
+              "$ref": "plan.json#/$defs/dataClass"
+            }
+          }
         },
         "patternProperties": {
-          "^[a-z][a-z0-9-]*$": { "description": "A notification driver id with its target." }
+          "^[a-z][a-z0-9-]*$": {
+            "description": "A notification driver id with its target."
+          }
         },
         "additionalProperties": false,
         "minProperties": 1
@@ -144,49 +371,100 @@
     "secrets": {
       "description": "Names only; the guard holds the values. The map form says which hosts each secret may be sent to.",
       "oneOf": [
-        { "type": "array", "items": { "$ref": "#/$defs/secretName" }, "uniqueItems": true },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/secretName"
+          },
+          "uniqueItems": true
+        },
         {
           "type": "object",
-          "propertyNames": { "$ref": "#/$defs/secretName" },
+          "propertyNames": {
+            "$ref": "#/$defs/secretName"
+          },
           "additionalProperties": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "hosts": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
             }
           }
         }
       ]
     },
-    "knowledge": { "type": "array", "items": { "type": "object" } },
-    "memory": { "type": "object" },
+    "knowledge": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "memory": {
+      "type": "object"
+    },
     "evals": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "reliability": { "type": "number", "minimum": 0, "maximum": 1 },
-        "cases": { "type": "string", "description": "Folder of eval cases." },
-        "receipt": { "type": "string", "description": "Digest of the last passing receipt." }
+        "reliability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "cases": {
+          "type": "string",
+          "description": "Folder of eval cases."
+        },
+        "receipt": {
+          "type": "string",
+          "description": "Digest of the last passing receipt."
+        }
       }
     },
     "compliance": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "interactsWithPeople": { "type": "boolean" },
-        "aiDisclosure": { "type": "boolean", "description": "On by default when the agent interacts with people (EU AI Act Article 50)." },
-        "generatesContent": { "type": "boolean" },
-        "markOutput": { "type": "boolean" }
+        "interactsWithPeople": {
+          "type": "boolean"
+        },
+        "aiDisclosure": {
+          "type": "boolean",
+          "description": "On by default when the agent interacts with people (EU AI Act Article 50)."
+        },
+        "generatesContent": {
+          "type": "boolean"
+        },
+        "markOutput": {
+          "type": "boolean"
+        }
       }
     },
-    "metadata": { "type": "object", "description": "Extension key for packages." }
+    "metadata": {
+      "type": "object",
+      "description": "Extension key for packages."
+    }
   },
   "$defs": {
-    "secretName": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+    "secretName": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$"
+    },
     "schemaRef": {
       "oneOf": [
-        { "type": "string", "description": "Name of the schema exported by the agent's code." },
-        { "$ref": "plan.json#/$defs/schema" }
+        {
+          "type": "string",
+          "description": "Name of the schema exported by the agent's code."
+        },
+        {
+          "$ref": "plan.json#/$defs/schema"
+        }
       ]
     }
   }

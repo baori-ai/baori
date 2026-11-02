@@ -461,7 +461,8 @@
       "otherwise": {
         "action": "stop",
         "reason": "no approval within 2 days"
-      }
+      },
+      "binds": "refund"
     },
     {
       "id": "fourEyes",
@@ -491,7 +492,8 @@
       "otherwise": {
         "action": "stop",
         "reason": "no approval within 2 days"
-      }
+      },
+      "binds": "refund"
     },
     {
       "id": "coolOff",
@@ -520,10 +522,6 @@
       "retry": {
         "tries": 2
       },
-      "idempotencyKey": [
-        "order.id",
-        "largeRefund.amount"
-      ],
       "input": {
         "type": "object",
         "properties": {
@@ -574,10 +572,6 @@
           "order.id",
           "largeRefund.amount"
         ],
-        "idempotencyKey": [
-          "order.id",
-          "largeRefund.amount"
-        ],
         "input": {
           "type": "object",
           "properties": {
@@ -613,8 +607,21 @@
             "reference"
           ],
           "additionalProperties": false
-        }
-      }
+        },
+        "unique": [
+          "order.id"
+        ]
+      },
+      "unique": [
+        "order.id"
+      ],
+      "idempotency": {
+        "supported": true,
+        "retention": "24h",
+        "scope": "account"
+      },
+      "reconcile": true,
+      "approval": "largeRefund"
     },
     {
       "id": "reply",
