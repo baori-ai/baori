@@ -32,7 +32,10 @@ tools:
   issue-refund:
     access: write
     secrets: [PAYMENTS_KEY]
-    approval: largeRefund          # must pass before this tool runs
+    approval: largeRefund          # the approval binds this write's full input
+    unique: [orderId]              # at most one refund per order, ever
+    idempotency: { supported: true, retention: 24h, scope: account }   # declared by the connector
+    reconcile: true                # the tool can ask the provider what happened
   manual-refund: write             # the fallback when issue-refund fails
 
 steps:

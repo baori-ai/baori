@@ -28,6 +28,9 @@ export type Step =
   | ParallelStep
   | SequenceStep
   | EachStep
+/**
+ * A lookup or an action against a system. A write is dispatched write-ahead under a runtime-minted operation id; its outcome is pending, sent, done, failed or unknown; an unknown write is never retried, replaced or passed until reconciled.
+ */
 export type ToolStep = Common & {
   kind: 'tool'
   /**
@@ -50,7 +53,23 @@ export type ToolStep = Common & {
   input?: Schema2
   output?: Schema2
   connect?: Retry1
-  idempotencyKey?: Reads2
+  unique?: Reads2
+  /**
+   * The provider's idempotency contract, declared by the connector, never by the developer.
+   */
+  idempotency?: {
+    supported?: boolean
+    retention?: Duration
+    scope?: 'account' | 'key' | 'global'
+  }
+  /**
+   * The tool class defines reconcile(op): it can ask the provider what happened to an operation whose outcome is unknown.
+   */
+  reconcile?: boolean
+  /**
+   * The step's key: how its output is reached in later steps, c.<key>.
+   */
+  approval?: string
 }
 /**
  * The step's key: how its output is reached in later steps, c.<key>.
@@ -140,6 +159,10 @@ export type ApprovalStep = Common & {
    * A duration such as 5s, 10m, 2d, 1w.
    */
   within?: string
+  /**
+   * The step's key: how its output is reached in later steps, c.<key>.
+   */
+  binds?: string
 }
 /**
  * Context paths a mapping or condition reads, for example input.orderId or order.total. Recorded by the compiler, drawn by the living view as data lines.
@@ -351,6 +374,10 @@ export interface Common {
   untrusted?: boolean
   tags?: string[]
   metadata?: {}
+  /**
+   * True when the compiler knows the recorded reads may be incomplete (a short-circuit or an untracked call); the view marks the step 'reads may be incomplete'.
+   */
+  readsPartial?: boolean
 }
 /**
  * Run only when true, otherwise skip and continue (.when).
@@ -505,6 +532,19 @@ export interface AgentManifest {
            */
           approval?: string
           untrusted?: boolean
+          /**
+           * At most one of this write per these input fields, ever.
+           */
+          unique?: string[]
+          idempotency?: {
+            supported?: boolean
+            /**
+             * A duration such as 5s, 10m, 2d, 1w.
+             */
+            retention?: string
+            scope?: 'account' | 'key' | 'global'
+          }
+          reconcile?: boolean
         }
   }
   /**
@@ -683,6 +723,11 @@ export type Custom = {
     | 'wait.ended'
     | 'fallback.used'
     | 'approval.skipped'
+    | 'write.sent'
+    | 'write.reconciled'
+    | 'run.parked'
+    | 'approval.bound'
+    | 'approval.refused'
   value: {}
 }
 
@@ -776,7 +821,7 @@ export interface StepFinished {
   type: 'STEP_FINISHED'
   stepName: string
   step: StepRef1
-  status: 'done' | 'failed' | 'skipped' | 'stopped' | 'waiting'
+  status: 'done' | 'failed' | 'skipped' | 'stopped' | 'waiting' | 'unknown' | 'parked'
   output?: unknown
   error?: string
   durationMs?: number

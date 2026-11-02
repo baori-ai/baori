@@ -294,7 +294,9 @@
             "failed",
             "skipped",
             "stopped",
-            "waiting"
+            "waiting",
+            "unknown",
+            "parked"
           ]
         },
         "output": {},
@@ -480,7 +482,12 @@
             "wait.started",
             "wait.ended",
             "fallback.used",
-            "approval.skipped"
+            "approval.skipped",
+            "write.sent",
+            "write.reconciled",
+            "run.parked",
+            "approval.bound",
+            "approval.refused"
           ]
         },
         "value": {
@@ -618,6 +625,25 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "enum": [
+                  "write.sent",
+                  "write.reconciled"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/writeValue"
+              }
+            }
+          }
         }
       ]
     },
@@ -666,6 +692,24 @@
         "within": {
           "type": "integer",
           "description": "Milliseconds the approval may wait."
+        },
+        "binds": {
+          "$ref": "#/$defs/stepRef",
+          "description": "The write step this approval authorises."
+        },
+        "operationId": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "description": "Digest of the write's full canonical input at approval time."
+        },
+        "policyVersion": {
+          "type": "string"
+        },
+        "proposed": {
+          "type": "object",
+          "description": "The write's full input as proposed, shown in the details of the confirm page."
         }
       }
     },
@@ -840,6 +884,47 @@
         "shortened": {
           "type": "boolean",
           "description": "True when the wait was shortened for a fakes run."
+        }
+      }
+    },
+    "writeValue": {
+      "type": "object",
+      "required": [
+        "step",
+        "operationId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "operationId": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "description": "Canonical argument digest."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "sent",
+            "done",
+            "failed",
+            "unknown"
+          ]
+        },
+        "resolvedBy": {
+          "type": "string",
+          "enum": [
+            "retry",
+            "reconcile",
+            "person"
+          ]
+        },
+        "attempt": {
+          "type": "integer"
         }
       }
     }

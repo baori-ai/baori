@@ -314,6 +314,10 @@
         },
         "metadata": {
           "type": "object"
+        },
+        "readsPartial": {
+          "type": "boolean",
+          "description": "True when the compiler knows the recorded reads may be incomplete (a short-circuit or an untracked call); the view marks the step 'reads may be incomplete'."
         }
       }
     },
@@ -420,12 +424,42 @@
           "$ref": "#/$defs/retry",
           "description": "Separate policy for connecting to the system."
         },
-        "idempotencyKey": {
+        "unique": {
           "$ref": "#/$defs/reads",
-          "description": "For writes: the context paths that form the do-it-once key. Default: every input field."
+          "description": "A business rule, optional: at most one of this write per these context values, ever (for example one refund per order). Enforced by the store, not the provider. Retry safety is separate: the runtime mints an operation id per write intent."
+        },
+        "idempotency": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The provider's idempotency contract, declared by the connector, never by the developer.",
+          "properties": {
+            "supported": {
+              "type": "boolean"
+            },
+            "retention": {
+              "$ref": "#/$defs/duration"
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "account",
+                "key",
+                "global"
+              ]
+            }
+          }
+        },
+        "reconcile": {
+          "type": "boolean",
+          "description": "The tool class defines reconcile(op): it can ask the provider what happened to an operation whose outcome is unknown."
+        },
+        "approval": {
+          "$ref": "#/$defs/stepId",
+          "description": "The approval step that must authorise this write. The runtime maps this tool's full input at approval time, binds its digest to the approval, and refuses the write at execute time unless the digest matches (canChange fields excepted, to the approved values)."
         }
       },
-      "unevaluatedProperties": false
+      "unevaluatedProperties": false,
+      "description": "A lookup or an action against a system. A write is dispatched write-ahead under a runtime-minted operation id; its outcome is pending, sent, done, failed or unknown; an unknown write is never retried, replaced or passed until reconciled."
     },
     "aiStep": {
       "allOf": [
@@ -590,6 +624,10 @@
         "within": {
           "$ref": "#/$defs/duration",
           "description": "The longest the approval may wait; then otherwise applies."
+        },
+        "binds": {
+          "$ref": "#/$defs/stepId",
+          "description": "The write step this approval authorises; the approved action carries that step's full input digest, operation id, tool, release digest, tenant, requester, expiry and policy version."
         }
       },
       "unevaluatedProperties": false
