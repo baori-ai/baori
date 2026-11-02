@@ -1,0 +1,30 @@
+{
+  "name": "baori-monorepo",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Baori: the framework for production AI agents. Steps, agents and agent.yaml; a guard underneath; a living view on top.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/contract",
+    "packages/baori",
+    "packages/view",
+    "examples/acme-shop"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace examples/acme-shop",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && npm run test:go",
+    "test:go": "cd runtime && go test ./...",
+    "typecheck": "tsc -b",
+    "runtime:build": "cd runtime && go build -o bin/baori-runtime ./cmd/baori-runtime"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.23.0",
+    "typescript": "^5.9.0"
+  }
+}

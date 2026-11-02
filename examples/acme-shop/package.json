@@ -1,0 +1,17 @@
+{
+  "name": "acme-shop",
+  "version": "0.1.0",
+  "description": "The Acme Shop support desk: the Baori demo application, on fakes, no key needed.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "baori dev",
+    "build": "baori build",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "baori": "*",
+    "zod": "^4.6.0"
+  }
+}

@@ -1,0 +1,713 @@
+{
+  "plan": 1,
+  "agent": "refund",
+  "namespace": "com.acme",
+  "version": "1.0.0",
+  "title": "Refund",
+  "risk": "medium",
+  "input": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "subject": {
+        "type": "string"
+      },
+      "body": {
+        "type": "string",
+        "dataClass": "personal"
+      },
+      "orderId": {
+        "type": "string"
+      },
+      "customerId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "subject",
+      "body",
+      "orderId",
+      "customerId"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "refunded": {
+        "type": "boolean"
+      },
+      "amount": {
+        "type": "number"
+      },
+      "reply": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "refunded",
+      "amount",
+      "reply"
+    ],
+    "additionalProperties": false
+  },
+  "outputReads": [
+    "refund.ok",
+    "refund.amount",
+    "reply"
+  ],
+  "budget": {
+    "run": {
+      "money": {
+        "amount": 0.05,
+        "currency": "EUR"
+      },
+      "steps": 20,
+      "time": "2d"
+    },
+    "month": {
+      "money": {
+        "amount": 200,
+        "currency": "EUR"
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "type",
+      "kind": "ai",
+      "title": "Classify the ticket",
+      "step": "classify-ticket",
+      "model": "cheap",
+      "prompt": "prompts/classify-ticket.md",
+      "reads": [
+        "input.subject",
+        "input.body"
+      ],
+      "input": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "dataClass": "personal"
+          }
+        },
+        "required": [
+          "subject",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "refund",
+              "question",
+              "complaint"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "unwrap": "type"
+    },
+    {
+      "id": "unlessType",
+      "kind": "gate",
+      "title": "Stop unless the type is refund",
+      "condition": {
+        "reads": [
+          "type"
+        ],
+        "label": "unless type is refund"
+      },
+      "otherwise": {
+        "action": "handover",
+        "to": "support"
+      }
+    },
+    {
+      "id": "lookups",
+      "kind": "parallel",
+      "title": "Look up the order and the customer",
+      "steps": [
+        {
+          "id": "order",
+          "kind": "tool",
+          "title": "Look up the order",
+          "tool": "lookup-order",
+          "service": "shop",
+          "access": "read",
+          "hosts": [
+            "api.acme-shop.example"
+          ],
+          "reads": [
+            "input.orderId"
+          ],
+          "retry": {
+            "tries": 3,
+            "backoff": [
+              1,
+              5
+            ],
+            "timeout": "10s"
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "total": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "placed",
+                  "shipped",
+                  "delivered",
+                  "returned"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "total",
+              "currency",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "id": "customer",
+          "kind": "tool",
+          "title": "Look up the customer, if you can",
+          "tool": "lookup-customer",
+          "service": "shop",
+          "access": "read",
+          "hosts": [
+            "api.acme-shop.example"
+          ],
+          "optional": true,
+          "reads": [
+            "input.customerId"
+          ],
+          "retry": {
+            "tries": 3,
+            "backoff": [
+              1,
+              5
+            ],
+            "timeout": "10s"
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "email": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "since": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "email",
+              "since"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "fraud",
+      "kind": "agent",
+      "title": "Check for fraud",
+      "agent": "fraud-check",
+      "reads": [
+        "customer.id",
+        "order.total"
+      ],
+      "plan": {
+        "plan": 1,
+        "agent": "fraud-check",
+        "version": "1.0.0",
+        "title": "Fraud check",
+        "risk": "low",
+        "input": {
+          "type": "object",
+          "properties": {
+            "customerId": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "customerId",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "score": {
+              "type": "number"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ok",
+            "score",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "outputReads": [
+          "verdict.ok",
+          "verdict.score",
+          "verdict.reason"
+        ],
+        "steps": [
+          {
+            "id": "history",
+            "kind": "tool",
+            "title": "Count recent refunds",
+            "tool": "recent-refunds",
+            "service": "shop",
+            "access": "read",
+            "hosts": [
+              "api.acme-shop.example"
+            ],
+            "reads": [
+              "input.customerId"
+            ],
+            "retry": {
+              "tries": 3,
+              "backoff": [
+                1,
+                5
+              ],
+              "timeout": "10s"
+            },
+            "input": {
+              "type": "object",
+              "properties": {
+                "customerId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "customerId"
+              ],
+              "additionalProperties": false
+            },
+            "output": {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "number"
+                },
+                "total": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "count",
+                "total"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "verdict",
+            "kind": "code",
+            "title": "Score the risk",
+            "step": "score-risk",
+            "reads": [
+              "history.count",
+              "history.total",
+              "input.amount"
+            ],
+            "output": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ok",
+                "score",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "unlessFraudOk",
+      "kind": "gate",
+      "title": "Stop unless it looks clean",
+      "condition": {
+        "reads": [
+          "fraud.ok"
+        ],
+        "label": "unless fraud ok"
+      },
+      "otherwise": {
+        "action": "handover",
+        "to": "fraud-team"
+      }
+    },
+    {
+      "id": "largeRefund",
+      "kind": "approval",
+      "title": "Over 100 EUR: the support lead approves, within 2 days",
+      "approval": "large-refund",
+      "condition": {
+        "reads": [
+          "order.total"
+        ],
+        "label": "when order total is over 100"
+      },
+      "approvers": [
+        "support-lead"
+      ],
+      "count": 1,
+      "via": {
+        "email": true
+      },
+      "shows": [
+        "order.id",
+        "order.total",
+        "customer.name"
+      ],
+      "canChange": [
+        "amount"
+      ],
+      "remindAfter": "4h",
+      "escalateAfter": "1d",
+      "escalateTo": [
+        "support-manager"
+      ],
+      "within": "2d",
+      "otherwise": {
+        "action": "stop",
+        "reason": "no approval within 2 days"
+      }
+    },
+    {
+      "id": "fourEyes",
+      "kind": "approval",
+      "title": "Over 1000 EUR: two people approve, within 2 days",
+      "approval": "four-eyes",
+      "condition": {
+        "reads": [
+          "order.total"
+        ],
+        "label": "when order total is over 1000"
+      },
+      "approvers": [
+        "support-lead",
+        "finance"
+      ],
+      "count": 2,
+      "via": {
+        "email": true
+      },
+      "shows": [
+        "order.id",
+        "order.total",
+        "customer.name"
+      ],
+      "within": "2d",
+      "otherwise": {
+        "action": "stop",
+        "reason": "no approval within 2 days"
+      }
+    },
+    {
+      "id": "coolOff",
+      "kind": "wait",
+      "title": "Wait 10 minutes",
+      "for": "10m"
+    },
+    {
+      "id": "refund",
+      "kind": "tool",
+      "title": "Issue the refund, two tries, or fall back to a manual refund",
+      "tool": "issue-refund",
+      "service": "payments",
+      "access": "write",
+      "risk": "high",
+      "hosts": [
+        "api.payments.example"
+      ],
+      "secrets": [
+        "PAYMENTS_KEY"
+      ],
+      "reads": [
+        "order.id",
+        "largeRefund.amount"
+      ],
+      "retry": {
+        "tries": 2
+      },
+      "idempotencyKey": [
+        "order.id",
+        "largeRefund.amount"
+      ],
+      "input": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "orderId",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "amount",
+          "reference"
+        ],
+        "additionalProperties": false
+      },
+      "orUse": {
+        "id": "manualRefund",
+        "kind": "tool",
+        "title": "Queue a manual refund",
+        "tool": "manual-refund",
+        "service": "payments",
+        "access": "write",
+        "hosts": [
+          "api.payments.example"
+        ],
+        "reads": [
+          "order.id",
+          "largeRefund.amount"
+        ],
+        "idempotencyKey": [
+          "order.id",
+          "largeRefund.amount"
+        ],
+        "input": {
+          "type": "object",
+          "properties": {
+            "orderId": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "orderId",
+            "amount"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "amount": {
+              "type": "number"
+            },
+            "reference": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ok",
+            "amount",
+            "reference"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "reply",
+      "kind": "ai",
+      "title": "Draft the reply, or use the template",
+      "step": "draft-refund-reply",
+      "model": "strong",
+      "skill": "writing-refund-replies@1.0.0",
+      "reads": [
+        "customer.name",
+        "order.id",
+        "refund.amount"
+      ],
+      "input": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "orderId",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "orUse": {
+        "id": "templateReply",
+        "kind": "code",
+        "title": "Use the template reply",
+        "step": "template-reply",
+        "reads": [
+          "customer.name",
+          "order.id",
+          "refund.amount"
+        ],
+        "output": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "unwrap": "text"
+      },
+      "unwrap": "text"
+    },
+    {
+      "id": "tellTeam",
+      "kind": "notify",
+      "title": "Tell the team",
+      "notification": "refund-issued",
+      "via": {
+        "slack": "#support"
+      },
+      "dataClasses": [
+        "internal"
+      ],
+      "reads": [
+        "order.id",
+        "refund.amount"
+      ]
+    }
+  ],
+  "onFailed": {
+    "action": "alert",
+    "via": {
+      "slack": "#support-ai"
+    }
+  }
+}
