@@ -1,0 +1,39 @@
+# Baori's rules, in Paqad's shape
+
+A rule is a markdown bullet in `docs/instructions/rules/**/*.md` ending in `<!-- @rule RL-xxxx -->`. The id is the first four hex characters of `sha256("<file path>\0<bullet text>")`, which is what `paqad-ai rules compile` mints; the markers in these three files were computed the same way, so compile will keep them. Paqad classifies each rule as deterministic, heuristic or unverifiable and records that in `docs/instructions/rules/rule-script-map.yml` (one entry per rule: id, source, text, text hash, verifiability, `enforced_by`, scripts). A deterministic or heuristic rule is enforced by a script; an unverifiable rule is read and followed.
+
+## The script contract
+
+Scripts are Node ESM files at `.paqad/scripts/rules/<mirror of the rule path>/<rule-file>/NNN-name.mjs`, so a rule in `docs/instructions/rules/baori/constitution.md` has its scripts in `.paqad/scripts/rules/baori/constitution/`. The header carries `rule_id`, `source`, `kind` (deterministic or heuristic), `scope` (`changed-files` or `whole-tree`), `runtime: node` and `per_file: true` when a file's findings depend only on that file. The engine spawns `node <script>` with `{ projectRoot, files }` on stdin and reads `{ rule_id, kind, findings }` from stdout, a finding being `{ file, line, message, severity }` with severity one of critical, blocker, high, medium, low, nit, info. Thirty seconds, 16 MB of output. The exit code never decides block or warn; the findings do.
+
+Next to each script, `<name>/__fixtures__/pass/` must produce zero findings and every file in `__fixtures__/fail/` at least one. A script that fails its fixtures is never registered.
+
+Where it bites: in strict mode a deterministic finding blocks (`rule_compliance: strict`; the default is `warn`), a heuristic finding warns and goes to review. Claude Code and Codex check before an edit lands (`PreToolUse`, deterministic scripts only, within a time budget) and again at the end of the turn (`Stop`, every script). Gemini records at turn end. Other hosts are advisory. Nothing in git or CI runs these scripts today; the git and CI backstop only checks that rules were loaded and that evidence exists.
+
+## Files
+
+| Rule file | What it holds |
+| --- | --- |
+| `constitution.md` | More code less AI, nothing new to learn, visible on the view, defaults never widen, build errors are sentences, the contract is the source of truth, standard library only in the runtime, no em dashes, change only what is asked, tests with every change, do not widen the slice |
+| `naming-grammar.md` | No suffixes, verb plus object, nouns for keys, kebab-case in `agent.yaml`, time verbs not strings, modifiers as verbs, mappings as functions |
+| `security-by-default.md` | No keys in code, writes are written down, secrets only through the guard, fakes cannot reach anything, writes are operations, approvals bind the action, pure mappings, untrusted stays untrusted, no private key in the worker, driver discovery without execution |
+
+Scripts written so far, validated with Paqad's own header parser and fixture runner:
+
+| Script | Rule | Kind |
+| --- | --- | --- |
+| `constitution/001-no-em-dash.mjs` | RL-3a5b, no em dashes anywhere | deterministic (blocks) |
+| `naming-grammar/001-no-class-suffix.mjs` | RL-36d9, no `Tool`, `Step`, `Agent`, `Service`... suffix on a class extending a base class | heuristic (warns) |
+| `naming-grammar/002-time-verbs-not-strings.mjs` | RL-c6bf, durations in a flow use the time verbs, never strings | deterministic (blocks) |
+
+Scripts to write once the code they check exists: no provider SDK import or model API call under `packages/` and `runtime/`; a schema change ships with its example and test; `types.ts` is generated; `runtime/go.mod` has no requires; no key-shaped strings in the tree; no bare `throw new Error` in the compiler; every plan step kind has a renderer in the view; every event name has a reducer case; no `process.env` or `fetch` in a `Tool` body.
+
+## After onboarding
+
+1. `npx paqad-ai onboard` at the repository root (or `/paqad:onboard` in Claude Code). Onboarding writes Paqad's own rule packs next to this folder and runs `rules compile`, which keeps the ids already embedded here.
+2. Check the map: `docs/instructions/rules/rule-script-map.yml` should list RL-3a5b, RL-36d9 and RL-c6bf with the texts above. Should a four-character id have collided with a Paqad rule, the marker in the rule file is what counts; update the script header and output to match.
+3. Register the three scripts. The map has one writer, so do not edit it by hand: run `generate rule scripts` in Claude Code (the `rule-script-generator` skill), which validates each script against its fixtures and registers it, or call the skill's `validate-script.mjs` and `register-script.mjs <project-root> <script-path> <rule-id> <kind> <scope>` directly. The map then shows `fixtures_passed: true` for each.
+4. Set `rule_compliance` to `strict` in `.paqad/configs/.config.policy` so deterministic findings block rather than warn.
+5. Commit the map, the markers and the scripts.
+
+Two things to know: `paqad-ai refresh --force` rewrites every rule file except the two maps, so keep this folder in git and restore it after a forced refresh; and a rule edited in place keeps its id but loses its scripts in the map until they are registered again.
