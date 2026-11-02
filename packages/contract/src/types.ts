@@ -1,0 +1,826 @@
+/* Generated from schema/*.json by scripts/generate-types.ts. Do not edit. */
+
+/**
+ * What the output mapping reads from the context.
+ */
+export type Reads = string[]
+/**
+ * A duration such as 5s, 10m, 2d, 1w.
+ */
+export type Duration = string
+export type Risk = 'low' | 'medium' | 'high'
+/**
+ * The steps, in order. The top level is a sequence.
+ *
+ * @minItems 1
+ */
+export type Steps = [Step, ...Step[]]
+export type Step =
+  | ToolStep
+  | AiStep
+  | CodeStep
+  | GateStep
+  | ApprovalStep
+  | NotifyStep
+  | WaitStep
+  | WaitForStep
+  | AgentStep
+  | ParallelStep
+  | SequenceStep
+  | EachStep
+export type ToolStep = Common & {
+  kind: 'tool'
+  /**
+   * The tool's name as declared in agent.yaml.
+   */
+  tool: string
+  /**
+   * The system the tool talks to (shop, payments); gives the living view its logo.
+   */
+  service?: string
+  access: 'read' | 'write'
+  /**
+   * Hosts the guard lets this tool reach.
+   */
+  hosts?: string[]
+  /**
+   * Secret names the guard may swap in for this tool, on its declared hosts only.
+   */
+  secrets?: string[]
+  input?: Schema2
+  output?: Schema2
+  connect?: Retry1
+  idempotencyKey?: Reads2
+}
+/**
+ * The step's key: how its output is reached in later steps, c.<key>.
+ */
+export type StepId = string
+/**
+ * Context paths a mapping or condition reads, for example input.orderId or order.total. Recorded by the compiler, drawn by the living view as data lines.
+ */
+export type Reads1 = string[]
+/**
+ * Context paths a mapping or condition reads, for example input.orderId or order.total. Recorded by the compiler, drawn by the living view as data lines.
+ */
+export type Reads2 = string[]
+export type AiStep = Common & {
+  kind: 'ai'
+  /**
+   * The AI step's name as declared in agent.yaml.
+   */
+  step: string
+  /**
+   * A tier (cheap, strong) or a pinned model (anthropic:claude-haiku-4-5).
+   */
+  model: string
+  /**
+   * Path of the prompt file, or inline text.
+   */
+  prompt?: string
+  /**
+   * Name and version of a released skill, for example writing-refund-replies@1.2.0.
+   */
+  skill?: string
+  input?: Schema2
+  output: Schema3
+  /**
+   * When the output has one field, its name: the context holds the value, not the object.
+   */
+  unwrap?: string
+}
+export type CodeStep = Common & {
+  kind: 'code'
+  /**
+   * The code step's class name in kebab-case.
+   */
+  step?: string
+  input?: Schema2
+  output?: Schema2
+  /**
+   * When the output has one field, its name: the context holds the value, not the object.
+   */
+  unwrap?: string
+}
+/**
+ * Continue only when the condition holds; otherwise the run stops with the named action (.stopUnless).
+ */
+export type GateStep = Common & {
+  kind: 'gate'
+}
+/**
+ * Waits for a person. With a condition, the wait only happens if it holds; a skipped approval still returns the shown values.
+ */
+export type ApprovalStep = Common & {
+  kind: 'approval'
+  /**
+   * The approval's name in agent.yaml (the class in kebab-case, or the role).
+   */
+  approval?: string
+  /**
+   * Roles or people, for example support-lead.
+   *
+   * @minItems 1
+   */
+  approvers: [string, ...string[]]
+  /**
+   * How many approvals are needed (two for four eyes).
+   */
+  count?: number
+  via: Via1
+  shows?: Reads3
+  /**
+   * Shown fields the approver may change, for example amount.
+   */
+  canChange?: string[]
+  remindAfter?: Duration
+  escalateAfter?: Duration
+  escalateTo?: string[]
+  /**
+   * A duration such as 5s, 10m, 2d, 1w.
+   */
+  within?: string
+}
+/**
+ * Context paths a mapping or condition reads, for example input.orderId or order.total. Recorded by the compiler, drawn by the living view as data lines.
+ */
+export type Reads3 = string[]
+export type NotifyStep = Common & {
+  kind: 'notify'
+  /**
+   * A named notification from agent.yaml, when a class is used.
+   */
+  notification?: string
+  via: Via2
+  /**
+   * The message when given inline in the flow.
+   */
+  text?: string
+  /**
+   * The classes this message may carry.
+   */
+  dataClasses?: DataClass[]
+}
+export type DataClass = 'public' | 'internal' | 'personal' | 'secret'
+/**
+ * A pause as its own visible step (.waitMinutes, .waitUntil). Exactly one of for or until, checked by the compiler.
+ */
+export type WaitStep = Common & {
+  kind: 'wait'
+  for?: Duration
+  until?: string
+}
+/**
+ * Blocks until an outside event arrives that matches (.waitFor).
+ */
+export type WaitForStep = Common & {
+  kind: 'waitFor'
+  /**
+   * The event class in kebab-case, for example customer-replied.
+   */
+  event: string
+  /**
+   * Where the event comes from: zendesk, stripe, http.
+   */
+  source?: string
+  payload?: Schema2
+  within: Duration
+}
+/**
+ * A whole agent as one step. Its permissions can only shrink.
+ */
+export type AgentStep = Common & {
+  kind: 'agent'
+  agent: ShortName
+  /**
+   * The sub-agent's compiled plan, inline because it is built and released with this agent.
+   */
+  plan: {
+    /**
+     * Plan format version.
+     */
+    plan: 1
+    /**
+     * The agent's short name, as written in agent.yaml.
+     */
+    agent: string
+    /**
+     * Project namespace set at install (for example com.acme). The full name is namespace/agent.
+     */
+    namespace?: string
+    /**
+     * Agent version from agent.yaml. A run is pinned to the version it started on.
+     */
+    version: string
+    /**
+     * Human title for the living view.
+     */
+    title?: string
+    input?: Schema
+    output?: Schema1
+    outputReads?: Reads
+    budget?: Budget
+    risk?: Risk
+    steps: Steps
+    onFailed?: FailureAction1
+    /**
+     * Extension key for packages.
+     */
+    metadata?: {}
+  }
+}
+export type ShortName = string
+export type ParallelStep = Common & {
+  kind: 'parallel'
+  steps: Steps1
+}
+/**
+ * @minItems 1
+ */
+export type Steps1 = [Step, ...Step[]]
+export type SequenceStep = Common & {
+  kind: 'sequence'
+  steps: Steps1
+}
+/**
+ * The same steps over a list; the list comes from the context path in 'reads'.
+ */
+export type EachStep = Common & {
+  kind: 'each'
+  concurrency?: number
+  steps: Steps1
+}
+
+/**
+ * The compiled plan of one agent: what the runtime runs, what the living view draws. Produced by the build from the agent's classes, its flow and agent.yaml; never written by hand in a project. Every field here is something the runtime enforces or the view shows.
+ */
+export interface Plan {
+  /**
+   * Plan format version.
+   */
+  plan: 1
+  /**
+   * The agent's short name, as written in agent.yaml.
+   */
+  agent: string
+  /**
+   * Project namespace set at install (for example com.acme). The full name is namespace/agent.
+   */
+  namespace?: string
+  /**
+   * Agent version from agent.yaml. A run is pinned to the version it started on.
+   */
+  version: string
+  /**
+   * Human title for the living view.
+   */
+  title?: string
+  input?: Schema
+  output?: Schema1
+  outputReads?: Reads
+  budget?: Budget
+  risk?: Risk
+  steps: Steps
+  onFailed?: FailureAction1
+  /**
+   * Extension key for packages.
+   */
+  metadata?: {}
+}
+/**
+ * JSON Schema of the run input.
+ */
+export interface Schema {
+  [k: string]: unknown
+}
+/**
+ * JSON Schema of the run output.
+ */
+export interface Schema1 {
+  [k: string]: unknown
+}
+/**
+ * The top envelope: the total this agent may spend.
+ */
+export interface Budget {
+  run?: Envelope
+  month?: Envelope
+}
+/**
+ * A budget envelope. A child envelope can never exceed the envelope it sits in.
+ */
+export interface Envelope {
+  money?: Money
+  tokens?: number
+  steps?: number
+  time?: Duration
+}
+export interface Money {
+  amount: number
+  currency: string
+}
+export interface Common {
+  id: StepId
+  kind: string
+  /**
+   * The sentence the living view shows for this step.
+   */
+  title?: string
+  reads?: Reads1
+  condition?: Condition
+  /**
+   * A failure gives undefined and the flow goes on (.optional, .orContinue).
+   */
+  optional?: boolean
+  /**
+   * A duration such as 5s, 10m, 2d, 1w.
+   */
+  after?: string
+  /**
+   * The fallback: a step run under this step's key when this step has failed (.orUse).
+   */
+  orUse?: Step
+  otherwise?: FailureAction
+  budget?: Envelope
+  retry?: Retry
+  timeout?: Duration
+  risk?: Risk
+  /**
+   * This step reads content from outside; its output is marked untrusted and stays so down the chain.
+   */
+  untrusted?: boolean
+  tags?: string[]
+  metadata?: {}
+}
+/**
+ * Run only when true, otherwise skip and continue (.when).
+ */
+export interface Condition {
+  reads: Reads1
+  /**
+   * The human sentence, given by the developer or derived from the reads: 'unless type is refund'.
+   */
+  label?: string
+}
+/**
+ * What happens when this step has failed and there is no fallback; default stop.
+ */
+export interface FailureAction {
+  action: 'stop' | 'continue' | 'handover' | 'alert' | 'retryLater' | 'undo'
+  /**
+   * Team or person for handover.
+   */
+  to?: string
+  via?: Via
+  reason?: string
+}
+/**
+ * Channels for alert.
+ */
+export interface Via {
+  [k: string]: unknown
+}
+export interface Retry {
+  tries?: number
+  /**
+   * Seconds to wait before each retry; the last value repeats.
+   */
+  backoff?: number[]
+  timeout?: Duration
+}
+/**
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ */
+export interface Schema2 {
+  [k: string]: unknown
+}
+/**
+ * Separate policy for connecting to the system.
+ */
+export interface Retry1 {
+  tries?: number
+  /**
+   * Seconds to wait before each retry; the last value repeats.
+   */
+  backoff?: number[]
+  timeout?: Duration
+}
+/**
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ */
+export interface Schema3 {
+  [k: string]: unknown
+}
+/**
+ * Where the request goes; the console inbox is always included.
+ */
+export interface Via1 {
+  [k: string]: unknown
+}
+/**
+ * Driver id to target, the Laravel way: { slack: '#support', email: 'finance@acme.example' }. Each driver declares the shape of its target.
+ */
+export interface Via2 {
+  [k: string]: unknown
+}
+/**
+ * What happens when a step gives up, a gate fails or a wait runs out.
+ */
+export interface FailureAction1 {
+  action: 'stop' | 'continue' | 'handover' | 'alert' | 'retryLater' | 'undo'
+  /**
+   * Team or person for handover.
+   */
+  to?: string
+  via?: Via
+  reason?: string
+}
+
+export type SchemaRef = string | Schema
+export type SecretName = string
+
+/**
+ * What the agent is and what it may do. Written in YAML next to the agent's code, checked by code on every build. The manifest declares; the code is checked against it; the runtime refuses anything undeclared. Reads like a permission slip.
+ */
+export interface AgentManifest {
+  /**
+   * Short name. The full name is <namespace>/<name>, the namespace is set once at install.
+   */
+  name: string
+  version: string
+  description?: string
+  status?: 'draft' | 'built' | 'released' | 'retired'
+  owner?: {
+    team?: string
+    person?: string
+    alerts?: Via
+  }
+  /**
+   * One sentence: what the agent does.
+   */
+  job: string
+  users?: string[]
+  /**
+   * Success criteria from discovery; the first eval cases come from here.
+   */
+  success?: string[]
+  /**
+   * What the agent must never do.
+   */
+  never?: string[]
+  /**
+   * The A3 shape from discovery.
+   */
+  shape?: 'workflow' | 'agent' | 'single-call'
+  /**
+   * Sets the defaults for approvals, evals and autonomy.
+   */
+  risk: 'low' | 'medium' | 'high'
+  riskDrivers?: string[]
+  /**
+   * Ways in. The routes file registers them; this list is the permission.
+   */
+  entry?: string[]
+  input?: SchemaRef
+  output?: SchemaRef
+  /**
+   * Each tool the agent may call. A tool used in code but missing here fails the build. A tool from a package carries one prefix: jira/search.
+   */
+  tools?: {
+    [k: string]:
+      | ('read' | 'write')
+      | {
+          access: 'read' | 'write'
+          service?: string
+          hosts?: string[]
+          /**
+           * Secrets this tool may use, on the hosts listed for each secret below.
+           */
+          secrets?: SecretName[]
+          scopes?: string[]
+          identity?: 'own' | 'user'
+          risk?: 'low' | 'medium' | 'high'
+          /**
+           * The approval step that must pass before this tool runs, for example largeRefund.
+           */
+          approval?: string
+          untrusted?: boolean
+        }
+  }
+  /**
+   * Each AI step the agent may run, with its model.
+   */
+  steps?: {
+    [k: string]:
+      | string
+      | {
+          model?: string
+          skill?: string
+          prompt?: string
+          budget?: Envelope
+        }
+  }
+  agents?: string[]
+  /**
+   * Tiers to pinned models, for example cheap: anthropic:claude-haiku-4-5. The key default is the fallback for every AI step.
+   */
+  models?: {
+    [k: string]: string
+  }
+  data?: {
+    in?: ('public' | 'internal' | 'personal' | 'secret')[]
+    out?: ('public' | 'internal' | 'personal' | 'secret')[]
+    region?: string
+    /**
+     * A duration such as 5s, 10m, 2d, 1w.
+     */
+    retention?: string
+    /**
+     * Whether telemetry keeps prompt and output text.
+     */
+    captureContent?: boolean
+  }
+  budget?: Budget
+  /**
+   * Per approval key: who, how many, and the channels as driver ids (email: true means the approver's own address).
+   */
+  approvals?: {
+    [k: string]: {
+      /**
+       * @minItems 1
+       */
+      approvers: [string, ...string[]]
+      count?: number
+      canChange?: string[]
+      /**
+       * A duration such as 5s, 10m, 2d, 1w.
+       */
+      remindAfter?: string
+      /**
+       * A duration such as 5s, 10m, 2d, 1w.
+       */
+      escalateAfter?: string
+      escalateTo?: string[]
+      /**
+       * A duration such as 5s, 10m, 2d, 1w.
+       */
+      within?: string
+      [k: string]: unknown
+    }
+  }
+  /**
+   * Per notification name: the channels as driver ids, for example { slack: '#support', email: finance@acme.example }.
+   */
+  notifications?: {
+    [k: string]: {
+      dataClasses?: ('public' | 'internal' | 'personal' | 'secret')[]
+      [k: string]: unknown
+    }
+  }
+  /**
+   * Names only; the guard holds the values. The map form says which hosts each secret may be sent to.
+   */
+  secrets?:
+    | SecretName[]
+    | {
+        [k: string]: {
+          /**
+           * @minItems 1
+           */
+          hosts?: [string, ...string[]]
+        }
+      }
+  knowledge?: {}[]
+  memory?: {}
+  evals?: {
+    reliability?: number
+    /**
+     * Folder of eval cases.
+     */
+    cases?: string
+    /**
+     * Digest of the last passing receipt.
+     */
+    receipt?: string
+  }
+  compliance?: {
+    interactsWithPeople?: boolean
+    /**
+     * On by default when the agent interacts with people (EU AI Act Article 50).
+     */
+    aiDisclosure?: boolean
+    generatesContent?: boolean
+    markOutput?: boolean
+  }
+  /**
+   * Extension key for packages.
+   */
+  metadata?: {}
+}
+/**
+ * Driver id to target, for example { slack: '#support-ai' }.
+ */
+/**
+ * One event per line, in the AG-UI format: the AG-UI event types keep their names and fields, so existing agent screens connect unchanged; Baori's own events are AG-UI CUSTOM events with a dotted name. Every event carries runId and a trace context. The stream drives the living view, the run page, the client SDK and the broadcast drivers. Every step event carries the step's title, so a log line reads as the flow does.
+ */
+export type Event = {
+  type: string
+  /**
+   * Milliseconds since the epoch (AG-UI).
+   */
+  timestamp: number
+  runId: string
+  /**
+   * The conversation or ticket the run belongs to (AG-UI).
+   */
+  threadId?: string
+  /**
+   * Position in the run's stream, for resuming a subscription.
+   */
+  seq?: number
+  trace?: Trace
+  /**
+   * AG-UI: the provider's original event, when there is one.
+   */
+  rawEvent?: {
+    [k: string]: unknown
+  }
+} & (
+  | RunStarted
+  | RunFinished
+  | RunError
+  | StepStarted
+  | StepFinished
+  | ToolCallStart
+  | ToolCallArgs
+  | ToolCallEnd
+  | ToolCallResult
+  | TextMessage
+  | StateSnapshot
+  | Custom
+)
+/**
+ * The context paths the step read, so the view can light the data lines.
+ */
+export type Custom = {
+  [k: string]: unknown
+} & {
+  type: 'CUSTOM'
+  name:
+    | 'approval.requested'
+    | 'approval.reminded'
+    | 'approval.escalated'
+    | 'approval.answered'
+    | 'gate.stopped'
+    | 'cost.updated'
+    | 'budget.stopped'
+    | 'data.flow'
+    | 'guard.blocked'
+    | 'notify.sent'
+    | 'agent.started'
+    | 'agent.finished'
+    | 'wait.started'
+    | 'wait.ended'
+    | 'fallback.used'
+    | 'approval.skipped'
+  value: {}
+}
+
+/**
+ * W3C trace context, so the same ids appear in the customer's OpenTelemetry tools.
+ */
+export interface Trace {
+  traceId: string
+  spanId: string
+  parentSpanId?: string
+}
+export interface RunStarted {
+  type: 'RUN_STARTED'
+  agent: string
+  version: string
+  mode: 'fakes' | 'replay' | 'live'
+  /**
+   * The way in that started the run.
+   */
+  entry?: string
+  /**
+   * The run input, after validation. Omitted when captureContent is off.
+   */
+  input?: {
+    [k: string]: unknown
+  }
+  /**
+   * AG-UI requires it; the runtime generates one when the caller gives none.
+   */
+  threadId: string
+}
+export interface RunFinished {
+  type: 'RUN_FINISHED'
+  outcome: 'completed' | 'stopped' | 'failed'
+  /**
+   * The run output (AG-UI result).
+   */
+  result?: {
+    [k: string]: unknown
+  }
+  stoppedBy?: StepRef
+  cost?: Cost
+  durationMs?: number
+}
+/**
+ * The gate or approval that stopped the run.
+ */
+export interface StepRef {
+  id: string
+  /**
+   * Dotted path from the top of the plan, for example fraud.velocity for a step inside a sub-agent.
+   */
+  path: string
+  kind: string
+  title?: string
+  attempt?: number
+}
+export interface Cost {
+  money?: Money
+  tokensIn?: number
+  tokensOut?: number
+  cached?: boolean
+}
+export interface RunError {
+  type: 'RUN_ERROR'
+  message: string
+  code?: string
+  step?: StepRef1
+}
+export interface StepRef1 {
+  id: string
+  /**
+   * Dotted path from the top of the plan, for example fraud.velocity for a step inside a sub-agent.
+   */
+  path: string
+  kind: string
+  title?: string
+  attempt?: number
+}
+export interface StepStarted {
+  type: 'STEP_STARTED'
+  /**
+   * AG-UI: same as step.path.
+   */
+  stepName: string
+  step: StepRef1
+  input?: unknown
+  reads?: Reads
+}
+export interface StepFinished {
+  type: 'STEP_FINISHED'
+  stepName: string
+  step: StepRef1
+  status: 'done' | 'failed' | 'skipped' | 'stopped' | 'waiting'
+  output?: unknown
+  error?: string
+  durationMs?: number
+  cost?: Cost
+  untrusted?: boolean
+}
+export interface ToolCallStart {
+  type: 'TOOL_CALL_START'
+  toolCallId: string
+  toolCallName: string
+  parentMessageId?: string
+  step?: StepRef1
+  service?: string
+  access?: 'read' | 'write'
+}
+export interface ToolCallArgs {
+  type: 'TOOL_CALL_ARGS'
+  toolCallId: string
+  delta: string
+}
+export interface ToolCallEnd {
+  type: 'TOOL_CALL_END'
+  toolCallId: string
+}
+export interface ToolCallResult {
+  type: 'TOOL_CALL_RESULT'
+  toolCallId: string
+  messageId: string
+  /**
+   * The result as a JSON string (AG-UI carries text).
+   */
+  content: string
+  role?: 'tool'
+}
+export interface TextMessage {
+  type: 'TEXT_MESSAGE_START' | 'TEXT_MESSAGE_CONTENT' | 'TEXT_MESSAGE_END'
+  messageId: string
+  role?: string
+  delta?: string
+}
+export interface StateSnapshot {
+  type: 'STATE_SNAPSHOT'
+  /**
+   * The run context so far: input and every finished step's output. Sent on subscribe so a late screen catches up.
+   */
+  snapshot: {}
+}

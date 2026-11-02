@@ -1,0 +1,28 @@
+{
+  "name": "@baori/view",
+  "version": "0.1.0",
+  "description": "The living view: draws an agent's plan and plays its runs. Code draws the screen; AI never does.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./static/*": "./static/*"
+  },
+  "files": ["dist", "static", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && esbuild src/app.ts --bundle --format=esm --outfile=static/app.js --target=es2022",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

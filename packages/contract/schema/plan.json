@@ -1,0 +1,789 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/plan.json",
+  "title": "Baori plan",
+  "description": "The compiled plan of one agent: what the runtime runs, what the living view draws. Produced by the build from the agent's classes, its flow and agent.yaml; never written by hand in a project. Every field here is something the runtime enforces or the view shows.",
+  "type": "object",
+  "required": [
+    "plan",
+    "agent",
+    "version",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "plan": {
+      "const": 1,
+      "description": "Plan format version."
+    },
+    "agent": {
+      "$ref": "#/$defs/shortName",
+      "description": "The agent's short name, as written in agent.yaml."
+    },
+    "namespace": {
+      "type": "string",
+      "description": "Project namespace set at install (for example com.acme). The full name is namespace/agent."
+    },
+    "version": {
+      "$ref": "#/$defs/semver",
+      "description": "Agent version from agent.yaml. A run is pinned to the version it started on."
+    },
+    "title": {
+      "type": "string",
+      "description": "Human title for the living view."
+    },
+    "input": {
+      "$ref": "#/$defs/schema",
+      "description": "JSON Schema of the run input."
+    },
+    "output": {
+      "$ref": "#/$defs/schema",
+      "description": "JSON Schema of the run output."
+    },
+    "outputReads": {
+      "$ref": "#/$defs/reads",
+      "description": "What the output mapping reads from the context."
+    },
+    "budget": {
+      "$ref": "#/$defs/budget",
+      "description": "The top envelope: the total this agent may spend."
+    },
+    "risk": {
+      "$ref": "#/$defs/risk"
+    },
+    "steps": {
+      "$ref": "#/$defs/steps",
+      "description": "The steps, in order. The top level is a sequence."
+    },
+    "onFailed": {
+      "$ref": "#/$defs/failureAction"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Extension key for packages."
+    }
+  },
+  "$defs": {
+    "shortName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "maxLength": 64
+    },
+    "toolName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?$",
+      "maxLength": 96,
+      "description": "A tool name; one package prefix allowed, for example jira/search."
+    },
+    "stepId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9]*$",
+      "maxLength": 64,
+      "description": "The step's key: how its output is reached in later steps, c.<key>."
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+    },
+    "schema": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret."
+    },
+    "reads": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "description": "Context paths a mapping or condition reads, for example input.orderId or order.total. Recorded by the compiler, drawn by the living view as data lines."
+    },
+    "condition": {
+      "type": "object",
+      "required": [
+        "reads"
+      ],
+      "additionalProperties": false,
+      "description": "A condition is code that runs in the worker; the plan records what it reads and the sentence the view shows.",
+      "properties": {
+        "reads": {
+          "$ref": "#/$defs/reads"
+        },
+        "label": {
+          "type": "string",
+          "description": "The human sentence, given by the developer or derived from the reads: 'unless type is refund'."
+        }
+      }
+    },
+    "risk": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "dataClass": {
+      "type": "string",
+      "enum": [
+        "public",
+        "internal",
+        "personal",
+        "secret"
+      ]
+    },
+    "duration": {
+      "type": "string",
+      "pattern": "^\\d+(ms|s|m|h|d|w)$",
+      "description": "A duration such as 5s, 10m, 2d, 1w."
+    },
+    "via": {
+      "type": "object",
+      "description": "Driver id to target, the Laravel way: { slack: '#support', email: 'finance@acme.example' }. Each driver declares the shape of its target.",
+      "propertyNames": {
+        "$ref": "#/$defs/shortName"
+      },
+      "additionalProperties": true,
+      "minProperties": 1
+    },
+    "money": {
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A budget envelope. A child envelope can never exceed the envelope it sits in.",
+      "properties": {
+        "money": {
+          "$ref": "#/$defs/money"
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "time": {
+          "$ref": "#/$defs/duration"
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "$ref": "#/$defs/envelope"
+        },
+        "month": {
+          "$ref": "#/$defs/envelope"
+        }
+      }
+    },
+    "retry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tries": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "backoff": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "description": "Seconds to wait before each retry; the last value repeats."
+        },
+        "timeout": {
+          "$ref": "#/$defs/duration"
+        }
+      }
+    },
+    "failureAction": {
+      "type": "object",
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false,
+      "description": "What happens when a step gives up, a gate fails or a wait runs out.",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "stop",
+            "continue",
+            "handover",
+            "alert",
+            "retryLater",
+            "undo"
+          ]
+        },
+        "to": {
+          "type": "string",
+          "description": "Team or person for handover."
+        },
+        "via": {
+          "$ref": "#/$defs/via",
+          "description": "Channels for alert."
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "common": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/stepId"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "description": "The sentence the living view shows for this step."
+        },
+        "reads": {
+          "$ref": "#/$defs/reads"
+        },
+        "condition": {
+          "$ref": "#/$defs/condition",
+          "description": "Run only when true, otherwise skip and continue (.when)."
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "A failure gives undefined and the flow goes on (.optional, .orContinue)."
+        },
+        "after": {
+          "$ref": "#/$defs/duration",
+          "description": "Start this step a while after the previous one finished (.afterMinutes)."
+        },
+        "orUse": {
+          "$ref": "#/$defs/step",
+          "description": "The fallback: a step run under this step's key when this step has failed (.orUse)."
+        },
+        "otherwise": {
+          "$ref": "#/$defs/failureAction",
+          "description": "What happens when this step has failed and there is no fallback; default stop."
+        },
+        "budget": {
+          "$ref": "#/$defs/envelope"
+        },
+        "retry": {
+          "$ref": "#/$defs/retry"
+        },
+        "timeout": {
+          "$ref": "#/$defs/duration"
+        },
+        "risk": {
+          "$ref": "#/$defs/risk"
+        },
+        "untrusted": {
+          "type": "boolean",
+          "description": "This step reads content from outside; its output is marked untrusted and stays so down the chain."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "metadata": {
+          "type": "object"
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "step": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/toolStep"
+        },
+        {
+          "$ref": "#/$defs/aiStep"
+        },
+        {
+          "$ref": "#/$defs/codeStep"
+        },
+        {
+          "$ref": "#/$defs/gateStep"
+        },
+        {
+          "$ref": "#/$defs/approvalStep"
+        },
+        {
+          "$ref": "#/$defs/notifyStep"
+        },
+        {
+          "$ref": "#/$defs/waitStep"
+        },
+        {
+          "$ref": "#/$defs/waitForStep"
+        },
+        {
+          "$ref": "#/$defs/agentStep"
+        },
+        {
+          "$ref": "#/$defs/parallelStep"
+        },
+        {
+          "$ref": "#/$defs/sequenceStep"
+        },
+        {
+          "$ref": "#/$defs/eachStep"
+        }
+      ]
+    },
+    "toolStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "tool",
+        "access"
+      ],
+      "properties": {
+        "kind": {
+          "const": "tool"
+        },
+        "tool": {
+          "$ref": "#/$defs/toolName",
+          "description": "The tool's name as declared in agent.yaml."
+        },
+        "service": {
+          "type": "string",
+          "description": "The system the tool talks to (shop, payments); gives the living view its logo."
+        },
+        "access": {
+          "type": "string",
+          "enum": [
+            "read",
+            "write"
+          ]
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Hosts the guard lets this tool reach."
+        },
+        "secrets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          },
+          "description": "Secret names the guard may swap in for this tool, on its declared hosts only."
+        },
+        "input": {
+          "$ref": "#/$defs/schema"
+        },
+        "output": {
+          "$ref": "#/$defs/schema"
+        },
+        "connect": {
+          "$ref": "#/$defs/retry",
+          "description": "Separate policy for connecting to the system."
+        },
+        "idempotencyKey": {
+          "$ref": "#/$defs/reads",
+          "description": "For writes: the context paths that form the do-it-once key. Default: every input field."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "aiStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "step",
+        "model",
+        "output"
+      ],
+      "properties": {
+        "kind": {
+          "const": "ai"
+        },
+        "step": {
+          "$ref": "#/$defs/shortName",
+          "description": "The AI step's name as declared in agent.yaml."
+        },
+        "model": {
+          "type": "string",
+          "description": "A tier (cheap, strong) or a pinned model (anthropic:claude-haiku-4-5)."
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Path of the prompt file, or inline text."
+        },
+        "skill": {
+          "type": "string",
+          "description": "Name and version of a released skill, for example writing-refund-replies@1.2.0."
+        },
+        "input": {
+          "$ref": "#/$defs/schema"
+        },
+        "output": {
+          "$ref": "#/$defs/schema",
+          "description": "The full schema the guard checks. The trimmed model schema is derived from it per provider."
+        },
+        "unwrap": {
+          "type": "string",
+          "description": "When the output has one field, its name: the context holds the value, not the object."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "codeStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "code"
+        },
+        "step": {
+          "$ref": "#/$defs/shortName",
+          "description": "The code step's class name in kebab-case."
+        },
+        "input": {
+          "$ref": "#/$defs/schema"
+        },
+        "output": {
+          "$ref": "#/$defs/schema"
+        },
+        "unwrap": {
+          "type": "string",
+          "description": "When the output has one field, its name: the context holds the value, not the object."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "gateStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "condition",
+        "otherwise"
+      ],
+      "description": "Continue only when the condition holds; otherwise the run stops with the named action (.stopUnless).",
+      "properties": {
+        "kind": {
+          "const": "gate"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "approvalStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "approvers",
+        "via"
+      ],
+      "description": "Waits for a person. With a condition, the wait only happens if it holds; a skipped approval still returns the shown values.",
+      "properties": {
+        "kind": {
+          "const": "approval"
+        },
+        "approval": {
+          "$ref": "#/$defs/shortName",
+          "description": "The approval's name in agent.yaml (the class in kebab-case, or the role)."
+        },
+        "approvers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Roles or people, for example support-lead."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "How many approvals are needed (two for four eyes)."
+        },
+        "via": {
+          "$ref": "#/$defs/via",
+          "description": "Where the request goes; the console inbox is always included."
+        },
+        "shows": {
+          "$ref": "#/$defs/reads",
+          "description": "What the approver sees: the context paths behind show(c). The values come back as the step's output, changed or not."
+        },
+        "canChange": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Shown fields the approver may change, for example amount."
+        },
+        "remindAfter": {
+          "$ref": "#/$defs/duration"
+        },
+        "escalateAfter": {
+          "$ref": "#/$defs/duration"
+        },
+        "escalateTo": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "within": {
+          "$ref": "#/$defs/duration",
+          "description": "The longest the approval may wait; then otherwise applies."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "notifyStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "via"
+      ],
+      "properties": {
+        "kind": {
+          "const": "notify"
+        },
+        "notification": {
+          "$ref": "#/$defs/shortName",
+          "description": "A named notification from agent.yaml, when a class is used."
+        },
+        "via": {
+          "$ref": "#/$defs/via"
+        },
+        "text": {
+          "type": "string",
+          "description": "The message when given inline in the flow."
+        },
+        "dataClasses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dataClass"
+          },
+          "description": "The classes this message may carry."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "waitStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "description": "A pause as its own visible step (.waitMinutes, .waitUntil). Exactly one of for or until, checked by the compiler.",
+      "properties": {
+        "kind": {
+          "const": "wait"
+        },
+        "for": {
+          "$ref": "#/$defs/duration"
+        },
+        "until": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "waitForStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "event",
+        "within",
+        "otherwise"
+      ],
+      "description": "Blocks until an outside event arrives that matches (.waitFor).",
+      "properties": {
+        "kind": {
+          "const": "waitFor"
+        },
+        "event": {
+          "$ref": "#/$defs/shortName",
+          "description": "The event class in kebab-case, for example customer-replied."
+        },
+        "source": {
+          "type": "string",
+          "description": "Where the event comes from: zendesk, stripe, http."
+        },
+        "payload": {
+          "$ref": "#/$defs/schema"
+        },
+        "within": {
+          "$ref": "#/$defs/duration"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "agentStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "agent",
+        "plan"
+      ],
+      "description": "A whole agent as one step. Its permissions can only shrink.",
+      "properties": {
+        "kind": {
+          "const": "agent"
+        },
+        "agent": {
+          "$ref": "#/$defs/shortName"
+        },
+        "plan": {
+          "$ref": "#",
+          "description": "The sub-agent's compiled plan, inline because it is built and released with this agent."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "parallelStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "steps"
+      ],
+      "properties": {
+        "kind": {
+          "const": "parallel"
+        },
+        "steps": {
+          "$ref": "#/$defs/steps"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "sequenceStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "steps"
+      ],
+      "properties": {
+        "kind": {
+          "const": "sequence"
+        },
+        "steps": {
+          "$ref": "#/$defs/steps"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "eachStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "steps"
+      ],
+      "description": "The same steps over a list; the list comes from the context path in 'reads'.",
+      "properties": {
+        "kind": {
+          "const": "each"
+        },
+        "concurrency": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "steps": {
+          "$ref": "#/$defs/steps"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

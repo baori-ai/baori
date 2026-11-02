@@ -1,0 +1,847 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/events.json",
+  "title": "Baori event stream",
+  "description": "One event per line, in the AG-UI format: the AG-UI event types keep their names and fields, so existing agent screens connect unchanged; Baori's own events are AG-UI CUSTOM events with a dotted name. Every event carries runId and a trace context. The stream drives the living view, the run page, the client SDK and the broadcast drivers. Every step event carries the step's title, so a log line reads as the flow does.",
+  "type": "object",
+  "required": [
+    "type",
+    "timestamp",
+    "runId"
+  ],
+  "properties": {
+    "type": {
+      "type": "string"
+    },
+    "timestamp": {
+      "type": "integer",
+      "description": "Milliseconds since the epoch (AG-UI)."
+    },
+    "runId": {
+      "type": "string"
+    },
+    "threadId": {
+      "type": "string",
+      "description": "The conversation or ticket the run belongs to (AG-UI)."
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Position in the run's stream, for resuming a subscription."
+    },
+    "trace": {
+      "$ref": "#/$defs/trace"
+    },
+    "rawEvent": {
+      "description": "AG-UI: the provider's original event, when there is one."
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/runStarted"
+    },
+    {
+      "$ref": "#/$defs/runFinished"
+    },
+    {
+      "$ref": "#/$defs/runError"
+    },
+    {
+      "$ref": "#/$defs/stepStarted"
+    },
+    {
+      "$ref": "#/$defs/stepFinished"
+    },
+    {
+      "$ref": "#/$defs/toolCallStart"
+    },
+    {
+      "$ref": "#/$defs/toolCallArgs"
+    },
+    {
+      "$ref": "#/$defs/toolCallEnd"
+    },
+    {
+      "$ref": "#/$defs/toolCallResult"
+    },
+    {
+      "$ref": "#/$defs/textMessage"
+    },
+    {
+      "$ref": "#/$defs/stateSnapshot"
+    },
+    {
+      "$ref": "#/$defs/custom"
+    }
+  ],
+  "$defs": {
+    "trace": {
+      "type": "object",
+      "required": [
+        "traceId",
+        "spanId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "traceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "spanId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "parentSpanId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      },
+      "description": "W3C trace context, so the same ids appear in the customer's OpenTelemetry tools."
+    },
+    "stepRef": {
+      "type": "object",
+      "required": [
+        "id",
+        "path",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "Dotted path from the top of the plan, for example fraud.velocity for a step inside a sub-agent."
+        },
+        "kind": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "money": {
+      "$ref": "plan.json#/$defs/money"
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "money": {
+          "$ref": "#/$defs/money"
+        },
+        "tokensIn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokensOut": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cached": {
+          "type": "boolean"
+        }
+      }
+    },
+    "runStarted": {
+      "type": "object",
+      "required": [
+        "type",
+        "agent",
+        "version",
+        "mode",
+        "threadId"
+      ],
+      "properties": {
+        "type": {
+          "const": "RUN_STARTED"
+        },
+        "agent": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "fakes",
+            "replay",
+            "live"
+          ]
+        },
+        "entry": {
+          "type": "string",
+          "description": "The way in that started the run."
+        },
+        "input": {
+          "description": "The run input, after validation. Omitted when captureContent is off."
+        },
+        "threadId": {
+          "type": "string",
+          "description": "AG-UI requires it; the runtime generates one when the caller gives none."
+        }
+      }
+    },
+    "runFinished": {
+      "type": "object",
+      "required": [
+        "type",
+        "outcome"
+      ],
+      "properties": {
+        "type": {
+          "const": "RUN_FINISHED"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "stopped",
+            "failed"
+          ]
+        },
+        "result": {
+          "description": "The run output (AG-UI result)."
+        },
+        "stoppedBy": {
+          "$ref": "#/$defs/stepRef",
+          "description": "The gate or approval that stopped the run."
+        },
+        "cost": {
+          "$ref": "#/$defs/cost"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "runError": {
+      "type": "object",
+      "required": [
+        "type",
+        "message"
+      ],
+      "properties": {
+        "type": {
+          "const": "RUN_ERROR"
+        },
+        "message": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        }
+      }
+    },
+    "stepStarted": {
+      "type": "object",
+      "required": [
+        "type",
+        "stepName",
+        "step"
+      ],
+      "properties": {
+        "type": {
+          "const": "STEP_STARTED"
+        },
+        "stepName": {
+          "type": "string",
+          "description": "AG-UI: same as step.path."
+        },
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "input": {},
+        "reads": {
+          "$ref": "plan.json#/$defs/reads",
+          "description": "The context paths the step read, so the view can light the data lines."
+        }
+      }
+    },
+    "stepFinished": {
+      "type": "object",
+      "required": [
+        "type",
+        "stepName",
+        "step",
+        "status"
+      ],
+      "properties": {
+        "type": {
+          "const": "STEP_FINISHED"
+        },
+        "stepName": {
+          "type": "string"
+        },
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "done",
+            "failed",
+            "skipped",
+            "stopped",
+            "waiting"
+          ]
+        },
+        "output": {},
+        "error": {
+          "type": "string"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cost": {
+          "$ref": "#/$defs/cost"
+        },
+        "untrusted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "toolCallStart": {
+      "type": "object",
+      "required": [
+        "type",
+        "toolCallId",
+        "toolCallName"
+      ],
+      "properties": {
+        "type": {
+          "const": "TOOL_CALL_START"
+        },
+        "toolCallId": {
+          "type": "string"
+        },
+        "toolCallName": {
+          "type": "string"
+        },
+        "parentMessageId": {
+          "type": "string"
+        },
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "service": {
+          "type": "string"
+        },
+        "access": {
+          "type": "string",
+          "enum": [
+            "read",
+            "write"
+          ]
+        }
+      }
+    },
+    "toolCallArgs": {
+      "type": "object",
+      "required": [
+        "type",
+        "toolCallId",
+        "delta"
+      ],
+      "properties": {
+        "type": {
+          "const": "TOOL_CALL_ARGS"
+        },
+        "toolCallId": {
+          "type": "string"
+        },
+        "delta": {
+          "type": "string"
+        }
+      }
+    },
+    "toolCallEnd": {
+      "type": "object",
+      "required": [
+        "type",
+        "toolCallId"
+      ],
+      "properties": {
+        "type": {
+          "const": "TOOL_CALL_END"
+        },
+        "toolCallId": {
+          "type": "string"
+        }
+      }
+    },
+    "toolCallResult": {
+      "type": "object",
+      "required": [
+        "type",
+        "toolCallId",
+        "messageId",
+        "content"
+      ],
+      "properties": {
+        "type": {
+          "const": "TOOL_CALL_RESULT"
+        },
+        "toolCallId": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string",
+          "description": "The result as a JSON string (AG-UI carries text)."
+        },
+        "role": {
+          "const": "tool"
+        }
+      }
+    },
+    "textMessage": {
+      "type": "object",
+      "required": [
+        "type",
+        "messageId"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "TEXT_MESSAGE_START",
+            "TEXT_MESSAGE_CONTENT",
+            "TEXT_MESSAGE_END"
+          ]
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "delta": {
+          "type": "string"
+        }
+      }
+    },
+    "stateSnapshot": {
+      "type": "object",
+      "required": [
+        "type",
+        "snapshot"
+      ],
+      "properties": {
+        "type": {
+          "const": "STATE_SNAPSHOT"
+        },
+        "snapshot": {
+          "type": "object",
+          "description": "The run context so far: input and every finished step's output. Sent on subscribe so a late screen catches up."
+        }
+      }
+    },
+    "custom": {
+      "type": "object",
+      "required": [
+        "type",
+        "name",
+        "value"
+      ],
+      "properties": {
+        "type": {
+          "const": "CUSTOM"
+        },
+        "name": {
+          "type": "string",
+          "enum": [
+            "approval.requested",
+            "approval.reminded",
+            "approval.escalated",
+            "approval.answered",
+            "gate.stopped",
+            "cost.updated",
+            "budget.stopped",
+            "data.flow",
+            "guard.blocked",
+            "notify.sent",
+            "agent.started",
+            "agent.finished",
+            "wait.started",
+            "wait.ended",
+            "fallback.used",
+            "approval.skipped"
+          ]
+        },
+        "value": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "approval.requested"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/approvalRequested"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "approval.answered"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/approvalAnswered"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "gate.stopped"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/gateStopped"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "cost.updated"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/costUpdated"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "data.flow"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/dataFlow"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "notify.sent"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/notifySent"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "fallback.used"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/fallbackUsed"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "enum": [
+                  "wait.started",
+                  "wait.ended"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/waitValue"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "approvalRequested": {
+      "type": "object",
+      "required": [
+        "approvalId",
+        "step",
+        "approvers",
+        "count"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "approvalId": {
+          "type": "string"
+        },
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "approvers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "shows": {
+          "type": "object",
+          "description": "What the approver sees, field by value, from show(c)."
+        },
+        "canChange": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expiresAt": {
+          "type": "integer"
+        },
+        "via": {
+          "$ref": "plan.json#/$defs/via"
+        },
+        "within": {
+          "type": "integer",
+          "description": "Milliseconds the approval may wait."
+        }
+      }
+    },
+    "approvalAnswered": {
+      "type": "object",
+      "required": [
+        "approvalId",
+        "decision",
+        "by"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "approvalId": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "approved",
+            "declined"
+          ]
+        },
+        "by": {
+          "type": "string"
+        },
+        "via": {
+          "type": "string",
+          "description": "The channel the answer came through: console, email, slack, teams, whatsapp."
+        },
+        "change": {
+          "type": "object"
+        },
+        "comment": {
+          "type": "string"
+        },
+        "received": {
+          "type": "integer",
+          "description": "Approvals received so far."
+        },
+        "needed": {
+          "type": "integer"
+        }
+      }
+    },
+    "gateStopped": {
+      "type": "object",
+      "required": [
+        "step",
+        "action"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "action": {
+          "$ref": "plan.json#/$defs/failureAction"
+        }
+      }
+    },
+    "costUpdated": {
+      "type": "object",
+      "required": [
+        "runTotal"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "stepCost": {
+          "$ref": "#/$defs/cost"
+        },
+        "runTotal": {
+          "$ref": "#/$defs/cost"
+        },
+        "budget": {
+          "$ref": "plan.json#/$defs/envelope"
+        }
+      }
+    },
+    "dataFlow": {
+      "type": "object",
+      "required": [
+        "to",
+        "reads"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "to": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "reads": {
+          "$ref": "plan.json#/$defs/reads"
+        },
+        "dataClasses": {
+          "type": "array",
+          "items": {
+            "$ref": "plan.json#/$defs/dataClass"
+          }
+        },
+        "untrusted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "notifySent": {
+      "type": "object",
+      "required": [
+        "step",
+        "channel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "channel": {
+          "type": "string",
+          "description": "The driver id, for example slack."
+        },
+        "to": {
+          "type": "string"
+        },
+        "preview": {
+          "type": "string"
+        },
+        "outbox": {
+          "type": "boolean",
+          "description": "True when the message landed in the local outbox instead of a real channel."
+        }
+      }
+    },
+    "fallbackUsed": {
+      "type": "object",
+      "required": [
+        "step",
+        "fallback"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "fallback": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "waitValue": {
+      "type": "object",
+      "required": [
+        "step"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "for": {
+          "$ref": "plan.json#/$defs/duration"
+        },
+        "until": {
+          "type": "integer"
+        },
+        "event": {
+          "type": "string"
+        },
+        "shortened": {
+          "type": "boolean",
+          "description": "True when the wait was shortened for a fakes run."
+        }
+      }
+    }
+  }
+}

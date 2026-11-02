@@ -1,0 +1,32 @@
+{
+  "name": "@baori/contract",
+  "version": "0.1.0",
+  "description": "The Baori contract: JSON Schemas for the plan, agent.yaml and the event stream, with generated types and validators. Everything in Baori meets here.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema/*": "./schema/*",
+    "./examples/*": "./examples/*"
+  },
+  "files": ["dist", "schema", "examples", "README.md"],
+  "scripts": {
+    "generate": "tsx scripts/generate-types.ts",
+    "build": "npm run generate && tsc -p tsconfig.json",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  },
+  "devDependencies": {
+    "json-schema-to-typescript": "^15.0.4",
+    "yaml": "^2.8.0"
+  }
+}
