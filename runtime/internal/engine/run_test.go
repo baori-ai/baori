@@ -127,7 +127,7 @@ func TestCostsAddUpExactly(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		b.stub.On("one", faked(map[string]any{}, 0.0004, 310))
-		b.stub.On("two", faked(map[string]any{"text": "hi"}, 0.0031, 820))
+		b.stub.On("two", faked(map[string]any{textKey: "hi"}, 0.0031, 820))
 		runID := b.runToRest(planOf(t, aiFirst, aiWrap), nil)
 		found := b.events(runID)
 		updates := named(found, events.NameCostUpdated)
@@ -152,7 +152,7 @@ func TestCostsAddUpExactly(t *testing.T) {
 func TestAnAIOutputThatBreaksItsSchemaFailsTheStep(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
-		b.stub.On("two", faked(map[string]any{"text": 5.0}, 0.1, 1))
+		b.stub.On("two", faked(map[string]any{textKey: 5.0}, 0.1, 1))
 		runID := b.runToRest(planOf(t, aiWrap), nil)
 		if got := b.stepResult(runID, "two").Status; got != events.StatusFailed {
 			t.Errorf("got %s, want failed", got)
