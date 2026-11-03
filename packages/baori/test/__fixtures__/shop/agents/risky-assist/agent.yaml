@@ -1,0 +1,6 @@
+name: risky-assist
+version: 1.0.0
+job: Help with more risk than the parent.
+risk: high
+tools:
+  find-order: read

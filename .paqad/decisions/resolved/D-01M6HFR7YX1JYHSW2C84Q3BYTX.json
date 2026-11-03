@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6HFR7YX1JYHSW2C84Q3BYTX",
+  "category": "spec.contradiction",
+  "title": "Node floor change touches packages/contract (INV-12)",
+  "context": "Raising engines to >=25 edited packages/contract/package.json (one line). INV-12 says this change does not change packages/contract; RL-c21b says every package's engines equals the root's.",
+  "options": [
+    {
+      "option_key": "allow-engines",
+      "label": "Allow the one engines line in packages/contract/package.json, amend INV-12 and log it",
+      "one_line_preview": "Allow the one engines line in packages/contract/package.json, amend INV-12 and log it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "revert-contract",
+      "label": "Revert it: contract stays >=22.8, breaking RL-c21b until a separate contract change",
+      "one_line_preview": "Revert it: contract stays >=22.8, breaking RL-c21b until a separate contract change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "allow-engines",
+  "created_at": "2026-11-03T19:56:34.653Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "allow-engines",
+  "rationale": "Developer allowed the one engines line in packages/contract/package.json and amended INV-12",
+  "resolved_at": "2026-11-03T19:57:58.056Z",
+  "decision_id": "D-01M6HFR7YX1JYHSW2C84Q3BYTX",
+  "fingerprint": "sha256:5a046a7fbf79d84df5bb718b9c0030acab7558eb80185eb583991e39f853a634",
+  "question": "Node floor change touches packages/contract (INV-12)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2026-11-10T19:56:34.653Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "allow-engines",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T19:57:58.056Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer allowed the one engines line in packages/contract/package.json and amended INV-12"
+  }
+}

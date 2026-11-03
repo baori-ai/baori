@@ -20,7 +20,7 @@ npm install
 npm test --workspace packages/contract
 ```
 
-Node 22 or later. Go 1.26 or later for the runtime.
+Node 25 or later. Go 1.26 or later for the runtime.
 
 ## Licence
 

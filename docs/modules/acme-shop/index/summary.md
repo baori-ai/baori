@@ -1,6 +1,6 @@
 # Acme Shop (the demo)
 
-**State:** planned. `examples/acme-shop` holds only its `package.json`; there is no source and no test yet. **Package:** `acme-shop` (private).
+**State:** built (the refund and fraud-check agents compile to the contract example plan). `npm run dev` waits for the CLI. **Package:** `acme-shop` (private).
 
 ## What it will be for
 
@@ -14,7 +14,7 @@ A support desk for a made-up webshop that runs entirely on fakes: no key, no acc
 
 | Item | Value |
 | --- | --- |
-| Scripts | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test tests/*.test.ts`) |
+| Scripts | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test test/*.test.ts`) |
 | Depends on | `baori`, `zod` |
 
 The root `npm run dev` runs this workspace's `dev`.
@@ -23,6 +23,6 @@ The root `npm run dev` runs this workspace's `dev`.
 
 From `docs/requirements.md` section 14, step 7: the refund and fraud-check agents. The hand-written target for the refund agent is the [refund example](../../contract/features/refund-example/business.md) in the contract.
 
-## Known gap
+## Typecheck
 
 Has a `tsconfig.json` in the root project references, so `npm run typecheck` covers it.

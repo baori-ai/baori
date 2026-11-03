@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6H0BZA4W8KXAMMMZ79XVYDP",
+  "category": "intake.requirement",
+  "title": "Gap C: When is the design document brought in line with what is built?",
+  "context": "OC-1, OC-2, OC-8 and the extra wiring lines make the built flow differ from docs/design/first-slice-v3.md. Each difference is logged; nobody has said whether the design document itself changes.",
+  "options": [
+    {
+      "option_key": "leave-logged",
+      "label": "Leave the design as is, with each difference written down in docs/decisions-during-build.md. Trade-off: no extra work now, but readers must check the log next to the design.",
+      "one_line_preview": "Leave the design as is, with each difference written down in docs/decisions-during-build.md. Trade-off: no extra work now, but readers must check the log next to the design.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "update-now",
+      "label": "Update the design in this change. Trade-off: design and code match at once, but this change grows.",
+      "one_line_preview": "Update the design in this change. Trade-off: design and code match at once, but this change grows.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "update-later",
+      "label": "Update the design in a later change. Trade-off: keeps this change small, but the design stays wrong until that change lands.",
+      "one_line_preview": "Update the design in a later change. Trade-off: keeps this change small, but the design stays wrong until that change lands.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "leave-logged",
+  "created_at": "2026-11-03T15:27:43.940Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "update-now",
+  "rationale": "Developer chose to update the design text in this change",
+  "resolved_at": "2026-11-03T15:34:14.619Z",
+  "decision_id": "D-01M6H0BZA4W8KXAMMMZ79XVYDP",
+  "fingerprint": "sha256:3ac0a4871b583fb84497aa3a621bd460bdf7fc225292c45af6e6663c458ee013",
+  "question": "Gap C: When is the design document brought in line with what is built?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2026-11-17T15:27:43.940Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "update-now",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T15:34:14.619Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose to update the design text in this change"
+  }
+}

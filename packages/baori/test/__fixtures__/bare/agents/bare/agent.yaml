@@ -1,0 +1,6 @@
+name: bare
+version: 1.0.0
+job: Compile with no project config.
+risk: low
+tools:
+  find-order: read

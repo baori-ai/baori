@@ -70,6 +70,45 @@ Read aloud to a non-coder: "Classify the ticket. Stop unless it is a refund, oth
 
 **(v3)** Nothing in this flow or its classes changed in the validation rounds. Everything added below is carried by the runtime and the connectors, invisibly.
 
+**As built** (3 November 2026). The flow in `examples/acme-shop/agents/refund/agent.ts` is the one above plus the lines the hand-written plan needs, each logged in `docs/decisions-during-build.md`: `.with` where wiring by name cannot pick the source, `.output` for the agent's result, `.as` for the two ids no class gives, and `.title` for the sentences no class gives. Prettier lays it out one call per line; shown here with the lines grouped:
+
+```ts
+const lookups = [
+  step(LookupOrder).with((c: Begin) => ({ id: c.input.orderId })),
+  step(LookupCustomer).optional().with((c: Begin) => ({ id: c.input.customerId })),
+] as const
+
+export default class Refund extends Agent {
+  override readonly input = Ticket
+  override readonly output = RefundResult
+
+  override flow(): AgentFlow {
+    return this.step(ClassifyTicket)
+      .stopUnless((c) => c.type === 'refund').orHandOver('support')
+      .title('Stop unless the type is refund')
+      .parallel('lookups', lookups).title('Look up the order and the customer')
+      .step(FraudCheck).with((c) => ({ customerId: c.customer?.id, amount: c.order.total }))
+      .stopUnless((c) => c.fraud.ok).orHandOver('fraud-team').title('Stop unless it looks clean')
+      .approval(LargeRefund).when((c) => c.order.total > 100).withinDays(2)
+      .title('Over 100 EUR: the support lead approves, within 2 days')
+      .approval(FourEyes).when((c) => c.order.total > 1000).withinDays(2)
+      .title('Over 1000 EUR: two people approve, within 2 days')
+      .waitMinutes(10).as('coolOff')
+      .step(IssueRefund).tries(2).orUse(ManualRefund)
+      .with((c) => ({ orderId: c.order.id, amount: c.largeRefund.amount }))
+      .title('Issue the refund, two tries, or fall back to a manual refund')
+      .step(DraftRefundReply).orUse(TemplateReply)
+      .with((c) => ({ name: c.customer?.name, orderId: c.order.id, amount: c.refund.amount }))
+      .title('Draft the reply, or use the template')
+      .notify(RefundIssued).as('tellTeam')
+      .output((c) => ({ refunded: c.refund.ok, amount: c.refund.amount, reply: c.reply }))
+      .onFailed().alert('#support-ai')
+  }
+}
+```
+
+Compiling it gives the bytes of `packages/contract/examples/refund/plan.json` (`examples/acme-shop/test/refund-plan.test.ts`).
+
 ### 1.2 The classes
 
 | Base class | Owns | Example |
@@ -184,6 +223,8 @@ Drivers are never imported.
 ### 3.2 The flow builder
 Every method returns the builder; a modifier applies to the step on the line before it. Methods: `.step`, `.parallel`, `.stopUnless`, `.approval`, `.notify`, `.wait<Unit>`, `.waitUntil`, `.waitFor`, `.output`, `.onFailed`. Modifiers: `.as`, `.with`, `.when` (optional label first), `.optional`, `.tries`, `.timeout...`, `.after<Unit>`, `.within<Unit>`, `.orUse`, `.orContinue`, `.orStop`, `.orHandOver`, `.orRetryLater`, `.budget`, `.untrusted`, `.trusted()` **(v3, audited declassification)**. The context type grows with each line; optional steps become `T | undefined`; one-field outputs are unwrapped.
 
+**As built** (3 November 2026, `docs/decisions-during-build.md`): `.title('...')` on the line gives the sentences no class gives (gates, approvals, parallel groups, lines with tries or a fallback); every class also has a `title` property, the sentence-cased class name by default. A class declares its key as a readonly literal (`override readonly key = 'order'`), which is what the context type grows from. `Agent` has `key` and `title` too, for its use as a sub-agent step. A code step reads what its `.with` mapping reads. `.as` names ids no class gives; a wait without `.as` is `wait`. `waitFor`, `.timeout...`, `.orRetryLater`, `.budget`, `.untrusted` and `.trusted()` come after this change.
+
 ### 3.3 The compiler (`baori build`), all code
 
 1. Discover `agents/*/agent.ts` and `agent.yaml`; validate every manifest; discover installed drivers from `package.json` metadata only, never by executing a package **(v3)**; write `.baori/drivers.d.ts` and the pinned activation list.
@@ -195,6 +236,8 @@ Every method returns the builder; a modifier applies to the step on the line bef
 7. Sub-agents compile inline with their own manifest; their permissions must be a subset of the parent's.
 8. Declaration check: used but undeclared fails with a sentence; a write tool without `access = 'write'` fails; a child envelope above its parent fails; declared but unused warns. **(v3)** The compiler keeps the previous plan and prints a note when an AI step's output grows past one field ("c.type is now an object; update its readers").
 9. Validate against `plan.json`; write `.baori/plans/<name>.json` and the samples; one line per agent.
+
+**As built** (3 November 2026, `compileAgent` in `packages/baori`, settled in `docs/decisions-during-build.md`): each approval binds the next write after it in the flow, and a write whose `approval:` names an approval that does not come before it is a build error, as is an approval with no write after it. `baori.config.ts` lists each connection's tools and hosts; a tool takes its service and hosts from its connection, agent.yaml may only narrow them, and a connection's hosts must match the hosts of the secrets its tools use. The separate-process evaluation of step 4 is in place: a child `node --permission` process that may read the project and its installed packages only, with a time limit, the clock, random numbers and the environment sealed. The first error stops the compile and no plan is returned. Driver discovery, the declared-but-unused warnings, `readsPartial`, the output-growth note and writing `.baori/plans` come with the CLI.
 
 ### 3.4 Fakes (`baori/testing`)
 `AI.fake`, `Tool.fake`, `Agent.fake`, keyed by class. In fakes mode every AI step needs a fake; tools run their own code against the project's in-process fake systems unless faked. **(v3)** Fakes mode in the slice: no keys loaded, no connectors activated, in-process fake systems only, an ephemeral scratch directory as the only writable path, no child processes (Node's permission model), and the guard refuses every outbound request it is asked to make. The promise the view shows: "no keys, no connectors; this run can only reach the fakes shipped with the example." Network sealing of the worker process itself comes with the sandbox (step 8), when the promise becomes "no external effects". A test fails if any fakes-mode path reaches live I/O, at each stage with that stage's boundary. Re-execution against real systems is a separate explicit mode with a new run id.

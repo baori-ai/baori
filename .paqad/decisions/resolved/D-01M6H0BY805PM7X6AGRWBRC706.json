@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6H0BY805PM7X6AGRWBRC706",
+  "category": "intake.requirement",
+  "title": "Gap A: May the acme refund flow differ from the design text?",
+  "context": "The design text cannot reach plan.json word for word: several steps share field names, so the plan's reads need .with(...) on the order, customer, fraud, refund and reply lines, one .output(...), .as('coolOff') and .as('tellTeam'), and with OC-5 one .with on the verdict line.",
+  "options": [
+    {
+      "option_key": "minimum-logged",
+      "label": "Allow the fewest extra .with/.output/.as lines needed, each logged in docs/decisions-during-build.md. Trade-off: reaches the target exactly; the demo reads a little longer than the design.",
+      "one_line_preview": "Allow the fewest extra .with/.output/.as lines needed, each logged in docs/decisions-during-build.md. Trade-off: reaches the target exactly; the demo reads a little longer than the design.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "word-for-word",
+      "label": "Keep the flow word for word with the design and change plan.json instead. Trade-off: the design text stays exact, but the contract example, its test and the honesty target all change.",
+      "one_line_preview": "Keep the flow word for word with the design and change plan.json instead. Trade-off: the design text stays exact, but the contract example, its test and the honesty target all change.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "minimum-logged",
+  "created_at": "2026-11-03T15:27:42.848Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "minimum-logged",
+  "rationale": "Developer chose the fewest extra lines, each logged",
+  "resolved_at": "2026-11-03T15:34:13.573Z",
+  "decision_id": "D-01M6H0BY805PM7X6AGRWBRC706",
+  "fingerprint": "sha256:af9f6f972c30c2c19b2ae908f087e544af1aa1fe24c800f7406180df2b2328d4",
+  "question": "Gap A: May the acme refund flow differ from the design text?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2026-11-17T15:27:42.848Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "minimum-logged",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T15:34:13.573Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose the fewest extra lines, each logged"
+  }
+}

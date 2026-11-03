@@ -1,0 +1,97 @@
+import { duplicateId, duplicateKey, twoWaits } from '../errors/flow.js'
+import type { Where } from '../errors/where.js'
+import type { FlowNode } from '../flow/nodes.js'
+import { pascalCase, sentenceCase } from '../names.js'
+import { conditionWords } from './condition-label.js'
+import { refOf } from './evaluate/slots.js'
+import type { Evaluation } from './evaluate/outcome.js'
+import { evaluationOf, type Line, type Unit } from './unit.js'
+
+const verbs: Readonly<Record<string, string>> = {
+  gate: 'stopUnless',
+  wait: 'wait',
+  parallel: 'parallel',
+}
+
+/** A string property of a class instance, such as its key or title. */
+export function propertyOf(instance: object | undefined, name: 'key' | 'title'): string {
+  const value: unknown = instance === undefined ? undefined : Reflect.get(instance, name)
+  return typeof value === 'string' ? value : ''
+}
+
+function gateCondition(unit: Unit, node: FlowNode, ref: string): Evaluation {
+  const where = { cls: 'stopUnless', title: 'Stop', key: 'unless', line: node.line, flow: unit.cls }
+  return evaluationOf(unit, `${ref}/when`, where)
+}
+
+/** The label of a condition: given first, or derived from its source. */
+export function labelOf(node: FlowNode, evaluation: Evaluation, lead: string): string {
+  const label = node.condition?.label
+  if (label !== undefined) return label
+  return `${lead} ${conditionWords(evaluation.source, evaluation.reads)}`
+}
+
+type Named = Pick<Where, 'key' | 'title'>
+
+function gateNamed(unit: Unit, node: FlowNode, ref: string): Named {
+  const condition = gateCondition(unit, node, ref)
+  const key = node.id ?? `unless${condition.reads.map(pascalCase).join('')}`
+  const words = node.condition?.label ?? conditionWords(condition.source, condition.reads)
+  return { key, title: node.title ?? `Stop unless ${words}` }
+}
+
+function waitNamed(node: FlowNode): Named {
+  const pause = node.pause?.for?.words ?? `until ${node.pause?.until ?? ''}`
+  return { key: node.id ?? 'wait', title: node.title ?? `Wait ${pause}` }
+}
+
+function named(unit: Unit, line: Omit<Line, 'where'>): Named {
+  const { node, instance, ref } = line
+  if (node.kind === 'gate') return gateNamed(unit, node, ref)
+  if (node.kind === 'wait') return waitNamed(node)
+  const key = node.id ?? propertyOf(instance, 'key')
+  const fallback = instance === undefined ? sentenceCase(key) : propertyOf(instance, 'title')
+  return { key, title: node.title ?? fallback }
+}
+
+function lineOf(unit: Unit, node: FlowNode, parent?: number): Line {
+  const ref = refOf(unit.prefix, node, parent)
+  const instance = node.target === undefined ? undefined : new node.target()
+  const entries = (node.entries ?? []).map((entry) => lineOf(unit, entry, node.line))
+  const draft = { node, ref, instance, entries }
+  const cls = instance === undefined ? (verbs[node.kind] ?? node.kind) : instance.constructor.name
+  const where = { cls, line: parent ?? node.line, flow: unit.cls, ...named(unit, draft) }
+  return { ...draft, where }
+}
+
+/** Every line and entry, in flow order. */
+export function flatLines(lines: readonly Line[]): Line[] {
+  return lines.flatMap((line) => [line, ...flatLines(line.entries)])
+}
+
+function checkIds(unit: Unit, lines: readonly Line[]): void {
+  const waits = lines.filter((line) => line.node.kind === 'wait' && line.node.renamed !== true)
+  if (waits.length > 1)
+    throw twoWaits(
+      unit.cls,
+      waits.map((line) => line.node.line),
+    )
+  const seen = new Map<string, number>()
+  for (const line of flatLines(lines)) {
+    const first = seen.get(line.where.key)
+    if (first === undefined) {
+      seen.set(line.where.key, line.where.line)
+      continue
+    }
+    throw line.node.renamed === true
+      ? duplicateId(line.where, first)
+      : duplicateKey(line.where, first)
+  }
+}
+
+/** The flow's lines with their ids and titles, refusing two lines with one id. */
+export function linesOf(unit: Unit, nodes: readonly FlowNode[]): Line[] {
+  const lines = nodes.map((node) => lineOf(unit, node))
+  checkIds(unit, lines)
+  return lines
+}

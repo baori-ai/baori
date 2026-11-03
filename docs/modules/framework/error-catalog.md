@@ -1,0 +1,65 @@
+# The framework error catalog
+
+Every error the `baori` compiler raises is a `BuildError`. Its `code` is one entry below and its `message` is the sentence, with the names of the line filled in. A sentence names the class first, says what is wrong and ends with the fix. It never carries a stack trace, an absolute path or the content of a file. The test `every catalog entry is produced by one of the cases above` in `packages/baori/test/errors.test.ts` proves each entry is raised by at least one test.
+
+`<place>` stands for `on line <n> of the <Agent> flow ("<title>", key <key>)`.
+
+## Wiring
+
+| Code | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| `missing-input` | `<Class> needs <field> <place>, but no earlier step or input gives <field>. Name a step's key <field>, or give it with .with((c) => ({ <field>: ... })).` | A required input field has no source by name | Rename a key or add `.with` |
+| `ambiguous-input` | `<Class> needs <field> <place>, but <a> and <b> both hold <field> there. Pick one with .with((c) => ({ <field>: c.<a>.<field> })).` | Two earlier keys (or the input) hold the field; the nearest is named first | Add `.with` |
+| `type-mismatch` | `<Class> needs <field> as a <type> <place>, but <path> is a <type>. Give it with .with((c) => ({ <field>: ... })), or change the schema.` | The one source has another JSON type | Add `.with` or change a schema |
+| `later-key` | `<Class> reads <path> <place>, but <key> comes later in the flow. Read only keys of earlier lines, or move this line below <key>.` | A mapping, condition, show or message reads a key set further down | Move the line or read an earlier key |
+| `unknown-key` | `<Class> reads <path> <place>, but no step of the <Agent> flow has the key <key>. Read input or the key of an earlier step.` | The key exists nowhere in the flow | Fix the path |
+| `mapping-field-unknown` | `<Class> gets <field> from its mapping <place>, but its schema has no <field>. Return only <fields> from the mapping.` | A `.with` or `.output` mapping returns an extra field | Remove the field |
+| `mapping-field-missing` | `<Class> needs <field> <place>, but its mapping does not give it. Add <field> to the object the mapping returns.` | A mapping leaves out a required field | Add the field |
+| `unique-field` | `<Class> lists <field> under unique, but its input <place> does not take <field> from the context. Give <field> from c in the mapping, or list input fields only.` | A `unique` field cannot be resolved to a context path | Read the field from `c` |
+
+## The flow
+
+| Code | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| `duplicate-key` | `<Class> has the key <key> <place>, which line <n> already uses. Give one of them another key with .as('...').` | Two lines produce one key | `.as(...)` on one line |
+| `duplicate-id` | `<Class> is named <key> with .as <place>, but line <n> already uses <key>. Pick another name in .as('...').` | An `.as` name collides | Pick another name |
+| `two-waits` | `Lines <a> and <b> of the <Agent> flow both wait without a name, so both would get the id wait. Name each wait with .as('...') on its line.` | Two waits would both be `wait` | `.as(...)` on each wait |
+| `approval-without-write` | `<Class> <place> has no write after it to bind. Move it above the write it approves, or remove it.` | An approval is not followed by a write | Move or remove it |
+| `approval-after-write` | `<Class> <place> needs the approval <name>, but <name> does not come before it. Move the .approval(...) line for <name> above line <n>.` | The write's `approval:` in agent.yaml names an approval that is later or absent | Move the approval up |
+| `misplaced-modifier` | `.<modifier>() on line <n> applies to <kinds> lines, but line <n> is a <kind> line. Move .<modifier>() to a line it applies to.` | A modifier on a line kind it does not apply to, or before any line | Move the modifier |
+| `missing-condition` | `The condition labelled '<label>' has no function. Give it as a second argument: .when('<label>', (c) => ...).` | A label was given without the condition | Add the function |
+| `unknown-target` | `onFailed().alert('<target>') names a target Baori cannot read. Use '#channel' for Slack or an email address.` | The alert target has no known shape | Use `#channel` or an address |
+
+## Classes and declarations
+
+| Code | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| `missing-property` | `<Class> has no <property>. Add <property> = z.object({ ... }) to the class.` | A tool without `input` or `output`, a code or AI step without `output`, an agent without `input` or `output` | Add the schema |
+| `invalid-schema` | `<Class> has a <property> schema that JSON Schema cannot represent (<reason>). Use a Standard Schema such as z.object({ ... }) made of strings, numbers, booleans, enums, arrays and objects.` | No Standard JSON Schema interface, or a construct such as a date; never widened | Change the schema |
+| `undeclared` | `<Class> is used as <name>, but agents/<agent>/agent.yaml does not declare it. Add <name> under <tools \| steps \| agents>:` | A tool, AI step or sub-agent is missing from agent.yaml | Declare it |
+| `write-without-access` | `<Class> is declared as a write (<name>) in agents/<agent>/agent.yaml, but the class does not say so. Add access = 'write' to <Class>.` | agent.yaml says write, the class has no `access = 'write'` | Add the access |
+| `access-narrowed` | `<Class> writes (access = 'write'), but agents/<agent>/agent.yaml declares <name> as a read. Declare <name> as write under tools:` | agent.yaml calls a write a read | Declare it as write |
+| `manifest-widens` | `<Class> is given the host <host> in agents/<agent>/agent.yaml, but connections.<name> in baori.config.ts does not list it, and agent.yaml may only narrow. Remove the host, or add it to the connection.` | agent.yaml adds a host | Remove it or widen the connection |
+| `no-approvers` | `<Class> has no approvers. Add approvers to the class, or under approvals.<key> in agents/<agent>/agent.yaml.` | Neither the class nor agent.yaml names approvers | Add approvers |
+| `no-channel` | `<Class> has no channel. Add via to the class, or <name> under notifications: in agents/<agent>/agent.yaml.` | A notification has nowhere to go | Add a channel |
+| `not-a-step` | `<Class> is not a step. Make it extend Tool, AiStep, CodeStep or Agent.` | A line names a class of the wrong kind | Extend the right base class |
+| `not-an-agent` | `The export <name> of <file> is not an Agent class. Export a class that extends Agent.` | The agent module's export is not an Agent | Fix the export |
+| `module-failed` | `<file> could not be loaded: importing it throws. Fix the error it throws when imported, and keep its top level free of work.` | The agent module throws when imported | Fix the module |
+| `connection-tool` | `Connection <name> in baori.config.ts lists the tool <tool>, but no Tool class defines it. Remove <tool> from connections.<name>, or add its class under tools/.` | A connection lists a tool with no class | Remove it or add the class |
+| `connection-hosts` | `Connection <name> in baori.config.ts lists the hosts <hosts>, but agents/<agent>/agent.yaml gives <SECRET> the hosts <hosts>. Make connections.<name>.hosts match secrets.<SECRET>.hosts.` | A tool's connection and its secret disagree on hosts | Make them match |
+| `service-mismatch` | `<Class> names the service <service>, but its tool is listed under connections.<name> in baori.config.ts. Remove service from the class, or list the tool under connections.<service>.` | A class's `service` names another system than its connection | Remove the property or move the tool |
+| `no-data-class` | `<Class> and <name> under notifications: in agents/<agent>/agent.yaml share no data class, so the message could carry nothing. Give them at least one data class in common.` | The class and agent.yaml data classes do not overlap; the narrower set is their overlap | Share a data class |
+| `sub-agent-wider` | `<Class> may not do more than <Parent>, but <excess>. Narrow agents/<agent>/agent.yaml so it stays within <Parent>.` | A sub-agent reaches a host, carries a risk or holds a budget above its parent | Narrow the sub-agent |
+| `missing-manifest` | `The agent <agent> has no agents/<agent>/agent.yaml. Add the manifest next to its agent.ts.` | No manifest | Add it |
+| `invalid-manifest` | `agents/<agent>/agent.yaml is not a valid manifest: <problems>. Fix the field the path points to.` | `checkManifest` refused the manifest | Fix the field |
+
+## Evaluation and the plan
+
+| Code | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| `impure-mapping` | `<Class> has a mapping <place> that <throws \| reads the clock \| reads random numbers \| reads the environment \| reads the filesystem>. Mappings must be pure: read only c and return a value.` | The function did more than read `c`; the clock covers `Date`, `Date()`, `performance.now`, `process.hrtime` and `process.uptime`, random numbers cover `Math.random`, `crypto.randomUUID` and `crypto.getRandomValues`, the filesystem covers every read of `node:fs` | Make it pure |
+| `denied` | `<Class> has a mapping <place> that reached outside the context (a file, a socket or a process), and Node's permission model refused it. Mappings must be pure: read only c and return a value.` | The child process refused a write, a socket or a process | Make it pure |
+| `evaluator-stopped` | `Baori could not evaluate the mappings of <agent>: <it ran longer than the time limit \| the evaluator stopped before it finished>. Check that agents/<agent>/agent.ts and its classes load without reading or writing anything.` | The child timed out or could not load the agent | Remove the loop or the top-level work |
+| `invalid-plan` | `The compiled plan of <Agent> is not valid: <problems>. Fix the class property or the flow line the path points to.` | `checkPlan` refused the compiled plan, for example an empty flow or an `.as` name that is not an id | Fix the line |
+
+An error inside a sub-agent keeps its code and is prefixed with the parent line: `In <Class> <place>: <sentence>`.

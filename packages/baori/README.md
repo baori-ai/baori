@@ -1,0 +1,54 @@
+# baori
+
+Steps, agents and `agent.yaml`: the framework for production AI agents. You write short step classes, chain them in an agent's `flow()`, and compile the agent into the plan the runtime runs and the living view draws. A wrong wiring stops the compile with one sentence that says the fix.
+
+## Install
+
+```sh
+npm install baori zod
+```
+
+Baori needs Node 25 or later: the compiler runs mappings in a `node --permission` child that loads TypeScript through Node's own type stripping.
+
+## Example
+
+```ts
+import { z } from 'zod'
+
+import { Agent, Tool, type AgentFlow, type In } from 'baori'
+
+export class LookupOrder extends Tool {
+  override readonly key = 'order'
+  override readonly input = z.object({ orderId: z.string() })
+  override readonly output = z.object({ id: z.string(), total: z.number() })
+
+  override run({ orderId }: In<this>): { id: string; total: number } {
+    return { id: orderId, total: 140 }
+  }
+}
+
+export default class OrderStatus extends Agent {
+  override readonly input = z.object({ orderId: z.string() })
+  override readonly output = z.object({ total: z.number() })
+
+  override flow(): AgentFlow {
+    return this.step(LookupOrder).stopUnless((c) => c.order.total > 0)
+  }
+}
+```
+
+Compile it from the project folder, where `agents/order-status/agent.ts` holds the agent and `agents/order-status/agent.yaml` declares `lookup-order: read`:
+
+```ts
+import { compileAgent } from 'baori'
+
+const plan = await compileAgent({ root: process.cwd(), agent: 'order-status' })
+```
+
+`compileAgent` returns the whole plan, or throws one `BuildError`; it never returns a partial plan. Mappings, conditions, `show` and message functions are evaluated in a separate `node --permission` process that can read the project and its packages and nothing else.
+
+## Docs
+
+- [api.md](./api.md): every export, verb and modifier.
+- [The error catalog](../../docs/modules/framework/error-catalog.md): every build error with its cause and its fix.
+- [The first-slice design](../../docs/design/first-slice-v3.md).

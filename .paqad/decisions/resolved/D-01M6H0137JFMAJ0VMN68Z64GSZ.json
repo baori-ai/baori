@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6H0137JFMAJ0VMN68Z64GSZ",
+  "category": "shared-abstraction",
+  "title": "OC-1: How are step titles that cannot be derived written?",
+  "context": "The target plan has titles no rule can produce from class names: 'Classify the ticket', 'Stop unless it looks clean', 'Over 100 EUR: the support lead approves, within 2 days', 'Issue the refund, two tries, or fall back to a manual refund', 'Look up the order and the customer'. The design lists no title modifier, and a new public concept needs a decision entry (RL-1c9b).",
+  "options": [
+    {
+      "option_key": "line-sentence",
+      "label": "A title property on each class for single steps, plus an explicit sentence on the flow line for composite titles. Trade-off: exact and predictable, but adds one new modifier to learn.",
+      "one_line_preview": "A title property on each class for single steps, plus an explicit sentence on the flow line for composite titles. Trade-off: exact and predictable, but adds one new modifier to learn.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "compose-rules",
+      "label": "Compose composite titles by fixed rules (', if you can', ', two tries', ', or <fallback>', parallel join, approval prefix). Trade-off: no new modifier, but the target's phrases ('fall back to a manual refund', 'Over 100 EUR') need hidden phrase tables.",
+      "one_line_preview": "Compose composite titles by fixed rules (', if you can', ', two tries', ', or <fallback>', parallel join, approval prefix). Trade-off: no new modifier, but the target's phrases ('fall back to a manual refund', 'Over 100 EUR') need hidden phrase tables.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "label-first",
+      "label": "Reuse the label-first argument of decision 44.2 as the title. Trade-off: no new modifier, but it changes the plan's derived gate labels, so the honesty test fails unless plan.json changes.",
+      "one_line_preview": "Reuse the label-first argument of decision 44.2 as the title. Trade-off: no new modifier, but it changes the plan's derived gate labels, so the honesty test fails unless plan.json changes.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "line-sentence",
+  "created_at": "2026-11-03T15:21:47.506Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "line-sentence",
+  "rationale": "Developer chose a title property plus a sentence on the flow line",
+  "resolved_at": "2026-11-03T15:34:09.379Z",
+  "decision_id": "D-01M6H0137JFMAJ0VMN68Z64GSZ",
+  "fingerprint": "sha256:d26dbf90a323c1ab0eafdd75e060f480077bad1827398ec7f1fbadf73dbe7755",
+  "question": "OC-1: How are step titles that cannot be derived written?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2027-01-02T15:21:47.506Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "line-sentence",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T15:34:09.379Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose a title property plus a sentence on the flow line"
+  }
+}

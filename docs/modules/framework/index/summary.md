@@ -1,6 +1,6 @@
 # The framework (SDK and CLI)
 
-**State:** planned. `packages/baori` holds only its `package.json`; there is no source and no test yet. **Package:** `baori`.
+**State:** built (step classes, flow builder and compiler). The CLI, driver discovery, the worker and `baori/testing` are still planned. **Package:** `baori`. API: [api.md](../../../../packages/baori/api.md); errors: [error catalog](../error-catalog.md).
 
 ## What it will be for
 
@@ -36,7 +36,7 @@ From `docs/requirements.md` section 14, step 2 and step 3:
 - The naming grammar: no suffixes on step classes, verb plus object, time verbs in flows (`docs/instructions/rules/baori/naming-grammar.md`).
 - The framework never calls a model (RL-8808).
 
-## Known gap
+## Typecheck
 
 Has a `tsconfig.json` in the root project references, so `npm run typecheck` covers it.
 
