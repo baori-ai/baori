@@ -47,6 +47,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/reload", s.reload)
 	mux.HandleFunc("POST /api/runs", s.startRun)
 	mux.HandleFunc("GET /api/runs/{id}", s.readRun)
+	mux.HandleFunc("GET /api/runs/{id}/events", s.streamEvents)
 	mux.HandleFunc("GET /api/approvals", s.approvals)
 	mux.HandleFunc("POST /api/approvals/{id}", s.answerApproval)
 	mux.HandleFunc("GET /api/parked", s.parked)
