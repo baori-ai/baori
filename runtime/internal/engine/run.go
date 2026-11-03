@@ -1,0 +1,245 @@
+package engine
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"sync"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
+)
+
+// The codes a RUN_ERROR carries.
+const (
+	codeWorker  = "worker_unreachable"
+	codeStore   = "store_failed"
+	codeStopped = "guard_stopped"
+)
+
+type flowKind int
+
+const (
+	flowNext flowKind = iota
+	flowStop
+	flowFail
+	flowPause
+)
+
+// flow says what a finished step means for the steps after it.
+type flow struct {
+	kind      flowKind
+	status    string
+	message   string
+	code      string
+	refused   bool
+	stoppedBy *events.StepRef
+}
+
+type runner struct {
+	e       *Engine
+	run     store.Run
+	top     *plan.Plan
+	mu      sync.Mutex
+	saved   map[string]store.StepResult
+	spend   tally
+	failure error
+}
+
+func (e *Engine) load(runID string) (*runner, error) {
+	run, steps, err := e.options.Store.LoadRun(runID)
+	if err != nil {
+		return nil, fmt.Errorf("loading run %s: %w", runID, err)
+	}
+	top, err := plan.Decode(bytes.NewReader(run.Plan))
+	if err != nil {
+		return nil, fmt.Errorf("reading the plan of run %s: %w", runID, err)
+	}
+	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
+	for _, step := range steps {
+		r.saved[step.Path] = step
+		r.count(step)
+	}
+	return r, nil
+}
+
+func (e *Engine) drive(ctx context.Context, runID string) {
+	defer e.lockRun(runID)()
+	r, err := e.load(runID)
+	if err != nil {
+		e.options.Logger.Error("a run could not be loaded", slog.String("runId", runID), slog.Any("error", err))
+		return
+	}
+	if finalStatus(r.run.Status) {
+		return
+	}
+	r.setStatus(store.RunRunning)
+	top := frame{scope: newScope(r.run.Input), parent: r.run.RootSpan}
+	r.finish(ctx, top.scope, r.runSteps(ctx, top, r.top.Steps))
+}
+
+func finalStatus(status string) bool {
+	return status == store.RunCompleted || status == store.RunStopped || status == store.RunFailed
+}
+
+func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow {
+	for i := range steps {
+		s := &steps[i]
+		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})
+		if outcome.kind != flowNext {
+			return outcome
+		}
+	}
+	return flow{}
+}
+
+func (r *runner) finish(ctx context.Context, sc *scope, outcome flow) {
+	if outcome.kind == flowPause {
+		r.setStatus(outcome.status)
+		return
+	}
+	final := outcome
+	var result any
+	if final.kind == flowNext {
+		result, final = r.topOutput(ctx, sc)
+	}
+	if err := ctx.Err(); err != nil && final.kind == flowFail && final.code == "" {
+		final.code = codeStopped
+	}
+	if err := r.failed(); err != nil {
+		final = flow{kind: flowFail, code: codeStore, message: err.Error()}
+	}
+	if final.code != "" {
+		r.endWithError(final)
+		return
+	}
+	r.endWithOutcome(final, result)
+}
+
+func (r *runner) topOutput(ctx context.Context, sc *scope) (any, flow) {
+	output, err := r.output(ctx, r.top, "", sc)
+	if err != nil {
+		return nil, failureFlow(err)
+	}
+	return output, flow{}
+}
+
+func failureFlow(err error) flow {
+	if errors.Is(err, wire.ErrUnreachable) {
+		return flow{kind: flowFail, code: codeWorker, message: err.Error()}
+	}
+	return flow{kind: flowFail, message: err.Error()}
+}
+
+func (r *runner) output(ctx context.Context, p *plan.Plan, path string, sc *scope) (any, error) {
+	if len(p.Output) == 0 && len(p.OutputReads) == 0 {
+		return nil, nil
+	}
+	resp, err := r.e.options.Worker.Output(ctx, wire.OutputRequest{
+		Agent: r.top.Agent, Path: path, Context: sc.snapshot(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("asking for the output of %s: %w", p.Agent, err)
+	}
+	return resp.Output, nil
+}
+
+func (r *runner) endWithError(final flow) {
+	r.setStatus(store.RunFailed)
+	r.alert()
+	r.e.options.Logger.Error("a run ended with an error",
+		slog.String("runId", r.run.ID), slog.String("code", final.code), slog.String("error", final.message))
+	r.append(events.Event{Type: events.TypeRunError, Message: final.message, Code: final.code}, r.rootTrace())
+}
+
+func (r *runner) endWithOutcome(final flow, result any) {
+	outcome := events.Event{
+		Type: events.TypeRunFinished, ThreadID: r.run.ThreadID, Outcome: events.OutcomeCompleted, Result: result,
+		Cost: r.spend.total(), DurationMs: events.Millis(r.e.options.Clock.Now().Sub(r.run.Created)),
+	}
+	status := store.RunCompleted
+	if final.kind == flowStop {
+		status = store.RunStopped
+		outcome.Outcome = events.OutcomeStopped
+		outcome.StoppedBy = final.stoppedBy
+	}
+	if final.kind == flowFail {
+		status = store.RunFailed
+		outcome.Outcome = events.OutcomeFailed
+		r.alert()
+	}
+	r.run.Result = result
+	r.setStatus(status)
+	r.append(outcome, r.rootTrace())
+}
+
+func (r *runner) alert() {
+	action := r.top.OnFailed
+	if action == nil || action.Action != plan.ActionAlert {
+		return
+	}
+	r.saveOutbox(action.Via, "", "run "+r.run.ID+" of "+r.top.Agent+" failed")
+}
+
+func (r *runner) setStatus(status string) {
+	r.run.Status = status
+	if err := r.e.options.Store.UpdateRun(r.run); err != nil {
+		r.fail(fmt.Errorf("recording run status %s: %w", status, err))
+	}
+}
+
+func (r *runner) fail(err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.failure == nil {
+		r.failure = err
+	}
+}
+
+func (r *runner) failed() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.failure
+}
+
+func (r *runner) result(path string) (store.StepResult, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	res, ok := r.saved[path]
+	return res, ok
+}
+
+func (r *runner) save(path string, res store.StepResult) {
+	r.mu.Lock()
+	r.saved[path] = res
+	r.count(res)
+	r.mu.Unlock()
+	if err := r.e.options.Store.SaveStep(r.run.ID, path, res); err != nil {
+		r.fail(fmt.Errorf("saving step %s: %w", path, err))
+	}
+}
+
+func (r *runner) count(res store.StepResult) {
+	if !r.spend.add(res.Cost) {
+		r.e.options.Logger.Warn("a cost in another currency is left out of the run total",
+			slog.String("runId", r.run.ID), slog.String("stepId", res.Path))
+	}
+}
+
+func (r *runner) saveOutbox(via map[string]any, path, text string) []string {
+	channels := sortedKeys(via)
+	for _, channel := range channels {
+		to, _ := via[channel].(string)
+		err := r.e.options.Store.SaveOutbox(store.Message{
+			RunID: r.run.ID, Path: path, Channel: channel, To: to, Text: text, Created: r.e.options.Clock.Now(),
+		})
+		if err != nil {
+			r.fail(fmt.Errorf("writing to the outbox: %w", err))
+		}
+	}
+	return channels
+}
