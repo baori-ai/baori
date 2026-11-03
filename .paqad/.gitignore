@@ -46,4 +46,6 @@ checks/
 ledger/
 compliance/
 tmp/
+configs/schemas/
+state/feature-development-view.sha256
 # <<< paqad-ai managed <<<
