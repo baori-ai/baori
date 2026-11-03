@@ -1,0 +1,49 @@
+# Repository setup checklist
+
+Settings and tooling to put in place as CI, GitHub and releases are set up. These are not code rules, so they live outside `docs/instructions/rules/`; branch, commit and PR naming are owned by Paqad's `docs/instructions/workflows/delivery-policy.yaml`. Drawn from the rules review of 3 Nov 2026 (`docs/rules-review.md`).
+
+## Local tooling
+
+- [ ] ESLint (`typescript-eslint` strict-type-checked and stylistic-type-checked) and Prettier at the root, as `docs/instructions/rules/baori/typescript.md` describes.
+- [ ] `knip` and `jscpd` (threshold 0, 10 lines) in the gate.
+- [ ] `golangci-lint` with the linters in `docs/instructions/rules/baori/go.md`, installed outside `runtime/go.mod`.
+- [ ] Coverage thresholds in each package's `test` script (95% lines, branches, functions) and a Go coverage check script.
+- [ ] Git hooks (lefthook): format, lint on changed files and typecheck before commit; unit tests before push.
+- [ ] `.nvmrc` pinned, and `engines.node` raised to `>=22.8` for the coverage flags.
+
+## Commits and DCO
+
+- [ ] DCO sign-off on every commit (requirements section 6). `delivery-policy.yaml` has `sign_off: false` today; set it to `true`.
+- [ ] Signed commits.
+
+## Pull requests
+
+- [ ] At most 400 changed lines and 15 files, generated files and lockfiles excluded; larger work is split or stacked.
+- [ ] PR template: What, Why, How verified, Risk and rollback.
+- [ ] A changeset on every user-facing change; `minor` or `major` for a public API change, and one with every contract change.
+- [ ] One code-owner approval, conversations resolved, stale approvals dismissed, the author never merges, merges through the merge queue.
+- [ ] Squash merge only, with the Conventional Commit title; linear history.
+
+## CI
+
+- [ ] Required checks: format, lint, typecheck, unit and integration tests with coverage, build, rule scripts, knip, jscpd, gitleaks, osv-scanner, govulncheck, the milestone test once Acme Shop runs.
+- [ ] The same gate as local, with the same tool versions; Linux, macOS and Windows for the SDK, Linux for the runtime.
+- [ ] Every action pinned to a commit SHA, with minimal `permissions`.
+- [ ] Caches keyed on the lockfile; a cache miss still passes.
+
+## Release
+
+- [ ] changesets drives versions; the Version Packages PR is the only commit that bumps them; `CHANGELOG.md` is generated.
+- [ ] npm trusted publishing (OIDC) with provenance; no long-lived npm token; publishing only from a `v<semver>` tag in CI.
+- [ ] `0.x` until the first stable; the workspace packages release in lockstep.
+- [ ] The runtime binary built reproducibly (`-trimpath`, `CGO_ENABLED=0`, pinned Go), signed, with a checksum and an SBOM (requirements sections 10 and 11).
+
+## GitHub
+
+- [ ] Rulesets on `main`: PR required, approvals, required checks, linear history, signed commits, no force push, no deletion, merge queue, a file size limit.
+- [ ] `CODEOWNERS` for every path; `packages/contract` and `runtime/` owned by the maintainers.
+- [ ] Issue templates (bug, feature with the sentence the API would read), the PR template, Discussions on.
+- [ ] `SECURITY.md` with a private reporting address and a 72-hour acknowledgement; private vulnerability reporting on.
+- [ ] `CONTRIBUTING.md`: clone, `npm install`, `npm run dev`, the gate command, DCO, changesets.
+- [ ] Dependabot weekly in grouped PRs, majors on their own; secret scanning with push protection; CodeQL for TypeScript and Go.
+- [ ] Labels: the commit types plus `breaking`, `good first issue`, `needs decision`, sizes. `main` is the only long-lived branch.

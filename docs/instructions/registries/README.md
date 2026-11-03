@@ -56,11 +56,21 @@ The refund plan, top to bottom: `type` (ai), `unlessType` (gate), `lookups` (par
 
 ## Rules
 
-| Set | File | Ids |
+| Set | File | Rules |
 | --- | --- | --- |
-| Constitution | `docs/instructions/rules/baori/constitution.md` | RL-8808 to RL-a00e (12) |
-| Naming grammar | `docs/instructions/rules/baori/naming-grammar.md` | RL-36d9 to RL-1e8e (9) |
-| Security by default | `docs/instructions/rules/baori/security-by-default.md` | RL-cdbf to RL-66f3 (10) |
+| Constitution | `docs/instructions/rules/baori/constitution.md` | 14 |
+| Naming grammar | `docs/instructions/rules/baori/naming-grammar.md` | 9 |
+| Security by default | `docs/instructions/rules/baori/security-by-default.md` | 10 |
+| Code shape | `docs/instructions/rules/baori/code-shape.md` | 17 |
+| TypeScript | `docs/instructions/rules/baori/typescript.md` | 27 |
+| Go | `docs/instructions/rules/baori/go.md` | 22 |
+| Testing | `docs/instructions/rules/baori/testing.md` | 13 |
+| The contract | `docs/instructions/rules/baori/contract.md` | 8 |
+| The framework surface | `docs/instructions/rules/baori/framework-surface.md` | 12 |
+| The living view | `docs/instructions/rules/baori/living-view.md` | 5 |
+| Writing | `docs/instructions/rules/baori/writing.md` | 7 |
+
+The ids sit at the end of each bullet. Why each rule exists, and which proposed rules were left to Paqad's workflow or its shared packs, is in `docs/rules-review.md`.
 
 Rule scripts live under `.paqad/scripts/rules/baori/`: `001-no-em-dash`, `001-no-class-suffix`, `002-time-verbs-not-strings`. How they work: `docs/rules-as-scripts.md`.
 
