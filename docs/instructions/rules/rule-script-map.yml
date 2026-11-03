@@ -1,13 +1,14 @@
 schema_version: 1
-generated_at: 2026-11-03T10:15:16.040Z
-rule_files_hash: sha256-270fe9458339eec109a761c26ec2055be41a8c156c805cf2b1d3fd4a5fcea3ea
+generated_at: 2026-11-03T12:34:25.384Z
+rule_files_hash: sha256-db4941f036e343bd7d1511de09a1719c65294ac6ccf9519061a667b7017c6dd0
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
     text: Treat `docs/` as the authoritative description of current system behavior; when code and docs disagree, resolve the mismatch rather than ignoring it.
     text_hash: e5bd3eb2ff5d841f58c8cd666f4f2c154f70f16074d4d522de94f05b56f8ed34
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Docs-versus-code judgement; the paqad documentation_sync stage acts on it.
     enforced_by: []
     scripts: []
   - id: RL-6477
@@ -15,7 +16,8 @@ rules:
     text: Keep each module's docs scoped to that module and complete enough to act on without reading the source.
     text_hash: ed8e841cdb80582f998bfb045562a2d15acefe54d75643817b2225ed3a13308d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Scope and completeness of module docs is editorial.
     enforced_by: []
     scripts: []
   - id: RL-6f86
@@ -23,23 +25,27 @@ rules:
     text: Update the docs that describe an area in the same change that alters its behavior.
     text_hash: 648ae431556faa1723537804e2353ca746651c394f5d2ce194b9e5b4c8fde9bb
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:documentation-sync
     scripts: []
   - id: RL-787a
     source: docs/instructions/rules/_shared/constitution.md
     text: Before changing an area, read its module and feature docs under `docs/`; reflect any behavior change back into those docs in the same change.
     text_hash: 08a5051bdf713e15be0b8a5b1f421e8f39ea3c5d69ea6dcc1b464ea9ecd6cd6c
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:planning
+      - paqad:documentation-sync
     scripts: []
   - id: RL-b228
     source: docs/instructions/rules/_shared/constitution.md
     text: Change only what the request requires. Do not refactor, reformat, or rename unrelated code in the same change.
     text_hash: 9a7b5c60dff517b581f72cb52e9bba92313e261e51221f6d25eb9b99827c48a9
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-b2e3; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-7017
@@ -47,7 +53,8 @@ rules:
     text: Preserve user-authored files and content. Do not overwrite or delete them without explicit instruction.
     text_hash: 7bc759a926e7011dfbf7608b304e6bbe2050b1ebb4356a42585edc124096c430
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Agent conduct; the harness asks before overwriting.
     enforced_by: []
     scripts: []
   - id: RL-3d12
@@ -55,7 +62,8 @@ rules:
     text: Pair every behavior change with tests, and run them before treating the work as done.
     text_hash: b1e4a85437d8b87d776cd35662bbe9b887264c80bbd7702cd2ba9ccea1a2b36d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-ad8f; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-6352
@@ -63,7 +71,8 @@ rules:
     text: When a requirement is ambiguous, or an action is risky or hard to reverse, stop and ask instead of guessing.
     text_hash: ce76a78360ef85063ca16d3f563583388c596b301404beb10ccdb8a3df49200d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Agent conduct; the decision pause covers it.
     enforced_by: []
     scripts: []
   - id: RL-513a
@@ -71,55 +80,62 @@ rules:
     text: Before proposing any UI change (component, screen, style, layout), check whether `docs/instructions/design-system/` exists in the project.
     text_hash: 4602874d393ba0befa990d46ccd5e61deb2eea6e68b75b9de280a4903f357372
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:design-test
     scripts: []
   - id: RL-e370
     source: docs/instructions/rules/_shared/design-system.md
     text: If it exists, read `tokens.md`, `components.md`, and `patterns.md` before writing code. All colours, spacing, typography, motion, and component behaviour must align with those specifications.
     text_hash: 3c54e83bf5b04e3d7bcf433959b178f41a4299215afe77f3b55077db059f66de
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:design-test
     scripts: []
   - id: RL-e36e
     source: docs/instructions/rules/_shared/design-system.md
     text: Do not introduce design tokens, component variants, or style values that contradict the documented design system. Extend it by adding to the token files first, then implement.
     text_hash: 399b279616b3859ed723871ef8ab5bb356480a259ec15137cb5dfbd081065f45
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:design-test
     scripts: []
   - id: RL-e0f2
     source: docs/instructions/rules/_shared/design-system.md
     text: If `docs/instructions/design-system/` does not exist, follow general good-practice UI conventions and keep values consistent so they can be tokenized later.
     text_hash: 52c67a01d6617149f50e88dcee20952e60a5800fbb223da5f54e3d45538afaa7
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:design-test
     scripts: []
   - id: RL-47b1
     source: docs/instructions/rules/_shared/design-system.md
     text: "`docs/instructions/design-system/` is the single source of truth for UI design decisions; it takes precedence over ad-hoc inline styles or undocumented conventions."
     text_hash: ebce3a2fbd410063c64723c8983712e4c6ba760d70a3d0a176faaf5af65f6398
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:design-test
     scripts: []
   - id: RL-e6b1
     source: docs/instructions/rules/_shared/documentation.md
     text: "Keep `docs/` consistent with the code: update the affected module, flow, API, and error docs in the same change that alters behavior."
     text_hash: d0006285f29a91d0a369ba5e3a539c5a4ca838a248cf4fd9f2d6a73e2f144c39
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:documentation-sync
     scripts: []
   - id: RL-0b31
     source: docs/instructions/rules/_shared/documentation.md
     text: Validate the real stack from manifests (`package.json`, `composer.json`, and equivalents) before documenting it; fix stale stack assumptions first.
     text_hash: be840add8ce323581b35a1be401c3be34fcb081fec7f0362b4a452041d2402af
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Stack validation is done when documenting; docs/instructions/stack records it.
     enforced_by: []
     scripts: []
   - id: RL-5fb6
@@ -127,7 +143,8 @@ rules:
     text: Document specs, flows, API contracts, integrations, and error cases together so they don't drift apart.
     text_hash: 9b5b2a4e4aeeef71321045ba8c8f32992ae5e8a53cf6c91f20527864fb3a9f75
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Documentation completeness is editorial.
     enforced_by: []
     scripts: []
   - id: RL-e10c
@@ -135,7 +152,8 @@ rules:
     text: Keep glossary and domain terms consistent with the language used in the code.
     text_hash: f491b6930db6321a3b7056c44d4c69b13d340f16acdfe4a654a687bb7822c680
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Terminology consistency is editorial.
     enforced_by: []
     scripts: []
   - id: RL-6f5e
@@ -143,7 +161,8 @@ rules:
     text: Log meaningful events with enough structured context (identifiers, operation, outcome) to trace a request or job end-to-end.
     text_hash: 86a44f851bc47f2ccaac67c3eefe227e2459b7a4f30078e44ef0e12c7bfa787f
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-467e; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-493d
@@ -151,7 +170,8 @@ rules:
     text: Never log secrets, credentials, or personal data.
     text_hash: 7ef3874d73823987e0ddea9be14d6427271c5bef12ffd8738b3dc29f029b5ea0
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-467e; enforced once there. redaction list
     enforced_by: []
     scripts: []
   - id: RL-6a20
@@ -159,7 +179,8 @@ rules:
     text: "Fail loudly: surface errors with actionable messages and do not swallow exceptions silently."
     text_hash: 048d3d5aabd14692f7a7eeed563e7866e91c87b7fbce5462de4fcf731cb464b1
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-8a72; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-3f55
@@ -167,7 +188,8 @@ rules:
     text: Make externally observable failures diagnosable from logs and metrics alone, without reproducing locally.
     text_hash: 575dd1f28e96cd3e2e2c76267cd60291ab58b6c489fda34e8321b63c441c75fe
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Diagnosability is judged in review.
     enforced_by: []
     scripts: []
   - id: RL-dce5
@@ -175,7 +197,8 @@ rules:
     text: "Measure before optimizing: base performance changes on a profile or benchmark, not a guess."
     text_hash: 7a593db6bf4c9970c3d3551609bb8d97d4aea8b8f8c572db50c6b0bcfa6d9252
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Engineering conduct; benchmarks in RL-a5f1.
     enforced_by: []
     scripts: []
   - id: RL-3d44
@@ -191,7 +214,8 @@ rules:
     text: Cache only with a clear invalidation story; prefer correctness over a fragile cache.
     text_hash: 24d9df52eb2beb6eff00e82b4df04c601d85ce431b547f889aa91b3fb5917400
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A cache needs an invalidation story, judged in review.
     enforced_by: []
     scripts: []
   - id: RL-a48c
@@ -199,7 +223,8 @@ rules:
     text: Keep hot paths free of avoidable allocation and repeated I/O.
     text_hash: f64f9c31c79c75fb74b68ccf170cd4b526c87198572c2282dda40a444ebeb62e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-a5f1; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-363b
@@ -207,32 +232,36 @@ rules:
     text: Treat a change as deliverable only when format, tests, and build all pass locally.
     text_hash: e554e247472afc2f3870cfa0fabbb2c745c2e51ce734901f53c1e88f02dbfe76
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:checks
     scripts: []
   - id: RL-0642
     source: docs/instructions/rules/_shared/pipeline.md
     text: Stop and fix on the first failing gate; do not stack new work on a broken base.
     text_hash: 7691e711fe09bf4d99e877f56d638c7bbdc41a962afd8aa4994933204a4979c4
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:checks
     scripts: []
   - id: RL-50fa
     source: docs/instructions/rules/_shared/pipeline.md
     text: Keep each commit scoped to one coherent step so it can be reviewed and reverted on its own.
     text_hash: 0524f49f030fd0bc6ccc8001bab5594e12ddae7e255847ce2b83094230831de1
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Commit scope is judged at delivery.
     enforced_by: []
     scripts: []
-  - id: RL-6c84
+  - id: RL-6c840
     source: docs/instructions/rules/_shared/security.md
     text: Never commit secrets, credentials, or tokens. Load them from environment variables or a secrets manager, and keep them out of logs, error messages, and docs.
     text_hash: a29290dea0b1f7ab7fb70def73164dfa8f3e18ce43e5cc745bd0a30066f51729
-    verifiability: &a1
-      kind: heuristic
-    enforced_by: &a2 []
+    verifiability:
+      kind: unverifiable
+      reason: Duplicate of RL-cdbf; enforced once there.
+    enforced_by: []
     scripts: []
   - id: RL-fac9
     source: docs/instructions/rules/_shared/security.md
@@ -247,8 +276,9 @@ rules:
     text: Use parameterized queries and prepared statements; never assemble SQL, shell commands, or HTML by concatenating untrusted input.
     text_hash: 0811b35efa4af1bd8403f0238b42e761a78000b2e0785e48d20da583f4ed2eaf
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint:gosec
     scripts: []
   - id: RL-0c4f
     source: docs/instructions/rules/_shared/security.md
@@ -263,7 +293,8 @@ rules:
     text: Apply least privilege to integrations, tokens, and file/database access.
     text_hash: effe3a2cb19f4281d528d99619378da2f1a020ca3cde41a0476a1a9a283827af
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Least privilege is a design judgement; RL-b6bf and agent.yaml narrowing cover the framework.
     enforced_by: []
     scripts: []
   - id: RL-a1db
@@ -271,7 +302,8 @@ rules:
     text: Confirm destructive or irreversible operations before running them.
     text_hash: 7c825ef9d8a84aee3035e80d7a849e858aacbf6e1ede6f2917fde364dadbc0f7
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Agent conduct.
     enforced_by: []
     scripts: []
   - id: RL-3143
@@ -279,7 +311,8 @@ rules:
     text: Add or update tests for every behavior change, in the same change.
     text_hash: 018b895ef62971e31fd49da4c05d3d8ed01adfdbc01ad7d7d1cf56455850a5fe
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-ad8f; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-365a
@@ -287,7 +320,8 @@ rules:
     text: Cover failure and edge paths, not just the happy path.
     text_hash: 4fc1fcb69f2f94e86b02e9c3aa325191c4f59519367c8728474aa825e929be53
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-0b2d; enforced once there. 95% branch coverage backs it
     enforced_by: []
     scripts: []
   - id: RL-2efa
@@ -295,7 +329,8 @@ rules:
     text: "Keep tests deterministic and isolated: no reliance on network, real clocks, shared state, or test execution order."
     text_hash: 226085c4461f7a2bc3272021946b993f0c3bf875929faf44bcc5f514a6d7a93a
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-bf60; enforced once there. with RL-7fa3 for time
     enforced_by: []
     scripts: []
   - id: RL-83fd
@@ -319,15 +354,16 @@ rules:
     text: Run the narrowest relevant suite while iterating, then the full gate before treating the work as done; maintain the project's coverage bar.
     text_hash: 65f9a6804ffbb0b69f9c9c847db374bd5507f2fac8b9c6c94ff0a4858bbdb0ce
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:checks
     scripts: []
   - id: RL-7b98
     source: docs/instructions/rules/baori/code-shape.md
     text: No comments inside code. A comment is allowed only as a doc comment directly above a declaration (`/** ... */` in TypeScript; `//` lines in Go above a declaration or the `package` clause), as a tool directive (a shebang, `//go:build`, `//go:generate`, `// @ts-expect-error <reason>`, `// eslint-disable-next-line <rule> -- <reason>`) or as the generated-file header. MUST NOT write a comment inside a function or method body, at the end of a line of code, or as commented-out code; the reason behind code goes in the module doc under `docs/modules/`.
     text_hash: 970ce17ee844221a7dd4ec13e9eedd0c92c310555eb135cf8c394e3f2cbef155
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-8fa9
@@ -335,40 +371,52 @@ rules:
     text: A TypeScript source file has at most 150 lines of code, blank lines and comments excluded; a Go source file at most 300; a test file at most 300.
     text_hash: 7fd662f368f518c0bb683c868b36ef7d7f7c3aceaf2f6cc0f15bd0a04e06b7b3
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:max-lines
     scripts: []
   - id: RL-786d
     source: docs/instructions/rules/baori/code-shape.md
     text: A function or method has at most 40 lines, a cyclomatic complexity of at most 10 and a nesting depth of at most 3. In Go, at most 30 statements and a cognitive complexity of at most 15.
     text_hash: 7fe928b4d168172fa3f8222721d53804f54426f790bddcae9f08411fb335ed65
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:max-lines-per-function
+      - eslint:complexity
+      - eslint:max-depth
+      - golangci-lint:funlen
+      - golangci-lint:gocyclo
+      - golangci-lint:gocognit
+      - golangci-lint:nestif
     scripts: []
   - id: RL-6cd9
     source: docs/instructions/rules/baori/code-shape.md
     text: A function takes at most 3 parameters; more go in one options object (TypeScript) or one options struct (Go). An exported function takes no boolean parameter; it takes an options field with a name.
     text_hash: 700e5d7f33e22b383fa8877f75ae7e2e6bca62f16c7c72577c708cef62cc16fb
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:max-params
     scripts: []
   - id: RL-006d
     source: docs/instructions/rules/baori/code-shape.md
     text: Callbacks nest at most 2 deep.
     text_hash: ec6af67cfdcbf04fea571fd4f8a4f864a21117c214214de1ecffcee891c788af
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:max-nested-callbacks
     scripts: []
   - id: RL-cf12
     source: docs/instructions/rules/baori/code-shape.md
     text: A line is at most 100 characters in TypeScript and 120 in Go.
     text_hash: 06bdfd064939bf6ca5126460a43627b942ef99430a06c04718331c54cf73257c
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - prettier
+      - golangci-lint:lll
     scripts: []
   - id: RL-0e83
     source: docs/instructions/rules/baori/code-shape.md
@@ -383,7 +431,7 @@ rules:
     text: A directory holds at most 12 source files before it is split into sub-directories.
     text_hash: 91a4c68c57a2b008780e9f306351105008382e5ee47f387a13dcdee6778d2fdc
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-8b61
@@ -391,24 +439,30 @@ rules:
     text: A block of 10 or more lines MUST NOT appear twice; a literal used in three files becomes one named constant.
     text_hash: 3ef8e577a69e060b58aabdd2ea819736a4d04ca2dddaf89480a4fa666d66692d
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - jscpd
+      - golangci-lint:dupl
+      - golangci-lint:goconst
     scripts: []
   - id: RL-8e0b
     source: docs/instructions/rules/baori/code-shape.md
     text: "Return early: handle errors and edge cases first, and never write `else` after a `return`."
     text_hash: 69542e442201a374ddace06d60110e0d08984d449d72defe007b416e3aab31fd
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:no-else-return
+      - golangci-lint:revive
     scripts: []
   - id: RL-e61f
     source: docs/instructions/rules/baori/code-shape.md
     text: Parameters are never reassigned or mutated; a function returns a new value instead.
     text_hash: 277a000ddcbef81326d57a544eb35084c0a5acfaeba233e33ca6e2e792cfe45b
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:no-param-reassign
     scripts: []
   - id: RL-f3a4
     source: docs/instructions/rules/baori/code-shape.md
@@ -439,7 +493,7 @@ rules:
     text: "Framework code depends on a module's contract, never on a driver: nothing under `packages/baori`, `packages/view` or `runtime/` imports a `@baori/<module>-<driver>` package."
     text_hash: 60f7ab0f7ec764f3b36285293671a49e3ac16be26c769fe3e1b9344dd7b2dcf1
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-7dc9
@@ -463,7 +517,7 @@ rules:
     text: "More code, less AI. If code can do it, code does it. The framework itself never calls a model: nothing under `packages/` or `runtime/` imports a model provider SDK or sends a request to a model API. Model calls belong to the guard's adapters, which arrive in step 6 of the first slice and nowhere else."
     text_hash: 948581829e8444676a72f5740ee40f160f1773806adb6d7c7c6aa386cc58d7a3
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-1c9b
@@ -471,7 +525,8 @@ rules:
     text: Nothing new to learn beyond step, agent and `agent.yaml`. A public API must be something a TypeScript developer already knows how to use; a new concept needs a decision in the project log before it is written.
     text_hash: e4b134df00f79d670ee68ab6f69b45b69e96f784a873d52de20d723c9ccde803
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A new public concept is a design judgement, recorded as a decision.
     enforced_by: []
     scripts: []
   - id: RL-6887
@@ -479,7 +534,8 @@ rules:
     text: Every piece is visible on the living view. A step kind, status, event or setting that the view cannot draw is not finished. Where the view cannot know, it says so.
     text_hash: 537826d7814ad05d51b653511ddfea69df06e1392bf687188f288a7164be4047
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-5931; enforced once there. the checkable part is every kind and event drawn
     enforced_by: []
     scripts: []
   - id: RL-b6bf
@@ -495,7 +551,7 @@ rules:
     text: Every build error is a sentence that says the fix. The compiler raises `BuildError` with a message a person can act on ("refund uses tool issue-refund, but agents/refund/agent.yaml does not declare it. Add it under tools:"). MUST NOT throw a bare `Error` from compiler or dev-command code.
     text_hash: 2154d2ea453d9bcd4513c7034c3e3c505d41c940527a1d9357445b32871a85be
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-097f
@@ -503,7 +559,7 @@ rules:
     text: The contract is the source of truth. A change to a schema under `packages/contract/schema/` ships in the same change with its example under `packages/contract/examples/` and its test; `packages/contract/src/types.ts` is generated and MUST NOT be edited by hand.
     text_hash: 17b13ef9d5b221af8fb522a129a81d7411c62538214594b393d6c88f7cebdad3
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-5511
@@ -511,7 +567,8 @@ rules:
     text: A hand-written plan and the compiled plan of the same agent are identical. The refund example in `packages/contract/examples/refund/plan.json` is what the compiler must produce for the refund classes; a change to either changes both.
     text_hash: 058108225feac71424376190c8d8ac9c858c953c77be37671bf7c3a41f974ee1
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: a compiler test compares the compiled refund plan with examples/refund/plan.json."
     enforced_by: []
     scripts: []
   - id: RL-cc7d
@@ -519,7 +576,7 @@ rules:
     text: The Go runtime uses the standard library only in the first slice. `runtime/go.mod` MUST NOT list a dependency before the DBOS compatibility spike adds the first one deliberately.
     text_hash: 12cb4059d3a8a1bb89839d97cd66a2d33408f094490f50775f549d2eff3860b5
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-3a5b
@@ -527,7 +584,7 @@ rules:
     text: "No em dashes anywhere: not in code, comments, docs, error messages, generated files or commit messages. Use a comma, a colon, parentheses or a new sentence."
     text_hash: f5be73614d2317fbd7dbe0c153d2ec793b2d1d92f3a0841557b9191003d6255a
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-b2e3
@@ -535,7 +592,8 @@ rules:
     text: Change only what the request requires. MUST NOT refactor, reformat, rename or reorder unrelated code in the same change.
     text_hash: 367333566a204e4dd2fdbeeb54abea9f9ddd0de000c1471cf3a2b82fb1a7759e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Scope is judged in the paqad review stage (RL-3b88).
     enforced_by: []
     scripts: []
   - id: RL-ad8f
@@ -559,7 +617,8 @@ rules:
     text: MUST NOT commit with `--no-verify` or otherwise skip the hooks and gates; a failing check is fixed, not bypassed.
     text_hash: db8c02a68bf974b2a5e77b0755c960c16b312ba02e7b6e2bacd291b59ad9f47e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A commit flag is not in the tree; deny `git commit --no-verify` in .claude/settings.json.
     enforced_by: []
     scripts: []
   - id: RL-a874
@@ -575,7 +634,7 @@ rules:
     text: Every schema uses the JSON Schema 2020-12 dialect and has the id `https://baori.ai/schema/<name>.json`.
     text_hash: 2fbca26a78e43fb67d46b5bd856718fe2266dfc64e1347a40fe4016906892f97
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-8b38
@@ -583,7 +642,7 @@ rules:
     text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored."
     text_hash: 61a792954cdef572072c8743021daee7517446457f877dfb7390dfb37f9b3ce3
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-6288
@@ -591,7 +650,7 @@ rules:
     text: Every enum value and every step kind in the schemas appears in at least one example under `packages/contract/examples/` and is exercised by at least one test.
     text_hash: 5ff0d1fd81700721a4ddefe0f7a36ad74dcee7470a3807e78d6be800b6148f79
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-ac08
@@ -599,15 +658,16 @@ rules:
     text: A list the contract package exports from a schema (`eventTypes`, `customEventNames`, `dataClasses`, `riskLevels`) equals the schema's enum, proven by a test.
     text_hash: a4e1d17f878a39677526f1eb14a6eb8ba7866b1bca58c8012a1a4872b5423e41
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - test:packages/contract/test/check.test.ts
     scripts: []
   - id: RL-8498
     source: docs/instructions/rules/baori/contract.md
     text: A Baori event is an AG-UI `CUSTOM` event with a lowercase dotted name (`approval.requested`, `write.sent`). AG-UI event types and their fields keep their AG-UI names and types.
     text_hash: 8ced9d514990b2082adbffc425eabaf231919f8989616ddbe26b5b20e76c26ec
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-f43a
@@ -615,23 +675,25 @@ rules:
     text: Within one run, `seq` starts at 1 and increases by exactly one per event.
     text_hash: e4bfae567f45087f2f998182e3a2e1564c9e50a90fdb6249f4429b2cbcb46a6e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: runtime and example tests check seq starts at 1 and increases by one."
     enforced_by: []
     scripts: []
   - id: RL-d1f5
     source: docs/instructions/rules/baori/contract.md
     text: A breaking change to `plan.json` increases the plan format version (the `plan` constant). The runtime refuses a plan whose version it does not know, with a sentence that names the version it found and the one it supports.
     text_hash: f61788f3fff7f1216825baed2bcc136fb02a6d30556e4622260d36246a8b8ee9
-    verifiability: &a3
+    verifiability:
       kind: heuristic
-    enforced_by: &a4 []
+    enforced_by: []
     scripts: []
   - id: RL-a74a
     source: docs/instructions/rules/baori/contract.md
     text: "Compiling is deterministic: the same sources give byte-identical plan JSON, with keys in a stable order and no timestamps, random ids or absolute paths."
     text_hash: f6e8c4f444fd4a6e9bf3e6b6215d54ed37f3a479c6d3c6d458289989d00a3f2e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: a compiler test compiles twice and compares bytes."
     enforced_by: []
     scripts: []
   - id: RL-65de
@@ -639,7 +701,7 @@ rules:
     text: The public API of `baori` is listed in `packages/baori/api.md`; a change to what the package exports changes that file in the same change.
     text_hash: 31751c80ddf7d629765f0ec25d953dbd23fda3a84ff8332b46dc0ec3b45c069f
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-b113
@@ -647,7 +709,8 @@ rules:
     text: Every member of a Baori base class has a default, and a test proves each default, so a developer's class defines only what it overrides.
     text_hash: c9021c48135760c149ecc2807a4df6fd8987609a0468534c00e29028b892d324
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: base-class tests prove each default."
     enforced_by: []
     scripts: []
   - id: RL-c372
@@ -655,7 +718,8 @@ rules:
     text: "`agent.yaml` can narrow a class default but never widen it; the compiler refuses a manifest that would."
     text_hash: 7c99aa8f7699e922de73c6c15e4c00c16502757cb9aa19952c5500dc5fc94d00
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: compiler tests prove a widening manifest is refused."
     enforced_by: []
     scripts: []
   - id: RL-3335
@@ -679,7 +743,8 @@ rules:
     text: A failed step emits an event carrying the error sentence, so the run page explains a failure from the event stream alone.
     text_hash: c362e5693bfd7ec7c93b8099c48204aaf76d5b39d7eb9d39e09311cd7f11138b
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: runtime tests assert a failed step emits the error sentence."
     enforced_by: []
     scripts: []
   - id: RL-467e
@@ -695,7 +760,7 @@ rules:
     text: A driver package is named `@baori/<module>-<driver>`, or `@<scope>/baori-<module>-<driver>` in the community, and declares a `baori` block in its `package.json` with its module, its driver id and every permission it needs (token scopes, hosts, paths).
     text_hash: a5a72861a682f32bd3f03a76ee93a32b30030ab00e9d9db85eb3486efddf5f92
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-e7f2
@@ -703,7 +768,7 @@ rules:
     text: "A driver id in code and in `agent.yaml` is the driver part of the package name: `@baori/notification-slack` is `slack`, unique within its module."
     text_hash: 1c2afb5c05112dfd78154817b5e0e7056974339259bb00b08dca2889617ee154
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-c21b
@@ -711,7 +776,7 @@ rules:
     text: Every Baori package is ESM only, declares `exports` and `types`, has `engines.node` equal to the root's, and lists in `files` only what it ships.
     text_hash: 7f78cacb89cf7dcefbc65ac13da83f10742c87d087cf8b961e62b7e5b51f2a67
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-036d
@@ -719,7 +784,7 @@ rules:
     text: MUST NOT add a `preinstall`, `install` or `postinstall` script to any Baori package.
     text_hash: 20b342558056a726d74b8ed9a1ee5f2b411f9fd1034ad04fa8633b8f1b516c32
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-91fc
@@ -735,15 +800,18 @@ rules:
     text: Code is formatted with `gofumpt` and `goimports`, and passes `go vet` and `golangci-lint` with `errcheck`, `govet`, `staticcheck`, `unused`, `ineffassign`, `gosec`, `errorlint`, `exhaustive`, `nilerr`, `bodyclose`, `noctx`, `gocritic`, `revive`, `gocyclo`, `gocognit`, `funlen`, `nestif`, `lll`, `misspell`, `nolintlint`, `depguard`, `forbidigo`, `nakedret`, `thelper`, `tparallel`, `dupl`, `goconst`, `gochecknoinits`, `gochecknoglobals` and `musttag` enabled.
     text_hash: 1cf2b2aa0d98484a239a91c71cf3debd34225a6e77454eca231d99a8fba4b0d8
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint
+      - gofumpt
+      - goimports
     scripts: []
   - id: RL-ea87
     source: docs/instructions/rules/baori/go.md
     text: Development tools are installed outside the module. MUST NOT add a `tool` directive to `runtime/go.mod`; it adds `require` lines, which the standard-library rule forbids.
     text_hash: 572809e3c1687cddb193be94c093ed4107b208eec2d19e2437678192e208c186
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-ff3b
@@ -751,40 +819,45 @@ rules:
     text: MUST NOT `panic`; return an error.
     text_hash: a8d29c908c8e1e524efc3e7cc8ae5aaac1198b3972acbba7ada7030a607c9bad
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint:forbidigo
     scripts: []
   - id: RL-7083
     source: docs/instructions/rules/baori/go.md
     text: "`os.Exit` and `log.Fatal` appear only in `main()`, once; `main()` calls `run(args []string) error` and holds no other logic."
     text_hash: a8856327dec73719c439ac5834ed55f706e9570348c565cfcc5dd9a6d69398c2
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint:revive
     scripts: []
   - id: RL-c817
     source: docs/instructions/rules/baori/go.md
     text: 'Wrap an error with `fmt.Errorf("...: %w", err)` and match it with `errors.Is` or `errors.As`. MUST NOT compare error strings.'
     text_hash: 658c63b2373b3b942a21b9f8c93df17598256228bc9b0edaeef37e1a871ada9b
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint:errorlint
     scripts: []
   - id: RL-d3c6
     source: docs/instructions/rules/baori/go.md
     text: An error string is lowercase, has no trailing punctuation, does not start with "failed to" or "unable to", and does not repeat what the wrapped error already says.
     text_hash: 8465327c5468b04719000f04412cb275bccffc7b32a9fe32ca0f8d9fef55174d
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint:revive
     scripts: []
   - id: RL-271f
     source: docs/instructions/rules/baori/go.md
     text: A sentinel error is `var ErrName = errors.New(...)`; a custom error type's name ends in `Error`.
     text_hash: 1ec624410baa2ae00090f1a96cee7fcef0598a7aa2bfed3e0356d3ee975c9812
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint:revive
     scripts: []
   - id: RL-a426
     source: docs/instructions/rules/baori/go.md
@@ -799,8 +872,10 @@ rules:
     text: MUST NOT write `init()` functions or mutable package-level variables; pass dependencies in.
     text_hash: f08f431b23e5111fc230f0a5a5213b10d3df50ae733e8b91195ed77fbb626291
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint:gochecknoinits
+      - golangci-lint:gochecknoglobals
     scripts: []
   - id: RL-2f91
     source: docs/instructions/rules/baori/go.md
@@ -823,7 +898,7 @@ rules:
     text: A channel is unbuffered or has size one, unless its size is a named constant whose reason is in the module doc.
     text_hash: 4214ad2adc911d7e3481fac43aa7887300e4f036cff059b9b1c76bb26c8509ee
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-41a3
@@ -831,15 +906,16 @@ rules:
     text: A mutex is a named, non-pointer field, never embedded and never copied; slices and maps are copied when they cross an API boundary.
     text_hash: a1308a0f1bae5df1541bb650b4f883eeb2167ad43db16c02e470579632f7c8da
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint:govet
     scripts: []
   - id: RL-c408
     source: docs/instructions/rules/baori/go.md
     text: A package name is short, lowercase and singular, never `util`, `common`, `helpers`, `shared`, `lib` or `misc`. Names do not repeat their package (`plan.Plan` is fine, `plan.PlanStep` is not), and getters have no `Get` prefix.
     text_hash: 0611ac48c934d20cd5b730453723262977a8ff6c6345dbed21309828cc0d37dc
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-05d4
@@ -847,8 +923,9 @@ rules:
     text: "Imports are in two groups: the standard library, then the module's own packages."
     text_hash: 16c10ff84153afd3051182045bb36e461c015435952738f937026e7feed4a5a7
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - goimports
     scripts: []
   - id: RL-2deb
     source: docs/instructions/rules/baori/go.md
@@ -863,16 +940,20 @@ rules:
     text: Every `http.Server` sets `ReadHeaderTimeout`; a streaming handler (the event stream over SSE) sets its deadlines per request through `http.ResponseController`. Every outbound request is built with `http.NewRequestWithContext`, and every response body is closed.
     text_hash: 5285c4f6bbff4ace633d5c9aa42d6a0ce79a9ee3ed467f5ee85c73bdaf6e1707
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint:gosec
+      - golangci-lint:noctx
+      - golangci-lint:bodyclose
     scripts: []
   - id: RL-50dc
     source: docs/instructions/rules/baori/go.md
     text: A struct that is marshalled to JSON has a tag on every field.
     text_hash: 666f0c363e4d7e94a55a2c00edbcd81f7279865f089b1b6feba09c8f0fcc14a5
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint:musttag
     scripts: []
   - id: RL-c789
     source: docs/instructions/rules/baori/go.md
@@ -887,15 +968,17 @@ rules:
     text: Tests are table-driven with named cases, call `t.Helper()` in helpers and report `got` and `want`. MUST NOT import an assertion library.
     text_hash: d8b1c5aea4d03b118f3d99dcfeefa79f2d3ad31a857741f86d5e297049ba7dee
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - golangci-lint:thelper
+      - golangci-lint:depguard
     scripts: []
   - id: RL-d225
     source: docs/instructions/rules/baori/go.md
     text: "Tests never sleep: time and concurrency are tested inside `testing/synctest`."
     text_hash: ba988b5018a45ff87c734ddd06f940d56687d3bff9e80525df85593fb01ceffa
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-f26f
@@ -903,7 +986,7 @@ rules:
     text: The gate runs `go test -race ./...`.
     text_hash: ba6373072caf033b324bccb4c1ad41c8858649f9e4b2a034fae254f36c831022
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-a6a7
@@ -911,7 +994,7 @@ rules:
     text: The view draws from the compiled plan and plays from the event stream, and reads nothing else. MUST NOT fetch other data or call a model.
     text_hash: 418eef0d31dc941403525a83b2e5b0e6406cee4c52adb9787ba36470a367e4dd
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-5931
@@ -919,7 +1002,7 @@ rules:
     text: Every plan step kind has a renderer and every event name a reducer case. An unknown kind or event shows a visible "unknown" marker, never nothing.
     text_hash: e013e988ebd33cb461685ab0507e1c6fbdfd98904af96405a7f9aa77db6f3244
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-c96d
@@ -943,7 +1026,8 @@ rules:
     text: Explain mode shows every step's `title` and hides technical marks; the sentence comes from the plan, never from a model.
     text_hash: 251abf4009ff4bcbefcd37c91f6ab94b8e38384ad11342626c9b66cdea10d0c2
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: a view test checks explain mode shows each step title from the plan."
     enforced_by: []
     scripts: []
   - id: RL-36d9
@@ -982,15 +1066,16 @@ rules:
     source: docs/instructions/rules/baori/naming-grammar.md
     text: "A step's key is a noun for its result: `order`, `customer`, `facts`, `risk`. Not `lookupOrderResult`, `data`, `res`."
     text_hash: 9a776d9cea1e1752b773e9051da6114f7e524655c0a96ee686aa7cbe0db0746b
-    verifiability: *a1
-    enforced_by: *a2
+    verifiability:
+      kind: heuristic
+    enforced_by: []
     scripts: []
   - id: RL-0527
     source: docs/instructions/rules/baori/naming-grammar.md
     text: "Names in `agent.yaml` are the class name in kebab-case: `lookup-order`, `classify-ticket`, `refund-issued`."
     text_hash: dfd58c26acf0bdb5fc02c035e1455b2e394943589d769dcbc29a0f6017823fe9
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-c6bf
@@ -998,7 +1083,7 @@ rules:
     text: Durations in a flow are written with the time verbs (`.withinDays(2)`, `.afterMinutes(5)`, `.waitAnHour()`), never as strings. Duration strings such as `'2d'` or `'30 minutes'` belong in `agent.yaml` only.
     text_hash: 807bbc50551635054813ab632cb6dcf07a80b3f147802f98cad2f823afe01a00
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-1104
@@ -1014,7 +1099,7 @@ rules:
     text: A mapping is a function, never a string path. `.with((c) => ...)` is the explicit form; `'input.orderId'` as a mapping is wrong.
     text_hash: 8a12a404545efa40f9e090d491e4e3a3a524b98af29e8daff848c3431970cf69
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-cdbf
@@ -1022,7 +1107,7 @@ rules:
     text: Keys never live in code. MUST NOT commit a value that looks like a provider key or token (`sk-`, `ghp_`, `xoxb-`, `AKIA`, a JWT, a 32-plus character hex or base64 secret) anywhere in the repository, including tests and fixtures; fakes use obviously fake values such as `fake-key`.
     text_hash: a54180f7c0176976ffde3d65f205b2a221df72e7894fd38b6f1822b1aaa4c8e4
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-5359
@@ -1030,7 +1115,8 @@ rules:
     text: A write is written down. A class extending `Tool` that performs a write declares `access = 'write'`; the compiler refuses a tool used in a write position without it. A tool with no `access` is a read and may not have side effects.
     text_hash: 2524a80acfc3044739f8e565bb6f6dc74e199c805155695c3c0c441f0afc5571
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: compiler test proves a write tool without access is refused."
     enforced_by: []
     scripts: []
   - id: RL-384f
@@ -1038,7 +1124,7 @@ rules:
     text: Secrets reach a tool only through the guard. Tool code MUST NOT read `process.env` for a credential and MUST NOT call `fetch`, `http` or a provider SDK with a real key; it uses the placeholder the guard swaps.
     text_hash: 872e247f7c16a0a57d676ba20c33448bf394deb8e5b8f8c6086a8bf97652fb32
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-bf60
@@ -1046,7 +1132,8 @@ rules:
     text: Fakes mode cannot reach anything. In fakes and replay mode no key is loaded, no connector is activated, only in-process fake systems are reachable, the scratch directory is the only writable path, and the guard refuses every outbound request. A test MUST fail if any fakes-mode path reaches live I/O.
     text_hash: 3df08e4c9a7b744d13a07cf3ce9095a40dad7b947d7417232831983c41be3846
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: fakes-mode test fails on any live I/O."
     enforced_by: []
     scripts: []
   - id: RL-bb0d
@@ -1054,7 +1141,8 @@ rules:
     text: A write is an operation. The runtime mints and persists an operation id before dispatch; an `unknown` outcome is never retried freely, replaced by a fallback or passed; `unique` is a business rule, never a retry key; MUST NOT derive a provider idempotency key from input fields (personal data would end up in it).
     text_hash: 5e2b6050a2530aff8d7b38714ad3d0c752e24dc8261c3d651ca320429db49595
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: runtime tests for operation ids and unknown outcomes (first slice step 7)."
     enforced_by: []
     scripts: []
   - id: RL-0dd2
@@ -1062,7 +1150,8 @@ rules:
     text: An approval binds the whole action. A write declared with `approval:` is refused at execute time unless its full input digest matches the bound one, `canChange` fields excepted; a changed value reruns the approval conditions.
     text_hash: 3d509dd58e60f283b51da1b089389bf4b1e81ffe8ed598f0a4080b4da3b2ea10
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: runtime tests for the bound input digest."
     enforced_by: []
     scripts: []
   - id: RL-03d5
@@ -1078,7 +1167,8 @@ rules:
     text: Untrusted content stays untrusted. A step that reads an untrusted path produces untrusted output; declassification is explicit (`.trusted()`) and audited.
     text_hash: 5240478c096b4241519fcdbcbe582f8592ea434eafdc8e10d342827b707329ad
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Runtime behaviour, proved by a test, not a static script: compiler and runtime tests carry the untrusted mark."
     enforced_by: []
     scripts: []
   - id: RL-0479
@@ -1102,7 +1192,7 @@ rules:
     text: Coverage is at least 95% for lines, branches and functions in every package. TypeScript runs `node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**'` (Node 22.8 or later); Go runs `go test -race -covermode=atomic -coverprofile` and the gate fails when `go tool cover -func` reports a package below 95%. Generated files, examples, scripts and Go `main()` functions are excluded. The floor never goes down.
     text_hash: 7c44b63c15eb63c5e7bc9c420863f4c09057b1d9f3128f81847ac7ddeb9ac840
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-eff2
@@ -1110,7 +1200,7 @@ rules:
     text: TypeScript tests use `node:test` and `node:assert/strict`; Go tests use `testing`. MUST NOT add a third-party test runner, assertion library or mocking library.
     text_hash: 754b0215fffc5e1a5f8b452b5fd3500a9e2211f95f407a2a2b8d6fe116484c77
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-8fca
@@ -1118,7 +1208,7 @@ rules:
     text: A TypeScript test lives in its package's `test/` directory as `<subject>.test.ts`; a Go test lives next to its code as `<file>_test.go`.
     text_hash: a9fe0493ac618422354cbf85fd7483b5fbf06a09e7c125a9cbe2ab9708af9c88
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-1095
@@ -1126,7 +1216,7 @@ rules:
     text: A test's name is a sentence about behaviour (`refuses a write without access`). MUST NOT start it with "should" or "test".
     text_hash: 73fa8adb188fcddd844760146cfdbf374e2d9b84dbff6e00aecad903e1c77e15
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-253a
@@ -1142,7 +1232,7 @@ rules:
     text: MUST NOT commit `.only`, `.skip`, `todo` or `t.Skip`.
     text_hash: a60b707d164a61127862b60abfde8a9c52d18f61b0f6337ffa28b961b947db31
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-b815
@@ -1158,7 +1248,7 @@ rules:
     text: "Time is faked: `mock.timers` in `node:test`, `testing/synctest` in Go. MUST NOT sleep in a test."
     text_hash: 4bd4676cbf039c6231436cb9e1e9340e058c1cb2540f60cb1fd82c27231e6aec
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-6f9d
@@ -1182,7 +1272,8 @@ rules:
     text: A fake system behaves like the real one for every case the tests use and records every call it receives, so a test can assert what was sent.
     text_hash: 01e244acc58c19e99d37cf4cfa7d7284ab2178ecb9e3380cdff863009d288351
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Fidelity of a fake is judged against the real system.
     enforced_by: []
     scripts: []
   - id: RL-ab82
@@ -1190,7 +1281,8 @@ rules:
     text: "Once Acme Shop runs, the milestone is an end-to-end test in the gate: `npm run dev`, play the 140 EUR refund with no key, approve with 120, the run finishes with 120, and the first step starts within 60 seconds."
     text_hash: bb3f3d47ade08ab94517536d96a4a8eb7659f8534a1da2f75df8d92531e8cd90
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: applies once Acme Shop runs; then an end-to-end test in the gate."
     enforced_by: []
     scripts: []
   - id: RL-a5f1
@@ -1198,7 +1290,8 @@ rules:
     text: The hot paths (compiling a plan, reducing the event stream, the guard's proxy) each have a benchmark, and a regression of more than 10% fails. The demo plan compiles in under 200 ms and the view renders 1,000 events in under 100 ms.
     text_hash: d556252d9f4acff3c25c702bf4569dabacb5a32c8ef72e9352b7d0a3a3c0a48b
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: applies once the compiler, reducer and proxy exist; then a benchmark gate."
     enforced_by: []
     scripts: []
   - id: RL-1fea
@@ -1206,7 +1299,7 @@ rules:
     text: "`tsconfig.base.json` turns on `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `isolatedModules` and `verbatimModuleSyntax`; every workspace `tsconfig.json` extends it and MUST NOT turn any of them off."
     text_hash: a6c44348399ed846ac4257eabbef1598f246fc93776c4a0daf57da7546da6e0b
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-ae09
@@ -1214,16 +1307,18 @@ rules:
     text: MUST NOT use `any`. Use `unknown` and narrow it.
     text_hash: 3a0a8ce3663aed5023cdad9cef083fc6d11cffcf971e3643d5e1c64a0d730b68
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/no-explicit-any
     scripts: []
   - id: RL-51f7
     source: docs/instructions/rules/baori/typescript.md
     text: MUST NOT use `@ts-ignore`. `@ts-expect-error` carries its reason on the same line.
     text_hash: cfd944b02c69432f727f158222d73e69ed1b79b054ee268d6524c811d29ba373
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/ban-ts-comment
     scripts: []
   - id: RL-a240
     source: docs/instructions/rules/baori/typescript.md
@@ -1238,7 +1333,7 @@ rules:
     text: Named exports only. The one exception is an agent's entry file, `agents/<name>/agent.ts`, which default-exports its `Agent` class.
     text_hash: 8b193559291f3a4bc9ebc125cbeaeb0236b6327ff78f0bff35378e4feb7d973c
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-f18c
@@ -1246,23 +1341,29 @@ rules:
     text: Use `import type` for type-only imports and `export type` for type-only re-exports.
     text_hash: 37cc5cd7a1cd596a5bc75dd570745e9e7172f335f60790944a3115f937330528
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/consistent-type-imports
+      - eslint:@typescript-eslint/consistent-type-exports
     scripts: []
   - id: RL-b7b2
     source: docs/instructions/rules/baori/typescript.md
     text: MUST NOT use `require`, `namespace`, `enum` or `/// <reference>`. A fixed set of values is an `as const` array and the union derived from it.
     text_hash: 8b18f4740c5f1bbab2f5019d4a2427b3ba07cb6a4d5a7ad468a0b954e143f03a
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/no-require-imports
+      - eslint:@typescript-eslint/no-namespace
+      - eslint:@typescript-eslint/triple-slash-reference
+      - eslint:no-restricted-syntax
     scripts: []
   - id: RL-0862
     source: docs/instructions/rules/baori/typescript.md
     text: Node built-ins are imported with the `node:` prefix (`node:fs`), and relative imports end in `.js`, as `NodeNext` resolution requires.
     text_hash: 5364fc7ddd9f5c4205e1d0c71b5dd08be89165ee607bc4ba8884a2a974ec5153
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-f52e
@@ -1270,79 +1371,93 @@ rules:
     text: "`const` by default, `let` only when the value is reassigned, never `var`."
     text_hash: 8cb78975cec3e16de4661a91ef412353085e8932f850a7e3393fcbcbbea848bb
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:prefer-const
+      - eslint:no-var
     scripts: []
   - id: RL-428b
     source: docs/instructions/rules/baori/typescript.md
     text: Compare with `===` and `!==`; `== null` is the only loose comparison allowed.
     text_hash: e9a3ab18a32889297822d351157d82c8895279ed6920eb3fe8bd6450440f6364
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:eqeqeq
     scripts: []
   - id: RL-54d1
     source: docs/instructions/rules/baori/typescript.md
     text: A `switch` on a union is exhaustive, ending in a `default` that assigns the value to `never`.
     text_hash: 463d71e819781fcf5a5a18263aeaf6a2da0d55fde0f4db2c84cae665f5e9e974
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/switch-exhaustiveness-check
     scripts: []
   - id: RL-73d0
     source: docs/instructions/rules/baori/typescript.md
     text: Every promise is awaited, returned or explicitly voided.
     text_hash: 1ddb2deaf8a153170162cb1b622bf03524ed92d5033efbb5dbd0b400466dd119
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/no-floating-promises
+      - eslint:@typescript-eslint/no-misused-promises
     scripts: []
   - id: RL-6e3b
     source: docs/instructions/rules/baori/typescript.md
     text: A condition is a boolean. MUST NOT rely on the truthiness of a string, a number or an object.
     text_hash: e6ee6aafa6c9fb38807e7457209e093bdb95e911f181c2e847646f877ad181c7
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/strict-boolean-expressions
     scripts: []
   - id: RL-8a72
     source: docs/instructions/rules/baori/typescript.md
     text: Throw only `Error` instances; compiler and dev-command code throws `BuildError`. A `catch` rethrows, converts to a `BuildError` or returns a typed failure; MUST NOT leave a `catch` empty.
     text_hash: 6b83476a32a01056bfa69b2e26c8c3a170223f1270c165d9cf7ab9333b3e3e68
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/only-throw-error
+      - eslint:no-empty
     scripts: []
   - id: RL-4c46
     source: docs/instructions/rules/baori/typescript.md
     text: A class field that is never reassigned is `readonly`. MUST NOT write the `public` keyword or use `#private` fields.
     text_hash: 734983d792fa6a10e64bca1e2032319bd001f9041bbbbcdf23023830fcf9916c
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/prefer-readonly
+      - eslint:@typescript-eslint/explicit-member-accessibility
+      - eslint:no-restricted-syntax
     scripts: []
   - id: RL-50fe
     source: docs/instructions/rules/baori/typescript.md
     text: An object shape is an `interface`; a union or mapped type is a `type`.
     text_hash: f953b10ead463924431c056c9ef55939cd325aae6218354bf257d0a42f05fdf8
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/consistent-type-definitions
     scripts: []
   - id: RL-0ea3
     source: docs/instructions/rules/baori/typescript.md
     text: An exported function declares its return type.
     text_hash: dd9216db06a48046cd9ebaeb0bb62d36007546fc040e83d785d81d4770561292
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/explicit-module-boundary-types
     scripts: []
   - id: RL-7e6e
     source: docs/instructions/rules/baori/typescript.md
     text: Imports are grouped as Node built-ins, external packages, Baori packages, then relative, with no unused import.
     text_hash: cdb830fa5a94d987e0345389829730c555406a19bdcd7497440ea1ebc5bf03b5
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-3cdf
@@ -1350,15 +1465,16 @@ rules:
     text: Library code under `packages/*/src` MUST NOT call `console.*`; only the CLI's output layer writes to the terminal.
     text_hash: 70e0f9331db7f5e0a64747f9c770749fab4249d803455c9f21bfeb530dd4b93f
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:no-console
     scripts: []
   - id: RL-030b
     source: docs/instructions/rules/baori/typescript.md
     text: "`process.env` is read in one config module per package and nowhere else."
     text_hash: d2bea7518a3deefe1f36f47821b1393175558157391b729b08ee13705aa0a42c
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-d536
@@ -1366,7 +1482,7 @@ rules:
     text: Identifiers use ASCII letters and digits, no leading or trailing `_`, no `I` prefix on interfaces, and acronyms as words (`jsonSchema`, `httpUrl`).
     text_hash: 4f7a1d3994f28d4db0e6840b1b8380f667d2b7ab100e95a7c3810d36208a1140
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-3cb3
@@ -1382,7 +1498,7 @@ rules:
     text: "One ESLint config at the root (`eslint.config.js`, `typescript-eslint` `strict-type-checked` and `stylistic-type-checked`) and one Prettier config at the root (`semi: false`, `singleQuote: true`, `trailingComma: 'all'`, `printWidth: 100`). Packages MUST NOT add their own."
     text_hash: ef8f7c5ede508bcbb5dd70cd531439250ce3d5b7133888d8b5a16e213994dd19
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-00a0
@@ -1390,15 +1506,16 @@ rules:
     text: The formatter owns the layout. MUST NOT hand-format code against it.
     text_hash: 6b3a6c5d7423437ad60e46ed09b01a73ac84db9c149f94cd0daa407f7a51dcd5
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - prettier
     scripts: []
   - id: RL-6298
     source: docs/instructions/rules/baori/typescript.md
     text: "`eslint-disable` names the rule and gives a reason after `--`, on the next line only, and a file holds at most one."
     text_hash: c2787dbd65bd22c5bb55d57502ed22013cc759fdb8db6a7f23a340b28f532e2f
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-b3e2
@@ -1406,23 +1523,25 @@ rules:
     text: "`knip` reports zero unused files, exports, types and dependencies."
     text_hash: d395b3eff7385295b3cd7d6f8ee62130808d0a232d9a5fd444e20130e6de0f81
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - knip
     scripts: []
   - id: RL-b084
     source: docs/instructions/rules/baori/typescript.md
     text: "`npm run typecheck` (`tsc -b` across the workspace) passes before work is called done."
     text_hash: b642afafdc3e504731373fb5a769a53d1adb7ed657626804be87929db6d98624
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - tsc -b
     scripts: []
   - id: RL-8b44
     source: docs/instructions/rules/baori/writing.md
     text: MUST NOT write an issue or pull request number (`#123`) in code, tests or docs; that history lives in git and the tracker.
     text_hash: 795c6f48d43b74692394c5a45c70f3949d7b0a44aebdfdbca40209736ef7e211
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-bd6f
@@ -1430,7 +1549,7 @@ rules:
     text: Every package has a `README.md` with how to install it, one example and a link to its docs.
     text_hash: 61724dd9e9889d9c54c0edad6b467f06311ad7afc83a3088a060148b5e7d9fc1
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-4cf0
@@ -1446,7 +1565,7 @@ rules:
     text: MUST NOT use "simply", "just", "easy" or "obviously" in docs, guides or messages.
     text_hash: 19881d842e6f7aec64b1941d905c3e526bcb028522d2ce2f6219f35c37c21e70
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-8186
@@ -1462,7 +1581,8 @@ rules:
     text: A claim in public wording (a speed, a guarantee, "exactly one effect") is made only once the test that proves it passes, and names that test.
     text_hash: 557f4bf34a943271520ff5b8fb34c2b9cf7ab09770e40adb90c5ff1cbf727c42
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Whether a claim is proved is judged against the named test.
     enforced_by: []
     scripts: []
   - id: RL-5a29
@@ -1470,7 +1590,7 @@ rules:
     text: Every TypeScript example in a package README or guide compiles against the current packages, checked in the gate.
     text_hash: abcc6f15d9fc00bd7d153cfe131fff9e3aa03d79e9c25c386c8b4f0e4088be41
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-331d
@@ -1478,7 +1598,8 @@ rules:
     text: Instrument every feature. When you build a user-facing behavior, add the analytics event(s)
     text_hash: dc1b0bbcb1fb7529ae5d74622b50b9d5ae5113fcd3a557195237e7cfaa46c8df
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: Baori ships no product analytics; telemetry is OpenTelemetry under its own rules."
     enforced_by: []
     scripts: []
   - id: RL-239a
@@ -1486,7 +1607,8 @@ rules:
     text: One convention, 100% consistent. Follow the naming convention already observed in the
     text_hash: 9be86a032a6c6dc7e85df6ac243570e2925678ee6b87860231888e82d02c6e6c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: Baori ships no product analytics."
     enforced_by: []
     scripts: []
   - id: RL-37ee
@@ -1494,7 +1616,8 @@ rules:
     text: No variable data in event names. Names are stable identifiers; dynamic values are properties.
     text_hash: 43c0a55afb28bcab36411918e781bc5795b2dbed17dd6f8a68ed2eeac777acb4
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: Baori ships no product analytics."
     enforced_by: []
     scripts: []
   - id: RL-43e8
@@ -1502,7 +1625,8 @@ rules:
     text: Document each event. Every event has one per-event doc at
     text_hash: 56fa0873859e6f4d7bf3395e4e21a7d522a1a27d237b1046401494b58ed784f3
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: Baori ships no product analytics."
     enforced_by: []
     scripts: []
   - id: RL-e311
@@ -1510,7 +1634,8 @@ rules:
     text: "Govern every new event. A brand-new event is a decision, not a silent addition: it must go"
     text_hash: 857f56a60d6e83dcf6f421a59bc13e8d581a61c337d7398cc7ff65a2afa42efc
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: Baori ships no product analytics."
     enforced_by: []
     scripts: []
   - id: RL-bb96
@@ -1518,7 +1643,8 @@ rules:
     text: Never invent PII capture silently. If an event or property would carry personal data, flag it
     text_hash: 3648f176047c99c133997dfcf9d2c1acdaced12a3bf2589f2b295a2f376e13db
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: Baori ships no product analytics."
     enforced_by: []
     scripts: []
   - id: RL-08a6
@@ -1526,7 +1652,8 @@ rules:
     text: Module ownership and boundaries are defined per-project in `docs/instructions/rules/module-map.yml`. Consult it before adding code, and keep each change inside the owning module.
     text_hash: 23f273b94c12ae347f580a074f202713e311f7a813d0b71f6f0eea2438822103
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Module ownership is read from module-map.yml during planning.
     enforced_by: []
     scripts: []
   - id: RL-42c0
@@ -1534,7 +1661,8 @@ rules:
     text: Extend an existing module before creating a new one; add a new module only when no existing boundary fits.
     text_hash: b4d811c13feee071f4adaf304b6c632a465671fcc29994f32178d5b1e133aaa7
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A design judgement.
     enforced_by: []
     scripts: []
   - id: RL-0b99
@@ -1550,7 +1678,8 @@ rules:
     text: Record significant architectural decisions in `docs/`.
     text_hash: 6c5bde096870b1c76e80276dc37d5188e62054e3849062a48aa7041079016e60
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-4cf0; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-bf3f
@@ -1558,7 +1687,8 @@ rules:
     text: Match the surrounding code's style, naming, and structure; read neighboring files before adding new ones.
     text_hash: bcb2e8d01a11db7761c14fe14defb54e33a8a3369ade947e4dbfad1ec8c582a6
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Matching surrounding style is judgement; tools enforce the rest.
     enforced_by: []
     scripts: []
   - id: RL-46d7
@@ -1566,7 +1696,8 @@ rules:
     text: Keep functions small and single-purpose; avoid abstractions not required by the current change.
     text_hash: 498486e343d3c3d99a7b29c65236d8e4859c0cc026a7f64da8c0a0fe1bba3e33
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-786d; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-f953
@@ -1574,7 +1705,8 @@ rules:
     text: Handle errors explicitly and propagate them with context; no silent catches.
     text_hash: e5556580ed2c6b224a242f3d4ce72deffbed2df324926afb4132ee724610454d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-8a72; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-564a
@@ -1582,8 +1714,11 @@ rules:
     text: Do not leave dead code, commented-out blocks, or unused imports you introduced.
     text_hash: 4cc86e4cb4dbec19a1272db35d5b694e7d9181b3f9c0a30cbde2ea3703399cee
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - knip
+      - eslint:@typescript-eslint/no-unused-vars
+      - golangci-lint:unused
     scripts: []
   - id: RL-04a1
     source: docs/instructions/rules/coding/code-quality.md
@@ -1606,47 +1741,53 @@ rules:
     text: Prioritize correctness, regressions, and verification gaps over style nits.
     text_hash: c7d017b3f50db3b75ec5f5eeb905c54b89ac7bc5ca532d4e2932f457f1a02471
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:review
     scripts: []
   - id: RL-66f6
     source: docs/instructions/rules/coding/code-review.md
     text: Call out rollback and data-integrity risk explicitly.
     text_hash: d328d8622290ea0251339a08b6020ca11f11b1dea0e3797fe5c98d349d197c46
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:review
     scripts: []
   - id: RL-73cb
     source: docs/instructions/rules/coding/code-review.md
     text: Treat missing, skipped, or weakened tests as blocking findings.
     text_hash: d8d44128a5c7b552f18b985c6df2f4f989b1a5592ab48948c8d72dcb733aa855
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:review
     scripts: []
   - id: RL-3b88
     source: docs/instructions/rules/coding/code-review.md
     text: Confirm the change does only what the request asked; flag scope creep and unrelated edits.
     text_hash: 264157d9f0e7ebf83fb203aeeb4d8da56872ee8084a133c640e1b9ce52d1a69e
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:review
     scripts: []
   - id: RL-8ea0
     source: docs/instructions/rules/coding/code-review.md
     text: Block any locally re-derived value that a shared helper already resolves (paths, roots, config); require the canonical helper. When two ways to compute the same thing exist, that is the bug.
     text_hash: bcc6a926c0054cb991df5b3db36f1fd444f1a66e12f495e8309b5820297f8d17
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:review
     scripts: []
   - id: RL-f2f8
     source: docs/instructions/rules/coding/codebase-health.md
     text: "\"check my project's health\", \"codebase health\", \"code health\", \"health check\", \"health audit\""
     text_hash: ccb142900bea4b203bb22c3bde29abbc128727626823234e8086cd6d74998a5a
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad codebase-health workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-4c78
@@ -1654,7 +1795,8 @@ rules:
     text: '"audit my codebase", "find dead code", "check for unused code/packages", "cleanup audit"'
     text_hash: d4608afe8988544ed14e4989750b653f22a2b77236281e32bd50a2ea0d9b4d3a
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad codebase-health workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-5785
@@ -1662,7 +1804,8 @@ rules:
     text: reuses the code-knowledge index for dead code + unused dependencies (run `paqad-ai index
     text_hash: 3e2d022cbff55238607ca025dec34462bb7d40bbd8ec1812103ee6cba56469ae
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad codebase-health workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-cb61
@@ -1670,7 +1813,8 @@ rules:
     text: shells out to `osv-scanner`, `gitleaks`, `jscpd` when they are on PATH and degrades to a
     text_hash: 379b0562a2a9f37b768c44710d81419d16069933f50867f913b5ed4dd6334b48
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad codebase-health workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2b7d
@@ -1678,7 +1822,8 @@ rules:
     text: writes `docs/health/<ts>.md` + `docs/health/<ts>.json` and the per-run finding index.
     text_hash: c0489697ed28a2c14506762f8498db2886ccfd903a5b431a0e0fd15dc04fefb8
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad codebase-health workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e398
@@ -1686,7 +1831,8 @@ rules:
     text: Never skip the verb. The findings come from `paqad-ai health run`, never from your own reading.
     text_hash: d25578ce7140990c27df7c0bdca3a4b41bf13a0d8371682257c9ba6a87f9dfe8
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad codebase-health workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-1af8
@@ -1694,7 +1840,8 @@ rules:
     text: If a scanner is unavailable, it is already recorded in `blocked_checks` — surface it, do not work around it.
     text_hash: 4bb8ae14257c451d312ff49a60c88f64e83e5a7843ba68c94412a13abf161253
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad codebase-health workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-6e45
@@ -1702,7 +1849,8 @@ rules:
     text: Secret evidence never contains the secret bytes. Only file:line + rule + fingerprint.
     text_hash: c1b1ab295d5a0a0bc1bec831a7a62bb9cf06a269b2f2383dfbc688a39ddc58df
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad codebase-health workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-7664
@@ -1710,7 +1858,8 @@ rules:
     text: Deletion, dependency removal, and rewrites are suggestions. Acting on them is the user's call.
     text_hash: bec10b2bfec3f4da3fbda10497ad395e803899d466cb35d5c38d84db79b696db
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad codebase-health workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-692c
@@ -1718,7 +1867,8 @@ rules:
     text: Always keep both the `.md` report and the `.json` sidecar; `health-retest` depends on the sidecar to preserve `HL-` ids.
     text_hash: d90ce6298a8d8c7982d134adc56e374844b24d4023f254b7db5fbf864e11e9cc
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad codebase-health workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2306
@@ -1726,7 +1876,8 @@ rules:
     text: '"design retest", "design-retest", "retest design", "retest design findings"'
     text_hash: 3a7950e5c19533df10c87d99d55c507ca94ec050b0bf0bf754ac372f396f2c5f
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-0199
@@ -1734,7 +1885,8 @@ rules:
     text: The source `docs/design-test/<timestamp>.json` sidecar (the machine-readable companion of a prior design-test report).
     text_hash: 327a0409f8ee96b4958038ffef93ddfd4f66510973bb4472b161bf00e5952461
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-94d2
@@ -1742,7 +1894,8 @@ rules:
     text: "`docs/instructions/design-system/**` (contract — may have changed since the original run)."
     text_hash: 08b4670e4754584b85f5ba1605beacb5ce87d35ae2712a8daddb41133681a7e5
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-1c53
@@ -1750,7 +1903,8 @@ rules:
     text: "Fresh evidence: AST scan + Playwright walk against the current working tree."
     text_hash: 8a7ee64a2469b86b2fd07bfda225b352f9d19fd9e56ba7a2a7a2f820a17e2a45
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-ff75
@@ -1758,7 +1912,8 @@ rules:
     text: Read the source sidecar. Validate against the design-test finding schema (same one `finding-normalizer` enforces).
     text_hash: bba750d3d27793d06b16a0fbd6fe3fa595f1cab409a3030516f7427b4f9fd669
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-a5b2
@@ -1766,7 +1921,8 @@ rules:
     text: Build an in-memory index keyed by `DT-XXXX` id.
     text_hash: 9377e8770470f7fe1cb1ef5dec51e927a9d97875c1784f0d89c10df681ad2e53
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-245a
@@ -1774,7 +1930,8 @@ rules:
     text: Preserve every finding's original `severity`, `category`, `contract_ref`, and `playbook_ref` — retest does **not** re-derive these.
     text_hash: 24fd805d3eda7dacd047a6c2297a707b1c62270f91e2ddc279986b80d7873ad3
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-dede
@@ -1782,7 +1939,8 @@ rules:
     text: "`category: token` / `component` → re-run `scan-tokens.sh` and `scan-overrides.sh` over the file referenced in `evidence`; check whether the offending literal still exists at `file:line` (or has moved, in which case search the file)."
     text_hash: a45a4afbd23672c1fce4e3a1626dba9d9e1d2e688649abef17cce09af7340ea3
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e89e
@@ -1790,7 +1948,8 @@ rules:
     text: "`category: state` / `a11y` / `responsive` / `motion` → re-run the relevant Playwright snippet from the original playbook (`playbook_ref`)."
     text_hash: 3fa51cf7ee8b7efa60cd72e8aaa8122ddeaf2a854f3ed2a08c68e18ca104a128
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-a877
@@ -1798,7 +1957,8 @@ rules:
     text: "`category: documentation-drift` → re-read the referenced `docs/modules/*/ui/**` file and the contract clause; check whether they now agree."
     text_hash: 929f37e28161f5fe3fbfe860c972d1e092e99cbf3b9d9315ac1d7b6595be2b2d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-a002
@@ -1806,7 +1966,8 @@ rules:
     text: "`category: performance` → re-run the perf budget probe."
     text_hash: 4cdde99e488a8160498f815e087cb463a34ab8f5e9b13076c80fab3dd26ba75e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-7849
@@ -1814,7 +1975,8 @@ rules:
     text: "`fixed` — the offending evidence is gone AND the contract clause is now satisfied."
     text_hash: 9ae106bc6e1e1dd0faec8dc3ad5078c7356e112fe5f5053d801bf555ce08f6bc
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-3b0f
@@ -1822,7 +1984,8 @@ rules:
     text: "`still-open` — the offending evidence remains."
     text_hash: 4fe1eed742195c336480b2b8e1122e67f248ad74a07fe9d8f91e5d107677fcc0
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e86a
@@ -1830,7 +1993,8 @@ rules:
     text: "`needs-manual-verification` — automated evidence is inconclusive (e.g., a visual-regression diff that requires a human eye)."
     text_hash: 6eb04049c8b6cba43dbf3e71ba8b1e391f199fb8b4a405a2957ad83d78ec3031
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-0aa2
@@ -1838,7 +2002,8 @@ rules:
     text: "`docs/design-test/<original-timestamp>-retest-<retest-timestamp>.md` — human report"
     text_hash: 425e24eda37d1670dee919444a26d523214c94be5e909ac371d1a0d4d00914ca
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e2ef
@@ -1846,7 +2011,8 @@ rules:
     text: "`docs/design-test/<original-timestamp>-retest-<retest-timestamp>.json` — machine sidecar with the same `DT-XXXX` ids and the new `status` field"
     text_hash: a3089c46bb67fe26faeab3135659f53bd9f636a5854f8587a64de4c0e662ee09
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-74ea
@@ -1854,7 +2020,8 @@ rules:
     text: "Summary block at the top: `fixed: N | still-open: N | needs-manual-verification: N | contract-removed: N`"
     text_hash: f71e2558a13a02b5ffa308f9c354e46de37e32e4fb45a1fac8aa6f3874cae382
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2ece
@@ -1862,7 +2029,8 @@ rules:
     text: Never invent new `DT-XXXX` ids during a retest. New findings discovered during retest are out of scope — run a fresh `design-test` for those.
     text_hash: 3da7d89b6885b473f4e617fa138e9aff18206520508ebbc878f26b55b943a6a1
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-9be7
@@ -1870,7 +2038,8 @@ rules:
     text: Never lower a finding's severity during retest. Severity is a property of the source report; retest only updates `status`.
     text_hash: 281a332e421280bc875720e690f7d78b390ced735340f9e9cfd71b3da05e6e6e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-27d2
@@ -1878,7 +2047,8 @@ rules:
     text: If the source sidecar is missing or malformed, stop and ask the user to point at a valid sidecar.
     text_hash: 9428f673701022d2352c18c656a16f7d962e61bb6f3274ef8b20623069053a9e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-ea01
@@ -1886,7 +2056,8 @@ rules:
     text: Always write both the `.md` and `.json` retest outputs.
     text_hash: 0a775b42a5df0b8e4fbd5cbd4736e535c9dfe0fa57c8a36e678e0cc1e7011219
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-35ce
@@ -1894,7 +2065,8 @@ rules:
     text: '"run design test", "design check", "design audit", "ui audit", "design-system audit", "check design system", "validate the ui", "validate design"'
     text_hash: 90ce54826cff0ef2b1f2f83870ea64b61f960b93495c6b6b0d6100e499929ab0
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-4fd3
@@ -1902,7 +2074,8 @@ rules:
     text: Load `docs/instructions/design-system/**` → the contract.
     text_hash: 2f88e88d0607e850075cd72bb92660035a91482f0014d939046e77142802df49
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-5d67
@@ -1910,7 +2083,8 @@ rules:
     text: Derive component inventory from **AST scan of `src/components/**`** + Storybook stories if present. **Do not derive from `docs/modules/\*/ui/**`** — instead audit those docs against the derived inventory.
     text_hash: 8144d0730d136737c0440fd091ccf9a64eb22021bdeb4a7f90e6a258113dee0c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-76bd
@@ -1918,7 +2092,8 @@ rules:
     text: "Load UI source: theme/style files, Tailwind config (`tailwind.config.*`), design-token sources (`src/design-tokens/`), CSS modules / CSS-in-JS."
     text_hash: 95f8c41bf658706502428341599d796e001eed9a6297cc939e58432d3bc9178b
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-ecfe
@@ -1926,7 +2101,8 @@ rules:
     text: Load Playwright tests as coverage evidence.
     text_hash: 59a66baf4d1776a27b085ecb3567656bf987c51abb6beb9e9ad5ef2879b62bf6
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-6bcf
@@ -1934,7 +2110,8 @@ rules:
     text: Emit `contract-summary.json`, `surface-summary.json`, `test-summary.json` to `.paqad/design-test/runs/<run_id>/artifacts/`.
     text_hash: b2a9d2669f5f201c6787831902e802d10d04f2443b66c277786af360372b2455
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-3d12b
@@ -1942,7 +2119,8 @@ rules:
     text: "**Surface walk** — visit every route from the inventory; screenshot at declared breakpoints"
     text_hash: 07451f0e668bf62f741e8ee741852971a77bc4b908c32c472385fc5e47ffa252
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e872
@@ -1950,7 +2128,8 @@ rules:
     text: "**Token diff** — inspect computed styles (color, font-family, font-size, line-height, radius, spacing, shadow) at each route; diff against `tokens.md`. One finding per mismatched property. This is the padding/margin/font/color/border check, mechanized."
     text_hash: 3016718ed07a8fa93f61b2bd91ed4a72a3cde58f4c3acb7c067ddabc1ae188ab
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-6b2c
@@ -1958,7 +2137,8 @@ rules:
     text: "**State sweep** — for every component in the inventory, drive its declared states via Playwright"
     text_hash: f4113d73d875b7c3e5e955ae522b458891922e61fb94dd3842839c759e9a9258
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-bf14
@@ -1966,7 +2146,8 @@ rules:
     text: "**A11y dynamic** — `@axe-core/playwright` against each route in default + dark-mode + reduced-motion + RTL (if declared)"
     text_hash: f6e10b2d044aaa6c4a16a906e8ed84a3e93ed5c2cdb818c84d29c68ed5534953
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-b19e
@@ -1974,7 +2155,8 @@ rules:
     text: "**Visual regression** — first run creates a baseline in `.paqad/design-test/baselines/` (git-ignored); subsequent runs diff; `paqad design accept-baseline` action promotes approved diffs to a tracked path"
     text_hash: c6e613eea32c859ebc36548988239d92b178d9eabae925d9bf5f17926e8b9f8b
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-4980
@@ -1982,7 +2164,8 @@ rules:
     text: "**Asset budget** — fonts loaded match `tokens.md`; no extra families"
     text_hash: b961170d4a660f36bb39752a59b2fc00e21db2d5ed7bffeb3e1cf38f611956b2
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-976e
@@ -1990,7 +2173,8 @@ rules:
     text: "**Performance budget** — LCP / CLS / INP vs declared budgets (only if `patterns.md` has a perf budget)"
     text_hash: 886435413b8ed897381593e3ed2a515c379d76d0e3e35e3436abebec4920e4a8
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-1c1d
@@ -1998,7 +2182,8 @@ rules:
     text: "`severity`: blocker / high / medium / low / nit"
     text_hash: 86fbaaf4a03e75b827341e59c0a5c7815390521136851c8f95916862dec06f2e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-b09e
@@ -2006,7 +2191,8 @@ rules:
     text: "`category`: token / component / state / a11y / responsive / motion / copy / performance / **documentation-drift**"
     text_hash: 77aafeb92dfdf1006817622fd4cefb365c1232000f6ae51bc8a62e1f04b3a5ec
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-61b3
@@ -2014,7 +2200,8 @@ rules:
     text: "`surface`: screen + component"
     text_hash: 990a0344a09cb0b83991fcacfb3c4ac009a3abcbed656d880cfd87b3bcbe31bc
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-5795
@@ -2022,7 +2209,8 @@ rules:
     text: "`contract_ref`: clause in `docs/instructions/design-system/*.md` violated"
     text_hash: 7ed49f4927fa7ec796f124a74f2293874ea49e35c6def83b391beb2d1daa5cc4
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-9292
@@ -2030,7 +2218,8 @@ rules:
     text: "`evidence`: `file:line` for static; screenshot + selector for live"
     text_hash: 57f05c3a55a9ba72760cf606dedd2788455949da33be9256b4ba3f328c0db54d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-8d84
@@ -2038,7 +2227,8 @@ rules:
     text: '`resolution`: concrete fix (e.g. "replace `#1a73e8` at `Button.tsx:42` with `color.primary.500` from `tokens.md`") so an LLM can resolve without re-deriving context'
     text_hash: 7596c20fd5553b04031f86e72dd148d24bfbe9a50886d73d5dfe726d3cb90969
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-c1c2
@@ -2046,7 +2236,8 @@ rules:
     text: "`status`: open / accepted / waived (with reason) / fixed"
     text_hash: 2f156598b2a458322119433f9fcf5bb79561cdf0ec204174d20375c9022a4f84
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-7713
@@ -2054,7 +2245,8 @@ rules:
     text: "`playbook_ref`: link to playbook snippet that reproduces it"
     text_hash: ab8bc8d822b76b8bc21636a8336489464c6087b99b8555d17145a7899a4a5ff5
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-08b6
@@ -2062,7 +2254,8 @@ rules:
     text: "`docs/design-test/<timestamp>.md` — human report"
     text_hash: 795fa9011219103e8ec6baa51384b6091476846b30f2c53181dc57736e4c775a
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-77ab
@@ -2070,7 +2263,8 @@ rules:
     text: "`docs/design-test/<timestamp>.json` — machine sidecar (so `design-retest` preserves IDs)"
     text_hash: 1138e0a10f425f46e2b3b57e35b43eb204c90edd945b441b2ab29b51cce42ad6
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-24fa
@@ -2078,7 +2272,8 @@ rules:
     text: "**DS-COV Coverage Matrix** — every contract clause × every route → covered/blocked (analog of WSTG matrix)"
     text_hash: 9748cd898b1b0001dfb9ed66f7875a31a24fe990bcbddcb54b1019200fc77ce1
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-02a5
@@ -2086,7 +2281,8 @@ rules:
     text: Ordered findings (blocker → nit), remediation priorities, link to playbook
     text_hash: 3da49034694ad900b0330121c9aa844a463b3ed1ca43c30a17971c27fe6b1c77
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-bbcc
@@ -2094,7 +2290,8 @@ rules:
     text: All runners (scan-tokens, scan-overrides, enumerate-surface, axe-static, coverage, runtime-checks, retest) live inside paqad-ai under `runtime/scripts/design/`.
     text_hash: 4a6614a5d671e4308d9e75a7563cbf7759a3a11d332afa59541edf0c04fd3fad
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-5b4d
@@ -2102,7 +2299,8 @@ rules:
     text: "`runtime-checks.ts` is a `.ts` file (Playwright is a Node API), run via `tsx` shipped as a paqad-ai dep."
     text_hash: 2ba81fb68d00a170c42cbe60cf7011190c32233cffa2d42f89096f4fb0b4a5e8
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-5d56
@@ -2110,7 +2308,8 @@ rules:
     text: Stack-specific behavior is **framework code** inside the runners — they read the project's `package.json`, `playwright.config.ts`, `tailwind.config.*`, CSS-in-JS imports — and branch internally. One runner, many stacks.
     text_hash: 489640f2679f743c161f14571b6a91a5950c005493fcd18b812df0f518374001
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-bb26
@@ -2118,7 +2317,8 @@ rules:
     text: Outputs land in the project (`docs/design-test/*`, `.paqad/design-test/runs/*`) — work products, not infrastructure. Same pattern as pentest.
     text_hash: ead7eab04294f27ad7869366abaaa73e582692559bf721de9628ad616b5075a6
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-0678
@@ -2126,7 +2326,8 @@ rules:
     text: This workflow rule and `design-retest.md`
     text_hash: 79bc1bc24a382ef469363f161ca11c7e6dc5846f0ab9c64ca9733bbd506bc8bf
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-20a0
@@ -2134,7 +2335,8 @@ rules:
     text: All 9 skills (the 8 review skills + `design-system-sync`)
     text_hash: b534c82d8211489cf82076f4ab4ba5f5dcdcfae43bffb663af3cd29d6d4cbdba
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-a1d2
@@ -2142,7 +2344,8 @@ rules:
     text: Runners under `runtime/scripts/design/`
     text_hash: a9523e01ff7d3ebf8e9c616f8764e71ef7f66e6f8ea86e9c8769142bd44c909b
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-eb3c
@@ -2150,7 +2353,8 @@ rules:
     text: Routing rules
     text_hash: c2b4c04ac81d1ea0161b01fdd16eae58e6b3d36409f585c599fc17206c9972d2
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-5e21
@@ -2158,7 +2362,8 @@ rules:
     text: Finding schema and severity vocabulary
     text_hash: 59a2df2f2ecb9d9416fdfd38b706fe03c131de013c8498842dfcc76edca97a6d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-d6cd
@@ -2166,7 +2371,8 @@ rules:
     text: "The contract itself: `docs/instructions/design-system/*.md`"
     text_hash: 2723c26e83660168968ffb056e1bb4f9cd0c615f23cc36ef8feaf7c6ec7cfcf5
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-6e87
@@ -2174,7 +2380,8 @@ rules:
     text: "A bounded `design_test` config block (schema-validated) in `project-profile.yaml`:"
     text_hash: 8bbd641d0f632b9320685f8100d64d23d1540d759b80c4f0deb3b86cff0f5001
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-3069
@@ -2182,7 +2389,8 @@ rules:
     text: "`design_test.strict: true|false` (default false — advisory unless opted in)"
     text_hash: 6db586f41582d0a4af5780529a79cc48a9d76b397b54047ece5b1c02b62423e8
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e5c8
@@ -2190,7 +2398,8 @@ rules:
     text: "`design_test.app_url`"
     text_hash: 6f20679cbbf53d93c44dfeca4fdf61931b7b22ba96e46197250c0e8ff06af832
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-6559
@@ -2198,7 +2407,8 @@ rules:
     text: "`design_test.dev_command`"
     text_hash: fd525d866a51070d603e6410228a4df1a72fff591cb08cb4164e807daf0c7526
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-32bb
@@ -2206,7 +2416,8 @@ rules:
     text: "`design_test.routes_include` / `routes_exclude`"
     text_hash: acddc7547487bc89e59b06ae124e249377a692b8c07eb47d0c37887be4a35288
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-8c37
@@ -2214,7 +2425,8 @@ rules:
     text: "`design_test.baselines_path`"
     text_hash: a64c96d0c91173eb8ea6a4da5e491bb72e22a85afcfbb7199212436df7ec546a
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e0c0
@@ -2222,7 +2434,8 @@ rules:
     text: "`design_test.budgets` (schema framework-defined; values project-supplied)"
     text_hash: 835403ba2facfeb89b93b79b3abb1d61d79b5ffc065bf9b6461ab547fa79bb0c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-27c5
@@ -2230,22 +2443,26 @@ rules:
     text: "`design_test.with: [visual-regression, dark-mode-parity, rtl-parity, i18n-width]` (optional checks)"
     text_hash: a9c0a3040ef0e984cfc908681f28c1f3d98a9997ce421f5aaa0121bb94c6cd04
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
-  - id: RL-d1f5
+  - id: RL-d1f57
     source: docs/instructions/rules/coding/design-test.md
     text: Project-side plugins loaded by the runner
     text_hash: be168ead87b2523ca8c5b4f0e640a779ae37c76df50581b9b773d50487c427d6
-    verifiability: *a3
-    enforced_by: *a4
+    verifiability:
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
+    enforced_by: []
     scripts: []
   - id: RL-24f3
     source: docs/instructions/rules/coding/design-test.md
     text: Project-side scripts the workflow shells out to
     text_hash: 10fea40af76b663e29c57c597b8bb2ba1983c97c01a62f587c95c56f3d6bea86
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-08a1
@@ -2253,7 +2470,8 @@ rules:
     text: Project-overridable thresholds outside the declared schema
     text_hash: b7e7dcd8a0cd3eae7ce15663993036af19d321f67d3e6e501ec8942d2c40755d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-70ea
@@ -2261,7 +2479,8 @@ rules:
     text: Swapping a framework skill for a project-custom one
     text_hash: a7c7d5a3c8cd987776346853fa31b88b24e7d28d0c8cfd7f6cecd0d47cfaf525
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-da85
@@ -2269,7 +2488,8 @@ rules:
     text: Editing this workflow rule in the project
     text_hash: 75712659adccb91bdaca365382dc9842b3cd6cdf8f786ffe615826f6e0211041
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-06c9
@@ -2277,7 +2497,8 @@ rules:
     text: Never skip steps. If a script is unavailable, record it in `blocked_checks` and proceed.
     text_hash: 800dee6c9d18e5e557a59819adad595b54ac8c48a50df147191425980ca1c84c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-eaec
@@ -2285,7 +2506,8 @@ rules:
     text: Do not run destructive operations (no writes to the live database, no mutations via the API). The Playwright walk is read-only.
     text_hash: 6aaa5df797b70210cf8f3082094be624ebfe679dc809cc48e399d144edb3a8d3
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e17d
@@ -2293,7 +2515,8 @@ rules:
     text: Always write both the `.md` report and the `.json` sidecar; the `design-retest` workflow depends on the sidecar to preserve `DT-XXXX` IDs.
     text_hash: 4fd69cfac61112d9c73a6251b838213cf2de45d2f2c7abe784227114704cdaeb
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-f2f2
@@ -2301,7 +2524,8 @@ rules:
     text: The local design playbook (Step 2.5) is **generated only** — never execute it automatically.
     text_hash: 10dd3781711888b1bc09b9aff1aae1762255dad0bfcb423068d469c6f41b4795
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-c0dd
@@ -2309,7 +2533,8 @@ rules:
     text: "`docs/modules/*/ui/**` is never evidence; any disagreement with the AST-derived inventory produces a `documentation-drift` finding."
     text_hash: 3b7cd27edbdd5533960d20fe87aa9464d3a15e1b777385b8005d9cc642be09f1
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-b216
@@ -2317,7 +2542,8 @@ rules:
     text: Hard-coded design values (hex, raw px/rem, ad-hoc font stacks) are never acceptable when a token exists. `token` findings default to high severity.
     text_hash: a9b111c0148331d42e97a963299204d61b55d5e776b8d7589743230dbe10630a
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad design-test workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-7c89
@@ -2325,7 +2551,8 @@ rules:
     text: '"build X", "make X", "create X", "add X", "implement X", "wire up X"'
     text_hash: ee1b833a421beefa032da70507cd1c7f4322f68813e9f0bdd841f6622371ea36
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-7a94
@@ -2333,7 +2560,8 @@ rules:
     text: '"fix X", "change X", "update X", "refactor X", "rework X", "rename X"'
     text_hash: 3fadd18d4aa328de895c38bf9432ebffb15e5034b626b76a7b4eb14871ae573a
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-50f4
@@ -2341,7 +2569,8 @@ rules:
     text: "\"let's do X\", \"can you do X\", \"get X working\", and any equivalent"
     text_hash: 953a4c0fdc973cb26f0435fd0d367f29797e5ce750219581b7853a5f324cfa11
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-113d
@@ -2349,7 +2578,8 @@ rules:
     text: "`stop` → write a Decision Packet and wait for the user before continuing."
     text_hash: 0c25d520d2cdb98f24cb4091dfcf78432b7474211acce830d6029f6029691c0e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-0cb1
@@ -2357,7 +2587,8 @@ rules:
     text: "`ask` → ask the user and wait for the answer."
     text_hash: db3080c21988e40a706b48db3ac6438919acdebdb620e8363c1de19aba38cf79
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-3caf
@@ -2365,7 +2596,8 @@ rules:
     text: "`warn` → surface a note and continue."
     text_hash: 174e4e8e927076431364f118b02aa47be3860ed68a6fc4c4ea4bfdde71935b6b
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-c992
@@ -2373,7 +2605,8 @@ rules:
     text: "`defer` → raise the Decision Packet with its change set, keep working, and ask it in the change's one spec question round."
     text_hash: 44b3409e34a6aee3461ba774be5b9ee6c283f645be1a766c79a08a568970f0f2
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-65d6
@@ -2381,7 +2614,8 @@ rules:
     text: planning → `▸ paqad · planning this out, checking which module it touches`
     text_hash: aafe7252f36df5fac8614beba09c5bc35112b8c5c8e8b63d9b334e4221e068e0
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-04cc
@@ -2389,7 +2623,8 @@ rules:
     text: specification → `▸ paqad · writing the spec before any code`
     text_hash: d7b114f799b0082624ec6586c644d733b3d69154474b22284d929a4a8c3759b8
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-a3a4
@@ -2397,7 +2632,8 @@ rules:
     text: development → `▸ paqad · building it to the spec`
     text_hash: e69df6980a04a8415d56dc94bb677ce17528eb1aa02512f6da6cb98a5eae4154
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e055
@@ -2405,7 +2641,8 @@ rules:
     text: review → `▸ paqad · reviewing the change for regressions`
     text_hash: 54b7476c51b3a4f58e0d5026141bb554430a4c60f62e1fa37c5163cf027a9b2d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-d8ea
@@ -2413,7 +2650,8 @@ rules:
     text: "checks → `▸ paqad · running the gates: format, tests, build, rules`"
     text_hash: f0f2ebb69606af122c9726a1ea6229178a05aa32b347e697d8293a5528a2a1e2
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-f91e
@@ -2421,7 +2659,8 @@ rules:
     text: documentation_sync → `▸ paqad · syncing the docs this change touched`
     text_hash: f5a28ed6f9c3218bc0e214bf44279cdc4a65bf6cbb07dbab0aa71d74ecc91ea6
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-c799
@@ -2429,7 +2668,8 @@ rules:
     text: delivery → `▸ paqad · delivering per the branch and PR conventions`
     text_hash: dccf9d1dd958df858b38e5b39c91c9568dd1f704f0436169688fba4694dac78d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-264a
@@ -2437,7 +2677,8 @@ rules:
     text: Runs only when the request references a tracker ticket (Jira `PROJ-123`, GitHub `#123`). It is an **optional bookend** — a change that did not start from a ticket skips it and is never blocked.
     text_hash: f842b2254ec49f7bddd485901f4406489d407a48a6d876aaeda68a04cdf1733c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-92c9
@@ -2445,7 +2686,8 @@ rules:
     text: "**Fetch the real ticket deterministically**, don't guess from the id: `paqad-ai intake fetch <ref>` pulls the actual title, body, acceptance notes, and labels (GitHub via `gh`; Jira via the Atlassian MCP in-session). Ground the specification in that real text so each acceptance criterion traces back to the ticket."
     text_hash: e38f98797d15bf92e8a0b0691ca518ac480d200cf66b6869469ccda40c86a467
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-496d
@@ -2453,7 +2695,8 @@ rules:
     text: Detect implicit choices the ticket leaves open and resolve them priors-first, then rules-second, then ask. Auto-resolved decisions must be surfaced for confirmation per `process.intake_decisions.confirm_auto_resolutions`; never bypass the user silently.
     text_hash: 8f3eadde39ac994f0215d31fbf5372a0dc9f8f559eac81eaa671298c76264608
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-33a4
@@ -2461,7 +2704,8 @@ rules:
     text: Requirement confirmation is a genuine user decision — route it through the Decision Pause Contract (`intake.requirement`), never auto-accept.
     text_hash: 3a1300fd0f92a46c7382eb020b8b396baab6b36f12c434fb4ba936c2930185ec
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-1091
@@ -2469,7 +2713,8 @@ rules:
     text: "Escalations: `missing_ticket: warn`, `unresolved_decisions: stop`."
     text_hash: 3f167ea381d7ad56efbe649223f1df8501806855f0a925e3b79f7432db250b97
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-48b3
@@ -2477,7 +2722,8 @@ rules:
     text: Load the canonical module and instruction docs for the area before planning (`docs/modules/**`, `docs/instructions/**`).
     text_hash: c9f48268c799032477e54876fa67dbd68f65046e5f8c9bba68e41da1cc907113
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-876f
@@ -2485,7 +2731,8 @@ rules:
     text: "Run the **attribution gate**: identify which module(s) the change belongs to (the `module-attribution-extractor` then `module-attribution-inferencer` skills). When the inferencer is confident (top score 0.5 or more), apply its top choice with no packet and record it as auto-applied, with its score, in the plan's `reuse.consulted`. When it is not confident, never guess silently: keep planning with no-attribution as a provisional label and raise the attribution packet (change set) for the spec question round (`attribution_pending: defer`)."
     text_hash: 2624537f7302bf1a37a561d13fa1c6348aca9d4bb5ccb73607c3c5658a6924f9
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2f27
@@ -2493,7 +2740,8 @@ rules:
     text: Produce the implementation sequence scoped to the request and the current repository state.
     text_hash: cec5d7069981b6cd25c55f6050ca667835f129444443bdad3b71733bf13447fb
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-fab8
@@ -2501,7 +2749,8 @@ rules:
     text: "Compile the plan into the feature bundle with `paqad-ai plan compile <plan-template.json>`: it writes the rigid `plan.json` into the active feature's bundle (`.paqad/ledger/feature-evidence/<change>/plan.json`) — the durable planning artifact. **Always include the change's `title` (with its ticket ref, e.g. `fix(PROJ-403): …`) in the plan template**: a change opened by a bare `paqad:stage planning start` is minted as the generic `change-<ULID>`, and the titled compile is what renames the bundle to its descriptive `[<issue>-]<slug>-<ULID>` name. End the planning stage against **that** file (`paqad:stage planning end -- <path-to-plan.json>`, or `paqad-ai stage end planning --artifact <path-to-plan.json>`) — the compile prints the (possibly renamed) path to use. Do **not** hand-write the plan to `.paqad/plans/*` or any other location: only the bundle's `plan.json` is the artifact, and a stage-end pointing anywhere else records inconclusive."
     text_hash: 6619b9379834775584558ac55a03c8d501daff4eace71d3b16d9c8f62f23f4f2
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-765e
@@ -2509,7 +2758,8 @@ rules:
     text: "Before compiling the plan, check the Existing surface section and/or run `paqad-ai index query <name>`. The plan must record what you checked (`consulted`), what you will reuse (`reusing`), and must justify anything new (`new_constructs`). A plan template without a `reuse` section does not compile, so a change can never quietly rebuild something the project already has. First-party claims are checked against the code-knowledge index (an unknown symbol fails with the nearest match); when a framework is detected, a new construct must also record the framework check, and a framework-native claim must name the installed version. A framework-native claim is additionally verified against the declarations shipped inside the installed package (`paqad-ai index framework-api build`): a symbol that does not exist at that version fails with the nearest match, and one carrying a static `@deprecated` marker fails citing the deprecation message — so a plan can never adopt an API that was already removed or is already on its way out. A dynamically-provided member warns rather than failing, and a missing index, stack snapshot, or framework-api index downgrades the check to a warning rather than blocking."
     text_hash: 91bb74157e621595f36959f87baf0c865f9ee41272acc06ea7a64b14f7ea7528
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-4a5e
@@ -2517,7 +2767,8 @@ rules:
     text: "The filled plan template looks like this — `summary` is required, and `reuse` is required:"
     text_hash: 1e0ce3362b2ec64cda164384dbf53a6eb62f79d7b74ee4dbe569c93e97a51944
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-639d
@@ -2525,7 +2776,8 @@ rules:
     text: Never write anything into a feature bundle directory (`.paqad/ledger/feature-evidence/<change>/`). It holds only its rigid, script-written artifacts (`plan.json`, `specification.json`, `review.json`, the ledgers, `delivery.json`, `receipt.json`, `ai-bom.json`) plus the generated `report.html`. Author your plan template, spec markdown, and review template anywhere else — the compile/freeze/record verbs put the rigid record in the bundle for you and delete the transient input. A stage-end artifact pointing at a non-rigid file inside a bundle directory is rejected.
     text_hash: 99fa728b8ae6d35ee99c5fb701c80393000b5d905fbfc92c4da23e293c406f69
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-408c
@@ -2533,7 +2785,8 @@ rules:
     text: "Escalations: `attribution_pending: defer`, `rule_scripts_stale: ask`, missing docs/design-system: `warn`."
     text_hash: 11d67c40e0a7bb7c83654b0fccf0ca77455a4f7fb9aa5fd1748f31aee4165794
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e575
@@ -2541,7 +2794,8 @@ rules:
     text: Write or refine the feature specification **before** implementation. The spec carries the behavior, acceptance criteria (AC-n, given/when/then, proof type), and confirmed invariants.
     text_hash: b1bb91a99ef88e060ae138b558055390d9839820b968144d767fe3cff6204a80
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-0ca2
@@ -2549,7 +2803,8 @@ rules:
     text: On graduated/full lanes the spec must be **frozen and signed off** before development (`require_spec_signoff`, framework-owned, cannot be downgraded by a project override). A mid-build goal change or a work-vs-spec contradiction escalates via the Decision Pause Contract (`spec.change` / `spec.contradiction`).
     text_hash: f9f60c0df4a4a4eb6e0151775a080ae416aaaa7a31b8ab85019164fee06ea99e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-ddaf
@@ -2557,7 +2812,8 @@ rules:
     text: "Freeze it with `paqad-ai spec freeze <spec-file> --signed-off-by <name> --confirm-invariants`: it evaluates the freeze blockers and, on a clean spec, writes the frozen `specification.json` into the active feature's bundle (`.paqad/ledger/feature-evidence/<change>/specification.json`) — the durable record later stages check against. It refuses to freeze over open questions, missing acceptance criteria, or unconfirmed invariants. End the specification stage against **that** `specification.json` (`paqad:stage specification end -- <path-to-specification.json>`, or `paqad-ai stage end specification --artifact <path-to-specification.json>`). Do **not** hand-write the spec to `.paqad/specs/*` or any other location as the durable artifact: only the bundle's `specification.json` is the artifact, and a stage-end pointing anywhere else records inconclusive."
     text_hash: 478208cad9d33c7652af1ec5aca03cec57a1e223bde71892ef9c4886d97de6ca
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-c174
@@ -2565,7 +2821,8 @@ rules:
     text: "Escalations: `missing_spec: stop`, `missing_spec_signoff: stop`."
     text_hash: a858b38a2778cc030b8b102ac20acaca80bbc2ffe73f0569d291d9fb253c61e3
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e1aa
@@ -2573,7 +2830,8 @@ rules:
     text: Implement only the requested behavior. Do not refactor, reformat, or rename unrelated code in the same change.
     text_hash: 2716ab943a06f5ef0d670cce631833943228fdbc5ccf0f4b3dfc7c858bcd0bf5
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-f03e
@@ -2581,7 +2839,8 @@ rules:
     text: "If scope grows beyond the spec, escalate `scope_expansion: ask` before expanding."
     text_hash: 048645f3ae0c174221eb36bb0fa2828e83d72f31f819c5bc941061eb31974b28
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2e65
@@ -2589,7 +2848,8 @@ rules:
     text: Review the change against correctness, regressions, and rollback risk before treating it as complete.
     text_hash: d747c93f72d9e7e0a638af87c44ad512f5b23e01eda225a983c73d66e6145ad1
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-db0c
@@ -2597,7 +2857,8 @@ rules:
     text: "Before writing findings, run `paqad-ai review digest` and read `.paqad/session/review-digest.md`. It is machine-built from cached evidence in under a second and costs zero model tokens: the changed files and per-stage state, the frozen acceptance criteria, every machine finding (rule scripts, duplication, checks, failing gates), and an honest list of the blind spots no machine covers."
     text_hash: 68d8f4c9f0c3660f9dd5bd4c2aa2c2bb1e3a623dac436c704f4f579a05bfa8d4
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-c6e6
@@ -2605,7 +2866,8 @@ rules:
     text: Each finding must either reference a digest row or be explicitly marked judgment-only. Confirm or contest every deterministic row — an unaddressed deterministic finding is itself a review finding. The review gate re-derives the deterministic, file-anchored, high-severity rows and **fails** when the recorded review never cites one by `file:line`, so skipping the digest does not disarm the check.
     text_hash: 11ad5244417c407168808643541c7def2ec83cacbd7672fcd47675ce56d5d5f1
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-3e38
@@ -2613,7 +2875,8 @@ rules:
     text: "Record the review with `paqad-ai review record <review-template.json>`: it writes the rigid `review.json` into the active feature's bundle (`.paqad/ledger/feature-evidence/<change>/review.json`) from a filled template (`{ summary, verdict, findings, checked, rollback }`, where `verdict` is one of `safe-to-merge`, `needs-attention`, `inconclusive`). End the review stage against **that** file (`paqad:stage review end -- <path-to-review.json>`, or `paqad-ai stage end review --artifact <path-to-review.json>`). Do **not** hand-write review notes to a `.md` or any other location as the durable artifact: only the bundle's `review.json` is the artifact, and a stage-end pointing anywhere else records inconclusive."
     text_hash: 23c83a4f4b5101975f6c19faac875f86d113d8750cbf08a42219629e1a2249f5
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-66ed
@@ -2621,7 +2884,8 @@ rules:
     text: "Out-of-scope findings: when you find a real problem the change will not fix (a bug next to the change, a shortcut you had to take, a limit you chose to keep), record it with `paqad-ai debt add` instead of fixing it or leaving it in chat. A review finding you mark as deferred must name its TD id."
     text_hash: 7db7c7cdce46aed7d8c3c954949a7193e54b8469a57310614a6ebdf1049b35c7
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e522
@@ -2629,7 +2893,8 @@ rules:
     text: "Blocking findings escalate `review_findings: stop`."
     text_hash: 7fd76342ba35bddd87a7afd78f7fd98ae101b27a5ce68aad25792386548b7999
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e216
@@ -2637,7 +2902,8 @@ rules:
     text: "Run the project command checks: `format`, `test`, `build` (use the project profile's mapped commands). `block_on_failure` is true — a failing gate stops forward progress; fix it before continuing. Run them deterministically with `paqad-ai checks run`: it executes the mapped commands, exits non-zero on any red, and persists a structured report the completion gate reads so success is proven, not assumed."
     text_hash: 65a20134d0e472863ccb33076d854cf39cdaafe7b223e260af65665b2e31ade1
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-8a2d
@@ -2645,7 +2911,8 @@ rules:
     text: "Before `paqad-ai checks run`, run `paqad-ai checks plan`. If it prints `test: sequential (unknown)`, run the test-runner-discovery skill and record its result with `paqad-ai checks record-runner <file>` before running the checks. Never ask the developer to add a parallel flag or install a package; a missing prerequisite is reported and the sequential command is used."
     text_hash: 8ec76a52b7876ab63f4c9219500fe20f623f2ab07185d6de5694a4865dd2e416
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-18bd
@@ -2653,7 +2920,8 @@ rules:
     text: Verify test coverage meets the project bar.
     text_hash: a8296e803927d523d07c1f1790db8fa362faadcbd3cc1f05f006cb3bfa1df9b8
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2fb4
@@ -2661,7 +2929,8 @@ rules:
     text: "Run the `rule_compliance` gate (registered rule scripts, `mode: strict`, scope `changed-files`); deterministic findings escalate `stop`. The gate needs `rule-script-map.yml`, generated at onboarding and refreshable with `paqad-ai rules compile`; without it enforcement fast-skips. Strictness is the stricter of the tracked `configs/.config.*` `rule_compliance` value and this workflow's `checks.rule_compliance.mode` — both are real inputs."
     text_hash: e3125940ac67bdf20ab64a834ea34b2725a3c410ab24b7548eecde492a220148
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-4789
@@ -2669,7 +2938,8 @@ rules:
     text: Run the `module-health` rollup; rollup-blocked metrics are informational `warn`.
     text_hash: 1d516669538c677f776424c5ffdcc2c2b3cbc5ce0746d5cf3be854decb4a2ff9
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-0b14
@@ -2677,7 +2947,8 @@ rules:
     text: Sync the canonical docs affected by the change after verification passes (module docs, registries, design-system contract as the diff requires).
     text_hash: 7435add4fe085c0580e9e7bf7bff9a0dfb617c39a09732e88e5a7fb98c4177a3
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-66ed4
@@ -2685,7 +2956,8 @@ rules:
     text: "Out-of-scope findings: when you find a real problem the change will not fix (a bug next to the change, a shortcut you had to take, a limit you chose to keep), record it with `paqad-ai debt add` instead of fixing it or leaving it in chat. A review finding you mark as deferred must name its TD id."
     text_hash: 7db7c7cdce46aed7d8c3c954949a7193e54b8469a57310614a6ebdf1049b35c7
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-ede8
@@ -2693,7 +2965,8 @@ rules:
     text: Stale or missing doc updates escalate `stop`.
     text_hash: 452a8b01b088e8fc7c5633dd1480e1e8859fee850e0a9c86800d9932a332c116
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-f1af
@@ -2701,7 +2974,8 @@ rules:
     text: "**Never skip a stage.** Every stage runs, in order, on every code change. A trivial change runs the stages lightly; it does not skip them."
     text_hash: 00f7b59f04362c4bec839e629c889860f76ae82ae9ca94928ab6890295e6484f
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2a31
@@ -2709,7 +2983,8 @@ rules:
     text: The mandatory safety stages (specification sign-off, checks, documentation_sync) are framework-owned and cannot be downgraded by a project override.
     text_hash: 7d9698ea312106a0da60982cbf393382ade69863eb741279c4089f8dd18b01bb
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e8aa
@@ -2717,7 +2992,8 @@ rules:
     text: Consult the workflow to decide the **lane** (how deep each stage goes), never to **omit** a stage.
     text_hash: e472c61a2965334cf0d42116c324524f1e026128cc09d6a7a99990224aba8a84
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2684
@@ -2725,7 +3001,8 @@ rules:
     text: Point at the project's copy of the workflow files and follow them; never inline a frozen copy of the steps that ignores project overrides.
     text_hash: ff5a621a4ed25c5ada9d4a6b926d541f4b243495d2d49da67ac1633b96a44b5d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-791a
@@ -2733,7 +3010,8 @@ rules:
     text: Honor every escalation through the Decision Pause Contract — never resolve a `stop` silently.
     text_hash: 68fc6f7e1bbbcee04fba8024e70308a82ed8a808839b378757eea1bad213fc8f
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad feature-development workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2daa
@@ -2741,7 +3019,8 @@ rules:
     text: '"health retest", "re-run the health check", "did my health findings get fixed?"'
     text_hash: 71435d6fd7567d262b7854f773c47320732b26ad0b3665f56b09872fd8d002f1
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad health-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-ec30
@@ -2749,7 +3028,8 @@ rules:
     text: The source report sidecar. By default the newest `docs/health/*.json`; the user may name a
     text_hash: 24c005c88bfd3c81e78fe582be443b0ff146d93d668e07d834583f2c06cf11f8
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad health-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-475c
@@ -2757,7 +3037,8 @@ rules:
     text: Never invent a new finding in a retest, and never lower a finding's severity.
     text_hash: 873544774c07c307819d65a58c1468b0e55aae0c7d8730a7c003a07d205387ba
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad health-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-38db
@@ -2765,7 +3046,8 @@ rules:
     text: Match by stable `HL-` id, not by category.
     text_hash: ae6efccc59e5e2a4ff73ba69b9141c61454f3c1d928d5eb5fd2e7d04d8c65ffd
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad health-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-d9a7
@@ -2773,7 +3055,8 @@ rules:
     text: A network-required finding you could not re-check is `needs-manual-verification`, never `fixed`.
     text_hash: bd3d7e49802147e1a3502c1be8d19900a5f6813e92dee974ca19a5fbd277650a
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad health-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-ab80
@@ -2781,7 +3064,8 @@ rules:
     text: '"site map retest", "retest the site map", "did the map drift?"'
     text_hash: 329b3fc27a167d39aef0cf2cb97b84d274a02eeed719481db95a87438713602c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e07d
@@ -2789,7 +3073,8 @@ rules:
     text: "Never invent a finding in a re-run, and never soften one: absence of proof is drift, not a"
     text_hash: bd59bd5bc3594138420ff9af19115525f22f817450451d5e978b5a80962b2d41
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-a1b2
@@ -2797,7 +3082,8 @@ rules:
     text: The stamped freshness in the stored map is the drift signal downstream gates read; never
     text_hash: 14b8affc08ef9de2b8df982d6b6a0a889ff86d57b0f0bbc8ba3690f5355c23d0
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-b580
@@ -2805,7 +3091,8 @@ rules:
     text: "A re-run writes no reports: `docs/site-map/` holds only the current map."
     text_hash: 6f9e52e80634708f0cf6eca1f836a0aac73d03683eda90280e7787222b87410b
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map-retest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-24ab
@@ -2813,7 +3100,8 @@ rules:
     text: '"create a site map", "create sitemap", "generate the site map", "map the app"'
     text_hash: 0c7d4a56c02b26371ef709919787812384826c487dbedafb33a3596b67542384
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-a9e4
@@ -2821,7 +3109,8 @@ rules:
     text: '"update the site map", "draw a journey map"'
     text_hash: f142368345eda0fa9d3418638f46628117980e5b0c1f318c2416285b0f4d1cc9
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-8e09
@@ -2829,7 +3118,8 @@ rules:
     text: "Step 0 is always first: `paqad-ai sitemap status`, so a run resumes instead of restarting when"
     text_hash: bc8ea0623dd0ceddc9f1d4c0173637168c2188481576342cde197fb232733d51
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-eac6
@@ -2837,7 +3127,8 @@ rules:
     text: Never skip the verb. The extraction, integrity checks, and the stamped trust and freshness
     text_hash: 99e4865d9a957f580b59a7e894d32d24b62ba09bfffae9aa347bb4d86d79e170
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-df04
@@ -2845,7 +3136,8 @@ rules:
     text: "`sitemap draft` writes the skeleton from proven extraction and the resolved links; you add the"
     text_hash: ae464d14d8018b78f979220ad985cfc4fedbfa51ab0c0b53ad4c3d09fcef55ae
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-3d1e
@@ -2853,7 +3145,8 @@ rules:
     text: Ground every surface, transition, and guard in a resolving `file:line`. A claim whose
     text_hash: 6f9ee1492a6d79dfcb4f563ccad1c2964ec67a7692872d6a7cacc2daf3e5201c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-3d2f
@@ -2861,7 +3154,8 @@ rules:
     text: Do not flag a transition because a link exists — only when evidence shows navigation actually
     text_hash: 93120f7eb22d3b8f571004f626417edc2e987509abc5543789e01cc92df04333
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-d19d
@@ -2869,7 +3163,8 @@ rules:
     text: "The role that draws the map does not confirm it: modeling is yours, but journeys are"
     text_hash: f5e24b690c79708caaf879c88533b8af87cb9d7e23f8ed51784149653ebf172e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2601
@@ -2877,7 +3172,8 @@ rules:
     text: Put every preflight question to the person in one batched prompt, never one at a time. The
     text_hash: 7923dc593c02b53b7be61ed5c8b108c5add7396356eed71336d8ff44622abd91
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-ec6f
@@ -2885,7 +3181,8 @@ rules:
     text: "`docs/site-map/` holds only the current map. Never write timestamped reports, generated"
     text_hash: b40d52fb6bbf269ef5cb2c5484275b297c51cabf30aaba35fec998424d7312b8
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad site-map workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-8b30
@@ -2893,7 +3190,8 @@ rules:
     text: Prefer additive, backward-compatible changes; deprecate before removing a field or endpoint, and version when a break is unavoidable.
     text_hash: 360f8ae223d7a40cca67a6b988643bbfe8002f21e63653c7da06bbf1db02c3c7
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-d1f5; enforced once there. the plan format version
     enforced_by: []
     scripts: []
   - id: RL-d041
@@ -2901,7 +3199,8 @@ rules:
     text: Validate every request payload at the boundary and reject unknown fields where the contract is closed.
     text_hash: 4879588521d7307092fe5095a5216c90eb4d82c1c07b52b4df313eaccbce83f0
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-8b38; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-72a8
@@ -2909,7 +3208,8 @@ rules:
     text: Document request shape, response shape, status codes, and error format together for each endpoint.
     text_hash: 53cb7c8be27e6859757ae84613f901021cdc04f7fcdc2e6736cece6ff2bb4b37
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: no HTTP API documented yet; applies to the guard's HTTP and SSE endpoints when written."
     enforced_by: []
     scripts: []
   - id: RL-04c4
@@ -2917,7 +3217,8 @@ rules:
     text: Keep resource naming, pagination, and error envelopes consistent across endpoints.
     text_hash: 443c065a722b5d0cf4e4531d23b8fe659d194385e0421698bc70a36c9fe47b1e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: no HTTP API yet."
     enforced_by: []
     scripts: []
   - id: RL-c5f0
@@ -2925,7 +3226,8 @@ rules:
     text: CI must run the same format, lint, test, and build gates that block local delivery.
     text_hash: b81e6ba51c901773dfc1ed922ea5585f1aeb1355f1dcbee9287cefbf2d6009a8
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: no CI workflows yet; see docs/repository-setup.md."
     enforced_by: []
     scripts: []
   - id: RL-c17c
@@ -2933,7 +3235,8 @@ rules:
     text: Keep the pipeline green; do not merge on red.
     text_hash: 99160f3ca0d952ea6bfbbd5689d0c3cc397d9259d6b2013769adf5eda82f9a25
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: no CI yet."
     enforced_by: []
     scripts: []
   - id: RL-3d8c
@@ -2941,7 +3244,7 @@ rules:
     text: Commit the lockfile and pin tool versions so CI and local environments resolve the same dependencies.
     text_hash: 386eb388c4890a41eddd232bc6ae81a5ec4afa733ebadabc806e62afacb98061
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-a9d3
@@ -2949,15 +3252,17 @@ rules:
     text: Fail the build on high or critical dependency advisories.
     text_hash: 1b9876ba230ea6a99d5c45173a67e284842e08fb56d2104c17df7b7dadf7fc9a
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - npm run vulncheck
     scripts: []
   - id: RL-7268
     source: docs/instructions/rules/coding/stacks/_shared/environment.md
     text: Resolve configuration through a single typed and validated layer, not scattered raw environment reads across the code.
     text_hash: b4a43b49c2ebdb06e445d46328fb7348d947eb323b33a2a43dbe6e1d106d5b79
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-030b; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-12e4
@@ -2973,7 +3278,8 @@ rules:
     text: Commit a `.env.example` documenting every variable; never commit real secrets.
     text_hash: 9c447df1a1f848365ac195bc168c3f502d2c75f0538dedad6bbb6763934eed2e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: no environment variables are read yet; add .env.example with the first one."
     enforced_by: []
     scripts: []
   - id: RL-549b
@@ -2981,7 +3287,8 @@ rules:
     text: Default to safe local-development values, never production values.
     text_hash: 4ea1afae8654ed901a5c58c51aab94f7eea9252ac25bf91218548ddf1830391d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A design judgement.
     enforced_by: []
     scripts: []
   - id: RL-c1df
@@ -2989,15 +3296,17 @@ rules:
     text: Commit one coherent change at a time, with a message that explains why, not just what.
     text_hash: d9b4233487b64bc84d4ca38df8bcaed6ca63c500149fbb91c49604fb47ee8e20
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - paqad:commit-msg
     scripts: []
   - id: RL-6fcb
     source: docs/instructions/rules/coding/stacks/_shared/git.md
     text: Do not rewrite or force-push published history without explicit instruction.
     text_hash: 7cad803aec3d8716fd209aaab53063870dac1f65c8d6086050db02db2efbcd18
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Agent conduct.
     enforced_by: []
     scripts: []
   - id: RL-ea76
@@ -3005,7 +3314,7 @@ rules:
     text: Keep build artifacts, dependencies, and secrets out of commits via `.gitignore`.
     text_hash: eb27210e0cf63e94bd8297b22f0b437713419f1aab6467cf0166bb95519c915b
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-91d1
@@ -3013,7 +3322,8 @@ rules:
     text: Export everything intentionally via `src/index.ts` (or `src/index.js`). Do not rely on consumers importing internal paths.
     text_hash: ae546aaf9e003b7d9a25796de4b139b1c8b0fcc85a9289277b121a3267f0bfde
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-c21b; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-89bf
@@ -3021,7 +3331,8 @@ rules:
     text: Use explicit named exports. Avoid default exports for libraries — they are harder to tree-shake and rename consistently.
     text_hash: 67179cb4fcedfae2cc4ab8a69966e8b408ff6b85f63ec78d356bf8f0d7647d26
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-c244; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-59fa
@@ -3037,7 +3348,8 @@ rules:
     text: Mark the `exports` field in `package.json` with conditional exports for CJS/ESM dual-build when needed.
     text_hash: 4bfdf502938c417f3f45520f706ec067c9d344013682069d61517013a844d7db
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Superseded for Baori by RL-c21b (ESM only).
     enforced_by: []
     scripts: []
   - id: RL-f7db
@@ -3045,15 +3357,17 @@ rules:
     text: Ship declaration files (`.d.ts`) alongside compiled output — never rely on consumers having `ts-node` at runtime.
     text_hash: 1d2ec9f6cc324b950d01a204e7526ab585f38bcb36035a23f88fa2612c82d1c0
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - tsconfig:declaration
     scripts: []
   - id: RL-58f9
     source: docs/instructions/rules/coding/stacks/node-library/conventions.md
     text: Use `types` (or `typings`) field in `package.json` to point to the primary `.d.ts` entry.
     text_hash: 0f14b5028c880353aca3a96840279a48971f71736b696688560c1852d0f03ed3
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-c21b; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-f684
@@ -3069,7 +3383,8 @@ rules:
     text: When using `tsup`, `rollup`, or `unbuild`, verify the output includes correct source maps and declaration maps.
     text_hash: f017a3d304fe2208543544a921fff98eef3ca82fa73cd7cd34697a27fc4dedae
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: the build uses tsc, not tsup, rollup or unbuild."
     enforced_by: []
     scripts: []
   - id: RL-3029
@@ -3077,7 +3392,8 @@ rules:
     text: Removing or renaming exported functions, classes, or types
     text_hash: 012d9a53b5ddb73c7a5743afdea88975b1677bec7ad84e6b638bb2e06d705077
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: nothing is published; applies from the first release, through api.md (RL-65de)."
     enforced_by: []
     scripts: []
   - id: RL-08e6
@@ -3085,7 +3401,8 @@ rules:
     text: Adding required parameters to public functions
     text_hash: 8ee36c0c3ce5b2f795aebeff5a0b3169d8957cbf0771c618be60ce26365f0216
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: nothing is published; applies from the first release."
     enforced_by: []
     scripts: []
   - id: RL-0056
@@ -3093,7 +3410,8 @@ rules:
     text: Changing the return type of a public function
     text_hash: 25429be99eeaf284af425af0a4c0e6ed47b121d8a06c429762d5b12c06d1cf46
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: nothing is published; applies from the first release."
     enforced_by: []
     scripts: []
   - id: RL-886e
@@ -3101,7 +3419,8 @@ rules:
     text: Removing fields from public interfaces or types
     text_hash: 89fca03cfde22db3d6b19135c9f5b5dbb9bd85737487c4410ecdddf474df466a
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: nothing is published; applies from the first release."
     enforced_by: []
     scripts: []
   - id: RL-d9c5
@@ -3109,7 +3428,8 @@ rules:
     text: Changing a synchronous API to async (or vice versa)
     text_hash: fc927073afdc507153041384eeebecaecd0fc3e780f5f6121627b8e7357827d6
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: nothing is published; applies from the first release."
     enforced_by: []
     scripts: []
   - id: RL-2fd8
@@ -3125,7 +3445,7 @@ rules:
     text: Always declare a `peerDependenciesMeta` entry marking peer deps as optional when the library works without them.
     text_hash: 4bffa3e6934202e3474677dabc77d7d20133e39941873bbab79ea85b8a6b16f4
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-dc05
@@ -3133,7 +3453,8 @@ rules:
     text: Test against the full range of declared peer dependency versions in CI.
     text_hash: 9c43de4d66816f0dc224c46dfc50caaff9ce5fd5ebb5749cf78eadc0b6a6bd0e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: no CI yet."
     enforced_by: []
     scripts: []
   - id: RL-98fd
@@ -3141,7 +3462,7 @@ rules:
     text: 'Set `"sideEffects": false` in `package.json` if the library has no side effects at module evaluation time.'
     text_hash: 6cebeaab87265082f99a25661ef37e57f81eb2df043d3e226a364ee10e57684a
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-8ad0
@@ -3149,15 +3470,18 @@ rules:
     text: Avoid top-level `console.log`, `require()` calls, or global mutations in the module scope.
     text_hash: 75ed064e9349a1f23e45856e015e989bea3c0cea9d357c164363bcf6efc5f126
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:no-console
+      - eslint:@typescript-eslint/no-require-imports
     scripts: []
   - id: RL-aa9a
     source: docs/instructions/rules/coding/stacks/node-library/conventions.md
     text: 'Publish ESM output (`"type": "module"` or `.mjs` files) to enable static analysis by bundlers.'
     text_hash: 997968172ef2bf21ce581171242fd9ae3b877b5f7f22f7276559d9748d5b7339
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-c21b; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-f370
@@ -3173,7 +3497,8 @@ rules:
     text: Track bundle size in CI using `bundlesize`, `size-limit`, or equivalent.
     text_hash: 2b65f4819a4fabbe476c491c84cbd99be4666f7cca8408d56c7b2cc396eb0ae9
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: applies to the view bundle once it exists."
     enforced_by: []
     scripts: []
   - id: RL-42a6
@@ -3181,7 +3506,8 @@ rules:
     text: Avoid bundling large dependencies — prefer marking them as `peerDependencies` or `optionalDependencies`.
     text_hash: 6a76b99f51b94cb0fd7e1cc9f3ec994aa0ea777fdfccd2f8ddcc22d7f962408e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-91fc; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-36974
@@ -3189,7 +3515,8 @@ rules:
     text: Audit the published package contents using `npm pack --dry-run` and configure the `files` field in `package.json` to exclude tests, fixtures, and source maps from the published artefact.
     text_hash: ff53b4fb025944957935c996ddc4c6547cffadf1543ecae99d22b4ae71f8b902
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-c21b; enforced once there. the files field
     enforced_by: []
     scripts: []
   - id: RL-304d
@@ -3197,7 +3524,8 @@ rules:
     text: Maintain a `CHANGELOG.md` in the standard Keep a Changelog format.
     text_hash: 892f7e1bc9db0b7a9b2989866876803097a2a124a5f5ccb47a7dd38ddc9d91ed
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: nothing is published; changelogs start with the first release."
     enforced_by: []
     scripts: []
   - id: RL-99f5
@@ -3205,7 +3533,8 @@ rules:
     text: Every PR that changes public behaviour must include a changeset entry.
     text_hash: 939a59484ee9e09e66d58cef4a26f5934b3d6b653f5ef1492399f1af4ee96ed6
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: changesets are not set up; see docs/repository-setup.md."
     enforced_by: []
     scripts: []
   - id: RL-13dc
@@ -3213,7 +3542,8 @@ rules:
     text: Automate releases from the main branch using CI to prevent manual version-bumping errors.
     text_hash: 347f7e0895cea8f4ce801b2dc4453c876281bc0dae417a5e2ab7ce0c742c0104
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: nothing is released yet."
     enforced_by: []
     scripts: []
   - id: RL-d41a
@@ -3221,7 +3551,8 @@ rules:
     text: Tag releases in git before publishing to npm.
     text_hash: fe616a226b8947d370732ecb6db8f278db7d0176c690e5df340f169a515339e2
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: nothing is released yet."
     enforced_by: []
     scripts: []
   - id: RL-e8a6
@@ -3229,7 +3560,8 @@ rules:
     text: Write unit tests for every public function and class, testing the public contract, not the implementation.
     text_hash: 9d8118f1aac3e4f6cec6d54a67f2ed828292e158809112789966a7a9d481a252
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-0b2d; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-bc6c
@@ -3237,7 +3569,8 @@ rules:
     text: "Test edge cases at API boundaries: `null`, `undefined`, empty arrays, empty strings, very large inputs."
     text_hash: 76bff01caf7e563257eff9ae0a74fcaa4cff2dbff07fed0b10b005bc9e6007e0
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-0b2d; enforced once there. branch coverage
     enforced_by: []
     scripts: []
   - id: RL-853f
@@ -3245,7 +3578,8 @@ rules:
     text: Never test private methods directly — refactor if the private implementation needs its own test coverage.
     text_hash: dc19ba0d5d13d04f0fd5da4be8e7ebaa921a0de13e705eccca2cd517ce2f66a4
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-83fd; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-e767
@@ -3253,7 +3587,8 @@ rules:
     text: Test complex interactions between public APIs (e.g., composing multiple exported utilities).
     text_hash: 1595e20af6828116cc323ca9bbc32de153b02cfa913914972b2984b63f6397de
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A judgement about test design.
     enforced_by: []
     scripts: []
   - id: RL-b517
@@ -3261,7 +3596,8 @@ rules:
     text: If the library wraps I/O (file system, network, database), write integration tests against the real system, not mocks.
     text_hash: 0b9c874baf4c80d1259bbf499855c3cf6eeb2b98d2f4e8597a7bf512e7c8ad95
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Superseded for Baori by RL-b815 and RL-bf60 (decision D-01M6GNW12JWWX9GAE296VM7CKX).
     enforced_by: []
     scripts: []
   - id: RL-10bb
@@ -3317,8 +3653,9 @@ rules:
     text: Never use `eval()` or the `Function()` constructor with dynamic strings.
     text_hash: 0d0d6c764cac063d3353162972da24edafb81cb2d501766bb2deac9702afdc83
     verifiability:
-      kind: heuristic
-    enforced_by: []
+      kind: deterministic
+    enforced_by:
+      - eslint:@typescript-eslint/no-implied-eval
     scripts: []
   - id: RL-8b6c
     source: docs/instructions/rules/coding/stacks/node-library/conventions.md
@@ -3341,7 +3678,8 @@ rules:
     text: Commit your lockfile (`pnpm-lock.yaml` or `package-lock.json`).
     text_hash: 41670ebb99af59a5392db163b6473fd86062aa67925daf2df64618c4282c05bf
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-3d8c; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-a921
@@ -3349,7 +3687,8 @@ rules:
     text: Run `pnpm audit` in CI and fail on high/critical advisories.
     text_hash: 8665f83d686e0d9f22a2dade5536609a8802106227d45dc0e6852f981552c2b4
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Superseded for Baori by npm run vulncheck (npm workspaces, not pnpm).
     enforced_by: []
     scripts: []
   - id: RL-61d4
@@ -3357,7 +3696,8 @@ rules:
     text: Minimize the dependency tree — prefer zero-dependency implementations for simple utilities.
     text_hash: 963f58145b87ef5a798f248a52ea0924e3710eaad3c0fe057560b90d658319b3
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Duplicate of RL-91fc; enforced once there.
     enforced_by: []
     scripts: []
   - id: RL-397b
@@ -3365,7 +3705,8 @@ rules:
     text: Review all transitive dependencies before publishing a new major version.
     text_hash: e577bae0cf6f0ff7c95c133942cf5534cc9a0618a00f3efe66358c83cffc7805
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: "Not applicable yet: nothing is published yet."
     enforced_by: []
     scripts: []
   - id: RL-b022
@@ -3373,7 +3714,8 @@ rules:
     text: Attribute externally-derived facts, metrics, and claims whenever the source is known.
     text_hash: b4184306f1b3c58cec1b037ecef5b946a2b1ce5811e4b540d68bca222b062384
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-deee
@@ -3381,7 +3723,8 @@ rules:
     text: Distinguish observed facts from recommendations and inference.
     text_hash: b0a634adc97f177e79fdb122aa49f840629422f7d9d58719c372740c184d52ea
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-7134
@@ -3389,7 +3732,8 @@ rules:
     text: Do not present guessed numbers or unsupported product claims as verified.
     text_hash: 0a4b74ba78670176bb109a9192e7ff6ed2df3dc7bf6d5a91a6219f6076022b87
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-259d
@@ -3397,7 +3741,8 @@ rules:
     text: Include code only when it helps explain the content.
     text_hash: 4f0efeb270f048ebd4db7fc7ca98b6cba8850762d6ee86611a3e2f33781e55e2
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-1cfc
@@ -3405,7 +3750,8 @@ rules:
     text: Keep snippets short and anchored to the reader task.
     text_hash: 81d51b5c056fa70956a399f987bc448d2e19c084ee5c420dfffe2e56cdb43eee
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-de84
@@ -3413,7 +3759,8 @@ rules:
     text: Prefer paraphrase plus a focused snippet over long pasted code blocks.
     text_hash: 397c0f74d6a0c074b803db0323d6f898cd6b384e1f655ae1123ff8aaf6c399e2
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-4409
@@ -3421,7 +3768,8 @@ rules:
     text: When coding context is active, align code examples with the detected stack and conventions.
     text_hash: f802faaaf83033c05976eb62669b291e36a8c99365b17bc9b947865784adf4ff
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-4826
@@ -3429,7 +3777,8 @@ rules:
     text: Use headings that reflect the reader task.
     text_hash: 604438c50de3957983fdc686f97e0101613acfb7905563ae54158ac64d096d9c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-5efa
@@ -3437,7 +3786,8 @@ rules:
     text: Keep paragraphs short and lists flat.
     text_hash: 3c7f5a5bb5ca6be25f1421e689b71945df53803cb39699121a8e234476406eff
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-0404
@@ -3445,7 +3795,8 @@ rules:
     text: Use tables only when they improve comparison clarity.
     text_hash: d5b8cc5ac1255f6803db9fd6b9617c3038a6d1e657697cb4f9f783bbb4cd4ced
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-3501
@@ -3453,7 +3804,8 @@ rules:
     text: Avoid filler introductions and repetitive recap sections.
     text_hash: 5a78f0d8db8bcb172f357cbc5aa1ecca550c6dc61363f9f61032a18f8b96d911
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-2266
@@ -3461,7 +3813,8 @@ rules:
     text: Lead with the user outcome, not internal process notes.
     text_hash: 0c76adb31b3dfa1b18369c293109642f10357840e8caf67e5818727f80d35ecc
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-31b9
@@ -3469,7 +3822,8 @@ rules:
     text: Prefer short sections, scannable headings, and explicit next actions.
     text_hash: 5c755a3e2b88025279e3451cce30b81727965100f8ca96275d3c1a09942ab25d
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-20e4
@@ -3477,7 +3831,8 @@ rules:
     text: Keep tone consistent with the project or provided style guide.
     text_hash: 875533b9faf9c4d97651ba71f02b39b849a5b7a8fb72b2d3234f4d2aa1ae74ea
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-1192
@@ -3485,7 +3840,8 @@ rules:
     text: Convert vague asks into a concrete structure before drafting.
     text_hash: ef9035806513f9993c965545e12f2e7807a2e36df387b2a1c3d824cbba3095e2
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-c3ba
@@ -3493,7 +3849,8 @@ rules:
     text: If the project also has coding active, pull technical context from the stack and keep it accurate.
     text_hash: 24e994100089011e26ad74b7ba025b0ae6ecdbd8c8d6043c7cdc114afd00aebb
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
   - id: RL-4e97
@@ -3501,7 +3858,8 @@ rules:
     text: '"run pentest", "run a penetration test", "pentest the app", "security audit", "run security scan"'
     text_hash: e61a3c41c12cbfc20a045c194edca63d8254f33652230a61877ea268af686d03
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-96c8
@@ -3509,7 +3867,8 @@ rules:
     text: Load all module documentation from `docs/modules/` for the relevant modules.
     text_hash: 9fe1f314c4b53cd46c465d9610a810453e47fd3f8f6786c5e48724281fea2498
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-0f89
@@ -3517,7 +3876,8 @@ rules:
     text: Load test files from `tests/` for the relevant modules.
     text_hash: 18f9606fef8aff4e14424c581ffe94fc81c8e382ca949dd65bbe2b452e402827
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-4563
@@ -3525,7 +3885,8 @@ rules:
     text: Write a `docs-summary.json` and `tests-summary.json` artefact to `.paqad/pentest/runs/<run_id>/artifacts/`.
     text_hash: d7d1344c7d7c3734c18972f133695d287d21969554dbeb3cf1e5b5de6a621d7c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-0f94
@@ -3533,7 +3894,8 @@ rules:
     text: "Skills (run **in this order** — STRIDE must run first so all other skills can reference the threat inventory):"
     text_hash: ba0fb85b2abed95393561887eb700a36317a86a6c6beba65892ba6e809e5e35b
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-fda1
@@ -3541,7 +3903,8 @@ rules:
     text: "Skills: `dependency-advisory-triage`"
     text_hash: 0b3a5e067f23169b52f200de69b3b2ae2246e28b0b6d8f2871667a2fd9670527
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e88e
@@ -3549,7 +3912,8 @@ rules:
     text: If a target URL is available (from the request text, `.env` APP_URL, or `project-profile.yaml`), run `pentest-runtime-checks.sh` against it.
     text_hash: 8464912214625341ac41304137583393437eb9ecf2ab00f201440335ca31f6ee
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-df95
@@ -3557,7 +3921,8 @@ rules:
     text: "The runtime checks script must cover:"
     text_hash: 2a7f3b7e27628735f8648128cf0935ba4a4a25f73b39884f99f3f8635dc405a0
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-a16f
@@ -3565,7 +3930,8 @@ rules:
     text: Base reachability (HTTP 200 on home/health)
     text_hash: a59ef40976d19bf2fd8cf0340d0701d3de82183e60dff5d8cc18043ee335cf9c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-c4bf
@@ -3573,7 +3939,8 @@ rules:
     text: Security header audit (HSTS, X-Frame-Options, CSP, X-Content-Type-Options, Referrer-Policy)
     text_hash: 3230499dc4cc5b224ce0345a217e647162728a8230ca5a774fb078e300a0fc7e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-464a
@@ -3581,7 +3948,8 @@ rules:
     text: CORS header probe on at least one authenticated endpoint
     text_hash: 2e3ef2b3cb81b9a48ffedbb08b66d75aa97590577b24979bf34066e67f11555c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-8ec6
@@ -3589,7 +3957,8 @@ rules:
     text: Error disclosure probe (trigger a 404 and a malformed request; check for stack traces in response)
     text_hash: 4511bf7d511287bce9d73da0140ceb7f367a58bd368d6dc0f4ce649818482643
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-7b89
@@ -3597,7 +3966,8 @@ rules:
     text: Open redirect probe on known redirect/callback parameters
     text_hash: be2ae1b73106715091f1a446a5f5b3accd98d7d1cf95567623ecad209336d514
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2c52
@@ -3605,7 +3975,8 @@ rules:
     text: Sensitive file exposure (`/.env`, `/.git/config`, `/phpinfo.php`)
     text_hash: 285593f0b5733c88da1fb8ce6d1f2d60cccea9a6719c8217459e24d1634677e1
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-5a42
@@ -3613,7 +3984,8 @@ rules:
     text: GraphQL introspection probe (`{ __schema { types { name } } }`)
     text_hash: 0ac96073eba4355d366a0bdcf330c53e5fe98475a87d2076c1770b35cc4e9949
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-3b87
@@ -3621,7 +3993,8 @@ rules:
     text: Rate limit probe on login endpoint (10 rapid requests; check for 429 response)
     text_hash: 784e5c54a092efff57f9686d71ea70829aa23a30bb5c9205378bd236150239e6
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-1024
@@ -3629,7 +4002,8 @@ rules:
     text: If no URL is found, record the check as blocked and continue.
     text_hash: c7a417ebf8c749d327bba364cad065e2599626042f70f848f8ab54c0eb45b06c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-0488
@@ -3637,7 +4011,8 @@ rules:
     text: "Skills: `runtime-surface-probing`"
     text_hash: d85248783657763543b94b3f78beb82118a6555e13145fece0f9bd165262edaf
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-a5d4
@@ -3645,7 +4020,8 @@ rules:
     text: "**Dependency findings**: from lockfile audit and OSV results"
     text_hash: 995a00fa1df38dca76e49c3e101ec522442a955325b6daeb2e190c88aff4ab6c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-0277
@@ -3653,7 +4029,8 @@ rules:
     text: "**Module findings**: from doc and test coverage gaps (all 8 skill categories)"
     text_hash: 313b7f4ff6353dc6699b6cdaec36dd26485206e1c6e21425192358093bb15ed3
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-1bf4
@@ -3661,7 +4038,8 @@ rules:
     text: "**Secret findings**: from secret scan and git history scan output"
     text_hash: 471d0bde93b96d61edc38582de269b0a981da015ad39a60bdec9f957a9fc5096
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-b041
@@ -3669,7 +4047,8 @@ rules:
     text: "**Runtime findings**: from live-validation results (if available)"
     text_hash: 42b39dc886db328568576b5a0c43ca9c31fe922dfd824e7854726b23a783a44e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-5fa0
@@ -3677,7 +4056,8 @@ rules:
     text: "Skills: `finding-normalizer`"
     text_hash: c5880b0f108a84a299e472f47c0e0110b40852e0d58a1d00a87f4c40ad3202f3
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-efbb
@@ -3685,7 +4065,8 @@ rules:
     text: Write a Markdown report to `docs/pentest/<timestamp>.md`
     text_hash: 15e17dff89ff92964ea2a395160a8582180ed818e3571c9ef567032590d2b6b5
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-22e2
@@ -3693,7 +4074,8 @@ rules:
     text: Write a JSON sidecar to `docs/pentest/<timestamp>.json`
     text_hash: 2721f70174c1bc3cdc65203e3eae1f99a8be45208623f784de499a8920dc5e42
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-80eb
@@ -3701,7 +4083,8 @@ rules:
     text: "Include:"
     text_hash: bbb4694c05740dc4516c009bf6f7939aef251ec6289c0c593648651dbda944db
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-bafb
@@ -3709,7 +4092,8 @@ rules:
     text: Stack summary and capability profile
     text_hash: 45961b703711e28fab2a56e4005c4f7336a1a4fc003bdeb42d2459223ddd2b15
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-227d
@@ -3717,7 +4101,8 @@ rules:
     text: "**OWASP WSTG Coverage Matrix** (see template below)"
     text_hash: 1f11f4e02dfd08bb5498641b4874d0cf6340c4823f23978442916cdbd1c0002e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-6484
@@ -3725,7 +4110,8 @@ rules:
     text: Ordered findings (critical → high → medium → low)
     text_hash: 333162786753e24841a76a53bf25785fd7570075978dc0018e9ba9deba7bbdb9
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-9fcf
@@ -3733,7 +4119,8 @@ rules:
     text: Blocked checks with explanation
     text_hash: 12f4b65e5a2fae5f3d866a3c387b568446639bdd1f57175a3401874c4295c5d5
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-cec7
@@ -3741,7 +4128,8 @@ rules:
     text: Remediation priorities
     text_hash: a5972b03866d408daf98a4a5e1c4025deef4226558edc3bb3ed73bcc989a5790
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-42b0
@@ -3749,7 +4137,8 @@ rules:
     text: Methodology notes
     text_hash: 960ad6a538948402392e3f41eef3a30ed1d2aca8fc9bf67cb984c529523eb6cc
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-2cf0
@@ -3757,7 +4146,8 @@ rules:
     text: Link to the local attack playbook generated in Step 2.5
     text_hash: ea0a86a36d589f0ba5dc8fb511deefe6c8c2728e8add4450119af672f079ce3e
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-0499
@@ -3765,7 +4155,8 @@ rules:
     text: Never skip steps. If a script is unavailable, record it in `blocked_checks` and proceed.
     text_hash: 800dee6c9d18e5e557a59819adad595b54ac8c48a50df147191425980ca1c84c
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-7671
@@ -3773,7 +4164,8 @@ rules:
     text: Do not run destructive operations (no writes to the live database, no mutations via the API).
     text_hash: 1c4af486db5d519bd9dabaf6bc343d081ecf144954ec75e41c09b97e2af3d438
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-f201
@@ -3781,7 +4173,8 @@ rules:
     text: Always write both the `.md` report and the `.json` sidecar; downstream retest workflows depend on the sidecar.
     text_hash: 3e9869d36fda008922111eea58b80af4c5104f00cfbcb0cc8e8e174c241a5ec8
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-e744
@@ -3789,7 +4182,8 @@ rules:
     text: The local attack playbook (Step 2.5) is **generated only** — never execute it automatically.
     text_hash: a5f6b93219cc9993345f88f1d26509e37bc32c88fe7dc5a9b629e0859fe62cc0
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
   - id: RL-8060
@@ -3797,6 +4191,7 @@ rules:
     text: For a retest of an existing report, use the `pentest-retest` workflow instead, referencing the original sidecar path to preserve finding IDs.
     text_hash: 6d74e6aeb047db4e23d46699170faecc4f4db1d18b3d2f637ab995b7a0b12222
     verifiability:
-      kind: heuristic
+      kind: unverifiable
+      reason: A step of the paqad pentest workflow, enforced by that workflow, not a code rule.
     enforced_by: []
     scripts: []
