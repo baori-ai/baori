@@ -51,9 +51,10 @@ All four are `private: true`; nothing is published.
 | Install | `npm install` | yes |
 | Test the contract | `npm test --workspace packages/contract` | yes, 5 tests |
 | Test everything | `npm test` | yes, exits 0 (the contract tests and the tooling tests) |
-| Test the tooling setup | `npm run test:tooling` (`test/tooling.test.ts`) | yes, 6 tests |
+| Test the tooling setup | `npm run test:tooling` (`test/tooling.test.ts`) | yes, 8 tests |
+| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 13 tests |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
-| Build | `npm run build` | contract only; the other workspaces have no source |
+| Build | `npm run build` (builds `packages/contract` only) | yes; the other workspaces join once they have source and a `build` that passes |
 | Typecheck | `npm run typecheck` (`tsc -b`) | no: three referenced workspaces have no `tsconfig.json` |
 | Build the runtime | `npm run runtime:build` | no: points at `cmd/baori-runtime`, the command is `cmd/guard` |
 | Run the guard | `cd runtime && go run ./cmd/guard version` | yes, prints `baori guard 0.1.0` |
@@ -75,7 +76,7 @@ Git hooks: `lefthook.yml` runs Prettier and ESLint on staged TypeScript and Java
 
 `.paqad/project-profile.yaml` was written by onboarding and is out of step with the repository:
 
-- It names Vitest and `npm test -- --reporter=tap`; the repository uses `node:test` through `tsx`.
+- Fixed on 3 November 2026: the test command is now `npm run test:tap` and the runner `node-test`, so paqad reads the results.
 - It lists `pnpm-lock.yaml` and per-package lockfiles; only the root `package-lock.json` exists.
 - It names the project "paqad project"; the project is Baori.
 - It has no entry for the Go toolchain.
