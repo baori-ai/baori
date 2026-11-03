@@ -122,7 +122,7 @@ func (r *runner) finish(ctx context.Context, sc *scope, outcome flow) {
 }
 
 func (r *runner) topOutput(ctx context.Context, sc *scope) (any, flow) {
-	output, err := r.output(ctx, r.top, "", sc)
+	output, err := r.output(ctx, outputOf{plan: r.top, scope: sc})
 	if err != nil {
 		return nil, failureFlow(err)
 	}
@@ -136,15 +136,22 @@ func failureFlow(err error) flow {
 	return flow{kind: flowFail, message: err.Error()}
 }
 
-func (r *runner) output(ctx context.Context, p *plan.Plan, path string, sc *scope) (any, error) {
-	if len(p.Output) == 0 && len(p.OutputReads) == 0 {
+// outputOf names an agent whose output is wanted; the path is empty for the top agent.
+type outputOf struct {
+	plan  *plan.Plan
+	path  string
+	scope *scope
+}
+
+func (r *runner) output(ctx context.Context, of outputOf) (any, error) {
+	if len(of.plan.Output) == 0 && len(of.plan.OutputReads) == 0 {
 		return nil, nil
 	}
 	resp, err := r.e.options.Worker.Output(ctx, wire.OutputRequest{
-		Agent: r.top.Agent, Path: path, Context: sc.snapshot(),
+		Agent: r.top.Agent, Path: of.path, Context: of.scope.snapshot(),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("asking for the output of %s: %w", p.Agent, err)
+		return nil, fmt.Errorf("asking for the output of %s: %w", of.plan.Agent, err)
 	}
 	return resp.Output, nil
 }

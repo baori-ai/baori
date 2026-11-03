@@ -28,32 +28,31 @@ func (s *Server) streamEvents(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	wake, cancel := s.options.Hub.Subscribe(id)
 	defer cancel()
-	first, err := s.options.Store.Events(id, from)
+	batch, err := s.options.Store.Events(id, from)
 	if err != nil {
 		s.writeError(w, r, err)
 		return
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-store")
-	stream := eventStream{w: w, controller: http.NewResponseController(w), next: from}
-	if err := s.follow(r, &stream, first, wake); err != nil {
+	stream := eventStream{w: w, controller: http.NewResponseController(w), next: from, batch: batch, wake: wake}
+	if err := s.follow(r, &stream); err != nil {
 		s.options.Logger.Warn("an event stream ended early", slog.String("runId", id), slog.Any("error", err))
 	}
 }
 
-func (s *Server) follow(r *http.Request, stream *eventStream, first []events.Event, wake <-chan struct{}) error {
-	batch := first
+func (s *Server) follow(r *http.Request, stream *eventStream) error {
 	for {
-		ended, err := stream.send(batch)
+		ended, err := stream.send(stream.batch)
 		if ended || err != nil {
 			return err
 		}
 		select {
-		case <-wake:
+		case <-stream.wake:
 		case <-r.Context().Done():
 			return nil
 		}
-		batch, err = s.options.Store.Events(r.PathValue("id"), stream.next)
+		stream.batch, err = s.options.Store.Events(r.PathValue("id"), stream.next)
 		if err != nil {
 			return fmt.Errorf("reading events: %w", err)
 		}
@@ -83,6 +82,8 @@ type eventStream struct {
 	w          http.ResponseWriter
 	controller *http.ResponseController
 	next       int
+	batch      []events.Event
+	wake       <-chan struct{}
 }
 
 // send writes a batch and flushes it; it says when the run's last event has gone out.

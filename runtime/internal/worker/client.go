@@ -46,12 +46,19 @@ func (c *Client) Health(ctx context.Context) error {
 	return nil
 }
 
-func (c *Client) post(ctx context.Context, path string, body, into any) error {
-	data, err := json.Marshal(body)
+// call is one request: where it goes, what it sends and where its answer lands.
+type call struct {
+	path string
+	body any
+	into any
+}
+
+func (c *Client) post(ctx context.Context, sent call) error {
+	data, err := json.Marshal(sent.body)
 	if err != nil {
-		return fmt.Errorf("encoding the request to %s: %w", path, err)
+		return fmt.Errorf("encoding the request to %s: %w", sent.path, err)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+path, bytes.NewReader(data))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+sent.path, bytes.NewReader(data))
 	if err != nil {
 		return fmt.Errorf("worker address %s: %w", c.base, err)
 	}
@@ -65,10 +72,10 @@ func (c *Client) post(ctx context.Context, path string, body, into any) error {
 	if err != nil {
 		return c.unreachable(err)
 	}
-	return c.decode(path, resp.StatusCode, answer, into)
+	return c.decode(sent, resp.StatusCode, answer)
 }
 
-func (c *Client) decode(path string, status int, answer []byte, into any) error {
+func (c *Client) decode(sent call, status int, answer []byte) error {
 	var head struct {
 		Error *wire.CallError `json:"error"`
 	}
@@ -77,16 +84,16 @@ func (c *Client) decode(path string, status int, answer []byte, into any) error 
 		return head.Error
 	}
 	if status >= http.StatusInternalServerError {
-		return fmt.Errorf("worker at %s answered %d on %s: %w", c.base, status, path, wire.ErrNoAnswer)
+		return fmt.Errorf("worker at %s answered %d on %s: %w", c.base, status, sent.path, wire.ErrNoAnswer)
 	}
 	if status >= http.StatusBadRequest {
-		return &wire.CallError{Message: fmt.Sprintf("worker at %s answered %d on %s", c.base, status, path)}
+		return &wire.CallError{Message: fmt.Sprintf("worker at %s answered %d on %s", c.base, status, sent.path)}
 	}
 	if notJSON != nil {
-		return fmt.Errorf("worker at %s answered %s with something that is not JSON: %w", c.base, path, wire.ErrNoAnswer)
+		return fmt.Errorf("worker at %s answered %s with something that is not JSON: %w", c.base, sent.path, wire.ErrNoAnswer)
 	}
-	if err := json.Unmarshal(answer, into); err != nil {
-		return fmt.Errorf("worker at %s answered %s in the wrong shape (%w): %w", c.base, path, err, wire.ErrNoAnswer)
+	if err := json.Unmarshal(answer, sent.into); err != nil {
+		return fmt.Errorf("worker at %s answered %s in the wrong shape (%w): %w", c.base, sent.path, err, wire.ErrNoAnswer)
 	}
 	return nil
 }

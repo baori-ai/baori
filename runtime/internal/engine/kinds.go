@@ -40,7 +40,7 @@ func (r *runner) runRead(ctx context.Context, a at) store.StepResult {
 	return r.retrying(ctx, a, func(ctx context.Context, attempt int) (store.StepResult, error) {
 		call := toolCallID(a, attempt)
 		r.emitToolCall(a, call)
-		answer, err := r.execute(ctx, a, attempt, "")
+		answer, err := r.execute(ctx, a, try{attempt: attempt})
 		if err != nil {
 			return store.StepResult{}, err
 		}
@@ -49,10 +49,16 @@ func (r *runner) runRead(ctx context.Context, a at) store.StepResult {
 	})
 }
 
-func (r *runner) execute(ctx context.Context, a at, attempt int, operationID string) (wire.ExecuteResponse, error) {
+// try says which attempt of a step a call is, and under which operation id when it is a write.
+type try struct {
+	attempt   int
+	operation string
+}
+
+func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
 	return r.e.options.Worker.Execute(ctx, wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.snapshot(),
-		Attempt: attempt, OperationID: operationID,
+		Attempt: t.attempt, OperationID: t.operation,
 	})
 }
 
@@ -90,7 +96,7 @@ func asJSON(value any) string {
 
 func (r *runner) runCode(ctx context.Context, a at) store.StepResult {
 	return r.retrying(ctx, a, func(ctx context.Context, attempt int) (store.StepResult, error) {
-		answer, err := r.execute(ctx, a, attempt, "")
+		answer, err := r.execute(ctx, a, try{attempt: attempt})
 		if err != nil {
 			return store.StepResult{}, err
 		}

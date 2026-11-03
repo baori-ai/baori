@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 
@@ -206,5 +207,33 @@ func TestAnAnswerForAStepThatIsGoneIsReported(t *testing.T) {
 		if _, err := b.engine.Answer(approval.ID, approveWith(nil)); !errors.Is(err, store.ErrNotFound) {
 			t.Errorf("got %v, want ErrNotFound", err)
 		}
+	})
+}
+
+func TestTwoAnswersAtOnceResumeTheRunOnce(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		scriptApproval(b)
+		runID := b.runToRest(planOf(t, askStep, boundWrite), nil)
+		id := pendingApproval(b).ID
+		var owner sync.WaitGroup
+		errs := make([]error, 2)
+		for i, name := range []string{personName, "bo"} {
+			owner.Go(func() {
+				_, errs[i] = b.engine.Answer(id, store.Answer{By: name, Decision: store.ApprovalApproved})
+			})
+		}
+		owner.Wait()
+		b.engine.Wait()
+		refused := 0
+		for _, err := range errs {
+			if errors.Is(err, store.ErrAlreadyAnswered) {
+				refused++
+			}
+		}
+		expect(t, "refused answers", refused, 1)
+		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 1)
+		expect(t, "finishes", len(typed(b.events(runID), events.TypeRunFinished)), 1)
+		b.expectValidStream(runID)
 	})
 }

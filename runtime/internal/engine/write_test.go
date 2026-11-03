@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
@@ -201,5 +202,45 @@ func TestTheFallbackRunsAfterAFailedOutcome(t *testing.T) {
 			t.Errorf("the context under refund: got %v, want the fallback's output", req.Context[refundPath])
 		}
 		b.expectValidStream(runID)
+	})
+}
+
+// operationLog records each status an operation is given, in order.
+type operationLog struct {
+	store.Store
+	statuses []string
+}
+
+func (l *operationLog) CreateOperation(op store.Operation) error {
+	l.statuses = append(l.statuses, op.Status)
+	return l.Store.CreateOperation(op)
+}
+
+func (l *operationLog) UpdateOperation(id string, outcome store.Outcome) error {
+	l.statuses = append(l.statuses, outcome.Status)
+	return l.Store.UpdateOperation(id, outcome)
+}
+
+func TestAWriteGoesFromPendingThroughSentToDone(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		log := &operationLog{Store: b.store}
+		e := b.engineOver(log)
+		defer e.Close()
+		atExecute := []string{}
+		executeScript(b, "1042", func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			atExecute = slices.Clone(log.statuses)
+			return wire.ExecuteResponse{Output: map[string]any{"ok": true}}, nil
+		})
+		if _, err := e.Start(engine.StartRequest{Plan: planOf(t, refundNoIdempotency)}); err != nil {
+			t.Fatalf("start: %v", err)
+		}
+		e.Wait()
+		if want := []string{store.OpPending, store.OpSent}; !slices.Equal(atExecute, want) {
+			t.Errorf("at /execute: got %v, want %v", atExecute, want)
+		}
+		if want := []string{store.OpPending, store.OpSent, store.OpDone}; !slices.Equal(log.statuses, want) {
+			t.Errorf("after: got %v, want %v", log.statuses, want)
+		}
 	})
 }
