@@ -1,0 +1,5 @@
+# Deploy settings with keys inline.
+region: eu-west-1
+aws_access_key_id: AKIAQWERTYUIOPLKJHGF
+session_token: 4e8d1c7b2a9f3e6d0c5b8a1f4e7d2c9b6a3f0e5d
+retries: 3

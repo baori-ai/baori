@@ -1,0 +1,8 @@
+{
+  "name": "@demo/view",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsx --test test/*.test.ts"
+  }
+}

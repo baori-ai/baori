@@ -1,0 +1,5 @@
+# Settings for the demo.
+retries: 3
+timeout: 30s
+channel: support
+tags: [refund, order]

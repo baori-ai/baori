@@ -1,0 +1,8 @@
+{
+  "name": "demo-monorepo",
+  "private": true,
+  "scripts": {
+    "build": "tsc -b",
+    "postinstall": "node scripts/setup.js"
+  }
+}

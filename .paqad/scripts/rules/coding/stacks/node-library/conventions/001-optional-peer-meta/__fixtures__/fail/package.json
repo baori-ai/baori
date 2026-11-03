@@ -1,0 +1,7 @@
+{
+  "name": "@demo/schema",
+  "version": "0.1.0",
+  "peerDependencies": {
+    "zod": "^4.0.0"
+  }
+}

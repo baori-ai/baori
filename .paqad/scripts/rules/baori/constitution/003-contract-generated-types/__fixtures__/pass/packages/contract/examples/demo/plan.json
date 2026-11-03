@@ -1,0 +1,7 @@
+{
+  "plan": 1,
+  "agent": "demo",
+  "version": "1.0.0",
+  "risk": "low",
+  "steps": [{ "id": "look", "kind": "tool", "tool": "lookup", "access": "read" }]
+}

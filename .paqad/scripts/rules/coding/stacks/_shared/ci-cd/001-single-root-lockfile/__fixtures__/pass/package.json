@@ -1,0 +1,6 @@
+{
+  "name": "demo-monorepo",
+  "private": true,
+  "workspaces": ["packages/core"],
+  "devDependencies": { "typescript": "^5.9.0" }
+}

@@ -1,0 +1,6 @@
+# A draft agent, kept small for the example.
+name: demo
+status: draft
+tools:
+  - name: lookup
+    risk: 'high'

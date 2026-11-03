@@ -1,0 +1,8 @@
+# Dependencies and build output
+node_modules/
+dist/
+runtime/bin/
+# Local secrets
+.env
+.env.*
+!.env.example

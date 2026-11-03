@@ -1,0 +1,9 @@
+{
+  "name": "demo-monorepo",
+  "private": true,
+  "scripts": {
+    "test": "npm run test --workspaces --if-present && npm run test:go",
+    "test:go": "cd runtime && go test -race ./...",
+    "lint:go": "cd runtime && golangci-lint run ./..."
+  }
+}

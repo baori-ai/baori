@@ -1,0 +1,9 @@
+{
+  "name": "@demo/schema",
+  "version": "0.1.0",
+  "peerDependencies": { "zod": "^4.0.0", "valibot": "^1.0.0" },
+  "peerDependenciesMeta": {
+    "zod": { "optional": true },
+    "valibot": { "optional": true }
+  }
+}

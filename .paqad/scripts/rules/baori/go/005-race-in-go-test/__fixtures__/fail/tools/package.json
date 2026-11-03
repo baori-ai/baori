@@ -1,0 +1,8 @@
+{
+  "name": "demo-tools",
+  "private": true,
+  "scripts": {
+    "cover:go": "cd ../runtime && go vet ./... && go test -covermode=atomic ./...",
+    "build": "tsc -p tsconfig.json"
+  }
+}

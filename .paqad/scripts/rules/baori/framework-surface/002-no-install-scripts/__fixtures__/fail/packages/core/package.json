@@ -1,0 +1,8 @@
+{
+  "name": "@demo/core",
+  "version": "0.1.0",
+  "scripts": {
+    "preinstall": "node check.js",
+    "install": "node-gyp rebuild"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "demo-monorepo",
+  "private": true,
+  "description": "Run postinstall steps by hand with npm run prepare.",
+  "scripts": {
+    "build": "tsc -b",
+    "prepare": "lefthook install"
+  }
+}

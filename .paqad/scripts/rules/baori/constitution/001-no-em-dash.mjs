@@ -11,10 +11,11 @@ const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const RE = /\u2014/;
 const SKIP_FILE = /(^|\/)(node_modules|dist|\.git|__fixtures__)\//;
+const PAQAD_OWNED = /^(\.paqad\/(?!scripts\/rules\/baori\/)|\.claude\/|\.codex\/|\.idea\/|(AGENTS|CLAUDE)\.md$|docs\/instructions\/rules\/(_shared|coding|content|security)\/|docs\/instructions\/rules\/(rule-script-map|module-map)\.yml$|docs\/instructions\/workflows\/)/;
 const BINARY = /\.(png|jpg|jpeg|gif|webp|ico|pdf|woff2?|ttf|zip|gz|tgz)$/i;
 const MSG = 'Em dash found. Use a comma, a colon, parentheses or a new sentence.';
 for (const file of files) {
-  if (SKIP_FILE.test(file) || BINARY.test(file)) continue;
+  if (SKIP_FILE.test(file) || BINARY.test(file) || PAQAD_OWNED.test(file)) continue;
   let text;
   try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
   text.split('\n').forEach((line, i) => {

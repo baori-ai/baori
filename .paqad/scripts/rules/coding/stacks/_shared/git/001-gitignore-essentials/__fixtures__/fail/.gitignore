@@ -1,0 +1,5 @@
+# Only some entries are ignored here.
+node_modules/
+*.log
+.DS_Store
+!.env

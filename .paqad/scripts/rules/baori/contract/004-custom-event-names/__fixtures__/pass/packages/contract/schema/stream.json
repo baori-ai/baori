@@ -1,0 +1,10 @@
+{
+  "$id": "https://baori.ai/schema/stream.json",
+  "type": "object",
+  "properties": {
+    "type": { "const": "CUSTOM" },
+    "name": { "type": "string" }
+  },
+  "if": { "properties": { "name": { "const": "cost.updated" } } },
+  "then": { "required": ["value"] }
+}

@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://baori.ai/schema/order.json",
+  "title": "Order",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": { "id": { "type": "string" } }
+}
