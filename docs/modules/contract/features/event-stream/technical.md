@@ -25,6 +25,6 @@ A `CUSTOM` event requires `name` and `value` (an object). `name` is one of 21 va
 
 The schema's `allOf` checks the `value` shape per name.
 
-## Known gap
+## Generated names
 
-`customEventNames` in `src/index.ts` exports only the first twelve names. Read the enum in the schema, or `schemas.events`, until it is fixed.
+`customEventNames` and the `CustomEventName` type are generated from the schema enum, so they list all 21 names.

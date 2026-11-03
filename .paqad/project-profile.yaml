@@ -14,8 +14,8 @@ commands:
 testing:
   runner_id: node-test
   detected_by: agent
-  recorded_at: 2026-11-03T11:45:25.574Z
-  lockfile_hash: sha256:cc43874e6692504f5b286a4fb0befc0af6c660efb0acfcfb4745a2d313ea1f1f
+  recorded_at: 2026-11-03T12:14:24.767Z
+  lockfile_hash: sha256:0e6b1117275a2c2196365578393d0977d81f96f31e29a7093b911e88ca98f859
   parallel: native
 compliance_packs: []
 mcp:

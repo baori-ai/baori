@@ -44,7 +44,7 @@ AG-UI types: `RUN_STARTED`, `RUN_FINISHED`, `RUN_ERROR`, `STEP_STARTED`, `STEP_F
 
 Baori `CUSTOM` names, as the schema's enum lists them (`schema/events.json`): `approval.requested`, `approval.reminded`, `approval.escalated`, `approval.answered`, `approval.skipped`, `approval.bound`, `approval.refused`, `gate.stopped`, `cost.updated`, `budget.stopped`, `data.flow`, `guard.blocked`, `notify.sent`, `agent.started`, `agent.finished`, `wait.started`, `wait.ended`, `fallback.used`, `write.sent`, `write.reconciled`, `run.parked`.
 
-The schema is the source of truth. The `customEventNames` export in `src/index.ts` currently lists only the first twelve (see tech debt).
+The schema is the source of truth. `customEventNames` and the `CustomEventName` type are generated from this enum into `src/types.ts` by `npm run generate`, so they always list all 21.
 
 ## Examples
 

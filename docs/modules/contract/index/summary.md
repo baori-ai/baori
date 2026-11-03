@@ -34,9 +34,12 @@ npm test --workspace packages/contract
 npm run generate --workspace packages/contract
 ```
 
-## Known gaps
+## Coverage gate
 
-- `customEventNames` lists 12 of the schema's 21 custom event names.
+`npm test --workspace packages/contract` fails below 95% lines, branches or functions in `src` (`src/types.ts` is generated and excluded). The flags need Node 22.8, so `engines.node` is `>=22.8`.
+
+## Known gap
+
 - `examples/refund/APPENDIX.md` no longer matches the example files.
 
-Both are in [tech debt](../../../instructions/tech-debt/README.md).
+It is in [tech debt](../../../instructions/tech-debt/README.md).

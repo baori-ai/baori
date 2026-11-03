@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6GMPNCXWHZQN8BERK87C8QX",
+  "category": "architecture-path",
+  "title": "walkPlan public signature",
+  "context": "Code-shape RL-6cd9 allows at most 3 parameters; walkPlan(plan, visit, prefix?, depth?) has 4 (tech-debt #12). The options form walkPlan(plan, visit, options?) changes a public export of @baori/contract (private, 0.1.0); the code index finds no caller outside the contract tests. The alternative keeps walkPlan(plan, visit) public and moves prefix/depth into a private helper.",
+  "options": [
+    {
+      "option_key": "options",
+      "label": "Change it to walkPlan(plan, visit, options?) and note it as a breaking change",
+      "one_line_preview": "Change it to walkPlan(plan, visit, options?) and note it as a breaking change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "private-helper",
+      "label": "Keep the public walkPlan(plan, visit) and move prefix/depth into a private helper",
+      "one_line_preview": "Keep the public walkPlan(plan, visit) and move prefix/depth into a private helper",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "options",
+  "created_at": "2026-11-03T12:03:51.326Z",
+  "status": "resolved",
+  "change": "01M6GM6Z820ZPF0G62YTF4DRZW",
+  "chosen": "options",
+  "rationale": "developer chose in the spec question round",
+  "resolved_at": "2026-11-03T12:05:37.255Z",
+  "decision_id": "D-01M6GMPNCXWHZQN8BERK87C8QX",
+  "fingerprint": "sha256:28ddb8c3e333659294039e6b65585114f004e29fb3f40c271b7e45aba98892a2",
+  "question": "walkPlan public signature",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GM6Z820ZPF0G62YTF4DRZW",
+  "ttl_until": "2027-02-01T12:03:51.326Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "options",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T12:05:37.255Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "developer chose in the spec question round"
+  }
+}

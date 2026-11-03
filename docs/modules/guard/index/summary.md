@@ -33,6 +33,6 @@ cd runtime && go run ./cmd/guard version
 cd runtime && go test ./...
 ```
 
-## Known gap
+## Build
 
-`npm run runtime:build` points at `./cmd/baori-runtime`, which does not exist (tech debt item 2).
+`npm run runtime:build` builds `runtime/bin/baori-guard` from `./cmd/guard`.
