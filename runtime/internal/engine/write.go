@@ -49,20 +49,21 @@ func (r *runner) runWrite(ctx context.Context, a at) store.StepResult {
 
 // operationFor gives the id an approval already bound for a write path, or a new one.
 func (r *runner) operationFor(path string) string {
-	for _, binding := range r.bindingsFor(path) {
-		return binding.OperationID
+	for _, approval := range r.approvalsOf(path) {
+		return approval.Binding.OperationID
 	}
 	return "op_" + r.e.options.IDs.Hex(idSize)
 }
 
-func (r *runner) bindingsFor(path string) []store.Binding {
+// approvalsOf gives the approvals that bind a write path. A skipped approval binds nothing, so it is not among them.
+func (r *runner) approvalsOf(path string) []store.StepResult {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	found := []store.Binding{}
+	found := []store.StepResult{}
 	for _, name := range slices.Sorted(maps.Keys(r.saved)) {
-		binding := r.saved[name].Binding
-		if binding != nil && binding.Path == path {
-			found = append(found, *binding)
+		res := r.saved[name]
+		if res.Binding != nil && res.Binding.Path == path {
+			found = append(found, res)
 		}
 	}
 	return found
@@ -81,15 +82,27 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 		return w.refuse(events.NameGuardBlocked, err.Error(), attempt), true
 	}
 	w.digest = digest
-	for _, binding := range w.r.bindingsFor(w.a.path) {
-		if err := bind.Check(binding.Input, w.a.input); err != nil {
-			return w.refuse(events.NameApprovalRefused, err.Error(), attempt), true
-		}
+	if err := w.checkApprovals(); err != nil {
+		return w.refuse(events.NameApprovalRefused, err.Error(), attempt), true
 	}
 	if sentence := w.record(attempt); sentence != "" {
 		return w.refuse(events.NameGuardBlocked, sentence, attempt), true
 	}
 	return store.StepResult{}, false
+}
+
+// checkApprovals is the execute-time check: the input must be what every binding approval approved, and an approval
+// still waiting authorises nothing.
+func (w *writer) checkApprovals() error {
+	for _, approval := range w.r.approvalsOf(w.a.path) {
+		if approval.Status != events.StatusDone {
+			return fmt.Errorf("the approval at %s has not been answered", approval.Path)
+		}
+		if err := bind.Check(approval.Binding.Input, w.a.input); err != nil {
+			return fmt.Errorf("the approval at %s: %w", approval.Path, err)
+		}
+	}
+	return nil
 }
 
 func (w *writer) remap(ctx context.Context, attempt int) (store.StepResult, bool) {
@@ -153,7 +166,7 @@ func uniqueName(path string) string {
 }
 
 func (w *writer) refuse(name, sentence string, attempt int) store.StepResult {
-	w.r.custom(w.a, name, map[string]any{keyStep: ref(w.a), keyOperation: w.operation, "reason": sentence})
+	w.r.custom(w.a, name, map[string]any{keyStep: ref(w.a), keyOperation: w.operation, keyReason: sentence})
 	return store.StepResult{Status: store.StepRefused, Attempt: attempt, Error: sentence, NoFallback: true}
 }
 
@@ -166,7 +179,7 @@ func (w *writer) send(ctx context.Context, attempt int) (wire.ExecuteResponse, e
 		w.firstSent = w.r.e.options.Clock.Now()
 	}
 	w.r.custom(w.a, events.NameWriteSent, map[string]any{
-		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyOutcome: store.OpSent, "attempt": attempt,
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyOutcome: store.OpSent, keyAttempt: attempt,
 	})
 	answer, err := w.r.execute(ctx, w.a, attempt, w.operation)
 	if err == nil {
@@ -196,7 +209,7 @@ func (w *writer) reconciled(outcome string, attempt int) {
 	w.unknown = false
 	w.r.custom(w.a, events.NameWriteReconciled, map[string]any{
 		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest,
-		keyOutcome: outcome, "resolvedBy": "retry", "attempt": attempt,
+		keyOutcome: outcome, "resolvedBy": "retry", keyAttempt: attempt,
 	})
 }
 
@@ -230,7 +243,7 @@ func (w *writer) sameIDRetryAllowed(ctx context.Context, attempt int) bool {
 
 func (w *writer) park(attempt int) store.StepResult {
 	w.r.custom(w.a, events.NameRunParked, map[string]any{
-		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, "reason": parkedReason(w.a.step),
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyReason: parkedReason(w.a.step),
 	})
 	return store.StepResult{
 		Status: events.StatusParked, Attempt: attempt, NoFallback: true,

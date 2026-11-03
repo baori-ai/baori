@@ -215,6 +215,10 @@ func TestAPlanTheGuardCannotRunIsRefusedBeforeAnyStep(t *testing.T) {
 			"ai in live mode", engine.ModeLive, aiFirst,
 			"step one is an ai step, which is not supported by this guard yet in live mode",
 		},
+		{
+			"more approvals than approvers", engine.ModeFakes,
+			`{"id":"ask","kind":"approval","approvers":["a"],"count":2,"via":{"email":true}}`, "asks for 2 approvals",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

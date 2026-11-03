@@ -1,0 +1,229 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/bind"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
+)
+
+// runApproval asks people and pauses the run. With a binding it maps the bound write's whole input now, so what they
+// approve is exactly what the write may later send.
+func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
+	shown, _ := a.input.(map[string]any)
+	if a.step.Condition != nil {
+		holds, failure := r.conditionHolds(ctx, a)
+		if failure != nil {
+			return *failure
+		}
+		if !holds {
+			return r.skipApproval(a, shown)
+		}
+	}
+	binding, failure := r.bindWrite(ctx, a, shown)
+	if failure != nil {
+		return *failure
+	}
+	approval := r.newApproval(a, shown, binding)
+	if err := r.e.options.Store.CreateApproval(approval); err != nil {
+		return failureOf(fmt.Errorf("recording the approval: %w", err), 1)
+	}
+	r.custom(a, events.NameApprovalRequested, r.requestedValue(a, approval))
+	r.tellChannels(a, a.step.Via, approvalText(a))
+	return store.StepResult{Status: events.StatusWaiting, Attempt: 1, Binding: binding}
+}
+
+func approvalText(a at) string {
+	if a.step.Title != "" {
+		return a.step.Title
+	}
+	return "An approval is waiting: " + a.path
+}
+
+func (r *runner) skipApproval(a at, shown map[string]any) store.StepResult {
+	r.custom(a, events.NameApprovalSkipped, map[string]any{keyStep: ref(a), keyReason: a.step.Condition.Label})
+	output := bind.Apply(shown, map[string]any{"approved": true, "skipped": true})
+	return store.StepResult{Status: events.StatusSkipped, Attempt: 1, Output: output}
+}
+
+// bindWrite maps the bound write with this approval's shown values in the context, since its mapping reads them.
+func (r *runner) bindWrite(ctx context.Context, a at, shown map[string]any) (*store.Binding, *store.StepResult) {
+	if a.step.Binds == "" {
+		return nil, nil
+	}
+	path := r.boundPath(a)
+	if path == "" {
+		failure := failureOf(fmt.Errorf("step %s binds %s, and no such step follows it", a.path, a.step.Binds), 1)
+		return nil, &failure
+	}
+	proposed, failure := r.proposedInput(ctx, a, path, shown)
+	if failure != nil {
+		return nil, failure
+	}
+	digest, err := bind.Digest(proposed)
+	if err != nil {
+		failed := failureOf(err, 1)
+		return nil, &failed
+	}
+	return &store.Binding{Path: path, OperationID: r.operationFor(path), Digest: digest, Input: proposed}, nil
+}
+
+func (r *runner) boundPath(a at) string {
+	found := ""
+	plan.Walk(r.top, func(path string, s *plan.Step) {
+		if found == "" && s.ID == a.step.Binds && strings.HasPrefix(path, a.frame.prefix) {
+			found = path
+		}
+	})
+	return found
+}
+
+func (r *runner) proposedInput(
+	ctx context.Context, a at, path string, shown map[string]any,
+) (map[string]any, *store.StepResult) {
+	mapContext := a.frame.scope.snapshot()
+	mapContext[a.key] = shown
+	var proposed map[string]any
+	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
+		answer, err := r.e.options.Worker.Map(ctx, wire.MapRequest{Agent: r.top.Agent, Path: path, Context: mapContext})
+		if err != nil {
+			return store.StepResult{}, err
+		}
+		object, ok := answer.Input.(map[string]any)
+		if !ok {
+			return store.StepResult{}, fmt.Errorf("step %s binds a write whose input is not an object", a.path)
+		}
+		proposed = object
+		return store.StepResult{Status: events.StatusDone}, nil
+	})
+	if res.Status != events.StatusDone {
+		return nil, &res
+	}
+	return proposed, nil
+}
+
+func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding) store.Approval {
+	approval := store.Approval{
+		ID: "apr_" + r.e.options.IDs.Hex(idSize), RunID: r.run.ID, Path: a.path, Approvers: a.step.Approvers,
+		Count: max(a.step.Count, 1), CanChange: a.step.CanChange, Status: store.ApprovalPending, Shows: shown,
+	}
+	if binding != nil {
+		approval.Binds = binding.Path
+		approval.OperationID = binding.OperationID
+		approval.Digest = binding.Digest
+		approval.Proposed = binding.Input
+	}
+	return approval
+}
+
+func (r *runner) requestedValue(a at, approval store.Approval) map[string]any {
+	value := map[string]any{
+		keyApproval: approval.ID, keyStep: ref(a), "approvers": approval.Approvers, "count": approval.Count,
+		"via": a.step.Via, "policyVersion": r.top.Agent + "@" + r.top.Version,
+	}
+	if approval.Shows != nil {
+		value["shows"] = approval.Shows
+	}
+	if len(approval.CanChange) > 0 {
+		value["canChange"] = approval.CanChange
+	}
+	if !a.step.Within.IsZero() {
+		value["within"] = a.step.Within.Value.Milliseconds()
+	}
+	if approval.Binds != "" {
+		maps.Copy(value, map[string]any{
+			"binds": r.boundRef(approval.Binds), keyOperation: approval.OperationID,
+			keyDigest: approval.Digest, "proposed": approval.Proposed,
+		})
+	}
+	return value
+}
+
+func (r *runner) boundRef(path string) *events.StepRef {
+	bound := r.atPath(path, store.StepResult{})
+	return ref(bound)
+}
+
+// resumeApproval finishes an approval that has its answers, on the drive after the pause, where the context is whole.
+func (r *runner) resumeApproval(ctx context.Context, a at, saved store.StepResult) flow {
+	current := a
+	current.span = saved.SpanID
+	current.started = saved.Started
+	current.input = saved.Input
+	r.emitStarted(current, 2)
+	approval := saved.Answered
+	if approval.Status == store.ApprovalDeclined {
+		return r.conclude(ctx, current, r.declined(current, approval))
+	}
+	return r.conclude(ctx, current, r.approved(ctx, current, saved, approval))
+}
+
+func (r *runner) declined(a at, approval *store.Approval) store.StepResult {
+	s := a.step
+	reason := "declined by " + approval.Answers[len(approval.Answers)-1].By
+	if s.Otherwise != nil && s.Otherwise.Action == plan.ActionAlert {
+		r.saveOutbox(s.Otherwise.Via, a.path, reason)
+	}
+	return store.StepResult{Status: events.StatusStopped, Attempt: 2, StoppedBy: ref(a), Error: reason}
+}
+
+func (r *runner) approved(
+	ctx context.Context, a at, saved store.StepResult, approval *store.Approval,
+) store.StepResult {
+	change := map[string]any{}
+	names := make([]any, 0, len(approval.Answers))
+	comment := ""
+	for _, answer := range approval.Answers {
+		maps.Copy(change, answer.Change)
+		names = append(names, answer.By)
+		if answer.Comment != "" {
+			comment = answer.Comment
+		}
+	}
+	output := bind.Apply(approval.Shows, change)
+	maps.Copy(output, map[string]any{"approved": true, "by": names, "comment": comment})
+	a.frame.scope.set(a.key, output, false)
+	holds := true
+	if len(change) > 0 && a.step.Condition != nil {
+		answer, failure := r.conditionHolds(ctx, a)
+		if failure != nil {
+			failed := *failure
+			failed.Attempt = 2
+			return failed
+		}
+		holds = answer
+	}
+	return r.bound(a, saved, approval, boundAnswer{output: output, change: change, holds: holds})
+}
+
+type boundAnswer struct {
+	output map[string]any
+	change map[string]any
+	holds  bool
+}
+
+func (r *runner) bound(a at, saved store.StepResult, approval *store.Approval, answer boundAnswer) store.StepResult {
+	res := store.StepResult{Status: events.StatusDone, Attempt: 2, Output: answer.output}
+	if saved.Binding == nil {
+		return res
+	}
+	final := bind.Apply(saved.Binding.Input, answer.change)
+	digest, err := bind.Digest(final)
+	if err != nil {
+		return failureOf(err, 2)
+	}
+	res.Binding = &store.Binding{
+		Path: saved.Binding.Path, OperationID: saved.Binding.OperationID, Digest: digest, Input: final,
+	}
+	r.custom(a, events.NameApprovalBound, map[string]any{
+		keyApproval: approval.ID, keyOperation: saved.Binding.OperationID, keyDigest: digest,
+		"conditionHolds": answer.holds,
+	})
+	return res
+}
