@@ -4,11 +4,13 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 
 ## Local tooling
 
-- [ ] ESLint (`typescript-eslint` strict-type-checked and stylistic-type-checked) and Prettier at the root, as `docs/instructions/rules/baori/typescript.md` describes.
-- [ ] `knip` and `jscpd` (threshold 0, 10 lines) in the gate.
-- [ ] `golangci-lint` with the linters in `docs/instructions/rules/baori/go.md`, installed outside `runtime/go.mod`.
+- [x] ESLint (`typescript-eslint` strict-type-checked and stylistic-type-checked) and Prettier at the root, as `docs/instructions/rules/baori/typescript.md` describes.
+- [x] `knip` and `jscpd` (threshold 0, 10 lines), run by `npm run knip` and `npm run duplicates`.
+- [x] `golangci-lint` with the linters in `docs/instructions/rules/baori/go.md`, installed outside `runtime/go.mod`.
+- [ ] Add lint, format, knip and duplicates to paqad's checks gate once the contract findings are fixed.
 - [ ] Coverage thresholds in each package's `test` script (95% lines, branches, functions) and a Go coverage check script.
-- [ ] Git hooks (lefthook): format, lint on changed files and typecheck before commit; unit tests before push.
+- [x] Git hooks (lefthook): Prettier and ESLint on staged TypeScript and JavaScript, `gofumpt` on staged Go. Each clone runs `npx lefthook install` once.
+- [ ] Add typecheck to the pre-commit hook and the unit tests to pre-push once tech debt items 1 and 11 are fixed.
 - [ ] `.nvmrc` pinned, and `engines.node` raised to `>=22.8` for the coverage flags.
 
 ## Commits and DCO

@@ -14,8 +14,8 @@ commands:
 testing:
   runner_id: vitest
   detected_by: script
-  recorded_at: 2026-11-03T09:41:04.284Z
-  lockfile_hash: sha256:6d54a97c16e6f56832ebf5fb4c61bedcd91cf6f16a3c84ec893f9bf2c9e7a613
+  recorded_at: 2026-11-03T11:33:57.860Z
+  lockfile_hash: sha256:cc43874e6692504f5b286a4fb0befc0af6c660efb0acfcfb4745a2d313ea1f1f
   parallel: native
 compliance_packs: []
 mcp:

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "packages/contract": {
+      "entry": ["scripts/*.ts", "test/*.test.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
+    }
+  },
+  "ignore": ["packages/contract/src/types.ts", ".paqad/**"],
+  "ignoreBinaries": ["go", "golangci-lint", "osv-scanner"]
+}

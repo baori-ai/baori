@@ -1,0 +1,13 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: prettier
+      glob: "*.{ts,tsx,js,mjs}"
+      run: npx prettier --check {staged_files}
+    - name: eslint
+      glob: "*.{ts,tsx,js,mjs}"
+      run: npx eslint --no-warn-ignored {staged_files}
+    - name: gofumpt
+      root: runtime/
+      glob: "*.go"
+      run: test -z "$(gofumpt -l {staged_files})"

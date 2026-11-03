@@ -1,0 +1,16 @@
+{
+  "threshold": 0,
+  "minLines": 10,
+  "minTokens": 50,
+  "format": ["typescript", "go"],
+  "path": ["packages", "runtime", "examples"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/*.test.ts",
+    "**/*_test.go",
+    "packages/contract/src/types.ts"
+  ],
+  "reporters": ["console"],
+  "gitignore": true
+}
