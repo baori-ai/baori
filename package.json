@@ -29,7 +29,7 @@
     "knip": "knip",
     "duplicates": "jscpd",
     "vulncheck": "cd runtime && \"$(go env GOPATH)/bin/govulncheck\" ./... && cd .. && osv-scanner scan source --lockfile package-lock.json",
-    "runtime:build": "cd runtime && go build -o bin/baori-runtime ./cmd/baori-runtime"
+    "runtime:build": "cd runtime && go build -o bin/baori-guard ./cmd/guard"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
