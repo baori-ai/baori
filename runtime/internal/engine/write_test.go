@@ -25,7 +25,7 @@ const (
 
 // forOrder scripts the order step and the refund's mapping, for one order id.
 func forOrder(b *bench, id string) {
-	b.stub.On("order", outputs(map[string]any{"id": id, "total": 140.0}))
+	b.stub.On("order", outputs(map[string]any{"id": id, totalKey: 140.0}))
 	b.stub.On(refundPath, workertest.Script{
 		Map: func(wire.MapRequest) (wire.MapResponse, error) {
 			return wire.MapResponse{Input: map[string]any{orderKey: id, amountKey: 140.0}}, nil

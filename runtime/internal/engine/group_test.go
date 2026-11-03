@@ -38,7 +38,7 @@ func alwaysFails() workertest.Script {
 func TestAnOptionalChildsFailureLeavesItsKeyNullAndTheRunContinues(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
-		b.stub.On("lookups.order", outputs(map[string]any{"total": 140.0}))
+		b.stub.On("lookups.order", outputs(map[string]any{totalKey: 140.0}))
 		b.stub.On("lookups.customer", alwaysFails())
 		runID := b.runToRest(planOf(t, lookups(orderStep, customerStep), afterStep), nil)
 		if got := b.status(runID); got != store.RunCompleted {
@@ -107,7 +107,7 @@ func TestSubAgentStepsCarryThePathPrefixAndAContextOfTheirOwn(t *testing.T) {
 		t := b.t
 		b.stub.On("fraud", workertest.Script{
 			Map: func(wire.MapRequest) (wire.MapResponse, error) {
-				return wire.MapResponse{Input: map[string]any{"customerId": "c-77"}}, nil
+				return wire.MapResponse{Input: map[string]any{customerKey: customerID}}, nil
 			},
 			Output: func(wire.OutputRequest) (wire.OutputResponse, error) {
 				return wire.OutputResponse{Output: map[string]any{"ok": true}}, nil

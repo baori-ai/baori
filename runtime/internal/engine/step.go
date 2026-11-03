@@ -48,6 +48,7 @@ func (r *runner) runStep(ctx context.Context, a at) flow {
 	}
 	saved, ok := r.result(a.path)
 	if ok && saved.Status != store.StepRunning {
+		r.replayChildren(ctx, a, saved)
 		return r.settle(ctx, a, saved)
 	}
 	entry := r.e.kinds[a.step.Kind]
@@ -55,6 +56,14 @@ func (r *runner) runStep(ctx context.Context, a at) flow {
 		return r.runGroup(ctx, a, entry)
 	}
 	return r.runLeaf(ctx, a, entry)
+}
+
+// replayChildren puts a finished group's children back into the context. They all have saved results, so nothing is
+// asked of the worker again.
+func (r *runner) replayChildren(ctx context.Context, a at, saved store.StepResult) {
+	if isContainer(a.step.Kind) && saved.Status == events.StatusDone {
+		r.runSteps(ctx, frame{scope: a.frame.scope, prefix: a.path, parent: saved.SpanID}, a.step.Steps)
+	}
 }
 
 func (r *runner) runLeaf(ctx context.Context, a at, entry kind) flow {
@@ -233,13 +242,17 @@ func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.
 }
 
 func (r *runner) tryOnce(ctx context.Context, a at, attempt attemptFunc, n int) (store.StepResult, error) {
-	limit := timeoutOf(a.step)
-	if limit == 0 {
-		return attempt(ctx, n)
-	}
-	bounded, cancel := context.WithTimeout(ctx, limit)
+	bounded, cancel := withStepTimeout(ctx, a.step)
 	defer cancel()
 	return attempt(bounded, n)
+}
+
+func withStepTimeout(ctx context.Context, s *plan.Step) (context.Context, context.CancelFunc) {
+	limit := timeoutOf(s)
+	if limit == 0 {
+		return context.WithCancel(ctx)
+	}
+	return context.WithTimeout(ctx, limit)
 }
 
 func triesOf(s *plan.Step) int {

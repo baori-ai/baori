@@ -114,3 +114,21 @@ func TestSettlingAnUnknownRunIsNotFound(t *testing.T) {
 		}
 	})
 }
+
+func TestSettlingARunWithNoUnknownWriteIsRefused(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		runID := b.runToRest(planOf(t, codeA), nil)
+		run, _, err := b.store.LoadRun(runID)
+		if err != nil {
+			t.Fatalf("load: %v", err)
+		}
+		run.Status = store.RunParked
+		if err := b.store.UpdateRun(run); err != nil {
+			t.Fatalf("update: %v", err)
+		}
+		if _, err := b.engine.Settle(runID, engine.Settlement{}); !errors.Is(err, engine.ErrNotParked) {
+			t.Errorf("got %v, want ErrNotParked", err)
+		}
+	})
+}

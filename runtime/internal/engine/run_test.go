@@ -266,3 +266,24 @@ func TestStepsOfASequenceCarryItsPathPrefix(t *testing.T) {
 		b.expectValidStream(runID)
 	})
 }
+
+func TestAReadThatOutlivesItsTimeoutGetsItsNextTry(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		step := `{"id":"lookup","kind":"tool","tool":"t","access":"read","retry":{"tries":2,"timeout":"10s"}}`
+		tries := 0
+		b.stub.On("lookup", workertest.Script{
+			Execute: func(ctx context.Context, _ wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+				tries++
+				if tries == 2 {
+					return wire.ExecuteResponse{Output: map[string]any{}}, nil
+				}
+				<-ctx.Done()
+				return wire.ExecuteResponse{}, wire.ErrNoAnswer
+			},
+		})
+		runID := b.runToRest(planOf(t, step), nil)
+		expect(t, "tries", tries, 2)
+		expect(t, "status", b.status(runID), store.RunCompleted)
+	})
+}
