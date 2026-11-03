@@ -1,0 +1,117 @@
+// Package wire holds the messages of the worker protocol, so the engine can speak them without knowing the transport.
+package wire
+
+import (
+	"errors"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+)
+
+// ErrNoAnswer means no usable answer came back: a write that gets this may have reached the provider.
+var ErrNoAnswer = errors.New("no usable answer")
+
+// ErrUnreachable means the worker could not be reached at all. It always comes together with ErrNoAnswer.
+var ErrUnreachable = errors.New("the worker did not answer")
+
+// CallError is the error a worker answers with.
+type CallError struct {
+	Message   string `json:"message"`
+	Retryable bool   `json:"retryable"`
+}
+
+// Error gives the worker's sentence.
+func (e *CallError) Error() string {
+	return e.Message
+}
+
+// Retryable tells whether another try may help: the worker said so, or it gave no usable answer.
+func Retryable(err error) bool {
+	if errors.Is(err, ErrNoAnswer) {
+		return true
+	}
+	var call *CallError
+	return errors.As(err, &call) && call.Retryable
+}
+
+// MapRequest asks for a step's input.
+type MapRequest struct {
+	Agent   string         `json:"agent"`
+	Path    string         `json:"path"`
+	Context map[string]any `json:"context"`
+}
+
+// MapResponse is a step's input and what the mapping read.
+type MapResponse struct {
+	Input        any      `json:"input,omitempty"`
+	Reads        []string `json:"reads,omitempty"`
+	ReadsPartial bool     `json:"readsPartial,omitempty"`
+}
+
+// ExecuteRequest runs a tool, code or notification body.
+type ExecuteRequest struct {
+	Agent       string         `json:"agent"`
+	Path        string         `json:"path"`
+	Input       any            `json:"input,omitempty"`
+	Context     map[string]any `json:"context"`
+	Attempt     int            `json:"attempt"`
+	OperationID string         `json:"operationId,omitempty"`
+}
+
+// ExecuteResponse is what the body returned.
+type ExecuteResponse struct {
+	Output    any          `json:"output,omitempty"`
+	Untrusted bool         `json:"untrusted,omitempty"`
+	Preview   string       `json:"preview,omitempty"`
+	Cost      *events.Cost `json:"cost,omitempty"`
+}
+
+// ConditionRequest evaluates a gate, approval or step condition.
+type ConditionRequest struct {
+	Agent   string         `json:"agent"`
+	Path    string         `json:"path"`
+	Context map[string]any `json:"context"`
+}
+
+// ConditionResponse is the condition's value.
+type ConditionResponse struct {
+	Result bool `json:"result"`
+}
+
+// OutputRequest asks for an agent's output; the path is the sub-agent's step, or empty for the top agent.
+type OutputRequest struct {
+	Agent   string         `json:"agent"`
+	Path    string         `json:"path"`
+	Context map[string]any `json:"context"`
+}
+
+// OutputResponse is the agent's output.
+type OutputResponse struct {
+	Output any `json:"output,omitempty"`
+}
+
+// FakeRequest asks for an AI step's faked answer.
+type FakeRequest struct {
+	Agent string `json:"agent"`
+	Path  string `json:"path"`
+	Step  string `json:"step"`
+	Input any    `json:"input,omitempty"`
+}
+
+// FakeResponse is the faked answer and what it would have cost.
+type FakeResponse struct {
+	Output any          `json:"output,omitempty"`
+	Cost   *events.Cost `json:"cost,omitempty"`
+}
+
+// ReconcileRequest asks a tool what happened to an operation.
+type ReconcileRequest struct {
+	Agent       string `json:"agent"`
+	Path        string `json:"path"`
+	OperationID string `json:"operationId"`
+}
+
+// ReconcileResponse is what the tool found out.
+type ReconcileResponse struct {
+	Outcome string `json:"outcome"`
+	Output  any    `json:"output,omitempty"`
+}
