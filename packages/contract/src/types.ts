@@ -869,3 +869,32 @@ export interface StateSnapshot {
    */
   snapshot: {}
 }
+
+/**
+ * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
+ */
+export const customEventNames = [
+  'approval.requested',
+  'approval.reminded',
+  'approval.escalated',
+  'approval.answered',
+  'gate.stopped',
+  'cost.updated',
+  'budget.stopped',
+  'data.flow',
+  'guard.blocked',
+  'notify.sent',
+  'agent.started',
+  'agent.finished',
+  'wait.started',
+  'wait.ended',
+  'fallback.used',
+  'approval.skipped',
+  'write.sent',
+  'write.reconciled',
+  'run.parked',
+  'approval.bound',
+  'approval.refused',
+] as const
+
+export type CustomEventName = (typeof customEventNames)[number]
