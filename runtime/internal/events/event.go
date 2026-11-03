@@ -1,0 +1,114 @@
+// Package events holds the event shape of packages/contract/schema/events.json and the hub that wakes up readers.
+package events
+
+import (
+	"encoding/json"
+	"fmt"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/plan"
+)
+
+// Event is one line of a run's stream: the AG-UI common fields, then the fields each type adds.
+type Event struct {
+	Type      string `json:"type"`
+	Timestamp Stamp  `json:"timestamp"`
+	RunID     string `json:"runId"`
+	ThreadID  string `json:"threadId,omitempty"`
+	Seq       int    `json:"seq,omitempty"`
+	Trace     *Trace `json:"trace,omitempty"`
+
+	StepName     string   `json:"stepName,omitempty"`
+	Step         *StepRef `json:"step,omitempty"`
+	Status       string   `json:"status,omitempty"`
+	Input        any      `json:"input,omitempty"`
+	Reads        []string `json:"reads,omitempty"`
+	ReadsPartial bool     `json:"readsPartial,omitempty"`
+	Output       any      `json:"output,omitempty"`
+	Error        string   `json:"error,omitempty"`
+	DurationMs   Millis   `json:"durationMs,omitempty"`
+	Cost         *Cost    `json:"cost,omitempty"`
+	Untrusted    bool     `json:"untrusted,omitempty"`
+
+	ToolCallID   string `json:"toolCallId,omitempty"`
+	ToolCallName string `json:"toolCallName,omitempty"`
+	Service      string `json:"service,omitempty"`
+	Access       string `json:"access,omitempty"`
+	Delta        string `json:"delta,omitempty"`
+	MessageID    string `json:"messageId,omitempty"`
+	Content      string `json:"content,omitempty"`
+	Role         string `json:"role,omitempty"`
+
+	Outcome   string   `json:"outcome,omitempty"`
+	Result    any      `json:"result,omitempty"`
+	StoppedBy *StepRef `json:"stoppedBy,omitempty"`
+
+	Agent   string `json:"agent,omitempty"`
+	Version string `json:"version,omitempty"`
+	Mode    string `json:"mode,omitempty"`
+	Entry   string `json:"entry,omitempty"`
+
+	Message string `json:"message,omitempty"`
+	Code    string `json:"code,omitempty"`
+
+	Name  string         `json:"name,omitempty"`
+	Value map[string]any `json:"value,omitempty"`
+	By    string         `json:"by,omitempty"`
+}
+
+// Trace is the W3C trace context of an event.
+type Trace struct {
+	TraceID      string `json:"traceId"`
+	SpanID       string `json:"spanId"`
+	ParentSpanID string `json:"parentSpanId,omitempty"`
+}
+
+// StepRef names a step in an event.
+type StepRef struct {
+	ID      string `json:"id"`
+	Path    string `json:"path"`
+	Kind    string `json:"kind"`
+	Title   string `json:"title,omitempty"`
+	Attempt int    `json:"attempt,omitempty"`
+}
+
+// Cost is what a step or a run cost.
+type Cost struct {
+	Money     *plan.Money `json:"money,omitempty"`
+	TokensIn  int         `json:"tokensIn,omitempty"`
+	TokensOut int         `json:"tokensOut,omitempty"`
+	Cached    bool        `json:"cached,omitempty"`
+}
+
+// Custom builds a CUSTOM event; the engine stamps the rest.
+func Custom(name string, value map[string]any) Event {
+	return Event{Type: TypeCustom, Name: name, Value: value}
+}
+
+// Stamp is an instant that travels as milliseconds since the epoch, as AG-UI asks.
+type Stamp struct {
+	time.Time
+}
+
+// MarshalJSON writes the instant as an integer.
+func (s Stamp) MarshalJSON() ([]byte, error) {
+	return json.Marshal(s.UnixMilli())
+}
+
+// UnmarshalJSON reads an integer number of milliseconds.
+func (s *Stamp) UnmarshalJSON(data []byte) error {
+	var millis int64
+	if err := json.Unmarshal(data, &millis); err != nil {
+		return fmt.Errorf("a timestamp must be whole milliseconds: %w", err)
+	}
+	s.Time = time.UnixMilli(millis)
+	return nil
+}
+
+// Millis is a duration that travels as whole milliseconds.
+type Millis time.Duration
+
+// MarshalJSON writes the duration as an integer.
+func (m Millis) MarshalJSON() ([]byte, error) {
+	return json.Marshal(time.Duration(m).Milliseconds())
+}
