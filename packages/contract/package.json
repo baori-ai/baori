@@ -22,7 +22,7 @@
   "scripts": {
     "generate": "tsx scripts/generate-types.ts",
     "build": "npm run generate && tsc -p tsconfig.json",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' --test-coverage-exclude='src/types.ts' --test-coverage-exclude='test/**' --test-coverage-exclude='dist/**' test/*.test.ts"
   },
   "dependencies": {
     "ajv": "^8.20.0",
