@@ -1,0 +1,25 @@
+// Package plan decodes the compiled plan of one agent into Go structs that mirror
+// packages/contract/src/types.ts field for field.
+package plan
+
+import "encoding/json"
+
+// Version is the only plan format this guard reads.
+const Version = 1
+
+// Plan is the compiled plan of one agent: what the runtime runs.
+type Plan struct {
+	Plan        int             `json:"plan"`
+	Agent       string          `json:"agent"`
+	Namespace   string          `json:"namespace,omitempty"`
+	Version     string          `json:"version"`
+	Title       string          `json:"title,omitempty"`
+	Input       json.RawMessage `json:"input,omitempty"`
+	Output      json.RawMessage `json:"output,omitempty"`
+	OutputReads []string        `json:"outputReads,omitempty"`
+	Budget      *Budget         `json:"budget,omitempty"`
+	Risk        string          `json:"risk,omitempty"`
+	Steps       []Step          `json:"steps"`
+	OnFailed    *FailureAction  `json:"onFailed,omitempty"`
+	Metadata    json.RawMessage `json:"metadata,omitempty"`
+}
