@@ -5,6 +5,12 @@
     "declaration": false,
     "noEmit": true
   },
-  "include": ["packages/*/src", "packages/*/test", "packages/*/scripts", "examples/*/**/*.ts"],
+  "include": [
+    "test",
+    "packages/*/src",
+    "packages/*/test",
+    "packages/*/scripts",
+    "examples/*/**/*.ts"
+  ],
   "exclude": ["**/dist", "**/node_modules"]
 }
