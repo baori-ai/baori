@@ -1,0 +1,38 @@
+# The manifest (agent.yaml): technical
+
+**Schema:** `packages/contract/schema/agent.json`, id `https://baori.ai/schema/agent.json`. **Validator:** `checkManifest` (takes the parsed YAML). **Type:** `AgentManifest`.
+
+Editors pick the schema up from the first line of the file:
+
+```yaml
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+```
+
+## Fields
+
+Required: `name`, `version`, `job`, `risk`.
+
+| Group | Fields |
+| --- | --- |
+| Identity | `name`, `version`, `description`, `status`, `owner` |
+| Purpose | `job`, `users`, `success`, `never`, `shape` |
+| Risk | `risk` (`low`, `medium`, `high`), `riskDrivers` |
+| Ways in and out | `entry`, `input`, `output` |
+| What it may use | `tools`, `steps`, `agents`, `models` |
+| Data | `data` (classes in and out, region, retention) |
+| Limits | `budget` (`run` and `month` envelopes) |
+| People | `approvals`, `notifications` |
+| Secrets | `secrets` (names only, each with the hosts it may be sent to) |
+| Later | `knowledge`, `memory`, `evals`, `compliance` |
+| Extensions | `metadata` |
+
+## Conventions the schema encodes
+
+- A tool is either a short form (`lookup-order: read`) or an object with `access`, `secrets`, `approval`, `unique`, `idempotency`, `reconcile`.
+- Driver ids are keys, never `channel:target` strings: `owner.alerts: { slack: '#support-ai' }`, `notifications.refund-issued.slack`. The schema uses `patternProperties` for these.
+- Names are the class name in kebab-case (`issue-refund`, `refund-issued`), per RL-0527.
+- Duration strings (`2d`, `4h`) are allowed here and only here (RL-c6bf).
+
+## How the type is generated
+
+`patternProperties` next to named properties produce a conflicting index signature, so `scripts/generate-types.ts` opens those objects instead (see [generated types](../generated-types/technical.md)). Validation still uses the real patterns.

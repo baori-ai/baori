@@ -1,0 +1,28 @@
+# Acme Shop (the demo)
+
+**State:** planned. `examples/acme-shop` holds only its `package.json`; there is no source and no test yet. **Package:** `acme-shop` (private).
+
+## What it will be for
+
+A support desk for a made-up webshop that runs entirely on fakes: no key, no account, no mail server. It is where Baori shows what it does: a refund agent with parallel lookups, a fraud-check sub-agent, an approval over 100 EUR and two over 1,000 EUR, a guarded write, a skill and a notification.
+
+## The first-slice milestone
+
+`npm run dev` here, press play on the "140 EUR refund" sample, watch the ticket travel, approve with amount 120, and the run finishes with amount 120. The time from the command to the first step starting is under 60 seconds.
+
+## What the manifest already fixes
+
+| Item | Value |
+| --- | --- |
+| Scripts | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test tests/*.test.ts`) |
+| Depends on | `baori`, `zod` |
+
+The root `npm run dev` runs this workspace's `dev`.
+
+## Planned scope in the first slice
+
+From `docs/requirements.md` section 14, step 7: the refund and fraud-check agents. The hand-written target for the refund agent is the [refund example](../../contract/features/refund-example/business.md) in the contract.
+
+## Known gap
+
+No `tsconfig.json`, so `npm run typecheck` fails until it is added (tech debt item 1).
