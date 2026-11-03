@@ -11,3 +11,19 @@ Found while writing these docs on 3 November 2026. Each item says how it was see
 | 5 | `.paqad/project-profile.yaml` names Vitest, pnpm lockfiles and "paqad project", and has no Go toolchain | comparing with the manifests | Refresh onboarding (see `docs/instructions/stack/`) |
 | 6 | The constitution points at `docs/decisions-during-build.md` and "the design's test table"; neither is in the repository | reading `rules/baori/constitution.md` | Create `docs/decisions-during-build.md` with the first decision; add the low-level design or its test table |
 | 7 | The `baori`, `@baori/view` and `acme-shop` workspaces declare `test` scripts with no test files; `npm test` passes them with 0 tests | running `npm test` | Expected until their slice step starts; no action now |
+
+## Against the rules added on 3 November 2026
+
+The rules in `docs/instructions/rules/baori/` that the existing code does not meet yet.
+
+| # | Item | Seen by | Fix |
+| --- | --- | --- | --- |
+| 8 | `@baori/contract` coverage is 91.95% lines, 84.62% branches, 100% functions; the bar is 95% for each (testing.md) | running the tests with `--test-coverage-*=95` | Add tests for the uncovered branches, then put the flags in the package's `test` script |
+| 9 | `engines.node` is `>=22`, but the coverage threshold flags need Node 22.8.0 | the Node.js CLI reference | Raise `engines.node` to `>=22.8` in the root and every workspace |
+| 10 | Comments inside function bodies: `src/index.ts` line 88 and `scripts/generate-types.ts` lines 18 to 23 (code-shape.md) | reading the files | Move each reason to the contract's module doc and delete the comment |
+| 11 | `tsconfig.base.json` lacks `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride` and `noFallthroughCasesInSwitch` (typescript.md) | reading the file | Turn them on in their own commit and fix what they find |
+| 12 | `src/index.ts` uses non-null assertions on `getSchema(...)!` three times, and `walkPlan` takes four parameters (typescript.md, code-shape.md) | reading the file | Look the validators up once at compile time with a typed lookup; give `walkPlan` an options object for `prefix` and `depth` |
+| 13 | The refund example uses 9 of the 12 step kinds (no `sequence`, `waitFor`, `each`) and 11 of the 21 custom event names (contract.md) | listing kinds and names in the example | Add examples that use the rest, each with a test |
+| 14 | ESLint, Prettier, `knip`, `jscpd` and `golangci-lint` are not installed, so the rules that name them are read but not enforced | the root `package.json` | Set them up per `docs/repository-setup.md` |
+| 15 | `packages/baori/api.md`, the module error catalogs and `docs/decisions-during-build.md` do not exist yet (framework-surface.md, writing.md) | listing the files | Create each with the first code that needs it |
+| 16 | None of the Baori rule scripts is registered: the compiled map reports 0 script-enforced rules | `paqad-ai rules compile` | Run "generate rule scripts" (see `docs/instructions/rules/baori/README.md`) |

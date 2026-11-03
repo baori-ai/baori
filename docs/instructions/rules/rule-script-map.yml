@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-03T09:41:04.678Z
-rule_files_hash: sha256-cfd98d50d0b599a8a9f8ac28cc878f7740fd896680b28546520c0768bb191dcb
+generated_at: 2026-11-03T10:15:16.040Z
+rule_files_hash: sha256-270fe9458339eec109a761c26ec2055be41a8c156c805cf2b1d3fd4a5fcea3ea
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -230,9 +230,9 @@ rules:
     source: docs/instructions/rules/_shared/security.md
     text: Never commit secrets, credentials, or tokens. Load them from environment variables or a secrets manager, and keep them out of logs, error messages, and docs.
     text_hash: a29290dea0b1f7ab7fb70def73164dfa8f3e18ce43e5cc745bd0a30066f51729
-    verifiability:
+    verifiability: &a1
       kind: heuristic
-    enforced_by: []
+    enforced_by: &a2 []
     scripts: []
   - id: RL-fac9
     source: docs/instructions/rules/_shared/security.md
@@ -318,6 +318,142 @@ rules:
     source: docs/instructions/rules/_shared/testing.md
     text: Run the narrowest relevant suite while iterating, then the full gate before treating the work as done; maintain the project's coverage bar.
     text_hash: 65f9a6804ffbb0b69f9c9c847db374bd5507f2fac8b9c6c94ff0a4858bbdb0ce
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7b98
+    source: docs/instructions/rules/baori/code-shape.md
+    text: No comments inside code. A comment is allowed only as a doc comment directly above a declaration (`/** ... */` in TypeScript; `//` lines in Go above a declaration or the `package` clause), as a tool directive (a shebang, `//go:build`, `//go:generate`, `// @ts-expect-error <reason>`, `// eslint-disable-next-line <rule> -- <reason>`) or as the generated-file header. MUST NOT write a comment inside a function or method body, at the end of a line of code, or as commented-out code; the reason behind code goes in the module doc under `docs/modules/`.
+    text_hash: 970ce17ee844221a7dd4ec13e9eedd0c92c310555eb135cf8c394e3f2cbef155
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8fa9
+    source: docs/instructions/rules/baori/code-shape.md
+    text: A TypeScript source file has at most 150 lines of code, blank lines and comments excluded; a Go source file at most 300; a test file at most 300.
+    text_hash: 7fd662f368f518c0bb683c868b36ef7d7f7c3aceaf2f6cc0f15bd0a04e06b7b3
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-786d
+    source: docs/instructions/rules/baori/code-shape.md
+    text: A function or method has at most 40 lines, a cyclomatic complexity of at most 10 and a nesting depth of at most 3. In Go, at most 30 statements and a cognitive complexity of at most 15.
+    text_hash: 7fe928b4d168172fa3f8222721d53804f54426f790bddcae9f08411fb335ed65
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-6cd9
+    source: docs/instructions/rules/baori/code-shape.md
+    text: A function takes at most 3 parameters; more go in one options object (TypeScript) or one options struct (Go). An exported function takes no boolean parameter; it takes an options field with a name.
+    text_hash: 700e5d7f33e22b383fa8877f75ae7e2e6bca62f16c7c72577c708cef62cc16fb
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-006d
+    source: docs/instructions/rules/baori/code-shape.md
+    text: Callbacks nest at most 2 deep.
+    text_hash: ec6af67cfdcbf04fea571fd4f8a4f864a21117c214214de1ecffcee891c788af
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-cf12
+    source: docs/instructions/rules/baori/code-shape.md
+    text: A line is at most 100 characters in TypeScript and 120 in Go.
+    text_hash: 06bdfd064939bf6ca5126460a43627b942ef99430a06c04718331c54cf73257c
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-0e83
+    source: docs/instructions/rules/baori/code-shape.md
+    text: "One exported class or one concept per file, and the file is named after it: kebab-case for a module (`compile-plan.ts`), PascalCase for a file that holds one class (`LookupOrder.ts`). `index.ts` is the exception."
+    text_hash: 2b861d3c3c77361844bde996b0b3d40339eb2d60406f1d2d4a0f936abff4971b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-382b
+    source: docs/instructions/rules/baori/code-shape.md
+    text: A directory holds at most 12 source files before it is split into sub-directories.
+    text_hash: 91a4c68c57a2b008780e9f306351105008382e5ee47f387a13dcdee6778d2fdc
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8b61
+    source: docs/instructions/rules/baori/code-shape.md
+    text: A block of 10 or more lines MUST NOT appear twice; a literal used in three files becomes one named constant.
+    text_hash: 3ef8e577a69e060b58aabdd2ea819736a4d04ca2dddaf89480a4fa666d66692d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8e0b
+    source: docs/instructions/rules/baori/code-shape.md
+    text: "Return early: handle errors and edge cases first, and never write `else` after a `return`."
+    text_hash: 69542e442201a374ddace06d60110e0d08984d449d72defe007b416e3aab31fd
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-e61f
+    source: docs/instructions/rules/baori/code-shape.md
+    text: Parameters are never reassigned or mutated; a function returns a new value instead.
+    text_hash: 277a000ddcbef81326d57a544eb35084c0a5acfaeba233e33ca6e2e792cfe45b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-f3a4
+    source: docs/instructions/rules/baori/code-shape.md
+    text: No interface or abstract base with a single implementation, unless it is a driver seam (store, notifier, broadcaster, logger, model adapter, connector) named in `docs/instructions/architecture/`.
+    text_hash: cfbf8738f54cb712eb5918deafdb2677eb276fe895015f0777c3dbc6a9cb01cd
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-6bdb
+    source: docs/instructions/rules/baori/code-shape.md
+    text: A subclass MUST NOT throw "not supported" or "not implemented" from a method it inherits.
+    text_hash: 410a2916c35aba4bfd2f26dc51d35bcc64a5447a3bb1730252ec0064a0aee378
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-88c9
+    source: docs/instructions/rules/baori/code-shape.md
+    text: Behaviour varies by a subclass override or a driver package, never by a growing `switch` on a type string. A `switch` on the plan's step `kind` is allowed only in the compiler, the guard's executor and the living view.
+    text_hash: 4090a7f92bbeff447e1b43862331952dc42f0758108335dfb699a7814b57438b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-567a
+    source: docs/instructions/rules/baori/code-shape.md
+    text: "Framework code depends on a module's contract, never on a driver: nothing under `packages/baori`, `packages/view` or `runtime/` imports a `@baori/<module>-<driver>` package."
+    text_hash: 60f7ab0f7ec764f3b36285293671a49e3ac16be26c769fe3e1b9344dd7b2dcf1
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7dc9
+    source: docs/instructions/rules/baori/code-shape.md
+    text: A class a developer writes extends exactly one Baori base class directly; Baori's own inheritance is at most two levels deep.
+    text_hash: 2e0b3926e9ef7a53af0dc2dc23c461e74c9c1c78f1174a1dfeb368c270fc15a7
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ea39
+    source: docs/instructions/rules/baori/code-shape.md
+    text: Code that reads the clock, random numbers, the environment, the filesystem or the network sits behind one named seam (clock, config, store, connector), so everything else is pure and testable without fakes of the platform.
+    text_hash: 5ccbe99cb86617ef6ad6327562a8f54d2ba070c6d5b31245c3e6d32496ce469f
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -418,6 +554,398 @@ rules:
       kind: heuristic
     enforced_by: []
     scripts: []
+  - id: RL-469f
+    source: docs/instructions/rules/baori/constitution.md
+    text: MUST NOT commit with `--no-verify` or otherwise skip the hooks and gates; a failing check is fixed, not bypassed.
+    text_hash: db8c02a68bf974b2a5e77b0755c960c16b312ba02e7b6e2bacd291b59ad9f47e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a874
+    source: docs/instructions/rules/baori/constitution.md
+    text: A change to shared tool configuration (`tsconfig.base.json`, the root ESLint and Prettier configs, the Go lint config, the CI workflows) is its own commit, never mixed into a feature. A workspace `tsconfig.json` that only extends the base is not shared configuration.
+    text_hash: e6c36aa889ad77ca50b33a8324e4e8db2a9f9e40cbec579975eb582160c372d8
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-067b
+    source: docs/instructions/rules/baori/contract.md
+    text: Every schema uses the JSON Schema 2020-12 dialect and has the id `https://baori.ai/schema/<name>.json`.
+    text_hash: 2fbca26a78e43fb67d46b5bd856718fe2266dfc64e1347a40fe4016906892f97
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8b38
+    source: docs/instructions/rules/baori/contract.md
+    text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored."
+    text_hash: 61a792954cdef572072c8743021daee7517446457f877dfb7390dfb37f9b3ce3
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-6288
+    source: docs/instructions/rules/baori/contract.md
+    text: Every enum value and every step kind in the schemas appears in at least one example under `packages/contract/examples/` and is exercised by at least one test.
+    text_hash: 5ff0d1fd81700721a4ddefe0f7a36ad74dcee7470a3807e78d6be800b6148f79
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ac08
+    source: docs/instructions/rules/baori/contract.md
+    text: A list the contract package exports from a schema (`eventTypes`, `customEventNames`, `dataClasses`, `riskLevels`) equals the schema's enum, proven by a test.
+    text_hash: a4e1d17f878a39677526f1eb14a6eb8ba7866b1bca58c8012a1a4872b5423e41
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8498
+    source: docs/instructions/rules/baori/contract.md
+    text: A Baori event is an AG-UI `CUSTOM` event with a lowercase dotted name (`approval.requested`, `write.sent`). AG-UI event types and their fields keep their AG-UI names and types.
+    text_hash: 8ced9d514990b2082adbffc425eabaf231919f8989616ddbe26b5b20e76c26ec
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-f43a
+    source: docs/instructions/rules/baori/contract.md
+    text: Within one run, `seq` starts at 1 and increases by exactly one per event.
+    text_hash: e4bfae567f45087f2f998182e3a2e1564c9e50a90fdb6249f4429b2cbcb46a6e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-d1f5
+    source: docs/instructions/rules/baori/contract.md
+    text: A breaking change to `plan.json` increases the plan format version (the `plan` constant). The runtime refuses a plan whose version it does not know, with a sentence that names the version it found and the one it supports.
+    text_hash: f61788f3fff7f1216825baed2bcc136fb02a6d30556e4622260d36246a8b8ee9
+    verifiability: &a3
+      kind: heuristic
+    enforced_by: &a4 []
+    scripts: []
+  - id: RL-a74a
+    source: docs/instructions/rules/baori/contract.md
+    text: "Compiling is deterministic: the same sources give byte-identical plan JSON, with keys in a stable order and no timestamps, random ids or absolute paths."
+    text_hash: f6e8c4f444fd4a6e9bf3e6b6215d54ed37f3a479c6d3c6d458289989d00a3f2e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-65de
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: The public API of `baori` is listed in `packages/baori/api.md`; a change to what the package exports changes that file in the same change.
+    text_hash: 31751c80ddf7d629765f0ec25d953dbd23fda3a84ff8332b46dc0ec3b45c069f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b113
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: Every member of a Baori base class has a default, and a test proves each default, so a developer's class defines only what it overrides.
+    text_hash: c9021c48135760c149ecc2807a4df6fd8987609a0468534c00e29028b892d324
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-c372
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: "`agent.yaml` can narrow a class default but never widen it; the compiler refuses a manifest that would."
+    text_hash: 7c99aa8f7699e922de73c6c15e4c00c16502757cb9aa19952c5500dc5fc94d00
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3335
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: Every error the framework or the guard raises is listed in its module's error catalog (`docs/modules/<slug>/error-catalog.md`) with its sentence, its cause and its fix.
+    text_hash: 9429c5bb4b1c87ce7ed374afcb3443338c00f372edd61723864feb14304ddbc8
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-abce
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: A message a person reads contains no stack trace, absolute path or internal id.
+    text_hash: 9d21bb2cb4bb7dd3b85e51336a56ec181b2b2f69a2c37e8015b8d7ea3362fee9
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-c3e6
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: A failed step emits an event carrying the error sentence, so the run page explains a failure from the event stream alone.
+    text_hash: c362e5693bfd7ec7c93b8099c48204aaf76d5b39d7eb9d39e09311cd7f11138b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-467e
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: Every log record is structured and carries `runId`, `stepId`, `operation` and `outcome` where they apply. The logger redacts any field named like `token`, `secret`, `password`, `key`, `authorization` or `email`.
+    text_hash: afe2af1571ed6463ea45d372897ac26862b8b5b61df469c2c88067e012fc0b2f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-17d3
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: A driver package is named `@baori/<module>-<driver>`, or `@<scope>/baori-<module>-<driver>` in the community, and declares a `baori` block in its `package.json` with its module, its driver id and every permission it needs (token scopes, hosts, paths).
+    text_hash: a5a72861a682f32bd3f03a76ee93a32b30030ab00e9d9db85eb3486efddf5f92
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-e7f2
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: "A driver id in code and in `agent.yaml` is the driver part of the package name: `@baori/notification-slack` is `slack`, unique within its module."
+    text_hash: 1c2afb5c05112dfd78154817b5e0e7056974339259bb00b08dca2889617ee154
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-c21b
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: Every Baori package is ESM only, declares `exports` and `types`, has `engines.node` equal to the root's, and lists in `files` only what it ships.
+    text_hash: 7f78cacb89cf7dcefbc65ac13da83f10742c87d087cf8b961e62b7e5b51f2a67
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-036d
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: MUST NOT add a `preinstall`, `install` or `postinstall` script to any Baori package.
+    text_hash: 20b342558056a726d74b8ed9a1ee5f2b411f9fd1034ad04fa8633b8f1b516c32
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-91fc
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: A new runtime dependency in `baori` or `@baori/contract` needs a decision entry that names the alternative considered.
+    text_hash: dec98c91a1e622415089accc9fe82ca1008348ecf0e2d8651b00f287bab3be05
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-0abb
+    source: docs/instructions/rules/baori/go.md
+    text: Code is formatted with `gofumpt` and `goimports`, and passes `go vet` and `golangci-lint` with `errcheck`, `govet`, `staticcheck`, `unused`, `ineffassign`, `gosec`, `errorlint`, `exhaustive`, `nilerr`, `bodyclose`, `noctx`, `gocritic`, `revive`, `gocyclo`, `gocognit`, `funlen`, `nestif`, `lll`, `misspell`, `nolintlint`, `depguard`, `forbidigo`, `nakedret`, `thelper`, `tparallel`, `dupl`, `goconst`, `gochecknoinits`, `gochecknoglobals` and `musttag` enabled.
+    text_hash: 1cf2b2aa0d98484a239a91c71cf3debd34225a6e77454eca231d99a8fba4b0d8
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ea87
+    source: docs/instructions/rules/baori/go.md
+    text: Development tools are installed outside the module. MUST NOT add a `tool` directive to `runtime/go.mod`; it adds `require` lines, which the standard-library rule forbids.
+    text_hash: 572809e3c1687cddb193be94c093ed4107b208eec2d19e2437678192e208c186
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ff3b
+    source: docs/instructions/rules/baori/go.md
+    text: MUST NOT `panic`; return an error.
+    text_hash: a8d29c908c8e1e524efc3e7cc8ae5aaac1198b3972acbba7ada7030a607c9bad
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7083
+    source: docs/instructions/rules/baori/go.md
+    text: "`os.Exit` and `log.Fatal` appear only in `main()`, once; `main()` calls `run(args []string) error` and holds no other logic."
+    text_hash: a8856327dec73719c439ac5834ed55f706e9570348c565cfcc5dd9a6d69398c2
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-c817
+    source: docs/instructions/rules/baori/go.md
+    text: 'Wrap an error with `fmt.Errorf("...: %w", err)` and match it with `errors.Is` or `errors.As`. MUST NOT compare error strings.'
+    text_hash: 658c63b2373b3b942a21b9f8c93df17598256228bc9b0edaeef37e1a871ada9b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-d3c6
+    source: docs/instructions/rules/baori/go.md
+    text: An error string is lowercase, has no trailing punctuation, does not start with "failed to" or "unable to", and does not repeat what the wrapped error already says.
+    text_hash: 8465327c5468b04719000f04412cb275bccffc7b32a9fe32ca0f8d9fef55174d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-271f
+    source: docs/instructions/rules/baori/go.md
+    text: A sentinel error is `var ErrName = errors.New(...)`; a custom error type's name ends in `Error`.
+    text_hash: 1ec624410baa2ae00090f1a96cee7fcef0598a7aa2bfed3e0356d3ee975c9812
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a426
+    source: docs/instructions/rules/baori/go.md
+    text: "Handle an error once: log it or return it, never both."
+    text_hash: 08dc3f5c332d85589d388299e6ea0b2a97c5720464a56ad3ca8e5593538c1bfd
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-48e8
+    source: docs/instructions/rules/baori/go.md
+    text: MUST NOT write `init()` functions or mutable package-level variables; pass dependencies in.
+    text_hash: f08f431b23e5111fc230f0a5a5213b10d3df50ae733e8b91195ed77fbb626291
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-2f91
+    source: docs/instructions/rules/baori/go.md
+    text: A function that does I/O or can block takes `context.Context` as its first parameter. MUST NOT store a context in a struct.
+    text_hash: dd422b8d546a6803d47f2ecd6160734921e461ef1d1ee4848a2d9cee75f83e8c
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8b4c
+    source: docs/instructions/rules/baori/go.md
+    text: Every goroutine has an owner that can stop it and wait for it, started with `sync.WaitGroup.Go` or an equivalent owner. MUST NOT start a goroutine nobody waits for.
+    text_hash: 0588a31b819c9e05a0a62f39e1e4a76d3b48411aa3e0c9f3ae930032eff0587f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-22dd
+    source: docs/instructions/rules/baori/go.md
+    text: A channel is unbuffered or has size one, unless its size is a named constant whose reason is in the module doc.
+    text_hash: 4214ad2adc911d7e3481fac43aa7887300e4f036cff059b9b1c76bb26c8509ee
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-41a3
+    source: docs/instructions/rules/baori/go.md
+    text: A mutex is a named, non-pointer field, never embedded and never copied; slices and maps are copied when they cross an API boundary.
+    text_hash: a1308a0f1bae5df1541bb650b4f883eeb2167ad43db16c02e470579632f7c8da
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-c408
+    source: docs/instructions/rules/baori/go.md
+    text: A package name is short, lowercase and singular, never `util`, `common`, `helpers`, `shared`, `lib` or `misc`. Names do not repeat their package (`plan.Plan` is fine, `plan.PlanStep` is not), and getters have no `Get` prefix.
+    text_hash: 0611ac48c934d20cd5b730453723262977a8ff6c6345dbed21309828cc0d37dc
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-05d4
+    source: docs/instructions/rules/baori/go.md
+    text: "Imports are in two groups: the standard library, then the module's own packages."
+    text_hash: 16c10ff84153afd3051182045bb36e461c015435952738f937026e7feed4a5a7
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-2deb
+    source: docs/instructions/rules/baori/go.md
+    text: Logging uses `log/slog` with structured attributes; every record inside a run carries `runId` and, inside a step, `stepId`.
+    text_hash: b8ea7127fc34d0f601d842e5d5a2e7ee311f89664f4d2793dbd9bc99a49652a6
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-095c
+    source: docs/instructions/rules/baori/go.md
+    text: Every `http.Server` sets `ReadHeaderTimeout`; a streaming handler (the event stream over SSE) sets its deadlines per request through `http.ResponseController`. Every outbound request is built with `http.NewRequestWithContext`, and every response body is closed.
+    text_hash: 5285c4f6bbff4ace633d5c9aa42d6a0ce79a9ee3ed467f5ee85c73bdaf6e1707
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-50dc
+    source: docs/instructions/rules/baori/go.md
+    text: A struct that is marshalled to JSON has a tag on every field.
+    text_hash: 666f0c363e4d7e94a55a2c00edbcd81f7279865f089b1b6feba09c8f0fcc14a5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-c789
+    source: docs/instructions/rules/baori/go.md
+    text: A duration is a `time.Duration` and an instant is a `time.Time`; MUST NOT hold time in a bare integer.
+    text_hash: fa1ff50ae85cb55b17d196fc922c7c275321da1196b953f6ee13c911fccff499
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-4a81
+    source: docs/instructions/rules/baori/go.md
+    text: Tests are table-driven with named cases, call `t.Helper()` in helpers and report `got` and `want`. MUST NOT import an assertion library.
+    text_hash: d8b1c5aea4d03b118f3d99dcfeefa79f2d3ad31a857741f86d5e297049ba7dee
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-d225
+    source: docs/instructions/rules/baori/go.md
+    text: "Tests never sleep: time and concurrency are tested inside `testing/synctest`."
+    text_hash: ba988b5018a45ff87c734ddd06f940d56687d3bff9e80525df85593fb01ceffa
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-f26f
+    source: docs/instructions/rules/baori/go.md
+    text: The gate runs `go test -race ./...`.
+    text_hash: ba6373072caf033b324bccb4c1ad41c8858649f9e4b2a034fae254f36c831022
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a6a7
+    source: docs/instructions/rules/baori/living-view.md
+    text: The view draws from the compiled plan and plays from the event stream, and reads nothing else. MUST NOT fetch other data or call a model.
+    text_hash: 418eef0d31dc941403525a83b2e5b0e6406cee4c52adb9787ba36470a367e4dd
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-5931
+    source: docs/instructions/rules/baori/living-view.md
+    text: Every plan step kind has a renderer and every event name a reducer case. An unknown kind or event shows a visible "unknown" marker, never nothing.
+    text_hash: e013e988ebd33cb461685ab0507e1c6fbdfd98904af96405a7f9aa77db6f3244
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-c96d
+    source: docs/instructions/rules/baori/living-view.md
+    text: Every status has a word next to its icon or colour; colour is never the only signal.
+    text_hash: 1983b1e2b20e3b4df085ad41b5fc2dcad99808ffb894f4cfa57b45414ddaef09
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-0dd4
+    source: docs/instructions/rules/baori/living-view.md
+    text: Every interactive element is reachable by keyboard and has an accessible name.
+    text_hash: 9bf4268ef8d883d24981a7001c3623620d8d321fae633e249ef929ad0d98272b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b3bc
+    source: docs/instructions/rules/baori/living-view.md
+    text: Explain mode shows every step's `title` and hides technical marks; the sentence comes from the plan, never from a model.
+    text_hash: 251abf4009ff4bcbefcd37c91f6ab94b8e38384ad11342626c9b66cdea10d0c2
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-36d9
     source: docs/instructions/rules/baori/naming-grammar.md
     text: A class that extends `Tool`, `AiStep`, `CodeStep`, `Approval`, `Notification`, `Event` or `Agent` MUST NOT end in `Tool`, `Step`, `Approval`, `Notification`, `Event`, `Agent`, `Service`, `Handler`, `Manager`, `Helper`, `Processor` or `Impl`.
@@ -454,9 +982,8 @@ rules:
     source: docs/instructions/rules/baori/naming-grammar.md
     text: "A step's key is a noun for its result: `order`, `customer`, `facts`, `risk`. Not `lookupOrderResult`, `data`, `res`."
     text_hash: 9a776d9cea1e1752b773e9051da6114f7e524655c0a96ee686aa7cbe0db0746b
-    verifiability:
-      kind: heuristic
-    enforced_by: []
+    verifiability: *a1
+    enforced_by: *a2
     scripts: []
   - id: RL-0527
     source: docs/instructions/rules/baori/naming-grammar.md
@@ -566,6 +1093,382 @@ rules:
     source: docs/instructions/rules/baori/security-by-default.md
     text: Driver packages are discovered from `package.json` metadata only, never by executing the package, and are installed with `--ignore-scripts` unless an allowlist says otherwise.
     text_hash: b1b54dfd22c1171e095083248f8974b2ab2a8e863c59baf252db251987fab86c
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-0b2d
+    source: docs/instructions/rules/baori/testing.md
+    text: Coverage is at least 95% for lines, branches and functions in every package. TypeScript runs `node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**'` (Node 22.8 or later); Go runs `go test -race -covermode=atomic -coverprofile` and the gate fails when `go tool cover -func` reports a package below 95%. Generated files, examples, scripts and Go `main()` functions are excluded. The floor never goes down.
+    text_hash: 7c44b63c15eb63c5e7bc9c420863f4c09057b1d9f3128f81847ac7ddeb9ac840
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-eff2
+    source: docs/instructions/rules/baori/testing.md
+    text: TypeScript tests use `node:test` and `node:assert/strict`; Go tests use `testing`. MUST NOT add a third-party test runner, assertion library or mocking library.
+    text_hash: 754b0215fffc5e1a5f8b452b5fd3500a9e2211f95f407a2a2b8d6fe116484c77
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8fca
+    source: docs/instructions/rules/baori/testing.md
+    text: A TypeScript test lives in its package's `test/` directory as `<subject>.test.ts`; a Go test lives next to its code as `<file>_test.go`.
+    text_hash: a9fe0493ac618422354cbf85fd7483b5fbf06a09e7c125a9cbe2ab9708af9c88
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-1095
+    source: docs/instructions/rules/baori/testing.md
+    text: A test's name is a sentence about behaviour (`refuses a write without access`). MUST NOT start it with "should" or "test".
+    text_hash: 73fa8adb188fcddd844760146cfdbf374e2d9b84dbff6e00aecad903e1c77e15
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-253a
+    source: docs/instructions/rules/baori/testing.md
+    text: One behaviour per test.
+    text_hash: 97a9845b0e7dc9cc08b4a15a76ec38f946dba3e737afc629c3a2d5e9d517e59d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-fc32
+    source: docs/instructions/rules/baori/testing.md
+    text: MUST NOT commit `.only`, `.skip`, `todo` or `t.Skip`.
+    text_hash: a60b707d164a61127862b60abfde8a9c52d18f61b0f6337ffa28b961b947db31
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b815
+    source: docs/instructions/rules/baori/testing.md
+    text: "Mock only at a boundary: the store, a notifier, a connector, a model adapter, the clock. MUST NOT mock a module of the package under test."
+    text_hash: 31c6ca0df93678b4ab95ff09cec0d2b02bc2cd87151cf472a643093ea946638a
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7fa3
+    source: docs/instructions/rules/baori/testing.md
+    text: "Time is faked: `mock.timers` in `node:test`, `testing/synctest` in Go. MUST NOT sleep in a test."
+    text_hash: 4bd4676cbf039c6231436cb9e1e9340e058c1cb2540f60cb1fd82c27231e6aec
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-6f9d
+    source: docs/instructions/rules/baori/testing.md
+    text: Snapshots are used only for a compiled plan and an event stream, stored as readable JSON.
+    text_hash: 12747839c1218a491fb4c4fd3957a33d806f763a473dc721c94987f79fd2c00d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-2dc2
+    source: docs/instructions/rules/baori/testing.md
+    text: Fixtures are synthetic and short, never copied from real customer data.
+    text_hash: 9374cb56b1d59afb81349851fc2a43b26a7772471f64a86c3fab6301972a0acf
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-dd28
+    source: docs/instructions/rules/baori/testing.md
+    text: A fake system behaves like the real one for every case the tests use and records every call it receives, so a test can assert what was sent.
+    text_hash: 01e244acc58c19e99d37cf4cfa7d7284ab2178ecb9e3380cdff863009d288351
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ab82
+    source: docs/instructions/rules/baori/testing.md
+    text: "Once Acme Shop runs, the milestone is an end-to-end test in the gate: `npm run dev`, play the 140 EUR refund with no key, approve with 120, the run finishes with 120, and the first step starts within 60 seconds."
+    text_hash: bb3f3d47ade08ab94517536d96a4a8eb7659f8534a1da2f75df8d92531e8cd90
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a5f1
+    source: docs/instructions/rules/baori/testing.md
+    text: The hot paths (compiling a plan, reducing the event stream, the guard's proxy) each have a benchmark, and a regression of more than 10% fails. The demo plan compiles in under 200 ms and the view renders 1,000 events in under 100 ms.
+    text_hash: d556252d9f4acff3c25c702bf4569dabacb5a32c8ef72e9352b7d0a3a3c0a48b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-1fea
+    source: docs/instructions/rules/baori/typescript.md
+    text: "`tsconfig.base.json` turns on `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `isolatedModules` and `verbatimModuleSyntax`; every workspace `tsconfig.json` extends it and MUST NOT turn any of them off."
+    text_hash: a6c44348399ed846ac4257eabbef1598f246fc93776c4a0daf57da7546da6e0b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ae09
+    source: docs/instructions/rules/baori/typescript.md
+    text: MUST NOT use `any`. Use `unknown` and narrow it.
+    text_hash: 3a0a8ce3663aed5023cdad9cef083fc6d11cffcf971e3643d5e1c64a0d730b68
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-51f7
+    source: docs/instructions/rules/baori/typescript.md
+    text: MUST NOT use `@ts-ignore`. `@ts-expect-error` carries its reason on the same line.
+    text_hash: cfd944b02c69432f727f158222d73e69ed1b79b054ee268d6524c811d29ba373
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a240
+    source: docs/instructions/rules/baori/typescript.md
+    text: Type assertions (`as X`) and non-null assertions (`!`) are allowed only in tests and where a value cannot be narrowed, such as JSON read from a schema-validated file. `as const` and `satisfies` are always fine.
+    text_hash: d6962d22e092ca538c652666a00a4916a7264500932c10818ab91f646ff9a7f2
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-c244
+    source: docs/instructions/rules/baori/typescript.md
+    text: Named exports only. The one exception is an agent's entry file, `agents/<name>/agent.ts`, which default-exports its `Agent` class.
+    text_hash: 8b193559291f3a4bc9ebc125cbeaeb0236b6327ff78f0bff35378e4feb7d973c
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-f18c
+    source: docs/instructions/rules/baori/typescript.md
+    text: Use `import type` for type-only imports and `export type` for type-only re-exports.
+    text_hash: 37cc5cd7a1cd596a5bc75dd570745e9e7172f335f60790944a3115f937330528
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b7b2
+    source: docs/instructions/rules/baori/typescript.md
+    text: MUST NOT use `require`, `namespace`, `enum` or `/// <reference>`. A fixed set of values is an `as const` array and the union derived from it.
+    text_hash: 8b18f4740c5f1bbab2f5019d4a2427b3ba07cb6a4d5a7ad468a0b954e143f03a
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-0862
+    source: docs/instructions/rules/baori/typescript.md
+    text: Node built-ins are imported with the `node:` prefix (`node:fs`), and relative imports end in `.js`, as `NodeNext` resolution requires.
+    text_hash: 5364fc7ddd9f5c4205e1d0c71b5dd08be89165ee607bc4ba8884a2a974ec5153
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-f52e
+    source: docs/instructions/rules/baori/typescript.md
+    text: "`const` by default, `let` only when the value is reassigned, never `var`."
+    text_hash: 8cb78975cec3e16de4661a91ef412353085e8932f850a7e3393fcbcbbea848bb
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-428b
+    source: docs/instructions/rules/baori/typescript.md
+    text: Compare with `===` and `!==`; `== null` is the only loose comparison allowed.
+    text_hash: e9a3ab18a32889297822d351157d82c8895279ed6920eb3fe8bd6450440f6364
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-54d1
+    source: docs/instructions/rules/baori/typescript.md
+    text: A `switch` on a union is exhaustive, ending in a `default` that assigns the value to `never`.
+    text_hash: 463d71e819781fcf5a5a18263aeaf6a2da0d55fde0f4db2c84cae665f5e9e974
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-73d0
+    source: docs/instructions/rules/baori/typescript.md
+    text: Every promise is awaited, returned or explicitly voided.
+    text_hash: 1ddb2deaf8a153170162cb1b622bf03524ed92d5033efbb5dbd0b400466dd119
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-6e3b
+    source: docs/instructions/rules/baori/typescript.md
+    text: A condition is a boolean. MUST NOT rely on the truthiness of a string, a number or an object.
+    text_hash: e6ee6aafa6c9fb38807e7457209e093bdb95e911f181c2e847646f877ad181c7
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8a72
+    source: docs/instructions/rules/baori/typescript.md
+    text: Throw only `Error` instances; compiler and dev-command code throws `BuildError`. A `catch` rethrows, converts to a `BuildError` or returns a typed failure; MUST NOT leave a `catch` empty.
+    text_hash: 6b83476a32a01056bfa69b2e26c8c3a170223f1270c165d9cf7ab9333b3e3e68
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-4c46
+    source: docs/instructions/rules/baori/typescript.md
+    text: A class field that is never reassigned is `readonly`. MUST NOT write the `public` keyword or use `#private` fields.
+    text_hash: 734983d792fa6a10e64bca1e2032319bd001f9041bbbbcdf23023830fcf9916c
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-50fe
+    source: docs/instructions/rules/baori/typescript.md
+    text: An object shape is an `interface`; a union or mapped type is a `type`.
+    text_hash: f953b10ead463924431c056c9ef55939cd325aae6218354bf257d0a42f05fdf8
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-0ea3
+    source: docs/instructions/rules/baori/typescript.md
+    text: An exported function declares its return type.
+    text_hash: dd9216db06a48046cd9ebaeb0bb62d36007546fc040e83d785d81d4770561292
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7e6e
+    source: docs/instructions/rules/baori/typescript.md
+    text: Imports are grouped as Node built-ins, external packages, Baori packages, then relative, with no unused import.
+    text_hash: cdb830fa5a94d987e0345389829730c555406a19bdcd7497440ea1ebc5bf03b5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3cdf
+    source: docs/instructions/rules/baori/typescript.md
+    text: Library code under `packages/*/src` MUST NOT call `console.*`; only the CLI's output layer writes to the terminal.
+    text_hash: 70e0f9331db7f5e0a64747f9c770749fab4249d803455c9f21bfeb530dd4b93f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-030b
+    source: docs/instructions/rules/baori/typescript.md
+    text: "`process.env` is read in one config module per package and nowhere else."
+    text_hash: d2bea7518a3deefe1f36f47821b1393175558157391b729b08ee13705aa0a42c
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-d536
+    source: docs/instructions/rules/baori/typescript.md
+    text: Identifiers use ASCII letters and digits, no leading or trailing `_`, no `I` prefix on interfaces, and acronyms as words (`jsonSchema`, `httpUrl`).
+    text_hash: 4f7a1d3994f28d4db0e6840b1b8380f667d2b7ab100e95a7c3810d36208a1140
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3cb3
+    source: docs/instructions/rules/baori/typescript.md
+    text: A single-letter name is allowed only for a short-lived local; `c` is the flow context in a mapping or condition (`(c) => c.order.total > 100`).
+    text_hash: 849be497610141b9943ec05acdc4b467f14f7f467e4751f1db0633d7a5d33c44
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-32b5
+    source: docs/instructions/rules/baori/typescript.md
+    text: "One ESLint config at the root (`eslint.config.js`, `typescript-eslint` `strict-type-checked` and `stylistic-type-checked`) and one Prettier config at the root (`semi: false`, `singleQuote: true`, `trailingComma: 'all'`, `printWidth: 100`). Packages MUST NOT add their own."
+    text_hash: ef8f7c5ede508bcbb5dd70cd531439250ce3d5b7133888d8b5a16e213994dd19
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-00a0
+    source: docs/instructions/rules/baori/typescript.md
+    text: The formatter owns the layout. MUST NOT hand-format code against it.
+    text_hash: 6b3a6c5d7423437ad60e46ed09b01a73ac84db9c149f94cd0daa407f7a51dcd5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-6298
+    source: docs/instructions/rules/baori/typescript.md
+    text: "`eslint-disable` names the rule and gives a reason after `--`, on the next line only, and a file holds at most one."
+    text_hash: c2787dbd65bd22c5bb55d57502ed22013cc759fdb8db6a7f23a340b28f532e2f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b3e2
+    source: docs/instructions/rules/baori/typescript.md
+    text: "`knip` reports zero unused files, exports, types and dependencies."
+    text_hash: d395b3eff7385295b3cd7d6f8ee62130808d0a232d9a5fd444e20130e6de0f81
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b084
+    source: docs/instructions/rules/baori/typescript.md
+    text: "`npm run typecheck` (`tsc -b` across the workspace) passes before work is called done."
+    text_hash: b642afafdc3e504731373fb5a769a53d1adb7ed657626804be87929db6d98624
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8b44
+    source: docs/instructions/rules/baori/writing.md
+    text: MUST NOT write an issue or pull request number (`#123`) in code, tests or docs; that history lives in git and the tracker.
+    text_hash: 795c6f48d43b74692394c5a45c70f3949d7b0a44aebdfdbca40209736ef7e211
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-bd6f
+    source: docs/instructions/rules/baori/writing.md
+    text: Every package has a `README.md` with how to install it, one example and a link to its docs.
+    text_hash: 61724dd9e9889d9c54c0edad6b467f06311ad7afc83a3088a060148b5e7d9fc1
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-4cf0
+    source: docs/instructions/rules/baori/writing.md
+    text: A decision is one dated entry in `docs/decisions-during-build.md`, with the status accepted, superseded or rejected. An entry is superseded by a new one, never edited.
+    text_hash: 21881c7b871c29d7948e85c80b61fb1ed1646c5e81da4163673eaf526eed7f4c
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-323a
+    source: docs/instructions/rules/baori/writing.md
+    text: MUST NOT use "simply", "just", "easy" or "obviously" in docs, guides or messages.
+    text_hash: 19881d842e6f7aec64b1941d905c3e526bcb028522d2ce2f6219f35c37c21e70
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8186
+    source: docs/instructions/rules/baori/writing.md
+    text: MUST NOT call Baori, an agent or a release "compliant" or "certified" in public wording; say "evidence for your controls" and name what the evidence shows.
+    text_hash: f2ad4b7b15cbf1bc66ff206e9253bc1fe19e8a05593ab0a7ab4f1aff8e6d6a9c
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-62b0
+    source: docs/instructions/rules/baori/writing.md
+    text: A claim in public wording (a speed, a guarantee, "exactly one effect") is made only once the test that proves it passes, and names that test.
+    text_hash: 557f4bf34a943271520ff5b8fb34c2b9cf7ab09770e40adb90c5ff1cbf727c42
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-5a29
+    source: docs/instructions/rules/baori/writing.md
+    text: Every TypeScript example in a package README or guide compiles against the current packages, checked in the gate.
+    text_hash: abcc6f15d9fc00bd7d153cfe131fff9e3aa03d79e9c25c386c8b4f0e4088be41
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -1334,9 +2237,8 @@ rules:
     source: docs/instructions/rules/coding/design-test.md
     text: Project-side plugins loaded by the runner
     text_hash: be168ead87b2523ca8c5b4f0e640a779ae37c76df50581b9b773d50487c427d6
-    verifiability:
-      kind: heuristic
-    enforced_by: []
+    verifiability: *a3
+    enforced_by: *a4
     scripts: []
   - id: RL-24f3
     source: docs/instructions/rules/coding/design-test.md

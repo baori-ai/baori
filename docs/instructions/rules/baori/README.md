@@ -14,9 +14,19 @@ Where it bites: in strict mode a deterministic finding blocks (`rule_compliance:
 
 | Rule file | What it holds |
 | --- | --- |
-| `constitution.md` | More code less AI, nothing new to learn, visible on the view, defaults never widen, build errors are sentences, the contract is the source of truth, standard library only in the runtime, no em dashes, change only what is asked, tests with every change, do not widen the slice |
+| `constitution.md` | More code less AI, nothing new to learn, visible on the view, defaults never widen, build errors are sentences, the contract is the source of truth, standard library only in the runtime, no em dashes, change only what is asked, tests with every change, do not widen the slice, no `--no-verify`, shared tool config in its own commit |
 | `naming-grammar.md` | No suffixes, verb plus object, nouns for keys, kebab-case in `agent.yaml`, time verbs not strings, modifiers as verbs, mappings as functions |
 | `security-by-default.md` | No keys in code, writes are written down, secrets only through the guard, fakes cannot reach anything, writes are operations, approvals bind the action, pure mappings, untrusted stays untrusted, no private key in the worker, driver discovery without execution |
+| `code-shape.md` | No comments inside code (doc comments above declarations only), file, function and line limits, one concept per file, no duplication, early return, no single-implementation abstractions, no driver imports, side effects behind seams |
+| `typescript.md` | Strict compiler flags, no `any`, named exports (agent entry files excepted), `node:` and `.js` imports, exhaustive switches, handled promises, ESLint and Prettier at the root, `knip`, typecheck |
+| `go.md` | Standard library only, linters, no `tool` directive, no panic, `main` calls `run`, error wrapping and naming, owned goroutines, `log/slog`, HTTP timeouts, table tests, `testing/synctest`, `-race` |
+| `testing.md` | 95% lines, branches and functions, `node:test` and `testing` only, test names as sentences, boundary mocks, faked time, the milestone test, benchmarks |
+| `contract.md` | Schema ids and dialect, closed objects, every enum value exampled and tested, exported lists equal the enums, event naming, gapless `seq`, plan version, deterministic compile |
+| `framework-surface.md` | `api.md`, defaults proven by tests, manifest only narrows, error catalogs, failure events, structured redacted logs, driver package naming and ids, ESM packages, no install scripts, new dependencies decided |
+| `living-view.md` | Drawn from the plan and events only, every kind and event handled, words with every status, keyboard access, explain mode from the plan |
+| `writing.md` | No issue numbers, a README per package, the decision log, no "simply" or "compliant", claims tied to tests, compiling examples |
+
+Why each rule is here, and which proposed rules were left out because a Paqad stage or an existing rule already covers them, is in `docs/rules-review.md`.
 
 Scripts written so far, validated with Paqad's own header parser and fixture runner:
 
