@@ -16,6 +16,9 @@ const (
 	keyOperation = "operationId"
 	keyDigest    = "digest"
 	keyOutcome   = "outcome"
+	keyApproval  = "approvalId"
+	keyAttempt   = "attempt"
+	keyReason    = "reason"
 )
 
 func (r *runner) append(e events.Event, trace *events.Trace) {

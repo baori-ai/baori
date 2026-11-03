@@ -156,6 +156,9 @@ func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 		}
 		return flow{}
 	case events.StatusWaiting:
+		if res.Answered != nil {
+			return r.resumeApproval(ctx, a, res)
+		}
 		return flow{kind: flowPause, status: store.RunWaiting}
 	case events.StatusParked:
 		return flow{kind: flowPause, status: store.RunParked}

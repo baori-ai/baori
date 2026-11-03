@@ -19,6 +19,7 @@ func kindTable() map[string]kind {
 		plan.KindCode:     {mapped: true, leaf: (*runner).runCode},
 		plan.KindAI:       {mapped: true, leaf: (*runner).runAI},
 		plan.KindGate:     {ownCondition: true, leaf: (*runner).runGate},
+		plan.KindApproval: {mapped: true, ownCondition: true, leaf: (*runner).runApproval},
 		plan.KindNotify:   {mapped: true, leaf: (*runner).runNotify},
 		plan.KindWait:     {leaf: (*runner).runWait},
 		plan.KindWaitFor:  {leaf: (*runner).runWaitFor},

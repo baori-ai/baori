@@ -72,6 +72,7 @@ type StepResult struct {
 	StoppedBy   *events.StepRef `json:"stoppedBy,omitempty"`
 	Awaiting    string          `json:"awaiting,omitempty"`
 	Binding     *Binding        `json:"binding,omitempty"`
+	Answered    *Approval       `json:"answered,omitempty"`
 }
 
 // Binding is what an answered approval authorises: one operation, with exactly this input.

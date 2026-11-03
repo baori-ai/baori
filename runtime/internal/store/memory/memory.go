@@ -181,6 +181,10 @@ func cloneStep(step store.StepResult) store.StepResult {
 		binding.Input = cloneMap(step.Binding.Input)
 		copied.Binding = &binding
 	}
+	if step.Answered != nil {
+		answered := cloneApproval(*step.Answered)
+		copied.Answered = &answered
+	}
 	return copied
 }
 

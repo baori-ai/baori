@@ -115,8 +115,9 @@ func TestLoadRunReturnsCopies(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	step := store.StepResult{
-		Output:  map[string]any{"b": 1},
-		Binding: &store.Binding{Input: map[string]any{"c": 1}},
+		Output:   map[string]any{"b": 1},
+		Binding:  &store.Binding{Input: map[string]any{"c": 1}},
+		Answered: &store.Approval{Shows: map[string]any{"d": 1}},
 	}
 	if err := m.SaveStep("a", "s", step); err != nil {
 		t.Fatalf("save: %v", err)
@@ -128,6 +129,7 @@ func TestLoadRunReturnsCopies(t *testing.T) {
 	run.Input.(map[string]any)["list"].([]any)[0].(map[string]any)["a"] = 2
 	steps[0].Output.(map[string]any)["b"] = 2
 	steps[0].Binding.Input["c"] = 2
+	steps[0].Answered.Shows["d"] = 2
 	run, steps, err = m.LoadRun("a")
 	if err != nil {
 		t.Fatalf("load again: %v", err)
@@ -140,6 +142,9 @@ func TestLoadRunReturnsCopies(t *testing.T) {
 	}
 	if got := steps[0].Binding.Input["c"]; got != 1 {
 		t.Errorf("binding input: got %v, want 1", got)
+	}
+	if got := steps[0].Answered.Shows["d"]; got != 1 {
+		t.Errorf("answered approval: got %v, want 1", got)
 	}
 }
 
