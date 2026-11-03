@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6HFRDME61KSEH64MBXZQGB8",
+  "category": "spec.change",
+  "title": "Allow inspector flag in sandbox coverage runs",
+  "context": "Coverage from the permission-model child needs the allow-inspector flag, which Node warns can weaken the permission model. It is passed only when NODE_V8_COVERAGE is set (test coverage runs), never in a normal build.",
+  "options": [
+    {
+      "option_key": "keep-coverage-only",
+      "label": "Keep it in coverage runs only, logged",
+      "one_line_preview": "Keep it in coverage runs only, logged",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "drop-amend",
+      "label": "Drop it and amend NFR-4, child files listed as uncovered",
+      "one_line_preview": "Drop it and amend NFR-4, child files listed as uncovered",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "keep-coverage-only",
+  "created_at": "2026-11-03T19:56:40.462Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "keep-coverage-only",
+  "rationale": "Developer kept --allow-inspector in coverage runs only, logged",
+  "resolved_at": "2026-11-03T19:57:58.587Z",
+  "decision_id": "D-01M6HFRDME61KSEH64MBXZQGB8",
+  "fingerprint": "sha256:0a76530cc59917316e7f27445c1379fe9a435960614b01ce5952f487cfd64263",
+  "question": "Allow inspector flag in sandbox coverage runs",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2026-12-03T19:56:40.462Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "keep-coverage-only",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T19:57:58.587Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer kept --allow-inspector in coverage runs only, logged"
+  }
+}

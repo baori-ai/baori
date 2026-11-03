@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+# Refund agent for Acme Shop. Owner: the support team.
+name: refund
+version: 1.0.0
+description: Handles refund requests from support tickets.
+status: built
+owner:
+  team: support
+  person: sara@acme.example
+  alerts: { slack: '#support-ai' }
+
+job: Decide whether a ticket is a refund request, check it, and issue the refund with a reply.
+users: [support agents, customers]
+success:
+  - A clear refund request for a delivered order is refunded and answered without a person.
+  - A refund over 100 EUR waits for the support lead.
+  - A refund over 1000 EUR waits for two people.
+never:
+  - Refund an order that is not marked delivered.
+  - Send customer data to any address not listed here.
+risk: medium # low | medium | high
+riskDrivers: [moves money, reads personal data]
+
+entry: [http, mcp, webhook:zendesk]
+
+input: Ticket # exported from the agent's code
+output: RefundResult
+
+tools:
+  lookup-order: read
+  lookup-customer: read
+  issue-refund:
+    access: write
+    secrets: [PAYMENTS_KEY]
+    approval: largeRefund # the approval binds this write's full input
+    unique: [orderId] # at most one refund per order, ever
+    idempotency: { supported: true, retention: 24h, scope: account } # declared by the connector
+    reconcile: true # the tool can ask the provider what happened
+  manual-refund: write # the fallback when issue-refund fails
+
+steps:
+  classify-ticket: cheap
+  draft-refund-reply:
+    model: strong
+    skill: writing-refund-replies@1.0.0
+
+agents: [fraud-check]
+
+models:
+  cheap: anthropic:claude-haiku-4-5
+  strong: anthropic:claude-sonnet-4-5
+
+data:
+  in: [personal]
+  out: [internal]
+  region: eu
+  retention: 90d
+
+budget:
+  run: { money: { amount: 0.05, currency: EUR }, steps: 20, time: 2d }
+  month: { money: { amount: 200, currency: EUR } }
+
+approvals:
+  largeRefund:
+    approvers: [support-lead]
+    email: true # the approver's own address
+    canChange: [amount]
+    remindAfter: 4h
+    escalateAfter: 1d
+    escalateTo: [support-manager]
+  fourEyes:
+    approvers: [support-lead, finance]
+    count: 2
+    email: true
+
+notifications:
+  refund-issued:
+    slack: '#support'
+    dataClasses: [internal]
+
+secrets:
+  PAYMENTS_KEY: { hosts: [api.payments.example] }
+
+evals:
+  reliability: 0.9
+  cases: evals/refund
+
+compliance:
+  interactsWithPeople: true
+  aiDisclosure: true

@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6H015NGKBK5X8WG65B42G40",
+  "category": "architecture-path",
+  "title": "OC-6: How does a sub-agent get its step key and title?",
+  "context": "FraudCheck's inline plan is titled 'Fraud check' (the sentence-cased class name), while the step that runs it has id fraud and title 'Check for fraud'.",
+  "options": [
+    {
+      "option_key": "agent-props",
+      "label": "Agent carries key and title for use as a step; the inline plan title stays the class name. Trade-off: consistent with tools and steps, but one class has two titles.",
+      "one_line_preview": "Agent carries key and title for use as a step; the inline plan title stays the class name. Trade-off: consistent with tools and steps, but one class has two titles.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "line-only",
+      "label": "The parent line sets them (.as('fraud') plus the line title). Trade-off: the sub-agent class stays clean, but every parent repeats them.",
+      "one_line_preview": "The parent line sets them (.as('fraud') plus the line title). Trade-off: the sub-agent class stays clean, but every parent repeats them.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "agent-props",
+  "created_at": "2026-11-03T15:21:50.000Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "agent-props",
+  "rationale": "Developer chose key and title on the Agent",
+  "resolved_at": "2026-11-03T15:34:12.036Z",
+  "decision_id": "D-01M6H015NGKBK5X8WG65B42G40",
+  "fingerprint": "sha256:236c1ed7a67e64f7ecef789485b1f196416529cca725588425a722b6a8aa9446",
+  "question": "OC-6: How does a sub-agent get its step key and title?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2027-02-01T15:21:50.000Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "agent-props",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T15:34:12.036Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose key and title on the Agent"
+  }
+}

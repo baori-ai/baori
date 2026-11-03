@@ -10,7 +10,7 @@ Baori is an npm workspaces monorepo with two languages. TypeScript is what devel
 
 | Area | Language | Version required | Where it is declared |
 | --- | --- | --- | --- |
-| SDK, contract, view, demo | TypeScript 5.9, ES modules | Node 22.8 or later | root `package.json` `engines.node`, `tsconfig.base.json` |
+| SDK, contract, view, demo | TypeScript 5.9, ES modules | Node 25 or later | root `package.json` `engines.node`, `tsconfig.base.json` |
 | Runtime (the guard) | Go | Go 1.26 or later, standard library only | `runtime/go.mod` |
 
 TypeScript compiler settings (`tsconfig.base.json`): target `ES2022`, `module` and `moduleResolution` `NodeNext`, `strict`, `verbatimModuleSyntax`, `isolatedModules`, `composite` project references from the root `tsconfig.json`.
@@ -22,9 +22,9 @@ npm workspaces, one lockfile: `package-lock.json` at the root. Workspaces, in th
 | Workspace | npm name | State |
 | --- | --- | --- |
 | `packages/contract` | `@baori/contract` | Built: schemas, generated types, validators, tests |
-| `packages/baori` | `baori` | Manifest only, no source yet |
+| `packages/baori` | `baori` | Built: step classes, flow builder, compiler, tests |
 | `packages/view` | `@baori/view` | Manifest only, no source yet |
-| `examples/acme-shop` | `acme-shop` | Manifest only, no source yet |
+| `examples/acme-shop` | `acme-shop` | Source: the refund and fraud-check agents, tests |
 
 All four are `private: true`; nothing is published.
 
@@ -50,18 +50,20 @@ All four are `private: true`; nothing is published.
 | --- | --- | --- |
 | Install | `npm install` | yes |
 | Test the contract | `npm test --workspace packages/contract` | yes, 17 tests, with a 95% line, branch and function coverage gate on `src` |
-| Test everything | `npm test` | yes, exits 0 (the contract tests and the tooling tests) |
+| Test everything | `npm test` | yes, exits 0 (the contract, baori, acme-shop and tooling tests) |
+| Test the SDK | `npm test --workspace packages/baori` | yes, 165 tests, with a 95% line, branch and function coverage gate on `src` |
+| Test the demo | `npm test --workspace examples/acme-shop` | yes, 8 tests |
 | Test the tooling setup | `npm run test:tooling` (`test/tooling.test.ts`) | yes, 15 tests |
-| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 32 tests |
+| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 205 tests |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
-| Build | `npm run build` (builds `packages/contract` only) | yes; the other workspaces join once they have source and a `build` that passes |
+| Build | `npm run build` (builds `packages/contract`, then `packages/baori`) | yes; `@baori/view` and `acme-shop` are not in it yet |
 | Typecheck | `npm run typecheck` (`tsc -b`) | yes |
 | Build the runtime | `npm run runtime:build` | yes, builds `runtime/bin/baori-guard` from `cmd/guard` |
 | Run the guard | `cd runtime && go run ./cmd/guard version` | yes, prints `baori guard 0.1.0` |
 | Dev server | `npm run dev` (`baori dev` in the demo) | no: the CLI is not written |
 | Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 0 findings |
 | Check formatting | `npm run format:check` (Prettier) | yes, clean |
-| Unused code and dependencies | `npm run knip` | yes, reports unused dependencies in the empty workspaces |
+| Unused code and dependencies | `npm run knip` | yes, reports an unused dependency and unresolved imports in `packages/view`, which has no source yet |
 | Duplicated code | `npm run duplicates` (jscpd) | yes, 0 clones |
 | Lint Go | `npm run lint:go` (`golangci-lint`, `runtime/.golangci.yml`) | yes, 0 issues |
 | Vulnerability scan | `npm run vulncheck` (`govulncheck`, `osv-scanner`) | yes, one medium advisory in a dev dependency |

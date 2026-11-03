@@ -1,0 +1,8 @@
+name: rich-assist
+version: 1.0.0
+job: Help with a bigger budget than the parent.
+risk: low
+tools:
+  find-order: read
+budget:
+  run: { money: { amount: 5, currency: EUR }, steps: 2 }

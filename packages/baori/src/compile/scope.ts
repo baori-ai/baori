@@ -1,0 +1,57 @@
+/** A JSON Schema as the compiler handles it. */
+export type JsonSchema = Readonly<Record<string, unknown>>
+
+/** An emitted step before its keys are put in order. */
+export type Fields = Readonly<Record<string, unknown>>
+
+/** What the context holds at one line: the input and the keys of earlier lines. */
+export interface Scope {
+  readonly input: JsonSchema
+  readonly keys: ReadonlyMap<string, JsonSchema | undefined>
+  readonly flowKeys: ReadonlySet<string>
+}
+
+/** The scope with one more key. */
+export function withKey(scope: Scope, key: string, schema: JsonSchema | undefined): Scope {
+  return { ...scope, keys: new Map([...scope.keys, [key, schema]]) }
+}
+
+/** The properties of an object schema. */
+export function propertiesOf(schema: JsonSchema | undefined): Readonly<Record<string, JsonSchema>> {
+  const properties = schema?.properties
+  return typeof properties === 'object' && properties !== null
+    ? (properties as Record<string, JsonSchema>)
+    : {}
+}
+
+/** The required fields of an object schema. */
+export function requiredOf(schema: JsonSchema): readonly string[] {
+  return Array.isArray(schema.required) ? (schema.required as string[]) : []
+}
+
+/** The first part of a context path: order.total is under order. */
+export function rootOf(path: string): string {
+  return path.replace(/\..*$/, '')
+}
+
+/** The schema at a context path such as order.total, when it is known. */
+export function schemaAt(scope: Scope, path: string): JsonSchema | undefined {
+  const root = rootOf(path)
+  const rest = path.split('.').slice(1)
+  const start = root === 'input' ? scope.input : scope.keys.get(root)
+  return rest.reduce<JsonSchema | undefined>((schema, part) => propertiesOf(schema)[part], start)
+}
+
+/** The one field of an output with exactly one, for unwrap. */
+export function singleField(schema: JsonSchema): string | undefined {
+  const names = Object.keys(propertiesOf(schema))
+  return names.length === 1 ? names[0] : undefined
+}
+
+/** Drops the fields that are undefined or empty lists, so the plan carries only what is set. */
+export function compact(fields: Fields): Fields {
+  const kept = Object.entries(fields).filter(
+    ([, value]) => value !== undefined && !(Array.isArray(value) && value.length === 0),
+  )
+  return Object.fromEntries(kept)
+}

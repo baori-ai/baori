@@ -1,0 +1,7 @@
+name: narrow
+version: 1.0.0
+job: Narrow the hosts below its connection.
+risk: medium
+tools:
+  find-order: { access: read, hosts: [api.shop.example] }
+agents: [assist]

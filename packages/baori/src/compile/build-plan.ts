@@ -1,0 +1,63 @@
+import { BuildError } from '../errors/BuildError.js'
+import { insideSubAgent } from '../errors/flow.js'
+import { kebabCase, sentenceCase } from '../names.js'
+import type { Agent } from '../steps/Agent.js'
+import { bindApprovals } from './binds.js'
+import { convertSchema } from './convert-schema.js'
+import { flatLines, linesOf } from './lines.js'
+import { outputReadsOf } from './output.js'
+import { resolveLine } from './resolve/line.js'
+import type { Inline } from './resolve/request.js'
+import { compact, withKey, type Fields, type Scope } from './scope.js'
+import type { Line, Unit } from './unit.js'
+
+function walk(unit: Unit, lines: readonly Line[], start: Scope): { steps: Fields[]; scope: Scope } {
+  const inline: Inline = (agent, line) => inlinePlan(unit, agent, line)
+  let scope = start
+  const steps: Fields[] = []
+  for (const line of lines) {
+    const resolved = resolveLine({ unit, line, scope, inline })
+    steps.push(resolved.step)
+    scope = resolved.keys.reduce((next, [key, schema]) => withKey(next, key, schema), scope)
+  }
+  return { steps, scope }
+}
+
+/** Builds the plan fields of one agent; the serializer puts the keys in order. */
+export function buildPlan(unit: Unit, agent: Agent): Fields {
+  const record = agent.flow().record()
+  const input = convertSchema(agent.input, { cls: unit.cls, property: 'input' })
+  const output = convertSchema(agent.output, { cls: unit.cls, property: 'output' })
+  const lines = linesOf(unit, record.nodes)
+  const flowKeys = new Set(flatLines(lines).map((line) => line.where.key))
+  const { steps, scope } = walk(unit, lines, { input, keys: new Map(), flowKeys })
+  const end = { scope, schema: output, line: record.nodes.length + 1 }
+  const top = !unit.sub
+  return compact({
+    plan: 1,
+    agent: unit.manifest.name,
+    namespace: top ? unit.project.config.namespace : undefined,
+    version: unit.manifest.version,
+    title: sentenceCase(unit.cls),
+    risk: unit.manifest.risk,
+    input,
+    output,
+    outputReads: outputReadsOf(unit, record, end),
+    budget: top ? unit.manifest.budget : undefined,
+    steps: bindApprovals(lines, steps),
+    onFailed: top ? record.onFailed : undefined,
+  })
+}
+
+function inlinePlan(parent: Unit, agent: Agent, line: Line): Fields {
+  const cls = agent.constructor.name
+  const name = kebabCase(cls)
+  try {
+    const manifest = parent.project.manifest(name)
+    const unit: Unit = { ...parent, name, cls, manifest, prefix: `${line.ref}>`, sub: true }
+    return buildPlan(unit, agent)
+  } catch (error) {
+    if (error instanceof BuildError) throw insideSubAgent(line.where, error)
+    throw error
+  }
+}

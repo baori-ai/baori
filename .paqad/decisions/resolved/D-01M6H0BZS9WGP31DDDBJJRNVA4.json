@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6H0BZS9WGP31DDDBJJRNVA4",
+  "category": "intake.requirement",
+  "title": "Gap D: What happens to the ./testing export in packages/baori/package.json?",
+  "context": "packages/baori/package.json already exports ./testing (dist/testing.js), but the fakes are out of scope, so the entry points at a file this change does not build; knip or a consumer import can fail.",
+  "options": [
+    {
+      "option_key": "remove-until-built",
+      "label": "Remove the ./testing export until the helpers are built. Trade-off: no broken entry, but a later change adds it back.",
+      "one_line_preview": "Remove the ./testing export until the helpers are built. Trade-off: no broken entry, but a later change adds it back.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "placeholder",
+      "label": "Keep it with an empty placeholder module. Trade-off: the entry resolves, but it promises helpers that do nothing and knip may flag it.",
+      "one_line_preview": "Keep it with an empty placeholder module. Trade-off: the entry resolves, but it promises helpers that do nothing and knip may flag it.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep-as-is",
+      "label": "Keep it as is. Trade-off: no edit, but the import fails at run time.",
+      "one_line_preview": "Keep it as is. Trade-off: no edit, but the import fails at run time.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "remove-until-built",
+  "created_at": "2026-11-03T15:27:44.425Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "remove-until-built",
+  "rationale": "Developer chose to remove the ./testing export until the helpers exist",
+  "resolved_at": "2026-11-03T15:34:15.136Z",
+  "decision_id": "D-01M6H0BZS9WGP31DDDBJJRNVA4",
+  "fingerprint": "sha256:62add926cb18b77b94d0b015ecaf5c089d088d453e4d54bb777f735ec67f894b",
+  "question": "Gap D: What happens to the ./testing export in packages/baori/package.json?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2026-11-17T15:27:44.425Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "remove-until-built",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T15:34:15.136Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose to remove the ./testing export until the helpers exist"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6H01650B6TCYY7JQDXEFJ31",
+  "category": "architecture-path",
+  "title": "OC-7: How is the flow context typed?",
+  "context": "ESLint strict-type-checked covers examples/, so c.order.total in a mapping must typecheck. TypeScript cannot read a class name, so a default camelCase key cannot become a type.",
+  "options": [
+    {
+      "option_key": "typed-literal-keys",
+      "label": "The context type grows per line from readonly key literals; a class whose output is read declares readonly key. Trade-off: full autocomplete and lint-clean, but some classes repeat a key the default would give.",
+      "one_line_preview": "The context type grows per line from readonly key literals; a class whose output is read declares readonly key. Trade-off: full autocomplete and lint-clean, but some classes repeat a key the default would give.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "loose-slice",
+      "label": "A loosely typed context for this slice, tightened later. Trade-off: less type work now, but breaks the no-any and strict lint rules in the examples.",
+      "one_line_preview": "A loosely typed context for this slice, tightened later. Trade-off: less type work now, but breaks the no-any and strict lint rules in the examples.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "typed-literal-keys",
+  "created_at": "2026-11-03T15:21:50.496Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "typed-literal-keys",
+  "rationale": "Developer chose typed literal keys",
+  "resolved_at": "2026-11-03T15:34:12.548Z",
+  "decision_id": "D-01M6H01650B6TCYY7JQDXEFJ31",
+  "fingerprint": "sha256:c693b0ecd2a94780ae8111b8d20f8934ca4bc820aa48eeaa0c95382b62fbef20",
+  "question": "OC-7: How is the flow context typed?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2027-02-01T15:21:50.496Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "typed-literal-keys",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T15:34:12.548Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose typed literal keys"
+  }
+}

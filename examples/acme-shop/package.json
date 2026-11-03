@@ -6,15 +6,18 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.8"
+    "node": ">=25"
   },
   "scripts": {
     "dev": "baori dev",
     "build": "baori build",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "baori": "*",
     "zod": "^4.6.0"
+  },
+  "devDependencies": {
+    "@baori/contract": "*"
   }
 }

@@ -1,0 +1,34 @@
+const head = ['id', 'kind', 'title'] as const
+const guards = ['optional', 'condition', 'after'] as const
+
+/** The key order of each kind, as packages/contract/examples/refund/plan.json writes it. */
+export const keyOrders: Readonly<Record<string, readonly string[]>> = {
+  root: [
+    ...['plan', 'agent', 'namespace', 'version', 'title', 'risk', 'input', 'output'],
+    ...['outputReads', 'budget', 'steps', 'onFailed'],
+  ],
+  tool: [
+    ...[...head, 'tool', 'service', 'access', 'risk', 'hosts', 'secrets', ...guards, 'reads'],
+    ...['retry', 'input', 'output', 'orUse', 'unique', 'idempotency', 'reconcile', 'approval'],
+    'otherwise',
+  ],
+  ai: [
+    ...[...head, 'step', 'model', 'prompt', 'skill', ...guards, 'reads', 'input', 'output'],
+    ...['orUse', 'unwrap', 'otherwise'],
+  ],
+  code: [...head, 'step', ...guards, 'reads', 'output', 'orUse', 'unwrap', 'otherwise'],
+  gate: [...head, 'condition', 'otherwise'],
+  approval: [
+    ...[...head, 'approval', 'condition', 'after', 'approvers', 'count', 'via', 'shows'],
+    ...['canChange', 'remindAfter', 'escalateAfter', 'escalateTo', 'within', 'otherwise'],
+    'binds',
+  ],
+  notify: [...head, 'notification', 'condition', 'after', 'via', 'text', 'dataClasses', 'reads'],
+  wait: [...head, 'for', 'until'],
+  agent: [...head, 'agent', ...guards, 'reads', 'plan', 'otherwise'],
+  parallel: [...head, 'steps'],
+  condition: ['reads', 'label'],
+  otherwise: ['action', 'to', 'via', 'reason'],
+  retry: ['tries', 'backoff', 'timeout'],
+  idempotency: ['supported', 'retention', 'scope'],
+}
