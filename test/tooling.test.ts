@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -13,9 +13,26 @@ const workspaces = ['packages/contract', 'packages/baori', 'packages/view', 'exa
 interface Manifest {
   devDependencies: Record<string, string>
   scripts: Record<string, string>
+  workspaces?: string[]
+  engines?: { node?: string }
 }
 
-const manifest = (): Manifest => JSON.parse(read('package.json')) as Manifest
+interface References {
+  references: { path: string }[]
+}
+
+const bin = (name: string): string => join(root, 'node_modules', '.bin', name)
+
+const exits = (command: string, args: string[]): void => {
+  const result = spawnSync(command, args, { cwd: root, encoding: 'utf8' })
+  assert.equal(
+    result.status,
+    0,
+    `${command} ${args.join(' ')} failed:\n${result.stdout}${result.stderr}`,
+  )
+}
+
+const manifest = (path = 'package.json'): Manifest => JSON.parse(read(path)) as Manifest
 
 void test('AC-1: every lint and format tool is a root dev dependency and resolves from node_modules', () => {
   const declared = manifest().devDependencies
@@ -101,4 +118,74 @@ void test('the build covers only the workspaces that have source', () => {
 void test('test:tap runs the whole test suite with the TAP reporter paqad reads', () => {
   assert.equal(manifest().scripts['test:tap'], 'NODE_OPTIONS=--test-reporter=tap npm test')
   assert.match(read('.paqad/project-profile.yaml'), /^ {2}test: npm run test:tap$/m)
+})
+
+void test('typecheck references only the workspaces that have a tsconfig.json', () => {
+  const config = JSON.parse(read('tsconfig.json')) as References
+  const referenced = config.references.map((reference) => reference.path)
+  const withConfig = workspaces.filter((workspace) =>
+    existsSync(join(root, workspace, 'tsconfig.json')),
+  )
+  assert.deepEqual(referenced, withConfig)
+  assert.ok(referenced.includes('packages/contract'))
+  assert.deepEqual(manifest().workspaces, workspaces)
+})
+
+void test('runtime:build builds the guard command into bin/baori-guard', () => {
+  const script = manifest().scripts['runtime:build']
+  assert.equal(script, 'cd runtime && go build -o bin/baori-guard ./cmd/guard')
+  assert.ok(existsSync(join(root, 'runtime/cmd/guard/main.go')), 'runtime/cmd/guard is missing')
+})
+
+void test('every workspace requires the same Node version as the root, 22.8 or later', () => {
+  const required = manifest().engines?.node
+  assert.equal(required, '>=22.8')
+  for (const workspace of workspaces) {
+    const own = manifest(join(workspace, 'package.json')).engines?.node
+    assert.equal(own, required, `${workspace} engines.node is ${own ?? 'missing'}`)
+  }
+})
+
+void test('AC-8: the contract tests fail when coverage of src falls below 95 percent', () => {
+  const script = manifest('packages/contract/package.json').scripts.test
+  assert.ok(script !== undefined, 'the contract test script is missing')
+  assert.match(script, /--experimental-test-coverage/)
+  for (const figure of ['lines', 'branches', 'functions']) {
+    assert.match(script, new RegExp(`--test-coverage-${figure}=95\\b`))
+  }
+  assert.match(script, /--test-coverage-include='src\/\*\*'/)
+  assert.match(script, /--test-coverage-exclude='src\/types\.ts'/)
+})
+
+void test('AC-9: ESLint and Prettier report nothing in packages/contract', () => {
+  exits(bin('eslint'), ['packages/contract'])
+  exits(bin('prettier'), ['--check', 'packages/contract/**/*.ts'])
+})
+
+void test('AC-10: the base tsconfig turns on the four strict flags and the build typechecks', () => {
+  const base = JSON.parse(read('tsconfig.base.json')) as {
+    compilerOptions: Record<string, unknown>
+  }
+  const flags = [
+    'noUncheckedIndexedAccess',
+    'exactOptionalPropertyTypes',
+    'noImplicitOverride',
+    'noFallthroughCasesInSwitch',
+  ]
+  for (const flag of flags) assert.equal(base.compilerOptions[flag], true, `${flag} is not on`)
+  exits(bin('tsc'), ['-b'])
+})
+
+void test('AC-13: typecheck and runtime:build run green with the specified Node and test gate', () => {
+  exits('npm', ['run', 'typecheck'])
+  exits('npm', ['run', 'runtime:build'])
+  assert.ok(
+    existsSync(join(root, 'runtime/bin/baori-guard')),
+    'runtime/bin/baori-guard was not built',
+  )
+  assert.equal(manifest().engines?.node, '>=22.8')
+  assert.match(manifest().scripts.test ?? '', /^npm run test --workspaces --if-present/)
+  const contract = manifest('packages/contract/package.json').scripts.test ?? ''
+  assert.match(contract, /--experimental-test-coverage/)
+  assert.match(contract, /test\/\*\.test\.ts$/)
 })
