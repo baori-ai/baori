@@ -253,6 +253,8 @@ Standard library only. Packages: `plan`, `engine`, `store`, `worker`, `events`, 
 ```go
 type Store interface {
   CreateRun(Run) error
+  UpdateRun(Run) error                                  // every run status change goes through the store
+  Runs(status string) ([]Run, error)                    // the parked list; an empty status lists them all
   SaveStep(runID, path string, r StepResult) error
   LoadRun(runID string) (Run, []StepResult, error)
   AppendEvent(runID string, e Event) (seq int, err error)

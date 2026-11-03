@@ -1,0 +1,78 @@
+package memory
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+// CreateOperation records a write's intent. A later attempt of the same intent has the same id and digest and only
+// moves the attempt on; anything else under that id is refused, as is a new attempt once an answer is recorded done.
+func (m *Store) CreateOperation(op store.Operation) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	existing, ok := m.ops[op.ID]
+	if !ok {
+		saved := op
+		saved.Key = slices.Clone(op.Key)
+		m.ops[op.ID] = &saved
+		m.opOrder = append(m.opOrder, op.ID)
+		return nil
+	}
+	if existing.Digest != op.Digest || existing.RunID != op.RunID || existing.Path != op.Path {
+		return fmt.Errorf("operation %s: %w", op.ID, store.ErrDigestChanged)
+	}
+	if existing.Status == store.OpDone {
+		return fmt.Errorf("operation %s: %w", op.ID, store.ErrSettled)
+	}
+	existing.Attempt = op.Attempt
+	existing.Status = op.Status
+	return nil
+}
+
+// UpdateOperation moves an operation to a new status. Once its status is done or failed, a further update is refused,
+// so a person settling it can only do so once.
+func (m *Store) UpdateOperation(id string, outcome store.Outcome) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	op, ok := m.ops[id]
+	if !ok {
+		return fmt.Errorf("operation %s: %w", id, store.ErrNotFound)
+	}
+	if op.Status == store.OpDone || op.Status == store.OpFailed {
+		return fmt.Errorf("operation %s: %w", id, store.ErrSettled)
+	}
+	op.Status = outcome.Status
+	return nil
+}
+
+// Unresolved lists a run's operations that were sent and have no recorded answer.
+func (m *Store) Unresolved(runID string) ([]store.Operation, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	found := []store.Operation{}
+	for _, id := range m.opOrder {
+		op := m.ops[id]
+		if op.RunID == runID && (op.Status == store.OpSent || op.Status == store.OpUnknown) {
+			copied := *op
+			copied.Key = slices.Clone(op.Key)
+			found = append(found, copied)
+		}
+	}
+	return found, nil
+}
+
+// ClaimUnique gives a key to one operation, ever: the holder may claim it again, anyone else is told no.
+func (m *Store) ClaimUnique(tool string, key []string, opID string) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	claim := tool + "\x00" + strings.Join(key, "\x00")
+	holder, taken := m.claims[claim]
+	if taken {
+		return holder == opID, nil
+	}
+	m.claims[claim] = opID
+	return true, nil
+}
