@@ -1,0 +1,109 @@
+# Baori module map. The sole authority for module and feature names in docs/modules/.
+# Names reviewed and confirmed by the owner on 2026-11-03, so they are locked (auto_update_*_name: false).
+version: 1
+last_updated_at: 2026-11-03T10:30:00Z
+domain_glossary:
+  preferred_terms: [step, agent, agent.yaml, plan, guard, worker, living view, contract, data class, untrusted, operation, fakes mode]
+  synonyms:
+    runtime: guard
+    manifest: agent.yaml
+    SDK: framework
+  notes: The full glossary is in docs/instructions/registries/README.md.
+modules:
+  - name: The contract
+    slug: contract
+    auto_update_module_name: false
+    derivation: user
+    confidence: high
+    source_paths:
+      - packages/contract
+    evidence:
+      symbols: [checkPlan, checkManifest, checkEvent, explain, walkPlan, schemas, schemaIds]
+    features:
+      - name: The compiled plan
+        slug: plan-schema
+        auto_update_feature_name: false
+        derivation: user
+        confidence: high
+        source_paths:
+          - packages/contract/schema/plan.json
+      - name: The manifest (agent.yaml)
+        slug: manifest-schema
+        auto_update_feature_name: false
+        derivation: user
+        confidence: high
+        source_paths:
+          - packages/contract/schema/agent.json
+      - name: The event stream
+        slug: event-stream
+        auto_update_feature_name: false
+        derivation: user
+        confidence: high
+        source_paths:
+          - packages/contract/schema/events.json
+      - name: Checking plans, manifests and events
+        slug: validation
+        auto_update_feature_name: false
+        derivation: user
+        confidence: high
+        source_paths:
+          - packages/contract/src/index.ts
+      - name: Types generated from the schemas
+        slug: generated-types
+        auto_update_feature_name: false
+        derivation: user
+        confidence: high
+        source_paths:
+          - packages/contract/scripts/generate-types.ts
+          - packages/contract/src/types.ts
+      - name: The hand-written refund example
+        slug: refund-example
+        auto_update_feature_name: false
+        derivation: user
+        confidence: high
+        source_paths:
+          - packages/contract/examples/refund
+  - name: The framework (SDK and CLI)
+    slug: framework
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - packages/baori
+    evidence: {}
+    features: []
+  - name: The guard (runtime)
+    slug: guard
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - runtime
+    evidence:
+      symbols: [run]
+    features:
+      - name: The guard command
+        slug: guard-command
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - runtime/cmd/guard
+  - name: The living view
+    slug: living-view
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - packages/view
+    evidence: {}
+    features: []
+  - name: Acme Shop (the demo)
+    slug: acme-shop
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - examples/acme-shop
+    evidence: {}
+    features: []

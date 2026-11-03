@@ -1,0 +1,71 @@
+# Architecture
+
+What exists today and how the pieces are meant to fit. The full design is `docs/requirements.md` (section 7); this page is the map of the repository against it. Where something is planned and not built, it says so.
+
+## The picture
+
+```
+ developer writes                    build (code, zero tokens)            runs and draws
+ ----------------                    -------------------------            --------------
+ steps/*.ts, agents/<name>/agent.ts  ->  baori compiler  ->  plan.json  ->  runtime (the guard, Go)
+ agents/<name>/agent.yaml            ->  checked against agent.json        |  calls the worker for
+                                                                           |  mappings and tool bodies
+                                                                           v
+                                                         events (AG-UI)  ->  living view (@baori/view)
+```
+
+Everything meets at the contract. The compiler produces a plan that validates against `plan.json`, the manifest validates against `agent.json`, and every runtime event validates against `events.json`. The view draws only from the plan and the events, so it can never show what the agent will not do.
+
+## The layers
+
+| Layer | Where | Language | State |
+| --- | --- | --- | --- |
+| The contract | `packages/contract` | JSON Schema 2020-12, TypeScript | Built |
+| The SDK and CLI (`baori`) | `packages/baori` | TypeScript | Planned (manifest only) |
+| The worker | inside `packages/baori` | TypeScript | Planned |
+| The runtime, the guard | `runtime/` | Go | Skeleton: `guard version` only |
+| The living view | `packages/view` | TypeScript, bundled with esbuild | Planned (manifest only) |
+| The demo, Acme Shop | `examples/acme-shop` | TypeScript | Planned (manifest only) |
+
+## The contract (built)
+
+`packages/contract` has no Baori dependencies on purpose: any package that plugs into Baori depends on it and nothing else.
+
+- `schema/plan.json`: the compiled plan of one agent. Twelve step kinds (`tool`, `ai`, `code`, `gate`, `approval`, `notify`, `wait`, `waitFor`, `agent`, `parallel`, `sequence`, `each`) share a `common` block (id, title, reads, condition, optional, retry, timeout, risk, untrusted, budget, `orUse` fallback).
+- `schema/agent.json`: `agent.yaml`. Required: `name`, `version`, `job`, `risk`.
+- `schema/events.json`: one event per line, AG-UI types plus Baori `CUSTOM` events with dotted names. Every event carries `runId`, `seq` and a W3C trace context.
+- `src/types.ts`: generated from the schemas by `scripts/generate-types.ts`. Never edited by hand (rule RL-097f).
+- `src/index.ts`: the public API. `checkPlan`, `checkManifest`, `checkEvent` return `{ ok: true, value }` or `{ ok: false, problems }`; `explain` turns problems into one readable message; `walkPlan` visits every step with its dotted path, including parallel children, sub-agents and fallbacks. Also exported: `schemas`, `schemaIds`, `dataClasses`, `riskLevels`, `eventTypes`, `customEventNames`.
+- `examples/refund/`: the hand-written refund agent as `agent.yaml`, `plan.json` and `events.jsonl`. The plan is the target the compiler must produce for the refund classes (rule RL-5511).
+
+Validation uses Ajv in 2020-12 mode with `allErrors`. `dataClass` is registered as Baori's own schema keyword so field data classes survive validation; the guard and the view read it.
+
+## The runtime (skeleton)
+
+`runtime/` is the Go module `github.com/baori-ai/baori/runtime`.
+
+- `cmd/guard/main.go`: the guard command. Only `guard version` works; anything else returns "the guard is not built yet".
+- `internal/`: empty package, reserved for the executor, store and HTTP surface.
+
+The planned shape (requirements 7.3 and 14): standard library only, a memory store behind one store interface, an executor per step kind, HTTP and SSE out, and a TypeScript worker reached over local HTTP with `/map`, `/execute`, `/condition`, `/output` and `/fake`. The guard never evaluates user code; the worker never holds a key.
+
+## The first slice, in build order
+
+From requirements section 14. Each step is done when its tests pass.
+
+1. The contract. **Done**: three schemas, one refund example each, 5 tests.
+2. The SDK: base classes, the flow builder, the recording proxy, driver discovery, the compiler. Done when the refund classes compile to `examples/refund/plan.json`.
+3. The worker and the fakes registry.
+4. The Go runtime against a stub worker. **Started**: module and `guard version`.
+5. The living view with explain mode.
+6. `baori dev`, `baori build`, `baori explain`.
+7. The Acme Shop example with the refund and fraud-check agents.
+
+Milestone: `npm run dev` in the example, play the "140 EUR refund" sample, approve with 120, the run finishes with 120, first step starting within 60 seconds.
+
+## Boundaries that are fixed
+
+- The framework never calls a model; model calls belong to the guard's adapters (RL-8808).
+- The runtime is Go standard library only until the DBOS spike adds a dependency deliberately (RL-cc7d).
+- A schema change ships with its example and its test in the same change (RL-097f).
+- Nothing outside the first slice is built before the milestone (RL-a00e).
