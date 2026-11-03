@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6H016MY2GHDC8GAHQANVE22",
+  "category": "architecture-path",
+  "title": "OC-8: How are ids that cannot be derived set (coolOff, tellTeam)?",
+  "context": "The wait has id coolOff and the notify step id tellTeam; neither follows from waitMinutes(10) or RefundIssued. tellTeam is not a result noun (RL-6c84), but plan.json wins. A wait without .as also needs a default id.",
+  "options": [
+    {
+      "option_key": "as-on-line",
+      "label": ".as('coolOff') and .as('tellTeam') on the flow line; a wait without .as gets id wait. Trade-off: uses an existing modifier, but the refund flow differs from the design text by two .as calls.",
+      "one_line_preview": ".as('coolOff') and .as('tellTeam') on the flow line; a wait without .as gets id wait. Trade-off: uses an existing modifier, but the refund flow differs from the design text by two .as calls.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "class-key",
+      "label": "RefundIssued declares key tellTeam; the wait uses .as('coolOff'). Trade-off: shorter flow, but a class key names an action, not a result.",
+      "one_line_preview": "RefundIssued declares key tellTeam; the wait uses .as('coolOff'). Trade-off: shorter flow, but a class key names an action, not a result.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "as-on-line",
+  "created_at": "2026-11-03T15:21:51.007Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "as-on-line",
+  "rationale": "Developer chose .as on the line",
+  "resolved_at": "2026-11-03T15:34:13.064Z",
+  "decision_id": "D-01M6H016MY2GHDC8GAHQANVE22",
+  "fingerprint": "sha256:0bd395fc262b4a77a818dd4d71736f1a18a6d3dda2c3a062ddc293e9bffe496a",
+  "question": "OC-8: How are ids that cannot be derived set (coolOff, tellTeam)?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2027-02-01T15:21:51.007Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "as-on-line",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T15:34:13.064Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose .as on the line"
+  }
+}

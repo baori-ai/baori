@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6H014P9XWG8D9VR08MVTDX0",
+  "category": "architecture-path",
+  "title": "OC-4: Where do a tool's service and hosts come from?",
+  "context": "The plan gives lookup tools service shop (hosts api.acme-shop.example) and payment tools service payments (hosts api.payments.example). Decision 43.7 says connections are project-level and a tool never names its service; service in a class is the exception. agent.yaml secrets PAYMENTS_KEY also lists api.payments.example.",
+  "options": [
+    {
+      "option_key": "config-lists-tools",
+      "label": "baori.config.ts connections list the tools that use them, with their hosts. Trade-off: classes stay three lines as 43.7 wants, but the tool list lives far from the tool.",
+      "one_line_preview": "baori.config.ts connections list the tools that use them, with their hosts. Trade-off: classes stay three lines as 43.7 wants, but the tool list lives far from the tool.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "class-service",
+      "label": "Each tool class sets service; hosts come from the config connection. Trade-off: explicit and local, but uses the exception on every tool.",
+      "one_line_preview": "Each tool class sets service; hosts come from the config connection. Trade-off: explicit and local, but uses the exception on every tool.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "folder",
+      "label": "Folder convention tools/<service>/LookupOrder.ts. Trade-off: no setting at all, but the folder name becomes a hidden permission input.",
+      "one_line_preview": "Folder convention tools/<service>/LookupOrder.ts. Trade-off: no setting at all, but the folder name becomes a hidden permission input.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "config-lists-tools",
+  "created_at": "2026-11-03T15:21:49.001Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "config-lists-tools",
+  "rationale": "Developer chose baori.config.ts connections listing their tools",
+  "resolved_at": "2026-11-03T15:34:11.012Z",
+  "decision_id": "D-01M6H014P9XWG8D9VR08MVTDX0",
+  "fingerprint": "sha256:cf88fe396c8f52663cbc69f74982278f7c53544e09d3b55a47327a8d29430400",
+  "question": "OC-4: Where do a tool's service and hosts come from?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2027-02-01T15:21:49.001Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "config-lists-tools",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T15:34:11.012Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose baori.config.ts connections listing their tools"
+  }
+}

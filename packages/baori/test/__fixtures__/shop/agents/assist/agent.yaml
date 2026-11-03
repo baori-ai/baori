@@ -1,0 +1,6 @@
+name: assist
+version: 1.0.0
+job: Help the shop agent.
+risk: low
+tools:
+  find-order: read

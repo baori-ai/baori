@@ -1,0 +1,34 @@
+import { Flow } from '../flow/Flow.js'
+import type { Entries, EntriesCtx, Grow, KeyOf, Start, StepClass } from '../flow/context.js'
+import type { FlowCore } from '../flow/FlowCore.js'
+import { camelCase, sentenceCase } from '../names.js'
+import type { Schema } from './types.js'
+
+/** What flow() returns: the recorded flow, whatever the context has grown to. */
+export type AgentFlow = Pick<FlowCore<never>, 'record'>
+
+/** An agent: its input, its output and the flow that reads like a paragraph. */
+export class Agent {
+  readonly key: string = camelCase(this.constructor.name)
+  readonly title: string = sentenceCase(this.constructor.name)
+  readonly input: Schema | undefined = undefined
+  readonly output: Schema | undefined = undefined
+
+  /** The flow; the default has no steps, so the build asks for one. */
+  flow(): AgentFlow {
+    return new Flow()
+  }
+
+  /** Starts the flow with a step. */
+  step<S extends StepClass>(cls: S): Flow<Grow<Start<this>, S>, KeyOf<S>> {
+    return new Flow<Start<this>, never>().step(cls)
+  }
+
+  /** Starts the flow with a parallel group. */
+  parallel<const E extends Entries<Start<this>>>(
+    id: string,
+    entries: E,
+  ): Flow<Start<this> & EntriesCtx<E>, never> {
+    return new Flow<Start<this>, never>().parallel(id, entries)
+  }
+}

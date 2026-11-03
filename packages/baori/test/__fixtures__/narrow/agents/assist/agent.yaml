@@ -1,0 +1,6 @@
+name: assist
+version: 1.0.0
+job: Reach every host of the connection.
+risk: low
+tools:
+  find-order: read
