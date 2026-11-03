@@ -17,7 +17,7 @@ session: "13d79d78-149d-4274-8faa-afd12da189a2"
 created_at: "2026-11-03T11:34:30.096Z"
 reopened_at: null
 issue: null
-closed_reason: "Fixed by change clear-the-open-toolchain-and-contract-tech-debt: typecheck, runtime build, generated customEventNames, coverage gate, engines >=22.8, strict flags, walkPlan options"
+closed_reason: "npm run lint and npm run format:check now report nothing in packages/contract; a tooling test (AC-9) keeps it that way."
 ---
 
 ## What
