@@ -1,0 +1,6 @@
+{
+  "risk": "low",
+  "status": "built",
+  "step": { "kind": "pause" },
+  "notes": ["wait is described in prose only"]
+}

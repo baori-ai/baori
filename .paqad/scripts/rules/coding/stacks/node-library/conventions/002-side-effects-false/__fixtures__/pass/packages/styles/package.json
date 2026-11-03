@@ -1,0 +1,6 @@
+{
+  "name": "@demo/styles",
+  "version": "0.1.0",
+  "type": "module",
+  "sideEffects": ["./dist/register.js", "*.css"]
+}

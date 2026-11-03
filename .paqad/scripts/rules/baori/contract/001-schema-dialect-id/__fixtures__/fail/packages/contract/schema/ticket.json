@@ -1,0 +1,9 @@
+{
+  "title": "Ticket",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string" },
+    "subject": { "type": "string" }
+  }
+}

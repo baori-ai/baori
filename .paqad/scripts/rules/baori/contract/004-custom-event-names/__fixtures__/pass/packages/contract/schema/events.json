@@ -1,0 +1,13 @@
+{
+  "$id": "https://baori.ai/schema/events.json",
+  "$defs": {
+    "custom": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "CUSTOM" },
+        "name": { "type": "string", "enum": ["approval.requested", "write.sent", "run.parked"] }
+      }
+    },
+    "runStarted": { "properties": { "type": { "const": "RUN_STARTED" }, "name": { "const": "RunStarted" } } }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "risk": "low",
+  "status": "built",
+  "step": { "kind": "wait" },
+  "later": [{ "risk": "high" }]
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/step.json",
+  "$ref": "#/$defs/waitStep",
+  "$defs": {
+    "base": { "type": "object", "properties": { "id": { "type": "string" } } },
+    "waitStep": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "type": "object",
+      "properties": { "kind": { "const": "wait" } }
+    }
+  }
+}

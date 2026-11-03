@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/plan.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "risk": { "type": "string", "enum": ["low", "high"] },
+    "status": { "type": "string", "enum": ["draft", "built"] },
+    "step": { "type": "object", "additionalProperties": false, "properties": { "kind": { "const": "wait" } } }
+  }
+}

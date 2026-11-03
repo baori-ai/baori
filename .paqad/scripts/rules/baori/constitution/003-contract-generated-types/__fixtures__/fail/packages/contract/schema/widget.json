@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/widget.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": { "widget": { "$ref": "#/$defs/widget" } },
+  "$defs": {
+    "widget": { "type": "object", "additionalProperties": false, "properties": { "name": { "type": "string" } } }
+  }
+}

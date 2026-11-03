@@ -365,7 +365,19 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/code-shape/001-no-code-comments-ts.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:23:24.596Z
+        fixtures_passed: true
+      - path: .paqad/scripts/rules/baori/code-shape/002-no-code-comments-go.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:23:25.635Z
+        fixtures_passed: true
   - id: RL-8fa9
     source: docs/instructions/rules/baori/code-shape.md
     text: A TypeScript source file has at most 150 lines of code, blank lines and comments excluded; a Go source file at most 300; a test file at most 300.
@@ -433,7 +445,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/code-shape/003-directory-size.mjs
+        kind: deterministic
+        runtime: node
+        scope: whole-tree
+        last_validated_at: 2026-11-03T14:23:26.672Z
+        fixtures_passed: true
   - id: RL-8b61
     source: docs/instructions/rules/baori/code-shape.md
     text: A block of 10 or more lines MUST NOT appear twice; a literal used in three files becomes one named constant.
@@ -519,7 +537,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/constitution/002-no-model-sdk.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:20:17.429Z
+        fixtures_passed: true
   - id: RL-1c9b
     source: docs/instructions/rules/baori/constitution.md
     text: Nothing new to learn beyond step, agent and `agent.yaml`. A public API must be something a TypeScript developer already knows how to use; a new concept needs a decision in the project log before it is written.
@@ -561,7 +585,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/constitution/003-contract-generated-types.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:20:18.526Z
+        fixtures_passed: true
   - id: RL-5511
     source: docs/instructions/rules/baori/constitution.md
     text: A hand-written plan and the compiled plan of the same agent are identical. The refund example in `packages/contract/examples/refund/plan.json` is what the compiler must produce for the refund classes; a change to either changes both.
@@ -578,7 +608,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/constitution/004-go-no-require.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:20:19.440Z
+        fixtures_passed: true
   - id: RL-3a5b
     source: docs/instructions/rules/baori/constitution.md
     text: "No em dashes anywhere: not in code, comments, docs, error messages, generated files or commit messages. Use a comma, a colon, parentheses or a new sentence."
@@ -586,7 +622,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/constitution/001-no-em-dash.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:20:16.266Z
+        fixtures_passed: true
   - id: RL-b2e3
     source: docs/instructions/rules/baori/constitution.md
     text: Change only what the request requires. MUST NOT refactor, reformat, rename or reorder unrelated code in the same change.
@@ -636,7 +678,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/001-schema-dialect-id.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:20:20.463Z
+        fixtures_passed: true
   - id: RL-8b38
     source: docs/instructions/rules/baori/contract.md
     text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored."
@@ -644,7 +692,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/002-closed-objects.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:20:21.496Z
+        fixtures_passed: true
   - id: RL-6288
     source: docs/instructions/rules/baori/contract.md
     text: Every enum value and every step kind in the schemas appears in at least one example under `packages/contract/examples/` and is exercised by at least one test.
@@ -652,7 +706,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/003-enums-in-examples.mjs
+        kind: deterministic
+        runtime: node
+        scope: whole-tree
+        last_validated_at: 2026-11-03T14:20:22.668Z
+        fixtures_passed: true
   - id: RL-ac08
     source: docs/instructions/rules/baori/contract.md
     text: A list the contract package exports from a schema (`eventTypes`, `customEventNames`, `dataClasses`, `riskLevels`) equals the schema's enum, proven by a test.
@@ -669,7 +729,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/004-custom-event-names.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:20:23.572Z
+        fixtures_passed: true
   - id: RL-f43a
     source: docs/instructions/rules/baori/contract.md
     text: Within one run, `seq` starts at 1 and increases by exactly one per event.
@@ -778,7 +844,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/framework-surface/001-package-surface.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:20:24.471Z
+        fixtures_passed: true
   - id: RL-036d
     source: docs/instructions/rules/baori/framework-surface.md
     text: MUST NOT add a `preinstall`, `install` or `postinstall` script to any Baori package.
@@ -786,7 +858,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/framework-surface/002-no-install-scripts.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:20:25.372Z
+        fixtures_passed: true
   - id: RL-91fc
     source: docs/instructions/rules/baori/framework-surface.md
     text: A new runtime dependency in `baori` or `@baori/contract` needs a decision entry that names the alternative considered.
@@ -813,7 +891,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/go/001-no-tool-directive.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:17:39.026Z
+        fixtures_passed: true
   - id: RL-ff3b
     source: docs/instructions/rules/baori/go.md
     text: MUST NOT `panic`; return an error.
@@ -900,7 +984,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/go/002-channel-size.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:17:39.588Z
+        fixtures_passed: true
   - id: RL-41a3
     source: docs/instructions/rules/baori/go.md
     text: A mutex is a named, non-pointer field, never embedded and never copied; slices and maps are copied when they cross an API boundary.
@@ -917,7 +1007,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/go/003-package-naming.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:17:40.228Z
+        fixtures_passed: true
   - id: RL-05d4
     source: docs/instructions/rules/baori/go.md
     text: "Imports are in two groups: the standard library, then the module's own packages."
@@ -980,7 +1076,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/go/004-no-sleep-in-tests.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:17:40.791Z
+        fixtures_passed: true
   - id: RL-f26f
     source: docs/instructions/rules/baori/go.md
     text: The gate runs `go test -race ./...`.
@@ -988,7 +1090,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/go/005-race-in-go-test.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:17:41.352Z
+        fixtures_passed: true
   - id: RL-a6a7
     source: docs/instructions/rules/baori/living-view.md
     text: The view draws from the compiled plan and plays from the event stream, and reads nothing else. MUST NOT fetch other data or call a model.
@@ -1037,7 +1145,13 @@ rules:
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/naming-grammar/001-no-class-suffix.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:10:04.422Z
+        fixtures_passed: true
   - id: RL-0ade
     source: docs/instructions/rules/baori/naming-grammar.md
     text: "A tool, AI step or code step is named verb plus object, imperative: `LookupOrder`, `ClassifyTicket`, `IssueRefund`. Not `OrderLookup`, `Classifier`, `RefundHandler`."
@@ -1085,7 +1199,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/naming-grammar/002-time-verbs-not-strings.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:10:04.972Z
+        fixtures_passed: true
   - id: RL-1104
     source: docs/instructions/rules/baori/naming-grammar.md
     text: "Modifiers are verbs on the flow line (`.tries(2)`, `.optional()`, `.when(...)`); the object form (`.retry({ tries: 2 })`) is for a full override only."
@@ -1109,7 +1229,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/security-by-default/001-no-provider-keys.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:19:33.666Z
+        fixtures_passed: true
   - id: RL-5359
     source: docs/instructions/rules/baori/security-by-default.md
     text: A write is written down. A class extending `Tool` that performs a write declares `access = 'write'`; the compiler refuses a tool used in a write position without it. A tool with no `access` is a read and may not have side effects.
@@ -1194,7 +1320,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/001-coverage-floor.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:17:35.066Z
+        fixtures_passed: true
   - id: RL-eff2
     source: docs/instructions/rules/baori/testing.md
     text: TypeScript tests use `node:test` and `node:assert/strict`; Go tests use `testing`. MUST NOT add a third-party test runner, assertion library or mocking library.
@@ -1202,7 +1334,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/002-no-third-party-test-libs.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:17:35.773Z
+        fixtures_passed: true
   - id: RL-8fca
     source: docs/instructions/rules/baori/testing.md
     text: A TypeScript test lives in its package's `test/` directory as `<subject>.test.ts`; a Go test lives next to its code as `<file>_test.go`.
@@ -1210,7 +1348,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/003-test-location.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:17:36.471Z
+        fixtures_passed: true
   - id: RL-1095
     source: docs/instructions/rules/baori/testing.md
     text: A test's name is a sentence about behaviour (`refuses a write without access`). MUST NOT start it with "should" or "test".
@@ -1218,7 +1362,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/004-test-name.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:17:37.256Z
+        fixtures_passed: true
   - id: RL-253a
     source: docs/instructions/rules/baori/testing.md
     text: One behaviour per test.
@@ -1234,7 +1384,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/005-no-focus-or-skip.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:17:37.894Z
+        fixtures_passed: true
   - id: RL-b815
     source: docs/instructions/rules/baori/testing.md
     text: "Mock only at a boundary: the store, a notifier, a connector, a model adapter, the clock. MUST NOT mock a module of the package under test."
@@ -1250,7 +1406,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/006-no-real-timers.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:17:38.462Z
+        fixtures_passed: true
   - id: RL-6f9d
     source: docs/instructions/rules/baori/testing.md
     text: Snapshots are used only for a compiled plan and an event stream, stored as readable JSON.
@@ -1301,7 +1463,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/001-strict-tsconfig.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:24:56.755Z
+        fixtures_passed: true
   - id: RL-ae09
     source: docs/instructions/rules/baori/typescript.md
     text: MUST NOT use `any`. Use `unknown` and narrow it.
@@ -1335,7 +1503,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/002-named-exports.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:24:58.784Z
+        fixtures_passed: true
   - id: RL-f18c
     source: docs/instructions/rules/baori/typescript.md
     text: Use `import type` for type-only imports and `export type` for type-only re-exports.
@@ -1365,7 +1539,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/003-node-prefix.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:25:00.529Z
+        fixtures_passed: true
   - id: RL-f52e
     source: docs/instructions/rules/baori/typescript.md
     text: "`const` by default, `let` only when the value is reassigned, never `var`."
@@ -1459,7 +1639,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/004-import-groups.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:25:02.209Z
+        fixtures_passed: true
   - id: RL-3cdf
     source: docs/instructions/rules/baori/typescript.md
     text: Library code under `packages/*/src` MUST NOT call `console.*`; only the CLI's output layer writes to the terminal.
@@ -1476,7 +1662,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/005-env-in-config.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:25:04.524Z
+        fixtures_passed: true
   - id: RL-d536
     source: docs/instructions/rules/baori/typescript.md
     text: Identifiers use ASCII letters and digits, no leading or trailing `_`, no `I` prefix on interfaces, and acronyms as words (`jsonSchema`, `httpUrl`).
@@ -1500,7 +1692,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/006-root-lint-config.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:25:05.428Z
+        fixtures_passed: true
   - id: RL-00a0
     source: docs/instructions/rules/baori/typescript.md
     text: The formatter owns the layout. MUST NOT hand-format code against it.
@@ -1517,7 +1715,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/007-eslint-disable-form.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:25:07.448Z
+        fixtures_passed: true
   - id: RL-b3e2
     source: docs/instructions/rules/baori/typescript.md
     text: "`knip` reports zero unused files, exports, types and dependencies."
@@ -1543,7 +1747,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/writing/001-no-issue-numbers.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:19:34.825Z
+        fixtures_passed: true
   - id: RL-bd6f
     source: docs/instructions/rules/baori/writing.md
     text: Every package has a `README.md` with how to install it, one example and a link to its docs.
@@ -1551,7 +1761,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/writing/002-package-readme.mjs
+        kind: deterministic
+        runtime: node
+        scope: whole-tree
+        last_validated_at: 2026-11-03T14:19:36.143Z
+        fixtures_passed: true
   - id: RL-4cf0
     source: docs/instructions/rules/baori/writing.md
     text: A decision is one dated entry in `docs/decisions-during-build.md`, with the status accepted, superseded or rejected. An entry is superseded by a new one, never edited.
@@ -1567,7 +1783,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/writing/003-no-filler-words.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:19:37.479Z
+        fixtures_passed: true
   - id: RL-8186
     source: docs/instructions/rules/baori/writing.md
     text: MUST NOT call Baori, an agent or a release "compliant" or "certified" in public wording; say "evidence for your controls" and name what the evidence shows.
@@ -3246,7 +3468,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/coding/stacks/_shared/ci-cd/001-single-root-lockfile.mjs
+        kind: deterministic
+        runtime: node
+        scope: whole-tree
+        last_validated_at: 2026-11-03T14:19:38.775Z
+        fixtures_passed: true
   - id: RL-a9d3
     source: docs/instructions/rules/coding/stacks/_shared/ci-cd.md
     text: Fail the build on high or critical dependency advisories.
@@ -3316,7 +3544,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/coding/stacks/_shared/git/001-gitignore-essentials.mjs
+        kind: deterministic
+        runtime: node
+        scope: whole-tree
+        last_validated_at: 2026-11-03T14:19:39.679Z
+        fixtures_passed: true
   - id: RL-91d1
     source: docs/instructions/rules/coding/stacks/node-library/conventions.md
     text: Export everything intentionally via `src/index.ts` (or `src/index.js`). Do not rely on consumers importing internal paths.
@@ -3447,7 +3681,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/coding/stacks/node-library/conventions/001-optional-peer-meta.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:19:40.588Z
+        fixtures_passed: true
   - id: RL-dc05
     source: docs/instructions/rules/coding/stacks/node-library/conventions.md
     text: Test against the full range of declared peer dependency versions in CI.
@@ -3464,7 +3704,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/coding/stacks/node-library/conventions/002-side-effects-false.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-03T14:19:41.621Z
+        fixtures_passed: true
   - id: RL-8ad0
     source: docs/instructions/rules/coding/stacks/node-library/conventions.md
     text: Avoid top-level `console.log`, `require()` calls, or global mutations in the module scope.

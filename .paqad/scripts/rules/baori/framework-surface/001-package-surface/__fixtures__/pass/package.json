@@ -1,0 +1,7 @@
+{
+  "name": "demo-monorepo",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.8" },
+  "workspaces": ["packages/core"]
+}

@@ -1,0 +1,6 @@
+# risk can be low or high; this one is low.
+name: demo
+high: true
+draft:
+  owner: support
+risk: low

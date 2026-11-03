@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  /* The package builds from src into dist. */
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "strict": true
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // Loosened for a quick prototype.
+  "compilerOptions": {
+    "rootDir": "src",
+    "strict": false,
+    "noUncheckedIndexedAccess": false,
+  },
+  "include": ["src"]
+}

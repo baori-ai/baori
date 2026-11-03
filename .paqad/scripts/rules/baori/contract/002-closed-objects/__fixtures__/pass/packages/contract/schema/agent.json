@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/agent.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tools": { "type": "object", "additionalProperties": { "type": "string", "enum": ["read", "write"] } },
+    "owner": { "type": "object", "additionalProperties": false, "properties": { "team": { "type": "string" } } }
+  },
+  "if": { "properties": { "tools": { "minProperties": 1 } } },
+  "then": { "required": ["owner"] }
+}
