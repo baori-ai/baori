@@ -224,3 +224,15 @@ func decodeRaw(t *testing.T, raw []byte, into any) {
 		t.Fatalf("decoding a recorded request: %v", err)
 	}
 }
+
+func expect[T comparable](t *testing.T, what string, got, want T) {
+	t.Helper()
+	if got != want {
+		t.Errorf("%s: got %v, want %v", what, got, want)
+	}
+}
+
+const (
+	busyMessage = "busy"
+	amountKey   = "amount"
+)

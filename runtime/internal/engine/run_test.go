@@ -167,7 +167,7 @@ func failFirstTries(count int) workertest.Script {
 	return workertest.Script{
 		Execute: func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 			if req.Attempt <= count {
-				return wire.ExecuteResponse{}, &wire.CallError{Message: "busy", Retryable: true}
+				return wire.ExecuteResponse{}, &wire.CallError{Message: busyMessage, Retryable: true}
 			}
 			return wire.ExecuteResponse{Output: map[string]any{"ok": true}}, nil
 		},

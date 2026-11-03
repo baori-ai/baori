@@ -47,6 +47,22 @@ func (s *scope) readsUntrusted(reads []string) bool {
 	return false
 }
 
+// lookup follows a dotted context path such as order.id.
+func (s *scope) lookup(path string) (any, bool) {
+	var current any = s.snapshot()
+	for part := range strings.SplitSeq(path, ".") {
+		object, ok := current.(map[string]any)
+		if !ok {
+			return nil, false
+		}
+		current, ok = object[part]
+		if !ok {
+			return nil, false
+		}
+	}
+	return current, true
+}
+
 const nanosPerUnit = 1e9
 
 // tally sums a run's cost. Money is summed in whole nano-units, so 0.0004 and 0.0031 add up to exactly 0.0035.

@@ -74,7 +74,7 @@ func (r *runner) runAgent(ctx context.Context, a at) flow {
 		outcome.output = output
 	}
 	r.custom(a, events.NameAgentFinished, map[string]any{
-		"agent": a.step.Agent, "outcome": agentOutcome(outcome), keyStep: ref(a),
+		"agent": a.step.Agent, keyOutcome: agentOutcome(outcome), keyStep: ref(a),
 	})
 	return outcome
 }

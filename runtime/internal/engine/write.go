@@ -1,0 +1,243 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/bind"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
+)
+
+// unknownRetries is how many attempts a write gets at least when the provider supports a same-id retry.
+const unknownRetries = 2
+
+// writer carries one write step through its attempts. The operation id is minted once, or taken from the approval that
+// bound it, so every attempt of this intent reuses it.
+type writer struct {
+	r         *runner
+	a         at
+	operation string
+	digest    string
+	key       []string
+	firstSent time.Time
+	unknown   bool
+}
+
+func (r *runner) runWrite(ctx context.Context, a at) store.StepResult {
+	w := &writer{r: r, a: a, operation: r.operationFor(a.path)}
+	for attempt := 1; ; attempt++ {
+		if res, refused := w.authorise(ctx, attempt); refused {
+			return res
+		}
+		answer, err := w.send(ctx, attempt)
+		if err == nil {
+			return w.done(attempt, answer)
+		}
+		if res, again := w.afterError(ctx, attempt, err); !again {
+			return res
+		}
+	}
+}
+
+// operationFor gives the id an approval already bound for a write path, or a new one.
+func (r *runner) operationFor(path string) string {
+	for _, binding := range r.bindingsFor(path) {
+		return binding.OperationID
+	}
+	return "op_" + r.e.options.IDs.Hex(idSize)
+}
+
+func (r *runner) bindingsFor(path string) []store.Binding {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	found := []store.Binding{}
+	for _, name := range slices.Sorted(maps.Keys(r.saved)) {
+		binding := r.saved[name].Binding
+		if binding != nil && binding.Path == path {
+			found = append(found, *binding)
+		}
+	}
+	return found
+}
+
+// authorise does everything that must hold before a request may leave: the input is the approved one, the operation is
+// on record and the unique key is held. It ends the step when one of them does not hold.
+func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, bool) {
+	if attempt > 1 {
+		if res, ended := w.remap(ctx, attempt); ended {
+			return res, true
+		}
+	}
+	digest, err := bind.Digest(w.a.input)
+	if err != nil {
+		return w.refuse(events.NameGuardBlocked, err.Error(), attempt), true
+	}
+	w.digest = digest
+	for _, binding := range w.r.bindingsFor(w.a.path) {
+		if err := bind.Check(binding.Input, w.a.input); err != nil {
+			return w.refuse(events.NameApprovalRefused, err.Error(), attempt), true
+		}
+	}
+	if sentence := w.record(attempt); sentence != "" {
+		return w.refuse(events.NameGuardBlocked, sentence, attempt), true
+	}
+	return store.StepResult{}, false
+}
+
+func (w *writer) remap(ctx context.Context, attempt int) (store.StepResult, bool) {
+	res, ok := w.r.mapInput(ctx, &w.a)
+	if ok {
+		return store.StepResult{}, false
+	}
+	if w.unknown {
+		return w.park(attempt), true
+	}
+	return res, true
+}
+
+func (w *writer) record(attempt int) string {
+	key, sentence, err := w.uniqueKey()
+	if err != nil {
+		return err.Error()
+	}
+	w.key = key
+	options := w.r.e.options
+	err = options.Store.CreateOperation(store.Operation{
+		ID: w.operation, RunID: w.r.run.ID, Path: w.a.path, Attempt: attempt, Tool: w.a.step.Tool,
+		Digest: w.digest, Status: store.OpPending, Key: key, Created: options.Clock.Now(),
+	})
+	if err != nil {
+		return fmt.Sprintf("the write is refused: %s", err)
+	}
+	if len(key) == 0 {
+		return ""
+	}
+	won, err := options.Store.ClaimUnique(w.a.step.Tool, key, w.operation)
+	if err != nil {
+		return fmt.Sprintf("the write is refused, its unique key could not be claimed: %s", err)
+	}
+	if !won {
+		return sentence
+	}
+	return ""
+}
+
+func (w *writer) uniqueKey() (key []string, sentence string, err error) {
+	s := w.a.step
+	names := make([]string, 0, len(s.Unique))
+	for _, path := range s.Unique {
+		value, found := w.a.frame.scope.lookup(path)
+		if !found {
+			return nil, "", fmt.Errorf("step %s needs %s for its unique rule, and the context has none", w.a.path, path)
+		}
+		key = append(key, path+"="+fmt.Sprint(value))
+		names = append(names, uniqueName(path)+" "+fmt.Sprint(value))
+	}
+	return key, "already done once for " + strings.Join(names, " and "), nil
+}
+
+func uniqueName(path string) string {
+	parts := strings.Split(path, ".")
+	if parts[0] == "input" {
+		return parts[len(parts)-1]
+	}
+	return parts[0]
+}
+
+func (w *writer) refuse(name, sentence string, attempt int) store.StepResult {
+	w.r.custom(w.a, name, map[string]any{keyStep: ref(w.a), keyOperation: w.operation, "reason": sentence})
+	return store.StepResult{Status: store.StepRefused, Attempt: attempt, Error: sentence, NoFallback: true}
+}
+
+// send marks the operation sent and emits write.sent, both before the request leaves.
+func (w *writer) send(ctx context.Context, attempt int) (wire.ExecuteResponse, error) {
+	call := toolCallID(w.a, attempt)
+	w.r.emitToolCall(w.a, call)
+	w.update(store.OpSent)
+	if w.firstSent.IsZero() {
+		w.firstSent = w.r.e.options.Clock.Now()
+	}
+	w.r.custom(w.a, events.NameWriteSent, map[string]any{
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyOutcome: store.OpSent, "attempt": attempt,
+	})
+	answer, err := w.r.execute(ctx, w.a, attempt, w.operation)
+	if err == nil {
+		w.r.emitToolResult(w.a, call, answer.Output)
+	}
+	return answer, err
+}
+
+func (w *writer) update(status string) {
+	if err := w.r.e.options.Store.UpdateOperation(w.operation, store.Outcome{Status: status}); err != nil {
+		w.r.fail(fmt.Errorf("recording operation %s as %s: %w", w.operation, status, err))
+	}
+}
+
+func (w *writer) done(attempt int, answer wire.ExecuteResponse) store.StepResult {
+	w.update(store.OpDone)
+	w.reconciled(store.OpDone, attempt)
+	res := doneWith(answer.Output, answer)
+	res.Attempt = attempt
+	return res
+}
+
+func (w *writer) reconciled(outcome string, attempt int) {
+	if !w.unknown {
+		return
+	}
+	w.unknown = false
+	w.r.custom(w.a, events.NameWriteReconciled, map[string]any{
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest,
+		keyOutcome: outcome, "resolvedBy": "retry", "attempt": attempt,
+	})
+}
+
+// afterError sorts a failed attempt. No answer means the write may have reached the provider, so it is never a failure
+// and only a same-id retry or a person can resolve it. An answer that says it failed may be retried under the same id.
+func (w *writer) afterError(ctx context.Context, attempt int, err error) (store.StepResult, bool) {
+	if errors.Is(err, wire.ErrNoAnswer) {
+		w.unknown = true
+		w.update(store.OpUnknown)
+		if w.sameIDRetryAllowed(ctx, attempt) && w.r.backoff(ctx, w.a.step, attempt) == nil {
+			return store.StepResult{}, true
+		}
+		return w.park(attempt), false
+	}
+	w.update(store.OpFailed)
+	w.reconciled(store.OpFailed, attempt)
+	if attempt < triesOf(w.a.step) && wire.Retryable(err) && w.r.backoff(ctx, w.a.step, attempt) == nil {
+		return store.StepResult{}, true
+	}
+	return failureOf(err, attempt), false
+}
+
+func (w *writer) sameIDRetryAllowed(ctx context.Context, attempt int) bool {
+	declared := w.a.step.Idempotency
+	if declared == nil || !declared.Supported || declared.Retention.IsZero() || ctx.Err() != nil {
+		return false
+	}
+	age := w.r.e.options.Clock.Now().Sub(w.firstSent)
+	return age <= declared.Retention.Value && attempt < max(triesOf(w.a.step), unknownRetries)
+}
+
+func (w *writer) park(attempt int) store.StepResult {
+	w.r.custom(w.a, events.NameRunParked, map[string]any{
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, "reason": parkedReason(w.a.step),
+	})
+	return store.StepResult{
+		Status: events.StatusParked, Attempt: attempt, NoFallback: true,
+		Error: "the write was sent and no answer came back, a person must say whether it happened",
+	}
+}
+
+func parkedReason(s *plan.Step) string {
+	return "the guard does not know whether " + s.Tool + " took effect"
+}

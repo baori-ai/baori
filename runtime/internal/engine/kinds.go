@@ -29,6 +29,9 @@ func kindTable() map[string]kind {
 }
 
 func (r *runner) runTool(ctx context.Context, a at) store.StepResult {
+	if a.step.Access == plan.AccessWrite {
+		return r.runWrite(ctx, a)
+	}
 	return r.runRead(ctx, a)
 }
 

@@ -10,8 +10,13 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
-// keyStep is the field of a custom event's value that names its step.
-const keyStep = "step"
+// The fields custom event values share.
+const (
+	keyStep      = "step"
+	keyOperation = "operationId"
+	keyDigest    = "digest"
+	keyOutcome   = "outcome"
+)
 
 func (r *runner) append(e events.Event, trace *events.Trace) {
 	stamped := e
