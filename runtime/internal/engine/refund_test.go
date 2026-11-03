@@ -1,0 +1,148 @@
+package engine_test
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
+)
+
+func runRefundToApproval(b *bench, total float64) string {
+	b.t.Helper()
+	scriptRefund(b, total)
+	runID := b.runToRest(refundPlan(b.t), refundTicket())
+	expect(b.t, "status at the approval", b.status(runID), store.RunWaiting)
+	return runID
+}
+
+func TestTheRefundPlanRunsInTheOrderOfTheExampleStream(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		runID := runRefundToApproval(b, 140)
+		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
+		got := groupOrderFree(startedPaths(b.events(runID)))
+		want := groupOrderFree(exampleStartedPaths(t))
+		if !slices.Equal(got, want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+	})
+}
+
+func TestTheRefundIsApprovedWithAChangeAndFinishesWithIt(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		runID := runRefundToApproval(b, 140)
+		found := b.events(runID)
+		requested := named(found, events.NameApprovalRequested)
+		if len(requested) != 1 {
+			t.Fatalf("got %d approval.requested, want 1", len(requested))
+		}
+		binds, _ := requested[0].Value["binds"].(*events.StepRef)
+		if binds == nil || binds.Path != refundPath {
+			t.Errorf("binds: got %+v, want refund", binds)
+		}
+		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
+		expect(t, "status", b.status(runID), store.RunCompleted)
+		calls := b.stub.CallsTo(workertest.EndpointExecute, refundPath)
+		if len(calls) != 1 || !strings.Contains(string(calls[0].Raw), `"amount":120`) {
+			t.Errorf("got %+v, want amount 120 sent", calls)
+		}
+		found = b.events(runID)
+		expect(t, "skipped approvals", len(named(found, events.NameApprovalSkipped)), 1)
+		last := lastEvent(t, found)
+		expect(t, "outcome", last.Outcome, events.OutcomeCompleted)
+		expect(t, "run cost", last.Cost.Money.Amount, 0.0035)
+		expect(t, "run tokens", last.Cost.TokensIn, 1130)
+		result, _ := last.Result.(map[string]any)
+		expect(t, "the result's amount", result[amountKey], any(120.0))
+		b.expectValidStream(runID)
+	})
+}
+
+func TestAResumedRunMakesNoSecondCallForFinishedSteps(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		runID := runRefundToApproval(b, 140)
+		before := len(b.stub.Calls())
+		seq := len(b.events(runID))
+		fresh := b.newEngine(engine.ModeFakes)
+		defer fresh.Close()
+		if _, err := fresh.Answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0})); err != nil {
+			t.Fatalf("answering on the fresh engine: %v", err)
+		}
+		fresh.Wait()
+		expect(t, "status", b.status(runID), store.RunCompleted)
+		finished := []string{"type", "unlessType", "lookups.order", "lookups.customer", "fraud", "fraud.history"}
+		for _, call := range b.stub.Calls()[before:] {
+			if slices.Contains(finished, call.Path) {
+				t.Errorf("a finished step was called again: %+v", call)
+			}
+		}
+		found := b.events(runID)
+		if found[seq].Seq != seq+1 {
+			t.Errorf("numbering after the resume: got %d, want %d", found[seq].Seq, seq+1)
+		}
+		b.expectValidStream(runID)
+	})
+}
+
+func TestAnAnswerRaisingTheAmountBringsTheSecondApprovalIn(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		runID := runRefundToApproval(b, 140)
+		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 1200.0}))
+		expect(t, "status at the second approval", b.status(runID), store.RunWaiting)
+		second := pendingApproval(b)
+		expect(t, "second approval", second.Path, "fourEyes")
+		expect(t, "the second approval's amount", second.Proposed[amountKey], any(1200.0))
+		for _, name := range []string{"lead", "finance"} {
+			b.answer(second.ID, store.Answer{By: name, Decision: store.ApprovalApproved})
+		}
+		expect(t, "final status", b.status(runID), store.RunCompleted)
+		calls := b.stub.CallsTo(workertest.EndpointExecute, refundPath)
+		if len(calls) != 1 || !strings.Contains(string(calls[0].Raw), `"amount":1200`) {
+			t.Errorf("got %+v, want amount 1200 sent", calls)
+		}
+		b.expectValidStream(runID)
+	})
+}
+
+func TestTheCustomerLookupFailingLeavesARefundThatStillDrafts(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		scriptRefund(b, 140)
+		b.stub.On("lookups.customer", workertest.Script{
+			Map:     mapTo(map[string]any{"id": customerID}),
+			Execute: alwaysFails().Execute,
+		})
+		runID := b.runToRest(refundPlan(t), refundTicket())
+		expect(t, "status", b.status(runID), store.RunWaiting)
+		b.answer(pendingApproval(b).ID, approveWith(nil))
+		expect(t, "final status", b.status(runID), store.RunCompleted)
+		expect(t, "reply drafts", len(b.stub.CallsTo(workertest.EndpointFake, "reply")), 1)
+		b.expectValidStream(runID)
+	})
+}
+
+func TestTheWorkerAndTheEventsNeverSeeASecretValue(t *testing.T) {
+	const fakeValue = "fake-key-do-not-leak"
+	t.Setenv("PAYMENTS_KEY", fakeValue)
+	inBubble(t, func(b *bench) {
+		runID := runRefundToApproval(b, 140)
+		b.answer(pendingApproval(b).ID, approveWith(nil))
+		for _, call := range b.stub.Calls() {
+			if strings.Contains(string(call.Raw), fakeValue) {
+				b.t.Errorf("the worker received the secret: %s", call.Raw)
+			}
+		}
+		for _, event := range b.events(runID) {
+			if strings.Contains(asText(b.t, event), fakeValue) {
+				b.t.Errorf("an event carries the secret: %+v", event)
+			}
+		}
+	})
+}

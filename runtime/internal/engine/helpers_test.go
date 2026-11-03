@@ -233,8 +233,26 @@ func expect[T comparable](t *testing.T, what string, got, want T) {
 }
 
 const (
-	busyMessage = "busy"
-	amountKey   = "amount"
-	orderKey    = "orderId"
-	personName  = "sara"
+	busyMessage   = "busy"
+	amountKey     = "amount"
+	brokenMessage = "broken"
+	orderKey      = "orderId"
+	personName    = "sara"
+	customerID    = "c-77"
+	customerKey   = "customerId"
+	totalKey      = "total"
+	customerName  = "Nadia"
 )
+
+func asText(t *testing.T, value any) string {
+	t.Helper()
+	data, err := json.Marshal(value)
+	if err != nil {
+		t.Fatalf("encoding: %v", err)
+	}
+	return string(data)
+}
+
+func discardLogger() *slog.Logger {
+	return slog.New(slog.DiscardHandler)
+}

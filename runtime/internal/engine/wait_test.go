@@ -214,3 +214,15 @@ func TestAResumedRunContinuesTheNumberingOfItsEvents(t *testing.T) {
 		b.expectValidStream(runID)
 	})
 }
+
+func TestDeliveringToARunThatDoesNotLoadIsReported(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		if err := b.store.CreateRun(store.Run{ID: "bad", Status: store.RunWaiting, Plan: []byte(`{`)}); err != nil {
+			t.Fatalf("create: %v", err)
+		}
+		if _, err := b.engine.Deliver(engine.Delivery{Event: eventNam}); err == nil {
+			t.Errorf("got no error, want the load's")
+		}
+	})
+}

@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -53,7 +54,7 @@ func TestAConditionThatFailsOnRerunFailsTheStepAndTheWriteNeverRuns(t *testing.T
 					first = false
 					return wire.ConditionResponse{Result: true}, nil
 				}
-				return wire.ConditionResponse{}, &wire.CallError{Message: "broken"}
+				return wire.ConditionResponse{}, &wire.CallError{Message: brokenMessage}
 			},
 		})
 		runID := b.runToRest(planOf(t, askStep, boundWrite), nil)
@@ -140,7 +141,7 @@ func TestAConditionThatFailsBeforeAskingFailsTheApproval(t *testing.T) {
 		t := b.t
 		b.stub.On(askPath, workertest.Script{
 			Condition: func(wire.ConditionRequest) (wire.ConditionResponse, error) {
-				return wire.ConditionResponse{}, &wire.CallError{Message: "broken"}
+				return wire.ConditionResponse{}, &wire.CallError{Message: brokenMessage}
 			},
 		})
 		runID := b.runToRest(planOf(t, askStep, boundWrite), nil)
@@ -171,6 +172,39 @@ func TestAnApprovalStillWaitingAuthorisesNoWrite(t *testing.T) {
 		expect(t, "outcome", res.Status, store.StepRefused)
 		if !strings.Contains(res.Error, "has not been answered") {
 			t.Errorf("got %q, want it to say the approval is unanswered", res.Error)
+		}
+	})
+}
+
+func TestAnAnswerForARunThatIsGoneIsReported(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		cases := []store.Approval{
+			{ID: "no-run", RunID: "nobody", Path: askPath, Approvers: []string{"a"}, Count: 1, Status: store.ApprovalPending},
+		}
+		for _, approval := range cases {
+			if err := b.store.CreateApproval(approval); err != nil {
+				t.Fatalf("create: %v", err)
+			}
+			if _, err := b.engine.Answer(approval.ID, approveWith(nil)); err == nil {
+				t.Errorf("got no error, want the run reported missing")
+			}
+		}
+	})
+}
+
+func TestAnAnswerForAStepThatIsGoneIsReported(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		runID := b.runToRest(planOf(t, codeA), nil)
+		approval := store.Approval{
+			ID: "no-step", RunID: runID, Path: "nothing", Approvers: []string{"a"}, Count: 1, Status: store.ApprovalPending,
+		}
+		if err := b.store.CreateApproval(approval); err != nil {
+			t.Fatalf("create: %v", err)
+		}
+		if _, err := b.engine.Answer(approval.ID, approveWith(nil)); !errors.Is(err, store.ErrNotFound) {
+			t.Errorf("got %v, want ErrNotFound", err)
 		}
 	})
 }

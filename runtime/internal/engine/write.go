@@ -181,7 +181,9 @@ func (w *writer) send(ctx context.Context, attempt int) (wire.ExecuteResponse, e
 	w.r.custom(w.a, events.NameWriteSent, map[string]any{
 		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyOutcome: store.OpSent, keyAttempt: attempt,
 	})
-	answer, err := w.r.execute(ctx, w.a, attempt, w.operation)
+	bounded, cancel := withStepTimeout(ctx, w.a.step)
+	defer cancel()
+	answer, err := w.r.execute(bounded, w.a, attempt, w.operation)
 	if err == nil {
 		w.r.emitToolResult(w.a, call, answer.Output)
 	}

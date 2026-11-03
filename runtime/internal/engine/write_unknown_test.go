@@ -170,3 +170,18 @@ func TestARemapThatFailsAfterAFailedTryFailsTheStep(t *testing.T) {
 		}
 	})
 }
+
+func TestAWriteThatOutlivesItsTimeoutIsUnknown(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		step := `{"id":"refund","kind":"tool","tool":"issue-refund","access":"write","timeout":"5s"}`
+		begin := time.Now()
+		executeScript(b, "1042", func(ctx context.Context, _ wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			<-ctx.Done()
+			return wire.ExecuteResponse{}, wire.ErrNoAnswer
+		})
+		runID := b.runToRest(planOf(t, step), nil)
+		expect(t, "time taken", time.Since(begin), 5*time.Second)
+		expect(t, "status", b.status(runID), store.RunParked)
+	})
+}
