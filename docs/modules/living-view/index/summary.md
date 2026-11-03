@@ -27,4 +27,4 @@ The visual vocabulary the requirements fix, and what is still to decide, is in t
 
 ## Known gap
 
-No `tsconfig.json`, so `npm run typecheck` fails until it is added (tech debt item 1).
+Has a `tsconfig.json` in the root project references, so `npm run typecheck` covers it.

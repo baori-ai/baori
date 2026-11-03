@@ -10,13 +10,13 @@
 | `checkManifest` | `(value: unknown) => Checked<AgentManifest>` | Validates parsed YAML against `agent.json` |
 | `checkEvent` | `(value: unknown) => Checked<Event>` | Validates one event against `events.json` |
 | `explain` | `(problems: Problem[]) => string` | One line per problem: `<path> <message>` |
-| `walkPlan` | `(plan, visit(step, path, depth), prefix?, depth?) => void` | Visits every step top to bottom with its dotted path |
+| `walkPlan` | `(plan, visit(step, path, depth), options?: WalkOptions) => void` | Visits every step top to bottom with its dotted path |
 | `schemas` | `{ plan, agent, events }` | The raw schemas, for editors, docs and other languages |
 | `schemaIds` | `{ plan, agent, events }` | The three `https://baori.ai/schema/*.json` ids |
 | `dataClasses` | `['public', 'internal', 'personal', 'secret']` | In order of sensitivity |
 | `riskLevels` | `['low', 'medium', 'high']` | As in `agent.yaml` |
 | `eventTypes` | the 14 AG-UI types | |
-| `customEventNames` | 12 names | Incomplete, see the event stream |
+| `customEventNames` | the 21 `CUSTOM` names | Generated from `schema/events.json` into `src/types.ts`; `CustomEventName` is its union type |
 
 ```ts
 type Problem = { path: string; message: string }
@@ -35,3 +35,9 @@ type Checked<T> = { ok: true; value: T } | { ok: false; problems: Problem[] }
 ## `walkPlan` paths
 
 A top-level step's path is its `id` (`lookups`). Children get dotted paths (`lookups.order`). It descends into `steps` of `parallel`, `sequence` and `each`, into a sub-agent's `plan`, and into `orUse`.
+
+`WalkOptions` is `{ prefix?: string; depth?: number }`: the dotted path above the plan and the depth of its top steps. Both default to the top level.
+
+Breaking change (3 November 2026): `walkPlan` took `prefix` and `depth` as third and fourth positional parameters; they moved into the `options` object. Callers that passed them must now pass `{ prefix, depth }`.
+
+The refund example's test skips steps under `fraud.` when it checks that each step's tools are in the agent manifest, because the `fraud` sub-agent has its own manifest.

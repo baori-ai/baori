@@ -229,7 +229,7 @@ All new rules are in `docs/instructions/rules/baori/`: `code-shape.md`, `typescr
 | `log/slog` with `runId` and `stepId` | go | Standard library structured logging, requirements 7.6 |
 | `ReadHeaderTimeout` and `http.ResponseController` | go | gosec G112; the SSE stream needs per-request deadlines |
 | No third-party test runner or assertion library | testing | Keeps TypeScript on `node:test` and Go on the standard library |
-| Exported lists equal the schema's enums | contract | Tech debt item 3 (`customEventNames`) |
+| Exported lists equal the schema's enums | contract | Met: `customEventNames` is generated from the schema |
 | `seq` starts at 1 and increases by one | contract | The contract test and requirements 7.6 |
 | A breaking plan change bumps the plan version; unknown versions are refused | contract | `plan.json`'s `plan` constant |
 | Compiling is deterministic | contract | RL-5511 needs byte-identical output |

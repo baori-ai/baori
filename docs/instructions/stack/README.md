@@ -10,7 +10,7 @@ Baori is an npm workspaces monorepo with two languages. TypeScript is what devel
 
 | Area | Language | Version required | Where it is declared |
 | --- | --- | --- | --- |
-| SDK, contract, view, demo | TypeScript 5.9, ES modules | Node 22 or later | root `package.json` `engines.node`, `tsconfig.base.json` |
+| SDK, contract, view, demo | TypeScript 5.9, ES modules | Node 22.8 or later | root `package.json` `engines.node`, `tsconfig.base.json` |
 | Runtime (the guard) | Go | Go 1.26 or later, standard library only | `runtime/go.mod` |
 
 TypeScript compiler settings (`tsconfig.base.json`): target `ES2022`, `module` and `moduleResolution` `NodeNext`, `strict`, `verbatimModuleSyntax`, `isolatedModules`, `composite` project references from the root `tsconfig.json`.
@@ -49,18 +49,18 @@ All four are `private: true`; nothing is published.
 | What | Command | Works today |
 | --- | --- | --- |
 | Install | `npm install` | yes |
-| Test the contract | `npm test --workspace packages/contract` | yes, 5 tests |
+| Test the contract | `npm test --workspace packages/contract` | yes, 17 tests, with a 95% line, branch and function coverage gate on `src` |
 | Test everything | `npm test` | yes, exits 0 (the contract tests and the tooling tests) |
-| Test the tooling setup | `npm run test:tooling` (`test/tooling.test.ts`) | yes, 8 tests |
-| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 13 tests |
+| Test the tooling setup | `npm run test:tooling` (`test/tooling.test.ts`) | yes, 15 tests |
+| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 32 tests |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
 | Build | `npm run build` (builds `packages/contract` only) | yes; the other workspaces join once they have source and a `build` that passes |
-| Typecheck | `npm run typecheck` (`tsc -b`) | no: three referenced workspaces have no `tsconfig.json` |
-| Build the runtime | `npm run runtime:build` | no: points at `cmd/baori-runtime`, the command is `cmd/guard` |
+| Typecheck | `npm run typecheck` (`tsc -b`) | yes |
+| Build the runtime | `npm run runtime:build` | yes, builds `runtime/bin/baori-guard` from `cmd/guard` |
 | Run the guard | `cd runtime && go run ./cmd/guard version` | yes, prints `baori guard 0.1.0` |
 | Dev server | `npm run dev` (`baori dev` in the demo) | no: the CLI is not written |
-| Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 42 findings in the contract package |
-| Check formatting | `npm run format:check` (Prettier) | yes, 3 contract files differ |
+| Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 0 findings |
+| Check formatting | `npm run format:check` (Prettier) | yes, clean |
 | Unused code and dependencies | `npm run knip` | yes, reports unused dependencies in the empty workspaces |
 | Duplicated code | `npm run duplicates` (jscpd) | yes, 0 clones |
 | Lint Go | `npm run lint:go` (`golangci-lint`, `runtime/.golangci.yml`) | yes, 0 issues |

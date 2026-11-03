@@ -38,6 +38,6 @@ From `docs/requirements.md` section 14, step 2 and step 3:
 
 ## Known gap
 
-No `tsconfig.json`, so `npm run typecheck` fails until it is added (tech debt item 1).
+Has a `tsconfig.json` in the root project references, so `npm run typecheck` covers it.
 
 Features are added to the module map as the code arrives.

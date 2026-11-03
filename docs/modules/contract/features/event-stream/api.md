@@ -1,0 +1,35 @@
+# Event stream: API
+
+The public event-stream surface of `@baori/contract`. Every name here is exported from `src/index.ts`. The source of truth for all of them is `schema/events.json`.
+
+## Exports
+
+| Export | Kind | Shape | Source in `schema/events.json` |
+| --- | --- | --- | --- |
+| `eventTypes` | value | the 14 AG-UI event types, as a readonly list | the `type` enum |
+| `customEventNames` | value | the 21 Baori `CUSTOM` names, as a readonly list | the `CUSTOM` `name` enum |
+| `CustomEventName` | type | the union of the 21 names in `customEventNames` | the `CUSTOM` `name` enum |
+| `checkEvent` | function | `(value: unknown) => Checked<Event>` | the whole schema |
+
+## How they relate to the schema
+
+- `customEventNames` and `CustomEventName` are generated into `src/types.ts` by `npm run generate --workspace packages/contract`. Do not edit them by hand; change the schema and regenerate.
+- A test proves each exported list equals its schema enum (rule RL-ac08).
+- `checkEvent` validates one event against `events.json` with the same Ajv instance as `checkPlan` and `checkManifest`. It returns `{ ok: true, value }` or `{ ok: false, problems }`, where each problem is `{ path, message }` and `path` is the JSON pointer of the failing value.
+- The schema's `allOf` checks the `value` shape for each `CUSTOM` name, so a known name with the wrong value fails `checkEvent`.
+
+## Example
+
+This event is the first `approval.requested` line of `examples/refund/events.jsonl`, so it passes `checkEvent`. `customEventNames` has 21 entries.
+
+```ts
+import { checkEvent, customEventNames, type CustomEventName } from '@baori/contract'
+
+const name: CustomEventName = 'approval.requested'
+const event = {"type":"CUSTOM","timestamp":1793714400237,"runId":"run_01JX3K0","seq":33,"trace":{"traceId":"4bf92f3577b34da6a3ce929d0e0e4736","spanId":"a1b2c3d4e5f6000a"},"name":"approval.requested","value":{"approvalId":"apr_01JX3K1","step":{"id":"largeRefund","path":"largeRefund","kind":"approval","title":"Over 100 EUR: the support lead approves, within 2 days"},"approvers":["support-lead"],"count":1,"via":{"email":true,"console":true},"shows":{"orderId":"1042","amount":140,"customer":"Nadia Verhoeven"},"canChange":["amount"],"within":172800000,"expiresAt":1793887200236,"binds":{"id":"refund","path":"refund","kind":"tool"},"operationId":"op_01JX3K2","digest":"sha256:3f1c9a7e","policyVersion":"refund@1.0.0","proposed":{"orderId":"1042","amount":140}}}
+const result = checkEvent(event)
+if (!result.ok) console.error(result.problems)
+console.log(customEventNames.includes(name))
+```
+
+See [technical.md](technical.md) for the full list of names and the event shapes.
