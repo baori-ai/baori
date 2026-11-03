@@ -56,11 +56,11 @@ Each is a change to shared tool configuration, so each goes in its own commit (R
 
 Repository facts the scripts will flag on their first run: no package declares `sideEffects: false` (RL-98fd), and `examples/acme-shop` keeps its tests in `tests/` instead of `test/` (RL-8fca).
 
-## Script backlog
+## Scripts
 
-Written but not registered yet, so they do not run: RL-3a5b (no em dash), RL-36d9 (no class suffix), RL-c6bf (time verbs). Registering them is the first step of `generate rule scripts`.
+Registered and running (40 rules, 41 scripts, all passing their fixtures): RL-3a5b, RL-36d9, RL-c6bf, RL-7b98 (one script for TypeScript, one for Go), RL-382b, RL-8808, RL-097f, RL-cc7d, RL-067b, RL-8b38, RL-6288, RL-8498, RL-c21b, RL-036d, RL-ea87, RL-22dd, RL-c408, RL-d225, RL-f26f, RL-cdbf, RL-0b2d, RL-eff2, RL-8fca, RL-1095, RL-fc32, RL-7fa3, RL-1fea, RL-c244, RL-0862, RL-7e6e, RL-030b, RL-32b5, RL-6298, RL-8b44, RL-bd6f, RL-323a, RL-3d8c, RL-ea76, RL-e536, RL-98fd. RL-d536 goes to ESLint configuration instead of a script.
 
-To write now (37): RL-7b98, RL-382b, RL-8808, RL-097f, RL-cc7d, RL-067b, RL-8b38, RL-6288, RL-8498, RL-c21b, RL-036d, RL-ea87, RL-22dd, RL-c408, RL-d225, RL-f26f, RL-cdbf, RL-0b2d, RL-eff2, RL-8fca, RL-1095, RL-fc32, RL-7fa3, RL-1fea, RL-c244, RL-0862, RL-7e6e, RL-030b, RL-32b5, RL-6298, RL-8b44, RL-bd6f, RL-323a, RL-3d8c, RL-ea76, RL-e536, RL-98fd.
+Run over the whole tree on 3 November 2026, they report 81 findings, all genuine: open objects in the three schemas (RL-8b38, 23; the events schema accepts an unknown field), enum values and step kinds in no example (RL-6288, 48), filler words in two docs (RL-323a, 4), no package README (RL-bd6f), no `sideEffects` (RL-98fd, 3), `.env` missing from `.gitignore` (RL-ea76) and no `-race` on the Go tests (RL-f26f).
 
 To write once the compiler, view, tools or drivers exist (11): RL-567a, RL-6d9c, RL-65de, RL-17d3, RL-e7f2, RL-a6a7, RL-5931, RL-0527, RL-1e8e, RL-384f, RL-5a29.
 
