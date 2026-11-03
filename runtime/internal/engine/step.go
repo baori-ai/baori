@@ -39,6 +39,7 @@ type kind struct {
 	ownCondition bool
 	leaf         func(r *runner, ctx context.Context, a at) store.StepResult
 	group        func(r *runner, ctx context.Context, a at) flow
+	announce     func(r *runner, a at)
 }
 
 func (r *runner) runStep(ctx context.Context, a at) flow {

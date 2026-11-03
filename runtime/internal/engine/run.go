@@ -38,6 +38,7 @@ type flow struct {
 	code      string
 	refused   bool
 	stoppedBy *events.StepRef
+	output    any
 }
 
 type runner struct {
