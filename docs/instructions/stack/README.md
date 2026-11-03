@@ -50,7 +50,8 @@ All four are `private: true`; nothing is published.
 | --- | --- | --- |
 | Install | `npm install` | yes |
 | Test the contract | `npm test --workspace packages/contract` | yes, 5 tests |
-| Test everything | `npm test` | yes, exits 0 (only the contract has tests) |
+| Test everything | `npm test` | yes, exits 0 (the contract tests and the tooling tests) |
+| Test the tooling setup | `npm run test:tooling` (`test/tooling.test.ts`) | yes, 6 tests |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
 | Build | `npm run build` | contract only; the other workspaces have no source |
 | Typecheck | `npm run typecheck` (`tsc -b`) | no: three referenced workspaces have no `tsconfig.json` |
