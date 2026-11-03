@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-03T09:41:04.678Z",
+  "capabilities": {
+    "rule-scripts": {
+      "digest": "80d36b71280ca3f04313a2543fdbc33b138a2ae913ce44c145c7681381701587",
+      "policy_version": 1,
+      "record_version": 1
+    }
+  }
+}
