@@ -1,0 +1,112 @@
+package memory
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+// CreateApproval records a new approval.
+func (m *Store) CreateApproval(approval store.Approval) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.approvals[approval.ID]; ok {
+		return fmt.Errorf("approval %s: %w", approval.ID, store.ErrExists)
+	}
+	saved := cloneApproval(approval)
+	m.approvals[approval.ID] = &saved
+	m.apOrder = append(m.apOrder, approval.ID)
+	return nil
+}
+
+// AnswerApproval takes one answer with an atomic compare-and-set per approver slot: the first answer in a slot wins,
+// and the same person counts once. The returned status leaves pending for exactly one answer: the one that completes
+// the approval, by reaching the count or by declining.
+func (m *Store) AnswerApproval(id string, a store.Answer) (store.Approval, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	approval, ok := m.approvals[id]
+	if !ok {
+		return store.Approval{}, fmt.Errorf("approval %s: %w", id, store.ErrNotFound)
+	}
+	answer, err := admit(approval, a)
+	if err != nil {
+		return store.Approval{}, fmt.Errorf("approval %s: %w", id, err)
+	}
+	approval.Answers = append(approval.Answers, answer)
+	approval.Status = statusAfter(approval, answer)
+	return cloneApproval(*approval), nil
+}
+
+func admit(approval *store.Approval, a store.Answer) (store.Answer, error) {
+	if approval.Status != store.ApprovalPending {
+		return a, store.ErrAlreadyAnswered
+	}
+	for name := range a.Change {
+		if !slices.Contains(approval.CanChange, name) {
+			return a, fmt.Errorf("%w: %s", store.ErrNotChangeable, name)
+		}
+	}
+	answer := a
+	if answer.Slot == "" {
+		answer.Slot = openSlot(approval)
+	}
+	if answer.Slot != "" && !slices.Contains(approval.Approvers, answer.Slot) {
+		return a, fmt.Errorf("%w: %s", store.ErrNoSuchSlot, answer.Slot)
+	}
+	taken := slices.ContainsFunc(approval.Answers, func(earlier store.Answer) bool {
+		return earlier.Slot == answer.Slot || earlier.By == answer.By
+	})
+	if answer.Slot == "" || taken {
+		return a, store.ErrAlreadyAnswered
+	}
+	return answer, nil
+}
+
+func openSlot(approval *store.Approval) string {
+	for _, slot := range approval.Approvers {
+		taken := slices.ContainsFunc(approval.Answers, func(a store.Answer) bool { return a.Slot == slot })
+		if !taken {
+			return slot
+		}
+	}
+	return ""
+}
+
+func statusAfter(approval *store.Approval, answer store.Answer) string {
+	if answer.Decision == store.ApprovalDeclined {
+		return store.ApprovalDeclined
+	}
+	if len(approval.Answers) >= approval.Count {
+		return store.ApprovalApproved
+	}
+	return store.ApprovalPending
+}
+
+// PendingApprovals lists the approvals still waiting for answers, oldest first.
+func (m *Store) PendingApprovals() ([]store.Approval, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	pending := []store.Approval{}
+	for _, id := range m.apOrder {
+		if m.approvals[id].Status == store.ApprovalPending {
+			pending = append(pending, cloneApproval(*m.approvals[id]))
+		}
+	}
+	return pending, nil
+}
+
+func cloneApproval(approval store.Approval) store.Approval {
+	copied := approval
+	copied.Approvers = slices.Clone(approval.Approvers)
+	copied.CanChange = slices.Clone(approval.CanChange)
+	copied.Shows = cloneMap(approval.Shows)
+	copied.Proposed = cloneMap(approval.Proposed)
+	copied.Answers = make([]store.Answer, len(approval.Answers))
+	for i, a := range approval.Answers {
+		copied.Answers[i] = a
+		copied.Answers[i].Change = cloneMap(a.Change)
+	}
+	return copied
+}
