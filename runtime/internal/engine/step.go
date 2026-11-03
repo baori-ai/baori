@@ -1,0 +1,291 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
+)
+
+// frame is where a list of steps runs: its context, its path prefix and the span it hangs under.
+type frame struct {
+	scope  *scope
+	prefix string
+	parent string
+}
+
+// at is one step being run.
+type at struct {
+	step         *plan.Step
+	path         string
+	key          string
+	frame        frame
+	span         string
+	started      time.Time
+	input        any
+	reads        []string
+	readsPartial bool
+}
+
+// kind is how the engine runs one step kind. A leaf runs and returns its result; a group runs its children and returns
+// where they got to.
+type kind struct {
+	mapped       bool
+	ownCondition bool
+	leaf         func(r *runner, ctx context.Context, a at) store.StepResult
+	group        func(r *runner, ctx context.Context, a at) flow
+}
+
+func (r *runner) runStep(ctx context.Context, a at) flow {
+	if err := r.failed(); err != nil {
+		return flow{kind: flowFail, code: codeStore, message: err.Error()}
+	}
+	saved, ok := r.result(a.path)
+	if ok && saved.Status != store.StepRunning {
+		return r.settle(ctx, a, saved)
+	}
+	entry := r.e.kinds[a.step.Kind]
+	if entry.group != nil {
+		return r.runGroup(ctx, a, entry)
+	}
+	return r.runLeaf(ctx, a, entry)
+}
+
+func (r *runner) runLeaf(ctx context.Context, a at, entry kind) flow {
+	current := a
+	early, proceed := r.begin(ctx, &current, entry)
+	if !proceed {
+		return r.conclude(ctx, current, early)
+	}
+	return r.conclude(ctx, current, entry.leaf(r, ctx, current))
+}
+
+// begin runs what comes before a step's work and emits STEP_STARTED; it gives a result when the step ends there.
+func (r *runner) begin(ctx context.Context, a *at, entry kind) (store.StepResult, bool) {
+	a.span = r.e.options.IDs.Hex(spanSize)
+	a.started = r.e.options.Clock.Now()
+	a.reads = declaredReads(a.step)
+	early, proceed := r.prepare(ctx, a, entry)
+	r.emitStarted(*a, 1)
+	return early, proceed
+}
+
+func declaredReads(s *plan.Step) []string {
+	if s.Kind == plan.KindGate && s.Condition != nil {
+		return s.Condition.Reads
+	}
+	return nil
+}
+
+func (r *runner) prepare(ctx context.Context, a *at, entry kind) (store.StepResult, bool) {
+	s := a.step
+	if !entry.ownCondition && s.Condition != nil {
+		holds, failure := r.conditionHolds(ctx, *a)
+		if failure != nil {
+			return *failure, false
+		}
+		if !holds {
+			return store.StepResult{Status: events.StatusSkipped, Attempt: 1}, false
+		}
+	}
+	if !s.After.IsZero() {
+		if err := r.e.options.Clock.Sleep(ctx, r.waitLength(s.After.Value)); err != nil {
+			return failureOf(err, 1), false
+		}
+	}
+	if entry.mapped {
+		return r.mapInput(ctx, a)
+	}
+	return store.StepResult{}, true
+}
+
+func (r *runner) conditionHolds(ctx context.Context, a at) (bool, *store.StepResult) {
+	holds := false
+	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
+		answer, err := r.e.options.Worker.Condition(ctx, wire.ConditionRequest{
+			Agent: r.top.Agent, Path: a.path, Context: a.frame.scope.snapshot(),
+		})
+		holds = answer.Result
+		return store.StepResult{Status: events.StatusDone}, err
+	})
+	if res.Status != events.StatusDone {
+		return false, &res
+	}
+	return holds, nil
+}
+
+func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
+	res := r.retrying(ctx, *a, func(ctx context.Context, _ int) (store.StepResult, error) {
+		answer, err := r.e.options.Worker.Map(ctx, wire.MapRequest{
+			Agent: r.top.Agent, Path: a.path, Context: a.frame.scope.snapshot(),
+		})
+		a.input = answer.Input
+		a.reads = answer.Reads
+		a.readsPartial = answer.ReadsPartial
+		return store.StepResult{Status: events.StatusDone}, err
+	})
+	return res, res.Status == events.StatusDone
+}
+
+// conclude records what a step ended with and works out what it means for the steps after it.
+func (r *runner) conclude(ctx context.Context, a at, res store.StepResult) flow {
+	final := res
+	final.SpanID = a.span
+	final.Started = a.started
+	final.Input = a.input
+	final.Untrusted = res.Untrusted || a.step.Untrusted || a.frame.scope.readsUntrusted(a.reads)
+	r.emitFinished(a, final)
+	r.save(a.path, final)
+	r.emitCost(a, final)
+	return r.settle(ctx, a, final)
+}
+
+// settle turns a result, fresh or saved, into the context and the next move. Replaying saved results through it is what
+// rebuilds the context on resume.
+func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
+	switch res.Status {
+	case events.StatusDone, events.StatusSkipped:
+		if !isContainer(a.step.Kind) {
+			a.frame.scope.set(a.key, res.Output, res.Untrusted)
+		}
+		return flow{}
+	case events.StatusWaiting:
+		return flow{kind: flowPause, status: store.RunWaiting}
+	case events.StatusParked:
+		return flow{kind: flowPause, status: store.RunParked}
+	case events.StatusStopped:
+		return flow{kind: flowStop, stoppedBy: stopper(a, res), message: res.Error}
+	case store.StepRefused:
+		return flow{kind: flowFail, refused: true, message: res.Error}
+	default:
+		return r.afterFailure(ctx, a, res)
+	}
+}
+
+func isContainer(stepKind string) bool {
+	return stepKind == plan.KindParallel || stepKind == plan.KindSequence
+}
+
+func stopper(a at, res store.StepResult) *events.StepRef {
+	if res.StoppedBy != nil {
+		return res.StoppedBy
+	}
+	return ref(a)
+}
+
+func (r *runner) afterFailure(ctx context.Context, a at, res store.StepResult) flow {
+	s := a.step
+	if s.OrUse != nil && !res.NoFallback {
+		return r.runFallback(ctx, a, res)
+	}
+	if s.Optional || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue) {
+		a.frame.scope.set(a.key, nil, false)
+		return flow{}
+	}
+	if res.Unreachable {
+		return flow{kind: flowFail, code: codeWorker, message: res.Error}
+	}
+	if s.Otherwise != nil {
+		return flow{kind: flowStop, stoppedBy: ref(a), message: res.Error}
+	}
+	return flow{kind: flowFail, message: res.Error}
+}
+
+func (r *runner) runFallback(ctx context.Context, a at, res store.StepResult) flow {
+	fallback := a.step.OrUse
+	path := plan.Join(a.path, fallback.ID)
+	next := at{step: fallback, path: path, key: a.key, frame: a.frame}
+	if _, resumed := r.result(path); !resumed {
+		current := a
+		current.span = res.SpanID
+		r.custom(current, events.NameFallbackUsed, map[string]any{
+			keyStep: ref(a), "error": res.Error,
+			"fallback": &events.StepRef{ID: fallback.ID, Path: path, Kind: fallback.Kind, Title: fallback.Title},
+		})
+	}
+	return r.runStep(ctx, next)
+}
+
+// attemptFunc is one try of a step's work; a returned error says whether another try may help.
+type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error)
+
+func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
+	tries := triesOf(a.step)
+	for n := 1; ; n++ {
+		res, err := r.tryOnce(ctx, a, attempt, n)
+		if err == nil {
+			res.Attempt = n
+			return res
+		}
+		if n >= tries || !wire.Retryable(err) || r.backoff(ctx, a.step, n) != nil {
+			return failureOf(err, n)
+		}
+	}
+}
+
+func (r *runner) tryOnce(ctx context.Context, a at, attempt attemptFunc, n int) (store.StepResult, error) {
+	limit := timeoutOf(a.step)
+	if limit == 0 {
+		return attempt(ctx, n)
+	}
+	bounded, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	return attempt(bounded, n)
+}
+
+func triesOf(s *plan.Step) int {
+	if s.Retry != nil && s.Retry.Tries > 1 {
+		return s.Retry.Tries
+	}
+	return 1
+}
+
+func timeoutOf(s *plan.Step) time.Duration {
+	if s.Retry != nil && !s.Retry.Timeout.IsZero() {
+		return s.Retry.Timeout.Value
+	}
+	return s.Timeout.Value
+}
+
+func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
+	if s.Retry == nil || len(s.Retry.Backoff) == 0 {
+		return ctx.Err()
+	}
+	seconds := s.Retry.Backoff[min(done-1, len(s.Retry.Backoff)-1)]
+	return r.e.options.Clock.Sleep(ctx, time.Duration(seconds*float64(time.Second)))
+}
+
+func failureOf(err error, attempt int) store.StepResult {
+	return store.StepResult{
+		Status: events.StatusFailed, Attempt: attempt, Error: err.Error(),
+		Unreachable: errors.Is(err, wire.ErrUnreachable),
+	}
+}
+
+func unwrapOutput(s *plan.Step, output any) (any, error) {
+	if s.Unwrap == "" {
+		return output, nil
+	}
+	object, ok := output.(map[string]any)
+	if ok {
+		if value, found := object[s.Unwrap]; found {
+			return value, nil
+		}
+	}
+	return nil, fmt.Errorf("step %s has no field %s in its output", s.ID, s.Unwrap)
+}
+
+// shortenedWait is how long any wait lasts in fakes mode.
+const shortenedWait = 2 * time.Second
+
+func (r *runner) waitLength(d time.Duration) time.Duration {
+	if r.e.options.Mode == ModeFakes {
+		return min(d, shortenedWait)
+	}
+	return d
+}
