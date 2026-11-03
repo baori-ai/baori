@@ -57,6 +57,18 @@ All four are `private: true`; nothing is published.
 | Build the runtime | `npm run runtime:build` | no: points at `cmd/baori-runtime`, the command is `cmd/guard` |
 | Run the guard | `cd runtime && go run ./cmd/guard version` | yes, prints `baori guard 0.1.0` |
 | Dev server | `npm run dev` (`baori dev` in the demo) | no: the CLI is not written |
+| Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 42 findings in the contract package |
+| Check formatting | `npm run format:check` (Prettier) | yes, 3 contract files differ |
+| Unused code and dependencies | `npm run knip` | yes, reports unused dependencies in the empty workspaces |
+| Duplicated code | `npm run duplicates` (jscpd) | yes, 0 clones |
+| Lint Go | `npm run lint:go` (`golangci-lint`, `runtime/.golangci.yml`) | yes, 0 issues |
+| Vulnerability scan | `npm run vulncheck` (`govulncheck`, `osv-scanner`) | yes, one medium advisory in a dev dependency |
+
+## Lint and format tooling
+
+One root config per tool: `eslint.config.js` (type-aware through `tsconfig.eslint.json`), `.prettierrc.json` and `.prettierignore` (no semicolons, single quotes, trailing commas, width 100), `knip.json`, `.jscpd.json`, `lefthook.yml`, and `runtime/.golangci.yml` (golangci-lint v2, with `gofumpt` and `goimports` as formatters). The npm tools are root dev dependencies. `golangci-lint`, `gofumpt` and `osv-scanner` come from Homebrew and `goimports` and `govulncheck` from `go install`, so `runtime/go.mod` keeps no dependencies (RL-cc7d).
+
+Git hooks: `lefthook.yml` runs Prettier and ESLint on staged TypeScript and JavaScript files and `gofumpt` on staged Go files before a commit. Paqad's own `commit-msg` and `pre-push` hooks stay as they are. Activate the lefthook hooks once per clone with `npx lefthook install`.
 
 ## Detection drift
 
