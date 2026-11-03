@@ -1,0 +1,186 @@
+// Package server is the guard's HTTP API. Handlers stay thin: they decode, call the engine or the store, and encode.
+package server
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/netip"
+
+	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+// maxBodySize bounds every JSON request body.
+const maxBodySize = 1 << 20
+
+// Options wires a server.
+type Options struct {
+	Engine *engine.Engine
+	Store  store.Store
+	Hub    *events.Hub
+	Plans  *Plans
+	Logger *slog.Logger
+}
+
+// Server holds what the handlers need.
+type Server struct {
+	options Options
+}
+
+// New returns a server.
+func New(options Options) *Server {
+	return &Server{options: options}
+}
+
+// Handler serves the API of design section 4.5.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", s.page)
+	mux.HandleFunc("GET /api/agents", s.agents)
+	mux.HandleFunc("POST /api/reload", s.reload)
+	mux.HandleFunc("POST /api/runs", s.startRun)
+	mux.HandleFunc("GET /api/runs/{id}", s.readRun)
+	mux.HandleFunc("GET /api/approvals", s.approvals)
+	mux.HandleFunc("POST /api/approvals/{id}", s.answerApproval)
+	mux.HandleFunc("GET /api/parked", s.parked)
+	mux.HandleFunc("POST /api/parked/{id}", s.settleParked)
+	mux.HandleFunc("POST /api/events", s.deliverEvent)
+	mux.HandleFunc("GET /api/outbox", s.outbox)
+	mux.HandleFunc("/", s.noRoute)
+	return mux
+}
+
+func (s *Server) page(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = io.WriteString(w, "Baori guard. The API is under /api: agents, runs, approvals, parked, events, outbox.\n")
+}
+
+func (s *Server) noRoute(w http.ResponseWriter, r *http.Request) {
+	writeSentence(w, http.StatusNotFound, fmt.Sprintf("there is no %s %s on this guard", r.Method, r.URL.Path))
+}
+
+func (s *Server) agents(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"agents": s.options.Plans.Agents()})
+}
+
+func (s *Server) reload(w http.ResponseWriter, r *http.Request) {
+	if err := s.options.Plans.Reload(); err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	s.agents(w, r)
+}
+
+func (s *Server) outbox(w http.ResponseWriter, r *http.Request) {
+	messages, err := s.options.Store.Outbox()
+	if err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"messages": messages})
+}
+
+type eventRequest struct {
+	Name    string `json:"name"`
+	Source  string `json:"source"`
+	RunID   string `json:"runId"`
+	Payload any    `json:"payload"`
+}
+
+func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
+	if !fromLoopback(r) {
+		writeSentence(w, http.StatusForbidden, "outside events are accepted from this machine only")
+		return
+	}
+	var req eventRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	if req.Name == "" {
+		writeSentence(w, http.StatusBadRequest, "an event needs a name")
+		return
+	}
+	delivered, err := s.options.Engine.Deliver(engine.Delivery{
+		Event: req.Name, Source: req.Source, RunID: req.RunID, Payload: req.Payload,
+	})
+	if err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"delivered": delivered})
+}
+
+// fromLoopback judges the connection itself; Host and X-Forwarded-For are for anyone to write.
+func fromLoopback(r *http.Request) bool {
+	address, err := netip.ParseAddrPort(r.RemoteAddr)
+	return err == nil && address.Addr().Unmap().IsLoopback()
+}
+
+// decodeBody reads a size-limited body strictly and answers 400 itself when it cannot.
+func decodeBody(w http.ResponseWriter, r *http.Request, into any) bool {
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodySize))
+	if err != nil {
+		writeSentence(w, http.StatusBadRequest, fmt.Sprintf("the request body is over %d bytes", maxBodySize))
+		return false
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(into); err != nil {
+		writeSentence(w, http.StatusBadRequest, "the request body does not match this endpoint: "+err.Error())
+		return false
+	}
+	if dec.More() {
+		writeSentence(w, http.StatusBadRequest, "the request body has something after its JSON")
+		return false
+	}
+	return true
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+
+func writeSentence(w http.ResponseWriter, status int, sentence string) {
+	writeJSON(w, status, map[string]string{"error": sentence})
+}
+
+func statusOf(err error) int {
+	statuses := []struct {
+		target error
+		status int
+	}{
+		{store.ErrNotFound, http.StatusNotFound},
+		{ErrUnknownAgent, http.StatusNotFound},
+		{store.ErrAlreadyAnswered, http.StatusConflict},
+		{store.ErrSettled, http.StatusConflict},
+		{engine.ErrNotParked, http.StatusConflict},
+		{store.ErrNoSuchSlot, http.StatusBadRequest},
+		{store.ErrNotChangeable, http.StatusBadRequest},
+		{engine.ErrInput, http.StatusBadRequest},
+		{engine.ErrRefused, http.StatusUnprocessableEntity},
+		{plan.ErrVersion, http.StatusUnprocessableEntity},
+	}
+	for _, candidate := range statuses {
+		if errors.Is(err, candidate.target) {
+			return candidate.status
+		}
+	}
+	return http.StatusInternalServerError
+}
+
+func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
+	status := statusOf(err)
+	if status == http.StatusInternalServerError {
+		s.options.Logger.Error("a request failed", slog.String("path", r.URL.Path), slog.Any("error", err))
+	}
+	writeSentence(w, status, err.Error())
+}
