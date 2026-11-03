@@ -1,0 +1,160 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/netip"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
+	"github.com/baori-ai/baori/runtime/internal/worker"
+)
+
+const (
+	headerTimeout   = 5 * time.Second
+	shutdownTimeout = 5 * time.Second
+	healthTimeout   = 2 * time.Second
+)
+
+// serveOptions is what `guard serve` was told.
+type serveOptions struct {
+	addr        string
+	plans       string
+	worker      string
+	mode        string
+	allowRemote bool
+}
+
+func parseServe(args []string) (serveOptions, error) {
+	var options serveOptions
+	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	flags.StringVar(&options.addr, "addr", "127.0.0.1:4317", "address to listen on")
+	flags.StringVar(&options.plans, "plans", ".baori/plans", "directory of compiled plans")
+	flags.StringVar(&options.worker, "worker", "http://127.0.0.1:4318", "address of the worker")
+	flags.StringVar(&options.mode, "mode", engine.ModeFakes, "fakes or live")
+	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
+	if err := flags.Parse(args); err != nil {
+		return options, fmt.Errorf("guard serve: %w, it takes --addr, --plans, --worker, --mode and --allow-remote", err)
+	}
+	if flags.NArg() > 0 {
+		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
+	}
+	if options.mode != engine.ModeFakes && options.mode != engine.ModeLive {
+		return options, fmt.Errorf("guard serve: --mode is fakes or live, found %q", options.mode)
+	}
+	if err := checkAddr(options); err != nil {
+		return options, err
+	}
+	return options, nil
+}
+
+func checkAddr(options serveOptions) error {
+	if options.allowRemote || isLoopback(options.addr) {
+		return nil
+	}
+	return fmt.Errorf(
+		"guard serve: %s is not a loopback address, use 127.0.0.1 or pass --allow-remote to listen beyond this machine",
+		options.addr)
+}
+
+func isLoopback(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	if host == "localhost" {
+		return true
+	}
+	ip, err := netip.ParseAddr(host)
+	return err == nil && ip.Unmap().IsLoopback()
+}
+
+func runServe(ctx context.Context, args []string) error {
+	options, err := parseServe(args)
+	if err != nil {
+		return err
+	}
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", options.addr)
+	if err != nil {
+		return fmt.Errorf("guard serve: listening on %s: %w", options.addr, err)
+	}
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	return serve(ctx, listener, serving{options: options, logger: logger})
+}
+
+// serving is what serve needs besides its context and listener.
+type serving struct {
+	options serveOptions
+	logger  *slog.Logger
+}
+
+// wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
+func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) {
+	client := worker.New(s.options.worker)
+	checkWorker(ctx, client, s)
+	memoryStore := memory.New()
+	hub := events.NewHub()
+	e := engine.New(engine.Options{
+		Store: memoryStore, Worker: client, Hub: hub, Mode: s.options.mode, Logger: s.logger,
+	})
+	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
+	if err := plans.Reload(); err != nil {
+		e.Close()
+		return nil, nil, fmt.Errorf("guard serve: %w", err)
+	}
+	api := server.New(server.Options{Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger})
+	return e, api.Handler(), nil
+}
+
+func checkWorker(ctx context.Context, client *worker.Client, s serving) {
+	bounded, cancel := context.WithTimeout(ctx, healthTimeout)
+	defer cancel()
+	if err := client.Health(bounded); err != nil {
+		s.logger.Warn("the worker does not answer, steps will fail until it does",
+			slog.String("worker", s.options.worker), slog.Any("error", err))
+	}
+}
+
+// serve answers until the context ends, then shuts down gracefully: requests finish, streams end, runs stop.
+func serve(ctx context.Context, listener net.Listener, s serving) error {
+	e, handler, err := wire(ctx, s)
+	if err != nil {
+		_ = listener.Close()
+		return err
+	}
+	defer e.Close()
+	web := &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: headerTimeout,
+		BaseContext:       func(net.Listener) context.Context { return ctx },
+	}
+	var owner sync.WaitGroup
+	serveErr := make(chan error, 1)
+	owner.Go(func() { serveErr <- web.Serve(listener) })
+	defer owner.Wait()
+	s.logger.Info("the guard is serving",
+		slog.String("addr", listener.Addr().String()), slog.String("mode", s.options.mode))
+	select {
+	case err := <-serveErr:
+		return fmt.Errorf("guard serve: %w", err)
+	case <-ctx.Done():
+	}
+	bounded, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+	defer cancel()
+	if err := web.Shutdown(bounded); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return fmt.Errorf("guard serve: shutting down: %w", err)
+	}
+	return nil
+}
