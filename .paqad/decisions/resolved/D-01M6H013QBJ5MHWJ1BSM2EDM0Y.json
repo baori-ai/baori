@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6H013QBJ5MHWJ1BSM2EDM0Y",
+  "category": "architecture-path",
+  "title": "OC-2: Which approvals bind the refund write?",
+  "context": "The target plan sets binds: refund on both largeRefund and fourEyes, but design 3.3 step 6 says only the approval a tool names (issue-refund names largeRefund) gets binds.",
+  "options": [
+    {
+      "option_key": "next-write",
+      "label": "An approval binds the next write step after it in the flow. Trade-off: matches the plan and every approval guards the action it precedes, but differs from the design text (logged).",
+      "one_line_preview": "An approval binds the next write step after it in the flow. Trade-off: matches the plan and every approval guards the action it precedes, but differs from the design text (logged).",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "named-only",
+      "label": "Only the approval named by the tool's approval: entry binds. Trade-off: follows the design text, but fourEyes loses binds, so the contract example and its test change too.",
+      "one_line_preview": "Only the approval named by the tool's approval: entry binds. Trade-off: follows the design text, but fourEyes loses binds, so the contract example and its test change too.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "all-before-named",
+      "label": "Every approval before a write that names an approval binds that write. Trade-off: matches the plan, but a write with no named approval leaves earlier approvals unbound.",
+      "one_line_preview": "Every approval before a write that names an approval binds that write. Trade-off: matches the plan, but a write with no named approval leaves earlier approvals unbound.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "next-write",
+  "created_at": "2026-11-03T15:21:48.012Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "next-write",
+  "rationale": "Developer chose next write, with both BuildError guards and the logged departure",
+  "resolved_at": "2026-11-03T15:34:09.964Z",
+  "decision_id": "D-01M6H013QBJ5MHWJ1BSM2EDM0Y",
+  "fingerprint": "sha256:3be47a6885f3bfbba8d752766a2fdb4319f926a3de408a99cd47b410a65ada7b",
+  "question": "OC-2: Which approvals bind the refund write?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2027-02-01T15:21:48.012Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "next-write",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T15:34:09.964Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose next write, with both BuildError guards and the logged departure"
+  }
+}

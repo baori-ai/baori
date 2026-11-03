@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+name: fraud-check
+version: 1.0.0
+description: Checks a refund against the customer's recent refunds.
+status: built
+owner:
+  team: support
+job: Score how likely a refund is to be fraud, from the customer's recent refunds.
+risk: low
+tools:
+  recent-refunds: read

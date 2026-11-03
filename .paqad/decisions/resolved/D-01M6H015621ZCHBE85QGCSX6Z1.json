@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6H015621ZCHBE85QGCSX6Z1",
+  "category": "architecture-path",
+  "title": "OC-5: Where do a code step's reads come from?",
+  "context": "The verdict code step reads history.count, history.total and input.amount, yet the plan has no input schema for it. Fallbacks (manualRefund, templateReply) carry their owner line's reads.",
+  "options": [
+    {
+      "option_key": "run-proxy",
+      "label": "Run CodeStep.run(c) against the recording proxy at build time. Trade-off: no extra code in the flow, but the step's own body runs at build and must be pure.",
+      "one_line_preview": "Run CodeStep.run(c) against the recording proxy at build time. Trade-off: no extra code in the flow, but the step's own body runs at build and must be pure.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "with-mapping",
+      "label": "A .with((c) => ...) mapping on the line gives the reads; no input schema is written for code steps. Trade-off: only mappings run at build, as the design says, but the fraud-check flow needs a .with line.",
+      "one_line_preview": "A .with((c) => ...) mapping on the line gives the reads; no input schema is written for code steps. Trade-off: only mappings run at build, as the design says, but the fraud-check flow needs a .with line.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "with-mapping",
+  "created_at": "2026-11-03T15:21:49.507Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "with-mapping",
+  "rationale": "Developer chose .with on the line",
+  "resolved_at": "2026-11-03T15:34:11.532Z",
+  "decision_id": "D-01M6H015621ZCHBE85QGCSX6Z1",
+  "fingerprint": "sha256:90b554fc44a040e9ffea493376adb789233655335342c547dc6221a975b7c46c",
+  "question": "OC-5: Where do a code step's reads come from?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2027-02-01T15:21:49.507Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "with-mapping",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T15:34:11.532Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose .with on the line"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6H4TFAE4TKQ7PSCCSPMP4HH",
+  "category": "spec.change",
+  "title": "Node version floor for the mapping sandbox",
+  "context": "The child evaluator needs --permission (22.13+), module.registerHooks (22.15+), flagless type stripping (22.18+); network refusal exists only from Node 25, so on 22/24 a mapping can open a socket (INV-3, AC-17 unenforced). engines says >=22.8; decision 39.2 promises 22, 24, 26.",
+  "options": [
+    {
+      "option_key": "floor-25",
+      "label": "Raise engines to >=25 and amend decision 39.2",
+      "one_line_preview": "Raise engines to >=25 and amend decision 39.2",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep-22-guard",
+      "label": "Keep 22/24 support: version check plus an in-process network block for older Node",
+      "one_line_preview": "Keep 22/24 support: version check plus an in-process network block for older Node",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "floor-25",
+  "created_at": "2026-11-03T16:45:33.390Z",
+  "status": "resolved",
+  "change": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "chosen": "floor-25",
+  "rationale": "Developer chose to raise engines to >=25 and amend decision 39.2",
+  "resolved_at": "2026-11-03T19:41:34.044Z",
+  "decision_id": "D-01M6H4TFAE4TKQ7PSCCSPMP4HH",
+  "fingerprint": "sha256:a2569a4d4895a2e777aab4200df8761b353165bc4c4d3d05d6034c89d7666c0c",
+  "question": "Node version floor for the mapping sandbox",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GZDJMFCR8N3AZCWZVSY2WP",
+  "ttl_until": "2026-12-03T16:45:33.390Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "floor-25",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T19:41:34.044Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose to raise engines to >=25 and amend decision 39.2"
+  }
+}

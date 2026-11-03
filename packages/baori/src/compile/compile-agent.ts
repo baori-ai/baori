@@ -1,0 +1,60 @@
+import { join, relative, resolve } from 'node:path'
+
+import { checkPlan, explain, type Plan } from '@baori/contract'
+
+import { moduleFailed, notAnAgent } from '../errors/declarations.js'
+import { invalidPlan } from '../errors/flow.js'
+import { checkConnections } from '../project/connections.js'
+import { loadModule, loadProject } from '../project/load-project.js'
+import { Agent } from '../steps/Agent.js'
+import { buildPlan } from './build-plan.js'
+import { serializePlan } from './emit/serialize.js'
+import { evaluateInChild } from './evaluate/run-child.js'
+
+/** What to compile: the project folder and the agent's name, with optional overrides. */
+export interface CompileOptions {
+  readonly root: string
+  readonly agent: string
+  readonly module?: string
+  readonly exportName?: string
+  readonly limitMs?: number
+}
+
+async function exportOf(file: string, name: string, root: string): Promise<unknown> {
+  try {
+    return (await loadModule(file))[name]
+  } catch {
+    throw moduleFailed(relative(root, file))
+  }
+}
+
+async function agentOf(file: string, name: string, root: string): Promise<Agent> {
+  const cls = await exportOf(file, name, root)
+  const agent: unknown = typeof cls === 'function' ? Reflect.construct(cls, []) : undefined
+  if (!(agent instanceof Agent)) throw notAnAgent(name, relative(root, file))
+  return agent
+}
+
+/** Compiles one agent into its plan, or stops with the first BuildError. Nothing is written. */
+export async function compileAgent(options: CompileOptions): Promise<Plan> {
+  const project = await loadProject(options.root)
+  const manifest = project.manifest(options.agent)
+  const file = resolve(project.root, options.module ?? join('agents', options.agent, 'agent.ts'))
+  const name = options.exportName ?? 'default'
+  const agent = await agentOf(file, name, project.root)
+  const limitMs = options.limitMs ?? 10_000
+  const outcomes = await evaluateInChild({
+    root: project.root,
+    file,
+    name,
+    agent: options.agent,
+    limitMs,
+  })
+  const cls = agent.constructor.name
+  const unit = { name: options.agent, cls, manifest, project, outcomes, prefix: '', sub: false }
+  const plan = serializePlan(buildPlan(unit, agent))
+  checkConnections(project, plan)
+  const checked = checkPlan(plan)
+  if (!checked.ok) throw invalidPlan(cls, explain(checked.problems).replace(/\n/g, '; '))
+  return checked.value
+}

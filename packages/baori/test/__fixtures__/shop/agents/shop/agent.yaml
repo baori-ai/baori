@@ -1,0 +1,53 @@
+name: shop
+version: 2.0.0
+job: Exercise the compiler.
+risk: medium
+tools:
+  find-order: read
+  find-person:
+    access: read
+    hosts: [api.shop.example]
+  pay-back:
+    access: write
+    secrets: [PAY_KEY]
+    unique: [orderId]
+    approval: shown
+    idempotency: { supported: true, retention: 24h, scope: account }
+  pay-later: write
+  mark-done: write
+  writer: read
+  risky: { access: read, risk: high }
+  misnamed: read
+  needs-amount: read
+  needs-total-text: read
+  hollow: read
+  dated: read
+  odd: read
+  far-call:
+    access: read
+    hosts: [far.example]
+steps:
+  sort-ticket: cheap
+  guess: {}
+  write-note: { model: strong, skill: notes@1.0.0, prompt: prompts/note.md }
+agents: [assist, risky-assist, broken-assist, rich-assist, roamer]
+approvals:
+  shown:
+    {
+      approvers: [lead],
+      email: true,
+      canChange: [amount],
+      remindAfter: 4h,
+      escalateAfter: 1d,
+      escalateTo: [boss],
+    }
+  lead: { approvers: [someone], count: 2 }
+  plain2: { approvers: [x] }
+notifications:
+  paid: { slack: '#team', dataClasses: [internal] }
+  loud: { slack: '#loud', dataClasses: [public, internal] }
+  hush: { slack: '#hush', dataClasses: [internal] }
+secrets:
+  PAY_KEY: { hosts: [api.pay.example] }
+budget:
+  run: { money: { amount: 1, currency: EUR }, steps: 10 }

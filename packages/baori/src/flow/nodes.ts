@@ -1,0 +1,108 @@
+import { missingCondition, misplacedModifier } from '../errors/flow.js'
+
+/** The kinds of line a flow records. */
+type NodeKind = 'step' | 'parallel' | 'gate' | 'approval' | 'notify' | 'wait'
+
+/** A mapping, condition, show or message: recorded, never run in the flow builder. */
+export type Fn = (c: never) => unknown
+
+/** A class a line names. */
+export type Target = new () => object
+
+/** A duration as agent.yaml writes it (2d) and as a sentence says it (2 days). */
+export interface Duration {
+  readonly code: string
+  readonly words: string
+}
+
+/** What happens when a line does not resolve. */
+export interface Otherwise {
+  readonly action: 'stop' | 'continue' | 'handover' | 'alert'
+  readonly to?: string
+  readonly via?: Readonly<Record<string, string>>
+  readonly reason?: string
+}
+
+/** A condition and the label given first, if any. */
+export interface Condition {
+  readonly fn: Fn
+  readonly label: string | undefined
+}
+
+/** A pause: a duration or a moment. */
+interface Pause {
+  readonly for?: Duration
+  readonly until?: string
+}
+
+/** One line of a flow, as data. */
+export interface FlowNode {
+  readonly kind: NodeKind
+  readonly line: number
+  readonly target?: Target
+  readonly id?: string
+  readonly renamed?: boolean
+  readonly title?: string
+  readonly map?: Fn
+  readonly condition?: Condition
+  readonly optional?: boolean
+  readonly tries?: number
+  readonly fallback?: Target
+  readonly otherwise?: Otherwise
+  readonly within?: Duration
+  readonly after?: Duration
+  readonly remindAfter?: Duration
+  readonly escalateAfter?: Duration
+  readonly pause?: Pause
+  readonly entries?: readonly FlowNode[]
+}
+
+/** What a modifier changes on its line. */
+export type Patch = Partial<Omit<FlowNode, 'kind' | 'line'>>
+
+/** The recorded flow: its lines, its output mapping and what happens when it fails. */
+export interface FlowRecord {
+  readonly nodes: readonly FlowNode[]
+  readonly output: Fn | undefined
+  readonly onFailed: Otherwise | undefined
+}
+
+const anyLine: readonly NodeKind[] = ['step', 'parallel', 'gate', 'approval', 'notify', 'wait']
+const ending: readonly NodeKind[] = ['step', 'gate', 'approval']
+
+const applies = {
+  title: anyLine,
+  as: anyLine,
+  with: ['step'],
+  when: ['step', 'approval', 'notify'],
+  optional: ['step'],
+  tries: ['step'],
+  orUse: ['step'],
+  orContinue: ['step'],
+  orStop: ending,
+  orHandOver: ending,
+  within: ['approval'],
+  after: ['step', 'approval', 'notify'],
+  remindAfter: ['approval'],
+  escalateAfter: ['approval'],
+} as const satisfies Record<string, readonly NodeKind[]>
+
+/** A modifier of the flow vocabulary. */
+export type Modifier = keyof typeof applies
+
+/** The line with the modifier applied, or the sentence that says where it belongs. */
+export function amended(node: FlowNode | undefined, modifier: Modifier, patch: Patch): FlowNode {
+  const allowed: readonly NodeKind[] = applies[modifier]
+  if (node === undefined) throw misplacedModifier({ modifier, line: 1, kind: 'empty', allowed })
+  if (!allowed.includes(node.kind)) {
+    throw misplacedModifier({ modifier, line: node.line, kind: node.kind, allowed })
+  }
+  return { ...node, ...patch }
+}
+
+/** A condition from the label-first or the plain form. */
+export function toCondition(first: string | Fn, second: Fn | undefined): Condition {
+  if (typeof first !== 'string') return { fn: first, label: undefined }
+  if (second === undefined) throw missingCondition(first)
+  return { fn: second, label: first }
+}
