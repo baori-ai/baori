@@ -189,7 +189,7 @@ Reuse `finding-normalizer`; the DT category vocabulary lives in its `assets/voca
 
 **Explicitly off-limits:**
 
-- Project-side plugins loaded by the runner <!-- @rule RL-d1f5 -->
+- Project-side plugins loaded by the runner <!-- @rule RL-d1f57 -->
 - Project-side scripts the workflow shells out to <!-- @rule RL-24f3 -->
 - Project-overridable thresholds outside the declared schema <!-- @rule RL-08a1 -->
 - Swapping a framework skill for a project-custom one <!-- @rule RL-70ea -->

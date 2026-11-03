@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6GNW12JWWX9GAE296VM7CKX",
+  "category": "authoring.override",
+  "title": "Rule conflict: real-system integration tests vs fakes at the boundary",
+  "context": "RL-b517 (node-library conventions): 'If the library wraps I/O (file system, network, database), write integration tests against the real system, not mocks.' contradicts RL-b815 (baori/testing): 'Mock only at a boundary: the store, a notifier, a connector, a model adapter, the clock.' and RL-bf60 (baori/security-by-default): 'A test MUST fail if any fakes-mode path reaches live I/O.'",
+  "options": [
+    {
+      "option_key": "baori-wins",
+      "label": "Baori rules win: tests use fakes at the boundary; RL-b517 does not apply",
+      "one_line_preview": "Baori rules win: tests use fakes at the boundary; RL-b517 does not apply",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "scoped",
+      "label": "Both, scoped: gate tests use fakes; real-system integration tests live in a separate opt-in suite outside the gate",
+      "one_line_preview": "Both, scoped: gate tests use fakes; real-system integration tests live in a separate opt-in suite outside the gate",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "baori-wins",
+  "created_at": "2026-11-03T12:24:15.698Z",
+  "status": "resolved",
+  "change": "01M6GJP9W351ZZT5HWV1HTWE8X",
+  "chosen": "baori-wins",
+  "rationale": "Owner delegated: 'Decide what is best, consider this is best in class framework'. Fakes at the boundary keep the gate deterministic and key-free (requirements 13, 14); RL-b517 is marked superseded by RL-b815 and RL-bf60.",
+  "resolved_at": "2026-11-03T12:32:17.786Z",
+  "decision_id": "D-01M6GNW12JWWX9GAE296VM7CKX",
+  "fingerprint": "sha256:d037dca52a92281b6eca923c34a86efd8d100b0a861bb1df8913b4fe7b967419",
+  "question": "Rule conflict: real-system integration tests vs fakes at the boundary",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6GJP9W351ZZT5HWV1HTWE8X",
+  "ttl_until": "2026-12-03T12:24:15.698Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "baori-wins",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T12:32:17.786Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner delegated: 'Decide what is best, consider this is best in class framework'. Fakes at the boundary keep the gate deterministic and key-free (requirements 13, 14); RL-b517 is marked superseded by RL-b815 and RL-bf60."
+  }
+}
