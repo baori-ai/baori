@@ -62,7 +62,9 @@ func (r *runner) bindWrite(ctx context.Context, a at, shown map[string]any) (*st
 		failure := failureOf(fmt.Errorf("step %s binds %s, and no such step follows it", a.path, a.step.Binds), 1)
 		return nil, &failure
 	}
-	proposed, failure := r.proposedInput(ctx, a, path, shown)
+	mapContext := a.frame.scope.snapshot()
+	mapContext[a.key] = shown
+	proposed, failure := r.proposedInput(ctx, a, wire.MapRequest{Agent: r.top.Agent, Path: path, Context: mapContext})
 	if failure != nil {
 		return nil, failure
 	}
@@ -85,13 +87,11 @@ func (r *runner) boundPath(a at) string {
 }
 
 func (r *runner) proposedInput(
-	ctx context.Context, a at, path string, shown map[string]any,
+	ctx context.Context, a at, req wire.MapRequest,
 ) (map[string]any, *store.StepResult) {
-	mapContext := a.frame.scope.snapshot()
-	mapContext[a.key] = shown
 	var proposed map[string]any
 	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
-		answer, err := r.e.options.Worker.Map(ctx, wire.MapRequest{Agent: r.top.Agent, Path: path, Context: mapContext})
+		answer, err := r.e.options.Worker.Map(ctx, req)
 		if err != nil {
 			return store.StepResult{}, err
 		}
@@ -161,7 +161,7 @@ func (r *runner) resumeApproval(ctx context.Context, a at, saved store.StepResul
 	if approval.Status == store.ApprovalDeclined {
 		return r.conclude(ctx, current, r.declined(current, approval))
 	}
-	return r.conclude(ctx, current, r.approved(ctx, current, saved, approval))
+	return r.conclude(ctx, current, r.approved(ctx, current, saved))
 }
 
 func (r *runner) declined(a at, approval *store.Approval) store.StepResult {
@@ -173,9 +173,8 @@ func (r *runner) declined(a at, approval *store.Approval) store.StepResult {
 	return store.StepResult{Status: events.StatusStopped, Attempt: 2, StoppedBy: ref(a), Error: reason}
 }
 
-func (r *runner) approved(
-	ctx context.Context, a at, saved store.StepResult, approval *store.Approval,
-) store.StepResult {
+func (r *runner) approved(ctx context.Context, a at, saved store.StepResult) store.StepResult {
+	approval := saved.Answered
 	change := map[string]any{}
 	names := make([]any, 0, len(approval.Answers))
 	comment := ""
@@ -199,7 +198,7 @@ func (r *runner) approved(
 		}
 		holds = answer
 	}
-	return r.bound(a, saved, approval, boundAnswer{output: output, change: change, holds: holds})
+	return r.bound(a, saved, boundAnswer{output: output, change: change, holds: holds})
 }
 
 type boundAnswer struct {
@@ -208,7 +207,7 @@ type boundAnswer struct {
 	holds  bool
 }
 
-func (r *runner) bound(a at, saved store.StepResult, approval *store.Approval, answer boundAnswer) store.StepResult {
+func (r *runner) bound(a at, saved store.StepResult, answer boundAnswer) store.StepResult {
 	res := store.StepResult{Status: events.StatusDone, Attempt: 2, Output: answer.output}
 	if saved.Binding == nil {
 		return res
@@ -222,7 +221,7 @@ func (r *runner) bound(a at, saved store.StepResult, approval *store.Approval, a
 		Path: saved.Binding.Path, OperationID: saved.Binding.OperationID, Digest: digest, Input: final,
 	}
 	r.custom(a, events.NameApprovalBound, map[string]any{
-		keyApproval: approval.ID, keyOperation: saved.Binding.OperationID, keyDigest: digest,
+		keyApproval: saved.Answered.ID, keyOperation: saved.Binding.OperationID, keyDigest: digest,
 		"conditionHolds": answer.holds,
 	})
 	return res

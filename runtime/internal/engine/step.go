@@ -230,7 +230,7 @@ type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error
 func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
 	tries := triesOf(a.step)
 	for n := 1; ; n++ {
-		res, err := r.tryOnce(ctx, a, attempt, n)
+		res, err := r.tryOnce(ctx, a, func(ctx context.Context) (store.StepResult, error) { return attempt(ctx, n) })
 		if err == nil {
 			res.Attempt = n
 			return res
@@ -241,10 +241,12 @@ func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.
 	}
 }
 
-func (r *runner) tryOnce(ctx context.Context, a at, attempt attemptFunc, n int) (store.StepResult, error) {
+func (r *runner) tryOnce(
+	ctx context.Context, a at, attempt func(context.Context) (store.StepResult, error),
+) (store.StepResult, error) {
 	bounded, cancel := withStepTimeout(ctx, a.step)
 	defer cancel()
-	return attempt(bounded, n)
+	return attempt(bounded)
 }
 
 func withStepTimeout(ctx context.Context, s *plan.Step) (context.Context, context.CancelFunc) {

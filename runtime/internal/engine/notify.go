@@ -10,7 +10,7 @@ import (
 func (r *runner) runNotify(ctx context.Context, a at) store.StepResult {
 	preview := ""
 	res := r.retrying(ctx, a, func(ctx context.Context, attempt int) (store.StepResult, error) {
-		answer, err := r.execute(ctx, a, attempt, "")
+		answer, err := r.execute(ctx, a, try{attempt: attempt})
 		preview = answer.Preview
 		return store.StepResult{Status: events.StatusDone}, err
 	})

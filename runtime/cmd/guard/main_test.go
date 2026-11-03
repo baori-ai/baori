@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"io/fs"
@@ -173,6 +174,22 @@ func TestOutsideEventsFromAnotherMachineAreRefused(t *testing.T) {
 	handler.ServeHTTP(w, r)
 	if w.Code != http.StatusForbidden {
 		t.Errorf("got %d, want 403", w.Code)
+	}
+}
+
+func TestAWorkerThatDoesNotAnswerIsLoggedAtStartAndServeGoesOn(t *testing.T) {
+	var logged bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logged, nil))
+	ctx := context.Background()
+	opts := options(t)
+	e, _, err := wire(ctx, serving{options: opts, logger: logger})
+	if err != nil {
+		t.Fatalf("wire: %v", err)
+	}
+	defer e.Close()
+	text := logged.String()
+	if !strings.Contains(text, "the worker does not answer") || !strings.Contains(text, opts.worker) {
+		t.Errorf("got %q, want a warning naming the worker", text)
 	}
 }
 

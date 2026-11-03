@@ -183,7 +183,7 @@ func (w *writer) send(ctx context.Context, attempt int) (wire.ExecuteResponse, e
 	})
 	bounded, cancel := withStepTimeout(ctx, w.a.step)
 	defer cancel()
-	answer, err := w.r.execute(bounded, w.a, attempt, w.operation)
+	answer, err := w.r.execute(bounded, w.a, try{attempt: attempt, operation: w.operation})
 	if err == nil {
 		w.r.emitToolResult(w.a, call, answer.Output)
 	}

@@ -177,6 +177,13 @@ func (s *site) status(runID string) string {
 	return run.Status
 }
 
+// engineStatus waits for the run to rest, then reads its status: the run saves it just after its last event.
+func (s *site) engineStatus(runID string) string {
+	s.t.Helper()
+	s.engine.Wait()
+	return s.status(runID)
+}
+
 func expect[T comparable](t *testing.T, what string, got, want T) {
 	t.Helper()
 	if got != want {

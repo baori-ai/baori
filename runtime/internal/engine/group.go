@@ -67,7 +67,7 @@ func (r *runner) runAgent(ctx context.Context, a at) flow {
 		return outcome
 	}
 	if outcome.kind == flowNext {
-		output, err := r.output(ctx, a.step.Plan, a.path, child)
+		output, err := r.output(ctx, outputOf{plan: a.step.Plan, path: a.path, scope: child})
 		if err != nil {
 			outcome = failureFlow(err)
 		}
