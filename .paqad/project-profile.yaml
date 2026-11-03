@@ -5,16 +5,16 @@ project:
 commands:
   install: npm install
   dev: npm run dev
-  test: npm test -- --reporter=tap
-  test_single: npm test -- <pattern> --reporter=tap
+  test: npm run test:tap
+  test_single: npx tsx --test --test-reporter=tap <pattern>
   lint: ""
   format: ""
   migrate: ""
   build: npm run build
 testing:
-  runner_id: vitest
-  detected_by: script
-  recorded_at: 2026-11-03T11:33:57.860Z
+  runner_id: node-test
+  detected_by: agent
+  recorded_at: 2026-11-03T11:45:25.574Z
   lockfile_hash: sha256:cc43874e6692504f5b286a4fb0befc0af6c660efb0acfcfb4745a2d313ea1f1f
   parallel: native
 compliance_packs: []

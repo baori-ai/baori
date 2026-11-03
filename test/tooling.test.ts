@@ -93,3 +93,12 @@ void test('AC-6: the existing contract tests still pass', () => {
   })
   assert.match(output, /# fail 0|ℹ fail 0/)
 })
+
+void test('the build covers only the workspaces that have source', () => {
+  assert.equal(manifest().scripts.build, 'npm run build --workspace packages/contract')
+})
+
+void test('test:tap runs the whole test suite with the TAP reporter paqad reads', () => {
+  assert.equal(manifest().scripts['test:tap'], 'NODE_OPTIONS=--test-reporter=tap npm test')
+  assert.match(read('.paqad/project-profile.yaml'), /^ {2}test: npm run test:tap$/m)
+})
