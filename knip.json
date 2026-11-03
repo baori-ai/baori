@@ -7,6 +7,20 @@
     "packages/contract": {
       "entry": ["scripts/*.ts", "test/*.test.ts"],
       "project": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
+    },
+    "packages/baori": {
+      "entry": [
+        "src/compile/evaluate/child-entry.ts",
+        "src/compile/evaluate/resolve-hook.ts",
+        "src/compile/evaluate/coverage-hook.ts",
+        "test/*.test.ts",
+        "test/__fixtures__/**/*.ts"
+      ],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
+    "examples/acme-shop": {
+      "entry": ["agents/*/agent.ts", "baori.config.ts", "test/*.test.ts", "test/fixtures/*.ts"],
+      "project": ["**/*.ts"]
     }
   },
   "ignore": ["packages/contract/src/types.ts", ".paqad/**"],
