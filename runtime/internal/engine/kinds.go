@@ -20,6 +20,8 @@ func kindTable() map[string]kind {
 		plan.KindAI:       {mapped: true, leaf: (*runner).runAI},
 		plan.KindGate:     {ownCondition: true, leaf: (*runner).runGate},
 		plan.KindSequence: {group: (*runner).runSequence},
+		plan.KindParallel: {group: (*runner).runParallel},
+		plan.KindAgent:    {mapped: true, group: (*runner).runAgent, announce: (*runner).announceAgent},
 	}
 }
 
@@ -163,19 +165,9 @@ func (r *runner) runSequence(ctx context.Context, a at) flow {
 // runGroup runs a step made of other steps. Its saved running marker keeps STEP_STARTED to once across a pause.
 func (r *runner) runGroup(ctx context.Context, a at, entry kind) flow {
 	current := a
-	saved, resumed := r.result(a.path)
-	if resumed {
-		current.span = saved.SpanID
-		current.started = saved.Started
-		current.input = saved.Input
-	} else {
-		early, proceed := r.begin(ctx, &current, entry)
-		if !proceed {
-			return r.conclude(ctx, current, early)
-		}
-		r.save(a.path, store.StepResult{
-			Status: store.StepRunning, Attempt: 1, Input: current.input, SpanID: current.span, Started: current.started,
-		})
+	early, proceed := r.enterGroup(ctx, &current, entry)
+	if !proceed {
+		return r.conclude(ctx, current, early)
 	}
 	outcome := entry.group(r, ctx, current)
 	if outcome.kind == flowPause || outcome.code == codeStore {
@@ -184,8 +176,28 @@ func (r *runner) runGroup(ctx context.Context, a at, entry kind) flow {
 	return r.conclude(ctx, current, groupResult(outcome))
 }
 
+func (r *runner) enterGroup(ctx context.Context, a *at, entry kind) (store.StepResult, bool) {
+	if saved, resumed := r.result(a.path); resumed {
+		a.span = saved.SpanID
+		a.started = saved.Started
+		a.input = saved.Input
+		return store.StepResult{}, true
+	}
+	early, proceed := r.begin(ctx, a, entry)
+	if !proceed {
+		return early, false
+	}
+	r.save(a.path, store.StepResult{
+		Status: store.StepRunning, Attempt: 1, Input: a.input, SpanID: a.span, Started: a.started,
+	})
+	if entry.announce != nil {
+		entry.announce(r, *a)
+	}
+	return store.StepResult{}, true
+}
+
 func groupResult(outcome flow) store.StepResult {
-	res := store.StepResult{Status: events.StatusDone, Attempt: 1, Error: outcome.message}
+	res := store.StepResult{Status: events.StatusDone, Attempt: 1, Error: outcome.message, Output: outcome.output}
 	if outcome.kind == flowStop {
 		res.Status = events.StatusStopped
 		res.StoppedBy = outcome.stoppedBy

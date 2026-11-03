@@ -217,3 +217,10 @@ func finishedStatus(t *testing.T, found []events.Event, path string) string {
 	}
 	return status
 }
+
+func decodeRaw(t *testing.T, raw []byte, into any) {
+	t.Helper()
+	if err := json.Unmarshal(raw, into); err != nil {
+		t.Fatalf("decoding a recorded request: %v", err)
+	}
+}
