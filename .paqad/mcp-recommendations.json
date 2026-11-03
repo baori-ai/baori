@@ -1,0 +1,16 @@
+{
+  "servers": [
+    {
+      "name": "figma",
+      "provides": [
+        "design-specs",
+        "components",
+        "layouts"
+      ],
+      "replaces": [
+        "web-search-design-research"
+      ],
+      "why": "node-library project"
+    }
+  ]
+}
