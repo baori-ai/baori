@@ -39,6 +39,9 @@ stack_profile:
     - ecosystem: node
       package_manager: npm
       lockfile: package-lock.json
+    - ecosystem: go
+      package_manager: go
+      lockfile: runtime/go.sum
     - ecosystem: node
       package_manager: pnpm
       lockfile: packages/baori/pnpm-lock.yaml
@@ -72,6 +75,9 @@ stack_profile:
       kind: manifest
       detail: Used for stack detection and version resolution
     - file: packages/view/package.json
+      kind: manifest
+      detail: Used for stack detection and version resolution
+    - file: runtime/go.mod
       kind: manifest
       detail: Used for stack detection and version resolution
     - file: interactive-onboarding

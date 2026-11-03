@@ -1,5 +1,9 @@
 {
   "adapter": "codex-cli",
+  "providers": [
+    "codex-cli",
+    "claude-code"
+  ],
   "project_root": ".",
   "profile": {
     "project": {
@@ -27,6 +31,11 @@
           "ecosystem": "node",
           "package_manager": "npm",
           "lockfile": "package-lock.json"
+        },
+        {
+          "ecosystem": "go",
+          "package_manager": "go",
+          "lockfile": "runtime/go.sum"
         },
         {
           "ecosystem": "node",
@@ -83,6 +92,11 @@
         },
         {
           "file": "packages/view/package.json",
+          "kind": "manifest",
+          "detail": "Used for stack detection and version resolution"
+        },
+        {
+          "file": "runtime/go.mod",
           "kind": "manifest",
           "detail": "Used for stack detection and version resolution"
         },
@@ -152,7 +166,9 @@
       "depth": "standard"
     },
     "intelligence": {
-      "rag_enabled": false,
+      "rag_enabled": true,
+      "embedding_provider": "local",
+      "embedding_model": "Xenova/all-MiniLM-L6-v2",
       "rag_similarity_threshold": 0.75,
       "rag_relief_floor": 0.35,
       "rag_top_n": 20,
@@ -292,17 +308,21 @@
         "confidence": "medium"
       }
     ],
-    "timestamp": "2026-11-03T09:40:58.523Z",
+    "timestamp": "2026-11-03T10:18:40.912Z",
     "repository": {
       "selected_root": ".",
       "scan_max_depth": 5,
       "ignored_paths": [
+        ".claude",
+        ".codex",
         ".git",
         ".gitignore",
         ".paqad",
+        ".worktreeinclude",
         "docs",
         "examples",
         "node_modules",
+        "packages/contract/dist",
         "packages/contract/examples",
         "packages/view/node_modules"
       ],
@@ -316,6 +336,17 @@
           ],
           "ecosystems": [
             "node"
+          ]
+        },
+        {
+          "root": "runtime",
+          "role": "standalone",
+          "parent_root": null,
+          "markers": [
+            "go.mod"
+          ],
+          "ecosystems": [
+            "go"
           ]
         },
         {
@@ -358,6 +389,10 @@
           "component_roots": []
         },
         {
+          "root": "runtime",
+          "component_roots": []
+        },
+        {
           "root": "packages/baori",
           "component_roots": []
         },
@@ -377,12 +412,16 @@
     "selected_root": ".",
     "scan_max_depth": 5,
     "ignored_paths": [
+      ".claude",
+      ".codex",
       ".git",
       ".gitignore",
       ".paqad",
+      ".worktreeinclude",
       "docs",
       "examples",
       "node_modules",
+      "packages/contract/dist",
       "packages/contract/examples",
       "packages/view/node_modules"
     ],
@@ -396,6 +435,17 @@
         ],
         "ecosystems": [
           "node"
+        ]
+      },
+      {
+        "root": "runtime",
+        "role": "standalone",
+        "parent_root": null,
+        "markers": [
+          "go.mod"
+        ],
+        "ecosystems": [
+          "go"
         ]
       },
       {
@@ -438,6 +488,10 @@
         "component_roots": []
       },
       {
+        "root": "runtime",
+        "component_roots": []
+      },
+      {
         "root": "packages/baori",
         "component_roots": []
       },
@@ -452,7 +506,7 @@
     ],
     "primary_project_root": "."
   },
-  "generated_at": "2026-11-03T09:41:04.857Z",
+  "generated_at": "2026-11-03T10:18:45.980Z",
   "generated_artifacts": [
     {
       "path": ".claude/.gitignore",
@@ -493,6 +547,26 @@
     {
       "path": ".codex/settings.hooks.json",
       "auto_update": true
+    },
+    {
+      "path": ".paqad/configs/git-workflow/branches.yaml",
+      "auto_update": false
+    },
+    {
+      "path": ".paqad/configs/git-workflow/commits.yaml",
+      "auto_update": false
+    },
+    {
+      "path": ".paqad/configs/git-workflow/enforcement.yaml",
+      "auto_update": false
+    },
+    {
+      "path": ".paqad/configs/git-workflow/pull-requests.yaml",
+      "auto_update": false
+    },
+    {
+      "path": ".paqad/configs/git-workflow/tickets.yaml",
+      "auto_update": false
     },
     {
       "path": ".paqad/mcp-recommendations.json",
@@ -632,14 +706,6 @@
     },
     {
       "path": "docs/instructions/tools/node-library/README.md",
-      "auto_update": false
-    },
-    {
-      "path": "docs/instructions/workflows/delivery-policy.yaml",
-      "auto_update": false
-    },
-    {
-      "path": "docs/instructions/workflows/feature-development.yaml",
       "auto_update": false
     }
   ],
