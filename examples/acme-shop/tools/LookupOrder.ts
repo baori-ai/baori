@@ -8,10 +8,10 @@ import { shop } from '../systems/shop.js'
 export class LookupOrder extends Tool {
   readonly key = 'order'
   readonly title = 'Look up the order'
-  readonly input = z.object({ id: z.string() })
+  readonly input = z.object({ orderId: z.string() })
   readonly output = Order
 
-  run({ id }: In<this>): Order | undefined {
-    return shop.order(id)
+  run({ orderId }: In<this>): Order | undefined {
+    return shop.order(orderId)
   }
 }

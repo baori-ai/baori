@@ -126,7 +126,7 @@
     {
       "id": "unlessType",
       "kind": "gate",
-      "title": "Stop unless the type is refund",
+      "title": "Stop unless type is refund",
       "condition": {
         "reads": [
           "type"
@@ -141,7 +141,7 @@
     {
       "id": "lookups",
       "kind": "parallel",
-      "title": "Look up the order and the customer",
+      "title": "Lookups",
       "steps": [
         {
           "id": "order",
@@ -167,12 +167,12 @@
           "input": {
             "type": "object",
             "properties": {
-              "id": {
+              "orderId": {
                 "type": "string"
               }
             },
             "required": [
-              "id"
+              "orderId"
             ],
             "additionalProperties": false
           },
@@ -232,12 +232,12 @@
           "input": {
             "type": "object",
             "properties": {
-              "id": {
+              "customerId": {
                 "type": "string"
               }
             },
             "required": [
-              "id"
+              "customerId"
             ],
             "additionalProperties": false
           },
@@ -276,7 +276,7 @@
       "title": "Check for fraud",
       "agent": "fraud-check",
       "reads": [
-        "customer.id",
+        "input.customerId",
         "order.total"
       ],
       "plan": {
@@ -291,13 +291,13 @@
             "customerId": {
               "type": "string"
             },
-            "amount": {
+            "total": {
               "type": "number"
             }
           },
           "required": [
             "customerId",
-            "amount"
+            "total"
           ],
           "additionalProperties": false
         },
@@ -385,7 +385,7 @@
             "reads": [
               "history.count",
               "history.total",
-              "input.amount"
+              "input.total"
             ],
             "output": {
               "type": "object",
@@ -414,7 +414,7 @@
     {
       "id": "unlessFraudOk",
       "kind": "gate",
-      "title": "Stop unless it looks clean",
+      "title": "Stop unless fraud ok",
       "condition": {
         "reads": [
           "fraud.ok"
@@ -429,7 +429,7 @@
     {
       "id": "largeRefund",
       "kind": "approval",
-      "title": "Over 100 EUR: the support lead approves, within 2 days",
+      "title": "Large refund when order total is over 100",
       "approval": "large-refund",
       "condition": {
         "reads": [
@@ -467,7 +467,7 @@
     {
       "id": "fourEyes",
       "kind": "approval",
-      "title": "Over 1000 EUR: two people approve, within 2 days",
+      "title": "Four eyes when order total is over 1000",
       "approval": "four-eyes",
       "condition": {
         "reads": [
@@ -496,7 +496,7 @@
       "binds": "refund"
     },
     {
-      "id": "coolOff",
+      "id": "wait",
       "kind": "wait",
       "title": "Wait 10 minutes",
       "for": "10m"
@@ -504,7 +504,7 @@
     {
       "id": "refund",
       "kind": "tool",
-      "title": "Issue the refund, two tries, or fall back to a manual refund",
+      "title": "Issue the refund",
       "tool": "issue-refund",
       "service": "payments",
       "access": "write",
@@ -626,7 +626,7 @@
     {
       "id": "reply",
       "kind": "ai",
-      "title": "Draft the reply, or use the template",
+      "title": "Draft the reply",
       "step": "draft-refund-reply",
       "model": "strong",
       "skill": "writing-refund-replies@1.0.0",
@@ -695,7 +695,7 @@
       "unwrap": "text"
     },
     {
-      "id": "tellTeam",
+      "id": "refundIssued",
       "kind": "notify",
       "title": "Tell the team",
       "notification": "refund-issued",
