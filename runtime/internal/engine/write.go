@@ -279,10 +279,13 @@ func (w *writer) afterError(ctx context.Context, attempt int, err error) (store.
 	}
 	w.update(store.OpFailed)
 	w.reconciled(store.OpFailed, attempt)
-	if attempt < triesOf(w.a.step) && wire.Retryable(err) && w.r.backoff(ctx, w.a.step, attempt) == nil {
-		return store.StepResult{}, true
+	if attempt >= triesOf(w.a.step) || !wire.Retryable(err) {
+		return failureOf(err, attempt), false
 	}
-	return failureOf(err, attempt), false
+	if waited := w.r.backoff(ctx, w.a.step, attempt); waited != nil {
+		return interrupted(err, waited, attempt), false
+	}
+	return store.StepResult{}, true
 }
 
 func (w *writer) sameIDRetryAllowed(ctx context.Context, attempt int) bool {

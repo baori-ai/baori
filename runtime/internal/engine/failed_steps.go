@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -111,11 +112,12 @@ type approvalRead struct {
 // and execute-time check as an answer. The record stays in the saved results and adds no event. It ties the skip to the
 // send, and does not prove the false was true. When the input cannot be worked out nobody was asked, so the failure is
 // all anyone sees: it names the approval and what it could not read.
-func (r *runner) skipApproval(ctx context.Context, a at, shown, context map[string]any) store.StepResult {
+func (r *runner) skipApproval(ctx context.Context, a at, seen map[string]any) store.StepResult {
+	shown, _ := a.input.(map[string]any)
 	output := bind.Apply(shown, map[string]any{"approved": true, "skipped": true})
 	var binding *store.Binding
 	if a.step.Binds != "" {
-		mapContext := context
+		mapContext := maps.Clone(seen)
 		mapContext[a.key] = output
 		bound, failure := r.mapBound(ctx, a, mapContext)
 		if failure != nil {

@@ -275,8 +275,11 @@ func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.
 			res.Attempt = n
 			return res
 		}
-		if n >= tries || !wire.Retryable(err) || r.backoff(ctx, a.step, n) != nil {
+		if n >= tries || !wire.Retryable(err) {
 			return failureOf(err, n)
+		}
+		if waited := r.backoff(ctx, a.step, n); waited != nil {
+			return interrupted(err, waited, n)
 		}
 	}
 }
