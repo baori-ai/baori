@@ -116,4 +116,5 @@ export const provenBy: Record<string, string[]> = {
     'internal/engine/TestAnAmountBelowZeroIsRefusedAndTheWriteIsNotSent',
   ],
   'AC-35': ['internal/engine/TestAFailedAmbiguousApprovalRefusesEveryCandidateWrite'],
+  'AC-36': ['internal/engine/TestAnApprovalBindsTheWriteAndNotAStepOfThatNameThatIsNoWrite'],
 }

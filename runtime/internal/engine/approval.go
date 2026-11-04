@@ -60,7 +60,7 @@ func (r *runner) bindWrite(ctx context.Context, a at, shown map[string]any) (*st
 	}
 	path := r.boundPath(a)
 	if path == "" {
-		failure := failureOf(fmt.Errorf("step %s binds %s, and no one step by that id is in reach", a.path, a.step.Binds), 1)
+		failure := failureOf(fmt.Errorf("step %s binds %s, and no one write by that id is in reach", a.path, a.step.Binds), 1)
 		return nil, &failure
 	}
 	mapContext := a.frame.scope.snapshot()
@@ -86,14 +86,15 @@ func (r *runner) boundPath(a at) string {
 	return ""
 }
 
-// boundCandidates finds what an approval binds. The exact path wins, at each level from the approval's group outwards,
-// so a same-named nested step never takes the binding from the real write. Only when no level has one does it look
-// deeper, and with two there it cannot tell which one the people would be approving: the approval fails, and both count
-// as bound by it, so neither may run on the strength of a failure that named neither.
+// boundCandidates finds the writes an approval binds; a step that is no write is passed over in both searches, so it
+// never takes the binding from a write of the same name. The exact path wins, at each level from the approval's group
+// outwards, so a same-named nested step never takes the binding from the real write. Only when no level has one does it
+// look deeper, and with two there it cannot tell which one the people would be approving: the approval fails, and both
+// count as bound by it, so neither may run on the strength of a failure that named neither.
 func (r *runner) boundCandidates(approvalPath, binds string) []string {
 	levels := r.levelsOf(approvalPath)
 	for _, prefix := range levels {
-		if exact := plan.Join(prefix, binds); r.stepAt(exact) != nil {
+		if exact := plan.Join(prefix, binds); isWrite(r.stepAt(exact)) {
 			return []string{exact}
 		}
 	}
@@ -126,16 +127,20 @@ func (r *runner) stepAt(path string) *plan.Step {
 	return step
 }
 
+func isWrite(s *plan.Step) bool {
+	return s != nil && s.Kind == plan.KindTool && s.Access == plan.AccessWrite
+}
+
 func (r *runner) isAgent(path string) bool {
 	s := r.stepAt(path)
 	return s != nil && s.Kind == plan.KindAgent
 }
 
-// nestedUnder finds the steps by this id below a level, leaving out what lies inside a sub-agent.
+// nestedUnder finds the writes by this id below a level, leaving out what lies inside a sub-agent.
 func (r *runner) nestedUnder(prefix, id string) []string {
 	found := []string{}
 	plan.Walk(r.top, func(path string, s *plan.Step) {
-		if s.ID == id && (prefix == "" || strings.HasPrefix(path, prefix+".")) && !r.insideAgent(prefix, path) {
+		if s.ID == id && isWrite(s) && (prefix == "" || strings.HasPrefix(path, prefix+".")) && !r.insideAgent(prefix, path) {
 			found = append(found, path)
 		}
 	})
