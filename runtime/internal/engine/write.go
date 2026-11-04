@@ -89,7 +89,9 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 	}
 	if sibling := w.a.frame.fence.raisedBy(); sibling != "" && !w.unknown {
 		sentence := fmt.Errorf("step %s did not start, its sibling %s had ended the group", w.a.path, sibling)
-		return failureOf(sentence, attempt), true
+		res := failureOf(sentence, attempt)
+		res.CutOff = true
+		return res, true
 	}
 	if sentence := w.record(attempt); sentence != "" {
 		return w.refuse(events.NameGuardBlocked, sentence, attempt), true

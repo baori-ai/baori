@@ -185,11 +185,11 @@ func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 	case events.StatusParked:
 		return flow{kind: flowPause, status: store.RunParked}
 	case events.StatusStopped:
-		return flow{kind: flowStop, stoppedBy: stopper(a, res), message: res.Error}
+		return flow{kind: flowStop, stoppedBy: stopper(a, res), message: res.Error, cutOff: res.CutOff}
 	case store.StepRefused:
 		return flow{kind: flowFail, refused: true, message: res.Error}
 	default:
-		return r.afterFailure(ctx, a, res)
+		return markCutOff(r.afterFailure(ctx, a, res), res)
 	}
 }
 
@@ -322,7 +322,7 @@ func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
 func failureOf(err error, attempt int) store.StepResult {
 	return store.StepResult{
 		Status: events.StatusFailed, Attempt: attempt, Error: err.Error(),
-		Unreachable: errors.Is(err, wire.ErrUnreachable),
+		Unreachable: errors.Is(err, wire.ErrUnreachable), CutOff: errors.Is(err, context.Canceled),
 	}
 }
 

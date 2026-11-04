@@ -70,6 +70,7 @@ type StepResult struct {
 	NoFallback  bool            `json:"noFallback,omitempty"`
 	Unreachable bool            `json:"unreachable,omitempty"`
 	GateUnread  bool            `json:"gateUnread,omitempty"`
+	CutOff      bool            `json:"cutOff,omitempty"`
 	StoppedBy   *events.StepRef `json:"stoppedBy,omitempty"`
 	Awaiting    string          `json:"awaiting,omitempty"`
 	Binding     *Binding        `json:"binding,omitempty"`
