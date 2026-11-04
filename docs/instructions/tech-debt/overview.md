@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6KBVMZ282BR942DHTD9TP2N](TD-01M6KBVMZ282BR942DHTD9TP2N.md) (bug, low): The freeze's spec review calls every FR, NFR and AC id in a pipeline spec a dangling reference
 - [TD-01M6KB1MSGTS7DVEAAER7Y65K4](TD-01M6KB1MSGTS7DVEAAER7Y65K4.md) (gap, low): The schema copy test runs only under npm run test:go
 - [TD-01M6KB1M5QFV59YJV1SDW6ZXWX](TD-01M6KB1M5QFV59YJV1SDW6ZXWX.md) (gap, medium): A false from the worker's condition is trusted, so a large write can go out with nobody asked
 - [TD-01M6K2XP4C2NET715GG4NH6SB1](TD-01M6K2XP4C2NET715GG4NH6SB1.md) (gap, low): Waiting, stopped and the never-ran sentence survive mutation, and a compiled resume test claims more than it proves
