@@ -60,18 +60,21 @@ func keysBesides(children []Step, reader int) map[string]bool {
 	keys := map[string]bool{}
 	for i := range children {
 		if i != reader {
-			addKeys(&children[i], keys)
+			for _, key := range keysOf(&children[i]) {
+				keys[key] = true
+			}
 		}
 	}
 	return keys
 }
 
-func addKeys(s *Step, keys map[string]bool) {
-	keys[s.ID] = true
+func keysOf(s *Step) []string {
+	keys := []string{s.ID}
 	inside := childSteps(s)
 	for i := range inside {
-		addKeys(&inside[i], keys)
+		keys = append(keys, keysOf(&inside[i])...)
 	}
+	return keys
 }
 
 // readAcross walks one child's subtree in plan order. A step whose reads are not fully declared cannot be judged, so it
