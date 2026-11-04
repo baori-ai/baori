@@ -506,7 +506,7 @@
     {
       "id": "refund",
       "kind": "tool",
-      "title": "Issue the refund",
+      "title": "Issue the refund, 2 tries, or queue a manual refund",
       "tool": "issue-refund",
       "service": "payments",
       "access": "write",
@@ -628,7 +628,7 @@
     {
       "id": "reply",
       "kind": "ai",
-      "title": "Draft the reply",
+      "title": "Draft the reply, or use the template reply",
       "step": "draft-refund-reply",
       "model": "strong",
       "skill": "writing-refund-replies@1.0.0",
