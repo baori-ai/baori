@@ -6,7 +6,7 @@ import { compileShop, refusal } from './fixtures/project.js'
 const unwired = (exportName: string) =>
   compileShop('refund', { module: 'test/fixtures/unwired-refund.ts', exportName })
 
-void test('the reply line without .with names the step, field and holders (AC-5)', async () => {
+void test('AC-8: the reply line without .with names the step, field and holders', async () => {
   const error = await refusal(unwired('UnwiredReply'))
   assert.equal(error.code, 'ambiguous-input')
   assert.equal(
@@ -17,9 +17,9 @@ void test('the reply line without .with names the step, field and holders (AC-5)
   )
 })
 
-void test('a wrong wiring gives no plan and one sentence (AC-20)', async () => {
+void test('AC-8: a fraud check with no order gives no plan and one sentence on total', async () => {
   const error = await refusal(unwired('UnwiredFraud'))
   assert.equal(error.code, 'missing-input')
-  assert.match(error.message, /^FraudCheck needs amount on line 3 of the Refund flow/)
+  assert.match(error.message, /^FraudCheck needs total on line 3 of the Refund flow/)
   assert.doesNotMatch(error.message, /\n|\/Users\/|at /)
 })

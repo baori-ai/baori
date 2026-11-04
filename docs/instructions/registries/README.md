@@ -52,7 +52,7 @@ The schema is the source of truth. `customEventNames` and the `CustomEventName` 
 | --- | --- | --- |
 | `refund` (Acme Shop) | `packages/contract/examples/refund/{agent.yaml,plan.json,events.jsonl}` | `packages/contract/test/examples.test.ts` |
 
-The refund plan, top to bottom: `type` (ai), `unlessType` (gate), `lookups` (parallel), `fraud` (agent), `unlessFraudOk` (gate), `largeRefund` (approval), `fourEyes` (approval), `coolOff` (wait), `refund` (tool), `reply` (ai), `tellTeam` (notify).
+The refund plan, top to bottom: `type` (ai), `unlessType` (gate), `lookups` (parallel), `fraud` (agent), `unlessFraudOk` (gate), `largeRefund` (approval), `fourEyes` (approval), `wait` (wait), `refund` (tool), `reply` (ai), `refundIssued` (notify).
 
 ## Rules
 

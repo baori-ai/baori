@@ -14,16 +14,16 @@
 | id | kind | title |
 | --- | --- | --- |
 | `type` | ai | Classify the ticket |
-| `unlessType` | gate | Stop unless the type is refund |
-| `lookups` | parallel | Look up the order and the customer |
+| `unlessType` | gate | Stop unless type is refund |
+| `lookups` | parallel | Lookups |
 | `fraud` | agent | Check for fraud |
-| `unlessFraudOk` | gate | Stop unless it looks clean |
-| `largeRefund` | approval | Over 100 EUR: the support lead approves, within 2 days |
-| `fourEyes` | approval | Over 1000 EUR: two people approve, within 2 days |
-| `coolOff` | wait | Wait 10 minutes |
-| `refund` | tool | Issue the refund, two tries, or fall back to a manual refund |
-| `reply` | ai | Draft the reply, or use the template |
-| `tellTeam` | notify | Tell the team |
+| `unlessFraudOk` | gate | Stop unless fraud ok |
+| `largeRefund` | approval | Large refund when order total is over 100 |
+| `fourEyes` | approval | Four eyes when order total is over 1000 |
+| `wait` | wait | Wait 10 minutes |
+| `refund` | tool | Issue the refund |
+| `reply` | ai | Draft the reply |
+| `refundIssued` | notify | Tell the team |
 
 ## Tests (`test/examples.test.ts`)
 

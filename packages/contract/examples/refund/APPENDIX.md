@@ -1,5 +1,7 @@
 # Low-level design appendix: the refund example
 
+This is the dated 2 November snapshot; where it differs from `plan.json` and `events.jsonl`, those files win.
+
 Prepared: 2 November 2026. The hand-written example of each contract document for the refund agent (decision 34), as referenced by "Low-level design, first slice (2 Nov 2026)". These three files validate against the schemas, and the plan is the target the SDK's compiled output must equal byte for byte (the honesty test).
 
 ## 1. agent.yaml

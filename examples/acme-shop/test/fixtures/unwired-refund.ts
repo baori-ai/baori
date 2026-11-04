@@ -15,27 +15,20 @@ import { ManualRefund } from '../../tools/ManualRefund.js'
 
 /** The refund flow with the .with removed from the draft-reply line. */
 export const UnwiredReply = class Refund extends Agent {
-  override readonly input = Ticket
-  override readonly output = RefundResult
+  readonly input = Ticket
+  readonly output = RefundResult
 
-  override flow(): AgentFlow {
+  flow(): AgentFlow {
     return this.step(ClassifyTicket)
       .stopUnless((c) => c.type === 'refund')
-      .parallel('lookups', [
-        step(LookupOrder).with((c) => ({ id: c.input.orderId })),
-        step(LookupCustomer)
-          .optional()
-          .with((c) => ({ id: c.input.customerId })),
-      ])
+      .parallel('lookups', [step(LookupOrder), step(LookupCustomer).optional()])
       .step(FraudCheck)
-      .with((c) => ({ customerId: c.customer?.id, amount: c.order.total }))
       .stopUnless((c) => c.fraud.ok)
       .approval(LargeRefund)
       .when((c) => c.order.total > 100)
       .approval(FourEyes)
       .when((c) => c.order.total > 1000)
       .waitMinutes(10)
-      .as('coolOff')
       .step(IssueRefund)
       .orUse(ManualRefund)
       .with((c) => ({ orderId: c.order.id, amount: c.largeRefund.amount }))
@@ -47,12 +40,12 @@ export const UnwiredReply = class Refund extends Agent {
 
 /** The refund flow with the .with removed from the fraud-check line. */
 export const UnwiredFraud = class Refund extends Agent {
-  override readonly input = Ticket
-  override readonly output = RefundResult
+  readonly input = Ticket
+  readonly output = RefundResult
 
-  override flow(): AgentFlow {
+  flow(): AgentFlow {
     return this.step(ClassifyTicket)
-      .parallel('lookups', [step(LookupOrder)])
+      .parallel('lookups', [step(LookupCustomer)])
       .step(FraudCheck)
   }
 }

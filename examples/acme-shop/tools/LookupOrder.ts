@@ -6,12 +6,12 @@ import { Order } from '../schemas/order.js'
 import { shop } from '../systems/shop.js'
 
 export class LookupOrder extends Tool {
-  override readonly key = 'order'
-  override readonly title = 'Look up the order'
-  override readonly input = z.object({ id: z.string() })
-  override readonly output = Order
+  readonly key = 'order'
+  readonly title = 'Look up the order'
+  readonly input = z.object({ orderId: z.string() })
+  readonly output = Order
 
-  override run({ id }: In<this>): Order | undefined {
-    return shop.order(id)
+  run({ orderId }: In<this>): Order | undefined {
+    return shop.order(orderId)
   }
 }

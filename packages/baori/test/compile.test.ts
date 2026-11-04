@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { checkPlan, type Plan, type Step } from '@baori/contract'
 
 import { compileAgent } from '../src/index.js'
-import { compile, rootOf } from './__fixtures__/compile.js'
+import { compile, refuses, rootOf } from './__fixtures__/compile.js'
 
 const stepOf = (plan: Plan, id: string): Step | undefined =>
   plan.steps.find((step) => step.id === id)
@@ -145,4 +145,45 @@ void test('a notify line takes its channel from agent.yaml, reads from its messa
     dataClasses: ['internal'],
     reads: ['payment.amount'],
   })
+})
+
+const titles = (name: string): Promise<Plan> => compile('flows/titles.ts', name)
+const leadTitle = async (name: string): Promise<string | undefined> =>
+  stepOf(await titles(name), 'lead')?.title
+
+void test('AC-5: .title on an approval wins over its class title and its condition', async () => {
+  assert.equal(await leadTitle('TitleGiven'), 'Ask the lead')
+})
+
+void test('AC-5: an approval with a given label is titled the class title when the label', async () => {
+  assert.equal(await leadTitle('LabelGiven'), 'Lead when the lead wants it')
+})
+
+void test('AC-5: an approval with no label is titled the class title when its words', async () => {
+  assert.equal(await leadTitle('WordsDerived'), 'Lead when order total is over 5')
+})
+
+void test('AC-5: an approval with no condition keeps its class title', async () => {
+  assert.equal(await leadTitle('NoCondition'), 'Lead')
+})
+
+void test('AC-6: a compound condition leaves its operator text in the approval title', async () => {
+  assert.equal(await leadTitle('Compound'), 'Lead when order total is over 1 && c.order.id')
+})
+
+void test('AC-7: a refused .when keeps its sentence, naming the class title', async () => {
+  const message = await refuses(titles('RefusedCondition'), 'impure-mapping')
+  assert.equal(
+    message,
+    'Lead has a mapping on line 2 of the RefusedCondition flow ("Lead", key lead) that throws. ' +
+      'Mappings must be pure: read only c and return a value.',
+  )
+})
+
+void test('an approval whose condition reads nothing keeps its class title', async () => {
+  assert.equal(await leadTitle('NoWords'), 'Lead')
+})
+
+void test('an approval with an empty label keeps its class title', async () => {
+  assert.equal(await leadTitle('EmptyLabel'), 'Lead')
 })
