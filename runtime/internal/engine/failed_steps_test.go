@@ -441,7 +441,7 @@ func TestReadsThatMayBeIncompleteDecideNothing(t *testing.T) {
 	expect(t, "sends", paySends(b), 1)
 }
 
-// @obligation AC-49
+// @obligation AC-49 AC-50
 func TestTheRefundPlanAsksAtFortyWhenTheCustomerFailed(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -455,6 +455,7 @@ func TestTheRefundPlanAsksAtFortyWhenTheCustomerFailed(t *testing.T) {
 		expect(t, "sends before an answer", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
 		expect(t, "status", b.status(runID), store.RunWaiting)
 		expectFailedShown(b, runID, "lookups.customer")
+		expect(t, "listed", pendingApproval(b).FailedSteps[0].Path, "lookups.customer")
 		b.answer(pendingApproval(b).ID, approveWith(nil))
 		expect(t, "status at the second approval", b.status(runID), store.RunWaiting)
 		expect(t, "sends before the second answer", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
@@ -466,7 +467,7 @@ func TestTheRefundPlanAsksAtFortyWhenTheCustomerFailed(t *testing.T) {
 	})
 }
 
-// @obligation AC-49
+// @obligation AC-49 AC-50
 func TestTheRefundPlanSkipsBothApprovalsAtFortyWhenTheLookupIsHealthy(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t

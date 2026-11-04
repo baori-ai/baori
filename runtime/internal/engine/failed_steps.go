@@ -17,20 +17,14 @@ const keyFailedSteps = "baori.failedSteps"
 // neverRan is what a step that has no error of its own says for itself: the group around it failed first.
 const neverRan = "it did not run"
 
-// failedStep is a step of the run that has failed so far.
-type failedStep struct {
-	path    string
-	message string
-}
-
 // failedSteps lists what has failed in the whole run so far, at any depth, in plan order. It reads only the saved
 // results, so a resume finds the same steps, including inside a failed group, whose children are not replayed.
-func (r *runner) failedSteps() []failedStep {
+func (r *runner) failedSteps() []store.FailedStep {
 	return r.failedAmong(r.top.Steps, "", false)
 }
 
-func (r *runner) failedAmong(steps []plan.Step, path string, cutOff bool) []failedStep {
-	found := []failedStep{}
+func (r *runner) failedAmong(steps []plan.Step, path string, cutOff bool) []store.FailedStep {
+	found := []store.FailedStep{}
 	for i := range steps {
 		found = append(found, r.failedAt(&steps[i], plan.Join(path, steps[i].ID), cutOff)...)
 	}
@@ -40,19 +34,19 @@ func (r *runner) failedAmong(steps []plan.Step, path string, cutOff bool) []fail
 // failedAt lists what has failed at a step and under it. A skipped step has nothing under it. A step whose fallback
 // answered has not failed, though a child that failed inside it has. cutOff says a group around this step failed, so a
 // step with no result never got to run; elsewhere no result only means its turn has not come.
-func (r *runner) failedAt(s *plan.Step, path string, cutOff bool) []failedStep {
+func (r *runner) failedAt(s *plan.Step, path string, cutOff bool) []store.FailedStep {
 	res, ran := r.result(path)
 	if ran && res.Status == events.StatusSkipped {
 		return nil
 	}
-	found := []failedStep{}
+	found := []store.FailedStep{}
 	missed := !ran && cutOff
 	fell := ran && hasFailed(res.Status) && !r.fallbackAnswered(s, path)
 	if missed {
-		found = append(found, failedStep{path: path, message: neverRan})
+		found = append(found, store.FailedStep{Path: path, Error: neverRan})
 	}
 	if fell {
-		found = append(found, failedStep{path: path, message: res.Error})
+		found = append(found, store.FailedStep{Path: path, Error: res.Error})
 	}
 	found = append(found, r.failedAmong(childrenOf(s), path, missed || fell)...)
 	if s.OrUse != nil {
@@ -86,7 +80,7 @@ func (r *runner) fallbackAnswered(s *plan.Step, path string) bool {
 // them when only a false stands in the way (FR-52). Once any step in the run has failed, a false is not trusted,
 // whatever the condition reads: what it reads may hold a step that failed, directly or through another step, and no
 // list of reads can rule that out (D-01M6K15JPFEF379KNQ0NFN6XQV).
-func (r *runner) askOrSkip(ctx context.Context, a at) (bool, []failedStep, *store.StepResult) {
+func (r *runner) askOrSkip(ctx context.Context, a at) (bool, []store.FailedStep, *store.StepResult) {
 	if a.step.Condition == nil {
 		return true, nil, nil
 	}
@@ -101,22 +95,22 @@ func (r *runner) askOrSkip(ctx context.Context, a at) (bool, []failedStep, *stor
 	return len(failed) > 0, failed, nil
 }
 
-func requestText(a at, failed []failedStep) string {
+func requestText(a at, failed []store.FailedStep) string {
 	text := approvalText(a)
 	if len(failed) == 0 {
 		return text
 	}
 	paths := make([]string, 0, len(failed))
 	for _, found := range failed {
-		paths = append(paths, found.path)
+		paths = append(paths, found.Path)
 	}
 	return text + " (a step in this run failed: " + strings.Join(paths, ", ") + ")"
 }
 
-func shownFailures(failed []failedStep) []any {
+func shownFailures(failed []store.FailedStep) []any {
 	shown := make([]any, 0, len(failed))
 	for _, found := range failed {
-		shown = append(shown, map[string]any{"path": found.path, "error": found.message})
+		shown = append(shown, map[string]any{"path": found.Path, "error": found.Error})
 	}
 	return shown
 }

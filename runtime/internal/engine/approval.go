@@ -33,6 +33,7 @@ func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 		return *bindFailure
 	}
 	approval := r.newApproval(a, shown, binding)
+	approval.FailedSteps = failed
 	if err := r.e.options.Store.CreateApproval(approval); err != nil {
 		return failureOf(fmt.Errorf("recording the approval: %w", err), 1)
 	}
@@ -222,7 +223,7 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 	return approval
 }
 
-func (r *runner) requestedValue(a at, approval store.Approval, failed []failedStep) map[string]any {
+func (r *runner) requestedValue(a at, approval store.Approval, failed []store.FailedStep) map[string]any {
 	value := map[string]any{
 		keyApproval: approval.ID, keyStep: ref(a), "approvers": approval.Approvers, "count": approval.Count,
 		"via": a.step.Via, "policyVersion": r.top.Agent + "@" + r.top.Version,
