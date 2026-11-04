@@ -24,7 +24,7 @@ func Decode(r io.Reader) (*Plan, error) {
 	dec.DisallowUnknownFields()
 	var p Plan
 	if err := dec.Decode(&p); err != nil {
-		return nil, fmt.Errorf("the plan does not match the contract: %w", err)
+		return nil, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	if err := checkInlineVersions(&p); err != nil {
 		return nil, err
@@ -38,7 +38,7 @@ func CheckVersion(data []byte) error {
 		Plan int `json:"plan"`
 	}
 	if err := json.Unmarshal(data, &head); err != nil {
-		return fmt.Errorf("the plan is not valid JSON: %w", err)
+		return fmt.Errorf("%w: it is not valid JSON: %w", ErrInvalid, err)
 	}
 	if head.Plan != Version {
 		return fmt.Errorf("%w: found plan version %d, this guard reads plan version %d", ErrVersion, head.Plan, Version)
