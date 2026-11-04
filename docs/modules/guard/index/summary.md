@@ -14,8 +14,8 @@ The program that runs an agent's compiled plan, which developers install and nev
 
 | Package | Holds |
 | --- | --- |
-| `internal/plan` | Decoding a compiled plan |
-| `internal/schema` | The JSON Schema checker for run inputs, event payloads and the tests |
+| `internal/plan` | Decoding a compiled plan, checking a plan file against the contract's schema, the sibling rule |
+| `internal/schema` | The JSON Schema checker for plan files, run inputs, event payloads and the tests |
 | `internal/bind` | The digest of a write's input, and the check against its approval |
 | `internal/engine` | The interpreter, and the `Worker`, `Clock` and `IDs` seams |
 | `internal/store`, `internal/store/memory` | The `Store` interface and the memory store |

@@ -19,8 +19,8 @@ Request bodies are at most 1 MiB, and unknown fields are refused with 400. There
 | Endpoint | Does | Answers |
 | --- | --- | --- |
 | `GET /` | A plain-text pointer to the API | 200 |
-| `GET /api/agents` | Lists the loaded plans; a plan that will not run carries `refused` with the reason | 200 |
-| `POST /api/reload` | Reads the plans directory again, then lists | 200 |
+| `GET /api/agents` | Lists the loaded plans; a plan that will not run carries `refused` with the reason, under the agent name it declares or else its file name | 200 |
+| `POST /api/reload` | Reads the plans directory again, checks each file as at start-up, then lists. A file refused now replaces its earlier good version and blocks only that agent; runs already started are not affected, see [technical.md](technical.md) | 200, also when a plan is refused; an error, with no plan valid, when the guard's embedded schema does not compile |
 | `POST /api/runs` | `agent`, `input`, optional `threadId` and `entry`; starts a run | 202 `{runId}`; 400 bad input; 404 unknown agent; 422 refused plan |
 | `GET /api/runs/{id}` | The run and its step results | 200, 404 |
 | `GET /api/runs/{id}/events` | The SSE stream, see [technical.md](technical.md). The `shows` of `approval.requested` can carry `baori.failedSteps`, a list of `{path, error}`, when the approval was asked because a false was not trusted after a step in the run failed | 200, 400 bad `from`, 404 |

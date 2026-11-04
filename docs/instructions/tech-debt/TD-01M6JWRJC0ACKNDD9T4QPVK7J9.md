@@ -3,7 +3,7 @@ id: "TD-01M6JWRJC0ACKNDD9T4QPVK7J9"
 title: "A gate's outcome in an optional group depends on timing and on whether it was reached"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/group.go"
   - "runtime/internal/engine/step.go"
@@ -16,7 +16,7 @@ session: "185ae530-da5d-407c-b7ab-fc9502f0d005"
 created_at: "2026-11-04T09:03:11.212Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed by e1eab14 in change 01M6K6D6H9B7D6HW3JH5ZRXY5A (FR-35 to FR-39), withdrawing the timing debt of D-01M6JXJ71FHQZGPMPTPGKEXP2W and the failure-before-gate ruling of D-01M6JZDJH3DKC2PBZFGZ7QAD36: a gate's answer decides in either finishing order, and a gate never reached behind a failure fails the run. Proved by TestAGatesOutcomeInAnOptionalGroupDoesNotDependOnTiming and TestAGateNeverReachedBehindAFailedStepFailsTheRun. Limit: a write already in flight when a sibling fails still goes out."
 ---
 
 ## What

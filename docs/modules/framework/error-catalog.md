@@ -1,6 +1,6 @@
 # The framework error catalog
 
-Every error the `baori` compiler raises is a `BuildError`. Its `code` is one entry below and its `message` is the sentence, with the names of the line filled in. A sentence names the class first, says what is wrong and ends with the fix. It never carries a stack trace, an absolute path or the content of a file. The test `every catalog entry is produced by one of the cases above` in `packages/baori/test/errors.test.ts` proves each entry is raised by at least one test.
+Every error the `baori` compiler raises is a `BuildError`. Its `code` is one entry below and its `message` is the sentence, with the names of the line filled in. A sentence names the class first (`sibling-read` names the plan id instead), says what is wrong and ends with the fix. It never carries a stack trace, an absolute path or the content of a file. The test `every catalog entry is produced by one of the cases above` in `packages/baori/test/errors.test.ts` proves each entry is raised by at least one test.
 
 `<place>` stands for `on line <n> of the <Agent> flow ("<title>", key <key>)`.
 
@@ -12,6 +12,7 @@ Every error the `baori` compiler raises is a `BuildError`. Its `code` is one ent
 | `ambiguous-input` | `<Class> needs <field> <place>, but <a> and <b> both hold <field> there. Pick one with .with((c) => ({ <field>: c.<a>.<field> })).` | Two earlier keys (or the input) hold the field; the nearest is named first | Add `.with` |
 | `type-mismatch` | `<Class> needs <field> as a <type> <place>, but <path> is a <type>. Give it with .with((c) => ({ <field>: ... })), or change the schema.` | The one source has another JSON type | Add `.with` or change a schema |
 | `later-key` | `<Class> reads <path> <place>, but <key> comes later in the flow. Read only keys of earlier lines, or move this line below <key>.` | A mapping, condition, show or message reads a key set further down | Move the line or read an earlier key |
+| `sibling-read` | `<Step> reads <key> inside the <group> group; move it after the group` | A mapping, condition, `unique` or fallback reads a key from another child of one parallel group, or that child's group id. `<Step>` is the plan id with its first letter upper-cased, not the class, since the guard gives the same sentence for a hand-written plan. It reads declared reads only | Move the line after the group |
 | `unknown-key` | `<Class> reads <path> <place>, but no step of the <Agent> flow has the key <key>. Read input or the key of an earlier step.` | The key exists nowhere in the flow | Fix the path |
 | `mapping-field-unknown` | `<Class> gets <field> from its mapping <place>, but its schema has no <field>. Return only <fields> from the mapping.` | A `.with` or `.output` mapping returns an extra field | Remove the field |
 | `mapping-field-missing` | `<Class> needs <field> <place>, but its mapping does not give it. Add <field> to the object the mapping returns.` | A mapping leaves out a required field | Add the field |

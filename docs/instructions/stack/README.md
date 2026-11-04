@@ -32,7 +32,7 @@ All four are `private: true`; nothing is published.
 
 | Package | Runtime dependencies | Dev dependencies |
 | --- | --- | --- |
-| root | none | `typescript`, `tsx`, `@types/node` |
+| root | none | `typescript`, `tsx`, `@types/node`, `yaml` |
 | `@baori/contract` | `ajv` (JSON Schema 2020-12), `ajv-formats` | `json-schema-to-typescript`, `yaml` |
 | `baori` | `@baori/contract`, `@standard-schema/spec`, `yaml`; `zod` 4 as an optional peer | `zod` |
 | `@baori/view` | `@baori/contract` | `esbuild` |
@@ -42,7 +42,7 @@ All four are `private: true`; nothing is published.
 ## Testing
 
 - TypeScript tests use Node's built-in test runner through `tsx --test test/*.test.ts`, with `node:assert/strict`. There is no Vitest or Jest.
-- Go tests run with `npm run test:go` (`go test -race -cover ./...` from `runtime/`): 377 top-level test functions on 4 November 2026, using the standard `testing` package and the stub worker in `internal/worker/workertest`. Events are checked against `events.json` by the Go checker in `internal/schema`.
+- Go tests run with `npm run test:go` (`go test -race -cover ./...` from `runtime/`): 442 top-level test functions on 4 November 2026, using the standard `testing` package and the stub worker in `internal/worker/workertest`. Events are checked against `events.json` by the Go checker in `internal/schema`.
 - `test/guard-acceptance.test.ts` runs the Go tests proving each acceptance criterion of the guard, plus lint and the coverage floor, one TypeScript test per criterion, with the table of proving tests in `test/guard-acceptance-proofs.ts` and its later rows in `test/guard-acceptance-proofs-later.ts`. It exists because paqad's acceptance check does not read `_test.go` files, and can go once it does (decision D-01M6JKVDQH2F6EH6KVRHC3VCWN).
 
 ## Commands
@@ -52,15 +52,15 @@ All four are `private: true`; nothing is published.
 | Install | `npm install` | yes |
 | Test the contract | `npm test --workspace packages/contract` | yes, 17 tests, with a 95% line, branch and function coverage gate on `src` |
 | Test everything | `npm test` | yes, exits 0 (the contract, baori, acme-shop and tooling tests) |
-| Test the SDK | `npm test --workspace packages/baori` | yes, 165 tests, with a 95% line, branch and function coverage gate on `src` |
+| Test the SDK | `npm test --workspace packages/baori` | yes, 169 tests, with a 95% line, branch and function coverage gate on `src` |
 | Test the demo | `npm test --workspace examples/acme-shop` | yes, 8 tests |
-| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, 66 tests: 15 in `tooling.test.ts`, 51 in `guard-acceptance.test.ts` |
-| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 256 TAP tests, then the Go tests |
+| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, 67 tests: 15 in `tooling.test.ts`, 51 in `guard-acceptance.test.ts`, 1 in `plan-parity.test.ts` |
+| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 261 TAP tests, then the Go tests |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
 | Build | `npm run build` (builds `packages/contract`, then `packages/baori`) | yes; `@baori/view` and `acme-shop` are not in it yet |
 | Typecheck | `npm run typecheck` (`tsc -b`) | yes |
 | Build the runtime | `npm run runtime:build` | yes, builds `runtime/bin/baori-guard` from `cmd/guard` |
-| Test the runtime | `npm run test:go` | yes, 377 test functions, with the race detector and coverage |
+| Test the runtime | `npm run test:go` | yes, 442 test functions, with the race detector and coverage |
 | Run the guard | `cd runtime && go run ./cmd/guard serve` | yes: the runtime is built against a stub worker, and it needs compiled plans in `.baori/plans`. `guard version` prints `baori guard 0.1.0` |
 | Dev server | `npm run dev` (`baori dev` in the demo) | no: the CLI is not written |
 | Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 0 findings |
