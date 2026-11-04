@@ -194,12 +194,15 @@ void test('AC-6: a mix with brackets is refused', async () => {
 })
 
 for (const name of ['Nothing', 'Helper', 'Block', 'Plain', 'Closure', 'CallRight']) {
-  void test(`AC-12: a ${name} condition is refused with no label and compiles with one`, async () => {
+  void test(`AC-12: a ${name} condition with no label is refused`, async () => {
     const message = await refuses(words(`Unlabelled${name}`), 'unreadable-condition')
     assert.match(
       message,
       /has a condition too complicated to say in plain words\. Write the words yourself: \.when\('\.\.\.', \(c\) => \.\.\.\)\.$/,
     )
+  })
+
+  void test(`AC-12: a ${name} condition with a label compiles and uses it`, async () => {
     const line = (await words(`Labelled${name}`)).steps[1]
     assert.equal(line.condition?.label, 'in words')
   })

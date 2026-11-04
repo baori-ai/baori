@@ -182,13 +182,16 @@ void test('AC-10: a refused .when keeps its sentence, naming the class title', a
   )
 })
 
-void test('AC-12: an approval whose condition reads nothing is refused until labelled', async () => {
+void test('AC-12: an approval whose condition reads nothing is refused with no label', async () => {
   const message = await refuses(titles('NoWords'), 'unreadable-condition')
   assert.equal(
     message,
     'Lead on line 2 of the NoWords flow ("Lead", key lead) has a condition too complicated to ' +
       "say in plain words. Write the words yourself: .when('...', (c) => ...).",
   )
+})
+
+void test('AC-12: an approval whose condition reads nothing compiles with a label', async () => {
   assert.equal(await leadTitle('NoWordsLabelled'), 'When always, lead approves')
 })
 
