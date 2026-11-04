@@ -207,3 +207,303 @@ INV-12 keeps `packages/contract` unchanged in this change, with one exception th
 Status: accepted.
 
 The child evaluator gets `--allow-inspector` only when `NODE_V8_COVERAGE` is set, which happens inside test coverage runs. Node warns that the flag can weaken the permission model; this weakening is accepted for coverage runs only. A normal compile never passes the flag.
+
+## 2026-11-03: A write with no usable answer is unknown, including a worker 5xx or non-JSON answer
+
+Status: accepted.
+
+`worker.Client` reports `wire.ErrNoAnswer` when the worker cannot be reached, answers 5xx, answers below 400 with something that is not JSON, or answers in the wrong shape. The engine records the write as `unknown`: a same-id retry if allowed, otherwise the run parks, and no fallback runs. An answer with a JSON `error` is a stated failure even on a 5xx, and so is a 4xx without one; these are `failed`, and may be retried under the same id when retryable.
+
+## 2026-11-03: The execute-time check compares against the proposal with approved changes applied
+
+Status: accepted.
+
+Design 4.4 speaks of a digest match that allows differences in `canChange` fields. As built, `approval.bound` records the digest of the proposal with the approved changes applied, and each attempt of the write must equal that input field by field (`bind.Check`). A value other than the approved one is refused, and so is the proposed value after a change was approved. `canChange` is enforced when the answer is taken.
+
+## 2026-11-03: A guard refusal is `refused` in the store and `failed` on the wire
+
+Status: accepted.
+
+A write the guard refuses is saved with step status `refused` and emits `approval.refused` or `guard.blocked`. `STEP_FINISHED.status` in `events.json` has no `refused`, so the event says `failed`. Unlike a failure, a refusal never runs a fallback.
+
+## 2026-11-03: `by` on write.reconciled, and unverified approvers in the store only
+
+Status: accepted.
+
+A person settling a write is recorded in a top-level `by` on the `write.reconciled` event, because the `writeValue` schema allows no extra properties and the custom event allows them outside `value`. `events.json` does not declare this field. `Unverified: true` is set on every approval answer in the store and is returned by the API; `approval.answered` carries the name without the mark.
+
+## 2026-11-03: POST /api/parked/{id} takes the run id and settles the oldest unknown write
+
+Status: superseded by "A settlement names its write" (2026-11-04).
+
+`{id}` is a run id, and one call settles the run's oldest unresolved operation; the answer names it in `operationId`. It is accepted only while the run is parked, and otherwise answers 409. The guard never sends the write again: yes continues from the next step, no fails the step without its fallback (Q3).
+
+## 2026-11-03: Reconcile is on the worker interface and the engine does not use it
+
+Status: accepted.
+
+`Reconcile` is on the `Worker` interface, the client and the stub, ready for design 4.3 step (b). The engine has no caller, so an unknown write goes from a same-id retry straight to parking.
+
+## 2026-11-03: A rerun condition is reported on approval.bound
+
+Status: superseded by "A rerun condition does not protect against a raise" (2026-11-04).
+
+When an answer changes a value and the approval has a condition, the condition is evaluated again and the result is reported as `conditionHolds` on `approval.bound`. A false result does not stop the bound write or ask for a new approval. An approval with no binding emits no `approval.bound`, so the result goes unreported. A later approval step with its own condition does see the changed value, as in the refund example.
+
+## 2026-11-03: store/memory and worker/wire are sub-packages
+
+Status: accepted.
+
+Design section 4 lists six packages. The memory store is in `store/memory` and the protocol messages in `worker/wire`, so the engine depends only on the `store` interface and on the messages, never on a concrete store or on `net/http`. `imports_test.go` enforces this. `bind`, `schema` and `worker/workertest` are also added.
+
+## 2026-11-03: Worker calls are capped at 30 seconds by the client
+
+Status: accepted.
+
+`worker.New` sets a 30 second timeout on its HTTP client, which applies to every worker call. A step `timeout` can shorten a call, and a longer one has no effect. A write cut off this way counts as no answer, so it is unknown. Limit found while building: long tool bodies need this revisited.
+
+## 2026-11-03: Owner answers Q1 to Q3 and D-01M6HJ7R339WV4F5DGK9AZSMF5
+
+Status: accepted.
+
+Settled with the owner for the guard. Q1: events are checked against `events.json` by a small Go checker in the tests only. Q2: the approver name is accepted as given and marked unverified. Q3: a person settles a parked run, and it carries on. D-01M6HJ7R339WV4F5DGK9AZSMF5: an approval answer is single-use, by compare-and-set in the store; a second or late answer for a slot gets "already answered" and does not resume the run. As built, the operation id is the one consumption record: a done operation cannot be recreated (`ErrSettled`).
+
+## 2026-11-03: Waits last at most 2 seconds on fakes
+
+Status: accepted.
+
+In `fakes` mode a `wait` step and a step's `after` delay last at most 2 seconds (`shortenedWait`), which keeps the milestone inside its 60 seconds. `live` mode waits in full.
+
+## 2026-11-03: What the guard leaves for later
+
+Status: accepted.
+
+Not built in this slice: DBOS and the crash series (the memory store loses runs at exit, and nothing recovers runs at start); the model adapter (an `ai` step is refused in live mode); the sandbox; Connect RPC (the worker is plain JSON over HTTP); `each` (a plan with one is refused); budget enforcement (a budget is only reported on `cost.updated`, and `budget.stopped` is never emitted); approval expiry, reminders and escalation; `data.flow` events; event validation at run time (Q1).
+
+## 2026-11-04: A settlement names its write
+
+Status: accepted.
+
+Supersedes the 3 November entry on `POST /api/parked/{id}`. `{id}` is still the run id, and the body must now name `operationId`; a missing one answers 400. An id that is not an unknown write of a parked run answers 409, which includes a repeat, so a repeated settlement cannot land on another write.
+
+## 2026-11-04: A rerun condition does not protect against a raise
+
+Status: accepted.
+
+Supersedes the 3 November entry, whose "as in the refund example" was false: the refund's four-eyes approval reads `order.total`, which an approver's change never touches. The condition is still rerun and reported as `conditionHolds` on `approval.bound`, and a false result still does not stop the write. The next entry closes the hole.
+
+## 2026-11-04: An approver may lower a number but not raise it (FR-31, D-01M6HPGMR3KDYKY6AFJE5HB69Z)
+
+Status: accepted.
+
+Approving 1,200 on a 140 order skipped four eyes and sent 1,200 on one approver. The owner chose to refuse a raise, with no contract change. Design 4.4 point 4 calls a raise a new decision; here it is refused with 400, records no answer and leaves the slot open. Over a proposed number, the change must be a number at or below it. Non-numeric rule: over a value that is not a number, text, a boolean or null passes because it has no order to break, while a number, list or object is refused because it cannot be shown not to raise.
+
+## 2026-11-04: A bound write checks its approvals by walking the plan (FR-32)
+
+Status: accepted.
+
+The execute-time check walks the plan rather than the saved results, so an approval that failed or never ran still counts. Each approval binding the write must have finished with an answer or been skipped, by its own condition or with a group around it; otherwise the write is refused, whatever the approval's `optional` or `otherwise` setting.
+
+## 2026-11-04: The API refuses what a web page could send (FR-33)
+
+Status: accepted.
+
+An approver's name is only as good as the guard being local. A `Host` that is not loopback gets 403 on any method unless `--allow-remote` is set (DNS rebinding). A cross-origin browser POST gets 403 (`http.CrossOriginProtection`), and a POST that is not `application/json` gets 415, since a form or text body needs no preflight. `--allow-remote` also allows any `Host`; the origin and JSON checks stay on.
+
+## 2026-11-04: A later change needs earlier approvers again (FR-34)
+
+Status: accepted.
+
+An approved answer that changes a current value voids the answers before it, reopens their slots (`Approval.reopened`) and tells the channels again, because those people did not approve the new values. The person who made the change stands as the only answer so far. An answer repeating the current value voids nothing.
+
+## 2026-11-04: A root test stands in for reading Go tests (D-01M6JKVDQH2F6EH6KVRHC3VCWN)
+
+Status: accepted.
+
+paqad's acceptance-test check reads only JS and TS test files, so `_test.go` files are never scanned and tagged Go tests read as unproven. The owner chose `test/guard-acceptance.test.ts`, which runs each criterion's Go tests, plus lint and the coverage floor for AC-20. It can be removed once paqad reads `_test.go`.
+
+## 2026-11-04: Second review: fix all five wrong writes (D-01M6JMYGFYB45A9J912FWNYK9Q)
+
+Status: accepted.
+
+The second review reproduced five wrong writes that passed the suite: a same-named nested step took the binding, reopening lost an earlier change, a re-approval carried no proof of what was seen, a number could go below zero, and a number held as text could be raised. The owner chose to fix all five in this change, with `revision` required on answers and a zero floor on changed numbers, which added FR-36 to FR-39 and AC-31 to AC-34 to the spec. Rejected: recording the floor as debt, and opening the PR with the five listed as known gaps. The next three entries are the fixes.
+
+## 2026-11-04: A changed number stays between zero and what was proposed (FR-39)
+
+Status: accepted.
+
+Supersedes two statements of "An approver may lower a number but not raise it": the change "at or below" a proposed number, and the non-numeric rule. A change to a proposed number must be a number between zero and it (for a negative proposal, between it and zero). A proposed text value with a digit in it takes only text, both must parse as plain decimals, and the same limit applies, so 1200.00 over 140.00 is refused and so is 1,200.00, which does not parse. Otherwise a number, list or object is still refused and text, a boolean or null still passes, except that text with a digit in it is refused over a null or absent proposed value. The limit stays measured from the proposed value, not the current one. Text with no digit in it keeps no limit, recorded as TD-01M6JMVC1NGV6YNAVK9NDY65P7.
+
+This tightens the wording of D-01M6HPGMR3KDYKY6AFJE5HB69Z as built: its choice reads "refuses a raise above the proposed value", and the refusal `store.ErrRaised` now reads "a change must keep a number between zero and what was proposed". The decision record stays as resolved; the tightening rests on D-01M6JMYGFYB45A9J912FWNYK9Q.
+
+## 2026-11-04: Agreed values are kept and an answer names their revision (FR-37, FR-38)
+
+Status: accepted.
+
+Supersedes the re-approval statement of "A later change needs earlier approvers again", which took the current values from the answers, so voiding an answer lost its change. Approved changes are now kept in `Approval.agreed`, which outlives voided answers, and the write sends the proposal with them applied. The voiding, reopening and telling the channels stand. `Approval.revision` starts at 1 and moves on with each change to the current values, and every answer must name it: a missing one gets 400 from the server, and a stale one gets 409 with nothing recorded. Reopening alone proved nothing about what the approver had seen.
+
+## 2026-11-04: An approval binds the exact path and stops at a sub-agent (FR-36)
+
+Status: accepted.
+
+The first step by that id under a group used to take the binding, so a same-named nested step could take it from the real write, which then ran unchecked. The exact path now wins, at each level from the approval's group outwards, and an agent step ends the levels. Only when no level has that path does it look deeper, outside sub-agents, and it needs one match at the nearest level that has any; two or none fail the approval. The walk in "A bound write checks its approvals by walking the plan" (FR-32) finds an approval through this same resolution, so its check is only as good as this rule.
+
+## 2026-11-04: An approval binds only a write, and every candidate counts as bound (FR-36 amended)
+
+Status: accepted.
+
+Supersedes two statements of "An approval binds the exact path and stops at a sub-agent": that a step at the exact path takes the binding whatever its kind, and that a failed search binds nothing. Both searches now match only a tool step with write access, so a step of that name that is no write cannot take the binding from the write. When the deeper search finds two or more writes the approval still fails, and every candidate counts as bound by it, so an optional or otherwise-continue approval that failed refuses each of them rather than letting them run unchecked. The walk in "A bound write checks its approvals by walking the plan" (FR-32) stands, and holds only with this resolution.
+
+## 2026-11-04: Digits over an object or list are refused (FR-41)
+
+Status: accepted.
+
+Supersedes the non-numeric rule as last stated in "A changed number stays between zero and what was proposed" (FR-39), and through it the one in "An approver may lower a number but not raise it": that text passes over any value that is not a number or digit text, save digits over null or absent. An object such as `{value: 140, currency: EUR}` could hold a number the digits raise, so text with a digit in it is now refused over an object or list as well. Text with no digit in it still passes over them, and digits still pass over a boolean or over text with no digit.
+
+## 2026-11-04: A fallback of an approved write carries the approved values (FR-40, D-01M6JQ19F2MB7MHMPYA86068XM)
+
+Status: accepted.
+
+A write approved at 140 whose provider failed could send 99999 through its fallback, because the execute-time check looked only at the bound write's own path. The owner chose that a fallback runs only if it carries the approved values for the fields the approved write has. Rejected: a separate approval for the fallback, which needs a flow and compiler change, and shipping with this as debt. It adds to "A bound write checks its approvals by walking the plan" (FR-32), which spoke only of the write itself, and closes TD-01M6JPV85NDC5727H9C0RNXX0K.
+
+The choices made in building it:
+
+- A fallback may be another tool, so a field the approved write does not have is allowed and not compared. An extra field does not excuse a changed one.
+- An approved field the fallback leaves out is refused, except that a value approved as null counts as equal to an absent one.
+- A failed or unanswered binding approval also refuses the fallback, whatever its `optional` or `otherwise` setting.
+- A fallback of a fallback is held to the origin's approval too, by going up the step path.
+- A skipped approval does not hold the fallback, as it does not hold the write.
+- A fallback that is no write is not held.
+- A refused fallback fails the run, even when the write is optional, as any refused step does.
+
+## 2026-11-04: The table of proving tests moved to a sibling file (D-01M6JKVDQH2F6EH6KVRHC3VCWN)
+
+Status: accepted.
+
+The table of which Go tests prove which criterion now lives in `test/guard-acceptance-proofs.ts`, and `test/guard-acceptance.test.ts` imports it. This supersedes no earlier statement: "A root test stands in for reading Go tests" still holds, since the test file still runs each criterion's Go tests and holds the table equal to their tags.
+
+## 2026-11-04: A malformed condition is a worker failure, a named approval must bind, and a gate that cannot be evaluated fails the run (FR-42, FR-43)
+
+Status: accepted.
+
+FR-42: an answer to `/condition` with no boolean `result` read as false, which skipped the approval. It is now no usable answer. This adds to the list in "A write with no usable answer is unknown, including a worker 5xx or non-JSON answer", which gains a `null` body and a `/condition` answer with no boolean. A `null` body below 400 on a write leaves it `unknown`, so it takes a same-id retry if allowed and otherwise parks the run; a 4xx with a `null` body stays a stated failure. An approval whose condition cannot be evaluated fails, at the request and on the rerun after a change, and if the plan carries on the bound write is refused. An approval with `shows` that is asked for, and whose `/map` answer has no object, also fails.
+
+FR-43: a write naming an approval that does not bind it ran unchecked. The guard now refuses it with `approval.refused` unless an approval of that id binds the write or a write it falls back from. The build-time check in "An approval binds the next write after it (OC-2)" sees only placed lines, and only that the approval comes earlier, so the runtime holds the rest: a fallback naming an approval, and a write naming one an earlier write took. The compiler side is TD-01M6JSZB33GJTMNZXPFJC969A3.
+
+The gate rule: a gate that cannot be evaluated always fails the run, overriding `otherwise`, `optional` and `orUse`, with no `gate.stopped`. It is neither a false, so nothing stops the run in its name, nor a true, so nothing carries the plan past it. A failed gate with `otherwise` no longer stops the run. This supersedes that earlier statement, and for a gate the give-up order in design 4.2. A gate that answers false still stops the run.
+
+## 2026-11-04: A condition answer is read by the exact key result (FR-44)
+
+Status: accepted.
+
+Go's JSON decoding folds case on a struct field and the worker's `JSON.parse` does not, so `{"Result":false}` read as a false and could skip an approval. It is now no usable answer. This adds to the FR-42 paragraph at line 389 of this file, whose "no boolean `result`" now means that exact key.
+
+## 2026-11-04: A refused retry of an unknown write parks the run (FR-45)
+
+Status: accepted.
+
+A retry after an attempt with no usable answer could be refused, for a changed input or a failed check, and that ended the step as refused although the first attempt may have reached the provider. The refusal settles nothing, so it now emits its `guard.blocked` or `approval.refused` and parks the run for a person. This adds to "A write with no usable answer is unknown, including a worker 5xx or non-JSON answer" at line 215, and is an exception to line 377, that a refused step fails the run: a fallback refused after its own earlier attempt had no usable answer parks too.
+
+The choices made in building it:
+
+- The retry's own record may have moved the operation on, so the operation goes back to `unknown` before parking, and `GET /api/parked` lists it.
+- `run.parked` carries the digest of the input last sent, not of the refused one.
+
+## 2026-11-04: A gate that cannot be evaluated fails the run wherever it sits (FR-46, D-01M6JTY1Y34QJX3YMGMC2P7176)
+
+Status: accepted.
+
+A gate with an unreadable answer inside an optional or `orContinue` sub-agent let the plan carry on and send the next write, while a clear false stopped it. The owner chose to fail the whole run, as an exception to FR-6, that an optional child's failure continues. Rejected: optional stays optional, recorded as debt. This widens the gate rule at line 393 of this file, which spoke of the settings on the gate, to the settings on any group around it. It closes TD-01M6JTM96QTT47X27K2GESYGD2.
+
+The choices made in building it:
+
+- A parallel group that fails carries the mark when any of its children's gates was unread, even when another child failed first. That includes a gate cut off because a sibling failed, since it gave no answer.
+- A clear false that ended the group first still stops the run, and a sibling's unknown write still parks it first; the run fails after the settlement.
+- A condition on a non-gate step keeps today's behaviour: its failure follows that step's own settings.
+- The mark is `GateUnread` on the saved step result, so a resume reads it too.
+
+## 2026-11-04: A key differing only by case from a field is no usable answer (FR-47)
+
+Status: accepted.
+
+FR-44 fixed one key, and the same difference between Go and `JSON.parse` holds on every worker message: `{"ERROR":{...}}` or `{"input":{...},"INPUT":{...}}` could mean one thing to the guard and another to the worker. An answer to a `POST` to the worker with such a key is now no usable answer at any status, so a write goes `unknown` as at line 215, and this generalises FR-44 beyond line 389. The check goes down through the fields the guard reads as structs, never into a value it only passes on. A stated failure is read from the last `error` key alone, as `JSON.parse` reads it.
+
+## 2026-11-04: FR-47 is reworded around an /execute answer (FR-47)
+
+Status: accepted.
+
+The specification now says an `/execute` answer with such a key follows the unknown path, never a stated failure, a fallback or a free retry, and on other endpoints it is a no-answer failure. The behaviour at line 429 of this file does not change: the same check runs on every `POST`, at any status, a retry under the same id still needs declared idempotency as at line 215, and otherwise the run parks.
+
+## 2026-11-04: A worker redirect is never followed and a 3xx is no usable answer (FR-48)
+
+Status: accepted.
+
+A 3xx with `{"result":false}` read as a false and skipped an approval, and net/http would have followed a redirect with a `Location`, so a request could reach another address. The client now follows no redirect on any endpoint, and a 3xx on a `POST` is no usable answer ahead of anything in its body, so a write goes `unknown`. On `GET /health`, anything but 200 is an error. This adds to line 215 of this file: "below 400" now means below 400 except a 3xx. It closes TD-01M6JTNW0G4HMDRXJ37W92YTBG.
+
+## 2026-11-04: The execute-time check compares key presence as well as value (FR-49)
+
+Status: accepted.
+
+Comparing values alone let a field added to an approved input as null through, or one approved as null be dropped, though each is another input with another digest. `bind.Check` now refuses both. This narrows line 372 of this file to fallbacks: there a value approved as null still counts as equal to an absent one, and a field of the fallback's own is not compared, null included, since a fallback has a shape of its own (`bind.CheckCarried`). A plain check on the write itself is strict.
+
+## 2026-11-04: An error a write cannot stand on leaves the write unknown (FR-50)
+
+Status: accepted.
+
+A stated failure settles that nothing happened and opens the fallback, so it must be a whole one. An `error` with no message, beside a field the guard reads, or of the wrong shape is now no usable answer on every `POST`, at any status apart from a 3xx, which is no usable answer already. A read gets a retryable no-answer failure, and a write goes `unknown`, with no fallback and no retry unless idempotency allows one. This limits line 215 of this file: an answer with a JSON `error` is a stated failure, even on a 5xx, only when it is a whole one. A 4xx with no `error` or a body that is not JSON stays a stated failure, and a 4xx or 5xx with an `error` of `null` is read as having none.
+
+## 2026-11-04: A group holding a gate fails the run on an unreadable condition (FR-51, D-01M6JXJ71FHQZGPMPTPGKEXP2W)
+
+Status: accepted.
+
+An optional sub-agent whose own condition could not be read carried on, asked the gate inside it 0 times, and the next write went out; a stated failure from the condition took the same path. The owner chose to fail the whole run. Rejected: keeping it and recording it as debt. This widens the gate rule at line 393 of this file and FR-46 at line 416 from a gate that cannot be evaluated to a group holding one, and replaces, for such a group, the choice that a condition on a non-gate step follows that step's own settings. It closes TD-01M6JWRJY0CBJHBZAT1V8QCGSB.
+
+The choices made in building it:
+
+- A gate counts when it is among the group's children or sub-agent plan, at any depth, with their fallbacks.
+- A gate only in the group's own `orUse` does not count: that fallback still runs, gate and all, when the group fails.
+- A false on the condition still skips the group and its gates, and a failure cleared by a retry still runs them.
+- A group holding no gate still follows its own settings, and so does any other step with a condition.
+
+## 2026-11-04: A gate's outcome in an optional group may depend on timing, accepted as debt (D-01M6JXJ71FHQZGPMPTPGKEXP2W)
+
+Status: accepted.
+
+In the same decision the owner accepted as debt that a gate in an optional group ends differently by when it is reached: cut off by a failing sibling it fails the run, having already passed it carries on, and never reached it carries on. The rule at line 416 of this file stands. The record is TD-01M6JWRJC0ACKNDD9T4QPVK7J9.
+
+## 2026-11-04: A false from a condition reading a failed step asks a person (FR-52, D-01M6JZDJH3DKC2PBZFGZ7QAD36)
+
+Status: accepted.
+
+`.step(Screen).optional().approval(Large).when((c) => c.screen?.risky).step(Pay)` with `screen` failing read false, skipped the approval and sent the write with no person. The owner chose to ask a person. Rejected: recording it as debt. This limits FR-12 for an approval: a false still skips it when the condition reads no failed step. It closes TD-01M6JZ2PSNKJ2MT53MSGG1F6GG.
+
+The choices made in building it:
+
+- The failed steps go in the `shows` of `approval.requested` under `baori.failedSteps`, and are named in the outbox message. The key sits only on the event, not in what the person approves, and the dot keeps it apart from an author's field.
+- `readsPartial` is read from the approval step, since the contract refuses it on a condition. With it, every failed step in the approval's context counts.
+- A read is matched to a failed key by its first segment.
+- A rerun condition after a change is not affected: its false still does not stop the write.
+
+Two more rulings came in the same decision:
+
+- FR-29 was corrected to "below 400", in line with line 215 of this file: a 5xx, or a non-JSON answer below status 400, is a retryable error, and a 4xx with no JSON `error` stays a stated failure.
+- A failure before a gate in an optional sub-agent stays debt: the gate is asked 0 times and the plan carries on. The record is TD-01M6JWRJC0ACKNDD9T4QPVK7J9.
+
+## 2026-11-04: A false after any failure in the run asks a person (FR-52, D-01M6K15JPFEF379KNQ0NFN6XQV)
+
+Status: accepted.
+
+This replaces the matching of reads to failed steps in the FR-52 entry above. A review proved on compiled plans that the reads recorded at build time miss short-circuits (`c.input.amount > 100 && c.screen?.risky` records only `input.amount`) and that a step reading a failed step can pass on a false. The owner chose that once any step in the run has failed, a false no longer skips an approval, accepting that a 40 EUR refund with the customer lookup down waits for a person. Rejected: tracking reads at run time through `/condition` and the steps, and accepting the limit as debt. `GET /api/approvals` shows the failed steps too, which closes TD-01M6K0YHY4DRRN02FMQ210RZEA.
+
+The choices made in building it:
+
+- A step counts as failed when its saved status is `failed` or `refused`. `stopped`, `waiting`, `parked` and `running` do not count.
+- Only a fallback that ended `done` clears its step. A skipped fallback does not clear it, since it answered nothing.
+- A group whose fallback answered does not count itself and its unrun children do not count, but a child that failed inside it still does.
+- A step with no result counts, with the error `it did not run`, only under a group that failed. Elsewhere no result only means its turn has not come.
+- The list covers the whole run so far in plan order, at any depth, read from the saved results, so an approval inside a sub-agent sees a failure before it and a resume finds the same steps.
+- `failedSteps` on the approval sits outside `shows`, `proposed` and the digest, and nothing of it reaches the output or the worker.
+
+The limit of this scope: FR-52 covers an approval's own condition. A false on a group's or sub-agent's `.when` still skips that group or sub-agent, with any approval inside it, even after a failure.
+
+The compiled plans behind the tests are committed under `runtime/internal/engine/testdata/compiled/`, as `compileAgent` in `packages/baori` gives them, unedited, so the guard is proven on what an author really gets.
