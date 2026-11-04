@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"sync"
 
@@ -18,7 +19,7 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 	group, cancel := context.WithCancel(ctx)
 	defer cancel()
 	steps := a.step.Steps
-	f := frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: r.fenceOnEntry(a.frame.fence, a.path, steps)}
+	f := r.parallelFrame(a)
 	outcomes := make([]flow, len(steps))
 	var children sync.WaitGroup
 	for i := range steps {
@@ -73,6 +74,14 @@ func markCutOff(outcome flow, res store.StepResult) flow {
 	marked := outcome
 	marked.cutOff = outcome.cutOff || res.CutOff
 	return marked
+}
+
+// interrupted is a failure a retry would have had another go at, had a cancel not ended the wait for it. The error is
+// the step's own, and the cancel is why it stands.
+func interrupted(err, waited error, attempt int) store.StepResult {
+	res := failureOf(err, attempt)
+	res.CutOff = res.CutOff || errors.Is(waited, context.Canceled)
+	return res
 }
 
 func isEnding(outcome flow) bool {
@@ -145,18 +154,20 @@ func (f *fence) raisedBy() string {
 	return ""
 }
 
-// fenceOnEntry reads the children's saved results, so a group entered again on a resume knows at once one ended it.
-func (r *runner) fenceOnEntry(outer *fence, prefix string, steps []plan.Step) *fence {
-	f := &fence{outer: outer}
+// parallelFrame is where a group's children run. It reads their saved results, so a group entered again on a resume
+// knows at once that one ended it.
+func (r *runner) parallelFrame(a at) frame {
+	f := &fence{outer: a.frame.fence}
+	steps := a.step.Steps
 	for i := range steps {
 		s := &steps[i]
-		res, ran := r.result(plan.Join(prefix, s.ID))
+		res, ran := r.result(plan.Join(a.path, s.ID))
 		carried := s.Optional || s.OrUse != nil || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue)
 		if ran && (res.Status == events.StatusStopped || (hasFailed(res.Status) && !carried)) {
 			f.raise(s.ID)
 		}
 	}
-	return f
+	return frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: f}
 }
 
 // restoreSteps puts back the keys the children of a failed group left, at any depth. It runs nothing and asks the
@@ -164,31 +175,37 @@ func (r *runner) fenceOnEntry(outer *fence, prefix string, steps []plan.Step) *f
 func (r *runner) restoreSteps(sc *scope, prefix string, steps []plan.Step) {
 	for i := range steps {
 		s := &steps[i]
-		r.restoreStep(sc, s, plan.Join(prefix, s.ID), s.ID)
+		r.restoreStep(sc, s, stepPlace{path: plan.Join(prefix, s.ID), key: s.ID})
 	}
 }
 
 // restoreStep gives a saved result, or a fallback's answer, under the key of the step it answers for. A failure the
 // plan carried past leaves the key null, as it did when it happened.
-func (r *runner) restoreStep(sc *scope, s *plan.Step, path, key string) {
-	res, ran := r.result(path)
+func (r *runner) restoreStep(sc *scope, s *plan.Step, place stepPlace) {
+	res, ran := r.result(place.path)
 	if !ran {
 		return
 	}
 	if isContainer(s.Kind) {
-		r.restoreSteps(sc, path, s.Steps)
+		r.restoreSteps(sc, place.path, s.Steps)
 	} else if res.Status == events.StatusDone || res.Status == events.StatusSkipped {
-		sc.set(key, res.Output, res.Untrusted)
+		sc.set(place.key, res.Output, res.Untrusted)
 	}
 	if !hasFailed(res.Status) {
 		return
 	}
 	if s.Optional || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue) {
-		sc.set(key, nil, false)
+		sc.set(place.key, nil, false)
 	}
 	if s.OrUse != nil {
-		r.restoreStep(sc, s.OrUse, plan.Join(path, s.OrUse.ID), key)
+		r.restoreStep(sc, s.OrUse, stepPlace{path: plan.Join(place.path, s.OrUse.ID), key: place.key})
 	}
+}
+
+// stepPlace is where a saved result goes: the step's path, and the key its answer sits under.
+type stepPlace struct {
+	path string
+	key  string
 }
 
 func (r *runner) announceAgent(a at) {

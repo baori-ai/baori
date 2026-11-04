@@ -6,5 +6,5 @@ func (e *Engine) FenceOnEntry(runID, path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return r.fenceOnEntry(nil, path, r.stepAt(path).Steps).raisedBy(), nil
+	return r.parallelFrame(at{step: r.stepAt(path), path: path}).fence.raisedBy(), nil
 }

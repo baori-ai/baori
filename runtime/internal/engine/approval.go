@@ -23,7 +23,7 @@ func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 		return *failure
 	}
 	if !read.ask {
-		return r.skipApproval(ctx, a, shown, read.context)
+		return r.skipApproval(ctx, a, read.context)
 	}
 	if !isObject && len(a.step.Shows) > 0 {
 		return failureOf(fmt.Errorf("step %s shows values, and the worker's /map answer has no object of them", a.path), 1)
