@@ -123,6 +123,7 @@ const provenBy: Record<string, string[]> = {
     'internal/engine/TestABindingNeverCrossesASubAgentInEitherDirection',
     'internal/engine/TestANestedStepWithTheSameIdNeverTakesTheBindingFromTheRealWrite',
   ],
+  'AC-32': ['internal/engine/TestAnEarlierChangeSurvivesALaterChangeToAnotherField'],
 }
 
 interface Run {
@@ -336,4 +337,8 @@ void test('AC-30: the refund fixture reads order.total as the contract plan does
 
 void test('AC-31: a same-named nested step never takes the binding, and a binding never crosses a sub-agent', async () => {
   await assertProven('AC-31')
+})
+
+void test('AC-32: a change survives a later change to another field and the write sends the values last approved', async () => {
+  await assertProven('AC-32')
 })

@@ -16,6 +16,7 @@ const (
 	noteText    = "text"
 	lead        = "support-lead"
 	finance     = "finance"
+	saraName    = "sara"
 )
 
 func pendingApproval(t *testing.T, count int) *memory.Store {
@@ -113,7 +114,7 @@ func expectPending(t *testing.T, m *memory.Store, want int) {
 
 func TestADeclineCompletesTheApprovalAtOnce(t *testing.T) {
 	m := pendingApproval(t, 2)
-	got, err := m.AnswerApproval("ap", store.Answer{By: "sara", Decision: store.ApprovalDeclined})
+	got, err := m.AnswerApproval("ap", store.Answer{By: saraName, Decision: store.ApprovalDeclined})
 	if err != nil {
 		t.Fatalf("answer: %v", err)
 	}
@@ -135,7 +136,7 @@ func TestApprovalErrorsAreSentinels(t *testing.T) {
 func TestAnswersCrossTheApiAsCopies(t *testing.T) {
 	m := pendingApproval(t, 2)
 	change := map[string]any{amountField: 120.0}
-	got, err := m.AnswerApproval("ap", store.Answer{By: "sara", Decision: store.ApprovalApproved, Change: change})
+	got, err := m.AnswerApproval("ap", store.Answer{By: saraName, Decision: store.ApprovalApproved, Change: change})
 	if err != nil {
 		t.Fatalf("answer: %v", err)
 	}
@@ -288,5 +289,57 @@ func TestADeclineWithAChangeDeclinesAndReopensNothing(t *testing.T) {
 	}
 	if got.Status != store.ApprovalDeclined || len(got.Reopened) != 0 {
 		t.Errorf("got %+v, want declined with nothing reopened", got)
+	}
+}
+
+func twoFieldApproval(t *testing.T) *memory.Store {
+	t.Helper()
+	m := memory.New()
+	err := m.CreateApproval(store.Approval{
+		ID: "ap", Approvers: []string{lead, finance}, Count: 2, Status: store.ApprovalPending,
+		CanChange: []string{amountField, noteField},
+		Proposed:  map[string]any{amountField: 140.0, noteField: noteText},
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	return m
+}
+
+func TestTheAgreedValuesOutliveAReopening(t *testing.T) {
+	m := twoFieldApproval(t)
+	if _, err := m.AnswerApproval("ap", answerWith("sara", map[string]any{amountField: 90.0})); err != nil {
+		t.Fatalf("first: %v", err)
+	}
+	reopened, err := m.AnswerApproval("ap", answerWith("bo", map[string]any{noteField: "other"}))
+	if err != nil {
+		t.Fatalf("second: %v", err)
+	}
+	if len(reopened.Reopened) != 1 || len(reopened.Answers) != 1 {
+		t.Errorf("got %+v, want the first approval voided", reopened)
+	}
+	if reopened.Agreed[amountField] != 90.0 || reopened.Agreed[noteField] != "other" {
+		t.Errorf("got %v, want both changes kept", reopened.Agreed)
+	}
+	reopened.Agreed[amountField] = 1.0
+	got, err := m.AnswerApproval("ap", answerWith("sara", map[string]any{amountField: 90.0}))
+	if err != nil {
+		t.Fatalf("again: %v", err)
+	}
+	if got.Status != store.ApprovalApproved || len(got.Reopened) != 0 {
+		t.Errorf("got %+v, want the kept value to count as no change", got)
+	}
+}
+
+func TestADeclinedChangeIsNotAgreed(t *testing.T) {
+	m := twoFieldApproval(t)
+	got, err := m.AnswerApproval("ap", store.Answer{
+		By: saraName, Decision: store.ApprovalDeclined, Change: map[string]any{amountField: 90.0},
+	})
+	if err != nil {
+		t.Fatalf("decline: %v", err)
+	}
+	if len(got.Agreed) != 0 {
+		t.Errorf("got %v, want nothing agreed", got.Agreed)
 	}
 }
