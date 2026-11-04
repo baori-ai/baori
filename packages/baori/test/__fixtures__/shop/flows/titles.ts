@@ -56,6 +56,26 @@ export class Compound extends Base {
   }
 }
 
+export class NoWords extends Base {
+  override flow(): AgentFlow {
+    return this.step(FindOrder)
+      .approval(Lead)
+      .when(() => true)
+      .step(PayLater)
+      .with((c) => ({ orderId: c.order.id, amount: c.order.total }))
+  }
+}
+
+export class EmptyLabel extends Base {
+  override flow(): AgentFlow {
+    return this.step(FindOrder)
+      .approval(Lead)
+      .when('', (c) => c.order.total > 5)
+      .step(PayLater)
+      .with((c) => ({ orderId: c.order.id, amount: c.order.total }))
+  }
+}
+
 export class TwoWaits extends Base {
   override flow(): AgentFlow {
     return this.step(FindOrder).waitMinutes(10).waitHours(2)
