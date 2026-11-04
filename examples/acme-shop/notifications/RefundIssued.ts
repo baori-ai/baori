@@ -9,9 +9,9 @@ interface Done {
 }
 
 export class RefundIssued extends Notification {
-  override readonly title = 'Tell the team'
+  readonly title = 'Tell the team'
 
-  override message(c: Done): string {
+  message(c: Done): string {
     return `Order ${c.order.id}: refunded ${String(c.refund.amount)} EUR`
   }
 }

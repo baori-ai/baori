@@ -27,10 +27,10 @@ const lookups = [
 ] as const
 
 export default class Refund extends Agent {
-  override readonly input = Ticket
-  override readonly output = RefundResult
+  readonly input = Ticket
+  readonly output = RefundResult
 
-  override flow(): AgentFlow {
+  flow(): AgentFlow {
     return this.step(ClassifyTicket)
       .stopUnless((c) => c.type === 'refund')
       .orHandOver('support')

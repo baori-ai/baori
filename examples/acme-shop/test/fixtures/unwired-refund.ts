@@ -15,10 +15,10 @@ import { ManualRefund } from '../../tools/ManualRefund.js'
 
 /** The refund flow with the .with removed from the draft-reply line. */
 export const UnwiredReply = class Refund extends Agent {
-  override readonly input = Ticket
-  override readonly output = RefundResult
+  readonly input = Ticket
+  readonly output = RefundResult
 
-  override flow(): AgentFlow {
+  flow(): AgentFlow {
     return this.step(ClassifyTicket)
       .stopUnless((c) => c.type === 'refund')
       .parallel('lookups', [
@@ -47,10 +47,10 @@ export const UnwiredReply = class Refund extends Agent {
 
 /** The refund flow with the .with removed from the fraud-check line. */
 export const UnwiredFraud = class Refund extends Agent {
-  override readonly input = Ticket
-  override readonly output = RefundResult
+  readonly input = Ticket
+  readonly output = RefundResult
 
-  override flow(): AgentFlow {
+  flow(): AgentFlow {
     return this.step(ClassifyTicket)
       .parallel('lookups', [step(LookupOrder)])
       .step(FraudCheck)
