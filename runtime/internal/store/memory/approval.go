@@ -96,7 +96,8 @@ func checkChange(approval *store.Approval, change map[string]any) error {
 // checkLimit holds a change to what was proposed: a number stays between zero and it, so a change never grows the write
 // in either direction, and a number held as text is treated the same. Text, a boolean or null over a value that is not
 // a number has no order to break, so it passes. Anything else cannot be shown to stay in range: a number or digits with
-// nothing to compare them to, or a list or object, which could hold a higher number inside it.
+// nothing to compare them to, digits over a list or object, which could hold a number those digits raise, or a list or
+// object as the change, which could hold a higher number inside it.
 func checkLimit(approval *store.Approval, name string, value any) error {
 	baseline := proposedValue(approval, name)
 	if limit, isNumber := number(baseline); isNumber {
@@ -106,7 +107,7 @@ func checkLimit(approval *store.Approval, name string, value any) error {
 	if text, isText := baseline.(string); isText && hasDigit(text) {
 		return checkTextRange(name, text, value)
 	}
-	if isPlainValue(value) && (baseline != nil || !holdsDigits(value)) {
+	if isPlainValue(value) && (!holdsDigits(value) || (baseline != nil && isPlainValue(baseline))) {
 		return nil
 	}
 	return fmt.Errorf("%w: %s has no number to compare %v to", store.ErrRaised, name, value)

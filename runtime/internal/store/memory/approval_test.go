@@ -511,3 +511,30 @@ func TestDigitsWithNothingToCompareThemToAreRefused(t *testing.T) {
 		})
 	}
 }
+
+// @obligation AC-37
+func TestDigitsOverAnObjectOrAListBaselineAreRefused(t *testing.T) {
+	object := map[string]any{"value": 140.0, "currency": "EUR"}
+	list := []any{140.0}
+	cases := []struct {
+		name     string
+		baseline any
+		value    any
+		want     error
+	}{
+		{"digits over an object", object, "9999", store.ErrRaised},
+		{"digits over a list", list, "9999", store.ErrRaised},
+		{"formatted digits over an object", object, formattedMoney, store.ErrRaised},
+		{"text with no digit over an object", object, "fine", nil},
+		{"digits over text with no digit", "closed", "9999", nil},
+		{"digits over a boolean", true, "9999", nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			answer := answerWith(saraName, map[string]any{amountField: tc.value})
+			if _, err := textApproval(t, tc.baseline).AnswerApproval("ap", answer); !errors.Is(err, tc.want) {
+				t.Errorf("got %v, want %v", err, tc.want)
+			}
+		})
+	}
+}

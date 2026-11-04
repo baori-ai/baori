@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"maps"
 	"strings"
 	"sync"
 	"testing"
@@ -434,4 +435,30 @@ func TestAnApprovalBindsTheWriteAndNotAStepOfThatNameThatIsNoWrite(t *testing.T)
 			})
 		})
 	}
+}
+
+// @obligation AC-37
+func TestDigitsOverAnObjectBaselineAreRefusedAndTheWriteIsNotSent(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		proposed := map[string]any{orderKey: "1042", amountKey: map[string]any{"value": 140.0, "currency": "EUR"}}
+		b.stub.On(refundPath, workertest.Script{
+			Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+				input := maps.Clone(proposed)
+				if shown, ok := req.Context[askPath].(map[string]any); ok && shown[amountKey] != nil {
+					input[amountKey] = shown[amountKey]
+				}
+				return wire.MapResponse{Input: input}, nil
+			},
+		})
+		ask := strings.Replace(plainBind, `"binds"`, `"canChange":["amount"],"binds"`, 1)
+		runID := b.runToRest(planOf(t, ask, loneWrite), nil)
+		_, err := b.engine.Answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: "9999"}))
+		if !errors.Is(err, store.ErrRaised) {
+			t.Errorf("got %v, want it refused as a raise", err)
+		}
+		b.engine.Wait()
+		expect(t, "run status", b.status(runID), store.RunWaiting)
+		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
+	})
 }
