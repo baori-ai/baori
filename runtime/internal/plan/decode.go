@@ -17,14 +17,8 @@ func Decode(r io.Reader) (*Plan, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading the plan: %w", err)
 	}
-	var head struct {
-		Plan int `json:"plan"`
-	}
-	if err := json.Unmarshal(data, &head); err != nil {
-		return nil, fmt.Errorf("the plan is not valid JSON: %w", err)
-	}
-	if head.Plan != Version {
-		return nil, fmt.Errorf("%w: found plan version %d, this guard reads plan version %d", ErrVersion, head.Plan, Version)
+	if err := CheckVersion(data); err != nil {
+		return nil, err
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
@@ -36,6 +30,20 @@ func Decode(r io.Reader) (*Plan, error) {
 		return nil, err
 	}
 	return &p, nil
+}
+
+// CheckVersion refuses a file that is not JSON or holds a plan version other than the supported one.
+func CheckVersion(data []byte) error {
+	var head struct {
+		Plan int `json:"plan"`
+	}
+	if err := json.Unmarshal(data, &head); err != nil {
+		return fmt.Errorf("the plan is not valid JSON: %w", err)
+	}
+	if head.Plan != Version {
+		return fmt.Errorf("%w: found plan version %d, this guard reads plan version %d", ErrVersion, head.Plan, Version)
+	}
+	return nil
 }
 
 func checkInlineVersions(p *Plan) error {

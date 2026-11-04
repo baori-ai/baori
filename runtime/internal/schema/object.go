@@ -39,7 +39,7 @@ func buildProperties(c *compiler, s source, value any) (check, error) {
 		var problems []Problem
 		for name, n := range nodes {
 			if field, ok := object[name]; ok {
-				problems = append(problems, n.validate(field, at+"/"+name)...)
+				problems = append(problems, n.validate(field, childPath(at, name))...)
 			}
 		}
 		return problems
@@ -56,7 +56,7 @@ func buildAdditional(c *compiler, s source, _ any) (check, error) {
 		var problems []Problem
 		for name, field := range object {
 			if _, ok := declared[name]; !ok {
-				problems = append(problems, n.validate(field, at+"/"+name)...)
+				problems = append(problems, n.validate(field, childPath(at, name))...)
 			}
 		}
 		return problems
@@ -71,7 +71,7 @@ func buildPropertyNames(c *compiler, s source, _ any) (check, error) {
 	return objectCheck(func(object map[string]any, at string) []Problem {
 		var problems []Problem
 		for name := range object {
-			problems = append(problems, n.validate(name, at+"/"+name)...)
+			problems = append(problems, n.validate(name, childPath(at, name))...)
 		}
 		return problems
 	}), nil

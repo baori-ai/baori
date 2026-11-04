@@ -45,6 +45,9 @@ func buildOneOf(c *compiler, s source, _ any) (check, error) {
 	if err != nil {
 		return nil, err
 	}
+	if tag := c.discriminatorOf(s, nodes); tag != nil {
+		return tag.check, nil
+	}
 	return func(value any, at string) []Problem {
 		count := matching(nodes, value)
 		if count != 1 {

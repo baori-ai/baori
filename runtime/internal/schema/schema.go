@@ -2,7 +2,12 @@
 // error, so it never passes what it could not check.
 package schema
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+)
 
 // Problem says where a value breaks a schema and how.
 type Problem struct {
@@ -37,7 +42,36 @@ type Schema struct {
 	root *node
 }
 
-// Validate checks a value decoded from JSON and returns every problem it finds.
+// Validate checks a value decoded from JSON and returns every problem it finds, in a stated order: by path, array
+// indexes compared as numbers, then by message. So the first problem is the same one every time.
 func (s *Schema) Validate(value any) []Problem {
-	return s.root.validate(value, "")
+	problems := s.root.validate(value, "")
+	slices.SortStableFunc(problems, compareProblems)
+	return problems
+}
+
+func compareProblems(a, b Problem) int {
+	if byPath := comparePaths(a.Pointer, b.Pointer); byPath != 0 {
+		return byPath
+	}
+	return strings.Compare(a.Message, b.Message)
+}
+
+func comparePaths(a, b string) int {
+	left, right := strings.Split(a, "/"), strings.Split(b, "/")
+	for i := range min(len(left), len(right)) {
+		if bySegment := compareSegments(left[i], right[i]); bySegment != 0 {
+			return bySegment
+		}
+	}
+	return len(left) - len(right)
+}
+
+func compareSegments(a, b string) int {
+	left, leftErr := strconv.Atoi(a)
+	right, rightErr := strconv.Atoi(b)
+	if leftErr == nil && rightErr == nil && left != right {
+		return left - right
+	}
+	return strings.Compare(a, b)
 }

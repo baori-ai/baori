@@ -173,6 +173,8 @@ func statusOf(err error) int {
 		{engine.ErrInput, http.StatusBadRequest},
 		{engine.ErrRefused, http.StatusUnprocessableEntity},
 		{plan.ErrVersion, http.StatusUnprocessableEntity},
+		{plan.ErrInvalid, http.StatusUnprocessableEntity},
+		{ErrDuplicateAgent, http.StatusUnprocessableEntity},
 	}
 	for _, candidate := range statuses {
 		if errors.Is(err, candidate.target) {

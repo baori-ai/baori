@@ -1,0 +1,76 @@
+package plan
+
+import (
+	_ "embed" // the contract's plan schema travels inside the binary
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/baori-ai/baori/runtime/internal/schema"
+)
+
+// A byte copy of packages/contract/schema/plan.json, because go:embed cannot reach outside this module. A test holds
+// the two equal, and this line refreshes the copy.
+//
+//go:generate cp ../../../packages/contract/schema/plan.json plan.schema.json
+//go:embed plan.schema.json
+var contractSchema []byte
+
+// ErrInvalid marks a plan file that breaks the contract's plan schema.
+var ErrInvalid = errors.New("the plan does not match the contract")
+
+// ErrSchema marks an embedded schema the guard cannot compile. It is never a verdict on a plan: no plan is valid then.
+var ErrSchema = errors.New("the guard's plan schema does not compile")
+
+// Validator compiles the contract's plan schema and gives the check to run over a plan file's raw bytes. It refuses on
+// the first problem, in the order schema.Validate states, with a sentence naming the path and the value.
+func Validator() (func(data []byte) error, error) {
+	return validatorOf(contractSchema)
+}
+
+func validatorOf(document []byte) (func(data []byte) error, error) {
+	compiled, err := schema.CompileWithFormats("", document)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrSchema, err)
+	}
+	return func(data []byte) error {
+		var value any
+		if err := json.Unmarshal(data, &value); err != nil {
+			return fmt.Errorf("%w: it is not valid JSON: %w", ErrInvalid, err)
+		}
+		if problems := compiled.Validate(value); len(problems) > 0 {
+			return fmt.Errorf("%w: %s", ErrInvalid, problems[0])
+		}
+		return nil
+	}, nil
+}
+
+// Validate checks a plan file's raw bytes against the contract's plan schema. It reads the file as written: decoding
+// into a Plan first would hide a field in the wrong case, since the Go decoder ignores case. It is not part of Decode,
+// because Decode also reads back the stored plan of a run, and hand-written engine plans never come through a file.
+func Validate(data []byte) error {
+	check, err := Validator()
+	if err != nil {
+		return err
+	}
+	return check(data)
+}
+
+// DeclaredAgent reads the agent name a raw plan file declares, when it holds one that matches the contract's pattern.
+func DeclaredAgent(data []byte) (string, bool) {
+	var head struct {
+		Agent any `json:"agent"`
+	}
+	if err := json.Unmarshal(data, &head); err != nil {
+		return "", false
+	}
+	name, ok := head.Agent.(string)
+	if !ok {
+		return "", false
+	}
+	shortName, err := schema.Compile("#/$defs/shortName", contractSchema)
+	if err != nil || len(shortName.Validate(name)) > 0 {
+		return "", false
+	}
+	return name, true
+}
