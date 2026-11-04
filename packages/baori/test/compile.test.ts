@@ -54,7 +54,7 @@ void test('gate ids and labels are derived from what the condition reads', async
   const plan = await compile('flows/happy.ts', 'Stops')
   assert.deepEqual(stepOf(plan, 'unlessOrderTotal')?.condition, {
     reads: ['order.total'],
-    label: 'unless order total',
+    label: 'unless order total is set',
   })
   assert.equal(stepOf(plan, 'unlessOrderId')?.condition?.label, 'unless order id is not x')
   assert.deepEqual(stepOf(plan, 'unlessOrderTotal')?.otherwise, {
@@ -140,7 +140,7 @@ void test('a notify line takes its channel from agent.yaml, reads from its messa
     kind: 'notify',
     title: 'Paid',
     notification: 'paid',
-    condition: { reads: ['payment.ok'], label: 'when payment ok' },
+    condition: { reads: ['payment.ok'], label: 'when payment is ok' },
     via: { slack: '#team' },
     dataClasses: ['internal'],
     reads: ['payment.amount'],
@@ -168,7 +168,7 @@ void test('AC-5: an approval with no condition keeps its class title', async () 
 })
 
 void test('AC-6: a compound condition reads as words in the approval title', async () => {
-  assert.equal(await leadTitle('Compound'), 'Lead when order total is over 1 and order id')
+  assert.equal(await leadTitle('Compound'), 'Lead when order total is over 1 and order id is set')
 })
 
 void test('AC-7: a refused .when keeps its sentence, naming the class title', async () => {
