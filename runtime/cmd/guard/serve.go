@@ -114,7 +114,9 @@ func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) 
 		e.Close()
 		return nil, nil, fmt.Errorf("guard serve: %w", err)
 	}
-	api := server.New(server.Options{Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger})
+	api := server.New(server.Options{
+		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
+	})
 	return e, api.Handler(), nil
 }
 

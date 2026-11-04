@@ -114,6 +114,7 @@ func (s *site) do(method, path, body string) (int, string) {
 	if err != nil {
 		s.t.Fatalf("request: %v", err)
 	}
+	req.Header.Set("Content-Type", jsonType)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		s.t.Fatalf("%s %s: %v", method, path, err)

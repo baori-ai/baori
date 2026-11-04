@@ -27,6 +27,8 @@ type Options struct {
 	Hub    *events.Hub
 	Plans  *Plans
 	Logger *slog.Logger
+	// AllowRemote lets a request through with a Host that is not loopback.
+	AllowRemote bool
 }
 
 // Server holds what the handlers need.
@@ -55,7 +57,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/events", s.deliverEvent)
 	mux.HandleFunc("GET /api/outbox", s.outbox)
 	mux.HandleFunc("/", s.noRoute)
-	return mux
+	return s.protect(mux)
 }
 
 func (s *Server) page(w http.ResponseWriter, _ *http.Request) {
