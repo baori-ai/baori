@@ -34,7 +34,7 @@ func pendingApproval(t *testing.T, count int) *memory.Store {
 }
 
 func approve(by, slot string) store.Answer {
-	return store.Answer{By: by, Slot: slot, Decision: store.ApprovalApproved}
+	return store.Answer{By: by, Slot: slot, Decision: store.ApprovalApproved, Revision: 1}
 }
 
 func TestASecondAnswerForTheSameSlotIsRefused(t *testing.T) {
@@ -50,7 +50,7 @@ func TestASecondAnswerForTheSameSlotIsRefused(t *testing.T) {
 		{"slot that does not exist", 2, approve("bo", "nobody"), store.ErrNoSuchSlot},
 		{
 			"field that may not change", 2,
-			store.Answer{By: "bo", Decision: store.ApprovalApproved, Change: map[string]any{"orderId": "x"}},
+			store.Answer{By: "bo", Decision: store.ApprovalApproved, Change: map[string]any{"orderId": "x"}, Revision: 1},
 			store.ErrNotChangeable,
 		},
 	}
@@ -114,7 +114,7 @@ func expectPending(t *testing.T, m *memory.Store, want int) {
 
 func TestADeclineCompletesTheApprovalAtOnce(t *testing.T) {
 	m := pendingApproval(t, 2)
-	got, err := m.AnswerApproval("ap", store.Answer{By: saraName, Decision: store.ApprovalDeclined})
+	got, err := m.AnswerApproval("ap", store.Answer{By: saraName, Decision: store.ApprovalDeclined, Revision: 1})
 	if err != nil {
 		t.Fatalf("answer: %v", err)
 	}
@@ -136,7 +136,7 @@ func TestApprovalErrorsAreSentinels(t *testing.T) {
 func TestAnswersCrossTheApiAsCopies(t *testing.T) {
 	m := pendingApproval(t, 2)
 	change := map[string]any{amountField: 120.0}
-	got, err := m.AnswerApproval("ap", store.Answer{By: saraName, Decision: store.ApprovalApproved, Change: change})
+	got, err := m.AnswerApproval("ap", answerWith(saraName, change))
 	if err != nil {
 		t.Fatalf("answer: %v", err)
 	}
@@ -220,7 +220,7 @@ func TestARefusedRaiseRecordsNothingAndLeavesTheSlotOpen(t *testing.T) {
 }
 
 func answerWith(by string, change map[string]any) store.Answer {
-	return store.Answer{By: by, Decision: store.ApprovalApproved, Change: change}
+	return store.Answer{By: by, Decision: store.ApprovalApproved, Change: change, Revision: 1}
 }
 
 // @obligation AC-28
@@ -245,10 +245,13 @@ func TestAChangeInvalidatesEarlierApprovalsOnlyWhenItChangesSomething(t *testing
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			m := pendingApproval(t, 2)
-			if _, err := m.AnswerApproval("ap", answerWith("sara", tc.first)); err != nil {
+			first, err := m.AnswerApproval("ap", answerWith("sara", tc.first))
+			if err != nil {
 				t.Fatalf("first: %v", err)
 			}
-			got, err := m.AnswerApproval("ap", answerWith("bo", tc.second))
+			second := answerWith("bo", tc.second)
+			second.Revision = first.Revision
+			got, err := m.AnswerApproval("ap", second)
 			if err != nil {
 				t.Fatalf("second: %v", err)
 			}
@@ -267,7 +270,9 @@ func TestTheEarlierApproverCanApproveTheChangedValueAgain(t *testing.T) {
 	if _, err := m.AnswerApproval("ap", answerWith("bo", map[string]any{amountField: 90.0})); err != nil {
 		t.Fatalf("change: %v", err)
 	}
-	got, err := m.AnswerApproval("ap", answerWith("sara", nil))
+	again := answerWith("sara", nil)
+	again.Revision = 2
+	got, err := m.AnswerApproval("ap", again)
 	if err != nil {
 		t.Fatalf("again: %v", err)
 	}
@@ -282,7 +287,7 @@ func TestADeclineWithAChangeDeclinesAndReopensNothing(t *testing.T) {
 		t.Fatalf("first: %v", err)
 	}
 	got, err := m.AnswerApproval("ap", store.Answer{
-		By: "bo", Decision: store.ApprovalDeclined, Change: map[string]any{amountField: 90.0},
+		By: "bo", Decision: store.ApprovalDeclined, Change: map[string]any{amountField: 90.0}, Revision: 1,
 	})
 	if err != nil {
 		t.Fatalf("decline: %v", err)
@@ -311,7 +316,9 @@ func TestTheAgreedValuesOutliveAReopening(t *testing.T) {
 	if _, err := m.AnswerApproval("ap", answerWith("sara", map[string]any{amountField: 90.0})); err != nil {
 		t.Fatalf("first: %v", err)
 	}
-	reopened, err := m.AnswerApproval("ap", answerWith("bo", map[string]any{noteField: "other"}))
+	change := answerWith("bo", map[string]any{noteField: "other"})
+	change.Revision = 2
+	reopened, err := m.AnswerApproval("ap", change)
 	if err != nil {
 		t.Fatalf("second: %v", err)
 	}
@@ -322,7 +329,9 @@ func TestTheAgreedValuesOutliveAReopening(t *testing.T) {
 		t.Errorf("got %v, want both changes kept", reopened.Agreed)
 	}
 	reopened.Agreed[amountField] = 1.0
-	got, err := m.AnswerApproval("ap", answerWith("sara", map[string]any{amountField: 90.0}))
+	again := answerWith("sara", map[string]any{amountField: 90.0})
+	again.Revision = 3
+	got, err := m.AnswerApproval("ap", again)
 	if err != nil {
 		t.Fatalf("again: %v", err)
 	}
@@ -334,12 +343,63 @@ func TestTheAgreedValuesOutliveAReopening(t *testing.T) {
 func TestADeclinedChangeIsNotAgreed(t *testing.T) {
 	m := twoFieldApproval(t)
 	got, err := m.AnswerApproval("ap", store.Answer{
-		By: saraName, Decision: store.ApprovalDeclined, Change: map[string]any{amountField: 90.0},
+		By: saraName, Decision: store.ApprovalDeclined, Change: map[string]any{amountField: 90.0}, Revision: 1,
 	})
 	if err != nil {
 		t.Fatalf("decline: %v", err)
 	}
 	if len(got.Agreed) != 0 {
 		t.Errorf("got %v, want nothing agreed", got.Agreed)
+	}
+}
+
+func TestAnAnswerMustNameTheRevisionOfTheValuesAsTheyStand(t *testing.T) {
+	cases := []struct {
+		name     string
+		revision int
+		want     error
+	}{
+		{"none", 0, store.ErrStaleRevision},
+		{"before the change", 1, store.ErrStaleRevision},
+		{"not reached yet", 3, store.ErrStaleRevision},
+		{"as they stand", 2, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			m := pendingApproval(t, 2)
+			if _, err := m.AnswerApproval("ap", answerWith(saraName, map[string]any{amountField: 90.0})); err != nil {
+				t.Fatalf("change: %v", err)
+			}
+			answer := answerWith("bo", nil)
+			answer.Revision = tc.revision
+			got, err := m.AnswerApproval("ap", answer)
+			if !errors.Is(err, tc.want) {
+				t.Errorf("got %v, want %v", err, tc.want)
+			}
+			if tc.want != nil && got.ID != "" {
+				t.Errorf("got %+v, want nothing back from a refusal", got)
+			}
+		})
+	}
+}
+
+func TestOnlyAChangeToAValueMovesTheRevisionOn(t *testing.T) {
+	m := pendingApproval(t, 2)
+	got, err := m.AnswerApproval("ap", answerWith(saraName, map[string]any{amountField: 140.0}))
+	if err != nil {
+		t.Fatalf("the proposed value again: %v", err)
+	}
+	if got.Revision != 1 {
+		t.Errorf("got revision %d, want 1: nothing changed", got.Revision)
+	}
+	m = pendingApproval(t, 2)
+	declined := answerWith(saraName, map[string]any{amountField: 90.0})
+	declined.Decision = store.ApprovalDeclined
+	got, err = m.AnswerApproval("ap", declined)
+	if err != nil {
+		t.Fatalf("decline: %v", err)
+	}
+	if got.Revision != 1 {
+		t.Errorf("got revision %d, want 1: a decline agrees nothing", got.Revision)
 	}
 }

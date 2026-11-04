@@ -124,6 +124,7 @@ const provenBy: Record<string, string[]> = {
     'internal/engine/TestANestedStepWithTheSameIdNeverTakesTheBindingFromTheRealWrite',
   ],
   'AC-32': ['internal/engine/TestAnEarlierChangeSurvivesALaterChangeToAnotherField'],
+  'AC-33': ['internal/server/TestAnAnswerFromBeforeAChangeGetsAConflictAndRecordsNothing'],
 }
 
 interface Run {
@@ -341,4 +342,8 @@ void test('AC-31: a same-named nested step never takes the binding, and a bindin
 
 void test('AC-32: a change survives a later change to another field and the write sends the values last approved', async () => {
   await assertProven('AC-32')
+})
+
+void test('AC-33: an answer from before a change gets 409 and records nothing, and a missing revision gets 400', async () => {
+  await assertProven('AC-33')
 })

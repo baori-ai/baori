@@ -9,6 +9,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
+// firstRevision is not zero, so an answer that names no revision can never match one.
+const firstRevision = 1
+
 // CreateApproval records a new approval.
 func (m *Store) CreateApproval(approval store.Approval) error {
 	m.mu.Lock()
@@ -17,14 +20,16 @@ func (m *Store) CreateApproval(approval store.Approval) error {
 		return fmt.Errorf("approval %s: %w", approval.ID, store.ErrExists)
 	}
 	saved := cloneApproval(approval)
+	saved.Revision = firstRevision
 	m.approvals[approval.ID] = &saved
 	m.apOrder = append(m.apOrder, approval.ID)
 	return nil
 }
 
 // AnswerApproval takes one answer with an atomic compare-and-set per approver slot: the first answer in a slot wins,
-// and the same person counts once. A change voids the earlier approvals, which reopens their slots. The returned status
-// leaves pending for exactly one answer: the one that completes the approval, by reaching the count or by declining.
+// and the same person counts once. The answer must name the revision of the values its giver saw. A change voids the
+// earlier approvals, which reopens their slots. The returned status leaves pending for exactly one answer: the one that
+// completes the approval, by reaching the count or by declining.
 func (m *Store) AnswerApproval(id string, a store.Answer) (store.Approval, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -49,6 +54,10 @@ func (m *Store) AnswerApproval(id string, a store.Answer) (store.Approval, error
 func admit(approval *store.Approval, a store.Answer) (store.Answer, error) {
 	if approval.Status != store.ApprovalPending {
 		return a, store.ErrAlreadyAnswered
+	}
+	if a.Revision != approval.Revision {
+		return a, fmt.Errorf("%w: this answer is for revision %d and the values are at %d",
+			store.ErrStaleRevision, a.Revision, approval.Revision)
 	}
 	if err := checkChange(approval, a.Change); err != nil {
 		return a, err
@@ -165,10 +174,14 @@ func currentValue(approval *store.Approval, name string) any {
 	return proposedValue(approval, name)
 }
 
-// agree keeps an approved change on the approval, where it outlives the answers a later change voids.
+// agree keeps an approved change on the approval, where it outlives the answers a later change voids. A change to what
+// is there moves the revision on, so an answer given before it can no longer count.
 func agree(approval *store.Approval, answer store.Answer) {
 	if answer.Decision != store.ApprovalApproved || len(answer.Change) == 0 {
 		return
+	}
+	if changesValue(approval, answer.Change) {
+		approval.Revision++
 	}
 	if approval.Agreed == nil {
 		approval.Agreed = map[string]any{}
