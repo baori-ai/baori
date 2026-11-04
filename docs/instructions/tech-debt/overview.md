@@ -1,4 +1,8 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6KN4BFY62F0CSWARWZ9W6QZ](TD-01M6KN4BFY62F0CSWARWZ9W6QZ.md) (debt, low): Old AC-n test titles can match a new spec's criteria by substring
+- [TD-01M6KN4B5K3H3MMH6VR4D61WZ5](TD-01M6KN4B5K3H3MMH6VR4D61WZ5.md) (gap, low): Refund streams take inputs and reads from the stub, not the plan
+- [TD-01M6KN4AVTG8Q8BGKGW8X9CY57](TD-01M6KN4AVTG8Q8BGKGW8X9CY57.md) (follow-up, low): The demo's reconcile finds nothing when given a real operation id
+- [TD-01M6KN4AHPY1TVAKYE30KK77HB](TD-01M6KN4AHPY1TVAKYE30KK77HB.md) (debt, medium): npm run knip fails on packages/view and the root test:tap script
 - [TD-01M6KMP9J577WF5G86STX2MX7X](TD-01M6KMP9J577WF5G86STX2MX7X.md) (gap, low): Two contract features have no api.md, so the docs gate fails when they are next edited
 - [TD-01M6KEWC2X8RF0X919RQGAJMGJ](TD-01M6KEWC2X8RF0X919RQGAJMGJ.md) (gap, low): No test fails if runParallel stops taking its frame from parallelFrame
 - [TD-01M6KDMVXWBQ2S76T6GC3DQ64Z](TD-01M6KDMVXWBQ2S76T6GC3DQ64Z.md) (gap, low): The guard module has no error catalog, so its refusals are not listed as RL-3335 asks
