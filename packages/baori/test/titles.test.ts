@@ -131,6 +131,12 @@ for (const [name, id, title] of tried) {
   })
 }
 
+void test('AC-14: a sub-agent line names no fallback the plan leaves out', async () => {
+  const line = (await sentences('SubAgentFallback')).steps[0]
+  assert.equal(Reflect.get(line, 'orUse'), undefined)
+  assert.equal(line.title, 'Help out')
+})
+
 void test('AC-14: a lookup keeps its default retry and says nothing of it', async () => {
   const lookup = (await sentences('DefaultRetry')).steps[0]
   assert.ok(lookup.kind === 'tool')

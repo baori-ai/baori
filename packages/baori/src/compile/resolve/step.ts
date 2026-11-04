@@ -4,6 +4,7 @@ import { Agent } from '../../steps/Agent.js'
 import { AiStep } from '../../steps/AiStep.js'
 import { CodeStep } from '../../steps/CodeStep.js'
 import { Tool } from '../../steps/Tool.js'
+import { keyOrders } from '../emit/key-orders.js'
 import { resolveAgentStep } from '../sub-agent.js'
 import type { Target } from '../../flow/nodes.js'
 import { propertyOf } from '../lines.js'
@@ -54,6 +55,7 @@ export function resolveStep(request: Request): Resolved {
   }
   const line = fallbackLine(request.line, target)
   const fallback = resolveInstance({ ...request, line }, line.instance, owner.wiring)
-  const title = titleOf(request.line, line)
+  const kept = keyOrders[String(owner.step.kind)]?.includes('orUse') === true
+  const title = titleOf(request.line, kept ? line : undefined)
   return { ...owner, step: { ...owner.step, title, orUse: fallback.step } }
 }

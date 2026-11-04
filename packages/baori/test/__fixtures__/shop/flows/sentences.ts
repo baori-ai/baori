@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { type AgentFlow, Approval, CodeStep, step } from '../../../../src/index.js'
 import { Base } from '../base.js'
+import { Assist } from '../helper.js'
 import { FindOrder } from '../tools/FindOrder.js'
 import { PayLater } from '../tools/PayLater.js'
 
@@ -145,6 +146,9 @@ export const TriesAndFallback = flowed('TriesAndFallback', (base) =>
 )
 export const TitleBesideBoth = flowed('TitleBesideBoth', (base) =>
   fallingBack(base).tries(2).orUse(LookUpTheOrder).title('Mine'),
+)
+export const SubAgentFallback = flowed('SubAgentFallback', (base) =>
+  base.step(Assist).orUse(LookUpTheOrder),
 )
 export const DuplicateWithTries = flowed('DuplicateWithTries', (base) =>
   base.step(FindOrder).tries(2).step(FindOrder),
