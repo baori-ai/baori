@@ -56,22 +56,23 @@ func (r *runner) operationFor(path string) string {
 	return "op_" + r.e.options.IDs.Hex(idSize)
 }
 
-// approvalsOf gives the approvals that bind a write path. A skipped approval binds nothing, so it is not among them.
+// approvalsOf gives the approvals with an operation id for a write path. A skip's record has none: the id is minted at
+// the send, so a skip disturbs no id of the stream.
 func (r *runner) approvalsOf(path string) []store.StepResult {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	found := []store.StepResult{}
 	for _, name := range slices.Sorted(maps.Keys(r.saved)) {
 		res := r.saved[name]
-		if res.Binding != nil && res.Binding.Path == path {
+		if res.Binding != nil && !res.Binding.Skipped && res.Binding.Path == path {
 			found = append(found, res)
 		}
 	}
 	return found
 }
 
-// authorise does everything that must hold before a request may leave: the input is the approved one, the operation is
-// on record and the unique key is held. It ends the step when one of them does not hold.
+// authorise does everything that must hold before a request may leave: the input is the approved one, no sibling has
+// ended the group, the operation is on record and the unique key is held. It ends the step when one does not hold.
 func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, bool) {
 	if attempt > 1 {
 		if res, ended := w.remap(ctx, attempt); ended {
@@ -85,6 +86,12 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 	w.digest = digest
 	if err := w.checkApprovals(); err != nil {
 		return w.refuse(events.NameApprovalRefused, err.Error(), attempt), true
+	}
+	if sibling := w.a.frame.fence.raisedBy(); sibling != "" && !w.unknown {
+		sentence := fmt.Errorf("step %s did not start, its sibling %s had ended the group", w.a.path, sibling)
+		res := failureOf(sentence, attempt)
+		res.CutOff = true
+		return res, true
 	}
 	if sentence := w.record(attempt); sentence != "" {
 		return w.refuse(events.NameGuardBlocked, sentence, attempt), true
@@ -128,14 +135,11 @@ func (w *writer) boundByTheNamedApproval() error {
 }
 
 // heldTo walks the plan rather than the saved results, so an approval that failed or never ran still counts: each one
-// that binds the write path must have been skipped or answered, and the input must be what it approved.
+// that binds the write path must have a finished answer or a recorded skip, and the input must be what that holds.
 func (w *writer) heldTo(writePath string, check func(map[string]any, any) error) error {
 	for _, path := range w.r.approvalsBinding(writePath) {
-		if w.r.skippedAt(path) {
-			continue
-		}
 		approval, _ := w.r.result(path)
-		if approval.Status != events.StatusDone || approval.Binding == nil {
+		if approval.Binding == nil || (approval.Status != events.StatusDone && !approval.Binding.Skipped) {
 			return fmt.Errorf("the approval at %s has not finished with an answer", path)
 		}
 		if err := check(approval.Binding.Input, w.a.input); err != nil {
@@ -275,10 +279,13 @@ func (w *writer) afterError(ctx context.Context, attempt int, err error) (store.
 	}
 	w.update(store.OpFailed)
 	w.reconciled(store.OpFailed, attempt)
-	if attempt < triesOf(w.a.step) && wire.Retryable(err) && w.r.backoff(ctx, w.a.step, attempt) == nil {
-		return store.StepResult{}, true
+	if attempt >= triesOf(w.a.step) || !wire.Retryable(err) {
+		return failureOf(err, attempt), false
 	}
-	return failureOf(err, attempt), false
+	if waited := w.r.backoff(ctx, w.a.step, attempt); waited != nil {
+		return interrupted(err, waited, attempt), false
+	}
+	return store.StepResult{}, true
 }
 
 func (w *writer) sameIDRetryAllowed(ctx context.Context, attempt int) bool {

@@ -14,7 +14,9 @@ func buildRequired(_ *compiler, _ source, value any) (check, error) {
 		var problems []Problem
 		for _, name := range names {
 			if _, ok := object[name]; !ok {
-				problems = append(problems, Problem{at, fmt.Sprintf("is missing the required field %q", name)})
+				problems = append(problems, Problem{
+					Pointer: at, Message: fmt.Sprintf("is missing the required field %q", name),
+				})
 			}
 		}
 		return problems
@@ -39,7 +41,7 @@ func buildProperties(c *compiler, s source, value any) (check, error) {
 		var problems []Problem
 		for name, n := range nodes {
 			if field, ok := object[name]; ok {
-				problems = append(problems, n.validate(field, at+"/"+name)...)
+				problems = append(problems, n.validate(field, childPath(at, name))...)
 			}
 		}
 		return problems
@@ -56,7 +58,7 @@ func buildAdditional(c *compiler, s source, _ any) (check, error) {
 		var problems []Problem
 		for name, field := range object {
 			if _, ok := declared[name]; !ok {
-				problems = append(problems, n.validate(field, at+"/"+name)...)
+				problems = append(problems, n.validate(field, childPath(at, name))...)
 			}
 		}
 		return problems
@@ -71,7 +73,7 @@ func buildPropertyNames(c *compiler, s source, _ any) (check, error) {
 	return objectCheck(func(object map[string]any, at string) []Problem {
 		var problems []Problem
 		for name := range object {
-			problems = append(problems, n.validate(name, at+"/"+name)...)
+			problems = append(problems, n.validate(name, childPath(at, name))...)
 		}
 		return problems
 	}), nil
@@ -84,7 +86,9 @@ func buildMinProperties(_ *compiler, _ source, value any) (check, error) {
 	}
 	return objectCheck(func(object map[string]any, at string) []Problem {
 		if len(object) < limit {
-			return []Problem{{at, fmt.Sprintf("has %d fields, fewer than the %d it needs", len(object), limit)}}
+			return []Problem{{
+				Pointer: at, Message: fmt.Sprintf("has %d fields, fewer than the %d it needs", len(object), limit),
+			}}
 		}
 		return nil
 	}), nil

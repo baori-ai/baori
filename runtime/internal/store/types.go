@@ -70,6 +70,7 @@ type StepResult struct {
 	NoFallback  bool            `json:"noFallback,omitempty"`
 	Unreachable bool            `json:"unreachable,omitempty"`
 	GateUnread  bool            `json:"gateUnread,omitempty"`
+	CutOff      bool            `json:"cutOff,omitempty"`
 	StoppedBy   *events.StepRef `json:"stoppedBy,omitempty"`
 	Awaiting    string          `json:"awaiting,omitempty"`
 	Binding     *Binding        `json:"binding,omitempty"`
@@ -82,6 +83,8 @@ type Binding struct {
 	OperationID string         `json:"operationId"`
 	Digest      string         `json:"digest"`
 	Input       map[string]any `json:"input"`
+	// Skipped marks what a skipped approval recorded. It has no operation id: that is minted at the send.
+	Skipped bool `json:"skipped,omitempty"`
 }
 
 // Operation is the write-ahead record of one write: it exists before the request leaves.

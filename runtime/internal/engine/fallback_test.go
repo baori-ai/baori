@@ -214,7 +214,7 @@ func TestAFallbackThatDoesNotWriteIsNotHeldToTheApproval(t *testing.T) {
 	})
 }
 
-func TestAFallbackOfASkippedApprovalIsNotHeldToIt(t *testing.T) {
+func TestAFallbackOfASkippedApprovalIsHeldToWhatTheSkipRecorded(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		b.stub.On(askPath, workertest.Script{
@@ -225,8 +225,9 @@ func TestAFallbackOfASkippedApprovalIsNotHeldToIt(t *testing.T) {
 		b.stub.On(refundPath, workertest.Script{Map: mapRefundOf(140.0).Map, Execute: providerFails})
 		b.stub.On(manualPath, mapRefundOf(99999.0))
 		runID := b.runToRest(planOf(t, failingAsk+`}`, boundWrite), nil)
-		expect(t, "run status", b.status(runID), store.RunCompleted)
-		expect(t, "fallback sends", len(b.stub.CallsTo(workertest.EndpointExecute, manualPath)), 1)
+		expect(t, "run status", b.status(runID), store.RunFailed)
+		expect(t, "fallback sends", len(b.stub.CallsTo(workertest.EndpointExecute, manualPath)), 0)
+		expect(t, "refusals", len(named(b.events(runID), events.NameApprovalRefused)), 1)
 	})
 }
 

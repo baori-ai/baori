@@ -38,6 +38,7 @@ type flow struct {
 	code       string
 	refused    bool
 	gateUnread bool
+	cutOff     bool
 	stoppedBy  *events.StepRef
 	output     any
 }
@@ -130,11 +131,14 @@ func (r *runner) topOutput(ctx context.Context, sc *scope) (any, flow) {
 	return output, flow{}
 }
 
+// failureFlow is a failure that came from no step's result, such as asking for an agent's output. It carries the same
+// mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.
 func failureFlow(err error) flow {
+	cutOff := errors.Is(err, context.Canceled)
 	if errors.Is(err, wire.ErrUnreachable) {
-		return flow{kind: flowFail, code: codeWorker, message: err.Error()}
+		return flow{kind: flowFail, code: codeWorker, message: err.Error(), cutOff: cutOff}
 	}
-	return flow{kind: flowFail, message: err.Error()}
+	return flow{kind: flowFail, message: err.Error(), cutOff: cutOff}
 }
 
 // outputOf names an agent whose output is wanted; the path is empty for the top agent.

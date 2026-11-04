@@ -4,6 +4,7 @@ export const catalogCodes = [
   'ambiguous-input',
   'type-mismatch',
   'later-key',
+  'sibling-read',
   'unknown-key',
   'mapping-field-unknown',
   'mapping-field-missing',

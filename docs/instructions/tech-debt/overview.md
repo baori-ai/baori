@@ -1,17 +1,18 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6KEWC2X8RF0X919RQGAJMGJ](TD-01M6KEWC2X8RF0X919RQGAJMGJ.md) (gap, low): No test fails if runParallel stops taking its frame from parallelFrame
+- [TD-01M6KDMVXWBQ2S76T6GC3DQ64Z](TD-01M6KDMVXWBQ2S76T6GC3DQ64Z.md) (gap, low): The guard module has no error catalog, so its refusals are not listed as RL-3335 asks
+- [TD-01M6KBVMZ282BR942DHTD9TP2N](TD-01M6KBVMZ282BR942DHTD9TP2N.md) (bug, low): The freeze's spec review calls every FR, NFR and AC id in a pipeline spec a dangling reference
+- [TD-01M6KB1MSGTS7DVEAAER7Y65K4](TD-01M6KB1MSGTS7DVEAAER7Y65K4.md) (gap, low): The schema copy test runs only under npm run test:go
+- [TD-01M6KB1M5QFV59YJV1SDW6ZXWX](TD-01M6KB1M5QFV59YJV1SDW6ZXWX.md) (gap, medium): A false from the worker's condition is trusted, so a large write can go out with nobody asked
 - [TD-01M6K2XP4C2NET715GG4NH6SB1](TD-01M6K2XP4C2NET715GG4NH6SB1.md) (gap, low): Waiting, stopped and the never-ran sentence survive mutation, and a compiled resume test claims more than it proves
 - [TD-01M6K2XNGDT3QK8ZRFDADP1Q40](TD-01M6K2XNGDT3QK8ZRFDADP1Q40.md) (gap, low): A failure in a parallel sibling asks or skips an approval by timing alone
 - [TD-01M6K2XMXWZJ2YPDH81QKDYEEE](TD-01M6K2XMXWZJ2YPDH81QKDYEEE.md) (debt, low): The compiled plans in engine testdata have no source in the repo, so nothing regenerates or checks them
 - [TD-01M6K0YJH715EHA4X6720CHXWB](TD-01M6K0YJH715EHA4X6720CHXWB.md) (gap, low): Two failed-step behaviours survive mutation of the code that states them
-- [TD-01M6K0YHAQQSNDXCTYYMV3QR8E](TD-01M6K0YHAQQSNDXCTYYMV3QR8E.md) (bug, medium): An approval in a parallel group can evaluate before a sibling it reads has finished
-- [TD-01M6K0YGQ30HAE1PM03H8G1XW8](TD-01M6K0YGQ30HAE1PM03H8G1XW8.md) (bug, medium): A false condition on a group reading a failed step counts its approval as skipped for a write outside it
-- [TD-01M6K0YG3EAXCH2DN22V62PT2S](TD-01M6K0YG3EAXCH2DN22V62PT2S.md) (bug, medium): A step that succeeded in a group that later failed loses its key on a resume
 - [TD-01M6JZ2QWXSY9VHVR9J8H7ANW6](TD-01M6JZ2QWXSY9VHVR9J8H7ANW6.md) (bug, low): The evaluator cannot read a linked framework's own dependencies
 - [TD-01M6JZ2QB9FY2CXM6MZQ61PDRY](TD-01M6JZ2QB9FY2CXM6MZQ61PDRY.md) (gap, low): A bound write mapping a step after its approval compiles and can never be sent
 - [TD-01M6JZ2P6EXWJ067QH666Z08QX](TD-01M6JZ2P6EXWJ067QH666Z08QX.md) (debt, low): A 4xx with no JSON error reads as a stated failure and opens a write's fallback
 - [TD-01M6JWRKZFPZAXMAK5Q4X956NJ](TD-01M6JWRKZFPZAXMAK5Q4X956NJ.md) (debt, low): A retry refused after its record reports attempt 2 with one send
 - [TD-01M6JWRKEXWN3THVQX5T0CE469](TD-01M6JWRKEXWN3THVQX5T0CE469.md) (debt, low): A duplicate cost key merges into the run total
-- [TD-01M6JWRJC0ACKNDD9T4QPVK7J9](TD-01M6JWRJC0ACKNDD9T4QPVK7J9.md) (gap, medium): A gate's outcome in an optional group depends on timing and on whether it was reached
 - [TD-01M6JTNX3K5VM48GBGM4V0CR1K](TD-01M6JTNX3K5VM48GBGM4V0CR1K.md) (gap, medium): A malformed /map answer on a plain write reaches /execute
 - [TD-01M6JTNWJN0YW9KKVY25X2ZBYG](TD-01M6JTNWJN0YW9KKVY25X2ZBYG.md) (gap, low): A step that fails with otherwise alert or handover informs no one
 - [TD-01M6JTMCF1NMSGND9R1ZMW4C1S](TD-01M6JTMCF1NMSGND9R1ZMW4C1S.md) (gap, low): A read tool's approval in the manifest compiles and is ignored
@@ -20,9 +21,7 @@
 - [TD-01M6JTM9S0JD7R9VZD4S50Y8GB](TD-01M6JTM9S0JD7R9VZD4S50Y8GB.md) (follow-up, low): A compiled gate or approval never retries its condition
 - [TD-01M6JSZB33GJTMNZXPFJC969A3](TD-01M6JSZB33GJTMNZXPFJC969A3.md) (gap, low): The compiler lets through a fallback naming an approval, and a write naming an approval an earlier write took
 - [TD-01M6JRYSMHHBJHWP6HFNSZD920](TD-01M6JRYSMHHBJHWP6HFNSZD920.md) (gap, medium): With --allow-remote anyone who reaches the port can approve a write
-- [TD-01M6JRYS26JQ9SYFSEFX8DYHYK](TD-01M6JRYS26JQ9SYFSEFX8DYHYK.md) (gap, medium): In a run with no failure, a skipped approval rests on the worker's condition alone and ties nothing to the amount sent
 - [TD-01M6JRYRFMDWE5VN697PN44EF3](TD-01M6JRYRFMDWE5VN697PN44EF3.md) (bug, low): An empty answer from /execute counts as a successful write
-- [TD-01M6JRYQZ3F19Q1QCA90EDFAR0](TD-01M6JRYQZ3F19Q1QCA90EDFAR0.md) (gap, medium): The guard does not validate a plan's enums and required fields, so a mistyped access runs a write as a read
 - [TD-01M6JRYQEAH4A3RCK3G3GXXKZA](TD-01M6JRYQEAH4A3RCK3G3GXXKZA.md) (bug, low): A refusal in a parallel is lost when a sibling failed first
 - [TD-01M6JRYPXQXR3NE8XZRSG08PKV](TD-01M6JRYPXQXR3NE8XZRSG08PKV.md) (bug, medium): orUse on a sub-agent line is silently dropped by the compiler
 - [TD-01M6JRYPCPJS73VFS156RGPYP9](TD-01M6JRYPCPJS73VFS156RGPYP9.md) (gap, medium): A write as a group's or agent step's orUse is not held to the approval of a write inside it

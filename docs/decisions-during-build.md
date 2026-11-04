@@ -507,3 +507,65 @@ The choices made in building it:
 The limit of this scope: FR-52 covers an approval's own condition. A false on a group's or sub-agent's `.when` still skips that group or sub-agent, with any approval inside it, even after a failure.
 
 The compiled plans behind the tests are committed under `runtime/internal/engine/testdata/compiled/`, as `compileAgent` in `packages/baori` gives them, unedited, so the guard is proven on what an author really gets.
+
+## 2026-11-04: A gate's answer always decides, and no write starts after a sibling ended the group (change 01M6K6D6H9B7D6HW3JH5ZRXY5A, FR-35 to FR-39)
+
+Status: accepted.
+
+Closing TD-01M6JWRJC0ACKNDD9T4QPVK7J9 needed a fourth fix the owner had not named. The owner chose to fix both halves: a gate's answer always decides, and a gate never reached behind a failure fails the run. This withdraws the timing debt of D-01M6JXJ71FHQZGPMPTPGKEXP2W and the failure-before-gate part of D-01M6JZDJH3DKC2PBZFGZ7QAD36, which said the gate is asked 0 times and the plan carries on. The entries for them stand as history. Rejected: letting a write after the gate go out although a neighbour failed; fixing only the timing half; no fourth fix.
+
+The choices made in building it:
+
+- A child holding a gate, in its steps or fallbacks at any depth, is not cancelled by a sibling's failure. It still stops on the run's own cancel and its worker deadline.
+- The group's outcome reads the children in plan order: a gate's false, then a gate that gave no answer, then the first other ending. An unknown write still parks first.
+- A gate under a skipped step, or only in a fallback that had no reason to run, does not count as never reached.
+- A write already in flight when a sibling fails still goes out. That is the owner's stated limit.
+
+For the owner to see, a reading wider than the question asked: the owner's answer said no write starts after a sibling failed. As built, a write also does not start after a sibling stopped (FR-37). A sibling that stopped ends the group too, so a write going out then would rest on timing.
+
+## 2026-11-04: An approval in a conditional group may not bind a write outside it (change 01M6K6D6H9B7D6HW3JH5ZRXY5A, FR-33)
+
+Status: accepted.
+
+An approval inside a group, a write outside it, and a false on the group's condition let the write out with nobody asked. The owner chose to refuse such a plan at load, in `Engine.Check`, whether or not anything failed. Rejected: recording a value at the group's skip, which could rest on values the group never made; running the group anyway after a failure, which reverses the ruling that a false on a group's own condition skips it. An approval and write both inside the group still skip together. `TestAnApprovalInASkippedGroupCountsAsSkipped` now asserts the refusal. It closes TD-01M6K0YGQ30HAE1PM03H8G1XW8.
+
+## 2026-11-04: A skipped approval binds its write (change 01M6K6D6H9B7D6HW3JH5ZRXY5A, FR-23 to FR-30)
+
+Status: accepted.
+
+The owner asked that a skip still bind and confirmed it for the write and its fallback: a value that cannot be worked out at the skip, or has changed by the send, stops the run with 0 sends and names the approval and the reason. This reverses, on this point, requirements 12 and 32 of change 01M6HJYB4FX462ZEKWYV61EESN and the choice at line 375 of this file that a skipped approval holds neither. Rejected: reopening a skipped approval when an amount is lowered; leaving fallbacks out; treating an unmappable value as no binding.
+
+The choices made in building it:
+
+- The `/condition` call that says false and the `/map` call that makes the digest read one context snapshot.
+- The skip reuses the answered approval's digest and execute-time check, so there is one binding path.
+- A lowered amount after a skip is refused, and the exit is a new run.
+
+The owner ruled that TD-01M6JRYS26JQ9SYFSEFX8DYHYK closes with its limit stated: the digest ties the skip to the send and does not prove the false was true, so a false from the worker can still let a large write out with nobody asked. That stays open as TD-01M6KB1M5QFV59YJV1SDW6ZXWX.
+
+## 2026-11-04: Refund streams stay identical, event for event (change 01M6K6D6H9B7D6HW3JH5ZRXY5A, FR-30, FR-31)
+
+Status: accepted.
+
+The owner's "the refund example stays unchanged" means two things: `packages/contract/examples` is byte-identical, and every refund run is identical event for event, `operationId` and digest included. So a skip's record lives in the saved step results (`store.Binding` with `skipped: true`) and in no event, and the operation id is minted at the send and not at the skip. Rejected: letting one internal number differ in a live run; showing what a skip cleared in the visible history, which is easier to trace but changes the refund's history. A person reading only the history cannot see what a skip cleared.
+
+## 2026-11-04: A plan refused on reload blocks that agent (change 01M6K6D6H9B7D6HW3JH5ZRXY5A, FR-15, FR-16)
+
+Status: accepted.
+
+The owner chose that a plan refused on reload replaces its earlier good version: that agent cannot start until its file is fixed, so what is on disk is what the guard serves. Runs already started finish on the plan they started with. Rejected: falling back to the last good version.
+
+## 2026-11-04: What the review changed in the guard's load check and group rules (change 01M6K6D6H9B7D6HW3JH5ZRXY5A)
+
+Status: accepted.
+
+This supersedes the parts named below of the entries "A gate's answer always decides, and no write starts after a sibling ended the group" and "An approval in a conditional group may not bind a write outside it", which stand otherwise.
+
+- A write in flight. The line "A write already in flight when a sibling fails still goes out" is wrong for a child with no gate: the write was sent once, the group's cancel aborts the request, and the write and the run park for a person to settle (`TestAWriteInFlightWhenASiblingFailsParksTheRun`). In a child holding a gate it completes and the run ends failed (`TestAWriteInFlightBehindAGateCompletesWhenASiblingFails`). AC-34 of this change says the write completes, which is true only for the gate-holding arm; the frozen text stays as it is.
+- A group's outcome. The order is now an unknown write, a gate's false, a gate that gave no answer, the first ending of a child's own, then a child ended only by the group's cancel or kept from starting by a sibling. Otherwise a cancelled child could speak for the group and a slow answer could change the outcome. Such a result is saved with `cutOff`, and the mark holds on a resume.
+- The sibling rule also reads `shows`. This goes beyond FR-18 of this change, on the review's finding: a value shown to an approver would exist or not by timing. Measured over every plan the tests decode, the refund plan and the 7 compiled plans, none is newly refused.
+- A file that cannot be read as a plan (truncated, `"plan":"1"`, or a decode failure after the schema passes) carries the plan refusal and answers 422, never 500.
+- Values appear in plan-load sentences only. Run-time schema messages carry none, `enum`, `const` and `minimum` included, since an AI output breaking its schema had put its own value in the step error.
+- Test names. `TestAnApprovalInASkippedGroupCountsAsSkipped` is now `TestAnApprovalInAGroupWithAConditionBindingAWriteOutsideItIsRefused`, and `TestAFallbackOfASkippedApprovalIsNotHeldToIt` is now `TestAFallbackOfASkippedApprovalIsHeldToWhatTheSkipRecorded`. AC-19 of this change keeps the old names.
+
+The owner should see the first and third points: the first changes the limit the owner accepted as "still goes out", and the third is wider than the frozen requirement.
