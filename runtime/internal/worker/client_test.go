@@ -300,6 +300,7 @@ func TestConditionTakesNoResultFromACaseVariantKey(t *testing.T) {
 	bodies := []string{
 		`{"RESULT":false}`, `{"Result":false}`, `{"RESULT":true}`, `{"rESULT":false}`, `{"result":null,"RESULT":false}`,
 		`{"RESULT":false,"result":null}`, `{"result":"false","RESULT":false}`,
+		`{"result":true,"RESULT":false}`, `{"RESULT":false,"result":true}`, `{"result":false,"RESULT":true}`,
 	}
 	for _, body := range bodies {
 		t.Run(body, func(t *testing.T) {
@@ -313,9 +314,6 @@ func TestConditionTakesNoResultFromACaseVariantKey(t *testing.T) {
 // @obligation AC-41
 func TestConditionReadsTheExactKeyWhateverIsBesideIt(t *testing.T) {
 	bodies := map[string]bool{
-		`{"result":true,"RESULT":false}`:  true,
-		`{"RESULT":false,"result":true}`:  true,
-		`{"result":false,"RESULT":true}`:  false,
 		`{"result":false,"result":true}`:  true,
 		`{"result":true,"result":false}`:  false,
 		`{"result":true,"value":"other"}`: true,
