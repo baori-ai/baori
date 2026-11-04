@@ -1,7 +1,7 @@
 package plan
 
 import (
-	_ "embed" // the contract's plan schema travels inside the binary
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"

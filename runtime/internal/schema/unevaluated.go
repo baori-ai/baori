@@ -22,7 +22,8 @@ func buildUnevaluated(c *compiler, s source, value any) (check, error) {
 		return nil, fmt.Errorf("only false is supported, found %v", value)
 	}
 	names := map[string]bool{}
-	if err := c.declared(s.doc, s.raw, names, map[string]bool{}); err != nil {
+	walk := fieldWalk{c: c, names: names, seen: map[string]bool{}}
+	if err := walk.declared(s.doc, s.raw); err != nil {
 		return nil, err
 	}
 	return objectCheck(func(object map[string]any, at string) []Problem {
@@ -38,7 +39,14 @@ func buildUnevaluated(c *compiler, s source, value any) (check, error) {
 	}), nil
 }
 
-func (c *compiler) declared(doc string, raw map[string]any, into, seen map[string]bool) error {
+// fieldWalk gathers the fields a schema declares, following allOf and $ref once each.
+type fieldWalk struct {
+	c     *compiler
+	names map[string]bool
+	seen  map[string]bool
+}
+
+func (w fieldWalk) declared(doc string, raw map[string]any) error {
 	for _, keyword := range conditional() {
 		if _, present := raw[keyword]; present {
 			return fmt.Errorf("it cannot be worked out beside %s", keyword)
@@ -50,19 +58,19 @@ func (c *compiler) declared(doc string, raw map[string]any, into, seen map[strin
 			return fmt.Errorf("properties must be an object")
 		}
 		for name := range object {
-			into[name] = true
+			w.names[name] = true
 		}
 	}
-	if err := c.declaredInAll(doc, raw, into, seen); err != nil {
+	if err := w.declaredInAll(doc, raw); err != nil {
 		return err
 	}
 	if ref, present := raw["$ref"]; present {
-		return c.declaredBehind(doc, ref, into, seen)
+		return w.declaredBehind(doc, ref)
 	}
 	return nil
 }
 
-func (c *compiler) declaredInAll(doc string, raw map[string]any, into, seen map[string]bool) error {
+func (w fieldWalk) declaredInAll(doc string, raw map[string]any) error {
 	all, present := raw["allOf"]
 	if !present {
 		return nil
@@ -76,28 +84,28 @@ func (c *compiler) declaredInAll(doc string, raw map[string]any, into, seen map[
 		if !ok {
 			return fmt.Errorf("allOf must be a list of schemas")
 		}
-		if err := c.declared(doc, object, into, seen); err != nil {
+		if err := w.declared(doc, object); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (c *compiler) declaredBehind(doc string, ref any, into, seen map[string]bool) error {
+func (w fieldWalk) declaredBehind(doc string, ref any) error {
 	text, ok := ref.(string)
 	if !ok {
 		return fmt.Errorf("$ref must be a string")
 	}
-	target, raw, err := c.rawAt(doc, text)
+	target, raw, err := w.c.rawAt(doc, text)
 	if err != nil {
 		return err
 	}
 	key := target + "#" + text
-	if seen[key] {
+	if w.seen[key] {
 		return nil
 	}
-	seen[key] = true
-	return c.declared(target, raw, into, seen)
+	w.seen[key] = true
+	return w.declared(target, raw)
 }
 
 // rawAt reads the schema object behind a $ref without building it.
