@@ -1,0 +1,7 @@
+{
+  "what": "The first run of the load check over every plan the Go tests decode, measured once by an overlay on plan.Decode. Numbers that grow with the tests are not re-run on purpose.",
+  "engine": { "unique": 294, "refused": 43 },
+  "server": { "unique": 11, "refused": 0 },
+  "spec": { "engineUnique": 295, "engineRefused": 44 },
+  "siblingViolators": 0
+}
