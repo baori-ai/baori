@@ -63,7 +63,7 @@ A modifier applies to the line before it.
 
 On a parallel entry write `.with` last: `step(X).optional().with((c) => ...)` knows `c`, and `step(X).with((c) => ...).optional()` leaves it `unknown` (TS18046).
 
-A line with no `.title` takes its class title. An approval with a `.when` adds the condition: `Large refund when order total is over 100`, or the label when `.when(label, condition)` gives one. A parallel group takes the sentence case of its id, so `lookups` is `Lookups`.
+A line with no `.title` takes its class title. An approval with a `.when` adds the condition: `Large refund when order total is over 100`, or the label when `.when(label, condition)` gives one. A condition with no words or an empty label keeps the class title. A parallel group takes the sentence case of its id, so `lookups` is `Lookups`.
 
 Units are `minutes`, `hours`, `days` and `weeks`. A modifier on a line it does not apply to stops the compile with the `misplaced-modifier` sentence.
 
