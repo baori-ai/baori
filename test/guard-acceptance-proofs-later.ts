@@ -93,4 +93,12 @@ export const laterProofs: Record<string, string[]> = {
     'internal/engine/TestAFallbackMayStillAddANullFieldOfItsOwn',
     'internal/engine/TestAFieldAddedToAnApprovedWriteAsNullIsRefused',
   ],
+  'AC-47': [
+    'internal/engine/TestAnUnusableErrorToAReadIsARetryableNoAnswer',
+    'internal/engine/TestAnUnusableErrorToAWriteParksWithNoFallbackAndNoSecondSend',
+    'internal/worker/TestANullErrorStatesNoFailure',
+    'internal/worker/TestAWholeStatedFailureIsStillOne',
+    'internal/worker/TestAnErrorBesideAFieldIsNoStatedFailureOnEveryEndpoint',
+    'internal/worker/TestAnErrorThatStatesNothingUsableIsNoStatedFailure',
+  ],
 }

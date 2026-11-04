@@ -284,3 +284,7 @@ void test('AC-45: a redirect is never followed and a 3xx is no usable answer, so
 void test('AC-46: a field added to an approved input is refused, null included, and a fallback may still add its own', async () => {
   await assertProven('AC-46')
 })
+
+void test('AC-47: an error with no message, beside a field or of the wrong shape is no stated failure, so a write parks with no fallback or free retry', async () => {
+  await assertProven('AC-47')
+})
