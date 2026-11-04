@@ -69,6 +69,14 @@ export function missingCondition(label: string): BuildError {
   )
 }
 
+export function unreadableCondition(where: Where, verb: 'when' | 'stopUnless'): BuildError {
+  return new BuildError(
+    'unreadable-condition',
+    `${where.cls} ${place(where)} has a condition too complicated to say in plain words. Write ` +
+      `the words yourself: .${verb}('...', (c) => ...).`,
+  )
+}
+
 export function unknownTarget(target: string): BuildError {
   return new BuildError(
     'unknown-target',

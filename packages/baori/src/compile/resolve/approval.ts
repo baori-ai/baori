@@ -3,11 +3,10 @@ import { spokenDuration } from '../../flow/durations.js'
 import type { FlowNode } from '../../flow/nodes.js'
 import { kebabCase } from '../../names.js'
 import type { Approval } from '../../steps/Approval.js'
-import { conditionWords } from '../condition-label.js'
 import { checkReads } from '../reads.js'
 import { compact, schemaAt, type Fields, type JsonSchema } from '../scope.js'
 import { slotOf } from '../unit.js'
-import { conditionOf, declared, type Request, type Resolved } from './request.js'
+import { conditionOf, declared, wordsOf, type Request, type Resolved } from './request.js'
 
 const settings = ['approvers', 'count', 'canChange', 'remindAfter', 'escalateAfter', 'escalateTo']
 const notChannels = new Set([...settings, 'within'])
@@ -58,12 +57,9 @@ function peopleOf(request: Request, approval: Approval, entry: Fields): Fields {
 
 /** An approval's title once its condition has passed: .title, else class title and condition. */
 function titleOf(request: Request): string {
-  const { unit, line } = request
-  const { node, where } = line
+  const { node, where } = request.line
   if (node.title !== undefined || node.condition === undefined) return where.title
-  const { source, reads } = slotOf(unit, line, 'when')
-  const words = node.condition.label ?? conditionWords(source, reads)
-  return words.trim() === '' ? where.title : `${where.title} when ${words}`
+  return `${where.title} when ${wordsOf(request)}`
 }
 
 /** Resolves an approval line: approvers and channels from the class, then agent.yaml. */

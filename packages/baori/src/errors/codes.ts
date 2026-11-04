@@ -16,6 +16,7 @@ export const catalogCodes = [
   'approval-after-write',
   'misplaced-modifier',
   'missing-condition',
+  'unreadable-condition',
   'unknown-target',
   'missing-property',
   'invalid-schema',

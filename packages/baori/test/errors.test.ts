@@ -27,6 +27,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ['approval-after-write', 'a write whose approval comes after it', rules('early')],
   ['misplaced-modifier', 'a modifier on a line it does not apply to', rules('misplaced')],
   ['missing-condition', 'a label with no condition function', rules('noCondition')],
+  ['unreadable-condition', 'a condition too complicated for words', rules('unreadable')],
   ['unknown-target', 'an alert target of no known shape', rules('target')],
   ['missing-property', 'a tool without its schemas', rules('hollow')],
   ['invalid-schema', 'a schema JSON Schema cannot represent', rules('dated')],
