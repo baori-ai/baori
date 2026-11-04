@@ -1,0 +1,55 @@
+Red runs of the failing-first tests, as captured. Each test was run before its fix, except where a section says so.
+
+== The five debt entries, before any fix, with the part 1 commits in place
+
+    gate_determinism_test.go:91: gate outcome: got failed, want done
+    gate_determinism_test.go:92: run status: got failed, want completed
+    gate_determinism_test.go:93: sends after the group: got 0, want 1
+    gate_determinism_test.go:91: gate outcome: got failed, want stopped
+    gate_determinism_test.go:92: run status: got failed, want stopped
+--- FAIL: TestAGatesOutcomeInAnOptionalGroupDoesNotDependOnTiming (0.02s)
+    --- FAIL: TestAGatesOutcomeInAnOptionalGroupDoesNotDependOnTiming/true_with_the_failure_first (0.01s)
+    --- PASS: TestAGatesOutcomeInAnOptionalGroupDoesNotDependOnTiming/true_with_the_gate_first (0.00s)
+    --- PASS: TestAGatesOutcomeInAnOptionalGroupDoesNotDependOnTiming/false_with_the_gate_first (0.00s)
+    --- FAIL: TestAGatesOutcomeInAnOptionalGroupDoesNotDependOnTiming/false_with_the_failure_first (0.00s)
+    gate_determinism_test.go:105: sends: got 1, want 0
+    gate_determinism_test.go:106: run status: got completed, want failed
+--- FAIL: TestAGateNeverReachedBehindAFailedStepFailsTheRun (0.00s)
+    group_binding_test.go:37: got <nil>, want "the plan is refused: Large binds refund outside the g group, whose condition can skip it; move the approval or the write"
+    group_binding_test.go:39: sends: got 1, want 0
+    group_binding_test.go:37: got <nil>, want "the plan is refused: Large binds refund outside the g group, whose condition can skip it; move the approval or the write"
+    group_binding_test.go:39: sends: got 1, want 0
+--- FAIL: TestAFalseOnAGroupCannotCountItsApprovalAsSkippedForAWriteOutsideIt (0.00s)
+    --- FAIL: TestAFalseOnAGroupCannotCountItsApprovalAsSkippedForAWriteOutsideIt/directly_inside (0.00s)
+    --- FAIL: TestAFalseOnAGroupCannotCountItsApprovalAsSkippedForAWriteOutsideIt/deeper_inside (0.00s)
+    resume_failed_group_test.go:54: the next step's context has no first: map[ask:map[approved:true by:[sara@acme.example] comment:Fine] g:<nil> input:<nil>]
+    resume_failed_group_test.go:54: the next step's context has no deep: map[ask:map[approved:true by:[sara@acme.example] comment:Fine] g:<nil> input:<nil>]
+--- FAIL: TestAStepThatSucceededInAGroupThatLaterFailedKeepsItsKeyOnAResume (0.00s)
+    sibling_read_test.go:51: got <nil>, want "the plan is refused: Large reads screen inside the g group; move it after the group"
+    sibling_read_test.go:53: sends: got 1, want 0
+--- FAIL: TestAnApprovalInAParallelGroupCannotEvaluateBeforeASiblingItReadsHasFinished (0.00s)
+    skip_binding_test.go:18: sends: got 1, want 0
+    skip_binding_test.go:21: got 0 approval.refused, want 1
+--- FAIL: TestAnInputChangedBetweenASkipAndTheSendIsRefused (0.00s)
+FAIL
+FAIL	github.com/baori-ai/baori/runtime/internal/engine	0.346s
+FAIL
+
+== TestAMistypedAccessIsRefusedAtLoad, after the fact: this test landed with its fix and was not run red first. This
+== run turns plan.Validate off by a build overlay, on the code as it stands at the fix for the second review.
+
+    plans_load_test.go:84: got [{Agent:refund Version:1.0.0 Title:Refund Refused:}], want refund refused
+    plans_load_test.go:87: got <nil>, want the refusal
+    plans_load_test.go:95: reload: got {"agents":[{"agent":"refund","version":"1.0.0","title":"Refund"}]}
+    plans_load_test.go:98: agents: got {"agents":[{"agent":"refund","version":"1.0.0","title":"Refund"}]}
+    plans_load_test.go:100: POST /api/runs: got 202 ({"runId":"run_ID"}
+        ), want 422
+    plans_load_test.go:100: got {"runId":"run_ID"}
+        , want it to hold /steps/8/access is \"wirte\", it must be one of \"read\", \"write\"
+    plans_load_test.go:100: runs: got 1, want 0
+--- FAIL: TestAMistypedAccessIsRefusedAtLoad (0.02s)
+    --- FAIL: TestAMistypedAccessIsRefusedAtLoad/when_the_guard_starts (0.00s)
+    --- FAIL: TestAMistypedAccessIsRefusedAtLoad/on_reload (0.01s)
+FAIL
+FAIL	github.com/baori-ai/baori/runtime/internal/server	0.222s
+FAIL

@@ -2,60 +2,210 @@ package engine
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // runParallel runs its children at once. A child's optional failure is settled inside runStep, so any failure that
-// comes back is a required one: it cancels the siblings still running and fails the group.
+// comes back is a required one: it cancels the siblings still running and fails the group. A child holding a gate is
+// not cancelled, so the gate's answer decides whatever order the children finish in; it still stops on the run's own
+// cancel and on its worker deadline. No write in the group starts once a sibling has ended it.
 func (r *runner) runParallel(ctx context.Context, a at) flow {
 	group, cancel := context.WithCancel(ctx)
 	defer cancel()
-	f := frame{scope: a.frame.scope, prefix: a.path, parent: a.span}
 	steps := a.step.Steps
+	f := r.parallelFrame(a)
 	outcomes := make([]flow, len(steps))
-	var first flow
-	var once sync.Once
 	var children sync.WaitGroup
 	for i := range steps {
 		children.Go(func() {
 			s := &steps[i]
-			outcomes[i] = r.runStep(group, at{step: s, path: plan.Join(a.path, s.ID), key: s.ID, frame: f})
+			childContext := group
+			if holdsGateOrFallback(s) {
+				childContext = ctx
+			}
+			outcomes[i] = r.runStep(childContext, at{step: s, path: plan.Join(a.path, s.ID), key: s.ID, frame: f})
 			if outcomes[i].kind == flowFail || outcomes[i].kind == flowStop {
-				once.Do(func() { first = outcomes[i] })
+				f.fence.raise(s.ID)
 				cancel()
 			}
 		})
 	}
 	children.Wait()
-	return merged(outcomes, first)
+	return merged(outcomes)
 }
 
-// merged picks what a group's children mean together: an unknown write parks the run whatever its siblings did, a
-// failure comes next, and a sibling waiting for a person only matters when nothing ended the group. A failure keeps its
-// own sentence, and it fails the whole run when any gate among the children could not be evaluated, even a later one.
-func merged(outcomes []flow, first flow) flow {
-	waiting := flow{}
-	unread := false
-	for _, outcome := range outcomes {
-		unread = unread || outcome.gateUnread
-		if outcome.kind != flowPause {
-			continue
+// merged picks what a group's children mean together, reading them in plan order and never by which finished first: an
+// unknown write parks the run whatever its siblings did, then a gate's false, then a gate that gave no answer, then the
+// first other ending. A child the group itself cut off did not end the group, so its sentence comes only when no child
+// ended it for a reason of its own. A sibling waiting for a person only matters when nothing ended the group.
+func merged(outcomes []flow) flow {
+	for _, wanted := range []func(flow) bool{isParked, isGateFalse, isGateUnread, isOwnEnding, isEnding, isPaused} {
+		if i := slices.IndexFunc(outcomes, wanted); i >= 0 {
+			return outcomes[i]
 		}
-		if outcome.status == events.StatusParked {
-			return outcome
+	}
+	return flow{}
+}
+
+func isParked(outcome flow) bool {
+	return outcome.kind == flowPause && outcome.status == events.StatusParked
+}
+
+func isGateFalse(outcome flow) bool {
+	return outcome.kind == flowStop && outcome.stoppedBy != nil && outcome.stoppedBy.Kind == plan.KindGate
+}
+
+func isGateUnread(outcome flow) bool {
+	return outcome.gateUnread
+}
+
+func isOwnEnding(outcome flow) bool {
+	return isEnding(outcome) && !outcome.cutOff
+}
+
+// markCutOff carries the mark of a result cut off by a cancel, or kept from starting by a sibling, onto its flow.
+func markCutOff(outcome flow, res store.StepResult) flow {
+	marked := outcome
+	marked.cutOff = outcome.cutOff || res.CutOff
+	return marked
+}
+
+// interrupted is a failure a retry would have had another go at, had a cancel not ended the wait for it. The error is
+// the step's own, and the cancel is why it stands.
+func interrupted(err, waited error, attempt int) store.StepResult {
+	res := failureOf(err, attempt)
+	res.CutOff = res.CutOff || errors.Is(waited, context.Canceled)
+	return res
+}
+
+func isEnding(outcome flow) bool {
+	return outcome.kind == flowFail || outcome.kind == flowStop
+}
+
+func isPaused(outcome flow) bool {
+	return outcome.kind == flowPause
+}
+
+// holdsGateOrFallback tells whether a step is a gate or has one among what it may run, its fallbacks included.
+func holdsGateOrFallback(s *plan.Step) bool {
+	held := false
+	plan.Walk(&plan.Plan{Steps: []plan.Step{*s}}, func(_ string, inside *plan.Step) {
+		held = held || inside.Kind == plan.KindGate
+	})
+	return held
+}
+
+// gateNeverReached tells whether a group that failed left a gate behind. Nothing can say that gate would have passed,
+// so the run fails as it does for a gate that gave no answer, and no optional, continue or fallback carries past it.
+func (r *runner) gateNeverReached(steps []plan.Step, prefix string) bool {
+	for i := range steps {
+		if r.leftAGate(&steps[i], plan.Join(prefix, steps[i].ID)) {
+			return true
 		}
-		waiting = outcome
 	}
-	if first.kind == flowFail {
-		first.gateUnread = unread
+	return false
+}
+
+// leftAGate judges one step. A gate under a skipped step does not count, and neither does one only in a fallback that
+// had no reason to run.
+func (r *runner) leftAGate(s *plan.Step, path string) bool {
+	res, ran := r.result(path)
+	if ran && res.Status == events.StatusSkipped {
+		return false
 	}
-	if first.kind != flowNext {
-		return first
+	if (s.Kind == plan.KindGate && !ran) || r.gateNeverReached(childrenOf(s), path) {
+		return true
 	}
-	return waiting
+	return s.OrUse != nil && ran && hasFailed(res.Status) && r.leftAGate(s.OrUse, plan.Join(path, s.OrUse.ID))
+}
+
+// fence says a parallel group has ended for its writes: a sibling failed or stopped. It reaches every step under the
+// group, and the fences of the groups around it reach them too.
+type fence struct {
+	outer   *fence
+	mu      sync.Mutex
+	sibling string
+}
+
+func (f *fence) raise(sibling string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.sibling == "" {
+		f.sibling = sibling
+	}
+}
+
+// raisedBy names the sibling that ended a group around this step, or nothing.
+func (f *fence) raisedBy() string {
+	for at := f; at != nil; at = at.outer {
+		at.mu.Lock()
+		sibling := at.sibling
+		at.mu.Unlock()
+		if sibling != "" {
+			return sibling
+		}
+	}
+	return ""
+}
+
+// parallelFrame is where a group's children run. It reads their saved results, so a group entered again on a resume
+// knows at once that one ended it.
+func (r *runner) parallelFrame(a at) frame {
+	f := &fence{outer: a.frame.fence}
+	steps := a.step.Steps
+	for i := range steps {
+		s := &steps[i]
+		res, ran := r.result(plan.Join(a.path, s.ID))
+		carried := s.Optional || s.OrUse != nil || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue)
+		if ran && (res.Status == events.StatusStopped || (hasFailed(res.Status) && !carried)) {
+			f.raise(s.ID)
+		}
+	}
+	return frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: f}
+}
+
+// restoreSteps puts back the keys the children of a failed group left, at any depth. It runs nothing and asks the
+// worker nothing: each result was saved per child when that child finished.
+func (r *runner) restoreSteps(sc *scope, prefix string, steps []plan.Step) {
+	for i := range steps {
+		s := &steps[i]
+		r.restoreStep(sc, s, stepPlace{path: plan.Join(prefix, s.ID), key: s.ID})
+	}
+}
+
+// restoreStep gives a saved result, or a fallback's answer, under the key of the step it answers for. A failure the
+// plan carried past leaves the key null, as it did when it happened.
+func (r *runner) restoreStep(sc *scope, s *plan.Step, place stepPlace) {
+	res, ran := r.result(place.path)
+	if !ran {
+		return
+	}
+	if isContainer(s.Kind) {
+		r.restoreSteps(sc, place.path, s.Steps)
+	} else if res.Status == events.StatusDone || res.Status == events.StatusSkipped {
+		sc.set(place.key, res.Output, res.Untrusted)
+	}
+	if !hasFailed(res.Status) {
+		return
+	}
+	if s.Optional || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue) {
+		sc.set(place.key, nil, false)
+	}
+	if s.OrUse != nil {
+		r.restoreStep(sc, s.OrUse, stepPlace{path: plan.Join(place.path, s.OrUse.ID), key: place.key})
+	}
+}
+
+// stepPlace is where a saved result goes: the step's path, and the key its answer sits under.
+type stepPlace struct {
+	path string
+	key  string
 }
 
 func (r *runner) announceAgent(a at) {
@@ -67,7 +217,7 @@ func (r *runner) announceAgent(a at) {
 // runAgent runs a sub-agent's inline plan in a context of its own, under the agent step's path.
 func (r *runner) runAgent(ctx context.Context, a at) flow {
 	child := newScope(a.input)
-	f := frame{scope: child, prefix: a.path, parent: a.span}
+	f := frame{scope: child, prefix: a.path, parent: a.span, fence: a.frame.fence}
 	outcome := r.runSteps(ctx, f, a.step.Plan.Steps)
 	if outcome.kind == flowPause {
 		return outcome

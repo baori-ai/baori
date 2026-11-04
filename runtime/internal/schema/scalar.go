@@ -19,7 +19,7 @@ func buildType(_ *compiler, _ source, value any) (check, error) {
 	}
 	return func(got any, at string) []Problem {
 		if !test(got) {
-			return []Problem{{at, "is not of type " + name}}
+			return []Problem{{Pointer: at, Message: "is not of type " + name, Value: quoted(got)}}
 		}
 		return nil
 	}, nil
@@ -40,7 +40,7 @@ func typeTests() map[string]func(any) bool {
 func buildConst(_ *compiler, _ source, value any) (check, error) {
 	return func(got any, at string) []Problem {
 		if !reflect.DeepEqual(got, value) {
-			return []Problem{{at, fmt.Sprintf("is %v, it must be %v", got, value)}}
+			return []Problem{{Pointer: at, Message: "must be " + quoted(value), Value: quoted(got)}}
 		}
 		return nil
 	}, nil
@@ -57,7 +57,7 @@ func buildEnum(_ *compiler, _ source, value any) (check, error) {
 				return nil
 			}
 		}
-		return []Problem{{at, fmt.Sprintf("is %v, it must be one of %v", got, list)}}
+		return []Problem{{Pointer: at, Message: "must be one of " + quotedList(list), Value: quoted(got)}}
 	}, nil
 }
 
@@ -68,7 +68,7 @@ func buildMinLength(_ *compiler, _ source, value any) (check, error) {
 	}
 	return stringCheck(func(text, at string) []Problem {
 		if utf8.RuneCountInString(text) < limit {
-			return []Problem{{at, fmt.Sprintf("is shorter than %d characters", limit)}}
+			return []Problem{{Pointer: at, Message: fmt.Sprintf("is shorter than %d characters", limit), Value: quoted(text)}}
 		}
 		return nil
 	}), nil
@@ -81,7 +81,7 @@ func buildMaxLength(_ *compiler, _ source, value any) (check, error) {
 	}
 	return stringCheck(func(text, at string) []Problem {
 		if utf8.RuneCountInString(text) > limit {
-			return []Problem{{at, fmt.Sprintf("is longer than %d characters", limit)}}
+			return []Problem{{Pointer: at, Message: fmt.Sprintf("is longer than %d characters", limit), Value: quoted(text)}}
 		}
 		return nil
 	}), nil
@@ -98,7 +98,7 @@ func buildPattern(_ *compiler, _ source, value any) (check, error) {
 	}
 	return stringCheck(func(got, at string) []Problem {
 		if !pattern.MatchString(got) {
-			return []Problem{{at, "does not match the pattern " + text}}
+			return []Problem{{Pointer: at, Message: "does not match the pattern " + text, Value: quoted(got)}}
 		}
 		return nil
 	}), nil
@@ -122,7 +122,7 @@ func buildMinimum(_ *compiler, _ source, value any) (check, error) {
 	return func(got any, at string) []Problem {
 		number, ok := got.(float64)
 		if ok && number < limit {
-			return []Problem{{at, fmt.Sprintf("is %v, it must be at least %v", number, limit)}}
+			return []Problem{{Pointer: at, Message: fmt.Sprintf("must be at least %v", limit), Value: quoted(number)}}
 		}
 		return nil
 	}, nil
@@ -151,7 +151,7 @@ func buildUniqueItems(_ *compiler, _ source, value any) (check, error) {
 		for i := range list {
 			for j := range i {
 				if required && reflect.DeepEqual(list[i], list[j]) {
-					return []Problem{{at, fmt.Sprintf("repeats the item %v", list[i])}}
+					return []Problem{{Pointer: at, Message: "repeats an item", Value: quoted(list[i])}}
 				}
 			}
 		}
@@ -166,7 +166,9 @@ func buildMinItems(_ *compiler, _ source, value any) (check, error) {
 	}
 	return listCheck(func(list []any, at string) []Problem {
 		if len(list) < limit {
-			return []Problem{{at, fmt.Sprintf("has %d items, fewer than the %d it needs", len(list), limit)}}
+			return []Problem{{
+				Pointer: at, Message: fmt.Sprintf("has %d items, fewer than the %d it needs", len(list), limit),
+			}}
 		}
 		return nil
 	}), nil

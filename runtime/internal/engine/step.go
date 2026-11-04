@@ -17,6 +17,7 @@ type frame struct {
 	scope  *scope
 	prefix string
 	parent string
+	fence  *fence
 }
 
 // at is one step being run.
@@ -59,10 +60,16 @@ func (r *runner) runStep(ctx context.Context, a at) flow {
 }
 
 // replayChildren puts a finished group's children back into the context. They all have saved results, so nothing is
-// asked of the worker again.
+// asked of the worker again. A group that failed may hold children that never ran, so it only reads what was saved.
 func (r *runner) replayChildren(ctx context.Context, a at, saved store.StepResult) {
-	if isContainer(a.step.Kind) && saved.Status == events.StatusDone {
+	if !isContainer(a.step.Kind) {
+		return
+	}
+	if saved.Status == events.StatusDone {
 		r.runSteps(ctx, frame{scope: a.frame.scope, prefix: a.path, parent: saved.SpanID}, a.step.Steps)
+	}
+	if hasFailed(saved.Status) {
+		r.restoreSteps(a.frame.scope, a.path, a.step.Steps)
 	}
 }
 
@@ -116,10 +123,15 @@ func (r *runner) prepare(ctx context.Context, a *at, entry kind) (store.StepResu
 }
 
 func (r *runner) conditionHolds(ctx context.Context, a at) (bool, *store.StepResult) {
+	return r.conditionOn(ctx, a, a.frame.scope.snapshot)
+}
+
+// conditionOn asks for a condition on the context the given function reads.
+func (r *runner) conditionOn(ctx context.Context, a at, read func() map[string]any) (bool, *store.StepResult) {
 	holds := false
 	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		answer, err := r.e.options.Worker.Condition(ctx, wire.ConditionRequest{
-			Agent: r.top.Agent, Path: a.path, Context: a.frame.scope.snapshot(),
+			Agent: r.top.Agent, Path: a.path, Context: read(),
 		})
 		holds = answer.Result
 		return store.StepResult{Status: events.StatusDone}, err
@@ -173,11 +185,11 @@ func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 	case events.StatusParked:
 		return flow{kind: flowPause, status: store.RunParked}
 	case events.StatusStopped:
-		return flow{kind: flowStop, stoppedBy: stopper(a, res), message: res.Error}
+		return flow{kind: flowStop, stoppedBy: stopper(a, res), message: res.Error, cutOff: res.CutOff}
 	case store.StepRefused:
 		return flow{kind: flowFail, refused: true, message: res.Error}
 	default:
-		return r.afterFailure(ctx, a, res)
+		return markCutOff(r.afterFailure(ctx, a, res), res)
 	}
 }
 
@@ -263,8 +275,11 @@ func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.
 			res.Attempt = n
 			return res
 		}
-		if n >= tries || !wire.Retryable(err) || r.backoff(ctx, a.step, n) != nil {
+		if n >= tries || !wire.Retryable(err) {
 			return failureOf(err, n)
+		}
+		if waited := r.backoff(ctx, a.step, n); waited != nil {
+			return interrupted(err, waited, n)
 		}
 	}
 }
@@ -310,7 +325,7 @@ func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
 func failureOf(err error, attempt int) store.StepResult {
 	return store.StepResult{
 		Status: events.StatusFailed, Attempt: attempt, Error: err.Error(),
-		Unreachable: errors.Is(err, wire.ErrUnreachable),
+		Unreachable: errors.Is(err, wire.ErrUnreachable), CutOff: errors.Is(err, context.Canceled),
 	}
 }
 

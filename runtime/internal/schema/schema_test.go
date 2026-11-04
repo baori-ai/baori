@@ -104,7 +104,7 @@ func TestKeywordsIgnoreValuesOfOtherTypes(t *testing.T) {
 }
 
 const refusalCases = `[
-{"name":"unknown keyword","schema":{"unevaluatedProperties":false},"want":"not known to this checker"},
+{"name":"unknown keyword","schema":{"dependentRequired":{}},"want":"not known to this checker"},
 {"name":"nested unknown keyword","schema":{"properties":{"a":{"contains":{}}}},"want":"not known to this checker"},
 {"name":"bad type name","schema":{"type":"text"},"want":"not a JSON type"},
 {"name":"type not text","schema":{"type":1},"want":"must be a string"},

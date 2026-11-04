@@ -3,7 +3,7 @@ id: "TD-01M6K0YG3EAXCH2DN22V62PT2S"
 title: "A step that succeeded in a group that later failed loses its key on a resume"
 kind: "bug"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/step.go"
 found_in:
@@ -15,7 +15,7 @@ session: "185ae530-da5d-407c-b7ab-fc9502f0d005"
 created_at: "2026-11-04T10:16:19.805Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed by b9572a5 in change 01M6K6D6H9B7D6HW3JH5ZRXY5A (FR-34, FR-42): the recorded symptom had already stopped reproducing, and the fix returns the lost key: a resume puts back the saved results of children under a failed group, running nothing. Proved by TestAStepThatSucceededInAGroupThatLaterFailedKeepsItsKeyOnAResume."
 ---
 
 ## What

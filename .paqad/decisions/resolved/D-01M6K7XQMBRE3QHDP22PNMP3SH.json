@@ -1,0 +1,48 @@
+{
+  "id": "D-01M6K7XQMBRE3QHDP22PNMP3SH",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on Plans.loadFile in runtime/internal/server/plans.go",
+  "context": "Chief architect: These two claims do not disagree: both say the guard checks the plan file exactly as written, before it is read into memory. It reaches the owner only because a must-level security finding always goes to him. The recommended claim says everything the other does and also names the one place the check goes. Consequence of either choice: the same build, a bad plan is refused at start-up and on reload, and the check looks at the file as written. No business trade-off here; take the recommendation.\n\nTarget: Plans.loadFile in runtime/internal/server/plans.go\n- security-auditor: The schema check runs on the plan file's raw bytes before plan.Decode, never on a re-encoded plan.Plan, because the Go decoder matches field names without regard to case and a re-encoded plan would hide what the file really said.\n- solution-architect: This is the one place to hook the check: Reload and POST /api/reload both pass through it, so no separate reload path is needed. It must run on the raw bytes before the field-decoding part of plan.Decode, whose unknown-field error has no contract path, and after the plan version check so the version sentence stays. It must not go inside plan.Decode, because engine/run.go:60 also decodes the plan the engine re-marshalled at Start.\n\n[expert-conflict-fork:dd8773f5e6c6a09c]",
+  "options": [
+    {
+      "option_key": "the-schema-check-runs-on-the-plan-file-s",
+      "label": "The schema check runs on the plan file's raw bytes before plan.Decode, never on a re-encoded plan.Plan, because the Go decoder matches field names without regard to case and a re-encoded plan would hide what the file really said., from the security-auditor",
+      "one_line_preview": "The schema check runs on the plan file's raw bytes before plan.Decode, never on a re-encoded plan.Plan, because the Go decoder matches field names without regard to case and a re-encoded plan would hide what the file really said., from the security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "this-is-the-one-place-to-hook-the-check-",
+      "label": "This is the one place to hook the check: Reload and POST /api/reload both pass through it, so no separate reload path is needed. It must run on the raw bytes before the field-decoding part of plan.Decode, whose unknown-field error has no contract path, and after the plan version check so the version sentence stays. It must not go inside plan.Decode, because engine/run.go:60 also decodes the plan the engine re-marshalled at Start., from the solution-architect",
+      "one_line_preview": "This is the one place to hook the check: Reload and POST /api/reload both pass through it, so no separate reload path is needed. It must run on the raw bytes before the field-decoding part of plan.Decode, whose unknown-field error has no contract path, and after the plan version check so the version sentence stays. It must not go inside plan.Decode, because engine/run.go:60 also decodes the plan the engine re-marshalled at Start., from the solution-architect",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "this-is-the-one-place-to-hook-the-check-",
+  "created_at": "2026-11-04T12:18:14.795Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M6K6D6H9B7D6HW3JH5ZRXY5A",
+  "chosen": "this-is-the-one-place-to-hook-the-check-",
+  "rationale": "Owner took the recommendation: check raw bytes in Plans.loadFile, after the version check and before field decoding.",
+  "resolved_at": "2026-11-04T12:22:27.776Z",
+  "decision_id": "D-01M6K7XQMBRE3QHDP22PNMP3SH",
+  "fingerprint": "sha256:07f63d5a29027963b3ef458c687eb9ba3532ab8874323ea88335e1c02d95ba19",
+  "question": "Experts disagree on Plans.loadFile in runtime/internal/server/plans.go",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M6K6D6H9B7D6HW3JH5ZRXY5A",
+  "ttl_until": "2026-12-04T12:18:14.795Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "this-is-the-one-place-to-hook-the-check-",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T12:22:27.776Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner took the recommendation: check raw bytes in Plans.loadFile, after the version check and before field decoding."
+  }
+}

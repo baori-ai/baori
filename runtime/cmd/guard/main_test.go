@@ -251,3 +251,26 @@ func TestAPlansDirectoryThatIsMissingClosesTheListener(t *testing.T) {
 		t.Errorf("the listener was left open")
 	}
 }
+
+func TestAGuardStartingOnAMistypedPlanListsTheRefusalAndStartsNoRun(t *testing.T) {
+	data, err := fs.ReadFile(os.DirFS("../../../packages/contract/examples/refund"), "plan.json")
+	if err != nil {
+		t.Fatalf("reading the example plan: %v", err)
+	}
+	opts := options(t)
+	opts.plans = t.TempDir()
+	broken := strings.Replace(string(data), `"access": "write"`, `"access": "wirte"`, 1)
+	if err := os.WriteFile(filepath.Join(opts.plans, "refund.json"), []byte(broken), 0o600); err != nil {
+		t.Fatalf("writing the plan: %v", err)
+	}
+	e, handler, err := wire(context.Background(), serving{options: opts, logger: slog.New(slog.DiscardHandler)})
+	if err != nil {
+		t.Fatalf("wire: %v", err)
+	}
+	defer e.Close()
+	web := httptest.NewServer(handler)
+	defer web.Close()
+	if got := get(context.Background(), t, web.URL+"/api/agents"); !strings.Contains(got, `\"wirte\"`) {
+		t.Errorf("got %s, want the refusal listed", got)
+	}
+}
