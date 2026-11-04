@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6KEWC2X8RF0X919RQGAJMGJ](TD-01M6KEWC2X8RF0X919RQGAJMGJ.md) (gap, low): No test fails if runParallel stops taking its frame from parallelFrame
 - [TD-01M6KDMVXWBQ2S76T6GC3DQ64Z](TD-01M6KDMVXWBQ2S76T6GC3DQ64Z.md) (gap, low): The guard module has no error catalog, so its refusals are not listed as RL-3335 asks
 - [TD-01M6KBVMZ282BR942DHTD9TP2N](TD-01M6KBVMZ282BR942DHTD9TP2N.md) (bug, low): The freeze's spec review calls every FR, NFR and AC id in a pipeline spec a dangling reference
 - [TD-01M6KB1MSGTS7DVEAAER7Y65K4](TD-01M6KB1MSGTS7DVEAAER7Y65K4.md) (gap, low): The schema copy test runs only under npm run test:go
