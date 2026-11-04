@@ -278,3 +278,50 @@ func TestASubAgentsApprovalBindsItsOwnWriteAndLeavesTheParentsAlone(t *testing.T
 		expect(t, "the parent's write", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 1)
 	})
 }
+
+const (
+	noteKey      = "note"
+	twoFieldsAsk = `{"id":"large","kind":"approval","approvers":["lead","finance"],"count":2,"via":{"email":true},` +
+		`"canChange":["amount","note"],"binds":"refund"}`
+)
+
+// scriptTwoFields shows and proposes amount 140 and note a, and maps the write from what the approval last settled on.
+func scriptTwoFields(b *bench) {
+	b.stub.On(askPath, workertest.Script{
+		Map: func(wire.MapRequest) (wire.MapResponse, error) {
+			return wire.MapResponse{Input: map[string]any{amountKey: 140.0, noteKey: "a"}}, nil
+		},
+	})
+	b.stub.On(refundPath, workertest.Script{
+		Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+			shown, _ := req.Context[askPath].(map[string]any)
+			return wire.MapResponse{Input: map[string]any{amountKey: shown[amountKey], noteKey: shown[noteKey]}}, nil
+		},
+	})
+}
+
+// @obligation AC-32
+func TestAnEarlierChangeSurvivesALaterChangeToAnotherField(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		scriptTwoFields(b)
+		runID := b.runToRest(planOf(t, twoFieldsAsk, loneWrite), nil)
+		id := pendingApproval(b).ID
+		b.answer(id, store.Answer{
+			By: personName, Decision: store.ApprovalApproved, Change: map[string]any{amountKey: 90.0},
+		})
+		b.answer(id, store.Answer{By: "bo", Decision: store.ApprovalApproved, Change: map[string]any{noteKey: "b"}})
+		expect(t, "status after the change", b.status(runID), store.RunWaiting)
+		agreed := pendingApproval(b).Agreed
+		if agreed[amountKey] != 90.0 || agreed[noteKey] != "b" {
+			t.Errorf("got %v, want both changes kept", agreed)
+		}
+		b.answer(id, store.Answer{By: personName, Decision: store.ApprovalApproved})
+		expect(t, "status", b.status(runID), store.RunCompleted)
+		calls := b.stub.CallsTo(workertest.EndpointExecute, refundPath)
+		if len(calls) != 1 || !strings.Contains(string(calls[0].Raw), `"amount":90`) ||
+			!strings.Contains(string(calls[0].Raw), `"note":"b"`) {
+			t.Errorf("got %+v, want amount 90 and note b sent once", calls)
+		}
+	})
+}

@@ -266,11 +266,10 @@ func (r *runner) declined(a at, approval *store.Approval) store.StepResult {
 
 func (r *runner) approved(ctx context.Context, a at, saved store.StepResult) store.StepResult {
 	approval := saved.Answered
-	change := map[string]any{}
+	change := approval.Agreed
 	names := make([]any, 0, len(approval.Answers))
 	comment := ""
 	for _, answer := range approval.Answers {
-		maps.Copy(change, answer.Change)
 		names = append(names, answer.By)
 		if answer.Comment != "" {
 			comment = answer.Comment

@@ -101,7 +101,8 @@ type Outcome struct {
 	Status string `json:"status"`
 }
 
-// Approval is a request for people to answer, with one slot per approver.
+// Approval is a request for people to answer, with one slot per approver. Agreed holds every approved change so far:
+// laid over what was proposed, it gives the current values, and it survives the answers a later change voids.
 type Approval struct {
 	ID          string         `json:"id"`
 	RunID       string         `json:"runId"`
@@ -115,6 +116,7 @@ type Approval struct {
 	OperationID string         `json:"operationId,omitempty"`
 	Digest      string         `json:"digest,omitempty"`
 	Proposed    map[string]any `json:"proposed,omitempty"`
+	Agreed      map[string]any `json:"agreed,omitempty"`
 	Answers     []Answer       `json:"answers,omitempty"`
 	Reopened    []string       `json:"reopened,omitempty"`
 }

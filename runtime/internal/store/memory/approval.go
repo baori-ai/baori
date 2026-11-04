@@ -2,6 +2,7 @@ package memory
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 
@@ -40,6 +41,7 @@ func (m *Store) AnswerApproval(id string, a store.Answer) (store.Approval, error
 		approval.Answers = nil
 	}
 	approval.Answers = append(approval.Answers, answer)
+	agree(approval, answer)
 	approval.Status = statusAfter(approval, answer)
 	return cloneApproval(*approval), nil
 }
@@ -157,13 +159,21 @@ func changesValue(approval *store.Approval, change map[string]any) bool {
 }
 
 func currentValue(approval *store.Approval, name string) any {
-	current := proposedValue(approval, name)
-	for _, earlier := range approval.Answers {
-		if value, ok := earlier.Change[name]; ok {
-			current = value
-		}
+	if value, ok := approval.Agreed[name]; ok {
+		return value
 	}
-	return current
+	return proposedValue(approval, name)
+}
+
+// agree keeps an approved change on the approval, where it outlives the answers a later change voids.
+func agree(approval *store.Approval, answer store.Answer) {
+	if answer.Decision != store.ApprovalApproved || len(answer.Change) == 0 {
+		return
+	}
+	if approval.Agreed == nil {
+		approval.Agreed = map[string]any{}
+	}
+	maps.Copy(approval.Agreed, cloneMap(answer.Change))
 }
 
 func sameValue(left, right any) bool {
@@ -204,6 +214,7 @@ func cloneApproval(approval store.Approval) store.Approval {
 	copied.CanChange = slices.Clone(approval.CanChange)
 	copied.Shows = cloneMap(approval.Shows)
 	copied.Proposed = cloneMap(approval.Proposed)
+	copied.Agreed = cloneMap(approval.Agreed)
 	copied.Reopened = slices.Clone(approval.Reopened)
 	copied.Answers = make([]store.Answer, len(approval.Answers))
 	for i, a := range approval.Answers {
