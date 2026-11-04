@@ -3,7 +3,7 @@ id: "TD-01M6JRYQZ3F19Q1QCA90EDFAR0"
 title: "The guard does not validate a plan's enums and required fields, so a mistyped access runs a write as a read"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/kinds.go"
   - "runtime/internal/plan/decode.go"
@@ -16,7 +16,7 @@ session: "185ae530-da5d-407c-b7ab-fc9502f0d005"
 created_at: "2026-11-04T07:56:39.256Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed by d6f41e4 and f9e1366 in change 01M6K6D6H9B7D6HW3JH5ZRXY5A (FR-1 to FR-16): every plan is checked against the contract schema at load and on reload, so a mistyped access is refused and never runs. Proved by TestAMistypedAccessIsRefusedAtLoad, with parity with checkPlan proved by TestTheGoCheckAgreesWithCheckPlanOnEveryContractExample (test/plan-parity.test.ts)."
 ---
 
 ## What

@@ -32,6 +32,10 @@ type Checked<T> = { ok: true; value: T } | { ok: false; problems: Problem[] }
 - All three schemas are added by id, so `agent.json` and `events.json` can reference `plan.json` definitions.
 - Schemas load from `../schema/` relative to the compiled file, so they ship in the package's `files`.
 
+## Parity with the guard
+
+`test/plan-parity.test.ts` (`TestTheGoCheckAgreesWithCheckPlanOnEveryContractExample`) gives `checkPlan` and the guard's `plan.Validate` the same files and asks for the same accept or refuse verdict. It walks `packages/contract/examples`, failing on an empty walk, and adds cases derived from the refund plan and the compiled plans. It covers plans only, not events or manifests.
+
 ## `walkPlan` paths
 
 A top-level step's path is its `id` (`lookups`). Children get dotted paths (`lookups.order`). It descends into `steps` of `parallel`, `sequence` and `each`, into a sub-agent's `plan`, and into `orUse`.

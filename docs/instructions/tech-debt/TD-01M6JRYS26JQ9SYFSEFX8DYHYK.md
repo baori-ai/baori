@@ -3,7 +3,7 @@ id: "TD-01M6JRYS26JQ9SYFSEFX8DYHYK"
 title: "In a run with no failure, a skipped approval rests on the worker's condition alone and ties nothing to the amount sent"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/approval.go"
   - "runtime/internal/engine/write.go"
@@ -16,7 +16,7 @@ session: "185ae530-da5d-407c-b7ab-fc9502f0d005"
 created_at: "2026-11-04T07:56:40.379Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed by 45f9a1b in change 01M6K6D6H9B7D6HW3JH5ZRXY5A (FR-23 to FR-30, FR-40, FR-41): a skip records the digest of the bound write's input, and a write or fallback differing from it is refused. Proved by TestAnInputChangedBetweenASkipAndTheSendIsRefused. Limit: the digest ties the skip to the send and does not prove the false was true, so a false from the worker can still let a large write out with nobody asked. That exposure stays open as TD-01M6KB1M5QFV59YJV1SDW6ZXWX."
 ---
 
 ## What

@@ -3,7 +3,7 @@ id: "TD-01M6K0YHAQQSNDXCTYYMV3QR8E"
 title: "An approval in a parallel group can evaluate before a sibling it reads has finished"
 kind: "bug"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/group.go"
 found_in:
@@ -15,7 +15,7 @@ session: "185ae530-da5d-407c-b7ab-fc9502f0d005"
 created_at: "2026-11-04T10:16:21.063Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed by 6fca3f1 in change 01M6K6D6H9B7D6HW3JH5ZRXY5A (FR-17 to FR-22): compiler and guard both refuse a declared read of a sibling inside one parallel group. Proved by TestAnApprovalInAParallelGroupCannotEvaluateBeforeASiblingItReadsHasFinished. Limit: the rule reads declared reads only, so a read the plan does not declare is not caught."
 ---
 
 ## What

@@ -3,7 +3,7 @@ id: "TD-01M6K0YGQ30HAE1PM03H8G1XW8"
 title: "A false condition on a group reading a failed step counts its approval as skipped for a write outside it"
 kind: "bug"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/step.go"
 found_in:
@@ -15,7 +15,7 @@ session: "185ae530-da5d-407c-b7ab-fc9502f0d005"
 created_at: "2026-11-04T10:16:20.435Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed by 45f9a1b in change 01M6K6D6H9B7D6HW3JH5ZRXY5A (FR-33): the guard refuses at load an approval inside a group with a condition when its bound write lies outside that group, whether or not anything failed. Proved by TestAFalseOnAGroupCannotCountItsApprovalAsSkippedForAWriteOutsideIt."
 ---
 
 ## What
