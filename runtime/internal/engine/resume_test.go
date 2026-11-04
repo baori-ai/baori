@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -87,13 +88,22 @@ func TestTwoApprovalsInAParallelGroupBothHaveToBeAnswered(t *testing.T) {
 func TestAnUnknownWriteParksTheRunEvenWhenASiblingFailed(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
+		sent := make(chan struct{})
 		b.stub.On("g.refund", workertest.Script{
 			Map: func(wire.MapRequest) (wire.MapResponse, error) {
 				return wire.MapResponse{Input: map[string]any{amountKey: 1.0}}, nil
 			},
-			Execute: noAnswer,
+			Execute: func(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+				close(sent)
+				return noAnswer(ctx, req)
+			},
 		})
-		b.stub.On("g.first", alwaysFails())
+		b.stub.On("g.first", workertest.Script{
+			Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+				<-sent
+				return wire.ExecuteResponse{}, &wire.CallError{Message: brokenMessage}
+			},
+		})
 		group := `{"id":"g","kind":"parallel","steps":[` + refundNoIdempotency + `,` + codeA + `]}`
 		runID := b.runToRest(planOf(t, group), nil)
 		expect(t, "status", b.status(runID), store.RunParked)

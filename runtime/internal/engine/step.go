@@ -17,6 +17,7 @@ type frame struct {
 	scope  *scope
 	prefix string
 	parent string
+	fence  *fence
 }
 
 // at is one step being run.
