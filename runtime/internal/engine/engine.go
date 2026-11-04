@@ -139,7 +139,7 @@ func (e *Engine) Check(p *plan.Plan) error {
 	if sentence := plan.SiblingRead(p); sentence != "" {
 		return fmt.Errorf("%w: %s", ErrRefused, sentence)
 	}
-	return nil
+	return conditionalGroupBinding(p)
 }
 
 func (e *Engine) checkStep(path string, s *plan.Step) error {

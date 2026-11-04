@@ -116,10 +116,15 @@ func (r *runner) prepare(ctx context.Context, a *at, entry kind) (store.StepResu
 }
 
 func (r *runner) conditionHolds(ctx context.Context, a at) (bool, *store.StepResult) {
+	return r.conditionOn(ctx, a, a.frame.scope.snapshot)
+}
+
+// conditionOn asks for a condition on the context the given function reads.
+func (r *runner) conditionOn(ctx context.Context, a at, read func() map[string]any) (bool, *store.StepResult) {
 	holds := false
 	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		answer, err := r.e.options.Worker.Condition(ctx, wire.ConditionRequest{
-			Agent: r.top.Agent, Path: a.path, Context: a.frame.scope.snapshot(),
+			Agent: r.top.Agent, Path: a.path, Context: read(),
 		})
 		holds = answer.Result
 		return store.StepResult{Status: events.StatusDone}, err

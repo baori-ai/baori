@@ -42,7 +42,7 @@ func TestAnApprovalInAParallelGroupCannotEvaluateBeforeASiblingItReadsHasFinishe
 			Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 				<-asked
 				synctest.Wait()
-				return wire.ExecuteResponse{Output: map[string]any{"risky": true}}, nil
+				return wire.ExecuteResponse{Output: map[string]any{riskyField: true}}, nil
 			},
 		})
 		group := `{"id":"g","kind":"parallel","steps":[` + screenStep + `,` + siblingReader + `]}`
