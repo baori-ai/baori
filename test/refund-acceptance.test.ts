@@ -21,7 +21,11 @@ void test('AC-9: a customer lookup that fails checks fraud on the ticket custome
   passes('TestARefundWhoseCustomerLookupFailsChecksFraudOnTheTicketsCustomerID')
 })
 
-void test('AC-11: the mapped refund streams equal a real run, operation ids and digests included', () => {
+void test('AC-11: approvers are told the title and a skipped approval gives its label', () => {
+  passes('TestARefundTellsPeopleTheSentenceItsPlanStates')
+})
+
+void test('AC-17: the mapped refund streams equal a real run, operation ids and digests included', () => {
   passes('TestEveryRefundRunStaysIdenticalEventForEvent')
 })
 
