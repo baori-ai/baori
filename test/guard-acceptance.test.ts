@@ -264,3 +264,7 @@ void test('AC-40: a write naming an approval that binds neither it nor its origi
 void test('AC-41: a /condition answer is read by the exact key result, so no case variant skips an approval', async () => {
   await assertProven('AC-41')
 })
+
+void test('AC-42: a refused retry of an unknown write says why, parks the run for a person and sends nothing more', async () => {
+  await assertProven('AC-42')
+})

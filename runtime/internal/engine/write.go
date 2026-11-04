@@ -26,6 +26,7 @@ type writer struct {
 	a         at
 	operation string
 	digest    string
+	sent      string
 	key       []string
 	firstSent time.Time
 	unknown   bool
@@ -204,8 +205,14 @@ func uniqueName(path string) string {
 	return parts[0]
 }
 
+// refuse says why an attempt may not leave. After an attempt with no answer the refusal settles nothing, so the run
+// parks for a person; the retry's own record may have moved the operation on, so it is put back as unknown first.
 func (w *writer) refuse(name, sentence string, attempt int) store.StepResult {
 	w.r.custom(w.a, name, map[string]any{keyStep: ref(w.a), keyOperation: w.operation, keyReason: sentence})
+	if w.unknown {
+		w.update(store.OpUnknown)
+		return w.park(attempt)
+	}
 	return store.StepResult{Status: store.StepRefused, Attempt: attempt, Error: sentence, NoFallback: true}
 }
 
@@ -214,6 +221,7 @@ func (w *writer) send(ctx context.Context, attempt int) (wire.ExecuteResponse, e
 	call := toolCallID(w.a, attempt)
 	w.r.emitToolCall(w.a, call)
 	w.update(store.OpSent)
+	w.sent = w.digest
 	if w.firstSent.IsZero() {
 		w.firstSent = w.r.e.options.Clock.Now()
 	}
@@ -284,7 +292,7 @@ func (w *writer) sameIDRetryAllowed(ctx context.Context, attempt int) bool {
 
 func (w *writer) park(attempt int) store.StepResult {
 	w.r.custom(w.a, events.NameRunParked, map[string]any{
-		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyReason: parkedReason(w.a.step),
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.sent, keyReason: parkedReason(w.a.step),
 	})
 	return store.StepResult{
 		Status: events.StatusParked, Attempt: attempt, NoFallback: true,

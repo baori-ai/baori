@@ -1,0 +1,63 @@
+/** The later rows of the table in guard-acceptance-proofs.ts, kept apart so each file stays within the line limit. */
+export const laterProofs: Record<string, string[]> = {
+  'AC-30': ['internal/engine/TestLoweringTheAmountDoesNotDropTheSecondApprovalOfALargeOrder'],
+  'AC-31': [
+    'internal/engine/TestABindingNeverCrossesASubAgentInEitherDirection',
+    'internal/engine/TestANestedStepWithTheSameIdNeverTakesTheBindingFromTheRealWrite',
+  ],
+  'AC-32': ['internal/engine/TestAnEarlierChangeSurvivesALaterChangeToAnotherField'],
+  'AC-33': ['internal/server/TestAnAnswerFromBeforeAChangeGetsAConflictAndRecordsNothing'],
+  'AC-34': [
+    'internal/engine/TestANumberHeldAsTextCannotBeRaisedAndTheWriteIsNotSent',
+    'internal/engine/TestAnAmountBelowZeroIsRefusedAndTheWriteIsNotSent',
+  ],
+  'AC-35': ['internal/engine/TestAFailedAmbiguousApprovalRefusesEveryCandidateWrite'],
+  'AC-36': ['internal/engine/TestAnApprovalBindsTheWriteAndNotAStepOfThatNameThatIsNoWrite'],
+  'AC-37': [
+    'internal/engine/TestDigitsOverAnObjectBaselineAreRefusedAndTheWriteIsNotSent',
+    'internal/store/memory/TestDigitsOverAnObjectOrAListBaselineAreRefused',
+  ],
+  'AC-38': [
+    'internal/bind/TestCheckCarriedHoldsOnlyTheApprovedFields',
+    'internal/engine/TestAFallbackCarryingTheApprovedValuesRuns',
+    'internal/engine/TestAFallbackThatLeavesTheApprovedValuesIsRefused',
+    'internal/engine/TestTheRefundPlansFallbackIsRefusedWithAnotherAmount',
+    'internal/engine/TestTheRefundPlansFallbackRunsAfterAFailedWriteWithTheApprovedValues',
+  ],
+  'AC-39': [
+    'internal/engine/TestAGateTheWorkerCouldNotEvaluateFailsTheRunAndDoesNotStopIt',
+    'internal/engine/TestAMalformedConditionAnswerAfterAChangeRefusesTheWrite',
+    'internal/engine/TestAMalformedConditionAnswerFailsAGateAndReadsNeitherFalseNorTrue',
+    'internal/engine/TestAMalformedConditionAnswerFailsTheApprovalAndSendsNothing',
+    'internal/engine/TestAMalformedConditionAnswerOnAWriteDoesNotSendIt',
+    'internal/engine/TestAMalformedConditionAnswerRefusesTheWriteWhenThePlanCarriesOn',
+    'internal/engine/TestAMalformedMapAnswerFailsAnApprovalThatShowsValues',
+    'internal/engine/TestANullAnswerToAWriteIsNoAnswerAndParksTheRun',
+    'internal/engine/TestAWellFormedFalseStillSkipsTheApproval',
+    'internal/worker/TestANullBodyIsNoAnswerOnEveryEndpoint',
+    'internal/worker/TestConditionWithoutABooleanResultIsAnError',
+  ],
+  'AC-40': [
+    'internal/engine/TestAFallbackNamingTheApprovalOfItsOriginRuns',
+    'internal/engine/TestAWriteBoundByAnotherApprovalThanTheOneItNamesIsRefused',
+    'internal/engine/TestAWriteNamingAnApprovalAsTheFallbackOfAnUnboundStepIsRefused',
+    'internal/engine/TestAWriteNamingAnApprovalThatAnEarlierWriteTookIsRefused',
+    'internal/engine/TestAWriteNamingAnApprovalThatBindsItRuns',
+    'internal/engine/TestAWriteNamingAnApprovalThatWasSkippedRuns',
+  ],
+  'AC-41': [
+    'internal/engine/TestACaseVariantConditionKeyFailsTheApprovalAndSendsNothing',
+    'internal/engine/TestATrueBesideACaseVariantFalseAsksThePeople',
+    'internal/worker/TestConditionReadsTheExactKeyWhateverIsBesideIt',
+    'internal/worker/TestConditionTakesNoResultFromACaseVariantKey',
+    'internal/worker/TestTheLastOfASameKeyDuplicateDecidesEvenWhenItIsNoBoolean',
+  ],
+  'AC-42': [
+    'internal/engine/TestAParkedRefusedRetryIsSettledLikeAnyUnknownWrite',
+    'internal/engine/TestARetryOfAnApprovedWriteWithAnotherInputParksTheRun',
+    'internal/engine/TestARetryRefusedAfterItsRecordLeavesTheOperationUnknownAndListed',
+    'internal/engine/TestARetryWhoseInputCannotBeDigestedParksTheRun',
+    'internal/engine/TestARetryWithAChangedInputAfterAnUnknownWriteParksTheRun',
+    'internal/server/TestARefusedRetryOfAnUnknownWriteIsListedAndSettledOverTheAPI',
+  ],
+}
