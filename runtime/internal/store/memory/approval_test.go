@@ -403,3 +403,39 @@ func TestOnlyAChangeToAValueMovesTheRevisionOn(t *testing.T) {
 		t.Errorf("got revision %d, want 1: a decline agrees nothing", got.Revision)
 	}
 }
+
+func TestAChangeMustLieBetweenZeroAndWhatWasProposed(t *testing.T) {
+	cases := []struct {
+		name     string
+		baseline float64
+		value    any
+		want     error
+	}{
+		{"zero", 140.0, 0.0, nil},
+		{"zero as a whole number", 140.0, 0, nil},
+		{"below zero", 140.0, -5000.0, store.ErrRaised},
+		{"just below zero", 140.0, -0.01, store.ErrRaised},
+		{"a negative baseline may come towards zero", -50.0, -40.0, nil},
+		{"a negative baseline may reach zero", -50.0, 0.0, nil},
+		{"a negative baseline may not grow away from zero", -50.0, -60.0, store.ErrRaised},
+		{"a negative baseline may not cross zero", -50.0, 10.0, store.ErrRaised},
+		{"a zero baseline may stay", 0.0, 0.0, nil},
+		{"a zero baseline may not go below", 0.0, -1.0, store.ErrRaised},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			m := memory.New()
+			err := m.CreateApproval(store.Approval{
+				ID: "ap", Approvers: []string{lead}, Count: 1, Status: store.ApprovalPending,
+				CanChange: []string{amountField}, Proposed: map[string]any{amountField: tc.baseline},
+			})
+			if err != nil {
+				t.Fatalf("create: %v", err)
+			}
+			answer := answerWith(saraName, map[string]any{amountField: tc.value})
+			if _, err := m.AnswerApproval("ap", answer); !errors.Is(err, tc.want) {
+				t.Errorf("got %v, want %v", err, tc.want)
+			}
+		})
+	}
+}

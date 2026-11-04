@@ -89,7 +89,17 @@ func TestARaiseOverTheAPIIsRefusedWithASentence(t *testing.T) {
 	s.engine.Wait()
 	body := `{"decision":"approved","by":"sara","revision":1,"change":{"amount":1200}}`
 	answer := s.expectStatus(http.MethodPost, approvePath+s.pendingID(), body, http.StatusBadRequest)
-	expect(t, "sentence", strings.Contains(field(t, answer, "error"), "not raised to 1200"), true)
+	expect(t, "sentence", strings.Contains(field(t, answer, "error"), "between zero"), true)
+	expect(t, "status", s.status(runID), store.RunWaiting)
+}
+
+func TestABelowZeroChangeOverTheAPIIsRefusedWithASentence(t *testing.T) {
+	s := newSite(t)
+	runID := s.startRefund()
+	s.engine.Wait()
+	body := `{"decision":"approved","by":"sara","revision":1,"change":{"amount":-5000}}`
+	answer := s.expectStatus(http.MethodPost, approvePath+s.pendingID(), body, http.StatusBadRequest)
+	expect(t, "sentence", strings.Contains(field(t, answer, "error"), "between zero"), true)
 	expect(t, "status", s.status(runID), store.RunWaiting)
 }
 
