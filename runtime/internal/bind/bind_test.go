@@ -151,3 +151,59 @@ func TestCheckCarriedHoldsOnlyTheApprovedFields(t *testing.T) {
 		})
 	}
 }
+
+// @obligation AC-46
+func TestCheckComparesKeyPresenceAsWellAsValue(t *testing.T) {
+	const note = "note"
+	cases := []struct {
+		name     string
+		approved map[string]any
+		input    map[string]any
+		want     string
+	}{
+		{"a null added", map[string]any{amount: 1}, map[string]any{amount: 1, note: nil}, "note changed"},
+		{"a null dropped", map[string]any{amount: 1, note: nil}, map[string]any{amount: 1}, "note changed"},
+		{"a null kept", map[string]any{amount: 1, note: nil}, map[string]any{amount: 1, note: nil}, ""},
+		{
+			"a null added further down",
+			map[string]any{amount: map[string]any{"x": 1}},
+			map[string]any{amount: map[string]any{"x": 1, note: nil}},
+			changed,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := bind.Check(tc.approved, tc.input)
+			if tc.want == "" {
+				if err != nil {
+					t.Errorf("got %v, want no error", err)
+				}
+				return
+			}
+			if !errors.Is(err, bind.ErrChanged) || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("got %v, want ErrChanged naming %q", err, tc.want)
+			}
+		})
+	}
+}
+
+// @obligation AC-46
+func TestCheckCarriedStillTakesAFieldOfItsOwnAndANullAsAbsent(t *testing.T) {
+	const note = "note"
+	cases := []struct {
+		name     string
+		approved map[string]any
+		input    map[string]any
+	}{
+		{"a null of its own", map[string]any{amount: 1}, map[string]any{amount: 1, note: nil}},
+		{"an approved null left out", map[string]any{amount: 1, note: nil}, map[string]any{amount: 1}},
+		{"an approved null kept", map[string]any{amount: 1, note: nil}, map[string]any{amount: 1, note: nil}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := bind.CheckCarried(tc.approved, tc.input); err != nil {
+				t.Errorf("got %v, want no error", err)
+			}
+		})
+	}
+}
