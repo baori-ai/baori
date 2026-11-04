@@ -49,6 +49,7 @@ func eventIndex(found []events.Event, match func(events.Event) bool) int {
 	return slices.IndexFunc(found, match)
 }
 
+// @obligation AC-9
 func TestAWriteIsOnRecordBeforeItLeaves(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -85,6 +86,7 @@ func expectSentBeforeResult(t *testing.T, found []events.Event) {
 	}
 }
 
+// @obligation AC-9
 func TestEveryTryOfAWriteReusesItsOperationIdAndAnotherRunGetsANewOne(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -113,6 +115,7 @@ func TestEveryTryOfAWriteReusesItsOperationIdAndAnotherRunGetsANewOne(t *testing
 	})
 }
 
+// @obligation AC-9
 func TestAChangedInputUnderTheSameOperationIsRefused(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -139,6 +142,7 @@ func TestAChangedInputUnderTheSameOperationIsRefused(t *testing.T) {
 	})
 }
 
+// @obligation AC-10
 func TestASecondClaimOfTheSameKeyIsRefusedEveryTime(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -176,6 +180,7 @@ func TestAWriteMissingItsUniqueValueIsRefused(t *testing.T) {
 	})
 }
 
+// @obligation AC-8
 func TestTheFallbackRunsAfterAFailedOutcome(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -221,6 +226,7 @@ func (l *operationLog) UpdateOperation(id string, outcome store.Outcome) error {
 	return l.Store.UpdateOperation(id, outcome)
 }
 
+// @obligation AC-9
 func TestAWriteGoesFromPendingThroughSentToDone(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t

@@ -18,6 +18,7 @@ const (
 	textKey  = "text"
 )
 
+// @obligation AC-11
 func TestATenMinuteWaitInFakesModeIsShortened(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -120,6 +121,7 @@ func TestAWaitEndsWhenTheGuardStops(t *testing.T) {
 	})
 }
 
+// @obligation AC-12
 func TestADeliveredEventResumesTheRunOnceWithItsPayload(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -152,6 +154,7 @@ func TestADeliveredEventResumesTheRunOnceWithItsPayload(t *testing.T) {
 	})
 }
 
+// @obligation AC-12
 func TestAnEventThatDoesNotMatchLeavesTheRunWaiting(t *testing.T) {
 	withSource := `{"id":"reply","kind":"waitFor","event":"customer-replied","source":"zendesk","within":"2d",` +
 		`"payload":{"type":"object","required":["text"]},"otherwise":{"action":"stop"}}`

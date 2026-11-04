@@ -8,6 +8,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
@@ -20,6 +21,7 @@ func runRefundToApproval(b *bench, total float64) string {
 	return runID
 }
 
+// @obligation AC-2
 func TestTheRefundPlanRunsInTheOrderOfTheExampleStream(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -33,6 +35,7 @@ func TestTheRefundPlanRunsInTheOrderOfTheExampleStream(t *testing.T) {
 	})
 }
 
+// @obligation AC-5 AC-14
 func TestTheRefundIsApprovedWithAChangeAndFinishesWithIt(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -64,6 +67,7 @@ func TestTheRefundIsApprovedWithAChangeAndFinishesWithIt(t *testing.T) {
 	})
 }
 
+// @obligation AC-16
 func TestAResumedRunMakesNoSecondCallForFinishedSteps(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -91,6 +95,7 @@ func TestAResumedRunMakesNoSecondCallForFinishedSteps(t *testing.T) {
 	})
 }
 
+// @obligation AC-25
 func TestAnAnswerRaisingTheAmountIsRefusedAndLeavesTheSlotOpen(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -148,6 +153,7 @@ func TestTheCustomerLookupFailingLeavesARefundThatStillDrafts(t *testing.T) {
 	})
 }
 
+// @obligation AC-23
 func TestTheWorkerAndTheEventsNeverSeeASecretValue(t *testing.T) {
 	const fakeValue = "fake-key-do-not-leak"
 	t.Setenv("PAYMENTS_KEY", fakeValue)
@@ -164,5 +170,25 @@ func TestTheWorkerAndTheEventsNeverSeeASecretValue(t *testing.T) {
 				b.t.Errorf("an event carries the secret: %+v", event)
 			}
 		}
+	})
+}
+
+// @obligation AC-30
+func TestLoweringTheAmountDoesNotDropTheSecondApprovalOfALargeOrder(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		var fourEyes *plan.Step
+		plan.Walk(refundPlan(t), func(path string, s *plan.Step) {
+			if path == "fourEyes" {
+				fourEyes = s
+			}
+		})
+		if fourEyes == nil || !slices.Equal(fourEyes.Condition.Reads, []string{orderTotalRead}) {
+			t.Fatalf("got %+v, want the contract plan's fourEyes to read order.total", fourEyes)
+		}
+		runID := runRefundToApproval(b, 1200)
+		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
+		expect(t, "status at the second approval", b.status(runID), store.RunWaiting)
+		expect(t, "second approval", pendingApproval(b).Path, "fourEyes")
 	})
 }

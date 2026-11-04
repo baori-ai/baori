@@ -52,6 +52,7 @@ func readToEnd(t *testing.T, scanner *bufio.Scanner) []events.Event {
 	}
 }
 
+// @obligation AC-21
 func TestAClientFollowsARunLiveThroughTheApprovalToTheEnd(t *testing.T) {
 	s := newSite(t)
 	runID, scanner, closeStream := watchToWaiting(t, s)
@@ -62,6 +63,7 @@ func TestAClientFollowsARunLiveThroughTheApprovalToTheEnd(t *testing.T) {
 	expect(t, "outcome", found[len(found)-1].Outcome, events.OutcomeCompleted)
 }
 
+// @obligation AC-21
 func TestAClientSeesADeclineStopTheRun(t *testing.T) {
 	s := newSite(t)
 	_, scanner, closeStream := watchToWaiting(t, s)

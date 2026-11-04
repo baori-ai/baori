@@ -57,6 +57,7 @@ func TestParkedListsTheFactsAPersonNeeds(t *testing.T) {
 	})
 }
 
+// @obligation AC-17
 func TestAPersonSayingTheWriteHappenedCarriesTheRunOn(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -82,6 +83,7 @@ func TestAPersonSayingTheWriteHappenedCarriesTheRunOn(t *testing.T) {
 	})
 }
 
+// @obligation AC-17
 func TestAPersonSayingItDidNotHappenFailsTheStepWithoutItsFallback(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -99,6 +101,7 @@ func TestAPersonSayingItDidNotHappenFailsTheStepWithoutItsFallback(t *testing.T)
 	})
 }
 
+// @obligation AC-17
 func TestASecondSettlementIsRefused(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -158,6 +161,7 @@ func parkTwoWrites(b *bench) string {
 	return runID
 }
 
+// @obligation AC-29
 func TestTheSameSettlementTwiceNeverLandsOnTheOtherWrite(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t

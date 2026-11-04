@@ -46,6 +46,7 @@ func findStep(t *testing.T, p *plan.Plan, path string) *plan.Step {
 	return found
 }
 
+// @obligation AC-1
 func TestExamplePlanDecodesWithTheFieldsTheGuardUses(t *testing.T) {
 	p := decodeExample(t)
 	if got, want := len(p.Steps), 11; got != want {
@@ -66,6 +67,7 @@ func TestExamplePlanDecodesWithTheFieldsTheGuardUses(t *testing.T) {
 	}
 }
 
+// @obligation AC-1
 func TestDecodingAndEncodingTheExampleGivesTheSameJSON(t *testing.T) {
 	encoded, err := json.Marshal(decodeExample(t))
 	if err != nil {
@@ -87,6 +89,7 @@ func planWith(step string) string {
 	return `{"plan":1,"agent":"a","version":"1.0.0","steps":[` + step + `]}`
 }
 
+// @obligation AC-1
 func TestDecodeRefusesWhatTheContractDoesNotAllow(t *testing.T) {
 	cases := []struct {
 		name string

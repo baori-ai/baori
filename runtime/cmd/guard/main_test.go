@@ -32,6 +32,7 @@ func TestVersionKeepsWorking(t *testing.T) {
 	}
 }
 
+// @obligation AC-24
 func TestBadCommandsAndFlagsAnswerASentence(t *testing.T) {
 	cases := []struct {
 		name string
@@ -131,6 +132,7 @@ func get(ctx context.Context, t *testing.T, url string) string {
 	return string(data)
 }
 
+// @obligation AC-19
 func TestServeAnswersTheAPIAndStopsWhenCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -161,6 +163,7 @@ func TestRunServeStopsCleanlyOnAFreePort(t *testing.T) {
 	}
 }
 
+// @obligation AC-19
 func TestOutsideEventsFromAnotherMachineAreRefused(t *testing.T) {
 	ctx := context.Background()
 	e, handler, err := wire(ctx, serving{options: options(t), logger: discard()})

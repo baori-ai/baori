@@ -233,15 +233,16 @@ func expect[T comparable](t *testing.T, what string, got, want T) {
 }
 
 const (
-	busyMessage   = "busy"
-	amountKey     = "amount"
-	brokenMessage = "broken"
-	orderKey      = "orderId"
-	personName    = "sara"
-	customerID    = "c-77"
-	customerKey   = "customerId"
-	totalKey      = "total"
-	customerName  = "Nadia"
+	orderTotalRead = "order.total"
+	busyMessage    = "busy"
+	amountKey      = "amount"
+	brokenMessage  = "broken"
+	orderKey       = "orderId"
+	personName     = "sara"
+	customerID     = "c-77"
+	customerKey    = "customerId"
+	totalKey       = "total"
+	customerName   = "Nadia"
 )
 
 func asText(t *testing.T, value any) string {

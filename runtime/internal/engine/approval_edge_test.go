@@ -210,6 +210,7 @@ func TestAnAnswerForAStepThatIsGoneIsReported(t *testing.T) {
 	})
 }
 
+// @obligation AC-7
 func TestTwoAnswersAtOnceResumeTheRunOnce(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t

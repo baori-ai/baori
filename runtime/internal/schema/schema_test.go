@@ -141,6 +141,7 @@ const refusalCases = `[
 {"name":"id not a URL","schema":{"$id":"%zz","type":"string"},"want":"not a URL"}
 ]`
 
+// @obligation AC-14
 func TestCompileRefusesWhatItCannotCheck(t *testing.T) {
 	var cases []struct {
 		Name   string          `json:"name"`
