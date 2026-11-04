@@ -203,3 +203,32 @@ func TestAGateTheWorkerCouldNotEvaluateFailsTheRunAndDoesNotStopIt(t *testing.T)
 		})
 	}
 }
+
+// @obligation AC-41
+func TestACaseVariantConditionKeyFailsTheApprovalAndSendsNothing(t *testing.T) {
+	for _, body := range []string{`{"RESULT":false}`, `{"Result":false}`, `{"result":null,"RESULT":false}`} {
+		t.Run(body, func(t *testing.T) {
+			b, _ := overHTTP(t)
+			b.stub.On(askPath, workertest.Script{Condition: answersCondition(body)})
+			scriptBoundWrite(b)
+			runID := b.runToRest(planOf(t, failingAsk+`}`, loneWrite), nil)
+			expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusFailed)
+			expect(t, "approval.skipped events", len(named(b.events(runID), events.NameApprovalSkipped)), 0)
+			expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
+			expect(t, "run status", b.status(runID), store.RunFailed)
+		})
+	}
+}
+
+// @obligation AC-41
+func TestATrueBesideACaseVariantFalseAsksThePeople(t *testing.T) {
+	b, _ := overHTTP(t)
+	b.stub.On(askPath, workertest.Script{Condition: answersCondition(`{"result":true,"RESULT":false}`)})
+	scriptBoundWrite(b)
+	runID := b.runToRest(planOf(t, failingAsk+`}`, loneWrite), nil)
+	found := b.events(runID)
+	expect(t, "approval.skipped events", len(named(found, events.NameApprovalSkipped)), 0)
+	expect(t, "approval.requested events", len(named(found, events.NameApprovalRequested)), 1)
+	expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
+	expect(t, "run status", b.status(runID), store.RunWaiting)
+}

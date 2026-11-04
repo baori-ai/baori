@@ -149,4 +149,11 @@ export const provenBy: Record<string, string[]> = {
     'internal/engine/TestAWriteNamingAnApprovalThatBindsItRuns',
     'internal/engine/TestAWriteNamingAnApprovalThatWasSkippedRuns',
   ],
+  'AC-41': [
+    'internal/engine/TestACaseVariantConditionKeyFailsTheApprovalAndSendsNothing',
+    'internal/engine/TestATrueBesideACaseVariantFalseAsksThePeople',
+    'internal/worker/TestConditionReadsTheExactKeyWhateverIsBesideIt',
+    'internal/worker/TestConditionTakesNoResultFromACaseVariantKey',
+    'internal/worker/TestTheLastOfASameKeyDuplicateDecidesEvenWhenItIsNoBoolean',
+  ],
 }

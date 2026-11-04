@@ -260,3 +260,7 @@ void test('AC-39: a malformed condition answer fails the step, sends nothing and
 void test('AC-40: a write naming an approval that binds neither it nor its origin is refused and not sent', async () => {
   await assertProven('AC-40')
 })
+
+void test('AC-41: a /condition answer is read by the exact key result, so no case variant skips an approval', async () => {
+  await assertProven('AC-41')
+})
