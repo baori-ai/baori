@@ -18,7 +18,7 @@ import (
 // approve is exactly what the write may later send.
 func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 	shown, isObject := a.input.(map[string]any)
-	ask, unread, failure := r.askOrSkip(ctx, a)
+	ask, failed, failure := r.askOrSkip(ctx, a)
 	if failure != nil {
 		return *failure
 	}
@@ -36,8 +36,8 @@ func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 	if err := r.e.options.Store.CreateApproval(approval); err != nil {
 		return failureOf(fmt.Errorf("recording the approval: %w", err), 1)
 	}
-	r.custom(a, events.NameApprovalRequested, r.requestedValue(a, approval, unread))
-	r.tellChannels(a, a.step.Via, requestText(a, unread))
+	r.custom(a, events.NameApprovalRequested, r.requestedValue(a, approval, failed))
+	r.tellChannels(a, a.step.Via, requestText(a, failed))
 	return store.StepResult{Status: events.StatusWaiting, Attempt: 1, Binding: binding}
 }
 
@@ -222,7 +222,7 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 	return approval
 }
 
-func (r *runner) requestedValue(a at, approval store.Approval, unread []failedStep) map[string]any {
+func (r *runner) requestedValue(a at, approval store.Approval, failed []failedStep) map[string]any {
 	value := map[string]any{
 		keyApproval: approval.ID, keyStep: ref(a), "approvers": approval.Approvers, "count": approval.Count,
 		"via": a.step.Via, "policyVersion": r.top.Agent + "@" + r.top.Version,
@@ -230,10 +230,10 @@ func (r *runner) requestedValue(a at, approval store.Approval, unread []failedSt
 	if approval.Shows != nil {
 		value["shows"] = approval.Shows
 	}
-	if len(unread) > 0 {
+	if len(failed) > 0 {
 		shows := map[string]any{}
 		maps.Copy(shows, approval.Shows)
-		shows[keyFailedSteps] = shownFailures(unread)
+		shows[keyFailedSteps] = shownFailures(failed)
 		value["shows"] = shows
 	}
 	if len(approval.CanChange) > 0 {

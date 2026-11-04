@@ -1,12 +1,12 @@
 package engine_test
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
-	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
@@ -133,8 +133,10 @@ func expectAsked(b *bench, runID string) {
 }
 
 // @obligation AC-49
-func TestAConditionReadingAFailedOptionalStepAsksAPersonBeforeAnythingIsSent(t *testing.T) {
-	for _, read := range []string{readsScreen, screenPath} {
+func TestAFalseAfterAFailedOptionalStepAsksAPersonBeforeAnythingIsSent(t *testing.T) {
+	// The condition's declared reads no longer decide anything, so one that names the failed step and one that names
+	// another step are asked alike.
+	for _, read := range []string{readsScreen, screenPath, orderTotalRead, "screens.risky"} {
 		t.Run(read, func(t *testing.T) {
 			b, _ := overHTTP(t)
 			scriptFragment(b, screenPath)
@@ -165,7 +167,7 @@ func TestAConditionReadingAFailedOptionalStepAsksAPersonBeforeAnythingIsSent(t *
 
 // @obligation AC-49
 func TestAHealthyFalseStillSkipsTheApprovalAndSends(t *testing.T) {
-	for _, read := range []string{readsScreen, screenPath} {
+	for _, read := range []string{readsScreen, screenPath, orderTotalRead} {
 		t.Run(read, func(t *testing.T) {
 			b, _ := overHTTP(t)
 			scriptFragment(b, screenPath)
@@ -224,13 +226,13 @@ func TestAChangeOnAnApprovalAskedOverAFailedStepSendsTheApprovedValue(t *testing
 }
 
 // @obligation AC-49
-func TestAConditionReadingNoFailedStepBehavesAsBefore(t *testing.T) {
-	cases := []struct{ name, first, read string }{
-		{"another step", compiledScreen, orderTotalRead},
-		{"a key that only starts the same", compiledScreen, "screens.risky"},
+func TestAStepWhoseFallbackAnsweredHasNotFailed(t *testing.T) {
+	cases := []struct{ name, step string }{
+		{"a plain step", `{"id":"screen","orUse":` + backupStep + `,` + compiledTool + compiledRetry + `}`},
 		{
-			"a step whose fallback answered",
-			`{"id":"screen","orUse":` + backupStep + `,` + compiledTool + compiledRetry + `}`, readsScreen,
+			"a group whose own condition threw, so its children never ran",
+			`{"id":"lookups","kind":"sequence","condition":{"reads":["input.orderId"],"label":"when wanted"},` +
+				`"orUse":` + backupStep + `,"steps":[` + otherLookup + `]}`,
 		},
 	}
 	for _, tc := range cases {
@@ -238,7 +240,12 @@ func TestAConditionReadingNoFailedStepBehavesAsBefore(t *testing.T) {
 			b, _ := overHTTP(t)
 			scriptFragment(b, "healthy")
 			screenFails(b, screenPath)
-			runID := b.runToRest(planOf(t, tc.first, largeReading(tc.read), compiledPay), fragmentInput())
+			b.stub.On(groupKey, workertest.Script{
+				Condition: func(wire.ConditionRequest) (wire.ConditionResponse, error) {
+					return wire.ConditionResponse{}, &wire.CallError{Message: screenThrew}
+				},
+			})
+			runID := b.runToRest(planOf(t, tc.step, largeReading(readsScreen), compiledPay), fragmentInput())
 			expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusSkipped)
 			expect(t, "approval.skipped events", len(named(b.events(runID), events.NameApprovalSkipped)), 1)
 			expect(t, "sends", paySends(b), 1)
@@ -247,58 +254,103 @@ func TestAConditionReadingNoFailedStepBehavesAsBefore(t *testing.T) {
 	}
 }
 
+// @obligation AC-49
+func TestAFallbackThatGaveNoAnswerLeavesTheStepFailed(t *testing.T) {
+	skipped := `{"id":"screen","orUse":{"id":"backup","kind":"code",` +
+		`"condition":{"reads":["input.orderId"],"label":"when wanted"}},` + compiledTool + compiledRetry + `}`
+	b, _ := overHTTP(t)
+	scriptFragment(b, "healthy")
+	screenFails(b, screenPath)
+	b.stub.On(fallbackPath, workertest.Script{Condition: readsRisky("nothing")})
+	runID := b.runToRest(planOf(t, skipped, largeReading(readsScreen), compiledPay), fragmentInput())
+	expect(t, "the fallback", b.stepResult(runID, fallbackPath).Status, events.StatusSkipped)
+	expectAsked(b, runID)
+	expectFailedShown(b, runID, screenPath)
+}
+
+// @obligation AC-49
+func TestAChildThatFailedInsideAGroupCountsEvenWhenTheGroupsFallbackAnswered(t *testing.T) {
+	group := `{"id":"lookups","kind":"sequence","orUse":` + backupStep + `,"steps":[` + requiredScreen + `]}`
+	b, _ := overHTTP(t)
+	scriptFragment(b, "healthy")
+	screenFails(b, lookupsScreen)
+	runID := b.runToRest(planOf(t, group, largeReading(readsScreen), compiledPay), fragmentInput())
+	expect(t, "the group's fallback", b.stepResult(runID, "lookups.backup").Status, events.StatusDone)
+	expectAsked(b, runID)
+	expectFailedShown(b, runID, lookupsScreen)
+}
+
+// @obligation AC-49
+func TestASiblingCutOffInAParallelGroupCountsOnceItIsRecordedFailed(t *testing.T) {
+	cutOff := `{"id":"lookups","kind":"parallel","optional":true,"steps":[` + requiredScreen + `,` + otherLookup + `]}`
+	b, _ := overHTTP(t)
+	scriptFragment(b, "healthy")
+	started := make(chan struct{})
+	b.stub.On("lookups.other", workertest.Script{
+		Execute: func(ctx context.Context, _ wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			close(started)
+			<-ctx.Done()
+			return wire.ExecuteResponse{}, wire.ErrNoAnswer
+		},
+	})
+	b.stub.On(lookupsScreen, workertest.Script{
+		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			<-started
+			return wire.ExecuteResponse{}, &wire.CallError{Message: screenThrew}
+		},
+	})
+	runID := b.runToRest(planOf(t, cutOff, largeReading(readsScreen), compiledPay), fragmentInput())
+	expect(t, "the cut-off sibling", b.stepResult(runID, "lookups.other").Status, events.StatusFailed)
+	expectAsked(b, runID)
+	expectFailedShown(b, runID, "lookups.other")
+	expectFailedShown(b, runID, lookupsScreen)
+}
+
 func inSub(ending string, steps ...string) string {
 	return subAgent(ending, strings.Join(steps, ","))
 }
 
 func failedInsideCases() []struct {
-	name, step, failing, read, shown string
+	name, step, failing, shown string
 } {
 	optionalGroup := func(kind string, steps ...string) string {
 		return fmt.Sprintf(`{"id":"lookups","kind":%q,"optional":true,"steps":[%s]}`, kind, strings.Join(steps, ","))
 	}
 	return []struct {
-		name, step, failing, read, shown string
+		name, step, failing, shown string
 	}{
-		{"continue", continuedScreen, screenPath, readsScreen, screenPath},
+		{"continue", continuedScreen, screenPath, screenPath},
 		{
 			"a fallback that failed too",
 			`{"id":"screen","orUse":{"id":"backup","kind":"code","optional":true},` + compiledTool + compiledRetry + `}`,
-			screenPath + "," + fallbackPath, readsScreen, fallbackPath,
+			screenPath + "," + fallbackPath, fallbackPath,
 		},
-		{"an optional child", lookups(compiledScreen, otherLookup), lookupsScreen, readsScreen, lookupsScreen},
+		{"an optional child", lookups(compiledScreen, otherLookup), lookupsScreen, lookupsScreen},
 		{
 			"a required child of an optional parallel",
-			optionalGroup("parallel", requiredScreen, otherLookup), lookupsScreen, readsScreen, lookupsScreen,
+			optionalGroup("parallel", requiredScreen, otherLookup), lookupsScreen, lookupsScreen,
 		},
-		{
-			"the key of the optional parallel",
-			optionalGroup("parallel", requiredScreen, otherLookup), lookupsScreen, groupKey, groupKey,
-		},
-		{
-			"the key of a parallel with an optional child",
-			lookups(compiledScreen, otherLookup), lookupsScreen, groupKey, lookupsScreen,
-		},
+		{"the optional parallel itself", optionalGroup("parallel", requiredScreen, otherLookup), lookupsScreen, groupKey},
 		{
 			"a child that never ran",
 			optionalGroup("sequence", otherLookup, requiredScreen, `{"id":"never","kind":"code"}`),
-			lookupsScreen, "never.risky", "lookups.never",
+			lookupsScreen, "lookups.never",
 		},
-		{"the key of an optional sub-agent", inSub(carriesOn, requiredScreen), subScreen, readsSub, "sub"},
-		{"a step inside an optional sub-agent", inSub(carriesOn, requiredScreen), subScreen, readsScreen, subScreen},
-		{"a carried failure inside a sub-agent", inSub(plainEnd, compiledScreen), subScreen, readsSub, subScreen},
-		{"a nested group", inSub(carriesOn, lookups(compiledScreen)), "sub.lookups.screen", readsSub, "sub.lookups.screen"},
+		{"an optional sub-agent itself", inSub(carriesOn, requiredScreen), subScreen, "sub"},
+		{"a step inside an optional sub-agent", inSub(carriesOn, requiredScreen), subScreen, subScreen},
+		{"a carried failure inside a sub-agent", inSub(plainEnd, compiledScreen), subScreen, subScreen},
+		{"a nested group", inSub(carriesOn, lookups(compiledScreen)), "sub.lookups.screen", "sub.lookups.screen"},
 	}
 }
 
 // @obligation AC-49
-func TestAFailedStepInsideAGroupOrSubAgentIsFoundByItsKey(t *testing.T) {
+func TestAFailedStepInsideAGroupOrSubAgentIsFound(t *testing.T) {
 	for _, tc := range failedInsideCases() {
 		t.Run(tc.name, func(t *testing.T) {
 			b, _ := overHTTP(t)
 			scriptFragment(b, "nothing-reads-this")
 			screenFails(b, strings.Split(tc.failing, ",")...)
-			runID := b.runToRest(planOf(t, tc.step, largeReading(tc.read), compiledPay), fragmentInput())
+			runID := b.runToRest(planOf(t, tc.step, largeReading(orderTotalRead), compiledPay), fragmentInput())
 			expectAsked(b, runID)
 			expectFailedShown(b, runID, tc.shown)
 			b.answer(pendingApproval(b).ID, approveWith(nil))
@@ -309,7 +361,7 @@ func TestAFailedStepInsideAGroupOrSubAgentIsFoundByItsKey(t *testing.T) {
 }
 
 // @obligation AC-49
-func TestAnApprovalInsideASubAgentReadsTheFailureInItsOwnContext(t *testing.T) {
+func TestAnApprovalInsideASubAgentSeesAFailureInItsOwnContext(t *testing.T) {
 	b, _ := overHTTP(t)
 	b.stub.On("sub."+askPath, workertest.Script{
 		Map: func(wire.MapRequest) (wire.MapResponse, error) {
@@ -322,6 +374,22 @@ func TestAnApprovalInsideASubAgentReadsTheFailureInItsOwnContext(t *testing.T) {
 	runID := b.runToRest(planOf(t, sub, otherLookup), nil)
 	expect(t, "status", b.status(runID), store.RunWaiting)
 	expectFailedShown(b, runID, subScreen)
+}
+
+// @obligation AC-49
+func TestAnApprovalInsideASubAgentSeesAFailureBeforeTheSubAgent(t *testing.T) {
+	b, _ := overHTTP(t)
+	b.stub.On("sub."+askPath, workertest.Script{
+		Map: func(wire.MapRequest) (wire.MapResponse, error) {
+			return wire.MapResponse{Input: refundOf(140.0)}, nil
+		},
+		Condition: readsRisky(screenPath),
+	})
+	screenFails(b, screenPath)
+	sub := inSub(plainEnd, approvalReading(askPath, "", readsSub))
+	runID := b.runToRest(planOf(t, compiledScreen, sub), nil)
+	expect(t, "status", b.status(runID), store.RunWaiting)
+	expectFailedShown(b, runID, screenPath)
 }
 
 // @obligation AC-49
@@ -364,33 +432,17 @@ func TestAFailedStepIsStillKnownAfterAResumeOnANewEngine(t *testing.T) {
 }
 
 // @obligation AC-49
-func TestReadsThatMayBeIncompleteAreNotTrustedBesideAFailedStep(t *testing.T) {
+func TestReadsThatMayBeIncompleteDecideNothing(t *testing.T) {
 	partial := strings.Replace(largeReading(orderTotalRead), `"title"`, `"readsPartial":true,"title"`, 1)
-	t.Run("a failed step in the context", func(t *testing.T) {
-		b, _ := overHTTP(t)
-		scriptFragment(b, "healthy")
-		screenFails(b, screenPath)
-		runID := b.runToRest(planOf(t, compiledScreen, partial, compiledPay), fragmentInput())
-		expectAsked(b, runID)
-		expectFailedShown(b, runID, screenPath)
-	})
-	t.Run("nothing failed", func(t *testing.T) {
-		b, _ := overHTTP(t)
-		scriptFragment(b, "healthy")
-		runID := b.runToRest(planOf(t, compiledScreen, partial, compiledPay), fragmentInput())
-		expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusSkipped)
-		expect(t, "sends", paySends(b), 1)
-	})
-	t.Run("the contract has no such field on a condition", func(t *testing.T) {
-		onCondition := strings.Replace(largeReading(orderTotalRead), `"condition":{`, `"condition":{"readsPartial":true,`, 1)
-		if _, err := plan.Decode(strings.NewReader(planHead + onCondition + `]}`)); err == nil {
-			t.Error("a plan with readsPartial on a condition was read, and the contract refuses it")
-		}
-	})
+	b, _ := overHTTP(t)
+	scriptFragment(b, "healthy")
+	runID := b.runToRest(planOf(t, compiledScreen, partial, compiledPay), fragmentInput())
+	expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusSkipped)
+	expect(t, "sends", paySends(b), 1)
 }
 
 // @obligation AC-49
-func TestTheRefundPlanSkipsItsApprovalsWhenOnlyTheCustomerFailed(t *testing.T) {
+func TestTheRefundPlanAsksAtFortyWhenTheCustomerFailed(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		scriptRefund(b, 40)
@@ -399,12 +451,42 @@ func TestTheRefundPlanSkipsItsApprovalsWhenOnlyTheCustomerFailed(t *testing.T) {
 			Execute: alwaysFails().Execute,
 		})
 		runID := b.runToRest(refundPlan(t), refundTicket())
-		expect(t, "approval.requested events", len(named(b.events(runID), events.NameApprovalRequested)), 0)
-		expect(t, "approval.skipped events", len(named(b.events(runID), events.NameApprovalSkipped)), 2)
+		expect(t, "approval.skipped events", len(named(b.events(runID), events.NameApprovalSkipped)), 0)
+		expect(t, "sends before an answer", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
+		expect(t, "status", b.status(runID), store.RunWaiting)
+		expectFailedShown(b, runID, "lookups.customer")
+		b.answer(pendingApproval(b).ID, approveWith(nil))
+		expect(t, "status at the second approval", b.status(runID), store.RunWaiting)
+		expect(t, "sends before the second answer", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
+		answerFourEyes(b)
+		expect(t, "approval.requested events", len(named(b.events(runID), events.NameApprovalRequested)), 2)
 		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 1)
 		expect(t, "final status", b.status(runID), store.RunCompleted)
 		b.expectValidStream(runID)
 	})
+}
+
+// @obligation AC-49
+func TestTheRefundPlanSkipsBothApprovalsAtFortyWhenTheLookupIsHealthy(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		scriptRefund(b, 40)
+		runID := b.runToRest(refundPlan(t), refundTicket())
+		expect(t, "approval.requested events", len(named(b.events(runID), events.NameApprovalRequested)), 0)
+		expect(t, "approval.skipped events", len(named(b.events(runID), events.NameApprovalSkipped)), 2)
+		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 1)
+		expect(t, "final status", b.status(runID), store.RunCompleted)
+	})
+}
+
+// answerFourEyes gives the refund plan's second approval its two answers.
+func answerFourEyes(b *bench) {
+	b.t.Helper()
+	second := pendingApproval(b)
+	expect(b.t, "second approval", second.Path, "fourEyes")
+	for _, name := range []string{"lead", "finance"} {
+		b.answer(second.ID, store.Answer{By: name, Decision: store.ApprovalApproved})
+	}
 }
 
 func fragmentInput() map[string]any {

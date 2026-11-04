@@ -293,6 +293,6 @@ void test('AC-48: a group holding a gate with a condition that cannot be evaluat
   await assertProven('AC-48')
 })
 
-void test('AC-49: a false from a condition that reads a failed step is not trusted, so a person is asked before anything is sent', async () => {
+void test('AC-49: once any step in the run has failed a false is not trusted, so a person is asked before anything is sent', async () => {
   await assertProven('AC-49')
 })

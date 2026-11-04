@@ -1,0 +1,148 @@
+{
+  "plan": 1,
+  "agent": "guarded",
+  "version": "1.0.0",
+  "title": "Short circuit and",
+  "risk": "medium",
+  "input": {
+    "type": "object",
+    "properties": {
+      "orderId": {
+        "type": "string"
+      },
+      "amount": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "orderId",
+      "amount"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "steps": [
+    {
+      "id": "screen",
+      "kind": "tool",
+      "title": "Screen",
+      "tool": "screen",
+      "access": "read",
+      "optional": true,
+      "reads": [
+        "input.orderId"
+      ],
+      "retry": {
+        "tries": 3,
+        "backoff": [
+          1,
+          5
+        ],
+        "timeout": "10s"
+      },
+      "input": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "risky": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "risky"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "large",
+      "kind": "approval",
+      "title": "Large",
+      "approval": "large",
+      "condition": {
+        "reads": [
+          "input.amount"
+        ],
+        "label": "when input amount is over 100 && c.screen?.risky"
+      },
+      "approvers": [
+        "lead"
+      ],
+      "count": 1,
+      "via": {
+        "email": true
+      },
+      "shows": [
+        "input.orderId",
+        "input.amount"
+      ],
+      "canChange": [
+        "amount"
+      ],
+      "binds": "payment"
+    },
+    {
+      "id": "payment",
+      "kind": "tool",
+      "title": "Pay",
+      "tool": "pay",
+      "access": "write",
+      "reads": [
+        "input.orderId",
+        "large.amount"
+      ],
+      "input": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "orderId",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "unique": [
+        "input.orderId"
+      ],
+      "idempotency": {
+        "supported": true,
+        "retention": "24h",
+        "scope": "account"
+      },
+      "approval": "large"
+    }
+  ]
+}
