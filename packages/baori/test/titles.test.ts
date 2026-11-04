@@ -120,7 +120,9 @@ const tried: readonly (readonly [string, string, string])[] = [
   ['DefaultRetry', 'order', 'Find order'],
   ['WithFallback', 'untitled', 'Untitled, or look up the order'],
   ['CapitalsFallback', 'untitled', 'Untitled, or VIP check'],
-  ['TriesAndFallback', 'untitled', 'Untitled, 2 tries, or look up the order'],
+  ['TriesAndFallback', 'order', 'Find order, 2 tries, or look up the order'],
+  ['CodeStepTries', 'untitled', 'Untitled, or look up the order'],
+  ['SubAgentTries', 'helped', 'Help out'],
   ['TitleBesideBoth', 'untitled', 'Mine'],
 ]
 
@@ -130,6 +132,10 @@ for (const [name, id, title] of tried) {
     assert.equal(plan.steps.find((found) => found.id === id)?.title, title)
   })
 }
+
+void test('AC-14: an AI step says no tries, since its plan step has no retry', async () => {
+  assert.equal((await words('AiStepTries')).steps[1].title, 'Guess')
+})
 
 void test('AC-14: a sub-agent line names no fallback the plan leaves out', async () => {
   const line = (await sentences('SubAgentFallback')).steps[0]
@@ -145,8 +151,8 @@ void test('AC-14: a lookup keeps its default retry and says nothing of it', asyn
 })
 
 void test('AC-14: the fallback step keeps its own plain title', async () => {
-  const owner = (await sentences('TriesAndFallback')).steps[1]
-  assert.ok(owner.kind === 'code')
+  const owner = (await sentences('TriesAndFallback')).steps[0]
+  assert.ok(owner.kind === 'tool')
   assert.equal(owner.orUse?.title, 'Look up the order')
 })
 
