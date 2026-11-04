@@ -19,6 +19,7 @@ tools:
   risky: { access: read, risk: high }
   misnamed: read
   needs-amount: read
+  large-refund: read
   needs-total-text: read
   hollow: read
   dated: read

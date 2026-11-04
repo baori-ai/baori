@@ -1,0 +1,147 @@
+[
+  {
+    "name": "the read of a sibling's key",
+    "compiled": "SiblingRead",
+    "sentence": "LargeRefund reads order inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "order", "kind": "code"},
+      {"id": "largeRefund", "kind": "code", "reads": ["order.total"]}
+    ]}]
+  },
+  {
+    "name": "a condition's read of a sibling's key",
+    "sentence": "LargeRefund reads order inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "order", "kind": "code"},
+      {"id": "largeRefund", "kind": "approval", "approvers": ["lead"], "via": {"email": true}, "condition": {"reads": ["order.total"]}}
+    ]}]
+  },
+  {
+    "name": "a unique rule's read of a sibling's key",
+    "sentence": "Pay reads order inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "order", "kind": "code"},
+      {"id": "pay", "kind": "tool", "tool": "pay", "access": "write", "unique": ["order.id"]}
+    ]}]
+  },
+  {
+    "name": "a fallback's read of a sibling's key",
+    "sentence": "Backup reads order inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "order", "kind": "code"},
+      {"id": "pay", "kind": "code", "orUse": {"id": "backup", "kind": "code", "reads": ["order.total"]}}
+    ]}]
+  },
+  {
+    "name": "a read of a key deep in a sibling's subtree",
+    "sentence": "LargeRefund reads deep inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "nest", "kind": "sequence", "steps": [{"id": "inner", "kind": "sequence", "steps": [{"id": "deep", "kind": "code"}]}]},
+      {"id": "largeRefund", "kind": "code", "reads": ["deep.total"]}
+    ]}]
+  },
+  {
+    "name": "a read from deep in a child's subtree",
+    "sentence": "Inner reads order inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "order", "kind": "code"},
+      {"id": "nest", "kind": "sequence", "steps": [{"id": "inner", "kind": "code", "reads": ["order.id"]}]}
+    ]}]
+  },
+  {
+    "name": "a read of a sibling's group id",
+    "sentence": "Pay reads nest inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "nest", "kind": "sequence", "steps": [{"id": "inner", "kind": "code"}]},
+      {"id": "pay", "kind": "code", "reads": ["nest"]}
+    ]}]
+  },
+  {
+    "name": "the innermost parallel holding both steps is the one named",
+    "sentence": "B reads a inside the inner group; move it after the group",
+    "steps": [{"id": "outer", "kind": "parallel", "steps": [
+      {"id": "other", "kind": "code"},
+      {"id": "inner", "kind": "parallel", "steps": [
+        {"id": "a", "kind": "code"},
+        {"id": "b", "kind": "code", "reads": ["a.x"]}
+      ]}
+    ]}]
+  },
+  {
+    "name": "a parallel inside a fallback is judged",
+    "sentence": "B reads a inside the inner group; move it after the group",
+    "steps": [{"id": "pay", "kind": "code", "orUse": {"id": "inner", "kind": "parallel", "steps": [
+      {"id": "a", "kind": "code"},
+      {"id": "b", "kind": "code", "reads": ["a.x"]}
+    ]}}]
+  },
+  {
+    "name": "a parallel inside a sub-agent's plan is judged in that plan",
+    "sentence": "B reads a inside the inner group; move it after the group",
+    "steps": [{"id": "sub", "kind": "agent", "agent": "sub", "plan": {"plan": 1, "agent": "sub", "version": "1.0.0", "steps": [
+      {"id": "inner", "kind": "parallel", "steps": [
+        {"id": "a", "kind": "code"},
+        {"id": "b", "kind": "code", "reads": ["a.x"]}
+      ]}
+    ]}}]
+  },
+  {
+    "name": "a sub-agent's own reads count",
+    "sentence": "Sub reads order inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "order", "kind": "code"},
+      {"id": "sub", "kind": "agent", "agent": "sub", "reads": ["order.id"], "plan": {"plan": 1, "agent": "sub", "version": "1.0.0", "steps": [
+        {"id": "x", "kind": "code"}
+      ]}}
+    ]}]
+  },
+  {
+    "name": "a sub-agent gives its own id",
+    "sentence": "Pay reads sub inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "pay", "kind": "code", "reads": ["sub.ok"]},
+      {"id": "sub", "kind": "agent", "agent": "sub", "plan": {"plan": 1, "agent": "sub", "version": "1.0.0", "steps": [
+        {"id": "x", "kind": "code"}
+      ]}}
+    ]}]
+  },
+  {
+    "name": "a sub-agent's inner keys and inner reads do not count",
+    "sentence": "",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "pay", "kind": "code", "reads": ["x.ok"]},
+      {"id": "order", "kind": "code"},
+      {"id": "sub", "kind": "agent", "agent": "sub", "plan": {"plan": 1, "agent": "sub", "version": "1.0.0", "steps": [
+        {"id": "x", "kind": "code", "reads": ["order.id"]}
+      ]}}
+    ]}]
+  },
+  {
+    "name": "a sequence reading its own earlier step is allowed",
+    "sentence": "",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "other", "kind": "code"},
+      {"id": "nest", "kind": "sequence", "steps": [
+        {"id": "first", "kind": "code"},
+        {"id": "second", "kind": "code", "reads": ["first.x", "input.id"]}
+      ]}
+    ]}]
+  },
+  {
+    "name": "a read after the group is allowed",
+    "compiled": "ReadAfterGroup",
+    "sentence": "",
+    "steps": [
+      {"id": "lookups", "kind": "parallel", "steps": [{"id": "order", "kind": "code"}, {"id": "other", "kind": "code"}]},
+      {"id": "largeRefund", "kind": "code", "reads": ["order.total"]}
+    ]
+  },
+  {
+    "name": "a step whose reads may be incomplete cannot be judged in a group",
+    "sentence": "Pay may read more than it declares inside the lookups group; declare its reads or move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "order", "kind": "code"},
+      {"id": "pay", "kind": "code", "readsPartial": true}
+    ]}]
+  }
+]

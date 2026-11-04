@@ -133,7 +133,13 @@ func (e *Engine) Check(p *plan.Plan) error {
 			found = e.checkStep(path, s)
 		}
 	})
-	return found
+	if found != nil {
+		return found
+	}
+	if sentence := plan.SiblingRead(p); sentence != "" {
+		return fmt.Errorf("%w: %s", ErrRefused, sentence)
+	}
+	return nil
 }
 
 func (e *Engine) checkStep(path string, s *plan.Step) error {
