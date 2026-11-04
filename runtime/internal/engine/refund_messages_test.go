@@ -13,6 +13,8 @@ const (
 	fourEyesTitle    = "When order total is over 1000, support lead and finance approve within 2 days"
 	fourEyesLabel    = "when order total is over 1000"
 	largeRefundID    = "largeRefund"
+	approveAgain     = "A value changed, approve again: "
+	failedNote       = " (a step in this run failed: lookups.customer)"
 )
 
 func outboxTexts(b *bench, path string) []string {
@@ -43,41 +45,63 @@ func twoPeopleRefund(t *testing.T) *plan.Plan {
 	return refund
 }
 
+func requestedText(b *bench) string {
+	b.t.Helper()
+	runRefundToApproval(b, 140)
+	return outboxTexts(b, largeRefundID)[0]
+}
+
+func skippedReason(b *bench) string {
+	b.t.Helper()
+	runID := runRefundToApproval(b, 140)
+	b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
+	skipped := named(b.events(runID), events.NameApprovalSkipped)
+	if len(skipped) != 1 {
+		b.t.Fatalf("got %d skipped approvals, want 1", len(skipped))
+	}
+	reason, _ := skipped[0].Value["reason"].(string)
+	return reason
+}
+
+func reopenedText(b *bench) string {
+	b.t.Helper()
+	scriptRefund(b, 140)
+	b.runToRest(twoPeopleRefund(b.t), refundTicket())
+	id := pendingApproval(b).ID
+	b.answer(id, store.Answer{By: "chief", Decision: store.ApprovalApproved})
+	change := approveWith(map[string]any{amountKey: 120.0})
+	change.By = "boss"
+	b.answer(id, change)
+	texts := outboxTexts(b, largeRefundID)
+	return texts[len(texts)-1]
+}
+
+func afterFailureText(b *bench) string {
+	b.t.Helper()
+	scriptRefund(b, 140)
+	b.stub.On("lookups.customer", alwaysFails())
+	b.stub.On("fraud", fraudOnTheTicket())
+	b.runToRest(refundPlan(b.t), refundTicket())
+	b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
+	return outboxTexts(b, "fourEyes")[0]
+}
+
 func TestARefundTellsPeopleTheSentenceItsPlanStates(t *testing.T) {
-	t.Run("the request is its title and the skipped reason its label", func(t *testing.T) {
-		inBubble(t, func(b *bench) {
-			runID := runRefundToApproval(b, 140)
-			expect(b.t, "messages", outboxTexts(b, largeRefundID)[0], largeRefundTitle)
-			b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
-			skipped := named(b.events(runID), events.NameApprovalSkipped)
-			if len(skipped) != 1 {
-				b.t.Fatalf("got %d skipped approvals, want 1", len(skipped))
-			}
-			expect(b.t, "reason", skipped[0].Value["reason"], any(fourEyesLabel))
+	cases := []struct {
+		name string
+		play func(b *bench) string
+		want string
+	}{
+		{"the request is its title", requestedText, largeRefundTitle},
+		{"the skipped reason is its label", skippedReason, fourEyesLabel},
+		{"a reopened approval says a value changed, then its title", reopenedText, approveAgain + largeRefundTitle},
+		{"a request after a failed step says so", afterFailureText, fourEyesTitle + failedNote},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				expect(b.t, "text", tc.play(b), tc.want)
+			})
 		})
-	})
-	t.Run("a reopened approval says a value changed, then its title", func(t *testing.T) {
-		inBubble(t, func(b *bench) {
-			scriptRefund(b, 140)
-			b.runToRest(twoPeopleRefund(b.t), refundTicket())
-			id := pendingApproval(b).ID
-			b.answer(id, store.Answer{By: "chief", Decision: store.ApprovalApproved})
-			change := approveWith(map[string]any{amountKey: 120.0})
-			change.By = "boss"
-			b.answer(id, change)
-			texts := outboxTexts(b, largeRefundID)
-			expect(b.t, "reopen message", texts[len(texts)-1], "A value changed, approve again: "+largeRefundTitle)
-		})
-	})
-	t.Run("a request after a failed step says so", func(t *testing.T) {
-		inBubble(t, func(b *bench) {
-			scriptRefund(b, 140)
-			b.stub.On("lookups.customer", alwaysFails())
-			b.stub.On("fraud", fraudOnTheTicket())
-			b.runToRest(refundPlan(b.t), refundTicket())
-			b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
-			want := fourEyesTitle + " (a step in this run failed: lookups.customer)"
-			expect(b.t, "request message", outboxTexts(b, "fourEyes")[0], want)
-		})
-	})
+	}
 }
