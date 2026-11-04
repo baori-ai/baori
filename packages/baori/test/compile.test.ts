@@ -116,7 +116,7 @@ void test('a one-field AI or code output is unwrapped and a several-field one is
 void test('an alert target with an @ goes to email', async () => {
   const plan = await compile('flows/happy.ts', 'Alerts')
   assert.deepEqual(plan.onFailed, { action: 'alert', via: { email: 'ops@example.com' } })
-  assert.equal(stepOf(plan, 'both')?.title, 'Both')
+  assert.equal(stepOf(plan, 'both')?.title, 'Find order')
 })
 
 void test('a project without baori.config.ts compiles with no namespace and no hosts', async () => {
