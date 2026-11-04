@@ -9,14 +9,16 @@ import (
 )
 
 const (
-	amountField = "amount"
-	noteField   = "note"
-	unseenField = "unseen"
-	shownField  = "shownOnly"
-	noteText    = "text"
-	lead        = "support-lead"
-	finance     = "finance"
-	saraName    = "sara"
+	amountField    = "amount"
+	noteField      = "note"
+	unseenField    = "unseen"
+	shownField     = "shownOnly"
+	noteText       = "text"
+	lead           = "support-lead"
+	finance        = "finance"
+	saraName       = "sara"
+	moneyText      = "140.00"
+	formattedMoney = "1,200.00"
 )
 
 func pendingApproval(t *testing.T, count int) *memory.Store {
@@ -434,6 +436,76 @@ func TestAChangeMustLieBetweenZeroAndWhatWasProposed(t *testing.T) {
 			}
 			answer := answerWith(saraName, map[string]any{amountField: tc.value})
 			if _, err := m.AnswerApproval("ap", answer); !errors.Is(err, tc.want) {
+				t.Errorf("got %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+func textApproval(t *testing.T, baseline any) *memory.Store {
+	t.Helper()
+	m := memory.New()
+	err := m.CreateApproval(store.Approval{
+		ID: "ap", Approvers: []string{lead}, Count: 1, Status: store.ApprovalPending,
+		CanChange: []string{amountField, unseenField}, Proposed: map[string]any{amountField: baseline},
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	return m
+}
+
+func TestANumberHeldAsTextPassesTheSameLimit(t *testing.T) {
+	cases := []struct {
+		name     string
+		baseline any
+		value    any
+		want     error
+	}{
+		{"lowered", moneyText, "90.00", nil},
+		{"the same", moneyText, moneyText, nil},
+		{"to zero", moneyText, "0", nil},
+		{"raised", moneyText, "1200.00", store.ErrRaised},
+		{"below zero", moneyText, "-5000.00", store.ErrRaised},
+		{"with a thousands comma", moneyText, formattedMoney, store.ErrRaised},
+		{"with a currency", moneyText, "EUR 90.00", store.ErrRaised},
+		{"written as an exponent", moneyText, "1e1", store.ErrRaised},
+		{"written in hex", moneyText, "0x10", store.ErrRaised},
+		{"not a number at all", moneyText, "NaN", store.ErrRaised},
+		{"padded", moneyText, " 90", store.ErrRaised},
+		{"plain text", moneyText, "a lot", store.ErrRaised},
+		{"a number in place of the text", moneyText, 90.0, store.ErrRaised},
+		{"null", moneyText, nil, store.ErrRaised},
+		{"a boolean", moneyText, true, store.ErrRaised},
+		{"a formatted baseline gives no limit", formattedMoney, "90.00", store.ErrRaised},
+		{"a baseline with a currency gives no limit", "EUR 140", "90", store.ErrRaised},
+		{"text with no digit keeps the old rule", "open", "done", nil},
+		{"digit text over text with no digit keeps the old rule", "open", "room 12", nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			answer := answerWith(saraName, map[string]any{amountField: tc.value})
+			if _, err := textApproval(t, tc.baseline).AnswerApproval("ap", answer); !errors.Is(err, tc.want) {
+				t.Errorf("got %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestDigitsWithNothingToCompareThemToAreRefused(t *testing.T) {
+	cases := []struct {
+		name  string
+		value any
+		want  error
+	}{
+		{"numeric text", "1200.00", store.ErrRaised},
+		{"formatted numeric text", formattedMoney, store.ErrRaised},
+		{"text with no digit", "fine", nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			answer := answerWith(saraName, map[string]any{unseenField: tc.value})
+			if _, err := textApproval(t, "1").AnswerApproval("ap", answer); !errors.Is(err, tc.want) {
 				t.Errorf("got %v, want %v", err, tc.want)
 			}
 		})

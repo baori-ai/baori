@@ -9,7 +9,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const runtime = join(root, 'runtime')
 const modulePrefix = 'github.com/baori-ai/baori/runtime/'
 const coverageFloor = 95
-const mainPackage = `${modulePrefix}cmd/guard`
 const maxOutput = 256 * 1024 * 1024
 
 /**
@@ -125,7 +124,10 @@ const provenBy: Record<string, string[]> = {
   ],
   'AC-32': ['internal/engine/TestAnEarlierChangeSurvivesALaterChangeToAnotherField'],
   'AC-33': ['internal/server/TestAnAnswerFromBeforeAChangeGetsAConflictAndRecordsNothing'],
-  'AC-34': ['internal/engine/TestAnAmountBelowZeroIsRefusedAndTheWriteIsNotSent'],
+  'AC-34': [
+    'internal/engine/TestANumberHeldAsTextCannotBeRaisedAndTheWriteIsNotSent',
+    'internal/engine/TestAnAmountBelowZeroIsRefusedAndTheWriteIsNotSent',
+  ],
 }
 
 interface Run {
@@ -186,7 +188,7 @@ const assertCoverage = (stdout: string): void => {
   const measured = [...stdout.matchAll(/^ok\s+(\S+).*coverage: ([\d.]+)% of statements/gm)]
   assert.ok(measured.length > 0, `no coverage figures in:\n${stdout}`)
   for (const [, name, percent] of measured) {
-    if (name === mainPackage) continue
+    if (name === `${modulePrefix}cmd/guard`) continue
     assert.ok(Number(percent) >= coverageFloor, `${name ?? ''} is at ${percent ?? ''}%`)
   }
 }
