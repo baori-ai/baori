@@ -158,13 +158,12 @@ func TestTheCustomerLookupFailingLeavesARefundThatStillDrafts(t *testing.T) {
 		t := b.t
 		scriptRefund(b, 140)
 		b.stub.On("lookups.customer", workertest.Script{
-			Map:     mapTo(map[string]any{"id": customerID}),
+			Map:     mapTo(map[string]any{customerKey: customerID}),
 			Execute: alwaysFails().Execute,
 		})
 		runID := b.runToRest(refundPlan(t), refundTicket())
 		expect(t, "status", b.status(runID), store.RunWaiting)
 		b.answer(pendingApproval(b).ID, approveWith(nil))
-		// At 140 the four-eyes condition is false, and with the customer failed a false asks too (FR-52).
 		expect(t, "status at the second approval", b.status(runID), store.RunWaiting)
 		answerFourEyes(b)
 		expect(t, "final status", b.status(runID), store.RunCompleted)
