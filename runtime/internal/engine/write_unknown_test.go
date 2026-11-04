@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
+// @obligation AC-8
 func TestAWriteWithNoAnswerIsUnknownAndASameIdRetryResolvesIt(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t

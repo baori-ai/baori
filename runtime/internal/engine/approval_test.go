@@ -35,7 +35,7 @@ func scriptApproval(b *bench) {
 		Map: func(wire.MapRequest) (wire.MapResponse, error) {
 			return wire.MapResponse{
 				Input: map[string]any{orderKey: "1042", amountKey: 140.0},
-				Reads: []string{"order.id", "order.total"},
+				Reads: []string{"order.id", orderTotalRead},
 			}, nil
 		},
 	})
@@ -70,6 +70,7 @@ func (b *bench) answer(id string, answer store.Answer) {
 	b.engine.Wait()
 }
 
+// @obligation AC-5
 func TestTheRunWaitsAtAnApprovalAndAnAnswerWithAChangeFinishesIt(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -146,6 +147,7 @@ func TestAFalseConditionSkipsTheApprovalAndKeepsTheShownValues(t *testing.T) {
 	})
 }
 
+// @obligation AC-6
 func TestTheExecuteTimeCheckRefusesAWriteThatChanged(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -194,6 +196,7 @@ func runRefusalCase(b *bench, mapped map[string]any, refused bool) {
 	b.expectValidStream(runID)
 }
 
+// @obligation AC-7
 func TestASecondAnswerIsRefusedAndDoesNotResumeTheRunAgain(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t

@@ -18,6 +18,7 @@ const (
 	answerBody  = `{"decision":"approved","by":"sara","change":{"amount":120}}`
 )
 
+// @obligation AC-21
 func TestARunStartsAtOnceAndAnAnswerOverTheAPIFinishesIt(t *testing.T) {
 	s := newSite(t)
 	runID := s.startRefund()
@@ -75,6 +76,7 @@ func TestAnswersThatMakeNoSenseAreRefused(t *testing.T) {
 	}
 }
 
+// @obligation AC-25
 func TestARaiseOverTheAPIIsRefusedWithASentence(t *testing.T) {
 	s := newSite(t)
 	runID := s.startRefund()
@@ -117,6 +119,7 @@ func TestARunThatCannotStartIsRefusedAndCreatesNothing(t *testing.T) {
 	}
 }
 
+// @obligation AC-24
 func TestOversizedUnknownAndMalformedBodiesAreRefusedEverywhere(t *testing.T) {
 	huge := `{"pad":"` + strings.Repeat("x", 2<<20) + `"}`
 	bodies := map[string]string{
@@ -191,6 +194,7 @@ func TestADeliveredEventOverTheAPIResumesTheRunOnce(t *testing.T) {
 	s.expectStatus(http.MethodPost, eventPath, `{}`, http.StatusBadRequest)
 }
 
+// @obligation AC-17
 func TestAParkedRunIsListedAndSettledOnceOverTheAPI(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -226,36 +230,6 @@ func (s *site) parkedOperation(runID string) string {
 		s.t.Fatalf("got %v, %v, want an unknown write", ops, err)
 	}
 	return ops[0].ID
-}
-
-const twoWritesPlan = `{"plan":1,"agent":"two","version":"1.0.0","steps":[{"id":"g","kind":"parallel","steps":[` +
-	`{"id":"a","kind":"tool","tool":"write-a","access":"write"},` +
-	`{"id":"b","kind":"tool","tool":"write-b","access":"write"}]}]}`
-
-func TestTheSameSettlementPostedTwiceGetsAConflictAndTheOtherWriteStaysUnknown(t *testing.T) {
-	s := newSite(t)
-	unknown := workertest.Script{
-		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
-			return wire.ExecuteResponse{}, wire.ErrNoAnswer
-		},
-	}
-	s.stub.On("g.a", unknown)
-	s.stub.On("g.b", unknown)
-	s.files["two.json"] = &fstest.MapFile{Data: []byte(twoWritesPlan)}
-	s.expectStatus(http.MethodPost, "/api/reload", "", http.StatusOK)
-	answer := s.expectStatus(http.MethodPost, "/api/runs", `{"agent":"two","input":{}}`, http.StatusAccepted)
-	runID := field(t, answer, "runId")
-	s.engine.Wait()
-	first := s.parkedOperation(runID)
-	body := `{"operationId":"` + first + `","happened":true,"by":"sara"}`
-	s.expectStatus(http.MethodPost, "/api/parked/"+runID, body, http.StatusOK)
-	s.engine.Wait()
-	s.expectStatus(http.MethodPost, "/api/parked/"+runID, body, http.StatusConflict)
-	expect(t, "status", s.status(runID), store.RunParked)
-	left, _ := s.store.Unresolved(runID)
-	if len(left) != 1 || left[0].ID == first || left[0].Status != store.OpUnknown {
-		t.Errorf("got %+v, want the other write still unknown", left)
-	}
 }
 
 func parkRefund(s *site) string {

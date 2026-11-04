@@ -28,6 +28,7 @@ func eventSchema(t *testing.T) *schema.Schema {
 	return s
 }
 
+// @obligation AC-14
 func TestEveryLineOfTheExampleStreamIsValid(t *testing.T) {
 	s := eventSchema(t)
 	lines := bytes.Split(bytes.TrimSpace(contractFile(t, "examples/refund/events.jsonl")), []byte("\n"))

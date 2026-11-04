@@ -50,6 +50,7 @@ func engineOn(b *bench, w engine.Worker) *engine.Engine {
 	})
 }
 
+// @obligation AC-22
 func TestAReadRetriesAnyBadAnswerFromTheWorker(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -86,6 +87,7 @@ func alwaysFailsWith(failure error) executeFunc {
 	}
 }
 
+// @obligation AC-22
 func TestAReadThatKeepsFailingUsesItsFallbackOrFails(t *testing.T) {
 	bad := &workertest.RawAnswer{Status: http.StatusInternalServerError, Body: garbledBody}
 	t.Run("uses the fallback", func(t *testing.T) {
@@ -104,6 +106,7 @@ func TestAReadThatKeepsFailingUsesItsFallbackOrFails(t *testing.T) {
 	})
 }
 
+// @obligation AC-22
 func TestAWorkerUnreachableForTheWholeRunEndsItWithARunError(t *testing.T) {
 	b := &bench{t: t, stub: workertest.New(), store: memory.New(), hub: events.NewHub(), ids: &countingIDs{}}
 	gone := httptest.NewServer(http.NotFoundHandler())

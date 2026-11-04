@@ -199,6 +199,7 @@ func TestAChangeMayLowerANumberButNotRaiseIt(t *testing.T) {
 	}
 }
 
+// @obligation AC-25
 func TestARefusedRaiseRecordsNothingAndLeavesTheSlotOpen(t *testing.T) {
 	m := pendingApproval(t, 1)
 	raised := approve("sara", lead)
@@ -221,6 +222,7 @@ func answerWith(by string, change map[string]any) store.Answer {
 	return store.Answer{By: by, Decision: store.ApprovalApproved, Change: change}
 }
 
+// @obligation AC-28
 func TestAChangeInvalidatesEarlierApprovalsOnlyWhenItChangesSomething(t *testing.T) {
 	lowered := map[string]any{amountField: 120.0}
 	cases := []struct {

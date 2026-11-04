@@ -63,6 +63,7 @@ func post(ctx context.Context, t *testing.T, s *site, path string, shape func(*h
 	return resp.StatusCode
 }
 
+// @obligation AC-27
 func TestAPostThatLooksWrongIsRefusedEverywhereAndChangesNothing(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range refusedRequests() {

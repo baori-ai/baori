@@ -60,6 +60,7 @@ func expectConsecutive(t *testing.T, found []events.Event, first int) {
 	expect(t, "last frame", found[len(found)-1].Type, events.TypeRunFinished)
 }
 
+// @obligation AC-15
 func TestReplayStartsAtTheAskedSeqAndRunsToTheEnd(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -97,6 +98,7 @@ func TestLastEventIDContinuesAfterThatEvent(t *testing.T) {
 	expectConsecutive(t, readFrames(t, resp.Body), 6)
 }
 
+// @obligation AC-15
 func TestABadFromIsRefused(t *testing.T) {
 	s := newSite(t)
 	runID := finishedRun(s)
@@ -119,6 +121,7 @@ func TestABadLastEventIDIsRefused(t *testing.T) {
 	expect(t, "status", w.Code, http.StatusBadRequest)
 }
 
+// @obligation AC-15
 func TestTheEventsOfAnUnknownRunAreNotFound(t *testing.T) {
 	s := newSite(t)
 	s.expectStatus(http.MethodGet, eventsURL("nobody", ""), "", http.StatusNotFound)
@@ -158,6 +161,7 @@ func nextSeq(t *testing.T, scanner *bufio.Scanner) int {
 	return 0
 }
 
+// @obligation AC-15
 func TestASubscriberAttachedMidRunGetsEveryLaterEventExactlyOnce(t *testing.T) {
 	s := newSite(t)
 	runID := s.startRefund()

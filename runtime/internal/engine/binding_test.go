@@ -21,6 +21,7 @@ func brokenCondition() workertest.Script {
 	return workertest.Script{Condition: conditionBroken()}
 }
 
+// @obligation AC-26
 func TestAFailedApprovalRefusesItsWriteEvenWhenThePlanCarriesOn(t *testing.T) {
 	cases := []struct {
 		name string
@@ -109,6 +110,7 @@ func TestABindingLooksInTheApprovalsOwnGroupFirst(t *testing.T) {
 const fourEyesAsk = `{"id":"large","kind":"approval","approvers":["lead","finance"],"count":2,"via":{"email":true},` +
 	`"canChange":["amount"],"binds":"refund"}`
 
+// @obligation AC-28
 func TestALaterChangeNeedsTheEarlierApproverAgainBeforeTheWriteRuns(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t

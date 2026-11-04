@@ -33,6 +33,7 @@ func outputs(value any) workertest.Script {
 	}
 }
 
+// @obligation AC-2
 func TestStepsRunInPlanOrder(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -63,6 +64,7 @@ func TestEachStepSeesTheOutputsBeforeIt(t *testing.T) {
 	})
 }
 
+// @obligation AC-4
 func TestAGateThatFailsStopsTheRun(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -123,6 +125,7 @@ func faked(output any, amount float64, tokens int) workertest.Script {
 	}
 }
 
+// @obligation AC-13
 func TestCostsAddUpExactly(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -203,6 +206,7 @@ func TestAReadRetriesPerItsPolicy(t *testing.T) {
 	}
 }
 
+// @obligation AC-18
 func TestAPlanTheGuardCannotRunIsRefusedBeforeAnyStep(t *testing.T) {
 	cases := []struct {
 		name string

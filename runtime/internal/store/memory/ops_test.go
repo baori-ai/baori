@@ -121,6 +121,7 @@ func TestUnresolvedListsOnlyOperationsWithoutARecordedAnswer(t *testing.T) {
 	}
 }
 
+// @obligation AC-10
 func TestAKeyIsClaimedByOneOperationEver(t *testing.T) {
 	m := memory.New()
 	cases := []struct {

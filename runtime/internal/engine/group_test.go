@@ -35,6 +35,7 @@ func alwaysFails() workertest.Script {
 	}
 }
 
+// @obligation AC-3
 func TestAnOptionalChildsFailureLeavesItsKeyNullAndTheRunContinues(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -61,6 +62,7 @@ func TestAnOptionalChildsFailureLeavesItsKeyNullAndTheRunContinues(t *testing.T)
 	})
 }
 
+// @obligation AC-3
 func TestARequiredChildsFailureCancelsItsSiblingAndFailsTheGroup(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
