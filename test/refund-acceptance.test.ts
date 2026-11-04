@@ -20,3 +20,18 @@ void test('AC-9: a refund with no customer checks fraud on the ticket customer i
 void test('AC-11: the mapped refund streams equal a real run, operation ids and digests included', () => {
   passes('TestEveryRefundRunStaysIdenticalEventForEvent')
 })
+
+const npm = (script: string): void => {
+  const result = spawnSync('npm', ['run', script], { cwd: root, encoding: 'utf8' })
+  assert.equal(result.status, 0, `${script} failed:\n${result.stdout}${result.stderr}`)
+}
+
+void test('AC-20: the override-free demo lints green with the shared lint config unchanged', () => {
+  const eslint = join(root, 'node_modules', '.bin', 'eslint')
+  const result = spawnSync(eslint, ['examples/acme-shop'], { cwd: root, encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stdout)
+})
+
+void test('AC-23: typecheck, format and duplicates pass across the workspace', () => {
+  for (const script of ['typecheck', 'format:check', 'duplicates']) npm(script)
+})

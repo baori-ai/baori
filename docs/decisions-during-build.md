@@ -48,7 +48,7 @@ A class declares its key as a readonly literal (`override readonly key = 'order'
 
 ## 2026-11-03: Ids that cannot be derived are set with .as (OC-8)
 
-Status: accepted.
+Status: superseded by "The refund agent reads as decision 43" (2026-11-04).
 
 `.as('coolOff')` and `.as('tellTeam')` name the wait and the notify lines of the refund flow. A wait without `.as` is `wait`; two waits without `.as` stop the compile with `two-waits`.
 
@@ -66,7 +66,7 @@ Status: accepted.
 
 ## 2026-11-03: Refund flow difference: .with on the fraud-check line
 
-Status: accepted.
+Status: superseded by "The refund agent reads as decision 43" (2026-11-04).
 
 `FraudCheck` takes `{ customerId, amount }` and no earlier key holds `amount`, so the line maps `customerId: c.customer?.id, amount: c.order.total`.
 
@@ -84,19 +84,19 @@ No key is named `refunded` and several hold `amount`, so the agent's output is `
 
 ## 2026-11-03: Refund flow difference: .as('coolOff') and .as('tellTeam')
 
-Status: accepted.
+Status: superseded by "The refund agent reads as decision 43" (2026-11-04).
 
 The plan names the wait `coolOff` and the notification `tellTeam`; neither can be derived (OC-8).
 
 ## 2026-11-03: Refund flow difference: .title sentences
 
-Status: accepted.
+Status: superseded by "The refund agent reads as decision 43" (2026-11-04).
 
 The two gates, the parallel group, the two approvals, the refund line and the reply line carry `.title('...')` (OC-1). `LookupCustomer` carries the title "Look up the customer, if you can" as its class title rather than on its entry, which keeps the flow method within 40 lines.
 
 ## 2026-11-03: Refund flow difference: TypeScript the design text leaves out
 
-Status: accepted.
+Status: superseded by "The refund agent reads as decision 43" (2026-11-04).
 
 Class members are written `override readonly` (`noImplicitOverride`, RL-4c46), and `flow()` declares its return type `AgentFlow` (the lint requires a return type on exported methods). Prettier lays the flow out one call per line.
 
@@ -569,3 +569,17 @@ This supersedes the parts named below of the entries "A gate's answer always dec
 - Test names. `TestAnApprovalInASkippedGroupCountsAsSkipped` is now `TestAnApprovalInAGroupWithAConditionBindingAWriteOutsideItIsRefused`, and `TestAFallbackOfASkippedApprovalIsNotHeldToIt` is now `TestAFallbackOfASkippedApprovalIsHeldToWhatTheSkipRecorded`. AC-19 of this change keeps the old names.
 
 The owner should see the first and third points: the first changes the limit the owner accepted as "still goes out", and the third is wider than the frozen requirement.
+
+## 2026-11-04: The refund agent reads as decision 43
+
+Status: accepted.
+
+This change reverses OC-8 (resolved decision D-01M6H016MY2GHDC8GAHQANVE22) and supersedes the 3 November entries on `.as('coolOff')` and `.as('tellTeam')`, on `.title` sentences, on `override readonly` and on the fraud-check `.with`. The refund agent now differs from decision 43 only by `readonly` on its input and output, the `.output` line, the two `.with` lines on `IssueRefund` and `DraftRefundReply`, and `flow(): AgentFlow`: dropping that return type fails the lint (`explicit-module-boundary-types`), so it stays.
+
+- Starter config. `packages/baori/tsconfig.starter.json` stands alone, since `tsconfig.base.json` sets `noImplicitOverride` and `composite` and is outside the package files. It has the same strict flags without `noImplicitOverride`, and the demo extends it through the package's `exports`, so a class writes no `override`. RL-1fea says so, and framework packages keep the base. `tsconfig.eslint.json` still lints the demo with the flag on, which the lint does not read.
+- Derived approval titles. An approval with a condition is titled `<class title> when <words>`, from the label if given, else `conditionWords`, in `resolveApproval` after the condition has passed. A refused `.when` keeps its sentence and names the class title. A compound condition keeps its operator text (`Lead when order total is over 1 && c.order.id`). The approval titles in `runtime/internal/engine/testdata/compiled/*.json` keep the old form, since no test compares them with the compiler.
+- Shorter titles, by the owner's choice. "Over 100 EUR: the support lead approves, within 2 days" is now "Large refund when order total is over 100", and the plan-schema page says the promise of a readable plan stays open until the follow-up closes. The plan still carries `approvers` and `within`.
+- `FraudCheck` takes `total`, so it wires by name to `input.customerId` and `order.total`. `ScoreRisk` keeps its `.with` and reads `amount: c.input.total`, because the check's input and `history` both hold `total`. By the owner's ruling, a refund whose customer lookup found nothing now checks fraud on the ticket's customer id, and an id with no history counts as clean; tests pin both.
+- `Operation`. `Tool.reconcile` takes `Operation` (`{ readonly id: string }`). `run` receives no operation id, so the fake `payments.find` keeps looking up by refund reference, which stands in for the id until the worker exists; its comment says not to copy this. A parameterless `reconcile()` still compiles, and method parameters are bivariant, so the type claims no more than refusing a string.
+- `.with` last. On a parallel entry `.with(...).optional()` leaves `c` unknown (TS18046), and `.optional().with(...)` knows it. A type test pins this and `packages/baori/api.md` gives the recovery.
+- The design's `LookupCustomer` sample with `{ id }` cannot wire by name, because the ticket and the order hold `id` too. The lookups take `orderId` and `customerId`.
