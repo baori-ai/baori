@@ -30,4 +30,4 @@ Change 01M6KQASRX9VZEAGX8FPV87H6R did not cause the gap, but it widens it. Appro
 
 ## Follow-up
 
-Either enforce `within` in the guard (store the expiry, stop the run when it passes, decide what a reopen does) or tell readers the words state the plan's intent only. Issue #5 rules out a guard change, so this needs its own change.
+Either enforce `within` in the guard (store the expiry, stop the run when it passes, decide what a reopen does) or tell readers the words state the plan's intent only. The change that found this rules out a guard change, so this needs its own change.
