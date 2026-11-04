@@ -7,19 +7,19 @@ import { IssueRefund } from '../tools/IssueRefund.js'
 
 class TakesAReference extends Tool {
   // @ts-expect-error reconcile is given an Operation, so a bare string parameter is refused
-  override reconcile(reference: string): string {
+  reconcile(reference: string): string {
     return reference
   }
 }
 
 class TakesNothing extends Tool {
-  override reconcile(): string {
+  reconcile(): string {
     return 'asked'
   }
 }
 
 class TakesAnOperation extends Tool {
-  override reconcile(op: Operation): string {
+  reconcile(op: Operation): string {
     return op.id
   }
 }

@@ -9,7 +9,7 @@ interface Seen {
 }
 
 export class FourEyes extends Approval {
-  override show(c: Seen): { orderNumber: string; total: number; customerName: string | undefined } {
+  show(c: Seen): { orderNumber: string; total: number; customerName: string | undefined } {
     return { orderNumber: c.order.id, total: c.order.total, customerName: c.customer?.name }
   }
 }

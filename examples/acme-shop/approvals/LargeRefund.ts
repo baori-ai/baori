@@ -9,9 +9,9 @@ interface Seen {
 }
 
 export class LargeRefund extends Approval {
-  override readonly key = 'largeRefund'
+  readonly key = 'largeRefund'
 
-  override show(c: Seen): {
+  show(c: Seen): {
     orderNumber: string
     amount: number
     customerName: string | undefined
