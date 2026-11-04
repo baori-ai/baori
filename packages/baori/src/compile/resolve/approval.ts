@@ -1,3 +1,5 @@
+import type { AgentManifest } from '@baori/contract'
+
 import { noApprovers } from '../../errors/declarations.js'
 import { listed } from '../../errors/where.js'
 import { spokenDuration } from '../../flow/durations.js'
@@ -11,6 +13,16 @@ import { conditionOf, declared, wordsOf, type Request, type Resolved } from './r
 
 const settings = ['approvers', 'count', 'canChange', 'remindAfter', 'escalateAfter', 'escalateTo']
 const notChannels = new Set([...settings, 'within'])
+
+/** An approval's entry in agent.yaml, or nothing set when it has none. */
+type Entry = Partial<NonNullable<AgentManifest['approvals']>[string]>
+
+/** Who is asked, once resolved from the class and then agent.yaml. */
+interface People {
+  readonly approvers: readonly string[]
+  readonly count: number
+  readonly via: Fields
+}
 
 interface Shown {
   readonly shows: readonly string[]
@@ -52,7 +64,7 @@ function timingOf(node: FlowNode, entry: Fields): Fields {
   }
 }
 
-function peopleOf(request: Request, approval: Approval, entry: Fields): Fields {
+function peopleOf(request: Request, approval: Approval, entry: Entry): People {
   const approvers = approval.approvers.length > 0 ? approval.approvers : entry.approvers
   if (approvers === undefined) {
     throw noApprovers(declared(request, approval.constructor.name), request.line.where.key)
@@ -63,9 +75,8 @@ function peopleOf(request: Request, approval: Approval, entry: Fields): Fields {
 const approverName = (name: string): string => (name.includes('@') ? name : spoken(name))
 
 /** Who must approve, from the resolved approvers and count: a and b approve, a or b approves. */
-function whoOf(facts: Fields): string {
-  const names = (facts.approvers as readonly string[]).map(approverName)
-  const count = facts.count as number
+function whoOf({ approvers, count }: People): string {
+  const names = approvers.map(approverName)
   if (count >= names.length) {
     return `${listed(names)} ${names.length === 1 ? 'approves' : 'approve'}`
   }
@@ -74,15 +85,15 @@ function whoOf(facts: Fields): string {
 }
 
 /** An approval's plan title: .title, a title the class wrote, else who approves and by when. */
-function titleOf(request: Request, approval: Approval, facts: Fields): string {
+function titleOf(request: Request, approval: Approval, people: People & Fields): string {
   const { node, where } = request.line
   if (node.title !== undefined) return where.title
   const words = node.condition === undefined ? undefined : wordsOf(request)
   if (where.title !== sentenceCase(approval.constructor.name)) {
     return words === undefined ? where.title : `${where.title} when ${words}`
   }
-  const deadline = withinWords(node, facts.within)
-  const sentence = whoOf(facts) + (deadline === undefined ? '' : ` within ${deadline}`)
+  const deadline = withinWords(node, people.within)
+  const sentence = whoOf(people) + (deadline === undefined ? '' : ` within ${deadline}`)
   if (words !== undefined) return `When ${words}, ${sentence}`
   return /^\S*@/.test(sentence) ? sentence : capital(sentence)
 }
@@ -91,7 +102,7 @@ function titleOf(request: Request, approval: Approval, facts: Fields): string {
 export function resolveApproval(request: Request, approval: Approval): Resolved {
   const { unit, line } = request
   const key = line.where.key
-  const entry: Fields = unit.manifest.approvals?.[key] ?? {}
+  const entry: Entry = unit.manifest.approvals?.[key] ?? {}
   const shown = shownOf(request, approval)
   const condition = conditionOf(request, 'when')
   const people = peopleOf(request, approval, entry)
