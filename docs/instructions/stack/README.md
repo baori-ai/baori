@@ -52,15 +52,15 @@ All four are `private: true`; nothing is published.
 | Install | `npm install` | yes |
 | Test the contract | `npm test --workspace packages/contract` | yes, 18 tests, with a 95% line, branch and function coverage gate on `src` |
 | Test everything | `npm test` | yes, exits 0 (the contract, baori, acme-shop and tooling tests) |
-| Test the SDK | `npm test --workspace packages/baori` | yes, 279 tests, with a 95% line, branch and function coverage gate on `src` |
-| Test the demo | `npm test --workspace examples/acme-shop` | yes, 35 tests |
+| Test the SDK | `npm test --workspace packages/baori` | yes, 294 tests, with a 95% line, branch and function coverage gate on `src` |
+| Test the demo | `npm test --workspace examples/acme-shop` | yes, 36 tests |
 | Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, 110 tests: 18 in `tooling.test.ts`, 51 in `guard-acceptance.test.ts`, 1 in `plan-parity.test.ts`, 34 in `guard-load-acceptance.test.ts`, 6 in `refund-acceptance.test.ts` |
-| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 340 TAP tests, then the Go tests; paqad's checks count 351 results, one for each of the 11 Go packages |
+| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 458 TAP tests, then the Go tests; paqad's checks count 469 results, one for each of the 11 Go packages |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
 | Build | `npm run build` (builds `packages/contract`, then `packages/baori`) | yes; `@baori/view` and `acme-shop` are not in it yet |
 | Typecheck | `npm run typecheck` (`tsc -b`) | yes |
 | Build the runtime | `npm run runtime:build` | yes, builds `runtime/bin/baori-guard` from `cmd/guard` |
-| Test the runtime | `npm run test:go` | yes, 458 test functions, with the race detector and coverage |
+| Test the runtime | `npm run test:go` | yes, 459 test functions, with the race detector and coverage |
 | Run the guard | `cd runtime && go run ./cmd/guard serve` | yes: the runtime is built against a stub worker, and it needs compiled plans in `.baori/plans`. `guard version` prints `baori guard 0.1.0` |
 | Dev server | `npm run dev` (`baori dev` in the demo) | no: the CLI is not written |
 | Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 0 findings |
