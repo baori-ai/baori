@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6K15JPFEF379KNQ0NFN6XQV",
+  "category": "spec.change",
+  "title": "A false after any failure in the run",
+  "context": "Eighth review proved on compiled plans that build-time reads miss short-circuits and that a step reading a failed step can pass on a false. Matching by reads cannot close this.",
+  "options": [
+    {
+      "option_key": "any-failure",
+      "label": "Any failed step so far means a false asks the approvers; the listing shows failed steps",
+      "one_line_preview": "Any failed step so far means a false asks the approvers; the listing shows failed steps",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "track-reads",
+      "label": "Track run-time reads through /condition and steps",
+      "one_line_preview": "Track run-time reads through /condition and steps",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "debt",
+      "label": "Accept the limit as debt",
+      "one_line_preview": "Accept the limit as debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "any-failure",
+  "created_at": "2026-11-04T10:20:11.856Z",
+  "status": "resolved",
+  "change": "01M6HJYB4FX462ZEKWYV61EESN",
+  "chosen": "any-failure",
+  "rationale": "Owner chose in chat: if any step in the run has failed so far, a false no longer skips an approval and the approvers are asked, accepting that a 40 EUR refund with the customer lookup down waits for a person. GET /api/approvals shows the failed steps.",
+  "resolved_at": "2026-11-04T10:20:12.408Z",
+  "decision_id": "D-01M6K15JPFEF379KNQ0NFN6XQV",
+  "fingerprint": "sha256:eb819230317b24d98a7e079a5a74a4183821ba1b931830b6b2fbe345abb7cc07",
+  "question": "A false after any failure in the run",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6HJYB4FX462ZEKWYV61EESN",
+  "ttl_until": "2026-12-04T10:20:11.856Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "any-failure",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T10:20:12.408Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose in chat: if any step in the run has failed so far, a false no longer skips an approval and the approvers are asked, accepting that a 40 EUR refund with the customer lookup down waits for a person. GET /api/approvals shows the failed steps."
+  }
+}
