@@ -2,10 +2,14 @@ package worker
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
+
+// conditionResultKey is the one key a /condition answer's result is read from.
+const conditionResultKey = "result"
 
 // Map asks the worker for a step's input.
 func (c *Client) Map(ctx context.Context, req wire.MapRequest) (wire.MapResponse, error) {
@@ -22,20 +26,20 @@ func (c *Client) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.Exe
 }
 
 // Condition evaluates a condition in the worker. An answer with no boolean result is no usable answer: it is never a
-// false, which would skip an approval, and never a true.
+// false, which would skip an approval, and never a true. The result is read by its exact key, as the JSON.parse of the
+// worker reads it, because encoding/json would also take a case variant of it into a struct field.
 func (c *Client) Condition(ctx context.Context, req wire.ConditionRequest) (wire.ConditionResponse, error) {
-	var answer struct {
-		Result *bool `json:"result"`
-	}
+	var answer map[string]json.RawMessage
 	if err := c.post(ctx, call{path: "/condition", body: req, into: &answer}); err != nil {
 		return wire.ConditionResponse{}, err
 	}
-	if answer.Result == nil {
+	var result *bool
+	if err := json.Unmarshal(answer[conditionResultKey], &result); err != nil || result == nil {
 		return wire.ConditionResponse{}, fmt.Errorf(
 			"worker at %s answered /condition with no boolean result: %w", c.base, wire.ErrNoAnswer,
 		)
 	}
-	return wire.ConditionResponse{Result: *answer.Result}, nil
+	return wire.ConditionResponse{Result: *result}, nil
 }
 
 // Output asks the worker for an agent's output.
