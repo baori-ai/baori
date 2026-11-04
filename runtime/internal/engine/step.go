@@ -59,10 +59,16 @@ func (r *runner) runStep(ctx context.Context, a at) flow {
 }
 
 // replayChildren puts a finished group's children back into the context. They all have saved results, so nothing is
-// asked of the worker again.
+// asked of the worker again. A group that failed may hold children that never ran, so it only reads what was saved.
 func (r *runner) replayChildren(ctx context.Context, a at, saved store.StepResult) {
-	if isContainer(a.step.Kind) && saved.Status == events.StatusDone {
+	if !isContainer(a.step.Kind) {
+		return
+	}
+	if saved.Status == events.StatusDone {
 		r.runSteps(ctx, frame{scope: a.frame.scope, prefix: a.path, parent: saved.SpanID}, a.step.Steps)
+	}
+	if hasFailed(saved.Status) {
+		r.restoreSteps(a.frame.scope, a.path, a.step.Steps)
 	}
 }
 

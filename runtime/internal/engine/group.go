@@ -58,6 +58,38 @@ func merged(outcomes []flow, first flow) flow {
 	return waiting
 }
 
+// restoreSteps puts back the keys the children of a failed group left, at any depth. It runs nothing and asks the
+// worker nothing: each result was saved per child when that child finished.
+func (r *runner) restoreSteps(sc *scope, prefix string, steps []plan.Step) {
+	for i := range steps {
+		s := &steps[i]
+		r.restoreStep(sc, s, plan.Join(prefix, s.ID), s.ID)
+	}
+}
+
+// restoreStep gives a saved result, or a fallback's answer, under the key of the step it answers for. A failure the
+// plan carried past leaves the key null, as it did when it happened.
+func (r *runner) restoreStep(sc *scope, s *plan.Step, path, key string) {
+	res, ran := r.result(path)
+	if !ran {
+		return
+	}
+	if isContainer(s.Kind) {
+		r.restoreSteps(sc, path, s.Steps)
+	} else if res.Status == events.StatusDone || res.Status == events.StatusSkipped {
+		sc.set(key, res.Output, res.Untrusted)
+	}
+	if !hasFailed(res.Status) {
+		return
+	}
+	if s.Optional || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue) {
+		sc.set(key, nil, false)
+	}
+	if s.OrUse != nil {
+		r.restoreStep(sc, s.OrUse, plan.Join(path, s.OrUse.ID), key)
+	}
+}
+
 func (r *runner) announceAgent(a at) {
 	r.custom(a, events.NameAgentStarted, map[string]any{
 		"agent": a.step.Agent, "version": a.step.Plan.Version, keyStep: ref(a),
