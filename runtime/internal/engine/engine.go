@@ -1,0 +1,239 @@
+// Package engine is the pure interpreter of a plan. It never evaluates user code: mappings, conditions, outputs, tool
+// and code bodies and AI fakes are asked of the worker, and everything a run needs to continue lives in the store.
+package engine
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"sync"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
+)
+
+// The modes a guard runs in.
+const (
+	ModeFakes = "fakes"
+	ModeLive  = "live"
+)
+
+// ErrRefused marks a plan this guard will not run.
+var ErrRefused = errors.New("the plan is refused")
+
+// ErrInput marks a run input or event payload that does not match its schema.
+var ErrInput = errors.New("the input does not match the schema")
+
+// Worker is everything the engine asks of the agent's own code. It is a driver seam: internal/worker's HTTP client
+// satisfies it, and the tests use a recording stub.
+type Worker interface {
+	Map(ctx context.Context, req wire.MapRequest) (wire.MapResponse, error)
+	Execute(ctx context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error)
+	Condition(ctx context.Context, req wire.ConditionRequest) (wire.ConditionResponse, error)
+	Output(ctx context.Context, req wire.OutputRequest) (wire.OutputResponse, error)
+	Fake(ctx context.Context, req wire.FakeRequest) (wire.FakeResponse, error)
+	Reconcile(ctx context.Context, req wire.ReconcileRequest) (wire.ReconcileResponse, error)
+}
+
+// Clock is the seam for reading and spending time.
+type Clock interface {
+	Now() time.Time
+	Sleep(ctx context.Context, d time.Duration) error
+}
+
+// IDs is the seam for random ids; it gives a number of random bytes as hex.
+type IDs interface {
+	Hex(size int) string
+}
+
+// Options wires an engine.
+type Options struct {
+	Store  store.Store
+	Worker Worker
+	Hub    *events.Hub
+	Mode   string
+	Clock  Clock
+	IDs    IDs
+	Logger *slog.Logger
+}
+
+// Engine runs plans. Each run is driven by a goroutine the engine owns; Close stops them and waits.
+type Engine struct {
+	options Options
+	spawn   func(func(context.Context))
+	cancel  context.CancelFunc
+	owner   sync.WaitGroup
+	mu      sync.Mutex
+	locks   map[string]*sync.Mutex
+	kinds   map[string]kind
+}
+
+// New returns an engine with the narrower default for every option left empty.
+func New(options Options) *Engine {
+	ctx, cancel := context.WithCancel(context.Background())
+	e := &Engine{options: withDefaults(options), cancel: cancel, locks: map[string]*sync.Mutex{}, kinds: kindTable()}
+	e.spawn = func(work func(context.Context)) {
+		e.owner.Go(func() { work(ctx) })
+	}
+	return e
+}
+
+func withDefaults(options Options) Options {
+	filled := options
+	if filled.Mode == "" {
+		filled.Mode = ModeFakes
+	}
+	if filled.Clock == nil {
+		filled.Clock = systemClock{}
+	}
+	if filled.IDs == nil {
+		filled.IDs = randomIDs{}
+	}
+	if filled.Logger == nil {
+		filled.Logger = slog.Default()
+	}
+	return filled
+}
+
+// Wait blocks until no run is being driven: each one has finished or is paused in the store.
+func (e *Engine) Wait() {
+	e.owner.Wait()
+}
+
+// Close cancels every run being driven and waits for them to stop.
+func (e *Engine) Close() {
+	e.cancel()
+	e.owner.Wait()
+}
+
+func (e *Engine) lockRun(runID string) func() {
+	e.mu.Lock()
+	lock, ok := e.locks[runID]
+	if !ok {
+		lock = &sync.Mutex{}
+		e.locks[runID] = lock
+	}
+	e.mu.Unlock()
+	lock.Lock()
+	return lock.Unlock
+}
+
+// Check refuses a plan this guard cannot run, before any step runs, with a sentence that names the step.
+func (e *Engine) Check(p *plan.Plan) error {
+	var found error
+	plan.Walk(p, func(path string, s *plan.Step) {
+		if found == nil {
+			found = e.checkStep(path, s)
+		}
+	})
+	return found
+}
+
+func (e *Engine) checkStep(path string, s *plan.Step) error {
+	if _, known := e.kinds[s.Kind]; !known {
+		return fmt.Errorf("%w: step %s is a %s step, which is not supported by this guard yet", ErrRefused, path, s.Kind)
+	}
+	if s.Kind == plan.KindAI && e.options.Mode == ModeLive {
+		return fmt.Errorf("%w: step %s is an ai step, which is not supported by this guard yet in live mode",
+			ErrRefused, path)
+	}
+	if s.Kind == plan.KindApproval && s.Count > len(s.Approvers) {
+		return fmt.Errorf("%w: step %s asks for %d approvals from %d approvers, list as many approvers as it needs",
+			ErrRefused, path, s.Count, len(s.Approvers))
+	}
+	return nil
+}
+
+// StartRequest says what to run.
+type StartRequest struct {
+	Plan     *plan.Plan
+	Input    any
+	ThreadID string
+	Entry    string
+}
+
+// Start checks the plan and the input, records the run and starts driving it. It returns the run id at once.
+func (e *Engine) Start(req StartRequest) (string, error) {
+	if err := e.Check(req.Plan); err != nil {
+		return "", err
+	}
+	if err := checkAgainst(req.Plan.Input, req.Input); err != nil {
+		return "", err
+	}
+	data, err := json.Marshal(req.Plan)
+	if err != nil {
+		return "", fmt.Errorf("encoding the plan of %s: %w", req.Plan.Agent, err)
+	}
+	run := e.newRun(req, data)
+	if err := e.options.Store.CreateRun(run); err != nil {
+		return "", fmt.Errorf("recording the run: %w", err)
+	}
+	r := &runner{e: e, run: run, top: req.Plan, saved: map[string]store.StepResult{}}
+	r.append(events.Event{
+		Type: events.TypeRunStarted, ThreadID: run.ThreadID, Agent: req.Plan.Agent, Version: req.Plan.Version,
+		Mode: run.Mode, Entry: req.Entry, Input: req.Input,
+	}, r.rootTrace())
+	if err := r.failed(); err != nil {
+		return "", err
+	}
+	e.resume(run.ID)
+	return run.ID, nil
+}
+
+func (e *Engine) newRun(req StartRequest, data []byte) store.Run {
+	thread := req.ThreadID
+	if thread == "" {
+		thread = "thread_" + e.options.IDs.Hex(idSize)
+	}
+	return store.Run{
+		ID: "run_" + e.options.IDs.Hex(idSize), Agent: req.Plan.Agent, ThreadID: thread, Mode: e.options.Mode,
+		Status: store.RunRunning, Input: req.Input, Plan: data,
+		TraceID: e.options.IDs.Hex(traceSize), RootSpan: e.options.IDs.Hex(spanSize),
+		Created: e.options.Clock.Now(),
+	}
+}
+
+func (e *Engine) resume(runID string) {
+	e.spawn(func(ctx context.Context) { e.drive(ctx, runID) })
+}
+
+const (
+	idSize    = 13
+	traceSize = 16
+	spanSize  = 8
+)
+
+type randomIDs struct{}
+
+// Hex gives random bytes as hex.
+func (randomIDs) Hex(size int) string {
+	buffer := make([]byte, size)
+	_, _ = rand.Read(buffer)
+	return hex.EncodeToString(buffer)
+}
+
+type systemClock struct{}
+
+// Now reads the time.
+func (systemClock) Now() time.Time {
+	return time.Now()
+}
+
+// Sleep waits for a duration or for the context to end.
+func (systemClock) Sleep(ctx context.Context, d time.Duration) error {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("the wait was cancelled: %w", ctx.Err())
+	}
+}

@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6JZDJH3DKC2PBZFGZ7QAD36",
+  "category": "spec.change",
+  "title": "An approval condition reads a failed optional step",
+  "context": "Compiled: .step(Screen).optional().approval(Large).when(c => c.screen?.risky).step(Pay). Screen fails, the condition reads false, the approval is skipped and the write is sent with no person. Also: a failure ahead of a gate inside an optional sub-agent, and FR-29 versus the decisions log on a 4xx.",
+  "options": [
+    {
+      "option_key": "ask-person",
+      "label": "Guard asks approvers when a condition reads a failed step; optional failures before a gate stay debt; FR-29 gains below 400",
+      "one_line_preview": "Guard asks approvers when a condition reads a failed step; optional failures before a gate stay debt; FR-29 gains below 400",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "debt",
+      "label": "Record all as debt",
+      "one_line_preview": "Record all as debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "ask-person",
+  "created_at": "2026-11-04T09:49:36.675Z",
+  "status": "resolved",
+  "change": "01M6HJYB4FX462ZEKWYV61EESN",
+  "chosen": "ask-person",
+  "rationale": "Owner chose in chat: ask a person when an approval condition reads a failed step; a failure before a gate in an optional sub-agent stays as debt; keep the decisions log on 4xx and correct FR-29.",
+  "resolved_at": "2026-11-04T09:49:37.236Z",
+  "decision_id": "D-01M6JZDJH3DKC2PBZFGZ7QAD36",
+  "fingerprint": "sha256:edc79af81de4075f10f71ae2158d171e7c59a7ada8481a4e2ac80d3a0103bbae",
+  "question": "An approval condition reads a failed optional step",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6HJYB4FX462ZEKWYV61EESN",
+  "ttl_until": "2026-12-04T09:49:36.675Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "ask-person",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T09:49:37.236Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose in chat: ask a person when an approval condition reads a failed step; a failure before a gate in an optional sub-agent stays as debt; keep the decisions log on 4xx and correct FR-29."
+  }
+}

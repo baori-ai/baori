@@ -1,0 +1,180 @@
+package engine_test
+
+import (
+	"context"
+	"encoding/json"
+	"io/fs"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
+	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
+)
+
+const fakeEUR = "EUR"
+
+func contractFile(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := fs.ReadFile(os.DirFS("../../../packages/contract/examples/refund"), name)
+	if err != nil {
+		t.Fatalf("reading %s from the refund example: %v", name, err)
+	}
+	return data
+}
+
+func refundPlan(t *testing.T) *plan.Plan {
+	t.Helper()
+	return decodePlan(t, string(contractFile(t, "plan.json")))
+}
+
+func refundTicket() map[string]any {
+	return map[string]any{
+		"id": "4812", "subject": "Refund for order 1042", "body": "The jacket arrived torn.",
+		orderKey: "1042", customerKey: customerID,
+	}
+}
+
+func mapTo(input map[string]any, reads ...string) func(wire.MapRequest) (wire.MapResponse, error) {
+	return func(wire.MapRequest) (wire.MapResponse, error) {
+		return wire.MapResponse{Input: input, Reads: reads}, nil
+	}
+}
+
+func numberAt(c map[string]any, key, field string) float64 {
+	object, _ := c[key].(map[string]any)
+	number, _ := object[field].(float64)
+	return number
+}
+
+// scriptRefund answers every path of the example plan the way the refund agent's worker would, for order 1042.
+func scriptRefund(b *bench, total float64) {
+	s := b.stub
+	s.On("type", workertest.Script{
+		Map: mapTo(map[string]any{"subject": "s", "body": "b"}, "input.subject", "input.body"),
+		Fake: func(wire.FakeRequest) (wire.FakeResponse, error) {
+			return wire.FakeResponse{Output: map[string]any{"type": "refund"}, Cost: &events.Cost{
+				Money: &plan.Money{Amount: 0.0004, Currency: fakeEUR}, TokensIn: 310, TokensOut: 12,
+			}}, nil
+		},
+	})
+	s.On("lookups.order", workertest.Script{
+		Map: mapTo(map[string]any{"id": "1042"}, "input.orderId"),
+		Execute: outputs(map[string]any{
+			"id": "1042", totalKey: total, "currency": fakeEUR, "status": "delivered",
+		}).Execute,
+	})
+	s.On("lookups.customer", workertest.Script{
+		Map: mapTo(map[string]any{"id": customerID}, "input.customerId"),
+		Execute: outputs(map[string]any{
+			"id": customerID, "name": customerName, "email": "n@x.example", "since": "2023",
+		}).Execute,
+	})
+	scriptFraud(s)
+	scriptDecision(s, total)
+	scriptEnd(s)
+}
+
+func scriptFraud(s *workertest.Stub) {
+	s.On("fraud", workertest.Script{
+		Map: mapTo(map[string]any{customerKey: customerID, amountKey: 140.0}, "customer.id", orderTotalRead),
+		Output: func(wire.OutputRequest) (wire.OutputResponse, error) {
+			return wire.OutputResponse{Output: cleanVerdict()}, nil
+		},
+	})
+	s.On("fraud.history", outputs(map[string]any{"count": 0.0, totalKey: 0.0}))
+	s.On("fraud.verdict", outputs(cleanVerdict()))
+}
+
+func cleanVerdict() map[string]any {
+	return map[string]any{"ok": true, "score": 0.05, "reason": "No recent refunds"}
+}
+
+func scriptDecision(s *workertest.Stub, total float64) {
+	shown := map[string]any{orderKey: "1042", amountKey: total, "customer": customerName}
+	s.On("largeRefund", workertest.Script{
+		Map: mapTo(shown, orderTotalRead, "order.id", "customer.name"),
+		Condition: func(req wire.ConditionRequest) (wire.ConditionResponse, error) {
+			return wire.ConditionResponse{Result: numberAt(req.Context, "order", totalKey) > 100}, nil
+		},
+	})
+	s.On("fourEyes", workertest.Script{
+		Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+			return wire.MapResponse{
+				Input: map[string]any{orderKey: "1042", amountKey: numberAt(req.Context, "largeRefund", amountKey)},
+				Reads: []string{orderTotalRead, "largeRefund.amount"},
+			}, nil
+		},
+		Condition: func(req wire.ConditionRequest) (wire.ConditionResponse, error) {
+			return wire.ConditionResponse{Result: numberAt(req.Context, "order", totalKey) > 1000}, nil
+		},
+	})
+	s.On(refundPath, workertest.Script{
+		Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+			amount := numberAt(req.Context, "largeRefund", amountKey)
+			return wire.MapResponse{
+				Input: map[string]any{orderKey: "1042", amountKey: amount},
+				Reads: []string{"order.id", "largeRefund.amount"},
+			}, nil
+		},
+		Execute: func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			input, _ := req.Input.(map[string]any)
+			return wire.ExecuteResponse{
+				Output: map[string]any{"ok": true, amountKey: input[amountKey], referenceKey: "re_8Qz"},
+			}, nil
+		},
+	})
+}
+
+func scriptEnd(s *workertest.Stub) {
+	s.On("reply", workertest.Script{
+		Map: mapTo(map[string]any{"name": customerName, orderKey: "1042", amountKey: 120.0}, "order.id"),
+		Fake: func(wire.FakeRequest) (wire.FakeResponse, error) {
+			return wire.FakeResponse{Output: map[string]any{textKey: "Hi Nadia"}, Cost: &events.Cost{
+				Money: &plan.Money{Amount: 0.0031, Currency: fakeEUR}, TokensIn: 820, TokensOut: 64,
+			}}, nil
+		},
+	})
+	s.On("tellTeam", workertest.Script{
+		Map: mapTo(map[string]any{orderKey: "1042"}, "order.id", "refund.amount"),
+		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			return wire.ExecuteResponse{Preview: "Refunded on order 1042"}, nil
+		},
+	})
+	s.On("", workertest.Script{
+		Output: func(req wire.OutputRequest) (wire.OutputResponse, error) {
+			return wire.OutputResponse{Output: map[string]any{
+				"refunded": true, amountKey: numberAt(req.Context, refundPath, amountKey), "reply": req.Context["reply"],
+			}}, nil
+		},
+	})
+}
+
+// exampleStartedPaths reads the STEP_STARTED order out of the example stream.
+func exampleStartedPaths(t *testing.T) []string {
+	t.Helper()
+	paths := []string{}
+	for line := range strings.SplitSeq(strings.TrimSpace(string(contractFile(t, "events.jsonl"))), "\n") {
+		var event events.Event
+		if err := json.Unmarshal([]byte(line), &event); err != nil {
+			t.Fatalf("reading the example stream: %v", err)
+		}
+		if event.Type == events.TypeStepStarted {
+			paths = append(paths, event.StepName)
+		}
+	}
+	return paths
+}
+
+// groupOrderFree sorts each run of paths under the parallel group, whose children start in no fixed order.
+func groupOrderFree(paths []string) []string {
+	sorted := slices.Clone(paths)
+	first := slices.IndexFunc(sorted, func(path string) bool { return strings.HasPrefix(path, "lookups.") })
+	if first >= 0 {
+		slices.Sort(sorted[first : first+2])
+	}
+	return sorted
+}

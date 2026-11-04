@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6JKVDQH2F6EH6KVRHC3VCWN",
+  "category": "workflow-or-tool",
+  "title": "The acceptance-test check cannot see Go tests",
+  "context": "paqad's isTestFile accepts only JS/TS test names and tests/ or __tests__ paths, so _test.go files are never scanned and AC-1 to AC-30 read as unproven even though tagged Go tests prove 29 of them. AC-20 is a claim about lint and coverage and has no test.",
+  "options": [
+    {
+      "option_key": "root-test",
+      "label": "Root TS test runs each tagged Go test plus lint and coverage",
+      "one_line_preview": "Root TS test runs each tagged Go test plus lint and coverage",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "accept-red",
+      "label": "Keep Go tags only and record the check as not applicable to Go",
+      "one_line_preview": "Keep Go tags only and record the check as not applicable to Go",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fix-plugin",
+      "label": "Fix paqad to accept _test.go, outside this repo",
+      "one_line_preview": "Fix paqad to accept _test.go, outside this repo",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "root-test",
+  "created_at": "2026-11-04T06:27:27.601Z",
+  "status": "resolved",
+  "change": "01M6HJYB4FX462ZEKWYV61EESN",
+  "chosen": "root-test",
+  "rationale": "Owner chose in chat: root TS test runs each tagged Go test plus lint and coverage; removable once paqad reads _test.go.",
+  "resolved_at": "2026-11-04T06:35:04.388Z",
+  "decision_id": "D-01M6JKVDQH2F6EH6KVRHC3VCWN",
+  "fingerprint": "sha256:2164ecfbccbfe65dcbdb494e1013c2dd9c3d41f19ac1f9d6c3e5081d684a0cd3",
+  "question": "The acceptance-test check cannot see Go tests",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6HJYB4FX462ZEKWYV61EESN",
+  "ttl_until": "2026-11-11T06:27:27.601Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "root-test",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T06:35:04.388Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose in chat: root TS test runs each tagged Go test plus lint and coverage; removable once paqad reads _test.go."
+  }
+}

@@ -1,0 +1,157 @@
+package store
+
+import (
+	"encoding/json"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+)
+
+// The statuses a run moves through.
+const (
+	RunRunning   = "running"
+	RunWaiting   = "waiting"
+	RunParked    = "parked"
+	RunCompleted = "completed"
+	RunStopped   = "stopped"
+	RunFailed    = "failed"
+)
+
+// StepRefused is the outcome of a step the guard refused. It is not a failure: a fallback never runs after it.
+// StepRunning marks a group whose children are still under way.
+const (
+	StepRefused = "refused"
+	StepRunning = "running"
+)
+
+// The statuses of a write operation.
+const (
+	OpPending = "pending"
+	OpSent    = "sent"
+	OpDone    = "done"
+	OpFailed  = "failed"
+	OpUnknown = "unknown"
+)
+
+// The statuses of an approval, and the decisions of an answer.
+const (
+	ApprovalPending  = "pending"
+	ApprovalApproved = "approved"
+	ApprovalDeclined = "declined"
+)
+
+// Run is one execution of a plan, pinned to the plan it started on.
+type Run struct {
+	ID       string          `json:"id"`
+	Agent    string          `json:"agent"`
+	ThreadID string          `json:"threadId"`
+	Mode     string          `json:"mode"`
+	Status   string          `json:"status"`
+	Input    any             `json:"input,omitempty"`
+	Result   any             `json:"result,omitempty"`
+	Plan     json.RawMessage `json:"-"`
+	TraceID  string          `json:"traceId"`
+	RootSpan string          `json:"rootSpan"`
+	Created  time.Time       `json:"created"`
+}
+
+// StepResult is what a step left behind: enough to skip it and rebuild the context on resume.
+type StepResult struct {
+	Path        string          `json:"path"`
+	Status      string          `json:"status"`
+	Attempt     int             `json:"attempt"`
+	Input       any             `json:"input,omitempty"`
+	Output      any             `json:"output,omitempty"`
+	Untrusted   bool            `json:"untrusted,omitempty"`
+	Cost        *events.Cost    `json:"cost,omitempty"`
+	Error       string          `json:"error,omitempty"`
+	Started     time.Time       `json:"started"`
+	SpanID      string          `json:"spanId,omitempty"`
+	NoFallback  bool            `json:"noFallback,omitempty"`
+	Unreachable bool            `json:"unreachable,omitempty"`
+	GateUnread  bool            `json:"gateUnread,omitempty"`
+	StoppedBy   *events.StepRef `json:"stoppedBy,omitempty"`
+	Awaiting    string          `json:"awaiting,omitempty"`
+	Binding     *Binding        `json:"binding,omitempty"`
+	Answered    *Approval       `json:"answered,omitempty"`
+}
+
+// Binding is what an answered approval authorises: one operation, with exactly this input.
+type Binding struct {
+	Path        string         `json:"path"`
+	OperationID string         `json:"operationId"`
+	Digest      string         `json:"digest"`
+	Input       map[string]any `json:"input"`
+}
+
+// Operation is the write-ahead record of one write: it exists before the request leaves.
+type Operation struct {
+	ID      string    `json:"id"`
+	RunID   string    `json:"runId"`
+	Path    string    `json:"path"`
+	Attempt int       `json:"attempt"`
+	Tool    string    `json:"tool"`
+	Digest  string    `json:"digest"`
+	Status  string    `json:"status"`
+	Key     []string  `json:"key,omitempty"`
+	Created time.Time `json:"created"`
+}
+
+// Outcome is a new status for an operation.
+type Outcome struct {
+	Status string `json:"status"`
+}
+
+// Approval is a request for people to answer, with one slot per approver. Agreed holds every approved change so far:
+// laid over what was proposed, it gives the current values, and it survives the answers a later change voids. Revision
+// counts those values: the store sets it and moves it on with every change to them, and every answer must name it.
+// FailedSteps says why a false was not trusted (FR-52). It is for the person reading the request only: it sits outside
+// Shows, Proposed and the digest, and nothing of it reaches the output or the worker.
+type Approval struct {
+	ID          string         `json:"id"`
+	RunID       string         `json:"runId"`
+	Path        string         `json:"path"`
+	Approvers   []string       `json:"approvers"`
+	Count       int            `json:"count"`
+	CanChange   []string       `json:"canChange,omitempty"`
+	Status      string         `json:"status"`
+	Shows       map[string]any `json:"shows,omitempty"`
+	Binds       string         `json:"binds,omitempty"`
+	OperationID string         `json:"operationId,omitempty"`
+	Digest      string         `json:"digest,omitempty"`
+	Proposed    map[string]any `json:"proposed,omitempty"`
+	Agreed      map[string]any `json:"agreed,omitempty"`
+	Revision    int            `json:"revision"`
+	Answers     []Answer       `json:"answers,omitempty"`
+	Reopened    []string       `json:"reopened,omitempty"`
+	FailedSteps []FailedStep   `json:"failedSteps,omitempty"`
+}
+
+// FailedStep is a step of the run that had failed when an approval was asked for.
+type FailedStep struct {
+	Path  string `json:"path"`
+	Error string `json:"error"`
+}
+
+// Answer is one person's answer in one slot, to the revision of the values they saw. The name is recorded as given and
+// marked unverified.
+type Answer struct {
+	Slot       string         `json:"slot,omitempty"`
+	By         string         `json:"by"`
+	Unverified bool           `json:"unverified"`
+	Revision   int            `json:"revision,omitempty"`
+	Decision   string         `json:"decision"`
+	Change     map[string]any `json:"change,omitempty"`
+	Comment    string         `json:"comment,omitempty"`
+	Via        string         `json:"via,omitempty"`
+}
+
+// Message is one line of the local outbox.
+type Message struct {
+	RunID   string    `json:"runId"`
+	Path    string    `json:"path"`
+	Channel string    `json:"channel"`
+	To      string    `json:"to,omitempty"`
+	Text    string    `json:"text,omitempty"`
+	Created time.Time `json:"created"`
+}

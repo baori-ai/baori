@@ -1,0 +1,32 @@
+# The guard command: API
+
+The HTTP API of `guard serve`, from `runtime/internal/server`. Flags and behaviour are in [technical.md](technical.md).
+
+## Request checks
+
+These apply before any endpoint, in this order. An error answers `{"error": "<sentence>"}`.
+
+| Check | Applies to | Answer |
+| --- | --- | --- |
+| `Host` is loopback, unless `--allow-remote` | every method | 403 |
+| Not a cross-origin browser request | POST (`http.CrossOriginProtection` lets GET through) | 403 |
+| Content type is `application/json` | POST | 415 |
+
+Request bodies are at most 1 MiB, and unknown fields are refused with 400. There is no authentication.
+
+## Endpoints
+
+| Endpoint | Does | Answers |
+| --- | --- | --- |
+| `GET /` | A plain-text pointer to the API | 200 |
+| `GET /api/agents` | Lists the loaded plans; a plan that will not run carries `refused` with the reason | 200 |
+| `POST /api/reload` | Reads the plans directory again, then lists | 200 |
+| `POST /api/runs` | `agent`, `input`, optional `threadId` and `entry`; starts a run | 202 `{runId}`; 400 bad input; 404 unknown agent; 422 refused plan |
+| `GET /api/runs/{id}` | The run and its step results | 200, 404 |
+| `GET /api/runs/{id}/events` | The SSE stream, see [technical.md](technical.md). The `shows` of `approval.requested` can carry `baori.failedSteps`, a list of `{path, error}`, when the approval was asked because a false was not trusted after a step in the run failed | 200, 400 bad `from`, 404 |
+| `GET /api/approvals` | `{approvals}`, the pending approvals. Each carries `revision`, the revision of its current values, and `agreed` once an approved change has been kept; `agreed` laid over `proposed` gives the current values. `failedSteps`, a list of `{path, error}`, is present when a false was not trusted because a step in the run failed; it is outside `shows`, `proposed` and the digest, and absent otherwise | 200 |
+| `POST /api/approvals/{id}` | `decision` (`approved` or `declined`), `by`, `revision` from `GET /api/approvals`, optional `slot`, `change`, `comment`, `via` | 200 the approval, with `reopened` when the answer voided earlier ones and `failedSteps` as in `GET /api/approvals`; 400 for a missing `revision`, a bad slot, a field that may not change, or a change outside its limit: a number above the proposed value or below zero, text in place of a number held as text that will not parse or is outside the same limits, or text with a digit in it over a null, absent, object or list value, see [technical.md](technical.md); 404; 409 already answered or a stale `revision`, with nothing recorded |
+| `GET /api/parked` | The unknown writes of parked runs, including a run parked by a refused retry: run, step, tool, operation id, key, what is unknown | 200 |
+| `POST /api/parked/{id}` | `{id}` is the run id; requires `operationId`, `happened`, `by` | 200 `{operationId, status}`; 400 when one is missing; 404; 409 for a write the run is not parked on, including a repeat |
+| `POST /api/events` | `name`, optional `source`, `runId`, `payload`; delivers an outside event | 200 `{delivered}`; 403 unless the connection is from loopback |
+| `GET /api/outbox` | The local outbox | 200 |

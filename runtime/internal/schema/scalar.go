@@ -1,0 +1,183 @@
+package schema
+
+import (
+	"fmt"
+	"math"
+	"reflect"
+	"regexp"
+	"unicode/utf8"
+)
+
+func buildType(_ *compiler, _ source, value any) (check, error) {
+	name, ok := value.(string)
+	if !ok {
+		return nil, fmt.Errorf("must be a string")
+	}
+	test, known := typeTests()[name]
+	if !known {
+		return nil, fmt.Errorf("%q is not a JSON type", name)
+	}
+	return func(got any, at string) []Problem {
+		if !test(got) {
+			return []Problem{{at, "is not of type " + name}}
+		}
+		return nil
+	}, nil
+}
+
+func typeTests() map[string]func(any) bool {
+	return map[string]func(any) bool{
+		"string":  func(v any) bool { _, ok := v.(string); return ok },
+		"number":  func(v any) bool { _, ok := v.(float64); return ok },
+		"integer": func(v any) bool { n, ok := v.(float64); return ok && n == math.Trunc(n) },
+		"boolean": func(v any) bool { _, ok := v.(bool); return ok },
+		"object":  func(v any) bool { _, ok := v.(map[string]any); return ok },
+		"array":   func(v any) bool { _, ok := v.([]any); return ok },
+		"null":    func(v any) bool { return v == nil },
+	}
+}
+
+func buildConst(_ *compiler, _ source, value any) (check, error) {
+	return func(got any, at string) []Problem {
+		if !reflect.DeepEqual(got, value) {
+			return []Problem{{at, fmt.Sprintf("is %v, it must be %v", got, value)}}
+		}
+		return nil
+	}, nil
+}
+
+func buildEnum(_ *compiler, _ source, value any) (check, error) {
+	list, ok := value.([]any)
+	if !ok {
+		return nil, fmt.Errorf("must be a list")
+	}
+	return func(got any, at string) []Problem {
+		for _, want := range list {
+			if reflect.DeepEqual(got, want) {
+				return nil
+			}
+		}
+		return []Problem{{at, fmt.Sprintf("is %v, it must be one of %v", got, list)}}
+	}, nil
+}
+
+func buildMinLength(_ *compiler, _ source, value any) (check, error) {
+	limit, err := whole(value)
+	if err != nil {
+		return nil, err
+	}
+	return stringCheck(func(text, at string) []Problem {
+		if utf8.RuneCountInString(text) < limit {
+			return []Problem{{at, fmt.Sprintf("is shorter than %d characters", limit)}}
+		}
+		return nil
+	}), nil
+}
+
+func buildMaxLength(_ *compiler, _ source, value any) (check, error) {
+	limit, err := whole(value)
+	if err != nil {
+		return nil, err
+	}
+	return stringCheck(func(text, at string) []Problem {
+		if utf8.RuneCountInString(text) > limit {
+			return []Problem{{at, fmt.Sprintf("is longer than %d characters", limit)}}
+		}
+		return nil
+	}), nil
+}
+
+func buildPattern(_ *compiler, _ source, value any) (check, error) {
+	text, ok := value.(string)
+	if !ok {
+		return nil, fmt.Errorf("must be a string")
+	}
+	pattern, err := regexp.Compile(text)
+	if err != nil {
+		return nil, fmt.Errorf("must be a regular expression: %w", err)
+	}
+	return stringCheck(func(got, at string) []Problem {
+		if !pattern.MatchString(got) {
+			return []Problem{{at, "does not match the pattern " + text}}
+		}
+		return nil
+	}), nil
+}
+
+func stringCheck(inner func(text, at string) []Problem) check {
+	return func(value any, at string) []Problem {
+		text, ok := value.(string)
+		if !ok {
+			return nil
+		}
+		return inner(text, at)
+	}
+}
+
+func buildMinimum(_ *compiler, _ source, value any) (check, error) {
+	limit, ok := value.(float64)
+	if !ok {
+		return nil, fmt.Errorf("must be a number")
+	}
+	return func(got any, at string) []Problem {
+		number, ok := got.(float64)
+		if ok && number < limit {
+			return []Problem{{at, fmt.Sprintf("is %v, it must be at least %v", number, limit)}}
+		}
+		return nil
+	}, nil
+}
+
+func buildItems(c *compiler, s source, _ any) (check, error) {
+	n, err := c.at(s.doc, s.under("items"))
+	if err != nil {
+		return nil, err
+	}
+	return listCheck(func(list []any, at string) []Problem {
+		var problems []Problem
+		for i, item := range list {
+			problems = append(problems, n.validate(item, fmt.Sprintf("%s/%d", at, i))...)
+		}
+		return problems
+	}), nil
+}
+
+func buildUniqueItems(_ *compiler, _ source, value any) (check, error) {
+	required, ok := value.(bool)
+	if !ok {
+		return nil, fmt.Errorf("must be a boolean")
+	}
+	return listCheck(func(list []any, at string) []Problem {
+		for i := range list {
+			for j := range i {
+				if required && reflect.DeepEqual(list[i], list[j]) {
+					return []Problem{{at, fmt.Sprintf("repeats the item %v", list[i])}}
+				}
+			}
+		}
+		return nil
+	}), nil
+}
+
+func buildMinItems(_ *compiler, _ source, value any) (check, error) {
+	limit, err := whole(value)
+	if err != nil {
+		return nil, err
+	}
+	return listCheck(func(list []any, at string) []Problem {
+		if len(list) < limit {
+			return []Problem{{at, fmt.Sprintf("has %d items, fewer than the %d it needs", len(list), limit)}}
+		}
+		return nil
+	}), nil
+}
+
+func listCheck(inner func(list []any, at string) []Problem) check {
+	return func(value any, at string) []Problem {
+		list, ok := value.([]any)
+		if !ok {
+			return nil
+		}
+		return inner(list, at)
+	}
+}

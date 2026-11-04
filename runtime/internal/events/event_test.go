@@ -1,0 +1,124 @@
+package events_test
+
+import (
+	"encoding/json"
+	"io/fs"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/schema"
+)
+
+func eventSchema(t *testing.T) *schema.Schema {
+	t.Helper()
+	root := os.DirFS("../../../packages/contract/schema")
+	eventsDoc, err := fs.ReadFile(root, "events.json")
+	if err != nil {
+		t.Fatalf("reading events.json: %v", err)
+	}
+	planDoc, err := fs.ReadFile(root, "plan.json")
+	if err != nil {
+		t.Fatalf("reading plan.json: %v", err)
+	}
+	s, err := schema.Compile("", eventsDoc, planDoc)
+	if err != nil {
+		t.Fatalf("compiling events.json: %v", err)
+	}
+	return s
+}
+
+type shape struct {
+	name  string
+	event events.Event
+}
+
+func runShapes() []shape {
+	step := &events.StepRef{ID: "a", Path: "a", Kind: plan.KindCode, Title: "A", Attempt: 1}
+	cost := &events.Cost{Money: &plan.Money{Amount: 0.1, Currency: "EUR"}, TokensIn: 1, TokensOut: 2, Cached: true}
+	return []shape{
+		{"run started", events.Event{
+			Type: events.TypeRunStarted, ThreadID: "t", Agent: "a", Version: "1.0.0", Mode: "fakes",
+		}},
+		{"run finished", events.Event{
+			Type: events.TypeRunFinished, Outcome: events.OutcomeStopped, StoppedBy: step, Cost: cost, Result: map[string]any{},
+		}},
+		{"run error", events.Event{Type: events.TypeRunError, Message: "m", Code: "c", Step: step}},
+		{"step started", events.Event{
+			Type: events.TypeStepStarted, StepName: "a", Step: step, Input: 1, Reads: []string{"x"}, ReadsPartial: true,
+		}},
+		{"step finished", events.Event{
+			Type: events.TypeStepFinished, StepName: "a", Step: step, Status: events.StatusDone,
+			Output: 1, DurationMs: events.Millis(time.Second), Cost: cost, Untrusted: true, Error: "e",
+		}},
+	}
+}
+
+func toolShapes() []shape {
+	step := &events.StepRef{ID: "a", Path: "a", Kind: plan.KindTool}
+	return []shape{
+		{"tool start", events.Event{
+			Type: events.TypeToolCallStart, ToolCallID: "i", ToolCallName: "n", Step: step, Service: "s", Access: "read",
+		}},
+		{"tool args", events.Event{Type: events.TypeToolCallArgs, ToolCallID: "i", Delta: "{}"}},
+		{"tool end", events.Event{Type: events.TypeToolCallEnd, ToolCallID: "i"}},
+		{"tool result", events.Event{
+			Type: events.TypeToolCallResult, ToolCallID: "i", MessageID: "m", Content: "{}", Role: "tool",
+		}},
+		{"custom", events.Custom(events.NameWriteReconciled, map[string]any{
+			"step": step, "operationId": "op", "outcome": "done", "resolvedBy": "person",
+		})},
+	}
+}
+
+func TestEveryEventShapeValidatesAgainstTheContract(t *testing.T) {
+	s := eventSchema(t)
+	for _, tc := range append(runShapes(), toolShapes()...) {
+		t.Run(tc.name, func(t *testing.T) {
+			event := tc.event
+			event.Timestamp = events.Stamp{Time: time.UnixMilli(5)}
+			event.RunID = "run"
+			event.Seq = 1
+			event.Trace = &events.Trace{TraceID: strings.Repeat("a", 32), SpanID: strings.Repeat("b", 16)}
+			data, err := json.Marshal(event)
+			if err != nil {
+				t.Fatalf("marshal: %v", err)
+			}
+			var decoded any
+			if err := json.Unmarshal(data, &decoded); err != nil {
+				t.Fatalf("decode: %v", err)
+			}
+			if got := s.Validate(decoded); len(got) != 0 {
+				t.Errorf("%s: got problems %v, want none", data, got)
+			}
+		})
+	}
+}
+
+func TestTimestampTravelsAsWholeMilliseconds(t *testing.T) {
+	stamp := events.Stamp{Time: time.UnixMilli(1793714400000)}
+	data, err := json.Marshal(events.Event{Type: events.TypeCustom, Timestamp: stamp})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if !strings.Contains(string(data), `"timestamp":1793714400000`) {
+		t.Errorf("got %s, want the timestamp as an integer", data)
+	}
+	var back events.Event
+	if err := json.Unmarshal(data, &back); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if got, want := back.Timestamp.UnixMilli(), int64(1793714400000); got != want {
+		t.Errorf("got %d, want %d", got, want)
+	}
+}
+
+func TestATimestampThatIsNotANumberIsRefused(t *testing.T) {
+	var event events.Event
+	if err := json.Unmarshal([]byte(`{"timestamp":"soon"}`), &event); err == nil {
+		t.Errorf("got no error, want one")
+	}
+}

@@ -1,0 +1,48 @@
+{
+  "id": "D-01M6HJ7R339WV4F5DGK9AZSMF5",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on POST /api/approvals/{id}",
+  "context": "Chief architect: Both claims agree that a duplicate answer must not resume the run twice; the security claim is the stricter must (consumed once per operation id, refused for the slot) and subsumes the integration claim, and because it is a must-level security finding the owner confirms it. The user-flow already-answered reply (EX-user-flow-writer-3) is the refusal's wording.\n\nTarget: POST /api/approvals/{id}\n- security-auditor: An approval answer is single-use: recorded by atomic compare-and-set in the Store, a second or late answer for the same approver slot is refused, and the authorisation is consumed once per operation id.\n- integration-architect: an answer arriving after the run already resumed (duplicate click, second channel) is refused by the store's compare-and-set and does not resume the run a second time (open choice 4)\n\n[expert-conflict-fork:7925da902aaca65d]",
+  "options": [
+    {
+      "option_key": "an-approval-answer-is-single-use-recorde",
+      "label": "An approval answer is single-use: recorded by atomic compare-and-set in the Store, a second or late answer for the same approver slot is refused, and the authorisation is consumed once per operation id. — security-auditor",
+      "one_line_preview": "An approval answer is single-use: recorded by atomic compare-and-set in the Store, a second or late answer for the same approver slot is refused, and the authorisation is consumed once per operation id. — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "an-answer-arriving-after-the-run-already",
+      "label": "an answer arriving after the run already resumed (duplicate click, second channel) is refused by the store's compare-and-set and does not resume the run a second time (open choice 4) — integration-architect",
+      "one_line_preview": "an answer arriving after the run already resumed (duplicate click, second channel) is refused by the store's compare-and-set and does not resume the run a second time (open choice 4) — integration-architect",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "an-approval-answer-is-single-use-recorde",
+  "created_at": "2026-11-03T20:39:59.844Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M6HHH50Q3TT8W2NJMFEKKR7D",
+  "chosen": "an-approval-answer-is-single-use-recorde",
+  "rationale": "Owner picked the stricter security rule; 'already answered' is the refusal wording.",
+  "resolved_at": "2026-11-03T20:45:27.113Z",
+  "decision_id": "D-01M6HJ7R339WV4F5DGK9AZSMF5",
+  "fingerprint": "sha256:969eb6bd9ac01e16bdf6064436e4dee178b7258a5d8438758e5936b0a5d124f6",
+  "question": "Experts disagree on POST /api/approvals/{id}",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M6HHH50Q3TT8W2NJMFEKKR7D",
+  "ttl_until": "2026-12-03T20:39:59.844Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "an-approval-answer-is-single-use-recorde",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-03T20:45:27.113Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the stricter security rule; 'already answered' is the refusal wording."
+  }
+}
