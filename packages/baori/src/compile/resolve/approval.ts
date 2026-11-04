@@ -83,7 +83,8 @@ function titleOf(request: Request, approval: Approval, facts: Fields): string {
   }
   const deadline = withinWords(node, facts.within)
   const sentence = whoOf(facts) + (deadline === undefined ? '' : ` within ${deadline}`)
-  return capital(words === undefined ? sentence : `When ${words}, ${sentence}`)
+  if (words !== undefined) return `When ${words}, ${sentence}`
+  return /^\S*@/.test(sentence) ? sentence : capital(sentence)
 }
 
 /** Resolves an approval line: approvers and channels from the class, then agent.yaml. */

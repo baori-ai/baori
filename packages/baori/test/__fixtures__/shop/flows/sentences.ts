@@ -28,7 +28,7 @@ class TwoOfThree extends Asked {
   override readonly count = 2
 }
 class Mailed extends Asked {
-  override readonly approvers = ['Sara.Lee@acme.example']
+  override readonly approvers = ['sara.Lee@acme.example']
 }
 class Written extends Asked {
   override readonly approvers = ['a']
@@ -99,6 +99,7 @@ export const TwoApprovers = asking('TwoApprovers', Two)
 export const OneOfTwo = asking('OneOfTwo', AnyOfTwo)
 export const OneOfThree = asking('OneOfThree', AnyOfThree)
 export const SomeOfThree = asking('SomeOfThree', TwoOfThree)
+export const AddressFirst = asking('AddressFirst', Mailed)
 export const WrittenTitle = asking('WrittenTitle', Written)
 export const FromManifest = asking('FromManifest', Timed)
 export const WithinADay = asking('WithinADay', One, 1)
