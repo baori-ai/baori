@@ -17,9 +17,8 @@ import (
 func (r *runner) runParallel(ctx context.Context, a at) flow {
 	group, cancel := context.WithCancel(ctx)
 	defer cancel()
-	f := frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: newFence(a.frame.fence)}
 	steps := a.step.Steps
-	r.raiseFence(f.fence, a.path, steps)
+	f := frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: r.fenceOnEntry(a.frame.fence, a.path, steps)}
 	outcomes := make([]flow, len(steps))
 	var children sync.WaitGroup
 	for i := range steps {
@@ -125,10 +124,6 @@ type fence struct {
 	sibling string
 }
 
-func newFence(outer *fence) *fence {
-	return &fence{outer: outer}
-}
-
 func (f *fence) raise(sibling string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -150,8 +145,9 @@ func (f *fence) raisedBy() string {
 	return ""
 }
 
-// raiseFence reads the children's saved results, so a group entered again on a resume knows at once that one ended it.
-func (r *runner) raiseFence(f *fence, prefix string, steps []plan.Step) {
+// fenceOnEntry reads the children's saved results, so a group entered again on a resume knows at once one ended it.
+func (r *runner) fenceOnEntry(outer *fence, prefix string, steps []plan.Step) *fence {
+	f := &fence{outer: outer}
 	for i := range steps {
 		s := &steps[i]
 		res, ran := r.result(plan.Join(prefix, s.ID))
@@ -160,6 +156,7 @@ func (r *runner) raiseFence(f *fence, prefix string, steps []plan.Step) {
 			f.raise(s.ID)
 		}
 	}
+	return f
 }
 
 // restoreSteps puts back the keys the children of a failed group left, at any depth. It runs nothing and asks the
