@@ -7,6 +7,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // runParallel runs its children at once. A child's optional failure is settled inside runStep, so any failure that
@@ -41,9 +42,10 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 
 // merged picks what a group's children mean together, reading them in plan order and never by which finished first: an
 // unknown write parks the run whatever its siblings did, then a gate's false, then a gate that gave no answer, then the
-// first other ending. A sibling waiting for a person only matters when nothing ended the group.
+// first other ending. A child the group itself cut off did not end the group, so its sentence comes only when no child
+// ended it for a reason of its own. A sibling waiting for a person only matters when nothing ended the group.
 func merged(outcomes []flow) flow {
-	for _, wanted := range []func(flow) bool{isParked, isGateFalse, isGateUnread, isEnding, isPaused} {
+	for _, wanted := range []func(flow) bool{isParked, isGateFalse, isGateUnread, isOwnEnding, isEnding, isPaused} {
 		if i := slices.IndexFunc(outcomes, wanted); i >= 0 {
 			return outcomes[i]
 		}
@@ -61,6 +63,17 @@ func isGateFalse(outcome flow) bool {
 
 func isGateUnread(outcome flow) bool {
 	return outcome.gateUnread
+}
+
+func isOwnEnding(outcome flow) bool {
+	return isEnding(outcome) && !outcome.cutOff
+}
+
+// markCutOff carries the mark of a result cut off by a cancel, or kept from starting by a sibling, onto its flow.
+func markCutOff(outcome flow, res store.StepResult) flow {
+	marked := outcome
+	marked.cutOff = outcome.cutOff || res.CutOff
+	return marked
 }
 
 func isEnding(outcome flow) bool {

@@ -38,6 +38,7 @@ type flow struct {
 	code       string
 	refused    bool
 	gateUnread bool
+	cutOff     bool
 	stoppedBy  *events.StepRef
 	output     any
 }

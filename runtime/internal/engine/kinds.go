@@ -214,7 +214,9 @@ func (r *runner) enterGroup(ctx context.Context, a *at, entry kind) (store.StepR
 }
 
 func groupResult(outcome flow) store.StepResult {
-	res := store.StepResult{Status: events.StatusDone, Attempt: 1, Error: outcome.message, Output: outcome.output}
+	res := store.StepResult{
+		Status: events.StatusDone, Attempt: 1, Error: outcome.message, Output: outcome.output, CutOff: outcome.cutOff,
+	}
 	if outcome.kind == flowStop {
 		res.Status = events.StatusStopped
 		res.StoppedBy = outcome.stoppedBy
