@@ -2,6 +2,7 @@ package plan
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -96,7 +97,7 @@ func readAcross(s *Step, others map[string]bool, group string) string {
 }
 
 func declaredReads(s *Step) []string {
-	reads := append(append([]string{}, s.Reads...), s.Unique...)
+	reads := slices.Concat(s.Reads, s.Unique, s.Shows)
 	if s.Condition != nil {
 		reads = append(reads, s.Condition.Reads...)
 	}

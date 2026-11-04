@@ -17,6 +17,33 @@
     ]}]
   },
   {
+    "name": "an approval showing a sibling's key",
+    "sentence": "LargeRefund reads order inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "order", "kind": "code"},
+      {"id": "largeRefund", "kind": "approval", "approvers": ["lead"], "via": {"email": true}, "shows": ["order.total"]}
+    ]}]
+  },
+  {
+    "name": "an approval showing a bare name equal to a sibling's key",
+    "sentence": "LargeRefund reads order inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "order", "kind": "code"},
+      {"id": "largeRefund", "kind": "approval", "approvers": ["lead"], "via": {"email": true}, "shows": ["order"]}
+    ]}]
+  },
+  {
+    "name": "an approval showing its own group's earlier step is allowed",
+    "sentence": "",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "other", "kind": "code"},
+      {"id": "nest", "kind": "sequence", "steps": [
+        {"id": "first", "kind": "code"},
+        {"id": "ask", "kind": "approval", "approvers": ["lead"], "via": {"email": true}, "shows": ["first.total"]}
+      ]}
+    ]}]
+  },
+  {
     "name": "a unique rule's read of a sibling's key",
     "sentence": "Pay reads order inside the lookups group; move it after the group",
     "steps": [{"id": "lookups", "kind": "parallel", "steps": [
