@@ -29,7 +29,20 @@ func Check(approved map[string]any, input any) error {
 	if !ok {
 		return fmt.Errorf("%w: the input is not an object", ErrChanged)
 	}
-	names := slices.Collect(maps.Keys(Apply(approved, mapped)))
+	return compare(approved, mapped, slices.Collect(maps.Keys(Apply(approved, mapped))))
+}
+
+// CheckCarried compares a fallback's input with the approved one, for the fields the approved input has. The fallback
+// is another tool and may need a field the approved write does not have, so a field of its own is not compared.
+func CheckCarried(approved map[string]any, input any) error {
+	mapped, ok := input.(map[string]any)
+	if !ok {
+		return fmt.Errorf("%w: the input is not an object", ErrChanged)
+	}
+	return compare(approved, mapped, slices.Collect(maps.Keys(approved)))
+}
+
+func compare(approved, mapped map[string]any, names []string) error {
 	slices.Sort(names)
 	differing := []string{}
 	for _, name := range names {

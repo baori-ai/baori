@@ -248,3 +248,7 @@ void test('AC-36: an approval binds the write, not a code step or a read of the 
 void test('AC-37: digits over an object or list baseline are refused and the write is not sent', async () => {
   await assertProven('AC-37')
 })
+
+void test('AC-38: a fallback of an approved write runs only with the approved values, otherwise it is refused', async () => {
+  await assertProven('AC-38')
+})
