@@ -447,7 +447,7 @@ func TestTheRefundPlanAsksAtFortyWhenTheCustomerFailed(t *testing.T) {
 		t := b.t
 		scriptRefund(b, 40)
 		b.stub.On("lookups.customer", workertest.Script{
-			Map:     mapTo(map[string]any{"id": customerID}),
+			Map:     mapTo(map[string]any{customerKey: customerID}),
 			Execute: alwaysFails().Execute,
 		})
 		runID := b.runToRest(refundPlan(t), refundTicket())
