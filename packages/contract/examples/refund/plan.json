@@ -141,7 +141,7 @@
     {
       "id": "lookups",
       "kind": "parallel",
-      "title": "Lookups",
+      "title": "Look up the order and customer, if you can",
       "steps": [
         {
           "id": "order",

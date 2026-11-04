@@ -93,3 +93,23 @@ void test('AC-8: an approval with no approvers keeps its refusal', async () => {
 void test('AC-8: an unreadable condition is refused before missing approvers', async () => {
   await refuses(sentences('UnreadableBeforeNoApprovers'), 'unreadable-condition')
 })
+
+const groups: readonly (readonly [string, string])[] = [
+  ['OneEntry', 'Look up the order'],
+  ['TwoEntries', 'Look up the order and customer, if you can'],
+  ['ThreeEntries', 'Look up the order, price and customer, if you can'],
+  ['NothingShared', 'Look up the order and untitled'],
+  ['SameTitles', 'Look up the order and order'],
+  ['KeepsCapitals', 'Untitled and VIP check'],
+  ['TitledGroup', 'Gather'],
+]
+
+for (const [name, title] of groups) {
+  void test(`AC-9: the group of ${name} is titled ${title}`, async () => {
+    assert.equal((await sentences(name)).steps[0].title, title)
+  })
+}
+
+void test('AC-9: a group with no entries is still refused by the plan check', async () => {
+  await refuses(sentences('NoEntries'), 'invalid-plan')
+})
