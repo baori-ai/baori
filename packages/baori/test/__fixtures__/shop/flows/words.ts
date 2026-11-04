@@ -78,6 +78,9 @@ export const UnreadableGate = flowed('UnreadableGate', (base) =>
 export const MixedWithBrackets = flowed('MixedWithBrackets', (base) =>
   base.step(FindOrder).stopUnless((c) => c.order.total > 1 && (c.order.id || c.order.total)),
 )
+export const EscapedString = flowed('EscapedString', (base) =>
+  base.step(FindOrder).stopUnless((c) => c.order.id === 'a\nb'),
+)
 export const OptionalRead = flowed('OptionalRead', (base) =>
   base
     .parallel('group', [step(FindOrder), step(FindPerson).optional()])

@@ -23,7 +23,7 @@ const sources: readonly (readonly [string, string])[] = [
   ['(c) => c.other.risky || c.screen?.risky', 'other risky or screen risky'],
   ["(c) => c.a === 'x && y'", 'a is x && y'],
   ["(c) => c.a === 'x' && c.b", 'a is x and b'],
-  ["(c) => c.a === 'it\\'s'", "a is it's"],
+  ['(c) => c.a === "it\'s"', "a is it's"],
   ['(c) => c.a === null', 'a is not set'],
   ['(c) => c.a == undefined', 'a is not set'],
   ['(c) => c.a !== null', 'a is set'],
@@ -71,6 +71,8 @@ const unreadable: readonly string[] = [
   '(c) => c.a ?? c.b',
   '(c) => c.a > null',
   "(c) => c.a === ''",
+  "(c) => c.a === 'a\\nb'",
+  "(c) => c.a === 'it\\'s'",
   '(c) => c.a === `${c.b}`',
   'async (c) => c.a',
 ]
