@@ -170,10 +170,42 @@ func TestOutsideEventsFromAnotherMachineAreRefused(t *testing.T) {
 	defer e.Close()
 	r := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/events", strings.NewReader(`{"name":"x"}`))
 	r.RemoteAddr = "10.0.0.5:5000"
+	r.Host = "127.0.0.1:4317"
+	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 	handler.ServeHTTP(w, r)
 	if w.Code != http.StatusForbidden {
 		t.Errorf("got %d, want 403", w.Code)
+	}
+}
+
+func TestTheAllowRemoteFlagDecidesWhichHostsAreAnswered(t *testing.T) {
+	cases := []struct {
+		name  string
+		allow bool
+		want  int
+	}{
+		{"without the flag", false, http.StatusForbidden},
+		{"with the flag", true, http.StatusOK},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			opts := options(t)
+			opts.allowRemote = tc.allow
+			e, handler, err := wire(ctx, serving{options: opts, logger: discard()})
+			if err != nil {
+				t.Fatalf("wire: %v", err)
+			}
+			defer e.Close()
+			r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/agents", http.NoBody)
+			r.Host = "guard.example:4317"
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, r)
+			if w.Code != tc.want {
+				t.Errorf("got %d, want %d", w.Code, tc.want)
+			}
+		})
 	}
 }
 

@@ -113,6 +113,7 @@ func TestABadLastEventIDIsRefused(t *testing.T) {
 	runID := finishedRun(s)
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, eventsURL(runID, ""), http.NoBody)
 	r.Header.Set("Last-Event-ID", "abc")
+	r.Host = loopHost
 	w := httptest.NewRecorder()
 	s.server.Handler().ServeHTTP(w, r)
 	expect(t, "status", w.Code, http.StatusBadRequest)
@@ -214,6 +215,7 @@ func TestAWriterThatCannotStreamEndsTheStreamEarly(t *testing.T) {
 	s := newSite(t)
 	runID := finishedRun(s)
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, eventsURL(runID, ""), http.NoBody)
+	r.Host = loopHost
 	w := struct{ http.ResponseWriter }{httptest.NewRecorder()}
 	s.server.Handler().ServeHTTP(w, r)
 }

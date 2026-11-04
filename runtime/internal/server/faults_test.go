@@ -63,6 +63,8 @@ func TestAStoreFailureAnswers500WithASentence(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequestWithContext(context.Background(), tc.method, tc.path, strings.NewReader(tc.body))
 			r.RemoteAddr = "127.0.0.1:5000"
+			r.Host = loopHost
+			r.Header.Set("Content-Type", jsonType)
 			w := httptest.NewRecorder()
 			brokenAPI(t).ServeHTTP(w, r)
 			expect(t, "status", w.Code, http.StatusInternalServerError)
@@ -96,6 +98,8 @@ func TestAPlansDirectoryThatCannotBeReadIsReported(t *testing.T) {
 	defer e.Close()
 	api := server.New(server.Options{Engine: e, Store: memory.New(), Hub: events.NewHub(), Plans: plans, Logger: logger})
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/reload", http.NoBody)
+	r.Host = loopHost
+	r.Header.Set("Content-Type", jsonType)
 	w := httptest.NewRecorder()
 	api.Handler().ServeHTTP(w, r)
 	expect(t, "status", w.Code, http.StatusInternalServerError)
