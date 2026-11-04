@@ -43,10 +43,8 @@ func admit(approval *store.Approval, a store.Answer) (store.Answer, error) {
 	if approval.Status != store.ApprovalPending {
 		return a, store.ErrAlreadyAnswered
 	}
-	for name := range a.Change {
-		if !slices.Contains(approval.CanChange, name) {
-			return a, fmt.Errorf("%w: %s", store.ErrNotChangeable, name)
-		}
+	if err := checkChange(approval, a.Change); err != nil {
+		return a, err
 	}
 	answer := a
 	if answer.Slot == "" {
@@ -62,6 +60,63 @@ func admit(approval *store.Approval, a store.Answer) (store.Answer, error) {
 		return a, store.ErrAlreadyAnswered
 	}
 	return answer, nil
+}
+
+func checkChange(approval *store.Approval, change map[string]any) error {
+	for name, value := range change {
+		if !slices.Contains(approval.CanChange, name) {
+			return fmt.Errorf("%w: %s", store.ErrNotChangeable, name)
+		}
+		if err := checkLimit(approval, name, value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkLimit holds a change to what was proposed: a number may only go down. Text, a boolean or null over a value that
+// is not a number has no order to break, so it passes. Anything else cannot be shown not to raise: a number with
+// nothing to compare it to, or a list or object, which could hold a higher number inside it.
+func checkLimit(approval *store.Approval, name string, value any) error {
+	baseline := proposedValue(approval, name)
+	if limit, isNumber := number(baseline); isNumber {
+		got, gotNumber := number(value)
+		if gotNumber && got <= limit {
+			return nil
+		}
+		return fmt.Errorf("%w: %s is %v and may be lowered, not raised to %v", store.ErrRaised, name, limit, value)
+	}
+	if isPlainValue(value) {
+		return nil
+	}
+	return fmt.Errorf("%w: %s has no number to compare %v to", store.ErrRaised, name, value)
+}
+
+func proposedValue(approval *store.Approval, name string) any {
+	if value, ok := approval.Proposed[name]; ok {
+		return value
+	}
+	return approval.Shows[name]
+}
+
+func number(value any) (float64, bool) {
+	switch typed := value.(type) {
+	case float64:
+		return typed, true
+	case int:
+		return float64(typed), true
+	default:
+		return 0, false
+	}
+}
+
+func isPlainValue(value any) bool {
+	switch value.(type) {
+	case nil, string, bool:
+		return true
+	default:
+		return false
+	}
 }
 
 func openSlot(approval *store.Approval) string {

@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -90,23 +91,42 @@ func TestAResumedRunMakesNoSecondCallForFinishedSteps(t *testing.T) {
 	})
 }
 
-func TestAnAnswerRaisingTheAmountBringsTheSecondApprovalIn(t *testing.T) {
+func TestAnAnswerRaisingTheAmountIsRefusedAndLeavesTheSlotOpen(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		runID := runRefundToApproval(b, 140)
-		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 1200.0}))
+		id := pendingApproval(b).ID
+		_, err := b.engine.Answer(id, approveWith(map[string]any{amountKey: 1200.0}))
+		b.engine.Wait()
+		if !errors.Is(err, store.ErrRaised) {
+			t.Errorf("got %v, want ErrRaised", err)
+		}
+		expect(t, "answers recorded", len(pendingApproval(b).Answers), 0)
+		expect(t, "status", b.status(runID), store.RunWaiting)
+		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
+		expect(t, "approval.answered events", len(named(b.events(runID), events.NameApprovalAnswered)), 0)
+		b.answer(id, approveWith(map[string]any{amountKey: 120.0}))
+		expect(t, "final status", b.status(runID), store.RunCompleted)
+		calls := b.stub.CallsTo(workertest.EndpointExecute, refundPath)
+		if len(calls) != 1 || !strings.Contains(string(calls[0].Raw), `"amount":120`) {
+			t.Errorf("got %+v, want amount 120 sent", calls)
+		}
+	})
+}
+
+func TestAnOrderOverTheLimitBringsTheSecondApprovalIn(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		runID := runRefundToApproval(b, 1200)
+		b.answer(pendingApproval(b).ID, approveWith(nil))
 		expect(t, "status at the second approval", b.status(runID), store.RunWaiting)
 		second := pendingApproval(b)
 		expect(t, "second approval", second.Path, "fourEyes")
-		expect(t, "the second approval's amount", second.Proposed[amountKey], any(1200.0))
 		for _, name := range []string{"lead", "finance"} {
 			b.answer(second.ID, store.Answer{By: name, Decision: store.ApprovalApproved})
 		}
 		expect(t, "final status", b.status(runID), store.RunCompleted)
-		calls := b.stub.CallsTo(workertest.EndpointExecute, refundPath)
-		if len(calls) != 1 || !strings.Contains(string(calls[0].Raw), `"amount":1200`) {
-			t.Errorf("got %+v, want amount 1200 sent", calls)
-		}
+		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 1)
 		b.expectValidStream(runID)
 	})
 }

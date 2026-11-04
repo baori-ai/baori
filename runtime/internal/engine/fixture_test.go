@@ -105,11 +105,11 @@ func scriptDecision(s *workertest.Stub, total float64) {
 		Map: func(req wire.MapRequest) (wire.MapResponse, error) {
 			return wire.MapResponse{
 				Input: map[string]any{orderKey: "1042", amountKey: numberAt(req.Context, "largeRefund", amountKey)},
-				Reads: []string{"order.total"},
+				Reads: []string{"order.total", "largeRefund.amount"},
 			}, nil
 		},
 		Condition: func(req wire.ConditionRequest) (wire.ConditionResponse, error) {
-			return wire.ConditionResponse{Result: numberAt(req.Context, "largeRefund", amountKey) > 1000}, nil
+			return wire.ConditionResponse{Result: numberAt(req.Context, "order", totalKey) > 1000}, nil
 		},
 	})
 	s.On(refundPath, workertest.Script{
