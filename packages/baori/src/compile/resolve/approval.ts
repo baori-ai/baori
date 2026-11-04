@@ -3,6 +3,7 @@ import { spokenDuration } from '../../flow/durations.js'
 import type { FlowNode } from '../../flow/nodes.js'
 import { kebabCase } from '../../names.js'
 import type { Approval } from '../../steps/Approval.js'
+import { conditionWords } from '../condition-label.js'
 import { checkReads } from '../reads.js'
 import { compact, schemaAt, type Fields, type JsonSchema } from '../scope.js'
 import { slotOf } from '../unit.js'
@@ -55,18 +56,28 @@ function peopleOf(request: Request, approval: Approval, entry: Fields): Fields {
   return { approvers, count: approval.count ?? entry.count ?? 1, via: viaOf(approval, entry) }
 }
 
+/** An approval's title once its condition has passed: .title, else class title and condition. */
+function titleOf(request: Request): string {
+  const { unit, line } = request
+  const { node, where } = line
+  if (node.title !== undefined || node.condition === undefined) return where.title
+  const { source, reads } = slotOf(unit, line, 'when')
+  return `${where.title} when ${node.condition.label ?? conditionWords(source, reads)}`
+}
+
 /** Resolves an approval line: approvers and channels from the class, then agent.yaml. */
 export function resolveApproval(request: Request, approval: Approval): Resolved {
   const { unit, line } = request
   const key = line.where.key
   const entry: Fields = unit.manifest.approvals?.[key] ?? {}
   const shown = shownOf(request, approval)
+  const condition = conditionOf(request, 'when')
   const step = compact({
     id: key,
     kind: 'approval',
-    title: line.where.title,
+    title: titleOf(request),
     approval: kebabCase(approval.constructor.name),
-    condition: conditionOf(request, 'when'),
+    condition,
     after: line.node.after?.code,
     ...peopleOf(request, approval, entry),
     shows: shown.shows,

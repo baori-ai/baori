@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { Plan, Step } from '@baori/contract'
 
 import { Agent, AiStep, Approval, CodeStep, Event, Notification, Tool } from '../src/index.js'
-import { compile } from './__fixtures__/compile.js'
+import { compile, refuses } from './__fixtures__/compile.js'
 
 const stepOf = (plan: Plan, id: string): Step | undefined =>
   plan.steps
@@ -156,4 +156,37 @@ void test('the higher risk wins when the class says low and agent.yaml says high
   const risky = stepOf(await compile('flows/rules.ts', 'risky'), 'risky')
   assert.ok(risky?.kind === 'tool')
   assert.equal(risky.risk, 'high')
+})
+
+const titles = (name: string): Promise<Plan> => compile('flows/titles.ts', name)
+const groupTitle = async (name: string): Promise<string | undefined> =>
+  (await titles(name)).steps.find((step) => step.kind === 'parallel')?.title
+
+void test('AC-17: a lone wait with no .as takes the id wait', async () => {
+  assert.equal(stepOf(await titles('Defaults'), 'wait')?.kind, 'wait')
+})
+
+void test('AC-17: a notification with no .as takes its class key as its id', async () => {
+  assert.equal(stepOf(await titles('Defaults'), 'paid')?.kind, 'notify')
+})
+
+void test('AC-17: two waits with no .as refuse with a sentence naming the shared id', async () => {
+  const message = await refuses(titles('TwoWaits'), 'two-waits')
+  assert.equal(
+    message,
+    'Lines 2 and 3 of the TwoWaits flow both wait without a name, so both would get the id ' +
+      "wait. Name each wait with .as('...') on its line.",
+  )
+})
+
+void test('AC-18: a parallel group with no .title is titled the sentence case of its id', async () => {
+  assert.equal(await groupTitle('Defaults'), 'Lookups')
+})
+
+void test('AC-18: a camelCase group id gives a title with its words apart', async () => {
+  assert.equal(await groupTitle('GroupWords'), 'Look both')
+})
+
+void test('AC-18: .title on a parallel group overrides the derived title', async () => {
+  assert.equal(await groupTitle('GroupTitled'), 'Look up the order')
 })
