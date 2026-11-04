@@ -16,7 +16,7 @@ session: "185ae530-da5d-407c-b7ab-fc9502f0d005"
 created_at: "2026-11-04T09:03:11.212Z"
 reopened_at: null
 issue: null
-closed_reason: "Fixed by e1eab14 in change 01M6K6D6H9B7D6HW3JH5ZRXY5A (FR-35 to FR-39), withdrawing the timing debt of D-01M6JXJ71FHQZGPMPTPGKEXP2W and the failure-before-gate ruling of D-01M6JZDJH3DKC2PBZFGZ7QAD36: a gate's answer decides in either finishing order, and a gate never reached behind a failure fails the run. Proved by TestAGatesOutcomeInAnOptionalGroupDoesNotDependOnTiming and TestAGateNeverReachedBehindAFailedStepFailsTheRun. Limit: a write already in flight when a sibling fails still goes out."
+closed_reason: "Fixed by e1eab14 in change 01M6K6D6H9B7D6HW3JH5ZRXY5A (FR-35 to FR-39), withdrawing the timing debt of D-01M6JXJ71FHQZGPMPTPGKEXP2W and the failure-before-gate ruling of D-01M6JZDJH3DKC2PBZFGZ7QAD36: a gate's answer decides in either finishing order, and a gate never reached behind a failure fails the run. Proved by TestAGatesOutcomeInAnOptionalGroupDoesNotDependOnTiming and TestAGateNeverReachedBehindAFailedStepFailsTheRun. Limit: a write already in flight when a sibling fails cannot be called back. In a child with no gate it is sent once, the cancel aborts the request, and the write and run park for a person to settle (TestAWriteInFlightWhenASiblingFailsParksTheRun); in a gate-holding child it completes and the run ends failed (TestAWriteInFlightBehindAGateCompletesWhenASiblingFails). AC-34's wording is true only for the gate-holding arm."
 ---
 
 ## What

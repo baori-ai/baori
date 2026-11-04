@@ -554,3 +554,18 @@ The owner's "the refund example stays unchanged" means two things: `packages/con
 Status: accepted.
 
 The owner chose that a plan refused on reload replaces its earlier good version: that agent cannot start until its file is fixed, so what is on disk is what the guard serves. Runs already started finish on the plan they started with. Rejected: falling back to the last good version.
+
+## 2026-11-04: What the review changed in the guard's load check and group rules (change 01M6K6D6H9B7D6HW3JH5ZRXY5A)
+
+Status: accepted.
+
+This supersedes the parts named below of the entries "A gate's answer always decides, and no write starts after a sibling ended the group" and "An approval in a conditional group may not bind a write outside it", which stand otherwise.
+
+- A write in flight. The line "A write already in flight when a sibling fails still goes out" is wrong for a child with no gate: the write was sent once, the group's cancel aborts the request, and the write and the run park for a person to settle (`TestAWriteInFlightWhenASiblingFailsParksTheRun`). In a child holding a gate it completes and the run ends failed (`TestAWriteInFlightBehindAGateCompletesWhenASiblingFails`). AC-34 of this change says the write completes, which is true only for the gate-holding arm; the frozen text stays as it is.
+- A group's outcome. The order is now an unknown write, a gate's false, a gate that gave no answer, the first ending of a child's own, then a child ended only by the group's cancel or kept from starting by a sibling. Otherwise a cancelled child could speak for the group and a slow answer could change the outcome. Such a result is saved with `cutOff`, and the mark holds on a resume.
+- The sibling rule also reads `shows`. This goes beyond FR-18 of this change, on the review's finding: a value shown to an approver would exist or not by timing. Measured over every plan the tests decode, the refund plan and the 7 compiled plans, none is newly refused.
+- A file that cannot be read as a plan (truncated, `"plan":"1"`, or a decode failure after the schema passes) carries the plan refusal and answers 422, never 500.
+- Values appear in plan-load sentences only. Run-time schema messages carry none, `enum`, `const` and `minimum` included, since an AI output breaking its schema had put its own value in the step error.
+- Test names. `TestAnApprovalInASkippedGroupCountsAsSkipped` is now `TestAnApprovalInAGroupWithAConditionBindingAWriteOutsideItIsRefused`, and `TestAFallbackOfASkippedApprovalIsNotHeldToIt` is now `TestAFallbackOfASkippedApprovalIsHeldToWhatTheSkipRecorded`. AC-19 of this change keeps the old names.
+
+The owner should see the first and third points: the first changes the limit the owner accepted as "still goes out", and the third is wider than the frozen requirement.
