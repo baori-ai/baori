@@ -68,7 +68,7 @@ func TestAClientSeesADeclineStopTheRun(t *testing.T) {
 	s := newSite(t)
 	_, scanner, closeStream := watchToWaiting(t, s)
 	defer closeStream()
-	s.expectStatus(http.MethodPost, approvePath+s.pendingID(), `{"decision":"declined","by":"sara"}`, http.StatusOK)
+	s.expectStatus(http.MethodPost, approvePath+s.pendingID(), declineBody, http.StatusOK)
 	found := readToEnd(t, scanner)
 	expect(t, "outcome", found[len(found)-1].Outcome, events.OutcomeStopped)
 	declined := false

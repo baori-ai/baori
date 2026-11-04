@@ -22,6 +22,7 @@ type answerRequest struct {
 	Slot     string         `json:"slot"`
 	Change   map[string]any `json:"change"`
 	Comment  string         `json:"comment"`
+	Revision int            `json:"revision"`
 	Via      string         `json:"via"`
 }
 
@@ -38,8 +39,13 @@ func (s *Server) answerApproval(w http.ResponseWriter, r *http.Request) {
 		writeSentence(w, http.StatusBadRequest, "an answer needs the name of the person giving it")
 		return
 	}
+	if req.Revision == 0 {
+		writeSentence(w, http.StatusBadRequest, "an answer needs the revision of the values from GET /api/approvals")
+		return
+	}
 	approval, err := s.options.Engine.Answer(r.PathValue("id"), store.Answer{
 		Decision: req.Decision, By: req.By, Slot: req.Slot, Change: req.Change, Comment: req.Comment, Via: req.Via,
+		Revision: req.Revision,
 	})
 	if err != nil {
 		s.writeError(w, r, err)

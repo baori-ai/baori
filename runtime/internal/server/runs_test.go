@@ -2,6 +2,8 @@ package server_test
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,7 +17,9 @@ import (
 
 const (
 	approvePath = "/api/approvals/"
-	answerBody  = `{"decision":"approved","by":"sara","change":{"amount":120}}`
+	declineBody = `{"decision":"declined","by":"sara","revision":1}`
+	approveBody = `{"decision":"approved","by":"sara","revision":1}`
+	answerBody  = `{"decision":"approved","by":"sara","revision":1,"change":{"amount":120}}`
 )
 
 // @obligation AC-21
@@ -37,7 +41,7 @@ func TestADeclineOverTheAPIStopsTheRun(t *testing.T) {
 	s := newSite(t)
 	runID := s.startRefund()
 	s.engine.Wait()
-	s.expectStatus(http.MethodPost, approvePath+s.pendingID(), `{"decision":"declined","by":"sara"}`, http.StatusOK)
+	s.expectStatus(http.MethodPost, approvePath+s.pendingID(), declineBody, http.StatusOK)
 	s.engine.Wait()
 	expect(t, "status", s.status(runID), store.RunStopped)
 	expect(t, "refund sends", len(s.stub.CallsTo(workertest.EndpointExecute, agentName)), 0)
@@ -62,9 +66,11 @@ func TestAnswersThatMakeNoSenseAreRefused(t *testing.T) {
 		want int
 	}{
 		{"no decision", `{"by":"sara"}`, http.StatusBadRequest},
-		{"no name", `{"decision":"approved"}`, http.StatusBadRequest},
-		{"a field that may not change", `{"decision":"approved","by":"s","change":{"orderId":"9"}}`, http.StatusBadRequest},
-		{"a slot that does not exist", `{"decision":"approved","by":"s","slot":"nobody"}`, http.StatusBadRequest},
+		{"no name", `{"decision":"approved","revision":1}`, http.StatusBadRequest},
+		{"no revision", `{"decision":"approved","by":"s"}`, http.StatusBadRequest},
+		{"a revision that is not a number", `{"decision":"approved","by":"s","revision":"1"}`, http.StatusBadRequest},
+		{"an unchangeable field", `{"decision":"approved","by":"s","revision":1,"change":{"id":"9"}}`, http.StatusBadRequest},
+		{"a slot that does not exist", `{"decision":"approved","by":"s","revision":1,"slot":"no"}`, http.StatusBadRequest},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -81,7 +87,7 @@ func TestARaiseOverTheAPIIsRefusedWithASentence(t *testing.T) {
 	s := newSite(t)
 	runID := s.startRefund()
 	s.engine.Wait()
-	body := `{"decision":"approved","by":"sara","change":{"amount":1200}}`
+	body := `{"decision":"approved","by":"sara","revision":1,"change":{"amount":1200}}`
 	answer := s.expectStatus(http.MethodPost, approvePath+s.pendingID(), body, http.StatusBadRequest)
 	expect(t, "sentence", strings.Contains(field(t, answer, "error"), "not raised to 1200"), true)
 	expect(t, "status", s.status(runID), store.RunWaiting)
@@ -244,7 +250,7 @@ func parkRefund(s *site) string {
 	})
 	runID := s.startRefund()
 	s.engine.Wait()
-	s.expectStatus(http.MethodPost, approvePath+s.pendingID(), `{"decision":"approved","by":"sara"}`, http.StatusOK)
+	s.expectStatus(http.MethodPost, approvePath+s.pendingID(), approveBody, http.StatusOK)
 	s.engine.Wait()
 	expect(s.t, "status", s.status(runID), store.RunParked)
 	return runID
@@ -271,4 +277,94 @@ func TestSettlingAnUnknownRunIsNotFound(t *testing.T) {
 	s := newSite(t)
 	body := `{"operationId":"op","happened":true,"by":"s"}`
 	s.expectStatus(http.MethodPost, "/api/parked/nobody", body, http.StatusNotFound)
+}
+
+const twoApproversPlan = `{"plan":1,"agent":"two","version":"1.0.0","steps":[` +
+	`{"id":"ask","kind":"approval","approvers":["lead","finance"],"count":2,"via":{"email":true},` +
+	`"canChange":["amount"],"binds":"pay"},` +
+	`{"id":"pay","kind":"tool","tool":"pay","access":"write","approval":"ask"}]}`
+
+// startTwoApprovers runs a write that needs two people and maps it from what they settled on.
+func (s *site) startTwoApprovers() string {
+	s.t.Helper()
+	s.stub.On("ask", workertest.Script{
+		Map: func(wire.MapRequest) (wire.MapResponse, error) {
+			return wire.MapResponse{Input: map[string]any{amountKey: 140}}, nil
+		},
+	})
+	s.stub.On("pay", workertest.Script{
+		Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+			shown, _ := req.Context["ask"].(map[string]any)
+			return wire.MapResponse{Input: map[string]any{amountKey: shown[amountKey]}}, nil
+		},
+	})
+	s.files["two.json"] = &fstest.MapFile{Data: []byte(twoApproversPlan)}
+	s.expectStatus(http.MethodPost, "/api/reload", "", http.StatusOK)
+	answer := s.expectStatus(http.MethodPost, "/api/runs", `{"agent":"two","input":{}}`, http.StatusAccepted)
+	s.engine.Wait()
+	return field(s.t, answer, "runId")
+}
+
+// listedRevision reads the revision the way a person's page does, from GET /api/approvals.
+func (s *site) listedRevision() int {
+	s.t.Helper()
+	var listed struct {
+		Approvals []struct {
+			Revision int `json:"revision"`
+		} `json:"approvals"`
+	}
+	body := s.expectStatus(http.MethodGet, "/api/approvals", "", http.StatusOK)
+	if err := json.Unmarshal([]byte(body), &listed); err != nil || len(listed.Approvals) != 1 {
+		s.t.Fatalf("got %s, %v, want one approval", body, err)
+	}
+	return listed.Approvals[0].Revision
+}
+
+func answeredAt(by string, revision int, rest string) string {
+	return fmt.Sprintf(`{"decision":"approved","by":%q,"revision":%d%s}`, by, revision, rest)
+}
+
+// @obligation AC-33
+func TestAnAnswerFromBeforeAChangeGetsAConflictAndRecordsNothing(t *testing.T) {
+	s := newSite(t)
+	runID := s.startTwoApprovers()
+	id := s.pendingID()
+	first := s.listedRevision()
+	s.expectStatus(http.MethodPost, approvePath+id, answeredAt("ann", first, ""), http.StatusOK)
+	expect(t, "an approval changes no value", s.listedRevision(), first)
+	s.expectStatus(http.MethodPost, approvePath+id, answeredAt("bo", first, `,"change":{"amount":90}`), http.StatusOK)
+	second := s.listedRevision()
+	if second == first {
+		t.Fatalf("the revision stayed %d through a change", first)
+	}
+	before, _ := s.store.PendingApprovals()
+	eventsBefore, _ := s.store.Events(runID, 0)
+	answer := s.expectStatus(http.MethodPost, approvePath+id, answeredAt("ann", first, ""), http.StatusConflict)
+	expect(t, "sentence", strings.Contains(field(t, answer, "error"), "changed"), true)
+	s.expectStatus(http.MethodPost, approvePath+id, `{"decision":"approved","by":"ann"}`, http.StatusBadRequest)
+	s.engine.Wait()
+	after, _ := s.store.PendingApprovals()
+	eventsAfter, _ := s.store.Events(runID, 0)
+	expect(t, "answers recorded", len(after[0].Answers), len(before[0].Answers))
+	expect(t, "events", len(eventsAfter), len(eventsBefore))
+	expect(t, "status", s.status(runID), store.RunWaiting)
+	expect(t, "sends", len(s.stub.CallsTo(workertest.EndpointExecute, "pay")), 0)
+	s.expectStatus(http.MethodPost, approvePath+id, answeredAt("ann", second, ""), http.StatusOK)
+	s.engine.Wait()
+	expect(t, "status after approving what is there", s.status(runID), store.RunCompleted)
+	calls := s.stub.CallsTo(workertest.EndpointExecute, "pay")
+	if len(calls) != 1 || !strings.Contains(string(calls[0].Raw), `"amount":90`) {
+		t.Errorf("got %+v, want amount 90 sent once", calls)
+	}
+}
+
+func TestASecondApproverAnsweringAnOldPageGetsAConflict(t *testing.T) {
+	s := newSite(t)
+	runID := s.startTwoApprovers()
+	id := s.pendingID()
+	seen := s.listedRevision()
+	s.expectStatus(http.MethodPost, approvePath+id, answeredAt("ann", seen, `,"change":{"amount":90}`), http.StatusOK)
+	s.expectStatus(http.MethodPost, approvePath+id, answeredAt("bo", seen, ""), http.StatusConflict)
+	expect(t, "status", s.status(runID), store.RunWaiting)
+	expect(t, "sends", len(s.stub.CallsTo(workertest.EndpointExecute, "pay")), 0)
 }

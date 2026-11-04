@@ -40,4 +40,5 @@ var (
 	ErrNoSuchSlot      = errors.New("no such approver slot")
 	ErrNotChangeable   = errors.New("this field may not be changed")
 	ErrRaised          = errors.New("a change may lower a number, not raise it")
+	ErrStaleRevision   = errors.New("the values changed since this answer's revision")
 )

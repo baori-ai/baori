@@ -102,7 +102,8 @@ type Outcome struct {
 }
 
 // Approval is a request for people to answer, with one slot per approver. Agreed holds every approved change so far:
-// laid over what was proposed, it gives the current values, and it survives the answers a later change voids.
+// laid over what was proposed, it gives the current values, and it survives the answers a later change voids. Revision
+// counts those values: the store sets it and moves it on with every change to them, and every answer must name it.
 type Approval struct {
 	ID          string         `json:"id"`
 	RunID       string         `json:"runId"`
@@ -117,15 +118,18 @@ type Approval struct {
 	Digest      string         `json:"digest,omitempty"`
 	Proposed    map[string]any `json:"proposed,omitempty"`
 	Agreed      map[string]any `json:"agreed,omitempty"`
+	Revision    int            `json:"revision"`
 	Answers     []Answer       `json:"answers,omitempty"`
 	Reopened    []string       `json:"reopened,omitempty"`
 }
 
-// Answer is one person's answer in one slot. The name is recorded as given and marked unverified.
+// Answer is one person's answer in one slot, to the revision of the values they saw. The name is recorded as given and
+// marked unverified.
 type Answer struct {
 	Slot       string         `json:"slot,omitempty"`
 	By         string         `json:"by"`
 	Unverified bool           `json:"unverified"`
+	Revision   int            `json:"revision,omitempty"`
 	Decision   string         `json:"decision"`
 	Change     map[string]any `json:"change,omitempty"`
 	Comment    string         `json:"comment,omitempty"`

@@ -221,7 +221,7 @@ func TestTwoAnswersAtOnceResumeTheRunOnce(t *testing.T) {
 		errs := make([]error, 2)
 		for i, name := range []string{personName, "bo"} {
 			owner.Go(func() {
-				_, errs[i] = b.engine.Answer(id, store.Answer{By: name, Decision: store.ApprovalApproved})
+				_, errs[i] = b.engine.Answer(id, store.Answer{By: name, Decision: store.ApprovalApproved, Revision: 1})
 			})
 		}
 		owner.Wait()

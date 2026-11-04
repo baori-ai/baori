@@ -59,11 +59,30 @@ func pendingApproval(b *bench) store.Approval {
 }
 
 func approveWith(change map[string]any) store.Answer {
-	return store.Answer{By: approverName, Decision: store.ApprovalApproved, Change: change, Via: "email", Comment: "Fine"}
+	return store.Answer{
+		By: approverName, Decision: store.ApprovalApproved, Change: change, Via: "email", Comment: "Fine", Revision: 1,
+	}
 }
 
+// revisionNow reads the revision a person answering this approval would see, or zero if it is no longer pending.
+func (b *bench) revisionNow(id string) int {
+	b.t.Helper()
+	pending, err := b.store.PendingApprovals()
+	if err != nil {
+		b.t.Fatalf("listing approvals: %v", err)
+	}
+	for _, approval := range pending {
+		if approval.ID == id {
+			return approval.Revision
+		}
+	}
+	return 0
+}
+
+// answer gives an answer to the values as they stand, the way a person reading the list would.
 func (b *bench) answer(id string, answer store.Answer) {
 	b.t.Helper()
+	answer.Revision = b.revisionNow(id)
 	if _, err := b.engine.Answer(id, answer); err != nil {
 		b.t.Fatalf("answering: %v", err)
 	}
@@ -205,7 +224,7 @@ func TestASecondAnswerIsRefusedAndDoesNotResumeTheRunAgain(t *testing.T) {
 		id := pendingApproval(b).ID
 		b.answer(id, approveWith(nil))
 		before := len(b.events(runID))
-		_, err := b.engine.Answer(id, store.Answer{By: "bo", Decision: store.ApprovalApproved})
+		_, err := b.engine.Answer(id, store.Answer{By: "bo", Decision: store.ApprovalApproved, Revision: 1})
 		b.engine.Wait()
 		if !errors.Is(err, store.ErrAlreadyAnswered) {
 			t.Errorf("got %v, want ErrAlreadyAnswered", err)
