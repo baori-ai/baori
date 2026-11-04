@@ -91,15 +91,20 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 	return store.StepResult{}, false
 }
 
-// checkApprovals is the execute-time check: the input must be what every binding approval approved, and an approval
-// still waiting authorises nothing.
+// checkApprovals is the execute-time check. It walks the plan rather than the saved results, so an approval that failed
+// or never ran still counts: each one that binds this write must have been skipped or answered, and the input must be
+// what it approved.
 func (w *writer) checkApprovals() error {
-	for _, approval := range w.r.approvalsOf(w.a.path) {
-		if approval.Status != events.StatusDone {
-			return fmt.Errorf("the approval at %s has not been answered", approval.Path)
+	for _, path := range w.r.approvalsBinding(w.a.path) {
+		if w.r.skippedAt(path) {
+			continue
+		}
+		approval, _ := w.r.result(path)
+		if approval.Status != events.StatusDone || approval.Binding == nil {
+			return fmt.Errorf("the approval at %s has not finished with an answer", path)
 		}
 		if err := bind.Check(approval.Binding.Input, w.a.input); err != nil {
-			return fmt.Errorf("the approval at %s: %w", approval.Path, err)
+			return fmt.Errorf("the approval at %s: %w", path, err)
 		}
 	}
 	return nil
