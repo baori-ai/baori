@@ -3,6 +3,7 @@ package engine_test
 import (
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -22,16 +23,22 @@ func brokenCondition() workertest.Script {
 	return workertest.Script{Condition: conditionBroken()}
 }
 
-// @obligation AC-26
-func TestAFailedApprovalRefusesItsWriteEvenWhenThePlanCarriesOn(t *testing.T) {
-	cases := []struct {
-		name string
-		rest string
-	}{
+// carryOn is how an approval's step can let the plan go on after it fails.
+type carryOn struct {
+	name string
+	rest string
+}
+
+func planCarriesOn() []carryOn {
+	return []carryOn{
 		{"optional", `,"optional":true}`},
 		{"otherwise continue", `,"otherwise":{"action":"continue"}}`},
 	}
-	for _, tc := range cases {
+}
+
+// @obligation AC-26
+func TestAFailedApprovalRefusesItsWriteEvenWhenThePlanCarriesOn(t *testing.T) {
+	for _, tc := range planCarriesOn() {
 		t.Run(tc.name, func(t *testing.T) {
 			inBubble(t, func(b *bench) {
 				t := b.t
@@ -349,4 +356,41 @@ func TestANumberHeldAsTextCannotBeRaisedAndTheWriteIsNotSent(t *testing.T) {
 		expect(t, "status", b.status(runID), store.RunWaiting)
 		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
 	})
+}
+
+// @obligation AC-35
+func TestAFailedAmbiguousApprovalRefusesEveryCandidateWrite(t *testing.T) {
+	for _, tc := range planCarriesOn() {
+		t.Run(tc.name, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				t := b.t
+				paths := []string{"both.a.refund", "both.c.refund"}
+				// Both writes map before either is checked, so the first refusal cannot cancel the other.
+				var mapping sync.WaitGroup
+				mapping.Add(len(paths))
+				for _, path := range paths {
+					b.stub.On(path, workertest.Script{
+						Map: func(wire.MapRequest) (wire.MapResponse, error) {
+							mapping.Done()
+							mapping.Wait()
+							return wire.MapResponse{Input: map[string]any{orderKey: "1042", amountKey: 99999.0}}, nil
+						},
+					})
+				}
+				one := `{"id":"a","kind":"sequence","steps":[` + loneWrite + `]}`
+				two := `{"id":"c","kind":"sequence","steps":[` + loneWrite + `]}`
+				group := `{"id":"both","kind":"parallel","steps":[` + one + `,` + two + `]}`
+				ask := strings.TrimSuffix(plainBind, "}") + tc.rest
+				runID := b.runToRest(planOf(t, ask, group), nil)
+				expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusFailed)
+				for _, path := range paths {
+					expect(t, path, b.stepResult(runID, path).Status, store.StepRefused)
+					expect(t, "sends of "+path, len(b.stub.CallsTo(workertest.EndpointExecute, path)), 0)
+				}
+				expect(t, "approval.refused events", len(named(b.events(runID), events.NameApprovalRefused)), 2)
+				expect(t, "run status", b.status(runID), store.RunFailed)
+				b.expectValidStream(runID)
+			})
+		})
+	}
 }
