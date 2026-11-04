@@ -97,6 +97,7 @@ func (r *runner) prepare(ctx context.Context, a *at, entry kind) (store.StepResu
 	if !entry.ownCondition && s.Condition != nil {
 		holds, failure := r.conditionHolds(ctx, *a)
 		if failure != nil {
+			failure.GateUnread = holdsGate(s)
 			return *failure, false
 		}
 		if !holds {
@@ -220,6 +221,20 @@ func gateFailure(res store.StepResult) flow {
 		return flow{kind: flowFail, code: codeWorker, message: res.Error, gateUnread: true}
 	}
 	return flow{kind: flowFail, message: res.Error, gateUnread: true}
+}
+
+// holdsGate tells whether a group has a gate among what it would run: its children and sub-agent plans at any depth,
+// with their fallbacks. When its condition cannot be evaluated nothing can say that gate does not apply, so the group
+// counts as a gate that could not be evaluated (D-01M6JXJ71FHQZGPMPTPGKEXP2W). Its own fallback is left out: that still
+// runs, gate and all, when the group fails.
+func holdsGate(s *plan.Step) bool {
+	held := false
+	visit := func(_ string, inside *plan.Step) { held = held || inside.Kind == plan.KindGate }
+	plan.Walk(&plan.Plan{Steps: s.Steps}, visit)
+	if s.Plan != nil {
+		plan.Walk(s.Plan, visit)
+	}
+	return held
 }
 
 func (r *runner) runFallback(ctx context.Context, a at, res store.StepResult) flow {

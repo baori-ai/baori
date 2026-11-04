@@ -101,4 +101,14 @@ export const laterProofs: Record<string, string[]> = {
     'internal/worker/TestAnErrorBesideAFieldIsNoStatedFailureOnEveryEndpoint',
     'internal/worker/TestAnErrorThatStatesNothingUsableIsNoStatedFailure',
   ],
+  'AC-48': [
+    'internal/engine/TestAClearFalseOnAGroupHoldingAGateStillSkipsTheGroup',
+    'internal/engine/TestAFailureOfAGroupConditionClearedByARetryStillRunsTheGate',
+    'internal/engine/TestAGateBehindASkippedStepInAHealthySequenceIsUnchanged',
+    'internal/engine/TestAGateInAGroupsOwnFallbackIsStillAsked',
+    'internal/engine/TestAGroupConditionFailureSurvivesAPauseOfTheRun',
+    'internal/engine/TestAGroupHoldingAGateWithAnUnreadableConditionFailsTheRun',
+    'internal/engine/TestAGroupInsideACarryingSubAgentStillFailsTheRun',
+    'internal/engine/TestAGroupWithNoGateAndAnUnreadableConditionStillCarriesOn',
+  ],
 }
