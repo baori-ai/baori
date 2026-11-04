@@ -9,8 +9,13 @@ import (
 )
 
 const (
-	lead    = "support-lead"
-	finance = "finance"
+	amountField = "amount"
+	noteField   = "note"
+	unseenField = "unseen"
+	shownField  = "shownOnly"
+	noteText    = "text"
+	lead        = "support-lead"
+	finance     = "finance"
 )
 
 func pendingApproval(t *testing.T, count int) *memory.Store {
@@ -18,7 +23,8 @@ func pendingApproval(t *testing.T, count int) *memory.Store {
 	m := memory.New()
 	err := m.CreateApproval(store.Approval{
 		ID: "ap", Approvers: []string{lead, finance}, Count: count,
-		CanChange: []string{"amount"}, Status: store.ApprovalPending,
+		CanChange: []string{amountField}, Status: store.ApprovalPending,
+		Proposed: map[string]any{amountField: 140.0}, Shows: map[string]any{noteField: noteText, shownField: 50.0},
 	})
 	if err != nil {
 		t.Fatalf("create: %v", err)
@@ -128,7 +134,7 @@ func TestApprovalErrorsAreSentinels(t *testing.T) {
 
 func TestAnswersCrossTheApiAsCopies(t *testing.T) {
 	m := pendingApproval(t, 2)
-	change := map[string]any{"amount": 120.0}
+	change := map[string]any{amountField: 120.0}
 	got, err := m.AnswerApproval("ap", store.Answer{By: "sara", Decision: store.ApprovalApproved, Change: change})
 	if err != nil {
 		t.Fatalf("answer: %v", err)
@@ -138,7 +144,75 @@ func TestAnswersCrossTheApiAsCopies(t *testing.T) {
 	if err != nil {
 		t.Fatalf("pending: %v", err)
 	}
-	if amount := pending[0].Answers[0].Change["amount"]; amount != 120.0 {
+	if amount := pending[0].Answers[0].Change[amountField]; amount != 120.0 {
 		t.Errorf("got %v, want 120", amount)
+	}
+}
+
+func changeableApproval(t *testing.T) *memory.Store {
+	t.Helper()
+	m := memory.New()
+	err := m.CreateApproval(store.Approval{
+		ID: "ap", Approvers: []string{lead}, Count: 1, Status: store.ApprovalPending,
+		CanChange: []string{amountField, noteField, shownField, unseenField},
+		Proposed:  map[string]any{amountField: 140.0},
+		Shows:     map[string]any{amountField: 140.0, noteField: noteText, shownField: 50.0},
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	return m
+}
+
+func TestAChangeMayLowerANumberButNotRaiseIt(t *testing.T) {
+	cases := []struct {
+		name  string
+		field string
+		value any
+		want  error
+	}{
+		{"lower", amountField, 120.0, nil},
+		{"the same", amountField, 140.0, nil},
+		{"lower, as a whole number", amountField, 120, nil},
+		{"raised", amountField, 1200.0, store.ErrRaised},
+		{"raised, as a whole number", amountField, 1200, store.ErrRaised},
+		{"raised through the shown value when nothing is proposed", shownField, 60.0, store.ErrRaised},
+		{"lowered through the shown value", shownField, 40.0, nil},
+		{"text in place of a number", amountField, "1200", store.ErrRaised},
+		{"a list in place of a number", amountField, []any{1200.0}, store.ErrRaised},
+		{"text over text", noteField, "other text", nil},
+		{"true over text", noteField, true, nil},
+		{"null over text", noteField, nil, nil},
+		{"a number over text", noteField, 5.0, store.ErrRaised},
+		{"an object over text", noteField, map[string]any{"amount": 1200.0}, store.ErrRaised},
+		{"a number with nothing to compare", unseenField, 5.0, store.ErrRaised},
+		{"text with nothing to compare", unseenField, noteText, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			answer := approve("sara", lead)
+			answer.Change = map[string]any{tc.field: tc.value}
+			if _, err := changeableApproval(t).AnswerApproval("ap", answer); !errors.Is(err, tc.want) {
+				t.Errorf("got %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestARefusedRaiseRecordsNothingAndLeavesTheSlotOpen(t *testing.T) {
+	m := pendingApproval(t, 1)
+	raised := approve("sara", lead)
+	raised.Change = map[string]any{amountField: 1200.0}
+	if _, err := m.AnswerApproval("ap", raised); !errors.Is(err, store.ErrRaised) {
+		t.Fatalf("got %v, want ErrRaised", err)
+	}
+	pending, err := m.PendingApprovals()
+	if err != nil || len(pending) != 1 || len(pending[0].Answers) != 0 {
+		t.Fatalf("got %+v, %v, want one approval with no answers", pending, err)
+	}
+	lowered := approve("sara", lead)
+	lowered.Change = map[string]any{amountField: 120.0}
+	if _, err := m.AnswerApproval("ap", lowered); err != nil {
+		t.Errorf("the slot stayed closed: %v", err)
 	}
 }

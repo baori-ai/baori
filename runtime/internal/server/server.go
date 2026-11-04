@@ -166,6 +166,7 @@ func statusOf(err error) int {
 		{engine.ErrNotParked, http.StatusConflict},
 		{store.ErrNoSuchSlot, http.StatusBadRequest},
 		{store.ErrNotChangeable, http.StatusBadRequest},
+		{store.ErrRaised, http.StatusBadRequest},
 		{engine.ErrInput, http.StatusBadRequest},
 		{engine.ErrRefused, http.StatusUnprocessableEntity},
 		{plan.ErrVersion, http.StatusUnprocessableEntity},

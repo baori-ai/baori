@@ -75,6 +75,16 @@ func TestAnswersThatMakeNoSenseAreRefused(t *testing.T) {
 	}
 }
 
+func TestARaiseOverTheAPIIsRefusedWithASentence(t *testing.T) {
+	s := newSite(t)
+	runID := s.startRefund()
+	s.engine.Wait()
+	body := `{"decision":"approved","by":"sara","change":{"amount":1200}}`
+	answer := s.expectStatus(http.MethodPost, approvePath+s.pendingID(), body, http.StatusBadRequest)
+	expect(t, "sentence", strings.Contains(field(t, answer, "error"), "not raised to 1200"), true)
+	expect(t, "status", s.status(runID), store.RunWaiting)
+}
+
 func TestAnsweringAnUnknownApprovalIsNotFound(t *testing.T) {
 	s := newSite(t)
 	s.expectStatus(http.MethodPost, approvePath+"nobody", answerBody, http.StatusNotFound)
