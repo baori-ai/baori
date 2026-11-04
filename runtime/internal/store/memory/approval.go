@@ -5,6 +5,9 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strconv"
+	"strings"
+	"unicode"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -91,23 +94,62 @@ func checkChange(approval *store.Approval, change map[string]any) error {
 }
 
 // checkLimit holds a change to what was proposed: a number stays between zero and it, so a change never grows the write
-// in either direction. Text, a boolean or null over a value that is not a number has no order to break, so it passes.
-// Anything else cannot be shown to stay in range: a number with nothing to compare it to, or a list or object, which
-// could hold a higher number inside it.
+// in either direction, and a number held as text is treated the same. Text, a boolean or null over a value that is not
+// a number has no order to break, so it passes. Anything else cannot be shown to stay in range: a number or digits with
+// nothing to compare them to, or a list or object, which could hold a higher number inside it.
 func checkLimit(approval *store.Approval, name string, value any) error {
 	baseline := proposedValue(approval, name)
 	if limit, isNumber := number(baseline); isNumber {
 		got, gotNumber := number(value)
-		if gotNumber && inRange(got, limit) {
-			return nil
-		}
-		return fmt.Errorf("%w: %s is %v and a change must lie between zero and that, not %v",
-			store.ErrRaised, name, limit, value)
+		return checkRange(name, limit, gotNumber && inRange(got, limit), value)
 	}
-	if isPlainValue(value) {
+	if text, isText := baseline.(string); isText && hasDigit(text) {
+		return checkTextRange(name, text, value)
+	}
+	if isPlainValue(value) && (baseline != nil || !holdsDigits(value)) {
 		return nil
 	}
 	return fmt.Errorf("%w: %s has no number to compare %v to", store.ErrRaised, name, value)
+}
+
+func checkRange(name string, limit float64, inside bool, value any) error {
+	if inside {
+		return nil
+	}
+	return fmt.Errorf("%w: %s is %v and a change must lie between zero and that, not %v",
+		store.ErrRaised, name, limit, value)
+}
+
+// checkTextRange holds text to the limit in the text it replaces. When either will not parse, the change cannot be
+// shown to stay in range, so it is refused: "1,200.00" must not pass for a lowering of "140.00".
+func checkTextRange(name, baseline string, value any) error {
+	limit, limitParsed := decimal(baseline)
+	text, isText := value.(string)
+	if !limitParsed || !isText {
+		return fmt.Errorf("%w: %s is %q and %v cannot be compared to it", store.ErrRaised, name, baseline, value)
+	}
+	got, gotParsed := decimal(text)
+	return checkRange(name, limit, gotParsed && inRange(got, limit), value)
+}
+
+func hasDigit(text string) bool {
+	return strings.ContainsFunc(text, unicode.IsDigit)
+}
+
+func holdsDigits(value any) bool {
+	text, isText := value.(string)
+	return isText && hasDigit(text)
+}
+
+// decimal reads text as a plain decimal number. It takes no exponent, hex, infinity or spaces, which the worker on the
+// other side may read differently from how ParseFloat does.
+func decimal(text string) (float64, bool) {
+	plain := func(r rune) bool { return (r < '0' || r > '9') && r != '.' && r != '-' && r != '+' }
+	if strings.ContainsFunc(text, plain) {
+		return 0, false
+	}
+	got, err := strconv.ParseFloat(text, 64)
+	return got, err == nil
 }
 
 func inRange(got, limit float64) bool {

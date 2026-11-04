@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -323,5 +324,29 @@ func TestAnEarlierChangeSurvivesALaterChangeToAnotherField(t *testing.T) {
 			!strings.Contains(string(calls[0].Raw), `"note":"b"`) {
 			t.Errorf("got %+v, want amount 90 and note b sent once", calls)
 		}
+	})
+}
+
+// @obligation AC-34
+func TestANumberHeldAsTextCannotBeRaisedAndTheWriteIsNotSent(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		text := map[string]any{amountKey: "140.00"}
+		b.stub.On(askPath, workertest.Script{
+			Map: func(wire.MapRequest) (wire.MapResponse, error) { return wire.MapResponse{Input: text}, nil },
+		})
+		b.stub.On(refundPath, workertest.Script{
+			Map: func(wire.MapRequest) (wire.MapResponse, error) { return wire.MapResponse{Input: text}, nil },
+		})
+		ask := strings.Replace(plainBind, `"binds"`, `"canChange":["amount"],"binds"`, 1)
+		runID := b.runToRest(planOf(t, ask, loneWrite), nil)
+		_, err := b.engine.Answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: "1200.00"}))
+		b.engine.Wait()
+		if !errors.Is(err, store.ErrRaised) {
+			t.Errorf("got %v, want it refused", err)
+		}
+		expect(t, "answers recorded", len(pendingApproval(b).Answers), 0)
+		expect(t, "status", b.status(runID), store.RunWaiting)
+		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
 	})
 }
