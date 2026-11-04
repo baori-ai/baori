@@ -24,9 +24,13 @@ type Client struct {
 	http *http.Client
 }
 
-// New returns a client for the worker at a base URL.
+// New returns a client for the worker at a base URL. It follows no redirect: only that address may hear a request.
 func New(base string) *Client {
-	return &Client{base: base, http: &http.Client{Timeout: callTimeout}}
+	return &Client{base: base, http: &http.Client{Timeout: callTimeout, CheckRedirect: followNoRedirect}}
+}
+
+func followNoRedirect(*http.Request, []*http.Request) error {
+	return http.ErrUseLastResponse
 }
 
 // Health asks the worker whether it is up.
@@ -76,6 +80,9 @@ func (c *Client) post(ctx context.Context, sent call) error {
 }
 
 func (c *Client) decode(sent call, status int, answer []byte) error {
+	if isRedirect(status) {
+		return fmt.Errorf("worker at %s answered %d on %s: %w", c.base, status, sent.path, wire.ErrNoAnswer)
+	}
 	head, stated, notJSON := readHead(answer)
 	if key := caseVariant(head, sent.into); key != "" {
 		return fmt.Errorf(
@@ -102,6 +109,12 @@ func (c *Client) decode(sent call, status int, answer []byte) error {
 		return fmt.Errorf("worker at %s answered %s in the wrong shape (%w): %w", c.base, sent.path, err, wire.ErrNoAnswer)
 	}
 	return nil
+}
+
+// isRedirect tells a 3xx. Whatever its body says, it is no answer from the worker, so it is read as no usable answer
+// ahead of any stated failure or field in it.
+func isRedirect(status int) bool {
+	return status >= http.StatusMultipleChoices && status < http.StatusBadRequest
 }
 
 // readHead reads an answer's keys and its stated failure. The failure comes from the last error key alone, as

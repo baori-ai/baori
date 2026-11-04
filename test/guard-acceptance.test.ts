@@ -277,6 +277,10 @@ void test('AC-44: a key differing only by case from a field is no usable answer,
   await assertProven('AC-44')
 })
 
+void test('AC-45: a redirect is never followed and a 3xx is no usable answer, so no approval is skipped and no write reads as done', async () => {
+  await assertProven('AC-45')
+})
+
 void test('AC-46: a field added to an approved input is refused, null included, and a fallback may still add its own', async () => {
   await assertProven('AC-46')
 })

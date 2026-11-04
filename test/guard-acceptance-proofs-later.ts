@@ -80,6 +80,13 @@ export const laterProofs: Record<string, string[]> = {
     'internal/worker/TestAStatedErrorIsReadFromTheLastOfASameKeyDuplicate',
     'internal/worker/TestOtherUnknownKeysAndTheDataInsideAValueStayAllowed',
   ],
+  'AC-45': [
+    'internal/engine/TestA307PostsTheWriteToNoOtherAddress',
+    'internal/engine/TestAFalseIn3xxSkipsNoApproval',
+    'internal/engine/TestAnOutputIn3xxLeavesAWriteUnknown',
+    'internal/worker/TestA3xxIsNoUsableAnswerWhateverItsBodySays',
+    'internal/worker/TestARedirectIsNeverFollowedOnAnyEndpoint',
+  ],
   'AC-46': [
     'internal/bind/TestCheckCarriedStillTakesAFieldOfItsOwnAndANullAsAbsent',
     'internal/bind/TestCheckComparesKeyPresenceAsWellAsValue',
