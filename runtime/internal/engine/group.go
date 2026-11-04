@@ -34,10 +34,13 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 }
 
 // merged picks what a group's children mean together: an unknown write parks the run whatever its siblings did, a
-// failure comes next, and a sibling waiting for a person only matters when nothing ended the group.
+// failure comes next, and a sibling waiting for a person only matters when nothing ended the group. A failure keeps its
+// own sentence, and it fails the whole run when any gate among the children could not be evaluated, even a later one.
 func merged(outcomes []flow, first flow) flow {
 	waiting := flow{}
+	unread := false
 	for _, outcome := range outcomes {
+		unread = unread || outcome.gateUnread
 		if outcome.kind != flowPause {
 			continue
 		}
@@ -45,6 +48,9 @@ func merged(outcomes []flow, first flow) flow {
 			return outcome
 		}
 		waiting = outcome
+	}
+	if first.kind == flowFail {
+		first.gateUnread = unread
 	}
 	if first.kind != flowNext {
 		return first

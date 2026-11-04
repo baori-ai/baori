@@ -30,6 +30,7 @@ export const laterProofs: Record<string, string[]> = {
     'internal/engine/TestAMalformedConditionAnswerFailsAGateAndReadsNeitherFalseNorTrue',
     'internal/engine/TestAMalformedConditionAnswerFailsTheApprovalAndSendsNothing',
     'internal/engine/TestAMalformedConditionAnswerOnAWriteDoesNotSendIt',
+    'internal/engine/TestAMalformedConditionAnswerOnAnApprovalThatStopsStopsTheRun',
     'internal/engine/TestAMalformedConditionAnswerRefusesTheWriteWhenThePlanCarriesOn',
     'internal/engine/TestAMalformedMapAnswerFailsAnApprovalThatShowsValues',
     'internal/engine/TestANullAnswerToAWriteIsNoAnswerAndParksTheRun',
@@ -59,5 +60,15 @@ export const laterProofs: Record<string, string[]> = {
     'internal/engine/TestARetryWhoseInputCannotBeDigestedParksTheRun',
     'internal/engine/TestARetryWithAChangedInputAfterAnUnknownWriteParksTheRun',
     'internal/server/TestARefusedRetryOfAnUnknownWriteIsListedAndSettledOverTheAPI',
+  ],
+  'AC-43': [
+    'internal/engine/TestAClearFalseInAnOptionalSubAgentStillStopsTheRun',
+    'internal/engine/TestAClearFalseStillStopsAParallelWhoseSiblingGateIsCutOff',
+    'internal/engine/TestAGateFailureAfterASiblingFailedStillFailsTheRun',
+    'internal/engine/TestAGateFailureClearedByARetryStillPasses',
+    'internal/engine/TestAGateFailureSurvivesAPauseOfTheRun',
+    'internal/engine/TestAGateInASubAgentInsideAnotherFailsTheRun',
+    'internal/engine/TestAGateThatCannotBeEvaluatedFailsTheRunWhereverItSits',
+    'internal/engine/TestAnOptionalSubAgentThatFailsOtherwiseStillCarriesOn',
   ],
 }

@@ -268,3 +268,7 @@ void test('AC-41: a /condition answer is read by the exact key result, so no cas
 void test('AC-42: a refused retry of an unknown write says why, parks the run for a person and sends nothing more', async () => {
   await assertProven('AC-42')
 })
+
+void test('AC-43: a gate that cannot be evaluated fails the whole run, in an optional sub-agent too', async () => {
+  await assertProven('AC-43')
+})

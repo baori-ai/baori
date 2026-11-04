@@ -218,6 +218,7 @@ func groupResult(outcome flow) store.StepResult {
 	if outcome.kind == flowFail {
 		res.Status = events.StatusFailed
 		res.Unreachable = outcome.code == codeWorker
+		res.GateUnread = outcome.gateUnread
 	}
 	if outcome.refused {
 		res.Status = store.StepRefused
