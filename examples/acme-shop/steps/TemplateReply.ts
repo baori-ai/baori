@@ -9,10 +9,10 @@ interface Facts {
 }
 
 export class TemplateReply extends CodeStep {
-  override readonly title = 'Use the template reply'
-  override readonly output = Reply
+  readonly title = 'Use the template reply'
+  readonly output = Reply
 
-  override run({ name, orderId, amount }: Facts): { text: string } {
+  run({ name, orderId, amount }: Facts): { text: string } {
     const greeting = name === undefined ? 'Hello' : `Hello ${name}`
     return { text: `${greeting}, we refunded ${String(amount)} EUR for order ${orderId}.` }
   }

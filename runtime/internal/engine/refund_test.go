@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
@@ -157,13 +158,12 @@ func TestTheCustomerLookupFailingLeavesARefundThatStillDrafts(t *testing.T) {
 		t := b.t
 		scriptRefund(b, 140)
 		b.stub.On("lookups.customer", workertest.Script{
-			Map:     mapTo(map[string]any{"id": customerID}),
+			Map:     mapTo(map[string]any{customerKey: customerID}),
 			Execute: alwaysFails().Execute,
 		})
 		runID := b.runToRest(refundPlan(t), refundTicket())
 		expect(t, "status", b.status(runID), store.RunWaiting)
 		b.answer(pendingApproval(b).ID, approveWith(nil))
-		// At 140 the four-eyes condition is false, and with the customer failed a false asks too (FR-52).
 		expect(t, "status at the second approval", b.status(runID), store.RunWaiting)
 		answerFourEyes(b)
 		expect(t, "final status", b.status(runID), store.RunCompleted)
@@ -209,5 +209,81 @@ func TestLoweringTheAmountDoesNotDropTheSecondApprovalOfALargeOrder(t *testing.T
 		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
 		expect(t, "status at the second approval", b.status(runID), store.RunWaiting)
 		expect(t, "second approval", pendingApproval(b).Path, "fourEyes")
+	})
+}
+
+// fraudOnTheTicket answers the fraud line the way the compiled plan wires it: the customer id from the ticket and the
+// total from the order, so nothing here depends on the customer lookup.
+func fraudOnTheTicket() workertest.Script {
+	return workertest.Script{
+		Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+			ticket, _ := req.Context["input"].(map[string]any)
+			input := map[string]any{customerKey: ticket[customerKey], totalKey: numberAt(req.Context, "order", totalKey)}
+			return wire.MapResponse{Input: input, Reads: []string{"input.customerId", orderTotalRead}}, nil
+		},
+		Output: func(wire.OutputRequest) (wire.OutputResponse, error) {
+			return wire.OutputResponse{Output: cleanVerdict()}, nil
+		},
+	}
+}
+
+func startedStep(t *testing.T, found []events.Event, path string) events.Event {
+	t.Helper()
+	for _, event := range found {
+		if event.Type == events.TypeStepStarted && event.StepName == path {
+			return event
+		}
+	}
+	t.Fatalf("no STEP_STARTED for %s", path)
+	return events.Event{}
+}
+
+// expectFraudOnTheTicket checks the fraud line saw no customer, and took the ticket's customer id and the order total.
+func expectFraudOnTheTicket(b *bench, runID string) {
+	b.t.Helper()
+	calls := b.stub.CallsTo(workertest.EndpointMap, "fraud")
+	if len(calls) != 1 {
+		b.t.Fatalf("got %d maps of the fraud line, want 1", len(calls))
+	}
+	var req wire.MapRequest
+	decodeRaw(b.t, calls[0].Raw, &req)
+	expect(b.t, "customer in the context", req.Context["customer"], any(nil))
+	fraud := startedStep(b.t, b.events(runID), "fraud")
+	expect(b.t, "input", asText(b.t, fraud.Input), asText(b.t, map[string]any{customerKey: customerID, totalKey: 140.0}))
+}
+
+func TestARefundWhoseCustomerLookupFailsChecksFraudOnTheTicketsCustomerID(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		scriptRefund(b, 140)
+		b.stub.On("lookups.customer", alwaysFails())
+		b.stub.On("fraud", fraudOnTheTicket())
+		runID := b.runToRest(refundPlan(t), refundTicket())
+		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
+		answerFourEyes(b)
+		expect(t, "status", b.status(runID), store.RunCompleted)
+		expect(t, "approvals asked", len(named(b.events(runID), events.NameApprovalRequested)), 2)
+		expectFraudOnTheTicket(b, runID)
+		b.expectValidStream(runID)
+	})
+}
+
+func TestARefundWhoseCustomerLookupFindsNothingChecksFraudOnTheTicketsCustomerID(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		scriptRefund(b, 140)
+		b.stub.On("lookups.customer", workertest.Script{
+			Map:     mapTo(map[string]any{customerKey: customerID}, "input.customerId"),
+			Execute: outputs(nil).Execute,
+		})
+		b.stub.On("fraud", fraudOnTheTicket())
+		runID := b.runToRest(refundPlan(t), refundTicket())
+		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
+		expect(t, "status", b.status(runID), store.RunCompleted)
+		found := b.events(runID)
+		expect(t, "approvals asked", len(named(found, events.NameApprovalRequested)), 1)
+		expect(t, "approvals skipped", len(named(found, events.NameApprovalSkipped)), 1)
+		expectFraudOnTheTicket(b, runID)
+		b.expectValidStream(runID)
 	})
 }

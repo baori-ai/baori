@@ -4,7 +4,7 @@ The language and toolchain rules for every TypeScript file. Lint is ESLint with 
 
 <!-- trigger: **/*.ts, **/*.tsx -->
 
-- `tsconfig.base.json` turns on `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `isolatedModules` and `verbatimModuleSyntax`; every workspace `tsconfig.json` extends it and MUST NOT turn any of them off. <!-- @rule RL-1fea -->
+- `tsconfig.base.json` turns on `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `isolatedModules` and `verbatimModuleSyntax`; every `tsconfig.json` under `packages/` extends it and MUST NOT turn any of them off. `packages/baori/tsconfig.starter.json` turns on the same flags except `noImplicitOverride`, which it leaves unset; `examples/acme-shop/tsconfig.json` extends the starter and MUST NOT turn any of its flags off. <!-- @rule RL-1fea -->
 - MUST NOT use `any`. Use `unknown` and narrow it. <!-- @rule RL-ae09 -->
 - MUST NOT use `@ts-ignore`. `@ts-expect-error` carries its reason on the same line. <!-- @rule RL-51f7 -->
 - Type assertions (`as X`) and non-null assertions (`!`) are allowed only in tests and where a value cannot be narrowed, such as JSON read from a schema-validated file. `as const` and `satisfies` are always fine. <!-- @rule RL-a240 -->

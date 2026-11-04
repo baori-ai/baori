@@ -14,6 +14,11 @@ export type In<T extends { readonly input: unknown }> = Infer<T['input']>
 /** Read or write. A tool with no access is a read. */
 export type Access = 'read' | 'write'
 
+/** The operation a tool's reconcile asks about. */
+export interface Operation {
+  readonly id: string
+}
+
 /** Driver id to target, the way agent.yaml writes channels: { slack: '#support' }. */
 export type Via = Readonly<Record<string, unknown>>
 

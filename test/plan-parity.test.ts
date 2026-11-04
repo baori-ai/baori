@@ -88,7 +88,7 @@ const enumCases = (): Case[] => [
   planWith('onFailed unknown', 'onFailed', { action: 'wat' }),
   stepWith('otherwise unknown', 'unlessType', { otherwise: { action: 'wat' } }),
   stepWith('idempotency scope', 'refund', { idempotency: { scope: 'wat' } }),
-  stepWith('data class', 'tellTeam', { dataClasses: ['wat'] }),
+  stepWith('data class', 'refundIssued', { dataClasses: ['wat'] }),
 ]
 
 const shapeCases = (): Case[] => [
@@ -128,7 +128,7 @@ const dateCases = (): Case[] =>
     'next tuesday',
   ].map((until) =>
     derive(`until ${until}`, (plan) => {
-      const step = stepOf(plan, 'coolOff')
+      const step = stepOf(plan, 'wait')
       Reflect.deleteProperty(step, 'for')
       Reflect.set(step, 'until', until)
     }),

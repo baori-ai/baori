@@ -18,20 +18,20 @@ import { z } from 'zod'
 import { Agent, Tool, type AgentFlow, type In } from 'baori'
 
 export class LookupOrder extends Tool {
-  override readonly key = 'order'
-  override readonly input = z.object({ orderId: z.string() })
-  override readonly output = z.object({ id: z.string(), total: z.number() })
+  readonly key = 'order'
+  readonly input = z.object({ orderId: z.string() })
+  readonly output = z.object({ id: z.string(), total: z.number() })
 
-  override run({ orderId }: In<this>): { id: string; total: number } {
+  run({ orderId }: In<this>): { id: string; total: number } {
     return { id: orderId, total: 140 }
   }
 }
 
 export default class OrderStatus extends Agent {
-  override readonly input = z.object({ orderId: z.string() })
-  override readonly output = z.object({ total: z.number() })
+  readonly input = z.object({ orderId: z.string() })
+  readonly output = z.object({ total: z.number() })
 
-  override flow(): AgentFlow {
+  flow(): AgentFlow {
     return this.step(LookupOrder).stopUnless((c) => c.order.total > 0)
   }
 }
