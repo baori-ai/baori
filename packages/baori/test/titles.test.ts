@@ -113,3 +113,56 @@ for (const [name, title] of groups) {
 void test('AC-9: a group with no entries is still refused by the plan check', async () => {
   await refuses(sentences('NoEntries'), 'invalid-plan')
 })
+
+const tried: readonly (readonly [string, string, string])[] = [
+  ['TriesOne', 'order', 'Find order'],
+  ['TriesTwo', 'order', 'Find order, 2 tries'],
+  ['DefaultRetry', 'order', 'Find order'],
+  ['WithFallback', 'untitled', 'Untitled, or look up the order'],
+  ['CapitalsFallback', 'untitled', 'Untitled, or VIP check'],
+  ['TriesAndFallback', 'untitled', 'Untitled, 2 tries, or look up the order'],
+  ['TitleBesideBoth', 'untitled', 'Mine'],
+]
+
+for (const [name, id, title] of tried) {
+  void test(`AC-14: the step of ${name} is titled ${title}`, async () => {
+    const plan = await sentences(name)
+    assert.equal(plan.steps.find((found) => found.id === id)?.title, title)
+  })
+}
+
+void test('AC-14: a lookup keeps its default retry and says nothing of it', async () => {
+  const lookup = (await sentences('DefaultRetry')).steps[0]
+  assert.ok(lookup.kind === 'tool')
+  assert.equal(lookup.retry?.tries, 3)
+  assert.equal(lookup.title, 'Find order')
+})
+
+void test('AC-14: the fallback step keeps its own plain title', async () => {
+  const owner = (await sentences('TriesAndFallback')).steps[1]
+  assert.ok(owner.kind === 'code')
+  assert.equal(owner.orUse?.title, 'Look up the order')
+})
+
+void test('AC-18: a flow other than the refund flow follows the same rules', async () => {
+  const plan = await compile('flows/happy.ts', 'Happy')
+  const titleOf = (id: string): string | undefined =>
+    plan.steps.find((found) => found.id === id)?.title
+  assert.deepEqual(['unlessKind', 'lookups', 'shown', 'lead', 'payment'].map(titleOf), [
+    'Stop unless it is a refund',
+    'Find order and person',
+    'When order total is at least 50, lead approves within 4 hours',
+    'When the lead wants it, lead approves',
+    'Pay back, 5 tries, or pay later',
+  ])
+})
+
+void test('AC-10: a duplicate id names the line by its plain title', async () => {
+  const message = await refuses(sentences('DuplicateWithTries'), 'duplicate-key')
+  assert.match(message, /\("Find order", key order\)/)
+})
+
+void test('AC-10: a refused .when on a step with a fallback names its plain title', async () => {
+  const message = await refuses(sentences('RefusedWhenWithFallback'), 'unreadable-condition')
+  assert.match(message, /\("Untitled", key untitled\)/)
+})

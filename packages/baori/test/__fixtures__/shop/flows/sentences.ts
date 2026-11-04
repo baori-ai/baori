@@ -36,66 +36,6 @@ class Written extends Asked {
 class Timed extends Approval {}
 class Lone extends Approval {}
 
-function asking(name: string, approval: new () => Approval): typeof Base {
-  const cls = class extends Base {
-    override flow(): AgentFlow {
-      return this.step(FindOrder)
-        .approval(approval as never)
-        .step(PayLater)
-        .with((c) => ({ orderId: c.order.id, amount: c.order.total }))
-    }
-  }
-  return Object.defineProperty(cls, 'name', { value: name })
-}
-
-export const OneApprover = asking('OneApprover', One)
-export const TwoApprovers = asking('TwoApprovers', Two)
-export const OneOfTwo = asking('OneOfTwo', AnyOfTwo)
-export const OneOfThree = asking('OneOfThree', AnyOfThree)
-export const SomeOfThree = asking('SomeOfThree', TwoOfThree)
-export const WrittenTitle = asking('WrittenTitle', Written)
-export const FromManifest = asking('FromManifest', Timed)
-
-export class WithinADay extends Base {
-  override flow(): AgentFlow {
-    return this.step(FindOrder)
-      .approval(One)
-      .withinADay()
-      .step(PayLater)
-      .with((c) => ({ orderId: c.order.id, amount: c.order.total }))
-  }
-}
-
-export class MailedApprover extends Base {
-  override flow(): AgentFlow {
-    return this.step(FindOrder)
-      .approval(Mailed)
-      .when((c) => c.order.total > 5)
-      .step(PayLater)
-      .with((c) => ({ orderId: c.order.id, amount: c.order.total }))
-  }
-}
-
-export class WrittenTitleWhen extends Base {
-  override flow(): AgentFlow {
-    return this.step(FindOrder)
-      .approval(Written)
-      .when((c) => c.order.total > 5)
-      .step(PayLater)
-      .with((c) => ({ orderId: c.order.id, amount: c.order.total }))
-  }
-}
-
-export class UnreadableBeforeNoApprovers extends Base {
-  override flow(): AgentFlow {
-    return this.step(FindOrder)
-      .approval(Lone)
-      .when(() => true)
-      .step(PayLater)
-      .with((c) => ({ orderId: c.order.id, amount: c.order.total }))
-  }
-}
-
 class LookUpTheOrder extends CodeStep {
   override readonly key = 'first'
   override readonly title = 'Look up the order'
@@ -125,34 +65,91 @@ class Untitled extends CodeStep {
   override readonly output = z.object({ f: z.string() })
 }
 
-const grouping = (name: string, entries: () => readonly unknown[]): typeof Base => {
+function flowed(name: string, build: (base: Base) => AgentFlow): typeof Base {
   const cls = class extends Base {
     override flow(): AgentFlow {
-      return this.parallel('group', entries() as never).step(FindOrder)
+      return build(this)
     }
   }
   return Object.defineProperty(cls, 'name', { value: name })
 }
 
-export const NoEntries = grouping('NoEntries', () => [])
-export const OneEntry = grouping('OneEntry', () => [step(LookUpTheOrder)])
-export const TwoEntries = grouping('TwoEntries', () => [
-  step(LookUpTheOrder),
-  step(LookUpTheCustomer),
-])
-export const ThreeEntries = grouping('ThreeEntries', () => [
-  step(LookUpTheOrder),
-  step(LookUpThePrice),
-  step(LookUpTheCustomer),
-])
-export const NothingShared = grouping('NothingShared', () => [step(LookUpTheOrder), step(Untitled)])
-export const SameTitles = grouping('SameTitles', () => [step(LookUpTheOrder), step(Same)])
-export const KeepsCapitals = grouping('KeepsCapitals', () => [step(Untitled), step(Shout)])
+const asking = (name: string, approval: new () => Approval, days?: number): typeof Base =>
+  flowed(name, (base) => {
+    const asked = base.step(FindOrder).approval(approval as never)
+    return (days === undefined ? asked : asked.withinADay())
+      .step(PayLater)
+      .with((c) => ({ orderId: c.order.id, amount: c.order.total }))
+  })
 
-export class TitledGroup extends Base {
-  override flow(): AgentFlow {
-    return this.parallel('group', [step(LookUpTheOrder), step(LookUpTheCustomer)])
-      .title('Gather')
+const asksWhen = (name: string, approval: new () => Approval): typeof Base =>
+  flowed(name, (base) =>
+    base
       .step(FindOrder)
-  }
-}
+      .approval(approval as never)
+      .when((c) => c.order.total > 5)
+      .step(PayLater)
+      .with((c) => ({ orderId: c.order.id, amount: c.order.total })),
+  )
+
+export const OneApprover = asking('OneApprover', One)
+export const TwoApprovers = asking('TwoApprovers', Two)
+export const OneOfTwo = asking('OneOfTwo', AnyOfTwo)
+export const OneOfThree = asking('OneOfThree', AnyOfThree)
+export const SomeOfThree = asking('SomeOfThree', TwoOfThree)
+export const WrittenTitle = asking('WrittenTitle', Written)
+export const FromManifest = asking('FromManifest', Timed)
+export const WithinADay = asking('WithinADay', One, 1)
+export const MailedApprover = asksWhen('MailedApprover', Mailed)
+export const WrittenTitleWhen = asksWhen('WrittenTitleWhen', Written)
+export const UnreadableBeforeNoApprovers = flowed('UnreadableBeforeNoApprovers', (base) =>
+  base
+    .step(FindOrder)
+    .approval(Lone)
+    .when(() => true)
+    .step(PayLater)
+    .with((c) => ({ orderId: c.order.id, amount: c.order.total })),
+)
+
+const grouping = (name: string, entries: () => readonly unknown[]): typeof Base =>
+  flowed(name, (base) => base.parallel('group', entries() as never).step(FindOrder))
+
+const order = () => step(LookUpTheOrder)
+const customer = () => step(LookUpTheCustomer)
+export const NoEntries = grouping('NoEntries', () => [])
+export const OneEntry = grouping('OneEntry', () => [order()])
+export const TwoEntries = grouping('TwoEntries', () => [order(), customer()])
+export const ThreeEntries = grouping('ThreeEntries', () => [
+  order(),
+  step(LookUpThePrice),
+  customer(),
+])
+export const NothingShared = grouping('NothingShared', () => [order(), step(Untitled)])
+export const SameTitles = grouping('SameTitles', () => [order(), step(Same)])
+export const KeepsCapitals = grouping('KeepsCapitals', () => [step(Untitled), step(Shout)])
+export const TitledGroup = flowed('TitledGroup', (base) =>
+  base.parallel('group', [order(), customer()]).title('Gather').step(FindOrder),
+)
+
+export const TriesOne = flowed('TriesOne', (base) => base.step(FindOrder).tries(1))
+export const TriesTwo = flowed('TriesTwo', (base) => base.step(FindOrder).tries(2))
+export const DefaultRetry = flowed('DefaultRetry', (base) => base.step(FindOrder))
+const fallingBack = (base: Base) => base.step(FindOrder).step(Untitled)
+export const WithFallback = flowed('WithFallback', (base) =>
+  fallingBack(base).orUse(LookUpTheOrder),
+)
+export const CapitalsFallback = flowed('CapitalsFallback', (base) => fallingBack(base).orUse(Shout))
+export const TriesAndFallback = flowed('TriesAndFallback', (base) =>
+  fallingBack(base).tries(2).orUse(LookUpTheOrder),
+)
+export const TitleBesideBoth = flowed('TitleBesideBoth', (base) =>
+  fallingBack(base).tries(2).orUse(LookUpTheOrder).title('Mine'),
+)
+export const DuplicateWithTries = flowed('DuplicateWithTries', (base) =>
+  base.step(FindOrder).tries(2).step(FindOrder),
+)
+export const RefusedWhenWithFallback = flowed('RefusedWhenWithFallback', (base) =>
+  fallingBack(base)
+    .orUse(LookUpTheOrder)
+    .when(() => true),
+)
