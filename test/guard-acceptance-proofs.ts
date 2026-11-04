@@ -141,4 +141,12 @@ export const provenBy: Record<string, string[]> = {
     'internal/worker/TestANullBodyIsNoAnswerOnEveryEndpoint',
     'internal/worker/TestConditionWithoutABooleanResultIsAnError',
   ],
+  'AC-40': [
+    'internal/engine/TestAFallbackNamingTheApprovalOfItsOriginRuns',
+    'internal/engine/TestAWriteBoundByAnotherApprovalThanTheOneItNamesIsRefused',
+    'internal/engine/TestAWriteNamingAnApprovalAsTheFallbackOfAnUnboundStepIsRefused',
+    'internal/engine/TestAWriteNamingAnApprovalThatAnEarlierWriteTookIsRefused',
+    'internal/engine/TestAWriteNamingAnApprovalThatBindsItRuns',
+    'internal/engine/TestAWriteNamingAnApprovalThatWasSkippedRuns',
+  ],
 }

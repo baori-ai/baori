@@ -93,8 +93,12 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 
 // checkApprovals is the execute-time check. A write is held to the approvals that bind it, and a fallback also to those
 // of every write it falls back from, for the fields that write has (D-01M6JQ19F2MB7MHMPYA86068XM). Only a write's own
-// fallback lies under its path, and a group has no approvals, so going up the path finds exactly those.
+// fallback lies under its path, and a group has no approvals, so going up the path finds exactly those. A write that
+// names an approval must also be bound by it.
 func (w *writer) checkApprovals() error {
+	if err := w.boundByTheNamedApproval(); err != nil {
+		return err
+	}
 	if err := w.heldTo(w.a.path, bind.Check); err != nil {
 		return err
 	}
@@ -104,6 +108,22 @@ func (w *writer) checkApprovals() error {
 		}
 	}
 	return nil
+}
+
+// boundByTheNamedApproval holds a write to the approval it names: one by that id must bind the write or a write it
+// falls back from. Whether that approval has been answered is for heldTo to say.
+func (w *writer) boundByTheNamedApproval() error {
+	named := w.a.step.Approval
+	if named == "" {
+		return nil
+	}
+	isNamed := func(path string) bool { return w.r.stepAt(path).ID == named }
+	for origin := w.a.path; origin != ""; origin = parentPath(origin) {
+		if slices.ContainsFunc(w.r.approvalsBinding(origin), isNamed) {
+			return nil
+		}
+	}
+	return fmt.Errorf("step %s names the approval %s, and no approval by that id binds it", w.a.path, named)
 }
 
 // heldTo walks the plan rather than the saved results, so an approval that failed or never ran still counts: each one
