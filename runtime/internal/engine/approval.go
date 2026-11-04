@@ -17,7 +17,7 @@ import (
 // runApproval asks people and pauses the run. With a binding it maps the bound write's whole input now, so what they
 // approve is exactly what the write may later send.
 func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
-	shown, _ := a.input.(map[string]any)
+	shown, isObject := a.input.(map[string]any)
 	if a.step.Condition != nil {
 		holds, failure := r.conditionHolds(ctx, a)
 		if failure != nil {
@@ -26,6 +26,9 @@ func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 		if !holds {
 			return r.skipApproval(a, shown)
 		}
+	}
+	if !isObject && len(a.step.Shows) > 0 {
+		return failureOf(fmt.Errorf("step %s shows values, and the worker's /map answer has no object of them", a.path), 1)
 	}
 	binding, failure := r.bindWrite(ctx, a, shown)
 	if failure != nil {

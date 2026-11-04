@@ -193,6 +193,9 @@ func stopper(a at, res store.StepResult) *events.StepRef {
 
 func (r *runner) afterFailure(ctx context.Context, a at, res store.StepResult) flow {
 	s := a.step
+	if s.Kind == plan.KindGate {
+		return gateFailure(res)
+	}
 	if s.OrUse != nil && !res.NoFallback {
 		return r.runFallback(ctx, a, res)
 	}
@@ -205,6 +208,15 @@ func (r *runner) afterFailure(ctx context.Context, a at, res store.StepResult) f
 	}
 	if s.Otherwise != nil {
 		return flow{kind: flowStop, stoppedBy: ref(a), message: res.Error}
+	}
+	return flow{kind: flowFail, message: res.Error}
+}
+
+// gateFailure ends the run when a gate could not be evaluated. That is neither a false, so nothing stops the run in the
+// gate's name, nor a true, so no fallback, optional or continue carries the plan past it.
+func gateFailure(res store.StepResult) flow {
+	if res.Unreachable {
+		return flow{kind: flowFail, code: codeWorker, message: res.Error}
 	}
 	return flow{kind: flowFail, message: res.Error}
 }

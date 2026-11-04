@@ -128,4 +128,17 @@ export const provenBy: Record<string, string[]> = {
     'internal/engine/TestTheRefundPlansFallbackIsRefusedWithAnotherAmount',
     'internal/engine/TestTheRefundPlansFallbackRunsAfterAFailedWriteWithTheApprovedValues',
   ],
+  'AC-39': [
+    'internal/engine/TestAGateTheWorkerCouldNotEvaluateFailsTheRunAndDoesNotStopIt',
+    'internal/engine/TestAMalformedConditionAnswerAfterAChangeRefusesTheWrite',
+    'internal/engine/TestAMalformedConditionAnswerFailsAGateAndReadsNeitherFalseNorTrue',
+    'internal/engine/TestAMalformedConditionAnswerFailsTheApprovalAndSendsNothing',
+    'internal/engine/TestAMalformedConditionAnswerOnAWriteDoesNotSendIt',
+    'internal/engine/TestAMalformedConditionAnswerRefusesTheWriteWhenThePlanCarriesOn',
+    'internal/engine/TestAMalformedMapAnswerFailsAnApprovalThatShowsValues',
+    'internal/engine/TestANullAnswerToAWriteIsNoAnswerAndParksTheRun',
+    'internal/engine/TestAWellFormedFalseStillSkipsTheApproval',
+    'internal/worker/TestANullBodyIsNoAnswerOnEveryEndpoint',
+    'internal/worker/TestConditionWithoutABooleanResultIsAnError',
+  ],
 }

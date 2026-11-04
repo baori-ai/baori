@@ -76,11 +76,11 @@ func (c *Client) post(ctx context.Context, sent call) error {
 }
 
 func (c *Client) decode(sent call, status int, answer []byte) error {
-	var head struct {
+	var head *struct {
 		Error *wire.CallError `json:"error"`
 	}
 	notJSON := json.Unmarshal(answer, &head)
-	if notJSON == nil && head.Error != nil {
+	if notJSON == nil && head != nil && head.Error != nil {
 		return head.Error
 	}
 	if status >= http.StatusInternalServerError {
@@ -91,6 +91,9 @@ func (c *Client) decode(sent call, status int, answer []byte) error {
 	}
 	if notJSON != nil {
 		return fmt.Errorf("worker at %s answered %s with something that is not JSON: %w", c.base, sent.path, wire.ErrNoAnswer)
+	}
+	if head == nil {
+		return fmt.Errorf("worker at %s answered %s with null: %w", c.base, sent.path, wire.ErrNoAnswer)
 	}
 	if err := json.Unmarshal(answer, sent.into); err != nil {
 		return fmt.Errorf("worker at %s answered %s in the wrong shape (%w): %w", c.base, sent.path, err, wire.ErrNoAnswer)

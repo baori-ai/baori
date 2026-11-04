@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
@@ -20,11 +21,21 @@ func (c *Client) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.Exe
 	return resp, err
 }
 
-// Condition evaluates a condition in the worker.
+// Condition evaluates a condition in the worker. An answer with no boolean result is no usable answer: it is never a
+// false, which would skip an approval, and never a true.
 func (c *Client) Condition(ctx context.Context, req wire.ConditionRequest) (wire.ConditionResponse, error) {
-	var resp wire.ConditionResponse
-	err := c.post(ctx, call{path: "/condition", body: req, into: &resp})
-	return resp, err
+	var answer struct {
+		Result *bool `json:"result"`
+	}
+	if err := c.post(ctx, call{path: "/condition", body: req, into: &answer}); err != nil {
+		return wire.ConditionResponse{}, err
+	}
+	if answer.Result == nil {
+		return wire.ConditionResponse{}, fmt.Errorf(
+			"worker at %s answered /condition with no boolean result: %w", c.base, wire.ErrNoAnswer,
+		)
+	}
+	return wire.ConditionResponse{Result: *answer.Result}, nil
 }
 
 // Output asks the worker for an agent's output.
