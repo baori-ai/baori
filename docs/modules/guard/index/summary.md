@@ -1,36 +1,46 @@
 # The guard (runtime)
 
-**State:** skeleton. **Go module:** `github.com/baori-ai/baori/runtime` (`runtime/`), Go 1.26, no dependencies.
+**State:** built against a stub worker; the real TypeScript worker is not connected yet. **Go module:** `github.com/baori-ai/baori/runtime` (`runtime/`), Go 1.26, no dependencies.
 
 ## What it is for
 
-The program that runs an agent's compiled plan, which developers install and never write. It holds every key, makes every model call and is the only way an agent reaches anything outside. It runs the order of steps, parallel groups, gates, approvals, waits, retries and budgets. It never runs user code itself: mappings, conditions and tool bodies go to the TypeScript worker. The promise is "we limit what a hijacked agent can do".
+The program that runs an agent's compiled plan, which developers install and never write. It is meant to hold every key, make every model call and be the only way an agent reaches anything outside. It runs the order of steps, parallel groups, gates, approvals and waits, with retries and fallbacks. It never runs user code itself: mappings, conditions and tool bodies go to the worker. The promise is "we limit what a hijacked agent can do".
 
 ## What exists today
 
 | Feature | Docs |
 | --- | --- |
-| The guard command | [business](../features/guard-command/business.md), [technical](../features/guard-command/technical.md) |
+| The guard command and its API | [business](../features/guard-command/business.md), [technical](../features/guard-command/technical.md), [api](../features/guard-command/api.md) |
 
-`runtime/internal/` is an empty package, reserved for what comes next.
+| Package | Holds |
+| --- | --- |
+| `internal/plan` | Decoding a compiled plan |
+| `internal/schema` | The JSON Schema checker for run inputs, event payloads and the tests |
+| `internal/bind` | The digest of a write's input, and the check against its approval |
+| `internal/engine` | The interpreter, and the `Worker`, `Clock` and `IDs` seams |
+| `internal/store`, `internal/store/memory` | The `Store` interface and the memory store |
+| `internal/worker`, `worker/wire`, `worker/workertest` | The worker client, its messages, the stub worker |
+| `internal/events` | The event shape and the hub |
+| `internal/server` | The HTTP API and SSE |
 
-## Planned scope in the first slice
+## Not built yet
 
-From `docs/requirements.md` section 14, step 4: standard library only, a memory store behind one store interface, an executor per step kind, HTTP and SSE out, run against a stub worker over local HTTP (`/map`, `/execute`, `/condition`, `/output`, `/fake`).
+`each` steps (a plan with one is refused), `ai` steps in live mode (refused, there is no model adapter), DBOS and crash recovery, the sandbox, budget enforcement, and approval expiry, reminders and escalation. The list with reasons is in `docs/decisions-during-build.md`.
 
 ## Rules that govern it
 
 - Standard library only until the DBOS compatibility spike adds the first dependency on purpose (RL-cc7d).
 - The guard holds every key; the worker never holds a private key or provider credential (`docs/instructions/rules/baori/security-by-default.md`).
+- An interface exists only as a driver seam named in `docs/instructions/architecture/` (RL-f3a4).
 
 ## Commands
 
 ```bash
-cd runtime && go run ./cmd/guard version
+cd runtime && go run ./cmd/guard serve
 ```
 
 ```bash
-cd runtime && go test ./...
+npm run test:go
 ```
 
 ## Build
