@@ -91,11 +91,25 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 	return store.StepResult{}, false
 }
 
-// checkApprovals is the execute-time check. It walks the plan rather than the saved results, so an approval that failed
-// or never ran still counts: each one that binds this write must have been skipped or answered, and the input must be
-// what it approved.
+// checkApprovals is the execute-time check. A write is held to the approvals that bind it, and a fallback also to those
+// of every write it falls back from, for the fields that write has (D-01M6JQ19F2MB7MHMPYA86068XM). Only a write's own
+// fallback lies under its path, and a group has no approvals, so going up the path finds exactly those.
 func (w *writer) checkApprovals() error {
-	for _, path := range w.r.approvalsBinding(w.a.path) {
+	if err := w.heldTo(w.a.path, bind.Check); err != nil {
+		return err
+	}
+	for origin := parentPath(w.a.path); origin != ""; origin = parentPath(origin) {
+		if err := w.heldTo(origin, bind.CheckCarried); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// heldTo walks the plan rather than the saved results, so an approval that failed or never ran still counts: each one
+// that binds the write path must have been skipped or answered, and the input must be what it approved.
+func (w *writer) heldTo(writePath string, check func(map[string]any, any) error) error {
+	for _, path := range w.r.approvalsBinding(writePath) {
 		if w.r.skippedAt(path) {
 			continue
 		}
@@ -103,7 +117,7 @@ func (w *writer) checkApprovals() error {
 		if approval.Status != events.StatusDone || approval.Binding == nil {
 			return fmt.Errorf("the approval at %s has not finished with an answer", path)
 		}
-		if err := bind.Check(approval.Binding.Input, w.a.input); err != nil {
+		if err := check(approval.Binding.Input, w.a.input); err != nil {
 			return fmt.Errorf("the approval at %s: %w", path, err)
 		}
 	}

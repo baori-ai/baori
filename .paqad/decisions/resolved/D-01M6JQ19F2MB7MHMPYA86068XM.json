@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6JQ19F2MB7MHMPYA86068XM",
+  "category": "spec.change",
+  "title": "A fallback write is not held to the approval",
+  "context": "Third review probe on the refund plan's shape: approved at 140, the provider fails, and the manual refund fallback sends 99999 because the execute-time check covers only the bound write. A fallback can legitimately have a different tool and input, so the design needs a ruling. Three smaller fix-now findings go ahead regardless.",
+  "options": [
+    {
+      "option_key": "same-values",
+      "label": "Fallback runs only if it carries the approved values, else refused",
+      "one_line_preview": "Fallback runs only if it carries the approved values, else refused",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fallback-approval",
+      "label": "Fallback needs its own approval, flow and compiler change",
+      "one_line_preview": "Fallback needs its own approval, flow and compiler change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "debt",
+      "label": "Record as high debt and ship",
+      "one_line_preview": "Record as high debt and ship",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "same-values",
+  "created_at": "2026-11-04T07:23:05.570Z",
+  "status": "resolved",
+  "change": "01M6HJYB4FX462ZEKWYV61EESN",
+  "chosen": "same-values",
+  "rationale": "Owner chose in chat: a fallback runs only if it carries the approved values for the fields the approved write has; otherwise refused. Review continues as an open review until one finds nothing to fix now.",
+  "resolved_at": "2026-11-04T07:24:13.887Z",
+  "decision_id": "D-01M6JQ19F2MB7MHMPYA86068XM",
+  "fingerprint": "sha256:fe5f197ead3974dbc69735aefb121e4cd4fda3bf19d42fc05af7a77d7640487b",
+  "question": "A fallback write is not held to the approval",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6HJYB4FX462ZEKWYV61EESN",
+  "ttl_until": "2026-12-04T07:23:05.570Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "same-values",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T07:24:13.887Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose in chat: a fallback runs only if it carries the approved values for the fields the approved write has; otherwise refused. Review continues as an open review until one finds nothing to fix now."
+  }
+}

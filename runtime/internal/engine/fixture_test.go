@@ -123,7 +123,7 @@ func scriptDecision(s *workertest.Stub, total float64) {
 		Execute: func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 			input, _ := req.Input.(map[string]any)
 			return wire.ExecuteResponse{
-				Output: map[string]any{"ok": true, amountKey: input[amountKey], "reference": "re_8Qz"},
+				Output: map[string]any{"ok": true, amountKey: input[amountKey], referenceKey: "re_8Qz"},
 			}, nil
 		},
 	})

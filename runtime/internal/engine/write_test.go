@@ -188,7 +188,7 @@ func TestTheFallbackRunsAfterAFailedOutcome(t *testing.T) {
 		executeScript(b, "1042", func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 			return wire.ExecuteResponse{}, &wire.CallError{Message: "declined by the bank", Retryable: true}
 		})
-		b.stub.On(manualPath, outputs(map[string]any{"ok": true, "reference": "manual"}))
+		b.stub.On(manualPath, outputs(map[string]any{"ok": true, referenceKey: manualQueue}))
 		runID := b.runToRest(planOf(t, orderOutput, refundWrite, afterStep), nil)
 		if got := len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)); got != 2 {
 			t.Errorf("the refund ran %d times, want both tries", got)
@@ -203,7 +203,7 @@ func TestTheFallbackRunsAfterAFailedOutcome(t *testing.T) {
 		var req wire.ExecuteRequest
 		decodeRaw(t, b.stub.CallsTo(workertest.EndpointExecute, "after")[0].Raw, &req)
 		output, ok := req.Context[refundPath].(map[string]any)
-		if !ok || output["reference"] != "manual" {
+		if !ok || output[referenceKey] != manualQueue {
 			t.Errorf("the context under refund: got %v, want the fallback's output", req.Context[refundPath])
 		}
 		b.expectValidStream(runID)

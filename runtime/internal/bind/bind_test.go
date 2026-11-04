@@ -121,3 +121,33 @@ func TestCheckReportsAValueThatIsNotJSON(t *testing.T) {
 		})
 	}
 }
+
+// @obligation AC-38
+func TestCheckCarriedHoldsOnlyTheApprovedFields(t *testing.T) {
+	approved := map[string]any{order: "1042", amount: 120.0}
+	cases := []struct {
+		name  string
+		input any
+		want  string
+	}{
+		{"the approved values", map[string]any{order: "1042", amount: 120}, ""},
+		{"a field of its own", map[string]any{order: "1042", amount: 120.0, "queue": "manual"}, ""},
+		{"another amount", map[string]any{order: "1042", amount: 99999.0}, changed},
+		{"a field left out", map[string]any{order: "1042"}, changed},
+		{"a string", "1042", "is not an object"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := bind.CheckCarried(approved, tc.input)
+			if tc.want == "" {
+				if err != nil {
+					t.Errorf("got %v, want no error", err)
+				}
+				return
+			}
+			if !errors.Is(err, bind.ErrChanged) || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("got %v, want ErrChanged naming %q", err, tc.want)
+			}
+		})
+	}
+}

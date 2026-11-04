@@ -121,4 +121,11 @@ export const provenBy: Record<string, string[]> = {
     'internal/engine/TestDigitsOverAnObjectBaselineAreRefusedAndTheWriteIsNotSent',
     'internal/store/memory/TestDigitsOverAnObjectOrAListBaselineAreRefused',
   ],
+  'AC-38': [
+    'internal/bind/TestCheckCarriedHoldsOnlyTheApprovedFields',
+    'internal/engine/TestAFallbackCarryingTheApprovedValuesRuns',
+    'internal/engine/TestAFallbackThatLeavesTheApprovedValuesIsRefused',
+    'internal/engine/TestTheRefundPlansFallbackIsRefusedWithAnotherAmount',
+    'internal/engine/TestTheRefundPlansFallbackRunsAfterAFailedWriteWithTheApprovedValues',
+  ],
 }
