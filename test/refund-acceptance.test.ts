@@ -36,6 +36,6 @@ void test('AC-20: the override-free demo lints green with the shared lint config
   assert.equal(result.status, 0, result.stdout)
 })
 
-void test('AC-23: typecheck, format and duplicates pass across the workspace', () => {
-  for (const script of ['typecheck', 'format:check', 'duplicates']) npm(script)
+void test('AC-23: typecheck, lint, format and duplicates pass; knip fails and is left out, as TD-01M6KN4AHPY1TVAKYE30KK77HB records', () => {
+  for (const script of ['typecheck', 'lint', 'format:check', 'duplicates']) npm(script)
 })
