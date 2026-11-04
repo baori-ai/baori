@@ -119,6 +119,10 @@ const provenBy: Record<string, string[]> = {
     'internal/server/TestTheSameSettlementPostedTwiceGetsAConflictAndTheOtherWriteStaysUnknown',
   ],
   'AC-30': ['internal/engine/TestLoweringTheAmountDoesNotDropTheSecondApprovalOfALargeOrder'],
+  'AC-31': [
+    'internal/engine/TestABindingNeverCrossesASubAgentInEitherDirection',
+    'internal/engine/TestANestedStepWithTheSameIdNeverTakesTheBindingFromTheRealWrite',
+  ],
 }
 
 interface Run {
@@ -328,4 +332,8 @@ void test('AC-29: the same settlement twice gets a conflict and the other write 
 
 void test('AC-30: the refund fixture reads order.total as the contract plan does', async () => {
   await assertProven('AC-30')
+})
+
+void test('AC-31: a same-named nested step never takes the binding, and a binding never crosses a sub-agent', async () => {
+  await assertProven('AC-31')
 })
