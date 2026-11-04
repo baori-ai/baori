@@ -22,12 +22,15 @@ var ErrInvalid = errors.New("the plan does not match the contract")
 // ErrSchema marks an embedded schema the guard cannot compile. It is never a verdict on a plan: no plan is valid then.
 var ErrSchema = errors.New("the guard's plan schema does not compile")
 
-// Validator compiles the contract's plan schema and gives the check to run over a plan file's raw bytes. It refuses on
-// the first problem, in the order schema.Validate states, with a sentence naming the path and the value.
-func Validator() (func(data []byte) error, error) {
-	return validatorOf(contractSchema)
+// SchemaCompiles says whether the embedded schema can check anything at all. The guard asks this before it loads any
+// plan, so it refuses to start on a schema that does not compile even with an empty plans directory.
+func SchemaCompiles() error {
+	_, err := validatorOf(contractSchema)
+	return err
 }
 
+// validatorOf compiles a schema document and gives the check to run over a plan file's raw bytes. It refuses on the
+// first problem, in the order schema.Validate states, with a sentence naming the path and the value.
 func validatorOf(document []byte) (func(data []byte) error, error) {
 	compiled, err := schema.CompileWithFormats("", document)
 	if err != nil {
@@ -49,7 +52,7 @@ func validatorOf(document []byte) (func(data []byte) error, error) {
 // into a Plan first would hide a field in the wrong case, since the Go decoder ignores case. It is not part of Decode,
 // because Decode also reads back the stored plan of a run, and hand-written engine plans never come through a file.
 func Validate(data []byte) error {
-	check, err := Validator()
+	check, err := validatorOf(contractSchema)
 	if err != nil {
 		return err
 	}
