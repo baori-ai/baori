@@ -41,6 +41,9 @@ func (e *Engine) recordAnswer(approval store.Approval) error {
 	}
 	a := r.atPath(approval.Path, saved)
 	r.custom(a, events.NameApprovalAnswered, answeredValue(approval))
+	if len(approval.Reopened) > 0 {
+		r.tellChannels(a, a.step.Via, "A value changed, approve again: "+approvalText(a))
+	}
 	if approval.Status != store.ApprovalPending {
 		saved.Answered = &approval
 		r.save(approval.Path, saved)

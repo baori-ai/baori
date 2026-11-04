@@ -105,3 +105,41 @@ func TestABindingLooksInTheApprovalsOwnGroupFirst(t *testing.T) {
 		}
 	})
 }
+
+const fourEyesAsk = `{"id":"large","kind":"approval","approvers":["lead","finance"],"count":2,"via":{"email":true},` +
+	`"canChange":["amount"],"binds":"refund"}`
+
+func TestALaterChangeNeedsTheEarlierApproverAgainBeforeTheWriteRuns(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		b.stub.On(askPath, workertest.Script{
+			Map: func(wire.MapRequest) (wire.MapResponse, error) {
+				return wire.MapResponse{Input: map[string]any{orderKey: "1042", amountKey: 140.0}}, nil
+			},
+		})
+		b.stub.On(refundPath, workertest.Script{
+			Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+				return wire.MapResponse{Input: refundInput(req)}, nil
+			},
+		})
+		runID := b.runToRest(planOf(t, fourEyesAsk, loneWrite), nil)
+		id := pendingApproval(b).ID
+		b.answer(id, store.Answer{By: personName, Decision: store.ApprovalApproved})
+		b.answer(id, store.Answer{
+			By: "bo", Decision: store.ApprovalApproved, Change: map[string]any{amountKey: 90.0},
+		})
+		expect(t, "status after the change", b.status(runID), store.RunWaiting)
+		expect(t, "sends after the change", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
+		answered := named(b.events(runID), events.NameApprovalAnswered)
+		expect(t, "received after the change", answered[1].Value["received"], any(1))
+		messages, _ := b.store.Outbox()
+		expect(t, "messages: the ask and the ask again", len(messages), 2)
+		b.answer(id, store.Answer{By: personName, Decision: store.ApprovalApproved})
+		expect(t, "status after approving again", b.status(runID), store.RunCompleted)
+		calls := b.stub.CallsTo(workertest.EndpointExecute, refundPath)
+		if len(calls) != 1 || !strings.Contains(string(calls[0].Raw), `"amount":90`) {
+			t.Errorf("got %+v, want amount 90 sent once", calls)
+		}
+		b.expectValidStream(runID)
+	})
+}

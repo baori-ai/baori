@@ -2,6 +2,7 @@ package memory
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -21,8 +22,8 @@ func (m *Store) CreateApproval(approval store.Approval) error {
 }
 
 // AnswerApproval takes one answer with an atomic compare-and-set per approver slot: the first answer in a slot wins,
-// and the same person counts once. The returned status leaves pending for exactly one answer: the one that completes
-// the approval, by reaching the count or by declining.
+// and the same person counts once. A change voids the earlier approvals, which reopens their slots. The returned status
+// leaves pending for exactly one answer: the one that completes the approval, by reaching the count or by declining.
 func (m *Store) AnswerApproval(id string, a store.Answer) (store.Approval, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -33,6 +34,10 @@ func (m *Store) AnswerApproval(id string, a store.Answer) (store.Approval, error
 	answer, err := admit(approval, a)
 	if err != nil {
 		return store.Approval{}, fmt.Errorf("approval %s: %w", id, err)
+	}
+	approval.Reopened = invalidatedSlots(approval, answer)
+	if len(approval.Reopened) > 0 {
+		approval.Answers = nil
 	}
 	approval.Answers = append(approval.Answers, answer)
 	approval.Status = statusAfter(approval, answer)
@@ -129,6 +134,47 @@ func openSlot(approval *store.Approval) string {
 	return ""
 }
 
+// invalidatedSlots gives the slots an answer reopens: a change to what the earlier approvers saw voids their approvals,
+// because they did not approve the new values.
+func invalidatedSlots(approval *store.Approval, answer store.Answer) []string {
+	if answer.Decision != store.ApprovalApproved || !changesValue(approval, answer.Change) {
+		return nil
+	}
+	slots := make([]string, 0, len(approval.Answers))
+	for _, earlier := range approval.Answers {
+		slots = append(slots, earlier.Slot)
+	}
+	return slots
+}
+
+func changesValue(approval *store.Approval, change map[string]any) bool {
+	for name, value := range change {
+		if !sameValue(currentValue(approval, name), value) {
+			return true
+		}
+	}
+	return false
+}
+
+func currentValue(approval *store.Approval, name string) any {
+	current := proposedValue(approval, name)
+	for _, earlier := range approval.Answers {
+		if value, ok := earlier.Change[name]; ok {
+			current = value
+		}
+	}
+	return current
+}
+
+func sameValue(left, right any) bool {
+	a, leftNumber := number(left)
+	b, rightNumber := number(right)
+	if leftNumber && rightNumber {
+		return a == b
+	}
+	return reflect.DeepEqual(left, right)
+}
+
 func statusAfter(approval *store.Approval, answer store.Answer) string {
 	if answer.Decision == store.ApprovalDeclined {
 		return store.ApprovalDeclined
@@ -158,6 +204,7 @@ func cloneApproval(approval store.Approval) store.Approval {
 	copied.CanChange = slices.Clone(approval.CanChange)
 	copied.Shows = cloneMap(approval.Shows)
 	copied.Proposed = cloneMap(approval.Proposed)
+	copied.Reopened = slices.Clone(approval.Reopened)
 	copied.Answers = make([]store.Answer, len(approval.Answers))
 	for i, a := range approval.Answers {
 		copied.Answers[i] = a

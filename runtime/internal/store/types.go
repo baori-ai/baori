@@ -116,6 +116,7 @@ type Approval struct {
 	Digest      string         `json:"digest,omitempty"`
 	Proposed    map[string]any `json:"proposed,omitempty"`
 	Answers     []Answer       `json:"answers,omitempty"`
+	Reopened    []string       `json:"reopened,omitempty"`
 }
 
 // Answer is one person's answer in one slot. The name is recorded as given and marked unverified.
