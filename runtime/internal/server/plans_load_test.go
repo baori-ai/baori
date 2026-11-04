@@ -278,3 +278,24 @@ func TestWhatASkipClearedIsReadThroughTheRun(t *testing.T) {
 		t.Errorf("got %s, want the skip's record", answer)
 	}
 }
+
+func TestAPlanFileThatCannotBeReadAsAPlanAnswers422AndNever500(t *testing.T) {
+	cases := []struct {
+		name string
+		file string
+		want string
+	}{
+		{"a truncated file", `{"plan":1,`, "not valid JSON"},
+		{"a plan version held as text", `{"plan":"1","agent":"refund"}`, "not valid JSON"},
+		{"a value the schema allows and the decoder cannot read", `{"plan":1,"agent":"refund","version":"1.0.0","steps":[` +
+			`{"id":"a","kind":"code","timeout":"99999999999999999999d"}]}`, "does not match the contract"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newSite(t)
+			s.files[refundFile] = &fstest.MapFile{Data: []byte(tc.file)}
+			s.expectStatus(http.MethodPost, reloadPath, "", http.StatusOK)
+			s.expectNoRunStarts(tc.want)
+		})
+	}
+}
