@@ -288,3 +288,7 @@ void test('AC-46: a field added to an approved input is refused, null included, 
 void test('AC-47: an error with no message, beside a field or of the wrong shape is no stated failure, so a write parks with no fallback or free retry', async () => {
   await assertProven('AC-47')
 })
+
+void test('AC-48: a group holding a gate with a condition that cannot be evaluated fails the whole run, in an optional sub-agent too', async () => {
+  await assertProven('AC-48')
+})
