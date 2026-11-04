@@ -13,8 +13,8 @@ export function place(where: Where): string {
   return `${line} ("${where.title}", key ${where.key})`
 }
 
-/** Joins names the way a sentence does: a, b and c. */
-export function listed(names: readonly string[]): string {
+/** Joins names the way a sentence does: a, b and c, or a, b or c. */
+export function listed(names: readonly string[], word = 'and'): string {
   if (names.length < 2) return names.join('')
-  return `${names.slice(0, -1).join(', ')} and ${names.slice(-1).join('')}`
+  return `${names.slice(0, -1).join(', ')} ${word} ${names.slice(-1).join('')}`
 }

@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6KQSYM821YXWMA6KCHRQR6E",
+  "category": "intake.requirement",
+  "title": "Should approval titles name a currency?",
+  "context": "The old refund titles said 'Over 100 EUR'; the new derived title can say 'When order total is over 100'. The guard compares the number alone (c.order.total > 100) and each Order carries its own currency at run time, so a fixed 'EUR' would be untrue for an order in another currency. The only currency the compiler can see is the agent.yaml budget (EUR), which sets what a run may spend, not what an order is priced in.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Leave it out: 'When order total is over 100'. Always true, and no new rule.",
+      "one_line_preview": "Leave it out: 'When order total is over 100'. Always true, and no new rule.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Take the budget's currency when a condition reads a money-like path: 'over 100 EUR'. Reads like the old title, but is untrue for an order in another currency and needs a rule for what counts as money-like.",
+      "one_line_preview": "Take the budget's currency when a condition reads a money-like path: 'over 100 EUR'. Reads like the old title, but is untrue for an order in another currency and needs a rule for what counts as money-like.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "A developer-declared currency on the schema field: 'over 100 EUR'. The developer decides, but it adds a new declaration and is still untrue for an order in another currency unless the shop has one currency.",
+      "one_line_preview": "A developer-declared currency on the schema field: 'over 100 EUR'. The developer decides, but it adds a new declaration and is still untrue for an order in another currency unless the shop has one currency.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-04T16:55:48.105Z",
+  "status": "resolved",
+  "change": "01M6KQASRX9VZEAGX8FPV87H6R",
+  "chosen": "a",
+  "rationale": "Owner's choice: leave the currency out. The guard compares the number alone and each order carries its own currency, so a named currency could be untrue.",
+  "resolved_at": "2026-11-04T17:08:06.035Z",
+  "decision_id": "D-01M6KQSYM821YXWMA6KCHRQR6E",
+  "fingerprint": "sha256:048dc04e1e68be92148d735878129fb164e853cb90c4410fe0081ecb45374be1",
+  "question": "Should approval titles name a currency?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6KQASRX9VZEAGX8FPV87H6R",
+  "ttl_until": "2026-11-18T16:55:48.105Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T17:08:06.035Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner's choice: leave the currency out. The guard compares the number alone and each order carries its own currency, so a named currency could be untrue."
+  }
+}

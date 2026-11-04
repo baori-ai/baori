@@ -1,4 +1,5 @@
-const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+/** refund becomes Refund, with no other change of case. */
+export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
 function words(name: string): string[] {
   return name
