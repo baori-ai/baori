@@ -1,0 +1,54 @@
+package events
+
+// The AG-UI event types the guard emits.
+const (
+	TypeRunStarted     = "RUN_STARTED"
+	TypeRunFinished    = "RUN_FINISHED"
+	TypeRunError       = "RUN_ERROR"
+	TypeStepStarted    = "STEP_STARTED"
+	TypeStepFinished   = "STEP_FINISHED"
+	TypeToolCallStart  = "TOOL_CALL_START"
+	TypeToolCallArgs   = "TOOL_CALL_ARGS"
+	TypeToolCallEnd    = "TOOL_CALL_END"
+	TypeToolCallResult = "TOOL_CALL_RESULT"
+	TypeCustom         = "CUSTOM"
+)
+
+// The STEP_FINISHED statuses of the contract.
+const (
+	StatusDone    = "done"
+	StatusFailed  = "failed"
+	StatusSkipped = "skipped"
+	StatusStopped = "stopped"
+	StatusWaiting = "waiting"
+	StatusUnknown = "unknown"
+	StatusParked  = "parked"
+)
+
+// The RUN_FINISHED outcomes of the contract.
+const (
+	OutcomeCompleted = "completed"
+	OutcomeStopped   = "stopped"
+	OutcomeFailed    = "failed"
+)
+
+// The custom event names the guard emits.
+const (
+	NameApprovalRequested = "approval.requested"
+	NameApprovalAnswered  = "approval.answered"
+	NameApprovalSkipped   = "approval.skipped"
+	NameApprovalBound     = "approval.bound"
+	NameApprovalRefused   = "approval.refused"
+	NameGateStopped       = "gate.stopped"
+	NameCostUpdated       = "cost.updated"
+	NameGuardBlocked      = "guard.blocked"
+	NameNotifySent        = "notify.sent"
+	NameAgentStarted      = "agent.started"
+	NameAgentFinished     = "agent.finished"
+	NameWaitStarted       = "wait.started"
+	NameWaitEnded         = "wait.ended"
+	NameFallbackUsed      = "fallback.used"
+	NameWriteSent         = "write.sent"
+	NameWriteReconciled   = "write.reconciled"
+	NameRunParked         = "run.parked"
+)

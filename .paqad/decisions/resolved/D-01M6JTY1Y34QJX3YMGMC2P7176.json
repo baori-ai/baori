@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6JTY1Y34QJX3YMGMC2P7176",
+  "category": "spec.change",
+  "title": "An unevaluable gate inside an optional sub-agent",
+  "context": "A gate in an optional or orContinue sub-agent with an unreadable worker answer let the plan carry on and send the next write, while a clear false stopped it. FR-6 says an optional child's failure continues.",
+  "options": [
+    {
+      "option_key": "fail-run",
+      "label": "Fail the whole run",
+      "one_line_preview": "Fail the whole run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "optional-stays",
+      "label": "Optional stays optional, recorded as debt",
+      "one_line_preview": "Optional stays optional, recorded as debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fail-run",
+  "created_at": "2026-11-04T08:31:13.859Z",
+  "status": "resolved",
+  "change": "01M6HJYB4FX462ZEKWYV61EESN",
+  "chosen": "fail-run",
+  "rationale": "Owner chose in chat: an unevaluable gate fails the run wherever it sits, as an exception to FR-6.",
+  "resolved_at": "2026-11-04T08:31:14.376Z",
+  "decision_id": "D-01M6JTY1Y34QJX3YMGMC2P7176",
+  "fingerprint": "sha256:b0f855243af0b9cf04953fcbef3e7abdc55610e8d576c92263b7cc1ce1867983",
+  "question": "An unevaluable gate inside an optional sub-agent",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6HJYB4FX462ZEKWYV61EESN",
+  "ttl_until": "2026-12-04T08:31:13.859Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fail-run",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T08:31:14.376Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose in chat: an unevaluable gate fails the run wherever it sits, as an exception to FR-6."
+  }
+}

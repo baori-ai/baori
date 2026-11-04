@@ -21,11 +21,11 @@ Everything meets at the contract. The compiler produces a plan that validates ag
 | Layer | Where | Language | State |
 | --- | --- | --- | --- |
 | The contract | `packages/contract` | JSON Schema 2020-12, TypeScript | Built |
-| The SDK and CLI (`baori`) | `packages/baori` | TypeScript | Planned (manifest only) |
+| The SDK and CLI (`baori`) | `packages/baori` | TypeScript | SDK and compiler built; CLI planned |
 | The worker | inside `packages/baori` | TypeScript | Planned |
-| The runtime, the guard | `runtime/` | Go | Skeleton: `guard version` only |
+| The runtime, the guard | `runtime/` | Go | Built against a stub worker: `guard serve`, `guard version` |
 | The living view | `packages/view` | TypeScript, bundled with esbuild | Planned (manifest only) |
-| The demo, Acme Shop | `examples/acme-shop` | TypeScript | Planned (manifest only) |
+| The demo, Acme Shop | `examples/acme-shop` | TypeScript | Source: the refund and fraud-check agents, tests |
 
 ## The contract (built)
 
@@ -40,26 +40,41 @@ Everything meets at the contract. The compiler produces a plan that validates ag
 
 Validation uses Ajv in 2020-12 mode with `allErrors`. `dataClass` is registered as Baori's own schema keyword so field data classes survive validation; the guard and the view read it.
 
-## The runtime (skeleton)
+## The runtime (built against a stub worker)
 
 `runtime/` is the Go module `github.com/baori-ai/baori/runtime`.
 
-- `cmd/guard/main.go`: the guard command. Only `guard version` works; anything else returns "the guard is not built yet".
-- `internal/`: empty package, reserved for the executor, store and HTTP surface.
+- `cmd/guard`: the guard command, `guard serve` and `guard version`. It wires the packages below together.
+- `internal/plan`: decodes a compiled plan. `internal/schema`: a small JSON Schema checker for run inputs and event payloads, and for the event checks in the tests. `internal/bind`: the canonical digest and the check of a write against its approval.
+- `internal/engine`: interprets the plan, with an executor per step kind. It imports neither `net/http`, the worker client, the server nor a concrete store, and a test holds it to that.
+- `internal/store`: the store interface and its records. `internal/store/memory`: the only store today, so a run does not outlive the process.
+- `internal/worker`: the HTTP client of the worker. `internal/worker/wire`: the protocol's messages. `internal/worker/workertest`: the stub worker, usable directly or over HTTP.
+- `internal/events`: the event shape and the hub that wakes stream readers. `internal/server`: the HTTP API and the SSE stream.
 
-The planned shape (requirements 7.3 and 14): standard library only, a memory store behind one store interface, an executor per step kind, HTTP and SSE out, and a TypeScript worker reached over local HTTP with `/map`, `/execute`, `/condition`, `/output` and `/fake`. The guard never evaluates user code; the worker never holds a key.
+The real TypeScript worker is not connected yet: the guard calls `/health`, `/map`, `/execute`, `/condition`, `/output`, `/fake` and `/reconcile` over local HTTP, and in the tests the stub answers. The guard never evaluates user code; the worker never holds a key. The behaviour and API are in `docs/modules/guard/`.
+
+## Driver seams
+
+The interfaces with a reason to exist under RL-f3a4:
+
+| Seam | Declared in | Implementations |
+| --- | --- | --- |
+| `Store`, where a durable store plugs in | `internal/store` | `store/memory` |
+| `Worker`, everything the engine asks of the agent's own code | `internal/engine` | `worker.Client`, `workertest.Stub` |
+| `Clock`, reading and spending time | `internal/engine` | the system clock, test clocks |
+| `IDs`, random ids | `internal/engine` | crypto random, test ids |
 
 ## The first slice, in build order
 
 From requirements section 14. Each step is done when its tests pass.
 
-1. The contract. **Done**: three schemas, one refund example each, 5 tests.
-2. The SDK: base classes, the flow builder, the recording proxy, driver discovery, the compiler. Done when the refund classes compile to `examples/refund/plan.json`.
+1. The contract. **Done**: three schemas, one refund example each, 17 tests.
+2. The SDK: base classes, the flow builder, the recording proxy, driver discovery, the compiler. Done when the refund classes compile to `examples/refund/plan.json`. **Built**, apart from driver discovery.
 3. The worker and the fakes registry.
-4. The Go runtime against a stub worker. **Started**: module and `guard version`.
+4. The Go runtime against a stub worker. **Built**: `guard serve`, the engine, the memory store, the HTTP API and SSE, tested with `go test`.
 5. The living view with explain mode.
 6. `baori dev`, `baori build`, `baori explain`.
-7. The Acme Shop example with the refund and fraud-check agents.
+7. The Acme Shop example with the refund and fraud-check agents. **Started**: the agents and their tests.
 
 Milestone: `npm run dev` in the example, play the "140 EUR refund" sample, approve with 120, the run finishes with 120, first step starting within 60 seconds.
 

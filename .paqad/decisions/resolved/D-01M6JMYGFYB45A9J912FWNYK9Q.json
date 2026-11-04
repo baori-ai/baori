@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6JMYGFYB45A9J912FWNYK9Q",
+  "category": "spec.change",
+  "title": "Second review: five more ways a write gets through wrongly",
+  "context": "Second review reproduced five wrong writes that pass the green suite: a same-named nested step takes the binding so the real write goes unchecked; reopening loses an earlier change; a re-approval carries no proof the approver saw the new values; a number can go below zero; a number held as text can be raised. Fixing them adds a required revision field to approval answers and a zero floor beyond the raise rule, so the frozen spec must change.",
+  "options": [
+    {
+      "option_key": "fix-all",
+      "label": "Fix all five, with revision required and a zero floor",
+      "one_line_preview": "Fix all five, with revision required and a zero floor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "floor-as-debt",
+      "label": "Fix four, record the zero floor as debt",
+      "one_line_preview": "Fix four, record the zero floor as debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "stop-here",
+      "label": "Fix none, open the PR with them listed as known gaps",
+      "one_line_preview": "Fix none, open the PR with them listed as known gaps",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fix-all",
+  "created_at": "2026-11-04T06:46:37.310Z",
+  "status": "resolved",
+  "change": "01M6HJYB4FX462ZEKWYV61EESN",
+  "chosen": "fix-all",
+  "rationale": "Owner chose in chat: fix all five in this PR, revision required on answers and a zero floor on changed numbers.",
+  "resolved_at": "2026-11-04T06:47:27.324Z",
+  "decision_id": "D-01M6JMYGFYB45A9J912FWNYK9Q",
+  "fingerprint": "sha256:72e831c9001a5ca2a51d99261164c2b842536b314267d08c4b21c56e29769885",
+  "question": "Second review: five more ways a write gets through wrongly",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6HJYB4FX462ZEKWYV61EESN",
+  "ttl_until": "2026-12-04T06:46:37.310Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fix-all",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T06:47:27.324Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose in chat: fix all five in this PR, revision required on answers and a zero floor on changed numbers."
+  }
+}

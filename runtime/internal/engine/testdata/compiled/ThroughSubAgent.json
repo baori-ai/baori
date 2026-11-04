@@ -1,0 +1,212 @@
+{
+  "plan": 1,
+  "agent": "guarded",
+  "version": "1.0.0",
+  "title": "Through sub agent",
+  "risk": "medium",
+  "input": {
+    "type": "object",
+    "properties": {
+      "orderId": {
+        "type": "string"
+      },
+      "amount": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "orderId",
+      "amount"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "steps": [
+    {
+      "id": "screen",
+      "kind": "tool",
+      "title": "Screen",
+      "tool": "screen",
+      "access": "read",
+      "optional": true,
+      "reads": [
+        "input.orderId"
+      ],
+      "retry": {
+        "tries": 3,
+        "backoff": [
+          1,
+          5
+        ],
+        "timeout": "10s"
+      },
+      "input": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "risky": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "risky"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "inner",
+      "kind": "agent",
+      "title": "Inner",
+      "agent": "inner",
+      "reads": [
+        "input.orderId",
+        "input.amount",
+        "screen.risky"
+      ],
+      "plan": {
+        "plan": 1,
+        "agent": "inner",
+        "version": "1.0.0",
+        "title": "Inner",
+        "risk": "medium",
+        "input": {
+          "type": "object",
+          "properties": {
+            "orderId": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            },
+            "risky": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "orderId",
+            "amount",
+            "risky"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "steps": [
+          {
+            "id": "mark",
+            "kind": "code",
+            "title": "Mark",
+            "step": "mark",
+            "reads": [
+              "input.risky"
+            ],
+            "output": {
+              "type": "object",
+              "properties": {
+                "noted": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "noted"
+              ],
+              "additionalProperties": false
+            },
+            "unwrap": "noted"
+          },
+          {
+            "id": "innerAsk",
+            "kind": "approval",
+            "title": "Inner ask",
+            "approval": "inner-ask",
+            "condition": {
+              "reads": [
+                "input.risky"
+              ],
+              "label": "when input risky"
+            },
+            "approvers": [
+              "lead"
+            ],
+            "count": 1,
+            "via": {
+              "email": true
+            },
+            "shows": [
+              "input.orderId",
+              "input.amount"
+            ],
+            "binds": "sent"
+          },
+          {
+            "id": "sent",
+            "kind": "tool",
+            "title": "Send",
+            "tool": "send",
+            "access": "write",
+            "reads": [
+              "input.orderId",
+              "innerAsk.amount"
+            ],
+            "input": {
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "orderId",
+                "amount"
+              ],
+              "additionalProperties": false
+            },
+            "output": {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "ok"
+              ],
+              "additionalProperties": false
+            },
+            "unique": [
+              "input.orderId"
+            ],
+            "idempotency": {
+              "supported": true,
+              "retention": "24h",
+              "scope": "account"
+            },
+            "approval": "innerAsk"
+          }
+        ]
+      }
+    }
+  ]
+}

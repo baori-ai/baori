@@ -1,0 +1,253 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"io/fs"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+)
+
+const (
+	validFlags   = "--addr=127.0.0.1:0"
+	serveCommand = "serve"
+	notLoopback  = "not a loopback address"
+)
+
+func discard() *slog.Logger {
+	return slog.New(slog.DiscardHandler)
+}
+
+func TestVersionKeepsWorking(t *testing.T) {
+	if err := run([]string{"version"}); err != nil {
+		t.Errorf("got %v", err)
+	}
+}
+
+// @obligation AC-24
+func TestBadCommandsAndFlagsAnswerASentence(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"no command", nil, "name a command"},
+		{"unknown command", []string{"dance"}, `"dance" is not a command`},
+		{"unknown flag", []string{serveCommand, "--nope"}, "it takes --addr"},
+		{"stray argument", []string{serveCommand, "extra"}, "takes no arguments"},
+		{"bad mode", []string{serveCommand, "--mode=replay"}, "--mode is fakes or live"},
+		{"remote address", []string{serveCommand, "--addr=0.0.0.0:4317"}, notLoopback},
+		{"all interfaces", []string{serveCommand, "--addr=:4317"}, notLoopback},
+		{"no port", []string{serveCommand, "--addr=localhost"}, notLoopback},
+		{"a host name", []string{serveCommand, "--addr=example.org:80"}, notLoopback},
+		{"missing plans", []string{serveCommand, validFlags, "--plans=/nonexistent/plans"}, "plans directory"},
+		{"a port that cannot be", []string{serveCommand, "--addr=127.0.0.1:99999"}, "listening on"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := run(tc.args)
+			if err == nil {
+				t.Fatalf("got no error, want one containing %q", tc.want)
+			}
+			if !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("got %q, want it to contain %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestLoopbackAddressesAreAllowedAndTheFlagAllowsTheRest(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+	}{
+		{"ipv4", []string{"--addr=127.0.0.1:4317"}},
+		{"ipv6", []string{"--addr=[::1]:4317"}},
+		{"localhost", []string{"--addr=localhost:4317"}},
+		{"remote with the flag", []string{"--addr=0.0.0.0:4317", "--allow-remote"}},
+		{"the default", nil},
+		{"live mode", []string{"--mode=live"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := parseServe(tc.args); err != nil {
+				t.Errorf("got %v", err)
+			}
+		})
+	}
+}
+
+func plansDir(t *testing.T) string {
+	t.Helper()
+	data, err := fs.ReadFile(os.DirFS("../../../packages/contract/examples/refund"), "plan.json")
+	if err != nil {
+		t.Fatalf("reading the example plan: %v", err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "refund.json"), data, 0o600); err != nil {
+		t.Fatalf("writing the plan: %v", err)
+	}
+	return dir
+}
+
+func options(t *testing.T) serveOptions {
+	t.Helper()
+	gone := httptest.NewServer(http.NotFoundHandler())
+	gone.Close()
+	return serveOptions{plans: plansDir(t), worker: gone.URL, mode: "fakes"}
+}
+
+func listen(t *testing.T) net.Listener {
+	t.Helper()
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	return listener
+}
+
+func get(ctx context.Context, t *testing.T, url string) string {
+	t.Helper()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	return string(data)
+}
+
+// @obligation AC-19
+func TestServeAnswersTheAPIAndStopsWhenCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	listener := listen(t)
+	url := "http://" + listener.Addr().String()
+	var owner sync.WaitGroup
+	var served error
+	owner.Go(func() { served = serve(ctx, listener, serving{options: options(t), logger: discard()}) })
+	answer := get(ctx, t, url+"/api/agents")
+	if !strings.Contains(answer, `"agent":"refund"`) {
+		t.Errorf("got %s, want the refund plan listed", answer)
+	}
+	cancel()
+	owner.Wait()
+	if served != nil {
+		t.Errorf("serve returned %v, want a clean stop", served)
+	}
+	if _, err := (&net.Dialer{}).DialContext(context.Background(), "tcp", listener.Addr().String()); err == nil {
+		t.Errorf("the port still answers after stopping")
+	}
+}
+
+func TestRunServeStopsCleanlyOnAFreePort(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := runServe(ctx, []string{validFlags, "--plans=" + plansDir(t)}); err != nil {
+		t.Errorf("got %v", err)
+	}
+}
+
+// @obligation AC-19
+func TestOutsideEventsFromAnotherMachineAreRefused(t *testing.T) {
+	ctx := context.Background()
+	e, handler, err := wire(ctx, serving{options: options(t), logger: discard()})
+	if err != nil {
+		t.Fatalf("wire: %v", err)
+	}
+	defer e.Close()
+	r := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/events", strings.NewReader(`{"name":"x"}`))
+	r.RemoteAddr = "10.0.0.5:5000"
+	r.Host = "127.0.0.1:4317"
+	r.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+	if w.Code != http.StatusForbidden {
+		t.Errorf("got %d, want 403", w.Code)
+	}
+}
+
+func TestTheAllowRemoteFlagDecidesWhichHostsAreAnswered(t *testing.T) {
+	cases := []struct {
+		name  string
+		allow bool
+		want  int
+	}{
+		{"without the flag", false, http.StatusForbidden},
+		{"with the flag", true, http.StatusOK},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			opts := options(t)
+			opts.allowRemote = tc.allow
+			e, handler, err := wire(ctx, serving{options: opts, logger: discard()})
+			if err != nil {
+				t.Fatalf("wire: %v", err)
+			}
+			defer e.Close()
+			r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/agents", http.NoBody)
+			r.Host = "guard.example:4317"
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, r)
+			if w.Code != tc.want {
+				t.Errorf("got %d, want %d", w.Code, tc.want)
+			}
+		})
+	}
+}
+
+func TestAWorkerThatDoesNotAnswerIsLoggedAtStartAndServeGoesOn(t *testing.T) {
+	var logged bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logged, nil))
+	ctx := context.Background()
+	opts := options(t)
+	e, _, err := wire(ctx, serving{options: opts, logger: logger})
+	if err != nil {
+		t.Fatalf("wire: %v", err)
+	}
+	defer e.Close()
+	text := logged.String()
+	if !strings.Contains(text, "the worker does not answer") || !strings.Contains(text, opts.worker) {
+		t.Errorf("got %q, want a warning naming the worker", text)
+	}
+}
+
+func TestServeReportsAListenerThatFails(t *testing.T) {
+	listener := listen(t)
+	if err := listener.Close(); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+	err := serve(context.Background(), listener, serving{options: options(t), logger: discard()})
+	if err == nil {
+		t.Errorf("got no error, want the listener's")
+	}
+}
+
+func TestAPlansDirectoryThatIsMissingClosesTheListener(t *testing.T) {
+	listener := listen(t)
+	opts := options(t)
+	opts.plans = "/nonexistent/plans"
+	err := serve(context.Background(), listener, serving{options: opts, logger: discard()})
+	if err == nil {
+		t.Fatalf("got no error, want the directory's")
+	}
+	if _, err := (&net.Dialer{}).DialContext(context.Background(), "tcp", listener.Addr().String()); err == nil {
+		t.Errorf("the listener was left open")
+	}
+}
