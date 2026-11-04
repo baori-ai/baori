@@ -104,6 +104,9 @@ void test('AC-3: no refund title or label names a currency', async () => {
 void test('AC-13: the example plan carries the description of the fraud result', () => {
   const plan = readFileSync(target, 'utf8')
   assert.match(plan, /"type": "boolean",\s+"description": "it looks clean"/)
+})
+
+void test('AC-13: the fraud result supplies its words from a description', () => {
   assert.ok(verdictSource.includes(".describe('it looks clean')"))
 })
 
