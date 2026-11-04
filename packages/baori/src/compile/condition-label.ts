@@ -36,9 +36,11 @@ function contextPath(param: string, source: string): string | undefined {
   return root === param ? rest.join('.') : undefined
 }
 
+/** The words of a quoted string. An escape would read altered, so a string with one has none. */
 function stringWords(text: string): string | undefined {
-  const words = quoted.exec(text)?.[2]?.replace(/\\(.)/g, '$1')
-  return words === undefined || words.includes('${') || words.trim() === '' ? undefined : words
+  const words = quoted.exec(text)?.[2]
+  if (words === undefined || /\\|\${/.test(words)) return undefined
+  return words.trim() === '' ? undefined : words
 }
 
 function rightWords(param: string, right: string): string | undefined {

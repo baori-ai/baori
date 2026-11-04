@@ -184,6 +184,10 @@ void test('AC-6: a condition with an optional read reads as words', async () => 
   assert.equal(gate?.title, 'Stop unless order id is not set or person name is set')
 })
 
+void test('AC-12: a string with an escape is refused rather than read altered', async () => {
+  await refuses(words('EscapedString'), 'unreadable-condition')
+})
+
 void test('AC-6: a mix with brackets is refused', async () => {
   await refuses(words('MixedWithBrackets'), 'unreadable-condition')
 })
