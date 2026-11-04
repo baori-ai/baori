@@ -13,8 +13,12 @@ const passes = (name: string): void => {
   assert.doesNotMatch(result.stdout, /no tests to run/)
 }
 
-void test('AC-9: a refund with no customer checks fraud on the ticket customer id and goes on', () => {
+void test('AC-9: a customer lookup that finds nothing checks fraud on the ticket customer id and goes on', () => {
   passes('TestARefundWhoseCustomerLookupFindsNothingChecksFraudOnTheTicketsCustomerID')
+})
+
+void test('AC-9: a customer lookup that fails checks fraud on the ticket customer id and goes on', () => {
+  passes('TestARefundWhoseCustomerLookupFailsChecksFraudOnTheTicketsCustomerID')
 })
 
 void test('AC-11: the mapped refund streams equal a real run, operation ids and digests included', () => {
