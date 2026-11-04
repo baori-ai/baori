@@ -1,5 +1,6 @@
 import type { Agent } from '../../steps/Agent.js'
-import { labelOf } from '../lines.js'
+import { unreadableCondition } from '../../errors/flow.js'
+import { conditionWords, givenWords } from '../condition-label.js'
 import { checkReads } from '../reads.js'
 import type { Fields, JsonSchema, Scope } from '../scope.js'
 import { slotOf, type Line, type Unit } from '../unit.js'
@@ -26,13 +27,22 @@ export interface Resolved {
   readonly wiring?: Wiring
 }
 
+/** The words of a line's condition: its given label, else read from its source, else refused. */
+export function wordsOf(request: Request): string {
+  const { unit, line } = request
+  const words = givenWords(line.node) ?? conditionWords(slotOf(unit, line, 'when').source)
+  if (words !== undefined) return words
+  throw unreadableCondition(line.where, line.node.kind === 'gate' ? 'stopUnless' : 'when')
+}
+
 /** The condition of a .when or stopUnless line, with its reads checked. */
 export function conditionOf(request: Request, lead: string): Fields | undefined {
   const { line, scope } = request
   if (line.node.condition === undefined) return undefined
-  const evaluation = slotOf(request.unit, line, 'when')
-  checkReads(line.where, evaluation.reads, scope)
-  return { reads: evaluation.reads, label: labelOf(line.node, evaluation, lead) }
+  const { reads } = slotOf(request.unit, line, 'when')
+  checkReads(line.where, reads, scope)
+  const words = wordsOf(request)
+  return { reads, label: givenWords(line.node) ?? `${lead} ${words}` }
 }
 
 /** The wiring of a line's schema: from its .with mapping, or by name. */

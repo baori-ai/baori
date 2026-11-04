@@ -2,7 +2,7 @@ import { duplicateId, duplicateKey, twoWaits } from '../errors/flow.js'
 import type { Where } from '../errors/where.js'
 import type { FlowNode } from '../flow/nodes.js'
 import { pascalCase, sentenceCase } from '../names.js'
-import { conditionWords } from './condition-label.js'
+import { conditionWords, givenWords } from './condition-label.js'
 import { refOf } from './evaluate/slots.js'
 import type { Evaluation } from './evaluate/outcome.js'
 import { evaluationOf, type Line, type Unit } from './unit.js'
@@ -24,20 +24,13 @@ function gateCondition(unit: Unit, node: FlowNode, ref: string): Evaluation {
   return evaluationOf(unit, `${ref}/when`, where)
 }
 
-/** The label of a condition: given first, or derived from its source. */
-export function labelOf(node: FlowNode, evaluation: Evaluation, lead: string): string {
-  const label = node.condition?.label
-  if (label !== undefined) return label
-  return `${lead} ${conditionWords(evaluation.source, evaluation.reads)}`
-}
-
 type Named = Pick<Where, 'key' | 'title'>
 
 function gateNamed(unit: Unit, node: FlowNode, ref: string): Named {
   const condition = gateCondition(unit, node, ref)
   const key = node.id ?? `unless${condition.reads.map(pascalCase).join('')}`
-  const words = node.condition?.label ?? conditionWords(condition.source, condition.reads)
-  return { key, title: node.title ?? `Stop unless ${words}` }
+  const words = givenWords(node) ?? conditionWords(condition.source)
+  return { key, title: node.title ?? (words === undefined ? 'Stop' : `Stop unless ${words}`) }
 }
 
 function waitNamed(node: FlowNode): Named {

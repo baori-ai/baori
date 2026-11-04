@@ -167,8 +167,8 @@ void test('AC-5: an approval with no condition keeps its class title', async () 
   assert.equal(await leadTitle('NoCondition'), 'Lead')
 })
 
-void test('AC-6: a compound condition leaves its operator text in the approval title', async () => {
-  assert.equal(await leadTitle('Compound'), 'Lead when order total is over 1 && c.order.id')
+void test('AC-6: a compound condition reads as words in the approval title', async () => {
+  assert.equal(await leadTitle('Compound'), 'Lead when order total is over 1 and order id')
 })
 
 void test('AC-7: a refused .when keeps its sentence, naming the class title', async () => {
@@ -180,10 +180,16 @@ void test('AC-7: a refused .when keeps its sentence, naming the class title', as
   )
 })
 
-void test('an approval whose condition reads nothing keeps its class title', async () => {
-  assert.equal(await leadTitle('NoWords'), 'Lead')
+void test('AC-12: an approval whose condition reads nothing is refused until labelled', async () => {
+  const message = await refuses(titles('NoWords'), 'unreadable-condition')
+  assert.equal(
+    message,
+    'Lead on line 2 of the NoWords flow ("Lead", key lead) has a condition too complicated to ' +
+      "say in plain words. Write the words yourself: .when('...', (c) => ...).",
+  )
+  assert.equal(await leadTitle('NoWordsLabelled'), 'Lead when always')
 })
 
-void test('an approval with an empty label keeps its class title', async () => {
-  assert.equal(await leadTitle('EmptyLabel'), 'Lead')
+void test('AC-12: an approval with an empty label reads its condition', async () => {
+  assert.equal(await leadTitle('EmptyLabel'), 'Lead when order total is over 5')
 })
