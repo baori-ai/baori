@@ -16,6 +16,15 @@ const parkingStep = `{"id":"order","kind":"code"}`
 const parkingWrite = `{"id":"refund","kind":"tool","tool":"issue-refund","access":"write","unique":["order.id"],` +
 	`"orUse":{"id":"manualRefund","kind":"tool","tool":"manual-refund","access":"write"}}`
 
+func parkedOperation(b *bench) string {
+	b.t.Helper()
+	parked, err := b.engine.Parked()
+	if err != nil || len(parked) == 0 {
+		b.t.Fatalf("got %v, %v, want a parked write", parked, err)
+	}
+	return parked[0].OperationID
+}
+
 func parkARun(b *bench) string {
 	b.t.Helper()
 	b.stub.On("order", outputs(map[string]any{"id": "1042"}))
@@ -52,7 +61,7 @@ func TestAPersonSayingTheWriteHappenedCarriesTheRunOn(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		runID := parkARun(b)
-		op, err := b.engine.Settle(runID, engine.Settlement{Happened: true, By: personName})
+		op, err := b.engine.Settle(runID, engine.Settlement{OperationID: parkedOperation(b), Happened: true, By: personName})
 		if err != nil {
 			t.Fatalf("settle: %v", err)
 		}
@@ -77,7 +86,7 @@ func TestAPersonSayingItDidNotHappenFailsTheStepWithoutItsFallback(t *testing.T)
 	inBubble(t, func(b *bench) {
 		t := b.t
 		runID := parkARun(b)
-		if _, err := b.engine.Settle(runID, engine.Settlement{By: personName}); err != nil {
+		if _, err := b.engine.Settle(runID, engine.Settlement{OperationID: parkedOperation(b), By: personName}); err != nil {
 			t.Fatalf("settle: %v", err)
 		}
 		b.engine.Wait()
@@ -94,11 +103,13 @@ func TestASecondSettlementIsRefused(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		runID := parkARun(b)
-		if _, err := b.engine.Settle(runID, engine.Settlement{Happened: true, By: personName}); err != nil {
+		operation := parkedOperation(b)
+		settled := engine.Settlement{OperationID: operation, Happened: true, By: personName}
+		if _, err := b.engine.Settle(runID, settled); err != nil {
 			t.Fatalf("settle: %v", err)
 		}
 		b.engine.Wait()
-		_, err := b.engine.Settle(runID, engine.Settlement{Happened: true, By: "bo"})
+		_, err := b.engine.Settle(runID, engine.Settlement{OperationID: operation, Happened: true, By: "bo"})
 		if !errors.Is(err, engine.ErrNotParked) {
 			t.Errorf("got %v, want ErrNotParked", err)
 		}
@@ -130,5 +141,60 @@ func TestSettlingARunWithNoUnknownWriteIsRefused(t *testing.T) {
 		if _, err := b.engine.Settle(runID, engine.Settlement{}); !errors.Is(err, engine.ErrNotParked) {
 			t.Errorf("got %v, want ErrNotParked", err)
 		}
+	})
+}
+
+const twoWrites = `{"id":"g","kind":"parallel","steps":[` +
+	`{"id":"a","kind":"tool","tool":"write-a","access":"write"},` +
+	`{"id":"b","kind":"tool","tool":"write-b","access":"write"}]}`
+
+func parkTwoWrites(b *bench) string {
+	b.t.Helper()
+	for _, path := range []string{"g.a", "g.b"} {
+		b.stub.On(path, workertest.Script{Execute: noAnswer})
+	}
+	runID := b.runToRest(planOf(b.t, twoWrites), nil)
+	expect(b.t, "status", b.status(runID), store.RunParked)
+	return runID
+}
+
+func TestTheSameSettlementTwiceNeverLandsOnTheOtherWrite(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		runID := parkTwoWrites(b)
+		parked, _ := b.engine.Parked()
+		expect(t, "parked writes", len(parked), 2)
+		settled := engine.Settlement{OperationID: parked[1].OperationID, Happened: true, By: personName}
+		if _, err := b.engine.Settle(runID, settled); err != nil {
+			t.Fatalf("settle: %v", err)
+		}
+		b.engine.Wait()
+		expect(t, "status with one left", b.status(runID), store.RunParked)
+		if _, err := b.engine.Settle(runID, settled); !errors.Is(err, engine.ErrNotParked) {
+			t.Errorf("second settlement: got %v, want ErrNotParked", err)
+		}
+		left, _ := b.engine.Parked()
+		if len(left) != 1 || left[0].OperationID != parked[0].OperationID {
+			t.Errorf("got %+v, want the other write still unknown", left)
+		}
+		settled.OperationID = parked[0].OperationID
+		if _, err := b.engine.Settle(runID, settled); err != nil {
+			t.Fatalf("settling the other: %v", err)
+		}
+		b.engine.Wait()
+		expect(t, "final status", b.status(runID), store.RunCompleted)
+		b.expectValidStream(runID)
+	})
+}
+
+func TestASettlementNamingAWriteTheRunIsNotParkedOnIsRefused(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		runID := parkARun(b)
+		_, err := b.engine.Settle(runID, engine.Settlement{OperationID: "op_other", Happened: true, By: personName})
+		if !errors.Is(err, engine.ErrNotParked) {
+			t.Errorf("got %v, want ErrNotParked", err)
+		}
+		expect(t, "status", b.status(runID), store.RunParked)
 	})
 }

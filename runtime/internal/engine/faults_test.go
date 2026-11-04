@@ -194,17 +194,19 @@ func TestParkedAndSettleReportAStoreFailure(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		runID := parkARun(b)
+		operation := parkedOperation(b)
 		e := b.engineOver(&brokenStore{Store: b.store, unknown: errBroken})
 		defer e.Close()
 		if _, err := e.Parked(); !errors.Is(err, errBroken) {
 			t.Errorf("parked: got %v", err)
 		}
-		if _, err := e.Settle(runID, engine.Settlement{Happened: true}); !errors.Is(err, errBroken) {
+		if _, err := e.Settle(runID, engine.Settlement{OperationID: operation, Happened: true}); !errors.Is(err, errBroken) {
 			t.Errorf("settle: got %v", err)
 		}
 		updating := b.engineOver(&brokenStore{Store: b.store, updateOp: errBroken})
 		defer updating.Close()
-		if _, err := updating.Settle(runID, engine.Settlement{Happened: true}); !errors.Is(err, errBroken) {
+		settled := engine.Settlement{OperationID: operation, Happened: true}
+		if _, err := updating.Settle(runID, settled); !errors.Is(err, errBroken) {
 			t.Errorf("settling: got %v", err)
 		}
 	})

@@ -58,8 +58,9 @@ func (s *Server) parked(w http.ResponseWriter, r *http.Request) {
 }
 
 type settleRequest struct {
-	Happened *bool  `json:"happened"`
-	By       string `json:"by"`
+	OperationID string `json:"operationId"`
+	Happened    *bool  `json:"happened"`
+	By          string `json:"by"`
 }
 
 func (s *Server) settleParked(w http.ResponseWriter, r *http.Request) {
@@ -67,11 +68,14 @@ func (s *Server) settleParked(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &req) {
 		return
 	}
-	if req.Happened == nil || req.By == "" {
-		writeSentence(w, http.StatusBadRequest, "a settlement says whether the write happened and who says so")
+	if req.OperationID == "" || req.Happened == nil || req.By == "" {
+		writeSentence(w, http.StatusBadRequest,
+			"a settlement names the operationId, says whether the write happened and who says so")
 		return
 	}
-	op, err := s.options.Engine.Settle(r.PathValue("id"), engine.Settlement{Happened: *req.Happened, By: req.By})
+	op, err := s.options.Engine.Settle(r.PathValue("id"), engine.Settlement{
+		OperationID: req.OperationID, Happened: *req.Happened, By: req.By,
+	})
 	if err != nil {
 		s.writeError(w, r, err)
 		return
