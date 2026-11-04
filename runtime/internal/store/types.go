@@ -82,6 +82,8 @@ type Binding struct {
 	OperationID string         `json:"operationId"`
 	Digest      string         `json:"digest"`
 	Input       map[string]any `json:"input"`
+	// Skipped marks what a skipped approval recorded. It has no operation id: that is minted at the send.
+	Skipped bool `json:"skipped,omitempty"`
 }
 
 // Operation is the write-ahead record of one write: it exists before the request leaves.

@@ -266,3 +266,15 @@ func TestEveryPlanThatMeetsTheLoadCheckPassesItAndTheNamedOnesAreRefused(t *test
 		t.Errorf("the mistyped plan was not refused")
 	}
 }
+
+func TestWhatASkipClearedIsReadThroughTheRun(t *testing.T) {
+	s := newSite(t)
+	runID := s.startRefund()
+	s.engine.Wait()
+	s.expectStatus(http.MethodPost, approvePath+s.pendingID(), answerBody, http.StatusOK)
+	s.engine.Wait()
+	answer := s.expectStatus(http.MethodGet, "/api/runs/"+runID, "", http.StatusOK)
+	if !strings.Contains(answer, `"skipped":true`) {
+		t.Errorf("got %s, want the skip's record", answer)
+	}
+}

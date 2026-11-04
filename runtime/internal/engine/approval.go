@@ -18,12 +18,12 @@ import (
 // approve is exactly what the write may later send.
 func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 	shown, isObject := a.input.(map[string]any)
-	ask, failed, failure := r.askOrSkip(ctx, a)
+	read, failure := r.askOrSkip(ctx, a)
 	if failure != nil {
 		return *failure
 	}
-	if !ask {
-		return r.skipApproval(a, shown)
+	if !read.ask {
+		return r.skipApproval(ctx, a, shown, read.context)
 	}
 	if !isObject && len(a.step.Shows) > 0 {
 		return failureOf(fmt.Errorf("step %s shows values, and the worker's /map answer has no object of them", a.path), 1)
@@ -33,12 +33,12 @@ func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 		return *bindFailure
 	}
 	approval := r.newApproval(a, shown, binding)
-	approval.FailedSteps = failed
+	approval.FailedSteps = read.failed
 	if err := r.e.options.Store.CreateApproval(approval); err != nil {
 		return failureOf(fmt.Errorf("recording the approval: %w", err), 1)
 	}
-	r.custom(a, events.NameApprovalRequested, r.requestedValue(a, approval, failed))
-	r.tellChannels(a, a.step.Via, requestText(a, failed))
+	r.custom(a, events.NameApprovalRequested, r.requestedValue(a, approval, read.failed))
+	r.tellChannels(a, a.step.Via, requestText(a, read.failed))
 	return store.StepResult{Status: events.StatusWaiting, Attempt: 1, Binding: binding}
 }
 
@@ -49,24 +49,29 @@ func approvalText(a at) string {
 	return "An approval is waiting: " + a.path
 }
 
-func (r *runner) skipApproval(a at, shown map[string]any) store.StepResult {
-	r.custom(a, events.NameApprovalSkipped, map[string]any{keyStep: ref(a), keyReason: a.step.Condition.Label})
-	output := bind.Apply(shown, map[string]any{"approved": true, "skipped": true})
-	return store.StepResult{Status: events.StatusSkipped, Attempt: 1, Output: output}
-}
-
 // bindWrite maps the bound write with this approval's shown values in the context, since its mapping reads them.
 func (r *runner) bindWrite(ctx context.Context, a at, shown map[string]any) (*store.Binding, *store.StepResult) {
 	if a.step.Binds == "" {
 		return nil, nil
 	}
+	mapContext := a.frame.scope.snapshot()
+	mapContext[a.key] = shown
+	binding, failure := r.mapBound(ctx, a, mapContext)
+	if failure != nil {
+		return nil, failure
+	}
+	binding.OperationID = r.operationFor(binding.Path)
+	return binding, nil
+}
+
+// mapBound maps the one write an approval binds on the given context and digests the input: the one binding path of an
+// answered approval and a skipped one.
+func (r *runner) mapBound(ctx context.Context, a at, mapContext map[string]any) (*store.Binding, *store.StepResult) {
 	path := r.boundPath(a)
 	if path == "" {
 		failure := failureOf(fmt.Errorf("step %s binds %s, and no one write by that id is in reach", a.path, a.step.Binds), 1)
 		return nil, &failure
 	}
-	mapContext := a.frame.scope.snapshot()
-	mapContext[a.key] = shown
 	proposed, failure := r.proposedInput(ctx, a, wire.MapRequest{Agent: r.top.Agent, Path: path, Context: mapContext})
 	if failure != nil {
 		return nil, failure
@@ -76,7 +81,7 @@ func (r *runner) bindWrite(ctx context.Context, a at, shown map[string]any) (*st
 		failed := failureOf(err, 1)
 		return nil, &failed
 	}
-	return &store.Binding{Path: path, OperationID: r.operationFor(path), Digest: digest, Input: proposed}, nil
+	return &store.Binding{Path: path, Digest: digest, Input: proposed}, nil
 }
 
 // boundPath is the one write an approval binds, or nothing when it has none or cannot tell which it is.
@@ -175,16 +180,6 @@ func (r *runner) approvalsBinding(writePath string) []string {
 		}
 	})
 	return found
-}
-
-// skippedAt tells whether a step was skipped, by its own condition or with a group around it.
-func (r *runner) skippedAt(path string) bool {
-	for at := path; at != ""; at = parentPath(at) {
-		if res, ok := r.result(at); ok && res.Status == events.StatusSkipped {
-			return true
-		}
-	}
-	return false
 }
 
 func (r *runner) proposedInput(

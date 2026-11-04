@@ -56,14 +56,15 @@ func (r *runner) operationFor(path string) string {
 	return "op_" + r.e.options.IDs.Hex(idSize)
 }
 
-// approvalsOf gives the approvals that bind a write path. A skipped approval binds nothing, so it is not among them.
+// approvalsOf gives the approvals with an operation id for a write path. A skip's record has none: the id is minted at
+// the send, so a skip disturbs no id of the stream.
 func (r *runner) approvalsOf(path string) []store.StepResult {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	found := []store.StepResult{}
 	for _, name := range slices.Sorted(maps.Keys(r.saved)) {
 		res := r.saved[name]
-		if res.Binding != nil && res.Binding.Path == path {
+		if res.Binding != nil && !res.Binding.Skipped && res.Binding.Path == path {
 			found = append(found, res)
 		}
 	}
@@ -128,14 +129,11 @@ func (w *writer) boundByTheNamedApproval() error {
 }
 
 // heldTo walks the plan rather than the saved results, so an approval that failed or never ran still counts: each one
-// that binds the write path must have been skipped or answered, and the input must be what it approved.
+// that binds the write path must have a finished answer or a recorded skip, and the input must be what that holds.
 func (w *writer) heldTo(writePath string, check func(map[string]any, any) error) error {
 	for _, path := range w.r.approvalsBinding(writePath) {
-		if w.r.skippedAt(path) {
-			continue
-		}
 		approval, _ := w.r.result(path)
-		if approval.Status != events.StatusDone || approval.Binding == nil {
+		if approval.Binding == nil || (approval.Status != events.StatusDone && !approval.Binding.Skipped) {
 			return fmt.Errorf("the approval at %s has not finished with an answer", path)
 		}
 		if err := check(approval.Binding.Input, w.a.input); err != nil {

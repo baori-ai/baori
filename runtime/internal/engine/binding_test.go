@@ -7,6 +7,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
@@ -92,9 +93,11 @@ func TestAnApprovalInASkippedGroupCountsAsSkipped(t *testing.T) {
 		t := b.t
 		b.stub.On("g", workertest.Script{Condition: conditionFalse()})
 		group := `{"id":"g","kind":"sequence","condition":{"reads":["a"]},"steps":[` + plainBind + `]}`
-		runID := b.runToRest(planOf(t, group, loneWrite), nil)
-		expect(t, "status", b.status(runID), store.RunCompleted)
-		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 1)
+		err := offer(b, group, loneWrite)
+		if !errors.Is(err, engine.ErrRefused) {
+			t.Errorf("got %v, want the plan refused at load", err)
+		}
+		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
 	})
 }
 

@@ -78,12 +78,12 @@ func addKeys(s *Step, keys map[string]bool) {
 func readAcross(s *Step, others map[string]bool, group string) string {
 	if s.ReadsPartial {
 		return fmt.Sprintf("%s may read more than it declares inside the %s group; "+
-			"declare its reads or move it after the group", sentenceName(s.ID), group)
+			"declare its reads or move it after the group", SentenceName(s.ID), group)
 	}
 	for _, read := range declaredReads(s) {
 		head, _, _ := strings.Cut(read, ".")
 		if others[head] {
-			return fmt.Sprintf("%s reads %s inside the %s group; move it after the group", sentenceName(s.ID), head, group)
+			return fmt.Sprintf("%s reads %s inside the %s group; move it after the group", SentenceName(s.ID), head, group)
 		}
 	}
 	inside := childSteps(s)
@@ -103,8 +103,8 @@ func declaredReads(s *Step) []string {
 	return reads
 }
 
-// sentenceName gives a step id the way a sentence opens with it: largeRefund reads as LargeRefund.
-func sentenceName(id string) string {
+// SentenceName gives a step id the way a sentence opens with it: largeRefund reads as LargeRefund.
+func SentenceName(id string) string {
 	first, size := utf8.DecodeRuneInString(id)
 	return string(unicode.ToUpper(first)) + id[size:]
 }

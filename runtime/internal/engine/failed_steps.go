@@ -2,8 +2,11 @@ package engine
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/bind"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -80,19 +83,79 @@ func (r *runner) fallbackAnswered(s *plan.Step, path string) bool {
 // them when only a false stands in the way (FR-52). Once any step in the run has failed, a false is not trusted,
 // whatever the condition reads: what it reads may hold a step that failed, directly or through another step, and no
 // list of reads can rule that out (D-01M6K15JPFEF379KNQ0NFN6XQV).
-func (r *runner) askOrSkip(ctx context.Context, a at) (bool, []store.FailedStep, *store.StepResult) {
+func (r *runner) askOrSkip(ctx context.Context, a at) (approvalRead, *store.StepResult) {
 	if a.step.Condition == nil {
-		return true, nil, nil
+		return approvalRead{ask: true}, nil
 	}
-	holds, failure := r.conditionHolds(ctx, a)
+	context := a.frame.scope.snapshot()
+	holds, failure := r.conditionOn(ctx, a, func() map[string]any { return context })
 	if failure != nil {
-		return false, nil, failure
+		return approvalRead{}, failure
 	}
 	if holds {
-		return true, nil, nil
+		return approvalRead{ask: true}, nil
 	}
 	failed := r.failedSteps()
-	return len(failed) > 0, failed, nil
+	return approvalRead{ask: len(failed) > 0, failed: failed, context: context}, nil
+}
+
+// approvalRead is what reading an approval's condition came to. The context is the one its false was given, so a
+// sibling saving after that cannot bind a value the false never saw.
+type approvalRead struct {
+	ask     bool
+	failed  []store.FailedStep
+	context map[string]any
+}
+
+// skipApproval records what a skip cleared: the bound write's whole input, as the false saw it, under the same digest
+// and execute-time check as an answer. The record stays in the saved results and adds no event. It ties the skip to the
+// send, and does not prove the false was true. When the input cannot be worked out nobody was asked, so the failure is
+// all anyone sees: it names the approval and what it could not read.
+func (r *runner) skipApproval(ctx context.Context, a at, shown, context map[string]any) store.StepResult {
+	output := bind.Apply(shown, map[string]any{"approved": true, "skipped": true})
+	var binding *store.Binding
+	if a.step.Binds != "" {
+		mapContext := context
+		mapContext[a.key] = output
+		bound, failure := r.mapBound(ctx, a, mapContext)
+		if failure != nil {
+			failed := *failure
+			failed.Error = fmt.Sprintf("the approval at %s was skipped and cannot bind its write: %s", a.path, failure.Error)
+			return failed
+		}
+		bound.Skipped = true
+		binding = bound
+	}
+	r.custom(a, events.NameApprovalSkipped, map[string]any{keyStep: ref(a), keyReason: a.step.Condition.Label})
+	return store.StepResult{Status: events.StatusSkipped, Attempt: 1, Output: output, Binding: binding}
+}
+
+// conditionalGroupBinding refuses an approval inside a group with a condition when the write it binds lies outside that
+// group. A false there would skip the approval without its having run, with nothing to hold the write to.
+func conditionalGroupBinding(p *plan.Plan) error {
+	r := &runner{top: p}
+	var found error
+	plan.Walk(p, func(path string, s *plan.Step) {
+		if found == nil && s.Kind == plan.KindApproval && s.Binds != "" {
+			found = r.groupCanSkip(path, s)
+		}
+	})
+	return found
+}
+
+func (r *runner) groupCanSkip(path string, s *plan.Step) error {
+	for _, level := range r.levelsOf(path) {
+		group := r.stepAt(level)
+		if group == nil || group.Condition == nil {
+			continue
+		}
+		outside := func(write string) bool { return !strings.HasPrefix(write, level+".") }
+		if slices.ContainsFunc(r.boundCandidates(path, s.Binds), outside) {
+			return fmt.Errorf("%w: %s binds %s outside the %s group, whose condition can skip it; "+
+				"move the approval or the write", ErrRefused, plan.SentenceName(s.ID), s.Binds, group.ID)
+		}
+	}
+	return nil
 }
 
 func requestText(a at, failed []store.FailedStep) string {
