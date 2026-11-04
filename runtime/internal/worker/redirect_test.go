@@ -54,8 +54,8 @@ func TestARedirectIsNeverFollowedOnAnyEndpoint(t *testing.T) {
 // @obligation AC-45
 func TestA3xxIsNoUsableAnswerWhateverItsBodySays(t *testing.T) {
 	bodies := map[string][]string{
-		conditionEndpoint: {`{"result":false}`, `{"result":true}`, `{"error":{"message":"x"}}`},
-		executeEndpoint:   {`{"output":{}}`, `{"error":{"message":"x"}}`},
+		conditionEndpoint: {`{"result":false}`, `{"result":true}`, statedBody},
+		executeEndpoint:   {`{"output":{}}`, statedBody},
 		mapEndpoint:       {`{"input":{"amount":1}}`},
 		outputEndpoint:    {`{"output":1}`},
 		fakeEndpoint:      {`{"output":1}`},

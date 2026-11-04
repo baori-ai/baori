@@ -83,12 +83,11 @@ func (c *Client) decode(sent call, status int, answer []byte) error {
 	if isRedirect(status) {
 		return fmt.Errorf("worker at %s answered %d on %s: %w", c.base, status, sent.path, wire.ErrNoAnswer)
 	}
-	head, stated, notJSON := readHead(answer)
-	if key := caseVariant(head, sent.into); key != "" {
-		return fmt.Errorf(
-			"worker at %s answered %s with %s, which differs only by case from a field: %w",
-			c.base, sent.path, key, wire.ErrNoAnswer,
-		)
+	var head map[string]json.RawMessage
+	notJSON := json.Unmarshal(answer, &head)
+	stated, unusable := statedFailure(head, sent.into)
+	if unusable != "" {
+		return fmt.Errorf("worker at %s answered %s with %s: %w", c.base, sent.path, unusable, wire.ErrNoAnswer)
 	}
 	if stated != nil {
 		return stated
@@ -115,22 +114,6 @@ func (c *Client) decode(sent call, status int, answer []byte) error {
 // ahead of any stated failure or field in it.
 func isRedirect(status int) bool {
 	return status >= http.StatusMultipleChoices && status < http.StatusBadRequest
-}
-
-// readHead reads an answer's keys and its stated failure. The failure comes from the last error key alone, as
-// JSON.parse reads it: decoding the whole answer into a struct would merge the fields of a same-key duplicate.
-func readHead(answer []byte) (map[string]json.RawMessage, *wire.CallError, error) {
-	var head map[string]json.RawMessage
-	if err := json.Unmarshal(answer, &head); err != nil {
-		return nil, nil, err
-	}
-	var stated *wire.CallError
-	if raw, found := head[errorKey]; found {
-		if err := json.Unmarshal(raw, &stated); err != nil {
-			return nil, nil, err
-		}
-	}
-	return head, stated, nil
 }
 
 func (c *Client) unreachable(err error) error {
