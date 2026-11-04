@@ -29,7 +29,19 @@ type compiler struct {
 // Compile builds the schema at ref from the given documents. An empty ref is the root of the first document; a
 // document is known by its $id, and a $ref may reach across documents.
 func Compile(ref string, docs ...[]byte) (*Schema, error) {
+	return newCompiler().compile(ref, docs)
+}
+
+// CompileWithFormats is Compile with format date-time enforced, the way ajv-formats reads it. Only the check of a plan
+// asks for this: an author's schema and a run input keep format as an annotation, so they do not narrow.
+func CompileWithFormats(ref string, docs ...[]byte) (*Schema, error) {
 	c := newCompiler()
+	delete(c.skipped, "format")
+	c.keywords["format"] = buildFormat
+	return c.compile(ref, docs)
+}
+
+func (c *compiler) compile(ref string, docs [][]byte) (*Schema, error) {
 	first := ""
 	for i, doc := range docs {
 		id, err := c.addDoc(doc)
@@ -57,7 +69,7 @@ func newCompiler() *compiler {
 			"propertyNames": buildPropertyNames, "minProperties": buildMinProperties, "items": buildItems,
 			"uniqueItems": buildUniqueItems, "minItems": buildMinItems, "minLength": buildMinLength,
 			"maxLength": buildMaxLength, "pattern": buildPattern, "minimum": buildMinimum, "oneOf": buildOneOf,
-			"anyOf": buildAnyOf, "allOf": buildAllOf, "if": buildIf,
+			"anyOf": buildAnyOf, "allOf": buildAllOf, "if": buildIf, "unevaluatedProperties": buildUnevaluated,
 		},
 		skipped: map[string]bool{
 			"$schema": true, "$id": true, "$defs": true, "title": true, "description": true, "default": true,
@@ -80,21 +92,30 @@ func (c *compiler) addDoc(data []byte) (string, error) {
 }
 
 func (c *compiler) resolve(doc, ref string) (*node, error) {
+	targetDoc, fragment, err := targetOf(doc, ref)
+	if err != nil {
+		return nil, err
+	}
+	return c.at(targetDoc, fragment)
+}
+
+// targetOf reads a $ref into the document and the pointer it reaches.
+func targetOf(doc, ref string) (targetDoc, fragment string, err error) {
 	base, err := url.Parse(doc)
 	if err != nil {
-		return nil, fmt.Errorf("the schema id %q is not a URL: %w", doc, err)
+		return "", "", fmt.Errorf("the schema id %q is not a URL: %w", doc, err)
 	}
 	target, err := url.Parse(ref)
 	if err != nil {
-		return nil, fmt.Errorf("the $ref %q is not a URL: %w", ref, err)
+		return "", "", fmt.Errorf("the $ref %q is not a URL: %w", ref, err)
 	}
-	fragment := target.Fragment
+	fragment = target.Fragment
 	target.Fragment = ""
-	targetDoc := doc
+	targetDoc = doc
 	if target.String() != "" {
 		targetDoc = base.ResolveReference(target).String()
 	}
-	return c.at(targetDoc, fragment)
+	return targetDoc, fragment, nil
 }
 
 func (c *compiler) at(doc, pointer string) (*node, error) {
@@ -177,10 +198,10 @@ func (c *compiler) build(value any, doc, pointer string) ([]check, error) {
 }
 
 func boolCheck(allowed bool) check {
-	return func(_ any, at string) []Problem {
+	return func(value any, at string) []Problem {
 		if allowed {
 			return nil
 		}
-		return []Problem{{at, "is not allowed"}}
+		return []Problem{{at, "is " + quoted(value) + ", it is not allowed"}}
 	}
 }

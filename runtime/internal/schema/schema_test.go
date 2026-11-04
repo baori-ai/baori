@@ -104,7 +104,7 @@ func TestKeywordsIgnoreValuesOfOtherTypes(t *testing.T) {
 }
 
 const refusalCases = `[
-{"name":"unknown keyword","schema":{"unevaluatedProperties":false},"want":"not known to this checker"},
+{"name":"unknown keyword","schema":{"dependentRequired":{}},"want":"not known to this checker"},
 {"name":"nested unknown keyword","schema":{"properties":{"a":{"contains":{}}}},"want":"not known to this checker"},
 {"name":"bad type name","schema":{"type":"text"},"want":"not a JSON type"},
 {"name":"type not text","schema":{"type":1},"want":"must be a string"},
@@ -180,8 +180,8 @@ func TestProblemsNameWhereAndWhy(t *testing.T) {
 		value string
 		want  string
 	}{
-		{"nested", `{"a":[1]}`, "/a/0 is not of type string"},
-		{"at the root", `1`, "the value is not of type object"},
+		{"nested", `{"a":[1]}`, "/a/0 is 1, it is not of type string"},
+		{"at the root", `1`, "the value is 1, it is not of type object"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
