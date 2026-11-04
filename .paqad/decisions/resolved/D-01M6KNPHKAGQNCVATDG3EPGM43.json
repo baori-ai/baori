@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6KNPHKAGQNCVATDG3EPGM43",
+  "category": "delivery.open_pr",
+  "title": "Open the pull request for issue 2",
+  "context": "The developer asked for small commits and one PR for baori-ai/baori#2. All stages ran; knip still exits 1 on items this branch did not cause, and the rules load record could not be written in this worktree.",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Open the PR",
+      "one_line_preview": "Open the PR",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no",
+      "label": "Hold it",
+      "one_line_preview": "Hold it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-04T16:18:59.306Z",
+  "status": "resolved",
+  "change": "01M6KHPKVJMJV8DGJH9626JXXV",
+  "chosen": "yes",
+  "rationale": "The developer's own request: Small commits, One PR.",
+  "resolved_at": "2026-11-04T16:18:59.593Z",
+  "decision_id": "D-01M6KNPHKAGQNCVATDG3EPGM43",
+  "fingerprint": "sha256:4b5e5640677fce8256225a4e497b90ed9b788b13162406df0812c86da8d6fe99",
+  "question": "Open the pull request for issue 2",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6KHPKVJMJV8DGJH9626JXXV",
+  "ttl_until": "2026-11-05T16:18:59.306Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T16:18:59.593Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The developer's own request: Small commits, One PR."
+  }
+}
