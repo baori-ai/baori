@@ -61,7 +61,10 @@ void test('the gates read as sentences', async () => {
   const plan = await compileShop('refund')
   assert.deepEqual(
     ['unlessType', 'unlessFraudOk'].map((id) => stepOf(plan, id)?.title),
-    ['Stop unless type is refund', 'Stop unless fraud ok'],
+    [
+      'Stop unless type is refund, otherwise hand it to support',
+      'Stop unless it looks clean, otherwise hand it to fraud team',
+    ],
   )
 })
 

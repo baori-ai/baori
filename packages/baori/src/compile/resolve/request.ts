@@ -29,8 +29,8 @@ export interface Resolved {
 
 /** The words of a line's condition: its given label, else read from its source, else refused. */
 export function wordsOf(request: Request): string {
-  const { unit, line } = request
-  const words = givenWords(line.node) ?? conditionWords(slotOf(unit, line, 'when').source)
+  const { unit, line, scope } = request
+  const words = givenWords(line.node) ?? conditionWords(slotOf(unit, line, 'when').source, scope)
   if (words !== undefined) return words
   throw unreadableCondition(line.where, line.node.kind === 'gate' ? 'stopUnless' : 'when')
 }

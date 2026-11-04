@@ -126,7 +126,7 @@
     {
       "id": "unlessType",
       "kind": "gate",
-      "title": "Stop unless type is refund",
+      "title": "Stop unless type is refund, otherwise hand it to support",
       "condition": {
         "reads": [
           "type"
@@ -305,7 +305,8 @@
           "type": "object",
           "properties": {
             "ok": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "it looks clean"
             },
             "score": {
               "type": "number"
@@ -391,7 +392,8 @@
               "type": "object",
               "properties": {
                 "ok": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "description": "it looks clean"
                 },
                 "score": {
                   "type": "number"
@@ -414,12 +416,12 @@
     {
       "id": "unlessFraudOk",
       "kind": "gate",
-      "title": "Stop unless fraud ok",
+      "title": "Stop unless it looks clean, otherwise hand it to fraud team",
       "condition": {
         "reads": [
           "fraud.ok"
         ],
-        "label": "unless fraud ok"
+        "label": "unless it looks clean"
       },
       "otherwise": {
         "action": "handover",
