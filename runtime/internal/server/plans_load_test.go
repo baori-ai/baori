@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -201,6 +202,33 @@ func TestAWrongPlanVersionKeepsItsOwnSentence(t *testing.T) {
 	}
 }
 
+// expectLoads holds one plan to the schema check and the sibling rule.
+func expectLoads(t *testing.T, name string, data []byte) {
+	t.Helper()
+	if err := plan.Validate(data); err != nil {
+		t.Errorf("%s: %v", name, err)
+	}
+	decoded, err := plan.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatalf("%s: decoding: %v", name, err)
+	}
+	if sentence := plan.SiblingRead(decoded); sentence != "" {
+		t.Errorf("%s: %s", name, sentence)
+	}
+}
+
+func TestASiblingReadInAHandWrittenPlanIsRefusedOnReloadWithTheCompilersSentence(t *testing.T) {
+	s := newSite(t)
+	s.files["other.json"] = &fstest.MapFile{Data: []byte(`{"plan":1,"agent":"other","version":"1.0.0","steps":[` +
+		`{"id":"lookups","kind":"parallel","steps":[{"id":"order","kind":"code"},` +
+		`{"id":"largeRefund","kind":"code","reads":["order.total"]}]}]}`)}
+	answer := s.expectStatus(http.MethodPost, reloadPath, "", http.StatusOK)
+	const sentence = "LargeRefund reads order inside the lookups group; move it after the group"
+	if !strings.Contains(answer, sentence) {
+		t.Errorf("got %s, want %s", answer, sentence)
+	}
+}
+
 func TestASchemaThatDoesNotCompileStopsReloadAndLeavesNoPlanValid(t *testing.T) {
 	broken := errors.New("broken schema")
 	plans := server.NewPlans(fstest.MapFS{refundFile: {Data: exampleBytes(t)}}, noPlanCheck)
@@ -226,17 +254,13 @@ func TestEveryPlanThatMeetsTheLoadCheckPassesItAndTheNamedOnesAreRefused(t *test
 		if err != nil {
 			t.Fatalf("reading %s: %v", file, err)
 		}
-		if err := plan.Validate(data); err != nil {
-			t.Errorf("%s: %v", file, err)
-		}
+		expectLoads(t, file, data)
 	}
 	for name, text := range map[string]string{
 		"refund": string(exampleBytes(t)), "two approvers": twoApproversPlan, "two writes": twoWritesPlan,
 		"drifting": driftingWritePlan, "other": otherPlan,
 	} {
-		if err := plan.Validate([]byte(text)); err != nil {
-			t.Errorf("%s: %v", name, err)
-		}
+		expectLoads(t, name, []byte(text))
 	}
 	if err := plan.Validate(mistyped(t)); err == nil {
 		t.Errorf("the mistyped plan was not refused")

@@ -53,6 +53,16 @@ export function laterKey(where: Where, path: string): BuildError {
   )
 }
 
+/** The sentence the guard gives too, for a hand-written plan, so it names plan ids and not classes. */
+export function siblingRead(where: Where, path: string, group: string): BuildError {
+  const root = path.replace(/\..*$/, '')
+  const reader = where.key.charAt(0).toUpperCase() + where.key.slice(1)
+  return new BuildError(
+    'sibling-read',
+    `${reader} reads ${root} inside the ${group} group; move it after the group`,
+  )
+}
+
 export function unknownKey(where: Where, path: string): BuildError {
   const root = path.replace(/\..*$/, '')
   return new BuildError(

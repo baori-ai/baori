@@ -9,6 +9,8 @@ export interface Scope {
   readonly input: JsonSchema
   readonly keys: ReadonlyMap<string, JsonSchema | undefined>
   readonly flowKeys: ReadonlySet<string>
+  /** Inside a parallel group: the keys of the other entries, each with the id of the group. */
+  readonly siblings?: ReadonlyMap<string, string>
 }
 
 /** The scope with one more key. */

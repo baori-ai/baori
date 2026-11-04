@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { type AgentFlow, Tool } from '../../../../src/index.js'
+import { type AgentFlow, step, Tool } from '../../../../src/index.js'
 import { Base } from '../base.js'
 import { Shown } from '../parts.js'
 import { FindOrder } from '../tools/FindOrder.js'
@@ -45,6 +45,32 @@ export class Later extends Base {
     return this.step(NeedsAmount)
       .with((c) => ({ amount: (c as unknown as { order: { total: number } }).order.total }))
       .step(FindOrder)
+  }
+}
+
+/** A step whose key opens the sentence the guard gives too. */
+export class LargeRefund extends Tool {
+  override readonly key = 'largeRefund'
+  override readonly input = z.object({ amount: z.number() })
+  override readonly output = z.object({ done: z.boolean() })
+}
+
+export class SiblingRead extends Base {
+  override flow(): AgentFlow {
+    return this.parallel('lookups', [
+      step(FindOrder),
+      step(LargeRefund).with((c) => ({
+        amount: (c as unknown as { order: { total: number } }).order.total,
+      })),
+    ])
+  }
+}
+
+export class ReadAfterGroup extends Base {
+  override flow(): AgentFlow {
+    return this.parallel('lookups', [step(FindOrder)])
+      .step(LargeRefund)
+      .with((c) => ({ amount: c.order.total }))
   }
 }
 

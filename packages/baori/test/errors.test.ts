@@ -15,6 +15,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ['ambiguous-input', 'a field two earlier keys hold', wiring('Ambiguous')],
   ['type-mismatch', 'a field whose only source has another type', wiring('Mismatch')],
   ['later-key', 'a mapping that reads a later key', wiring('Later')],
+  ['sibling-read', 'a mapping that reads a sibling in a parallel group', wiring('SiblingRead')],
   ['unknown-key', 'a mapping that reads a key no line has', wiring('Unknown')],
   ['mapping-field-unknown', 'a mapping that returns a field the input lacks', wiring('Extra')],
   ['mapping-field-missing', 'a mapping that misses a required field', wiring('Short')],
