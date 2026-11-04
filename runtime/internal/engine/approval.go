@@ -77,13 +77,55 @@ func (r *runner) bindWrite(ctx context.Context, a at, shown map[string]any) (*st
 }
 
 func (r *runner) boundPath(a at) string {
+	return r.resolveBound(a.path, a.step.Binds)
+}
+
+// resolveBound finds the step an approval binds: the nearest one by that id, from the approval's group outwards.
+func (r *runner) resolveBound(approvalPath, binds string) string {
+	for prefix := parentPath(approvalPath); ; prefix = parentPath(prefix) {
+		if found := r.firstUnder(prefix, binds); found != "" || prefix == "" {
+			return found
+		}
+	}
+}
+
+func (r *runner) firstUnder(prefix, id string) string {
 	found := ""
 	plan.Walk(r.top, func(path string, s *plan.Step) {
-		if found == "" && s.ID == a.step.Binds && strings.HasPrefix(path, a.frame.prefix) {
+		if found == "" && s.ID == id && (prefix == "" || strings.HasPrefix(path, prefix+".")) {
 			found = path
 		}
 	})
 	return found
+}
+
+func parentPath(path string) string {
+	at := strings.LastIndex(path, ".")
+	if at < 0 {
+		return ""
+	}
+	return path[:at]
+}
+
+// approvalsBinding lists every approval step in the plan that binds a write path.
+func (r *runner) approvalsBinding(writePath string) []string {
+	found := []string{}
+	plan.Walk(r.top, func(path string, s *plan.Step) {
+		if s.Kind == plan.KindApproval && s.Binds != "" && r.resolveBound(path, s.Binds) == writePath {
+			found = append(found, path)
+		}
+	})
+	return found
+}
+
+// skippedAt tells whether a step was skipped, by its own condition or with a group around it.
+func (r *runner) skippedAt(path string) bool {
+	for at := path; at != ""; at = parentPath(at) {
+		if res, ok := r.result(at); ok && res.Status == events.StatusSkipped {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *runner) proposedInput(

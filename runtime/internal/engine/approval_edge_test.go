@@ -171,7 +171,7 @@ func TestAnApprovalStillWaitingAuthorisesNoWrite(t *testing.T) {
 		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, "both.flow.refund")), 0)
 		res := b.stepResult(runID, "both.flow.refund")
 		expect(t, "outcome", res.Status, store.StepRefused)
-		if !strings.Contains(res.Error, "has not been answered") {
+		if !strings.Contains(res.Error, "has not finished with an answer") {
 			t.Errorf("got %q, want it to say the approval is unanswered", res.Error)
 		}
 	})
