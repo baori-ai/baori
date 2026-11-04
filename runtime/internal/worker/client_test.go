@@ -213,3 +213,73 @@ func TestAnAnswerCutOffHalfWayIsNoAnswer(t *testing.T) {
 		t.Errorf("got %v, want ErrNoAnswer", err)
 	}
 }
+
+// @obligation AC-39
+func TestConditionWithoutABooleanResultIsAnError(t *testing.T) {
+	bodies := []string{`{}`, `{"result":null}`, `{"value":true}`, `null`, `{"result":"true"}`, `{"result":1}`, `[]`}
+	for _, body := range bodies {
+		t.Run(body, func(t *testing.T) {
+			client, stub := serveStub(t)
+			stub.On(stepPath, workertest.Script{
+				Condition: func(wire.ConditionRequest) (wire.ConditionResponse, error) {
+					return wire.ConditionResponse{}, &workertest.RawAnswer{Status: http.StatusOK, Body: body}
+				},
+			})
+			_, err := client.Condition(context.Background(), wire.ConditionRequest{Path: stepPath})
+			if !errors.Is(err, wire.ErrNoAnswer) {
+				t.Errorf("got %v, want no usable answer", err)
+			}
+		})
+	}
+}
+
+func TestConditionReadsAPresentFalseAndTrue(t *testing.T) {
+	for body, want := range map[string]bool{`{"result":false}`: false, `{"result":true}`: true} {
+		t.Run(body, func(t *testing.T) {
+			client, stub := serveStub(t)
+			stub.On(stepPath, workertest.Script{
+				Condition: func(wire.ConditionRequest) (wire.ConditionResponse, error) {
+					return wire.ConditionResponse{}, &workertest.RawAnswer{Status: http.StatusOK, Body: body}
+				},
+			})
+			got, err := client.Condition(context.Background(), wire.ConditionRequest{Path: stepPath})
+			if err != nil || got.Result != want {
+				t.Errorf("got %v, %v, want %v", got, err, want)
+			}
+		})
+	}
+}
+
+// @obligation AC-39
+func TestANullBodyIsNoAnswerOnEveryEndpoint(t *testing.T) {
+	client, stub := serveStub(t)
+	raw := &workertest.RawAnswer{Status: http.StatusOK, Body: `null`}
+	stub.On(stepPath, workertest.Script{
+		Map: func(wire.MapRequest) (wire.MapResponse, error) { return wire.MapResponse{}, raw },
+		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			return wire.ExecuteResponse{}, raw
+		},
+		Output:    func(wire.OutputRequest) (wire.OutputResponse, error) { return wire.OutputResponse{}, raw },
+		Fake:      func(wire.FakeRequest) (wire.FakeResponse, error) { return wire.FakeResponse{}, raw },
+		Reconcile: func(wire.ReconcileRequest) (wire.ReconcileResponse, error) { return wire.ReconcileResponse{}, raw },
+	})
+	ctx := context.Background()
+	calls := map[string]func() error{
+		"map": func() error { _, err := client.Map(ctx, wire.MapRequest{Path: stepPath}); return err },
+		"execute": func() error {
+			_, err := client.Execute(ctx, wire.ExecuteRequest{Path: stepPath})
+			return err
+		},
+		"output": func() error { _, err := client.Output(ctx, wire.OutputRequest{Path: stepPath}); return err },
+		"fake":   func() error { _, err := client.Fake(ctx, wire.FakeRequest{Path: stepPath}); return err },
+		"reconcile": func() error {
+			_, err := client.Reconcile(ctx, wire.ReconcileRequest{Path: stepPath})
+			return err
+		},
+	}
+	for name, send := range calls {
+		if err := send(); !errors.Is(err, wire.ErrNoAnswer) {
+			t.Errorf("%s: got %v, want no usable answer", name, err)
+		}
+	}
+}

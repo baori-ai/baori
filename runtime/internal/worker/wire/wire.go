@@ -72,7 +72,7 @@ type ConditionRequest struct {
 	Context map[string]any `json:"context"`
 }
 
-// ConditionResponse is the condition's value.
+// ConditionResponse is the condition's value. The client turns an answer with no boolean result into an error.
 type ConditionResponse struct {
 	Result bool `json:"result"`
 }
