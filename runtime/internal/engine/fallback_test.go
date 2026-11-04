@@ -214,7 +214,7 @@ func TestAFallbackThatDoesNotWriteIsNotHeldToTheApproval(t *testing.T) {
 	})
 }
 
-func TestAFallbackOfASkippedApprovalIsNotHeldToIt(t *testing.T) {
+func TestAFallbackOfASkippedApprovalIsHeldToWhatTheSkipRecorded(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		b.stub.On(askPath, workertest.Script{
