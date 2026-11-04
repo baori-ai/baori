@@ -18,7 +18,7 @@ func TestUnevaluatedPropertiesKnowsFieldsFromSiblingsAllOfAndRef(t *testing.T) {
 		t.Errorf("got %v, want none", got)
 	}
 	got := s.Validate(decoded(t, `{"a":1,"d":4}`))
-	if len(got) != 1 || got[0].String() != "/d is 4, it is not allowed" {
+	if len(got) != 1 || got[0].Named() != "/d is 4, it is not allowed" {
 		t.Errorf("got %v", got)
 	}
 	if got := s.Validate(decoded(t, `1`)); len(got) != 0 {
@@ -90,7 +90,7 @@ func TestAOneOfWithADiscriminatorReportsTheBranchTheValueSelects(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got := s.Validate(decoded(t, tc.value))
-			if len(got) != 1 || got[0].String() != tc.want {
+			if len(got) != 1 || got[0].Named() != tc.want {
 				t.Errorf("got %v, want %s", got, tc.want)
 			}
 		})
@@ -163,7 +163,7 @@ func TestDateTimeIsEnforcedOnlyWithTheFormatsOption(t *testing.T) {
 		t.Fatalf("compile with formats: %v", err)
 	}
 	got := strict.Validate("next tuesday")
-	if len(got) != 1 || got[0].String() != `the value is "next tuesday", it is not a date-time` {
+	if len(got) != 1 || got[0].Named() != `the value is "next tuesday", it is not a date-time` {
 		t.Errorf("got %v", got)
 	}
 }
@@ -220,5 +220,25 @@ func TestDateTimeReadsWhatAjvFormatsReads(t *testing.T) {
 	}
 	if got := ignored.Validate("nope"); len(got) != 0 {
 		t.Errorf("got %v, want another format left as it is", got)
+	}
+}
+
+func TestOnlyANamedProblemHoldsTheValue(t *testing.T) {
+	s, err := schema.Compile("", []byte(`{"type":"number"}`))
+	if err != nil {
+		t.Fatalf("compile: %v", err)
+	}
+	got := s.Validate("secret")
+	if len(got) != 1 {
+		t.Fatalf("got %v", got)
+	}
+	expected := []struct{ got, want string }{
+		{got[0].String(), "the value is not of type number"},
+		{got[0].Named(), `the value is "secret", it is not of type number`},
+	}
+	for _, tc := range expected {
+		if tc.got != tc.want {
+			t.Errorf("got %q, want %q", tc.got, tc.want)
+		}
 	}
 }

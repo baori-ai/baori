@@ -14,7 +14,7 @@ func buildFormat(_ *compiler, _ source, value any) (check, error) {
 	}
 	return stringCheck(func(text, at string) []Problem {
 		if !isDateTime(text) {
-			return []Problem{{at, "is " + quoted(text) + ", it is not a date-time"}}
+			return []Problem{{Pointer: at, Message: "is not a date-time", Value: quoted(text)}}
 		}
 		return nil
 	}), nil

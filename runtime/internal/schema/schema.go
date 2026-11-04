@@ -9,18 +9,32 @@ import (
 	"strings"
 )
 
-// Problem says where a value breaks a schema and how.
+// Problem says where a value breaks a schema and how. Value holds the value as a sentence would name it, when the
+// problem has one.
 type Problem struct {
 	Pointer string
 	Message string
+	Value   string
 }
 
-// String gives the problem as one sentence.
+// String gives the problem as one sentence, without the value: at run time the value may be anything a worker gave.
 func (p Problem) String() string {
-	if p.Pointer == "" {
-		return "the value " + p.Message
+	return p.subject() + " " + p.Message
+}
+
+// Named gives the sentence with the value in it, for a developer reading a refusal of their own file.
+func (p Problem) Named() string {
+	if p.Value == "" {
+		return p.String()
 	}
-	return fmt.Sprintf("%s %s", p.Pointer, p.Message)
+	return fmt.Sprintf("%s is %s, it %s", p.subject(), p.Value, p.Message)
+}
+
+func (p Problem) subject() string {
+	if p.Pointer == "" {
+		return "the value"
+	}
+	return p.Pointer
 }
 
 type check func(value any, at string) []Problem
@@ -54,7 +68,7 @@ func compareProblems(a, b Problem) int {
 	if byPath := comparePaths(a.Pointer, b.Pointer); byPath != 0 {
 		return byPath
 	}
-	return strings.Compare(a.Message, b.Message)
+	return strings.Compare(a.Named(), b.Named())
 }
 
 func comparePaths(a, b string) int {

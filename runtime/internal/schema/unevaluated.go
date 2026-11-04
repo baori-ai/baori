@@ -29,7 +29,9 @@ func buildUnevaluated(c *compiler, s source, value any) (check, error) {
 		var problems []Problem
 		for _, name := range slices.Sorted(maps.Keys(object)) {
 			if !names[name] {
-				problems = append(problems, Problem{childPath(at, name), "is " + quoted(object[name]) + ", it is not allowed"})
+				problems = append(problems, Problem{
+					Pointer: childPath(at, name), Message: "is not allowed", Value: quoted(object[name]),
+				})
 			}
 		}
 		return problems

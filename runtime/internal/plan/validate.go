@@ -42,7 +42,7 @@ func validatorOf(document []byte) (func(data []byte) error, error) {
 			return fmt.Errorf("%w: it is not valid JSON: %w", ErrInvalid, err)
 		}
 		if problems := compiled.Validate(value); len(problems) > 0 {
-			return fmt.Errorf("%w: %s", ErrInvalid, problems[0])
+			return fmt.Errorf("%w: %s", ErrInvalid, problems[0].Named())
 		}
 		return nil
 	}, nil

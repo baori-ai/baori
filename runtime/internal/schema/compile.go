@@ -202,6 +202,6 @@ func boolCheck(allowed bool) check {
 		if allowed {
 			return nil
 		}
-		return []Problem{{at, "is " + quoted(value) + ", it is not allowed"}}
+		return []Problem{{Pointer: at, Message: "is not allowed", Value: quoted(value)}}
 	}
 }
