@@ -6,15 +6,15 @@
   "options": [
     {
       "option_key": "the-schema-check-runs-on-the-plan-file-s",
-      "label": "The schema check runs on the plan file's raw bytes before plan.Decode, never on a re-encoded plan.Plan, because the Go decoder matches field names without regard to case and a re-encoded plan would hide what the file really said. — security-auditor",
-      "one_line_preview": "The schema check runs on the plan file's raw bytes before plan.Decode, never on a re-encoded plan.Plan, because the Go decoder matches field names without regard to case and a re-encoded plan would hide what the file really said. — security-auditor",
+      "label": "The schema check runs on the plan file's raw bytes before plan.Decode, never on a re-encoded plan.Plan, because the Go decoder matches field names without regard to case and a re-encoded plan would hide what the file really said., from the security-auditor",
+      "one_line_preview": "The schema check runs on the plan file's raw bytes before plan.Decode, never on a re-encoded plan.Plan, because the Go decoder matches field names without regard to case and a re-encoded plan would hide what the file really said., from the security-auditor",
       "trade_off": "Not stated when the decision was opened.",
       "evidence": {}
     },
     {
       "option_key": "this-is-the-one-place-to-hook-the-check-",
-      "label": "This is the one place to hook the check: Reload and POST /api/reload both pass through it, so no separate reload path is needed. It must run on the raw bytes before the field-decoding part of plan.Decode, whose unknown-field error has no contract path, and after the plan version check so the version sentence stays. It must not go inside plan.Decode, because engine/run.go:60 also decodes the plan the engine re-marshalled at Start. — solution-architect",
-      "one_line_preview": "This is the one place to hook the check: Reload and POST /api/reload both pass through it, so no separate reload path is needed. It must run on the raw bytes before the field-decoding part of plan.Decode, whose unknown-field error has no contract path, and after the plan version check so the version sentence stays. It must not go inside plan.Decode, because engine/run.go:60 also decodes the plan the engine re-marshalled at Start. — solution-architect",
+      "label": "This is the one place to hook the check: Reload and POST /api/reload both pass through it, so no separate reload path is needed. It must run on the raw bytes before the field-decoding part of plan.Decode, whose unknown-field error has no contract path, and after the plan version check so the version sentence stays. It must not go inside plan.Decode, because engine/run.go:60 also decodes the plan the engine re-marshalled at Start., from the solution-architect",
+      "one_line_preview": "This is the one place to hook the check: Reload and POST /api/reload both pass through it, so no separate reload path is needed. It must run on the raw bytes before the field-decoding part of plan.Decode, whose unknown-field error has no contract path, and after the plan version check so the version sentence stays. It must not go inside plan.Decode, because engine/run.go:60 also decodes the plan the engine re-marshalled at Start., from the solution-architect",
       "trade_off": "Not stated when the decision was opened.",
       "evidence": {}
     }
