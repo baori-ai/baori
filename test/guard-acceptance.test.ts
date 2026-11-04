@@ -125,6 +125,7 @@ const provenBy: Record<string, string[]> = {
   ],
   'AC-32': ['internal/engine/TestAnEarlierChangeSurvivesALaterChangeToAnotherField'],
   'AC-33': ['internal/server/TestAnAnswerFromBeforeAChangeGetsAConflictAndRecordsNothing'],
+  'AC-34': ['internal/engine/TestAnAmountBelowZeroIsRefusedAndTheWriteIsNotSent'],
 }
 
 interface Run {
@@ -346,4 +347,8 @@ void test('AC-32: a change survives a later change to another field and the writ
 
 void test('AC-33: an answer from before a change gets 409 and records nothing, and a missing revision gets 400', async () => {
   await assertProven('AC-33')
+})
+
+void test('AC-34: a change below zero or a number held as text raised is refused and the write is not sent', async () => {
+  await assertProven('AC-34')
 })

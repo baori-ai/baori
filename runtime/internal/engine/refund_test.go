@@ -95,6 +95,22 @@ func TestAResumedRunMakesNoSecondCallForFinishedSteps(t *testing.T) {
 	})
 }
 
+// @obligation AC-34
+func TestAnAmountBelowZeroIsRefusedAndTheWriteIsNotSent(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		runID := runRefundToApproval(b, 140)
+		_, err := b.engine.Answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: -5000.0}))
+		b.engine.Wait()
+		if !errors.Is(err, store.ErrRaised) {
+			t.Errorf("got %v, want it refused", err)
+		}
+		expect(t, "answers recorded", len(pendingApproval(b).Answers), 0)
+		expect(t, "status", b.status(runID), store.RunWaiting)
+		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
+	})
+}
+
 // @obligation AC-25
 func TestAnAnswerRaisingTheAmountIsRefusedAndLeavesTheSlotOpen(t *testing.T) {
 	inBubble(t, func(b *bench) {

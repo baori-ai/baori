@@ -90,22 +90,28 @@ func checkChange(approval *store.Approval, change map[string]any) error {
 	return nil
 }
 
-// checkLimit holds a change to what was proposed: a number may only go down. Text, a boolean or null over a value that
-// is not a number has no order to break, so it passes. Anything else cannot be shown not to raise: a number with
-// nothing to compare it to, or a list or object, which could hold a higher number inside it.
+// checkLimit holds a change to what was proposed: a number stays between zero and it, so a change never grows the write
+// in either direction. Text, a boolean or null over a value that is not a number has no order to break, so it passes.
+// Anything else cannot be shown to stay in range: a number with nothing to compare it to, or a list or object, which
+// could hold a higher number inside it.
 func checkLimit(approval *store.Approval, name string, value any) error {
 	baseline := proposedValue(approval, name)
 	if limit, isNumber := number(baseline); isNumber {
 		got, gotNumber := number(value)
-		if gotNumber && got <= limit {
+		if gotNumber && inRange(got, limit) {
 			return nil
 		}
-		return fmt.Errorf("%w: %s is %v and may be lowered, not raised to %v", store.ErrRaised, name, limit, value)
+		return fmt.Errorf("%w: %s is %v and a change must lie between zero and that, not %v",
+			store.ErrRaised, name, limit, value)
 	}
 	if isPlainValue(value) {
 		return nil
 	}
 	return fmt.Errorf("%w: %s has no number to compare %v to", store.ErrRaised, name, value)
+}
+
+func inRange(got, limit float64) bool {
+	return got >= min(0, limit) && got <= max(0, limit)
 }
 
 func proposedValue(approval *store.Approval, name string) any {
