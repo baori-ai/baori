@@ -278,6 +278,7 @@ func cloneApproval(approval store.Approval) store.Approval {
 	copied.Proposed = cloneMap(approval.Proposed)
 	copied.Agreed = cloneMap(approval.Agreed)
 	copied.Reopened = slices.Clone(approval.Reopened)
+	copied.FailedSteps = slices.Clone(approval.FailedSteps)
 	copied.Answers = make([]store.Answer, len(approval.Answers))
 	for i, a := range approval.Answers {
 		copied.Answers[i] = a

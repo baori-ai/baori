@@ -203,3 +203,48 @@ func TestAFailureInACompiledSubAgentIsStillKnownAfterAResume(t *testing.T) {
 func compiledInput(amount float64) map[string]any {
 	return map[string]any{orderKey: "1042", amountKey: amount}
 }
+
+// approvedRun runs the Direct plan to its approval, answers it and gives what the guard kept and sent.
+func approvedRun(
+	t *testing.T, screen workertest.Script, holds func(map[string]any) bool,
+) (*bench, store.Approval, string) {
+	t.Helper()
+	tc := compiledCases()[0]
+	tc.holds = holds
+	b, _ := overHTTP(t)
+	scriptCompiled(b, tc)
+	b.stub.On(tc.failing, screen)
+	runID := b.runToRest(compiledPlan(t, tc.file), compiledInput(tc.amount))
+	asked := pendingApproval(b)
+	b.answer(asked.ID, approveWith(nil))
+	expect(t, "final status", b.status(runID), store.RunCompleted)
+	return b, asked, runID
+}
+
+// @obligation AC-50
+func TestTheFailedStepsStayOutOfTheDigestTheOutputAndTheWorker(t *testing.T) {
+	lookup := map[string]any{orderKey: "1042"}
+	failing := workertest.Script{Map: mapTo(lookup), Execute: alwaysFails().Execute}
+	failed, withFailure, failedRun := approvedRun(t, failing, func(map[string]any) bool { return false })
+	healthy := workertest.Script{Map: mapTo(lookup), Execute: outputs(map[string]any{riskyField: true}).Execute}
+	plain, without, plainRun := approvedRun(t, healthy, func(map[string]any) bool { return true })
+
+	if len(withFailure.FailedSteps) != 1 || withFailure.FailedSteps[0].Path != screenPath {
+		t.Fatalf("got failed steps %+v, want screen", withFailure.FailedSteps)
+	}
+	expect(t, "failed steps on a true", len(without.FailedSteps), 0)
+	expect(t, "digest", withFailure.Digest, without.Digest)
+	expect(t, "revision", withFailure.Revision, without.Revision)
+	expect(t, "proposed", asText(t, withFailure.Proposed), asText(t, without.Proposed))
+	expect(t, "shows", asText(t, withFailure.Shows), asText(t, without.Shows))
+	expect(t, "output",
+		asText(t, failed.stepResult(failedRun, askPath).Output), asText(t, plain.stepResult(plainRun, askPath).Output))
+	sent := failed.stub.CallsTo(workertest.EndpointExecute, paymentPath)
+	plainSent := plain.stub.CallsTo(workertest.EndpointExecute, paymentPath)
+	expect(t, "sent", asText(t, sent[0].Input), asText(t, plainSent[0].Input))
+	for _, call := range failed.stub.Calls() {
+		if strings.Contains(string(call.Raw), "ailedSteps") {
+			t.Errorf("the worker was sent the failed steps at %s %s", call.Endpoint, call.Path)
+		}
+	}
+}

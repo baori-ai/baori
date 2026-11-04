@@ -105,6 +105,8 @@ type Outcome struct {
 // Approval is a request for people to answer, with one slot per approver. Agreed holds every approved change so far:
 // laid over what was proposed, it gives the current values, and it survives the answers a later change voids. Revision
 // counts those values: the store sets it and moves it on with every change to them, and every answer must name it.
+// FailedSteps says why a false was not trusted (FR-52). It is for the person reading the request only: it sits outside
+// Shows, Proposed and the digest, and nothing of it reaches the output or the worker.
 type Approval struct {
 	ID          string         `json:"id"`
 	RunID       string         `json:"runId"`
@@ -122,6 +124,13 @@ type Approval struct {
 	Revision    int            `json:"revision"`
 	Answers     []Answer       `json:"answers,omitempty"`
 	Reopened    []string       `json:"reopened,omitempty"`
+	FailedSteps []FailedStep   `json:"failedSteps,omitempty"`
+}
+
+// FailedStep is a step of the run that had failed when an approval was asked for.
+type FailedStep struct {
+	Path  string `json:"path"`
+	Error string `json:"error"`
 }
 
 // Answer is one person's answer in one slot, to the revision of the values they saw. The name is recorded as given and

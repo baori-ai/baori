@@ -296,3 +296,7 @@ void test('AC-48: a group holding a gate with a condition that cannot be evaluat
 void test('AC-49: once any step in the run has failed a false is not trusted, so a person is asked before anything is sent', async () => {
   await assertProven('AC-49')
 })
+
+void test('AC-50: a refund at 40 EUR with the customer lookup failed asks, and GET /api/approvals lists the failed step', async () => {
+  await assertProven('AC-50')
+})

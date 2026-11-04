@@ -133,4 +133,12 @@ export const laterProofs: Record<string, string[]> = {
     'internal/engine/TestTheRefundPlanAsksAtFortyWhenTheCustomerFailed',
     'internal/engine/TestTheRefundPlanSkipsBothApprovalsAtFortyWhenTheLookupIsHealthy',
   ],
+  'AC-50': [
+    'internal/engine/TestTheFailedStepsStayOutOfTheDigestTheOutputAndTheWorker',
+    'internal/engine/TestTheRefundPlanAsksAtFortyWhenTheCustomerFailed',
+    'internal/engine/TestTheRefundPlanSkipsBothApprovalsAtFortyWhenTheLookupIsHealthy',
+    'internal/server/TestARefundAtFortyWithAHealthyLookupSkipsBothApprovals',
+    'internal/server/TestATrueBesideAFailedStepListsNoFailedSteps',
+    'internal/server/TestTheApprovalsListNamesTheFailedStepOfARefundAtForty',
+  ],
 }

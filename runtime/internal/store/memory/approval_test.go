@@ -538,3 +538,21 @@ func TestDigitsOverAnObjectOrAListBaselineAreRefused(t *testing.T) {
 		})
 	}
 }
+
+func TestAnApprovalKeepsItsFailedStepsApartFromTheCaller(t *testing.T) {
+	s := memory.New()
+	failed := []store.FailedStep{{Path: "screen", Error: "down"}}
+	if err := s.CreateApproval(store.Approval{
+		ID: "a", Approvers: []string{lead}, Count: 1, Status: store.ApprovalPending, FailedSteps: failed,
+	}); err != nil {
+		t.Fatalf("creating: %v", err)
+	}
+	failed[0].Path = "changed"
+	pending, err := s.PendingApprovals()
+	if err != nil || len(pending) != 1 {
+		t.Fatalf("got %v, %v, want one approval", pending, err)
+	}
+	if got := pending[0].FailedSteps[0].Path; got != "screen" {
+		t.Errorf("got %s, want the path as it was recorded", got)
+	}
+}
