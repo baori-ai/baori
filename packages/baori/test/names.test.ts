@@ -45,7 +45,7 @@ const sources: readonly (readonly [string, string])[] = [
 ]
 
 for (const [source, words] of sources) {
-  void test(`the condition ${source} reads as ${words}`, () => {
+  void test(`AC-6: the condition ${source} reads as ${words}`, () => {
     assert.equal(conditionWords(source), words)
   })
 }
@@ -76,7 +76,7 @@ const unreadable: readonly string[] = [
 ]
 
 for (const source of unreadable) {
-  void test(`the condition ${source} is too complicated to read`, () => {
+  void test(`AC-12: the condition ${source} is too complicated to read`, () => {
     assert.equal(conditionWords(source), undefined)
   })
 }

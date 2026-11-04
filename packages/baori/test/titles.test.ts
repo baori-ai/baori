@@ -166,3 +166,30 @@ void test('AC-10: a refused .when on a step with a fallback names its plain titl
   const message = await refuses(sentences('RefusedWhenWithFallback'), 'unreadable-condition')
   assert.match(message, /\("Untitled", key untitled\)/)
 })
+
+void test('AC-6: a condition with an optional read reads as words', async () => {
+  const gate = await gateOf('OptionalRead')
+  assert.equal(gate?.title, 'Stop unless order id is not set or person name is set')
+})
+
+void test('AC-6: a mix with brackets is refused', async () => {
+  await refuses(words('MixedWithBrackets'), 'unreadable-condition')
+})
+
+for (const name of ['Nothing', 'Helper', 'Block', 'Plain', 'Closure', 'CallRight']) {
+  void test(`AC-12: a ${name} condition is refused with no label and compiles with one`, async () => {
+    const message = await refuses(words(`Unlabelled${name}`), 'unreadable-condition')
+    assert.match(
+      message,
+      /has a condition too complicated to say in plain words\. Write the words yourself: \.when\('\.\.\.', \(c\) => \.\.\.\)\.$/,
+    )
+    const line = (await words(`Labelled${name}`)).steps[1]
+    assert.equal(line.condition?.label, 'in words')
+  })
+}
+
+for (const name of ['UnreadableNotify', 'UnreadableSubAgent']) {
+  void test(`AC-12: an unreadable condition stops the build on ${name}`, async () => {
+    await refuses(words(name), 'unreadable-condition')
+  })
+}
