@@ -1,0 +1,64 @@
+{
+  "id": "D-01M6K369EFRJCRPACSY3PH6W3C",
+  "category": "delivery.open_pr",
+  "title": "Open a pull request for this change?",
+  "context": "Delivery is ready. Opening a PR pushes the branch to the remote — an outward-facing, hard-to-reverse action — so paqad is asking before it does. This PR carries 49 own commits and no commits from earlier work.",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Open a PR now",
+      "one_line_preview": "Open a PR now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {
+        "findings": [
+          "49 own commits",
+          "no commits from earlier work"
+        ]
+      }
+    },
+    {
+      "option_key": "draft",
+      "label": "Open a draft PR",
+      "one_line_preview": "Open a draft PR",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {
+        "findings": [
+          "49 own commits",
+          "no commits from earlier work"
+        ]
+      }
+    },
+    {
+      "option_key": "no",
+      "label": "Commit only, no PR",
+      "one_line_preview": "Commit only, no PR",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-04T10:55:32.303Z",
+  "status": "resolved",
+  "change": "01M6HJYB4FX462ZEKWYV61EESN",
+  "chosen": "yes",
+  "rationale": "The owner's request said: small commits, one PR.",
+  "resolved_at": "2026-11-04T10:55:41.332Z",
+  "decision_id": "D-01M6K369EFRJCRPACSY3PH6W3C",
+  "fingerprint": "sha256:0c52bb456cc75dfb2be56f3341b8d48a83a7ef92713c5ed6f11e99983517fc9d",
+  "question": "Open a pull request for this change?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6HJYB4FX462ZEKWYV61EESN",
+  "ttl_until": "2026-11-05T10:55:32.303Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T10:55:41.332Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner's request said: small commits, one PR."
+  }
+}
