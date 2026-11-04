@@ -32,13 +32,14 @@ const (
 
 // flow says what a finished step means for the steps after it.
 type flow struct {
-	kind      flowKind
-	status    string
-	message   string
-	code      string
-	refused   bool
-	stoppedBy *events.StepRef
-	output    any
+	kind       flowKind
+	status     string
+	message    string
+	code       string
+	refused    bool
+	gateUnread bool
+	stoppedBy  *events.StepRef
+	output     any
 }
 
 type runner struct {

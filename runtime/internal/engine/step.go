@@ -193,7 +193,7 @@ func stopper(a at, res store.StepResult) *events.StepRef {
 
 func (r *runner) afterFailure(ctx context.Context, a at, res store.StepResult) flow {
 	s := a.step
-	if s.Kind == plan.KindGate {
+	if s.Kind == plan.KindGate || res.GateUnread {
 		return gateFailure(res)
 	}
 	if s.OrUse != nil && !res.NoFallback {
@@ -212,13 +212,14 @@ func (r *runner) afterFailure(ctx context.Context, a at, res store.StepResult) f
 	return flow{kind: flowFail, message: res.Error}
 }
 
-// gateFailure ends the run when a gate could not be evaluated. That is neither a false, so nothing stops the run in the
-// gate's name, nor a true, so no fallback, optional or continue carries the plan past it.
+// gateFailure ends the run when a gate could not be evaluated, wherever it sits (D-01M6JTY1Y34QJX3YMGMC2P7176). That is
+// neither a false, so nothing stops the run in the gate's name, nor a true, so no fallback, optional or continue
+// carries the plan past it, on the gate or on a group around it. Each group saves the mark, so a resume reads it too.
 func gateFailure(res store.StepResult) flow {
 	if res.Unreachable {
-		return flow{kind: flowFail, code: codeWorker, message: res.Error}
+		return flow{kind: flowFail, code: codeWorker, message: res.Error, gateUnread: true}
 	}
-	return flow{kind: flowFail, message: res.Error}
+	return flow{kind: flowFail, message: res.Error, gateUnread: true}
 }
 
 func (r *runner) runFallback(ctx context.Context, a at, res store.StepResult) flow {
