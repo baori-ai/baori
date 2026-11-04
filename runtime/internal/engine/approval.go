@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
@@ -76,30 +77,32 @@ func (r *runner) bindWrite(ctx context.Context, a at, shown map[string]any) (*st
 	return &store.Binding{Path: path, OperationID: r.operationFor(path), Digest: digest, Input: proposed}, nil
 }
 
+// boundPath is the one write an approval binds, or nothing when it has none or cannot tell which it is.
 func (r *runner) boundPath(a at) string {
-	return r.resolveBound(a.path, a.step.Binds)
+	candidates := r.boundCandidates(a.path, a.step.Binds)
+	if len(candidates) == 1 {
+		return candidates[0]
+	}
+	return ""
 }
 
-// resolveBound finds the step an approval binds. The exact path wins, at each level from the approval's group outwards,
+// boundCandidates finds what an approval binds. The exact path wins, at each level from the approval's group outwards,
 // so a same-named nested step never takes the binding from the real write. Only when no level has one does it look
-// deeper, and then one match is needed: with two, it cannot tell which one the people would be approving.
-func (r *runner) resolveBound(approvalPath, binds string) string {
+// deeper, and with two there it cannot tell which one the people would be approving: the approval fails, and both count
+// as bound by it, so neither may run on the strength of a failure that named neither.
+func (r *runner) boundCandidates(approvalPath, binds string) []string {
 	levels := r.levelsOf(approvalPath)
 	for _, prefix := range levels {
 		if exact := plan.Join(prefix, binds); r.stepAt(exact) != nil {
-			return exact
+			return []string{exact}
 		}
 	}
 	for _, prefix := range levels {
-		switch nested := r.nestedUnder(prefix, binds); len(nested) {
-		case 0:
-		case 1:
-			return nested[0]
-		default:
-			return ""
+		if nested := r.nestedUnder(prefix, binds); len(nested) > 0 {
+			return nested
 		}
 	}
-	return ""
+	return nil
 }
 
 // levelsOf lists the groups around a step, innermost first. An agent step ends them: a sub-agent has a plan of its own.
@@ -160,7 +163,7 @@ func parentPath(path string) string {
 func (r *runner) approvalsBinding(writePath string) []string {
 	found := []string{}
 	plan.Walk(r.top, func(path string, s *plan.Step) {
-		if s.Kind == plan.KindApproval && s.Binds != "" && r.resolveBound(path, s.Binds) == writePath {
+		if s.Kind == plan.KindApproval && s.Binds != "" && slices.Contains(r.boundCandidates(path, s.Binds), writePath) {
 			found = append(found, path)
 		}
 	})
