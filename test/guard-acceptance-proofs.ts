@@ -117,4 +117,8 @@ export const provenBy: Record<string, string[]> = {
   ],
   'AC-35': ['internal/engine/TestAFailedAmbiguousApprovalRefusesEveryCandidateWrite'],
   'AC-36': ['internal/engine/TestAnApprovalBindsTheWriteAndNotAStepOfThatNameThatIsNoWrite'],
+  'AC-37': [
+    'internal/engine/TestDigitsOverAnObjectBaselineAreRefusedAndTheWriteIsNotSent',
+    'internal/store/memory/TestDigitsOverAnObjectOrAListBaselineAreRefused',
+  ],
 }

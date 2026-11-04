@@ -244,3 +244,7 @@ void test('AC-35: a failed ambiguous approval refuses every candidate write, eve
 void test('AC-36: an approval binds the write, not a code step or a read of the same name', async () => {
   await assertProven('AC-36')
 })
+
+void test('AC-37: digits over an object or list baseline are refused and the write is not sent', async () => {
+  await assertProven('AC-37')
+})
