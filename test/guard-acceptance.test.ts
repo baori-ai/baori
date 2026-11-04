@@ -252,3 +252,11 @@ void test('AC-37: digits over an object or list baseline are refused and the wri
 void test('AC-38: a fallback of an approved write runs only with the approved values, otherwise it is refused', async () => {
   await assertProven('AC-38')
 })
+
+void test('AC-39: a malformed condition answer fails the step, sends nothing and never reads as false or true', async () => {
+  await assertProven('AC-39')
+})
+
+void test('AC-40: a write naming an approval that binds neither it nor its origin is refused and not sent', async () => {
+  await assertProven('AC-40')
+})
