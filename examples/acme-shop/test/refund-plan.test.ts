@@ -10,10 +10,11 @@ const target = fileURLToPath(
   new URL('../../../packages/contract/examples/refund/plan.json', import.meta.url),
 )
 const source = readFileSync(new URL('../agents/refund/agent.ts', import.meta.url), 'utf8')
+const verdictSource = readFileSync(new URL('../schemas/verdict.ts', import.meta.url), 'utf8')
 const stepOf = (plan: Plan, id: string): Step | undefined =>
   plan.steps.find((step) => step.id === id)
 
-void test('AC-3: the refund agent compiles to the bytes of the example plan', async () => {
+void test('AC-5: the refund agent compiles to the bytes of the example plan', async () => {
   const plan = await compileShop('refund')
   const want = readFileSync(target, 'utf8')
   const got = JSON.stringify(plan, null, 2)
@@ -35,8 +36,8 @@ void test('the inlined fraud check equals the one compiled alone', async () => {
   assert.equal(JSON.stringify(inline.plan), JSON.stringify(rest))
 })
 
-void test('AC-2: the refund agent writes no .title, Begin, .as, or override', () => {
-  for (const banned of ['.title(', 'Begin', '.as(', 'override']) {
+void test('AC-4: the refund agent writes no .title, Begin, .as, override, or label', () => {
+  for (const banned of ['.title(', 'Begin', '.as(', 'override', ".when('", ".stopUnless('"]) {
     assert.ok(!source.includes(banned), `agent.ts still has ${banned}`)
   }
 })
@@ -45,24 +46,78 @@ void test('AC-2: the refund agent writes at most two .with lines', () => {
   assert.equal(source.split('.with(').length - 1, 2)
 })
 
-void test('AC-4: the approval and lookups titles are the ones the compiler derives', async () => {
+const paragraph = [
+  'Classify the ticket',
+  'Stop unless type is refund, otherwise hand it to support',
+  'Look up the order and customer, if you can',
+  'Check for fraud',
+  'Stop unless it looks clean, otherwise hand it to fraud team',
+  'When order total is over 100, support lead approves within 2 days',
+  'When order total is over 1000, support lead and finance approve within 2 days',
+  'Wait 10 minutes',
+  'Issue the refund, 2 tries, or queue a manual refund',
+  'Draft the reply, or use the template reply',
+  'Tell the team',
+]
+
+void test('AC-1: the refund titles read top to bottom as the agreed paragraph', async () => {
   const plan = await compileShop('refund')
   assert.deepEqual(
-    ['largeRefund', 'fourEyes', 'lookups'].map((id) => stepOf(plan, id)?.title),
-    [
-      'Large refund when order total is over 100',
-      'Four eyes when order total is over 1000',
-      'Lookups',
-    ],
+    plan.steps.map((step) => step.title),
+    paragraph,
   )
 })
 
-void test('the gates read as sentences', async () => {
-  const plan = await compileShop('refund')
-  assert.deepEqual(
-    ['unlessType', 'unlessFraudOk'].map((id) => stepOf(plan, id)?.title),
-    ['Stop unless type is refund', 'Stop unless fraud ok'],
+const fieldsNamed = (plan: Plan, field: string): string[] =>
+  [...JSON.stringify(plan).matchAll(new RegExp(`"${field}":"([^"]*)"`, 'g'))].map(
+    ([, value = '']) => value,
   )
+
+void test('AC-1: the nested titles stay as they were', async () => {
+  const titles = fieldsNamed(await compileShop('refund'), 'title')
+  for (const nested of [
+    'Look up the order',
+    'Look up the customer, if you can',
+    'Fraud check',
+    'Count recent refunds',
+    'Score the risk',
+    'Queue a manual refund',
+    'Use the template reply',
+  ]) {
+    assert.ok(titles.includes(nested), nested)
+  }
+})
+
+void test('AC-2: no refund title holds code', async () => {
+  for (const title of fieldsNamed(await compileShop('refund'), 'title')) {
+    assert.doesNotMatch(title, /&&|\|\||!|\?\.|\bc\.|\binput\.|[<>=]|[a-z][A-Z]/, title)
+  }
+})
+
+void test('AC-3: no refund title or label names a currency', async () => {
+  const plan = await compileShop('refund')
+  for (const words of [...fieldsNamed(plan, 'title'), ...fieldsNamed(plan, 'label')]) {
+    assert.doesNotMatch(words, /\b(EUR|USD|GBP|euro|dollar|pound)s?\b|[€$£]/i, words)
+  }
+})
+
+void test('AC-13: the example plan carries the description of the fraud result', () => {
+  const plan = readFileSync(target, 'utf8')
+  assert.match(plan, /"type": "boolean",\s+"description": "it looks clean"/)
+})
+
+void test('AC-13: the fraud result supplies its words from a description', () => {
+  assert.ok(verdictSource.includes(".describe('it looks clean')"))
+})
+
+void test('AC-19: the fraud gate label is the only refund label with new words', async () => {
+  const plan = await compileShop('refund')
+  assert.deepEqual(fieldsNamed(plan, 'label'), [
+    'unless type is refund',
+    'unless it looks clean',
+    'when order total is over 100',
+    'when order total is over 1000',
+  ])
 })
 
 void test('AC-17: the refund plan takes the default ids for its wait and notification', async () => {

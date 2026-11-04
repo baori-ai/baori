@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6KQSZ576RY30B53FKXM33K9",
+  "category": "intake.requirement",
+  "title": "Should approvers get the new sentence as their message?",
+  "context": "The guard sends an approval's title to approvers as the channel message, and again after 'A value changed, approve again: '. So this change also rewrites that message: 'Large refund when order total is over 100' becomes 'When order total is over 100, support lead approves within 2 days'. A skipped approval's reason carries the condition label as before. Nothing in the guard branches on the title, and only the example stream fixtures pin it.",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Yes, send the new sentence: it says who approves and by when, and needs no guard change.",
+      "one_line_preview": "Yes, send the new sentence: it says who approves and by when, and needs no guard change.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no",
+      "label": "No, keep a separate message for approvers: the plan would need a field for the old wording, or the guard would have to build its own text.",
+      "one_line_preview": "No, keep a separate message for approvers: the plan would need a field for the old wording, or the guard would have to build its own text.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-04T16:55:48.647Z",
+  "status": "resolved",
+  "change": "01M6KQASRX9VZEAGX8FPV87H6R",
+  "chosen": "yes",
+  "rationale": "Owner's choice: approvers get the new sentence, which says who approves and by when; no guard change.",
+  "resolved_at": "2026-11-04T17:08:06.559Z",
+  "decision_id": "D-01M6KQSZ576RY30B53FKXM33K9",
+  "fingerprint": "sha256:63bc55aed9663f2e7ed4ea4902c5d8062661a957fc2e536a1a287475e1b335ff",
+  "question": "Should approvers get the new sentence as their message?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6KQASRX9VZEAGX8FPV87H6R",
+  "ttl_until": "2026-11-18T16:55:48.647Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T17:08:06.559Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner's choice: approvers get the new sentence, which says who approves and by when; no guard change."
+  }
+}

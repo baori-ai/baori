@@ -29,6 +29,7 @@ Every error the `baori` compiler raises is a `BuildError`. Its `code` is one ent
 | `approval-after-write` | `<Class> <place> needs the approval <name>, but <name> does not come before it. Move the .approval(...) line for <name> above line <n>.` | The write's `approval:` in agent.yaml names an approval that is later or absent | Move the approval up |
 | `misplaced-modifier` | `.<modifier>() on line <n> applies to <kinds> lines, but line <n> is a <kind> line. Move .<modifier>() to a line it applies to.` | A modifier on a line kind it does not apply to, or before any line | Move the modifier |
 | `missing-condition` | `The condition labelled '<label>' has no function. Give it as a second argument: .when('<label>', (c) => ...).` | A label was given without the condition | Add the function |
+| `unreadable-condition` | `<Class> <place> has a condition too complicated to say in plain words. Write the words yourself: .when('...', (c) => ...).` (a gate's sentence says `.stopUnless('...', (c) => ...)`) | A condition with no label is not one the compiler can read as words; a quoted string with an escape (any backslash) counts as unreadable | Give it a label |
 | `unknown-target` | `onFailed().alert('<target>') names a target Baori cannot read. Use '#channel' for Slack or an email address.` | The alert target has no known shape | Use `#channel` or an address |
 
 ## Classes and declarations

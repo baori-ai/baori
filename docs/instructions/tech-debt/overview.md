@@ -1,6 +1,8 @@
 <!-- paqad:tech-debt:start -->
-- [TD-01M6KNK3SZJ4T64ZX30AF2GSTQ](TD-01M6KNK3SZJ4T64ZX30AF2GSTQ.md) (bug, low): A condition with no words gets the plan label "when "
-- [TD-01M6KNK3G1T3SEA1RTXYMZ6EDQ](TD-01M6KNK3G1T3SEA1RTXYMZ6EDQ.md) (bug, low): A gate whose condition has no words gets the title "Stop unless "
+- [TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J](TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J.md) (gap, low): A bare truthy read says is set where a set value can still fail the condition
+- [TD-01M6KW9Z2B22AKVPWW6HA7WVM0](TD-01M6KW9Z2B22AKVPWW6HA7WVM0.md) (gap, low): A closing clause on one group entry reads as covering the whole group
+- [TD-01M6KW9YJMKWRH6SFMF68WM8P0](TD-01M6KW9YJMKWRH6SFMF68WM8P0.md) (gap, medium): A gate's hand-over is stated in its title and tells no team
+- [TD-01M6KW9Y2QK28M1Q7K6JYGRNXT](TD-01M6KW9Y2QK28M1Q7K6JYGRNXT.md) (gap, medium): The guard does not enforce an approval's within, and approvers now read it
 - [TD-01M6KN4BFY62F0CSWARWZ9W6QZ](TD-01M6KN4BFY62F0CSWARWZ9W6QZ.md) (debt, low): Old AC-n test titles can match a new spec's criteria by substring
 - [TD-01M6KN4B5K3H3MMH6VR4D61WZ5](TD-01M6KN4B5K3H3MMH6VR4D61WZ5.md) (gap, low): Refund streams take inputs and reads from the stub, not the plan
 - [TD-01M6KN4AVTG8Q8BGKGW8X9CY57](TD-01M6KN4AVTG8Q8BGKGW8X9CY57.md) (follow-up, low): The demo's reconcile finds nothing when given a real operation id

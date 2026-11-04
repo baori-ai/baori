@@ -14,15 +14,15 @@
 | id | kind | title |
 | --- | --- | --- |
 | `type` | ai | Classify the ticket |
-| `unlessType` | gate | Stop unless type is refund |
-| `lookups` | parallel | Lookups |
+| `unlessType` | gate | Stop unless type is refund, otherwise hand it to support |
+| `lookups` | parallel | Look up the order and customer, if you can |
 | `fraud` | agent | Check for fraud |
-| `unlessFraudOk` | gate | Stop unless fraud ok |
-| `largeRefund` | approval | Large refund when order total is over 100 |
-| `fourEyes` | approval | Four eyes when order total is over 1000 |
+| `unlessFraudOk` | gate | Stop unless it looks clean, otherwise hand it to fraud team |
+| `largeRefund` | approval | When order total is over 100, support lead approves within 2 days |
+| `fourEyes` | approval | When order total is over 1000, support lead and finance approve within 2 days |
 | `wait` | wait | Wait 10 minutes |
-| `refund` | tool | Issue the refund |
-| `reply` | ai | Draft the reply |
+| `refund` | tool | Issue the refund, 2 tries, or queue a manual refund |
+| `reply` | ai | Draft the reply, or use the template reply |
 | `refundIssued` | notify | Tell the team |
 
 ## Tests (`test/examples.test.ts`)
@@ -32,6 +32,7 @@
 3. Every event line is valid, there are more than 40, and `seq` runs 1, 2, 3 without gaps.
 4. The plan uses only what the manifest declares: every `tool`, `ai` step, sub-`agent` and `approval` id is in `agent.yaml`. Steps inside `fraud.` are skipped, since the sub-agent has its own manifest.
 5. A plan with an undeclared field (`modle`) is refused with a problem at `/steps/0`.
+6. Every title in the event log is its step's title in the plan.
 
 ## Changing the example
 

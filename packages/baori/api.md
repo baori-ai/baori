@@ -63,7 +63,18 @@ A modifier applies to the line before it.
 
 On a parallel entry write `.with` last: `step(X).optional().with((c) => ...)` knows `c`, and `step(X).with((c) => ...).optional()` leaves it `unknown` (TS18046).
 
-A line with no `.title` takes its class title. An approval with a `.when` adds the condition: `Large refund when order total is over 100`, or the label when `.when(label, condition)` gives one. A condition with no words or an empty label keeps the class title. A parallel group takes the sentence case of its id, so `lookups` is `Lookups`.
+A `.title` on the line always wins. A line with no `.title` takes its class title, and the compiler adds what the line says:
+
+- A step adds its tries and fallback when its plan step carries them: `Issue the refund, 2 tries, or queue a manual refund`. Tries are said only on a tool line whose own `.tries` is above one, never from a default retry, so a code, AI or sub-agent line with `.tries` says none. A fallback is said only when the plan step carries `orUse`, so a sub-agent line says none.
+- An approval says who approves and by when: `When order total is over 100, support lead approves within 2 days`. Its people and time come from the class, then `agent.yaml`. Several approvers read `a and b approve` when all must answer, `a or b approves` when one is enough, and `2 of a, b and c approve` in between. An address with `@` stays as written, even at the start of a title. A title derived from the class name is left out, so `LargeRefund` stays in the step id only. A class that writes its own title keeps it: `<title> when <words>`, or `<title>` with no condition.
+- A gate says what it checks, and its hand-over if it has one: `Stop unless type is refund, otherwise hand it to support`. With `.orStop` or nothing it reads `Stop unless <words>`. The label has no hand-over: `unless type is refund`.
+- A parallel group names its entries and keeps the words they share once: `Look up the order and customer, if you can`. With no entries it takes the sentence case of its id, and with one entry that entry's title.
+
+The words of a condition come from its label, or else from its source. A blank label counts as no label. The source is readable when it is an arrow function with an expression body whose one parameter is the context, with parts joined at the top level by `&&` ("and") or `||` ("or"; beside an `&&` it reads "a and b, or c"). A part is `c.path`, `!c.path` or `c.path <comparison> <right>`, with `?.` allowed in any path, and `<right>` is a quoted string, a number, `true`, `false`, `null`, `undefined` or `c.path`. A quoted string with an escape (any backslash) is not readable, so the condition is refused like any other unreadable one. A comparison with `null` or `undefined` reads "is set" or "is not set".
+
+A bare boolean reads `payment is ok`, or `payment is not ok` under `!`. A bare read of anything else reads `<path> is set`, or `<path> is not set`. A boolean field with a `description` uses it as its words when read bare and positive, in a compound part too. Describe a boolean as it reads after "unless": `.describe('it looks clean')` gives `Stop unless it looks clean`. A description on another type or under `!` is not used.
+
+Any other condition with no label stops the build with `unreadable-condition`, on every line that takes a condition: reading nothing (`() => true`), a helper call, a block body, a `function`, a parameter that is not the context, brackets, arithmetic or a ternary. Give it words: `.when('the lead wants it', (c) => ...)` or `.stopUnless('...', (c) => ...)`. A label is used as written, so `.when('always', () => true)` compiles.
 
 Units are `minutes`, `hours`, `days` and `weeks`. A modifier on a line it does not apply to stops the compile with the `misplaced-modifier` sentence.
 
