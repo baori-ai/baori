@@ -13,8 +13,8 @@ export const payments = {
     return { ok: true, amount, reference: `Q-${orderId}` }
   },
   /**
-   * Looks up by refund reference: run receives no operation id, so the reference stands in for it.
-   * Do not copy this as the retry pattern; a real provider is asked by operation id.
+   * Finds a refund only when handed its reference: run receives no operation id, so the reference
+   * stands in for it. A real operation id finds nothing here; do not copy this as the retry pattern.
    */
   find(id: string): RefundOutcome | undefined {
     return issued.find((outcome) => outcome.reference === id)
