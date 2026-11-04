@@ -29,9 +29,22 @@ export const loadProofs: Record<string, string[]> = {
     `${plan}TestEveryCompiledPlanPassesTheCheck`,
     `${server}TestEveryPlanThatMeetsTheLoadCheckPassesItAndTheNamedOnesAreRefused`,
   ],
+  'AC-10': [
+    `${plan}TestTheEmbeddedSchemaCompiles`,
+    `${server}TestEveryPlanThatMeetsTheLoadCheckPassesItAndTheNamedOnesAreRefused`,
+  ],
   'AC-14': [`${plan}TestTheSiblingRuleGivesTheSentenceOfEveryRow`],
   'AC-15': [`${plan}TestTheSiblingRuleGivesTheSentenceOfEveryRow`],
   'AC-16': [`${server}TestASiblingReadInAHandWrittenPlanIsRefusedOnReloadWithTheCompilersSentence`],
+  'AC-17': [
+    mistyped,
+    `${engine}TestAnApprovalInAParallelGroupCannotEvaluateBeforeASiblingItReadsHasFinished`,
+    `${engine}TestAFalseOnAGroupCannotCountItsApprovalAsSkippedForAWriteOutsideIt`,
+    `${engine}TestAnInputChangedBetweenASkipAndTheSendIsRefused`,
+    `${engine}TestAStepThatSucceededInAGroupThatLaterFailedKeepsItsKeyOnAResume`,
+    `${engine}TestAGatesOutcomeInAnOptionalGroupDoesNotDependOnTiming`,
+    `${engine}TestAGateNeverReachedBehindAFailedStepFailsTheRun`,
+  ],
   'AC-18': [`${engine}TestAFalseOnAGroupCannotCountItsApprovalAsSkippedForAWriteOutsideIt`],
   'AC-19': [
     `${engine}TestAnApprovalInAGroupWithAConditionBindingAWriteOutsideItIsRefused`,
@@ -60,16 +73,13 @@ export const loadProofs: Record<string, string[]> = {
   ],
 }
 
-/** The commit whose body holds the red run of a failing-first test. It records the run; nothing re-runs it. */
-export const redRuns: Record<string, string[]> = {
-  '6fca3f1': ['TestAnApprovalInAParallelGroupCannotEvaluateBeforeASiblingItReadsHasFinished'],
-  '45f9a1b': [
-    'TestAnInputChangedBetweenASkipAndTheSendIsRefused',
-    'TestAFalseOnAGroupCannotCountItsApprovalAsSkippedForAWriteOutsideIt',
-  ],
-  b9572a5: ['TestAStepThatSucceededInAGroupThatLaterFailedKeepsItsKeyOnAResume'],
-  e1eab14: [
-    'TestAGatesOutcomeInAnOptionalGroupDoesNotDependOnTiming',
-    'TestAGateNeverReachedBehindAFailedStepFailsTheRun',
-  ],
-}
+/** The failing-first tests. guard-load-records/red-runs.txt holds a captured FAIL line for each. */
+export const failingFirst = [
+  'TestAMistypedAccessIsRefusedAtLoad',
+  'TestAnApprovalInAParallelGroupCannotEvaluateBeforeASiblingItReadsHasFinished',
+  'TestAFalseOnAGroupCannotCountItsApprovalAsSkippedForAWriteOutsideIt',
+  'TestAnInputChangedBetweenASkipAndTheSendIsRefused',
+  'TestAStepThatSucceededInAGroupThatLaterFailedKeepsItsKeyOnAResume',
+  'TestAGatesOutcomeInAnOptionalGroupDoesNotDependOnTiming',
+  'TestAGateNeverReachedBehindAFailedStepFailsTheRun',
+]

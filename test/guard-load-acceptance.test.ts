@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { loadProofs, redRuns } from './guard-load-acceptance-proofs.js'
+import { failingFirst, loadProofs } from './guard-load-acceptance-proofs.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const modulePrefix = 'github.com/baori-ai/baori/runtime/'
-const baseCommit = '190c080'
+const changeSubject = 'The guard refuses a plan that breaks the contract at load'
 const maxOutput = 256 * 1024 * 1024
 
 interface Run {
@@ -79,10 +80,22 @@ const assertCompiler = async (): Promise<void> => {
   assert.equal(done.failed, false, done.stdout)
 }
 
-const commitBody = async (commit: string): Promise<string> => {
-  const done = await run('git', ['log', '-1', '--format=%B', commit])
-  assert.equal(done.failed, false, done.stderr)
-  return done.stdout
+const record = (name: string): string =>
+  readFileSync(join(root, 'test', 'guard-load-records', name), 'utf8')
+
+/** The point this branch left main, or nothing where there is no git or no main. */
+const mergeBase = async (): Promise<string> => {
+  for (const main of ['origin/main', 'main']) {
+    const done = await run('git', ['merge-base', 'HEAD', main])
+    if (!done.failed) return done.stdout.trim()
+  }
+  return ''
+}
+
+/** Whether this change's own commits are still ahead of the given base. */
+const changeIsAhead = async (base: string): Promise<boolean> => {
+  const done = await run('git', ['log', '--format=%s', `${base}..HEAD`])
+  return done.stdout.split('\n').some((line) => line.includes(changeSubject))
 }
 
 void test('AC-1: a mistyped access is refused at start-up and on reload, naming the path and the value', async () => {
@@ -121,9 +134,18 @@ void test('AC-9: the refund plan, the compiled plans and the server plans pass t
   await assertProven('AC-9')
 })
 
-void test('AC-10: recorded, not re-run: the first run over every test plan is on record in the commit that added the check', async () => {
-  const body = await commitBody('d6f41e4')
-  assert.match(body, /server 11 unique, 0 refused; engine 294 unique, 43 refused/)
+void test('AC-10: re-runs that the schema compiles and the server plans meet the check; recorded once, not re-run: 43 of 294 engine plans refused, where the spec says 44 of 295, and 0 sibling violators', async () => {
+  await assertProven('AC-10')
+  const first = JSON.parse(record('first-check.json')) as {
+    engine: { unique: number; refused: number }
+    server: { unique: number; refused: number }
+    spec: { engineUnique: number; engineRefused: number }
+    siblingViolators: number
+  }
+  assert.deepEqual(first.engine, { unique: 294, refused: 43 })
+  assert.deepEqual(first.server, { unique: 11, refused: 0 })
+  assert.deepEqual(first.spec, { engineUnique: 295, engineRefused: 44 })
+  assert.equal(first.siblingViolators, 0)
 })
 
 void test('AC-11: the parity test walks the examples folder and fails on an empty walk', async () => {
@@ -153,11 +175,10 @@ void test('AC-16: a sibling read gives the identical sentence at build and at re
   await assertCompiler()
 })
 
-void test('AC-17: recorded, not re-run: each failing-first test has its red run in its fix commit', async () => {
-  for (const [commit, tests] of Object.entries(redRuns)) {
-    const body = await commitBody(commit)
-    for (const name of tests) assert.ok(body.includes(`--- FAIL: ${name}`), `${commit}: ${name}`)
-  }
+void test('AC-17: recorded, not re-run: each failing-first test has a captured FAIL line, TestAMistypedAccessIsRefusedAtLoad by a later overlay since it landed with its fix, and each passes now', async () => {
+  await assertProven('AC-17')
+  const redRuns = record('red-runs.txt')
+  for (const name of failingFirst) assert.ok(redRuns.includes(`--- FAIL: ${name}`), name)
 })
 
 void test('AC-18: an approval in a group with a condition binding a write outside it is refused, with 0 sends', async () => {
@@ -200,11 +221,16 @@ void test('AC-27: refund runs at 40, 140 and 1200 match the streams captured fro
   await assertProven('AC-27')
 })
 
-void test('AC-28: the contract schema and examples have not changed', async () => {
+void test('AC-28: while this change is ahead of main, the contract schema and examples match the merge base; once merged, or with no git or main, nothing is left to compare and the run says so', async (t) => {
+  const base = await mergeBase()
+  if (base === '' || !(await changeIsAhead(base))) {
+    t.diagnostic('this change is not ahead of main here, so nothing was compared')
+    return
+  }
   const done = await run('git', [
     'diff',
     '--exit-code',
-    baseCommit,
+    base,
     '--',
     'packages/contract/schema',
     'packages/contract/examples',
