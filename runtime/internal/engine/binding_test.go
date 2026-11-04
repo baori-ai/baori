@@ -394,3 +394,44 @@ func TestAFailedAmbiguousApprovalRefusesEveryCandidateWrite(t *testing.T) {
 		})
 	}
 }
+
+// @obligation AC-36
+func TestAnApprovalBindsTheWriteAndNotAStepOfThatNameThatIsNoWrite(t *testing.T) {
+	notWrites := []struct {
+		name string
+		path string
+		step string
+	}{
+		{"an exact code step", refundPath, `{"id":"refund","kind":"code"}`},
+		{"an exact read", refundPath, `{"id":"refund","kind":"tool","tool":"look","access":"read"}`},
+		{"a nested code step", subRefundPath, nestedRefund},
+	}
+	ask := strings.Replace(plainBind, `"binds"`, `"canChange":["amount"],"binds"`, 1)
+	group := `{"id":"g","kind":"sequence","steps":[` + loneWrite + `]}`
+	lowered := map[string]any{amountKey: 90.0}
+	for _, tc := range notWrites {
+		t.Run(tc.name, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				t := b.t
+				b.stub.On(tc.path, mapRefundOf(140.0))
+				b.stub.On(groupRefundPath, mapRefundOf(140.0, 99999.0))
+				runID := b.runToRest(planOf(t, tc.step, ask, group), nil)
+				expect(t, "bound path", pendingApproval(b).Binds, groupRefundPath)
+				b.answer(pendingApproval(b).ID, approveWith(lowered))
+				expect(t, "write outcome", b.stepResult(runID, groupRefundPath).Status, store.StepRefused)
+				expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, groupRefundPath)), 0)
+			})
+		})
+		t.Run(tc.name+" with the approved amount", func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				t := b.t
+				b.stub.On(tc.path, mapRefundOf(140.0))
+				b.stub.On(groupRefundPath, mapRefundOf(140.0, 90.0))
+				runID := b.runToRest(planOf(t, tc.step, ask, group), nil)
+				b.answer(pendingApproval(b).ID, approveWith(lowered))
+				expect(t, "run status", b.status(runID), store.RunCompleted)
+				expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, groupRefundPath)), 1)
+			})
+		})
+	}
+}

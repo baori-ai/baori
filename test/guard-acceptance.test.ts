@@ -240,3 +240,7 @@ void test('AC-34: a change below zero or a number held as text raised is refused
 void test('AC-35: a failed ambiguous approval refuses every candidate write, even when the plan carries on', async () => {
   await assertProven('AC-35')
 })
+
+void test('AC-36: an approval binds the write, not a code step or a read of the same name', async () => {
+  await assertProven('AC-36')
+})
