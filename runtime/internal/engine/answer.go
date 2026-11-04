@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -103,12 +104,14 @@ func (e *Engine) Parked() ([]ParkedWrite, error) {
 
 // Settlement is a person's word on an unknown write. The guard never sends the write again.
 type Settlement struct {
-	Happened bool
-	By       string
+	OperationID string
+	Happened    bool
+	By          string
 }
 
-// Settle records a person's word on a parked run's oldest unknown write and carries the run on: from the next step when
-// the write happened, as a failure with no fallback when it did not. A run can be settled only while it is parked.
+// Settle records a person's word on the unknown write they named and carries the run on: from the next step when the
+// write happened, as a failure with no fallback when it did not. Because the write is named, a repeated settlement is
+// refused and cannot land on another one.
 func (e *Engine) Settle(runID string, settlement Settlement) (store.Operation, error) {
 	op, err := e.settleLocked(runID, settlement)
 	if err != nil {
@@ -131,10 +134,12 @@ func (e *Engine) settleLocked(runID string, settlement Settlement) (store.Operat
 	if err != nil {
 		return store.Operation{}, fmt.Errorf("listing the writes of run %s: %w", runID, err)
 	}
-	if len(ops) == 0 {
-		return store.Operation{}, fmt.Errorf("run %s: %w", runID, ErrNotParked)
+	at := slices.IndexFunc(ops, func(op store.Operation) bool { return op.ID == settlement.OperationID })
+	if at < 0 {
+		return store.Operation{}, fmt.Errorf("run %s has no unknown write %q: %w",
+			runID, settlement.OperationID, ErrNotParked)
 	}
-	op := ops[0]
+	op := ops[at]
 	outcome := settledOutcome(settlement)
 	if err := e.options.Store.UpdateOperation(op.ID, store.Outcome{Status: outcome}); err != nil {
 		return store.Operation{}, fmt.Errorf("settling the write: %w", err)

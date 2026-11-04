@@ -207,7 +207,7 @@ func TestAParkedRunIsListedAndSettledOnceOverTheAPI(t *testing.T) {
 			sends := len(s.stub.CallsTo(workertest.EndpointExecute, agentName))
 			before := s.expectStatus(http.MethodGet, "/api/parked", "", http.StatusOK)
 			expect(t, "listed before", strings.Contains(before, runID), true)
-			body := `{"happened":` + tc.happened + `,"by":"sara"}`
+			body := `{"operationId":"` + s.parkedOperation(runID) + `","happened":` + tc.happened + `,"by":"sara"}`
 			s.expectStatus(http.MethodPost, "/api/parked/"+runID, body, http.StatusOK)
 			s.engine.Wait()
 			expect(t, "status", s.status(runID), tc.status)
@@ -216,6 +216,45 @@ func TestAParkedRunIsListedAndSettledOnceOverTheAPI(t *testing.T) {
 			expect(t, "listed after", strings.Contains(after, runID), false)
 			s.expectStatus(http.MethodPost, "/api/parked/"+runID, body, http.StatusConflict)
 		})
+	}
+}
+
+func (s *site) parkedOperation(runID string) string {
+	s.t.Helper()
+	ops, err := s.store.Unresolved(runID)
+	if err != nil || len(ops) == 0 {
+		s.t.Fatalf("got %v, %v, want an unknown write", ops, err)
+	}
+	return ops[0].ID
+}
+
+const twoWritesPlan = `{"plan":1,"agent":"two","version":"1.0.0","steps":[{"id":"g","kind":"parallel","steps":[` +
+	`{"id":"a","kind":"tool","tool":"write-a","access":"write"},` +
+	`{"id":"b","kind":"tool","tool":"write-b","access":"write"}]}]}`
+
+func TestTheSameSettlementPostedTwiceGetsAConflictAndTheOtherWriteStaysUnknown(t *testing.T) {
+	s := newSite(t)
+	unknown := workertest.Script{
+		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			return wire.ExecuteResponse{}, wire.ErrNoAnswer
+		},
+	}
+	s.stub.On("g.a", unknown)
+	s.stub.On("g.b", unknown)
+	s.files["two.json"] = &fstest.MapFile{Data: []byte(twoWritesPlan)}
+	s.expectStatus(http.MethodPost, "/api/reload", "", http.StatusOK)
+	answer := s.expectStatus(http.MethodPost, "/api/runs", `{"agent":"two","input":{}}`, http.StatusAccepted)
+	runID := field(t, answer, "runId")
+	s.engine.Wait()
+	first := s.parkedOperation(runID)
+	body := `{"operationId":"` + first + `","happened":true,"by":"sara"}`
+	s.expectStatus(http.MethodPost, "/api/parked/"+runID, body, http.StatusOK)
+	s.engine.Wait()
+	s.expectStatus(http.MethodPost, "/api/parked/"+runID, body, http.StatusConflict)
+	expect(t, "status", s.status(runID), store.RunParked)
+	left, _ := s.store.Unresolved(runID)
+	if len(left) != 1 || left[0].ID == first || left[0].Status != store.OpUnknown {
+		t.Errorf("got %+v, want the other write still unknown", left)
 	}
 }
 
@@ -242,8 +281,9 @@ func TestSettlingNeedsAnAnswerAndAName(t *testing.T) {
 		name string
 		body string
 	}{
-		{"no answer", `{"by":"sara"}`},
-		{"no name", `{"happened":true}`},
+		{"no operation", `{"happened":true,"by":"sara"}`},
+		{"no answer", `{"operationId":"op","by":"sara"}`},
+		{"no name", `{"operationId":"op","happened":true}`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -255,5 +295,6 @@ func TestSettlingNeedsAnAnswerAndAName(t *testing.T) {
 
 func TestSettlingAnUnknownRunIsNotFound(t *testing.T) {
 	s := newSite(t)
-	s.expectStatus(http.MethodPost, "/api/parked/nobody", `{"happened":true,"by":"s"}`, http.StatusNotFound)
+	body := `{"operationId":"op","happened":true,"by":"s"}`
+	s.expectStatus(http.MethodPost, "/api/parked/nobody", body, http.StatusNotFound)
 }
