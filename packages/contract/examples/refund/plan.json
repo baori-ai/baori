@@ -431,7 +431,7 @@
     {
       "id": "largeRefund",
       "kind": "approval",
-      "title": "Large refund when order total is over 100",
+      "title": "When order total is over 100, support lead approves within 2 days",
       "approval": "large-refund",
       "condition": {
         "reads": [
@@ -469,7 +469,7 @@
     {
       "id": "fourEyes",
       "kind": "approval",
-      "title": "Four eyes when order total is over 1000",
+      "title": "When order total is over 1000, support lead and finance approve within 2 days",
       "approval": "four-eyes",
       "condition": {
         "reads": [

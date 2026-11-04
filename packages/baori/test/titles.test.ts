@@ -62,3 +62,34 @@ void test('AC-10: an unreadable gate is named Stop and told to use stopUnless', 
       ".stopUnless('...', (c) => ...).",
   )
 })
+
+const sentences = (name: string): Promise<Plan> => compile('flows/sentences.ts', name)
+const firstApproval = async (name: string): Promise<Step | undefined> =>
+  (await sentences(name)).steps.find((step) => step.kind === 'approval')
+
+const approvals: readonly (readonly [string, string])[] = [
+  ['OneApprover', 'Support lead approves'],
+  ['TwoApprovers', 'Support lead and finance approve'],
+  ['OneOfTwo', 'A or b approves'],
+  ['OneOfThree', 'A, b or c approves'],
+  ['SomeOfThree', '2 of a, b and c approve'],
+  ['WithinADay', 'Support lead approves within a day'],
+  ['MailedApprover', 'When order total is over 5, Sara.Lee@acme.example approves'],
+  ['FromManifest', 'First lead and second lead approve within a day'],
+  ['WrittenTitle', 'The lead signs off'],
+  ['WrittenTitleWhen', 'The lead signs off when order total is over 5'],
+]
+
+for (const [name, title] of approvals) {
+  void test(`AC-8: the approval of ${name} is titled ${title}`, async () => {
+    assert.equal((await firstApproval(name))?.title, title)
+  })
+}
+
+void test('AC-8: an approval with no approvers keeps its refusal', async () => {
+  await refuses(compile('flows/rules.ts', 'noApprovers'), 'no-approvers')
+})
+
+void test('AC-8: an unreadable condition is refused before missing approvers', async () => {
+  await refuses(sentences('UnreadableBeforeNoApprovers'), 'unreadable-condition')
+})

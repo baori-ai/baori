@@ -1,7 +1,8 @@
 import { noApprovers } from '../../errors/declarations.js'
+import { listed } from '../../errors/where.js'
 import { spokenDuration } from '../../flow/durations.js'
 import type { FlowNode } from '../../flow/nodes.js'
-import { kebabCase } from '../../names.js'
+import { capital, kebabCase, sentenceCase, spoken } from '../../names.js'
 import type { Approval } from '../../steps/Approval.js'
 import { checkReads } from '../reads.js'
 import { compact, schemaAt, type Fields, type JsonSchema } from '../scope.js'
@@ -30,10 +31,14 @@ function viaOf(approval: Approval, entry: Fields): Fields {
   return Object.fromEntries(Object.entries(entry).filter(([key]) => !notChannels.has(key)))
 }
 
-function stopOf(node: FlowNode, within: unknown): Fields | undefined {
+function withinWords(node: FlowNode, within: unknown): string | undefined {
   if (typeof within !== 'string') return undefined
-  const words = node.within?.words ?? spokenDuration(within)
-  return { action: 'stop', reason: `no approval within ${words}` }
+  return node.within?.words ?? spokenDuration(within)
+}
+
+function stopOf(node: FlowNode, within: unknown): Fields | undefined {
+  const words = withinWords(node, within)
+  return words === undefined ? undefined : { action: 'stop', reason: `no approval within ${words}` }
 }
 
 function timingOf(node: FlowNode, entry: Fields): Fields {
@@ -55,11 +60,30 @@ function peopleOf(request: Request, approval: Approval, entry: Fields): Fields {
   return { approvers, count: approval.count ?? entry.count ?? 1, via: viaOf(approval, entry) }
 }
 
-/** An approval's title once its condition has passed: .title, else class title and condition. */
-function titleOf(request: Request): string {
+const approverName = (name: string): string => (name.includes('@') ? name : spoken(name))
+
+/** Who must approve, from the resolved approvers and count: a and b approve, a or b approves. */
+function whoOf(facts: Fields): string {
+  const names = (facts.approvers as readonly string[]).map(approverName)
+  const count = facts.count as number
+  if (count >= names.length) {
+    return `${listed(names)} ${names.length === 1 ? 'approves' : 'approve'}`
+  }
+  if (count === 1) return `${listed(names, 'or')} approves`
+  return `${String(count)} of ${listed(names)} approve`
+}
+
+/** An approval's plan title: .title, a title the class wrote, else who approves and by when. */
+function titleOf(request: Request, approval: Approval, facts: Fields): string {
   const { node, where } = request.line
-  if (node.title !== undefined || node.condition === undefined) return where.title
-  return `${where.title} when ${wordsOf(request)}`
+  if (node.title !== undefined) return where.title
+  const words = node.condition === undefined ? undefined : wordsOf(request)
+  if (where.title !== sentenceCase(approval.constructor.name)) {
+    return words === undefined ? where.title : `${where.title} when ${words}`
+  }
+  const deadline = withinWords(node, facts.within)
+  const sentence = whoOf(facts) + (deadline === undefined ? '' : ` within ${deadline}`)
+  return capital(words === undefined ? sentence : `When ${words}, ${sentence}`)
 }
 
 /** Resolves an approval line: approvers and channels from the class, then agent.yaml. */
@@ -69,17 +93,19 @@ export function resolveApproval(request: Request, approval: Approval): Resolved 
   const entry: Fields = unit.manifest.approvals?.[key] ?? {}
   const shown = shownOf(request, approval)
   const condition = conditionOf(request, 'when')
+  const people = peopleOf(request, approval, entry)
+  const timing = timingOf(line.node, entry)
   const step = compact({
     id: key,
     kind: 'approval',
-    title: titleOf(request),
+    title: titleOf(request, approval, { ...people, ...timing }),
     approval: kebabCase(approval.constructor.name),
     condition,
     after: line.node.after?.code,
-    ...peopleOf(request, approval, entry),
+    ...people,
     shows: shown.shows,
     canChange: approval.canChange ?? entry.canChange,
-    ...timingOf(line.node, entry),
+    ...timing,
   })
   return { step, keys: [[key, shown.schema]] }
 }

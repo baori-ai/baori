@@ -50,8 +50,8 @@ void test('AC-4: the approval and lookups titles are the ones the compiler deriv
   assert.deepEqual(
     ['largeRefund', 'fourEyes', 'lookups'].map((id) => stepOf(plan, id)?.title),
     [
-      'Large refund when order total is over 100',
-      'Four eyes when order total is over 1000',
+      'When order total is over 100, support lead approves within 2 days',
+      'When order total is over 1000, support lead and finance approve within 2 days',
       'Lookups',
     ],
   )
