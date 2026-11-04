@@ -80,4 +80,10 @@ export const laterProofs: Record<string, string[]> = {
     'internal/worker/TestAStatedErrorIsReadFromTheLastOfASameKeyDuplicate',
     'internal/worker/TestOtherUnknownKeysAndTheDataInsideAValueStayAllowed',
   ],
+  'AC-46': [
+    'internal/bind/TestCheckCarriedStillTakesAFieldOfItsOwnAndANullAsAbsent',
+    'internal/bind/TestCheckComparesKeyPresenceAsWellAsValue',
+    'internal/engine/TestAFallbackMayStillAddANullFieldOfItsOwn',
+    'internal/engine/TestAFieldAddedToAnApprovedWriteAsNullIsRefused',
+  ],
 }

@@ -276,3 +276,7 @@ void test('AC-43: a gate that cannot be evaluated fails the whole run, in an opt
 void test('AC-44: a key differing only by case from a field is no usable answer, so a write parks with no fallback', async () => {
   await assertProven('AC-44')
 })
+
+void test('AC-46: a field added to an approved input is refused, null included, and a fallback may still add its own', async () => {
+  await assertProven('AC-46')
+})

@@ -24,25 +24,27 @@ func Apply(proposed, change map[string]any) map[string]any {
 
 // Check compares the input about to be sent with the approved one and names every field that differs. The approved
 // input already holds the approver's changes, so a field may only differ from what was proposed by the approved value.
+// A key counts as well as its value: an added or dropped null is another input, with another digest.
 func Check(approved map[string]any, input any) error {
 	mapped, ok := input.(map[string]any)
 	if !ok {
 		return fmt.Errorf("%w: the input is not an object", ErrChanged)
 	}
-	return compare(approved, mapped, slices.Collect(maps.Keys(Apply(approved, mapped))))
+	return compare(approved, mapped, slices.Collect(maps.Keys(Apply(approved, mapped))), true)
 }
 
 // CheckCarried compares a fallback's input with the approved one, for the fields the approved input has. The fallback
-// is another tool and may need a field the approved write does not have, so a field of its own is not compared.
+// is another tool and may need a field the approved write does not have, so a field of its own is not compared, null
+// included. The fallback has a shape of its own, so there an approved null and a field left out are the same value.
 func CheckCarried(approved map[string]any, input any) error {
 	mapped, ok := input.(map[string]any)
 	if !ok {
 		return fmt.Errorf("%w: the input is not an object", ErrChanged)
 	}
-	return compare(approved, mapped, slices.Collect(maps.Keys(approved)))
+	return compare(approved, mapped, slices.Collect(maps.Keys(approved)), false)
 }
 
-func compare(approved, mapped map[string]any, names []string) error {
+func compare(approved, mapped map[string]any, names []string, keysCount bool) error {
 	slices.Sort(names)
 	differing := []string{}
 	for _, name := range names {
@@ -50,7 +52,7 @@ func compare(approved, mapped map[string]any, names []string) error {
 		if err != nil {
 			return err
 		}
-		if !same {
+		if !same || (keysCount && hasKey(approved, name) != hasKey(mapped, name)) {
 			differing = append(differing, name)
 		}
 	}
@@ -58,6 +60,11 @@ func compare(approved, mapped map[string]any, names []string) error {
 		return fmt.Errorf("%w: %s changed", ErrChanged, strings.Join(differing, ", "))
 	}
 	return nil
+}
+
+func hasKey(object map[string]any, name string) bool {
+	_, found := object[name]
+	return found
 }
 
 func equal(left, right any) (bool, error) {
