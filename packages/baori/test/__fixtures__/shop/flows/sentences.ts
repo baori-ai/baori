@@ -65,7 +65,8 @@ class Untitled extends CodeStep {
   override readonly output = z.object({ f: z.string() })
 }
 
-function flowed(name: string, build: (base: Base) => AgentFlow): typeof Base {
+/** A fixture flow as a class of its own name. */
+export function flowed(name: string, build: (base: Base) => AgentFlow): typeof Base {
   const cls = class extends Base {
     override flow(): AgentFlow {
       return build(this)
