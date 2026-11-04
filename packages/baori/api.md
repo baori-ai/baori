@@ -47,7 +47,7 @@ A modifier applies to the line before it.
 
 | Modifier                                                                                                                                                                       | Applies to             | Effect                                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------ |
-| `.title(sentence)`                                                                                                                                                             | any line               | The sentence the living view shows                                       |
+| `.title(sentence)`                                                                                                                                                             | any line               | The sentence the living view shows; see the titles below                 |
 | `.as(name)`                                                                                                                                                                    | any line               | The line's id and key                                                    |
 | `.with((c) => ({ ... }))`                                                                                                                                                      | step                   | The explicit input mapping; a code step reads only from it               |
 | `.when(condition)`, `.when(label, condition)`                                                                                                                                  | step, approval, notify | Run only when the condition holds                                        |
@@ -58,6 +58,8 @@ A modifier applies to the line before it.
 | `.within(amount, unit)`, `.withinMinutes(n)`, `.withinHours(n)`, `.withinDays(n)`, `.withinWeeks(n)`, `.withinAMinute()`, `.withinAnHour()`, `.withinADay()`, `.withinAWeek()` | approval               | How long the approval waits; it then stops with "no approval within ..." |
 | `.after(amount, unit)` and the same `after...` forms                                                                                                                           | step, approval, notify | How long the line waits before it starts                                 |
 | `.remindAfter(amount, unit)`, `.escalateAfter(amount, unit)` and the same unit forms                                                                                           | approval               | Reminders and escalation                                                 |
+
+A line with no `.title` takes its class title. An approval with a `.when` adds the condition: `Large refund when order total is over 100`, or the label when `.when(label, condition)` gives one. A parallel group takes the sentence case of its id, so `lookups` is `Lookups`.
 
 Units are `minutes`, `hours`, `days` and `weeks`. A modifier on a line it does not apply to stops the compile with the `misplaced-modifier` sentence.
 
