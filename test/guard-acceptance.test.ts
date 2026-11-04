@@ -272,3 +272,7 @@ void test('AC-42: a refused retry of an unknown write says why, parks the run fo
 void test('AC-43: a gate that cannot be evaluated fails the whole run, in an optional sub-agent too', async () => {
   await assertProven('AC-43')
 })
+
+void test('AC-44: a key differing only by case from a field is no usable answer, so a write parks with no fallback', async () => {
+  await assertProven('AC-44')
+})

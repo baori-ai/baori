@@ -48,7 +48,6 @@ export const laterProofs: Record<string, string[]> = {
   ],
   'AC-41': [
     'internal/engine/TestACaseVariantConditionKeyFailsTheApprovalAndSendsNothing',
-    'internal/engine/TestATrueBesideACaseVariantFalseAsksThePeople',
     'internal/worker/TestConditionReadsTheExactKeyWhateverIsBesideIt',
     'internal/worker/TestConditionTakesNoResultFromACaseVariantKey',
     'internal/worker/TestTheLastOfASameKeyDuplicateDecidesEvenWhenItIsNoBoolean',
@@ -70,5 +69,15 @@ export const laterProofs: Record<string, string[]> = {
     'internal/engine/TestAGateInASubAgentInsideAnotherFailsTheRun',
     'internal/engine/TestAGateThatCannotBeEvaluatedFailsTheRunWhereverItSits',
     'internal/engine/TestAnOptionalSubAgentThatFailsOtherwiseStillCarriesOn',
+  ],
+  'AC-44': [
+    'internal/engine/TestACaseVariantAnswerToAReadIsARetryableNoAnswer',
+    'internal/engine/TestACaseVariantAnswerToAWriteParksWithNoFallbackAndNoSecondSend',
+    'internal/engine/TestACaseVariantAnswerToAnIdempotentWriteRetriesUnderTheSameIDThenParks',
+    'internal/engine/TestACaseVariantMapAnswerSendsNoWrite',
+    'internal/worker/TestACaseVariantErrorIsNoStatedFailureAtAnyStatus',
+    'internal/worker/TestAKeyThatDiffersOnlyByCaseIsNoUsableAnswer',
+    'internal/worker/TestAStatedErrorIsReadFromTheLastOfASameKeyDuplicate',
+    'internal/worker/TestOtherUnknownKeysAndTheDataInsideAValueStayAllowed',
   ],
 }
