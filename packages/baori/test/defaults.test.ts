@@ -179,14 +179,14 @@ void test('AC-17: two waits with no .as refuse with a sentence naming the shared
   )
 })
 
-void test('AC-18: a parallel group with no .title is titled the sentence case of its id', async () => {
-  assert.equal(await groupTitle('Defaults'), 'Lookups')
+void test('AC-9: a parallel group with no .title names its entries', async () => {
+  assert.equal(await groupTitle('Defaults'), 'Find order and person')
 })
 
-void test('AC-18: a camelCase group id gives a title with its words apart', async () => {
-  assert.equal(await groupTitle('GroupWords'), 'Look both')
+void test('AC-9: a parallel group of one entry takes its title', async () => {
+  assert.equal(await groupTitle('GroupWords'), 'Find order')
 })
 
-void test('AC-18: .title on a parallel group overrides the derived title', async () => {
+void test('AC-9: .title on a parallel group overrides the derived title', async () => {
   assert.equal(await groupTitle('GroupTitled'), 'Look up the order')
 })

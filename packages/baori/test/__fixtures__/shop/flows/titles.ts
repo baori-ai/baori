@@ -66,6 +66,16 @@ export class NoWords extends Base {
   }
 }
 
+export class NoWordsLabelled extends Base {
+  override flow(): AgentFlow {
+    return this.step(FindOrder)
+      .approval(Lead)
+      .when('always', () => true)
+      .step(PayLater)
+      .with((c) => ({ orderId: c.order.id, amount: c.order.total }))
+  }
+}
+
 export class EmptyLabel extends Base {
   override flow(): AgentFlow {
     return this.step(FindOrder)

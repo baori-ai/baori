@@ -126,7 +126,7 @@
     {
       "id": "unlessType",
       "kind": "gate",
-      "title": "Stop unless type is refund",
+      "title": "Stop unless type is refund, otherwise hand it to support",
       "condition": {
         "reads": [
           "type"
@@ -141,7 +141,7 @@
     {
       "id": "lookups",
       "kind": "parallel",
-      "title": "Lookups",
+      "title": "Look up the order and customer, if you can",
       "steps": [
         {
           "id": "order",
@@ -305,7 +305,8 @@
           "type": "object",
           "properties": {
             "ok": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "it looks clean"
             },
             "score": {
               "type": "number"
@@ -391,7 +392,8 @@
               "type": "object",
               "properties": {
                 "ok": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "description": "it looks clean"
                 },
                 "score": {
                   "type": "number"
@@ -414,12 +416,12 @@
     {
       "id": "unlessFraudOk",
       "kind": "gate",
-      "title": "Stop unless fraud ok",
+      "title": "Stop unless it looks clean, otherwise hand it to fraud team",
       "condition": {
         "reads": [
           "fraud.ok"
         ],
-        "label": "unless fraud ok"
+        "label": "unless it looks clean"
       },
       "otherwise": {
         "action": "handover",
@@ -429,7 +431,7 @@
     {
       "id": "largeRefund",
       "kind": "approval",
-      "title": "Large refund when order total is over 100",
+      "title": "When order total is over 100, support lead approves within 2 days",
       "approval": "large-refund",
       "condition": {
         "reads": [
@@ -467,7 +469,7 @@
     {
       "id": "fourEyes",
       "kind": "approval",
-      "title": "Four eyes when order total is over 1000",
+      "title": "When order total is over 1000, support lead and finance approve within 2 days",
       "approval": "four-eyes",
       "condition": {
         "reads": [
@@ -504,7 +506,7 @@
     {
       "id": "refund",
       "kind": "tool",
-      "title": "Issue the refund",
+      "title": "Issue the refund, 2 tries, or queue a manual refund",
       "tool": "issue-refund",
       "service": "payments",
       "access": "write",
@@ -626,7 +628,7 @@
     {
       "id": "reply",
       "kind": "ai",
-      "title": "Draft the reply",
+      "title": "Draft the reply, or use the template reply",
       "step": "draft-refund-reply",
       "model": "strong",
       "skill": "writing-refund-replies@1.0.0",

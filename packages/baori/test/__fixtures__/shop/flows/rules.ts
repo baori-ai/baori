@@ -79,6 +79,7 @@ const flows = {
       .with((c) => ({ orderId: c.order.id, amount: 1 })),
   misplaced: (base: Base) => base.step(FindOrder).waitMinutes(1).tries(2),
   noCondition: (base: Base) => base.step(FindOrder).stopUnless('a label', undefined as never),
+  unreadable: (base: Base) => base.step(FindOrder).stopUnless(() => true),
   target: (base: Base) => base.step(FindOrder).onFailed().alert('somewhere'),
   badId: (base: Base) => base.step(FindOrder).as('not-an-id'),
 }
@@ -121,5 +122,6 @@ export const lonely = ruled('lonely')
 export const early = ruled('early')
 export const misplaced = ruled('misplaced')
 export const noCondition = ruled('noCondition')
+export const unreadable = ruled('unreadable')
 export const target = ruled('target')
 export const badId = ruled('badId')

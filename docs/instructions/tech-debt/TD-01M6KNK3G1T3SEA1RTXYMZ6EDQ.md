@@ -3,7 +3,7 @@ id: "TD-01M6KNK3G1T3SEA1RTXYMZ6EDQ"
 title: "A gate whose condition has no words gets the title \"Stop unless \""
 kind: "bug"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "packages/baori/src/compile/lines.ts"
 found_in:
@@ -15,7 +15,7 @@ session: "0af1cc99-9f87-4604-860b-168919d34330"
 created_at: "2026-11-04T16:17:06.542Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "A condition reading nothing is now refused with unreadable-condition and a blank label counts as none, so no gate title can end in 'Stop unless '."
 ---
 
 ## What
