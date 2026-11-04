@@ -111,4 +111,17 @@ export const laterProofs: Record<string, string[]> = {
     'internal/engine/TestAGroupInsideACarryingSubAgentStillFailsTheRun',
     'internal/engine/TestAGroupWithNoGateAndAnUnreadableConditionStillCarriesOn',
   ],
+  'AC-49': [
+    'internal/engine/TestAChangeOnAnApprovalAskedOverAFailedStepSendsTheApprovedValue',
+    'internal/engine/TestAConditionReadingAFailedOptionalStepAsksAPersonBeforeAnythingIsSent',
+    'internal/engine/TestAConditionReadingNoFailedStepBehavesAsBefore',
+    'internal/engine/TestADeclineOfAnApprovalAskedOverAFailedStepSendsNothing',
+    'internal/engine/TestAFailedStepInsideAGroupOrSubAgentIsFoundByItsKey',
+    'internal/engine/TestAFailedStepIsStillKnownAfterAResumeOnANewEngine',
+    'internal/engine/TestAHealthyFalseStillSkipsTheApprovalAndSends',
+    'internal/engine/TestATrueBesideAFailedStepIsAskedAsAnyOther',
+    'internal/engine/TestAnApprovalInsideASubAgentReadsTheFailureInItsOwnContext',
+    'internal/engine/TestReadsThatMayBeIncompleteAreNotTrustedBesideAFailedStep',
+    'internal/engine/TestTheRefundPlanSkipsItsApprovalsWhenOnlyTheCustomerFailed',
+  ],
 }

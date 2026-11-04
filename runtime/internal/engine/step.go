@@ -164,6 +164,9 @@ func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 		if !isContainer(a.step.Kind) {
 			a.frame.scope.set(a.key, res.Output, res.Untrusted)
 		}
+		if res.Status == events.StatusDone {
+			r.recordFailedInside(a)
+		}
 		return flow{}
 	case events.StatusWaiting:
 		if res.Answered != nil {
@@ -197,11 +200,13 @@ func (r *runner) afterFailure(ctx context.Context, a at, res store.StepResult) f
 	if s.Kind == plan.KindGate || res.GateUnread {
 		return gateFailure(res)
 	}
+	r.recordFailedInside(a)
 	if s.OrUse != nil && !res.NoFallback {
 		return r.runFallback(ctx, a, res)
 	}
 	if s.Optional || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue) {
 		a.frame.scope.set(a.key, nil, false)
+		a.frame.scope.recordFailed(a.key, failedStep{key: a.key, path: a.path, message: res.Error})
 		return flow{}
 	}
 	if res.Unreachable {

@@ -292,3 +292,7 @@ void test('AC-47: an error with no message, beside a field or of the wrong shape
 void test('AC-48: a group holding a gate with a condition that cannot be evaluated fails the whole run, in an optional sub-agent too', async () => {
   await assertProven('AC-48')
 })
+
+void test('AC-49: a false from a condition that reads a failed step is not trusted, so a person is asked before anything is sent', async () => {
+  await assertProven('AC-49')
+})

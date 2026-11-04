@@ -3,6 +3,7 @@ package engine
 import (
 	"maps"
 	"math"
+	"slices"
 	"strings"
 	"sync"
 
@@ -16,10 +17,11 @@ type scope struct {
 	mu        sync.Mutex
 	values    map[string]any
 	untrusted map[string]bool
+	failed    map[string][]failedStep
 }
 
 func newScope(input any) *scope {
-	return &scope{values: map[string]any{"input": input}, untrusted: map[string]bool{}}
+	return &scope{values: map[string]any{"input": input}, untrusted: map[string]bool{}, failed: map[string][]failedStep{}}
 }
 
 func (s *scope) set(key string, value any, untrusted bool) {
@@ -27,6 +29,42 @@ func (s *scope) set(key string, value any, untrusted bool) {
 	defer s.mu.Unlock()
 	s.values[key] = value
 	s.untrusted[key] = untrusted
+	delete(s.failed, key)
+}
+
+// recordFailed says a key has no answer to read, because of these steps. The worker sees nothing of it: its context
+// holds the null it always did.
+func (s *scope) recordFailed(key string, steps ...failedStep) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.failed[key] = steps
+}
+
+func (s *scope) recordFailedIfEmpty(step failedStep) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, held := s.values[step.key]; !held {
+		s.failed[step.key] = append(s.failed[step.key], step)
+	}
+}
+
+// failedReads lists the failed steps a condition reads, matched by the key its reads start with; with partial reads,
+// every failed step in this context.
+func (s *scope) failedReads(reads []string, partial bool) []failedStep {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	found := []failedStep{}
+	if partial {
+		for _, steps := range s.failed {
+			found = append(found, steps...)
+		}
+	}
+	for _, read := range reads {
+		head, _, _ := strings.Cut(read, ".")
+		found = append(found, s.failed[head]...)
+	}
+	slices.SortFunc(found, func(x, y failedStep) int { return strings.Compare(x.path, y.path) })
+	return slices.Compact(found)
 }
 
 func (s *scope) snapshot() map[string]any {

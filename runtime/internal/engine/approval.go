@@ -18,28 +18,26 @@ import (
 // approve is exactly what the write may later send.
 func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 	shown, isObject := a.input.(map[string]any)
-	if a.step.Condition != nil {
-		holds, failure := r.conditionHolds(ctx, a)
-		if failure != nil {
-			return *failure
-		}
-		if !holds {
-			return r.skipApproval(a, shown)
-		}
+	ask, unread, failure := r.askOrSkip(ctx, a)
+	if failure != nil {
+		return *failure
+	}
+	if !ask {
+		return r.skipApproval(a, shown)
 	}
 	if !isObject && len(a.step.Shows) > 0 {
 		return failureOf(fmt.Errorf("step %s shows values, and the worker's /map answer has no object of them", a.path), 1)
 	}
-	binding, failure := r.bindWrite(ctx, a, shown)
-	if failure != nil {
-		return *failure
+	binding, bindFailure := r.bindWrite(ctx, a, shown)
+	if bindFailure != nil {
+		return *bindFailure
 	}
 	approval := r.newApproval(a, shown, binding)
 	if err := r.e.options.Store.CreateApproval(approval); err != nil {
 		return failureOf(fmt.Errorf("recording the approval: %w", err), 1)
 	}
-	r.custom(a, events.NameApprovalRequested, r.requestedValue(a, approval))
-	r.tellChannels(a, a.step.Via, approvalText(a))
+	r.custom(a, events.NameApprovalRequested, r.requestedValue(a, approval, unread))
+	r.tellChannels(a, a.step.Via, requestText(a, unread))
 	return store.StepResult{Status: events.StatusWaiting, Attempt: 1, Binding: binding}
 }
 
@@ -224,13 +222,19 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 	return approval
 }
 
-func (r *runner) requestedValue(a at, approval store.Approval) map[string]any {
+func (r *runner) requestedValue(a at, approval store.Approval, unread []failedStep) map[string]any {
 	value := map[string]any{
 		keyApproval: approval.ID, keyStep: ref(a), "approvers": approval.Approvers, "count": approval.Count,
 		"via": a.step.Via, "policyVersion": r.top.Agent + "@" + r.top.Version,
 	}
 	if approval.Shows != nil {
 		value["shows"] = approval.Shows
+	}
+	if len(unread) > 0 {
+		shows := map[string]any{}
+		maps.Copy(shows, approval.Shows)
+		shows[keyFailedSteps] = shownFailures(unread)
+		value["shows"] = shows
 	}
 	if len(approval.CanChange) > 0 {
 		value["canChange"] = approval.CanChange
