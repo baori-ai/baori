@@ -12,7 +12,11 @@ export const payments = {
   queue(orderId: string, amount: number): RefundOutcome {
     return { ok: true, amount, reference: `Q-${orderId}` }
   },
-  find(reference: string): RefundOutcome | undefined {
-    return issued.find((outcome) => outcome.reference === reference)
+  /**
+   * Looks up by refund reference: run receives no operation id, so the reference stands in for it.
+   * Do not copy this as the retry pattern; a real provider is asked by operation id.
+   */
+  find(id: string): RefundOutcome | undefined {
+    return issued.find((outcome) => outcome.reference === id)
   },
 }

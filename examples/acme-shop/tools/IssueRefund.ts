@@ -1,4 +1,4 @@
-import { Tool, type In } from 'baori'
+import { Tool, type In, type Operation } from 'baori'
 
 import { RefundOutcome, RefundRequest } from '../schemas/refund-outcome.js'
 import { payments } from '../systems/payments.js'
@@ -15,7 +15,7 @@ export class IssueRefund extends Tool {
     return payments.refund(orderId, amount)
   }
 
-  override reconcile(reference: string): RefundOutcome | undefined {
-    return payments.find(reference)
+  override reconcile(op: Operation): RefundOutcome | undefined {
+    return payments.find(op.id)
   }
 }

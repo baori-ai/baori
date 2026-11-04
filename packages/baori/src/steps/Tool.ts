@@ -1,5 +1,5 @@
 import { camelCase, sentenceCase } from '../names.js'
-import type { Access, Risk, Schema } from './types.js'
+import type { Access, Operation, Risk, Schema } from './types.js'
 
 /** A lookup or an action against a system. Define only what you override. */
 export class Tool {
@@ -20,5 +20,5 @@ export class Tool {
   run?(input: never): unknown
 
   /** Asks the provider what happened to an operation whose outcome is unknown. */
-  reconcile?(operation: never): unknown
+  reconcile?(operation: Operation): unknown
 }
