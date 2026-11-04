@@ -51,7 +51,9 @@ func buildOneOf(c *compiler, s source, _ any) (check, error) {
 	return func(value any, at string) []Problem {
 		count := matching(nodes, value)
 		if count != 1 {
-			return []Problem{{at, fmt.Sprintf("matches %d of the allowed shapes, it must match exactly one", count)}}
+			return []Problem{{
+				Pointer: at, Message: fmt.Sprintf("matches %d of the allowed shapes, it must match exactly one", count),
+			}}
 		}
 		return nil
 	}, nil
@@ -64,7 +66,7 @@ func buildAnyOf(c *compiler, s source, _ any) (check, error) {
 	}
 	return func(value any, at string) []Problem {
 		if matching(nodes, value) == 0 {
-			return []Problem{{at, "matches none of the allowed shapes"}}
+			return []Problem{{Pointer: at, Message: "matches none of the allowed shapes"}}
 		}
 		return nil
 	}, nil

@@ -80,11 +80,13 @@ func distinctValues(consts []map[string]any, field string) ([]any, bool) {
 func (d *discriminator) check(value any, at string) []Problem {
 	object, ok := value.(map[string]any)
 	if !ok {
-		return []Problem{{at, fmt.Sprintf("is %s, it must be an object with the field %q", quoted(value), d.field)}}
+		return []Problem{{
+			Pointer: at, Message: fmt.Sprintf("must be an object with the field %q", d.field), Value: quoted(value),
+		}}
 	}
 	picked, present := object[d.field]
 	if !present {
-		return []Problem{{at, fmt.Sprintf("is missing the required field %q", d.field)}}
+		return []Problem{{Pointer: at, Message: fmt.Sprintf("is missing the required field %q", d.field)}}
 	}
 	for i, candidate := range d.values {
 		if reflect.DeepEqual(candidate, picked) {
@@ -92,6 +94,6 @@ func (d *discriminator) check(value any, at string) []Problem {
 		}
 	}
 	return []Problem{{
-		childPath(at, d.field), fmt.Sprintf("is %s, it must be one of %s", quoted(picked), quotedList(d.values)),
+		Pointer: childPath(at, d.field), Message: "must be one of " + quotedList(d.values), Value: quoted(picked),
 	}}
 }

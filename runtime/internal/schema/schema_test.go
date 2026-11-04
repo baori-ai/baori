@@ -180,8 +180,8 @@ func TestProblemsNameWhereAndWhy(t *testing.T) {
 		value string
 		want  string
 	}{
-		{"nested", `{"a":[1]}`, "/a/0 is 1, it is not of type string"},
-		{"at the root", `1`, "the value is 1, it is not of type object"},
+		{"nested", `{"a":[1]}`, "/a/0 is not of type string"},
+		{"at the root", `1`, "the value is not of type object"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

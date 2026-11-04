@@ -279,3 +279,39 @@ func TestAPlanWithABudgetReportsItWithTheCost(t *testing.T) {
 		b.expectValidStream(runID)
 	})
 }
+
+func TestAnAIOutputThatBreaksItsSchemaIsNotEchoedInTheStepError(t *testing.T) {
+	const private = "private-value-of-the-output"
+	cases := []struct {
+		name   string
+		schema string
+		output any
+	}{
+		{"a type", `{"type":"number"}`, private},
+		{"a pattern", `{"pattern":"^x$"}`, private},
+		{"a length", `{"maxLength":1}`, private},
+		{"an enum", `{"enum":["a"]}`, private},
+		{"a const", `{"const":"a"}`, private},
+		{"a field that is not allowed", `{"additionalProperties":false}`, map[string]any{"a": private}},
+		{"a repeated item", `{"uniqueItems":true}`, []any{private, private}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				t := b.t
+				b.stub.On("think", workertest.Script{
+					Fake: func(wire.FakeRequest) (wire.FakeResponse, error) {
+						return wire.FakeResponse{Output: tc.output}, nil
+					},
+				})
+				step := `{"id":"think","kind":"ai","step":"think","model":"cheap","output":` + tc.schema + `}`
+				runID := b.runToRest(planOf(t, step), nil)
+				res := b.stepResult(runID, "think")
+				expect(t, "step status", res.Status, events.StatusFailed)
+				if strings.Contains(res.Error, private) {
+					t.Errorf("the step error echoes the output: %s", res.Error)
+				}
+			})
+		})
+	}
+}
