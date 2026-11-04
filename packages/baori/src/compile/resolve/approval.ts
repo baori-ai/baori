@@ -62,7 +62,8 @@ function titleOf(request: Request): string {
   const { node, where } = line
   if (node.title !== undefined || node.condition === undefined) return where.title
   const { source, reads } = slotOf(unit, line, 'when')
-  return `${where.title} when ${node.condition.label ?? conditionWords(source, reads)}`
+  const words = node.condition.label ?? conditionWords(source, reads)
+  return words.trim() === '' ? where.title : `${where.title} when ${words}`
 }
 
 /** Resolves an approval line: approvers and channels from the class, then agent.yaml. */

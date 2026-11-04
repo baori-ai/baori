@@ -179,3 +179,11 @@ void test('AC-7: a refused .when keeps its sentence, naming the class title', as
       'Mappings must be pure: read only c and return a value.',
   )
 })
+
+void test('an approval whose condition reads nothing keeps its class title', async () => {
+  assert.equal(await leadTitle('NoWords'), 'Lead')
+})
+
+void test('an approval with an empty label keeps its class title', async () => {
+  assert.equal(await leadTitle('EmptyLabel'), 'Lead')
+})
