@@ -583,3 +583,24 @@ This change reverses OC-8 (resolved decision D-01M6H016MY2GHDC8GAHQANVE22) and s
 - `Operation`. `Tool.reconcile` takes `Operation` (`{ readonly id: string }`). `run` receives no operation id, so the fake `payments.find` keeps looking up by refund reference, which stands in for the id until the worker exists; its comment says not to copy this. A parameterless `reconcile()` still compiles, and method parameters are bivariant, so the type claims no more than refusing a string.
 - `.with` last. On a parallel entry `.with(...).optional()` leaves `c` unknown (TS18046), and `.optional().with(...)` knows it. A type test pins this and `packages/baori/api.md` gives the recovery.
 - The design's `LookupCustomer` sample with `{ id }` cannot wire by name, because the ticket and the order hold `id` too. The lookups take `orderId` and `customerId`.
+
+## 2026-11-04: Derived titles read as a paragraph, and a condition without words stops the build (change 01M6KQASRX9VZEAGX8FPV87H6R)
+
+Status: accepted.
+
+This reverses the rejection of composing titles from phrase tables in OC-1. It supersedes these lines, whose bodies stay as written: "anything else falls back to its reads" in the 3 November entry "Simplest readings of open details", and in "The refund agent reads as decision 43", the lines that a compound condition keeps its operator text, that a condition with no words or an empty label keeps the class title, and that the plan-schema page leaves the promise open.
+
+The owner ruled four things:
+
+- No title or label names a currency (resolved decision D-01M6KQSYM821YXWMA6KCHRQR6E). The compiler does not read `budget` for words. The old titles set the reading level, not the exact text, so a missing "EUR" does not fail the ticket's first point.
+- Approvers get the new sentence, and the guard's code does not change (resolved decision D-01M6KQSZ576RY30B53FKXM33K9). The message describes the rule in the third person. On a resend, "within 2 days" may read as a fresh two days, though a reopen leaves the expiry alone. The owner accepted this.
+- A condition too complicated for words stops the build with `unreadable-condition` and asks the developer for the words. The fallback to reads goes, since it could say the opposite of the condition.
+- A short description on the fraud result's field supplies "it looks clean". That is not a hand-written title, and the refund flow carries no `.title`.
+
+Three defaults are not owner answers, and the owner can change them:
+
+- The owner reads the proposed paragraph in the PR. The agreed paragraph is the one in FR-2 of this change. `docs/requirements.md` line 97 and `docs/design/first-slice-v3.md` line 69 stay, since they record the earlier target, not what the compiler prints.
+- Approvers are named ("support lead and finance approve"), not counted, because a reader may need to know who to chase.
+- A stop check says its hand-over ("otherwise hand it to support").
+
+Labels change along with titles: "unless fraud ok" is now "unless it looks clean". The refund plan's other labels stay, and so does the skipped reason "when order total is over 1000".
