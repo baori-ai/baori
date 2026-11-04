@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { CodeStep, step } from '../../../../src/index.js'
 import { Assist } from '../helper.js'
-import { Loud } from '../parts.js'
+import { Guess, Loud } from '../parts.js'
 import { FindOrder } from '../tools/FindOrder.js'
 import { FindPerson } from '../tools/FindPerson.js'
 import { flowed } from './sentences.js'
@@ -119,6 +119,9 @@ export const LabelledBlock = labelled('Block')
 export const LabelledPlain = labelled('Plain')
 export const LabelledClosure = labelled('Closure')
 export const LabelledCallRight = labelled('CallRight')
+export const AiStepTries = flowed('AiStepTries', (base) =>
+  base.step(FindOrder).step(Guess).tries(2),
+)
 export const UnreadableNotify = flowed('UnreadableNotify', (base) =>
   base
     .step(FindOrder)

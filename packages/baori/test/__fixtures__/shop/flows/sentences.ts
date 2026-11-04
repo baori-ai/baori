@@ -118,14 +118,11 @@ const grouping = (name: string, entries: () => readonly unknown[]): typeof Base 
 
 const order = () => step(LookUpTheOrder)
 const customer = () => step(LookUpTheCustomer)
+const price = () => step(LookUpThePrice)
 export const NoEntries = grouping('NoEntries', () => [])
 export const OneEntry = grouping('OneEntry', () => [order()])
 export const TwoEntries = grouping('TwoEntries', () => [order(), customer()])
-export const ThreeEntries = grouping('ThreeEntries', () => [
-  order(),
-  step(LookUpThePrice),
-  customer(),
-])
+export const ThreeEntries = grouping('ThreeEntries', () => [order(), price(), customer()])
 export const NothingShared = grouping('NothingShared', () => [order(), step(Untitled)])
 export const SameTitles = grouping('SameTitles', () => [order(), step(Same)])
 export const KeepsCapitals = grouping('KeepsCapitals', () => [step(Untitled), step(Shout)])
@@ -142,8 +139,12 @@ export const WithFallback = flowed('WithFallback', (base) =>
 )
 export const CapitalsFallback = flowed('CapitalsFallback', (base) => fallingBack(base).orUse(Shout))
 export const TriesAndFallback = flowed('TriesAndFallback', (base) =>
+  base.step(FindOrder).tries(2).orUse(LookUpTheOrder),
+)
+export const CodeStepTries = flowed('CodeStepTries', (base) =>
   fallingBack(base).tries(2).orUse(LookUpTheOrder),
 )
+export const SubAgentTries = flowed('SubAgentTries', (base) => base.step(Assist).tries(2))
 export const TitleBesideBoth = flowed('TitleBesideBoth', (base) =>
   fallingBack(base).tries(2).orUse(LookUpTheOrder).title('Mine'),
 )

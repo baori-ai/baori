@@ -8,6 +8,7 @@ import { keyOrders } from '../emit/key-orders.js'
 import { resolveAgentStep } from '../sub-agent.js'
 import type { Target } from '../../flow/nodes.js'
 import { propertyOf } from '../lines.js'
+import type { Fields } from '../scope.js'
 import type { Line } from '../unit.js'
 import type { Wiring } from '../wire.js'
 import type { Request, Resolved } from './request.js'
@@ -37,13 +38,19 @@ function fallbackLine(line: Line, target: Target): Line {
   return { node, ref: line.ref, instance, entries: [], where }
 }
 
-/** A step's plan title: .title, else its title with the line's own tries and fallback. */
-function titleOf(line: Line, fallback?: Line): string {
+/** The line's own tries above one, said only when the resolved step really carries them. */
+function triesOf(line: Line, step: Fields): string {
+  const { tries = 1 } = line.node
+  const carried = Reflect.get(Object(step.retry), 'tries') === tries
+  return tries > 1 && carried ? `, ${String(tries)} tries` : ''
+}
+
+/** A step's plan title: .title, else its title with the tries and fallback its plan step has. */
+function titleOf(line: Line, step: Fields, fallback?: Line): string {
   const { node, where } = line
   if (node.title !== undefined) return where.title
-  const tries = (node.tries ?? 0) > 1 ? `, ${String(node.tries)} tries` : ''
   const other = fallback === undefined ? '' : `, or ${lowerFirst(fallback.where.title)}`
-  return `${where.title}${tries}${other}`
+  return `${where.title}${triesOf(line, step)}${other}`
 }
 
 /** Resolves a step line and its .orUse fallback, which inherits the line's wiring. */
@@ -51,11 +58,11 @@ export function resolveStep(request: Request): Resolved {
   const owner = resolveInstance(request, request.line.instance)
   const target = request.line.node.fallback
   if (target === undefined) {
-    return { ...owner, step: { ...owner.step, title: titleOf(request.line) } }
+    return { ...owner, step: { ...owner.step, title: titleOf(request.line, owner.step) } }
   }
   const line = fallbackLine(request.line, target)
   const fallback = resolveInstance({ ...request, line }, line.instance, owner.wiring)
   const kept = keyOrders[String(owner.step.kind)]?.includes('orUse') === true
-  const title = titleOf(request.line, kept ? line : undefined)
+  const title = titleOf(request.line, owner.step, kept ? line : undefined)
   return { ...owner, step: { ...owner.step, title, orUse: fallback.step } }
 }
