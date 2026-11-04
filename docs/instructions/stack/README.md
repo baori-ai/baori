@@ -13,7 +13,7 @@ Baori is an npm workspaces monorepo with two languages. TypeScript is what devel
 | SDK, contract, view, demo | TypeScript 5.9, ES modules | Node 25 or later | root `package.json` `engines.node`, `tsconfig.base.json` |
 | Runtime (the guard) | Go | Go 1.26 or later, standard library only | `runtime/go.mod` |
 
-TypeScript compiler settings (`tsconfig.base.json`): target `ES2022`, `module` and `moduleResolution` `NodeNext`, `strict`, `verbatimModuleSyntax`, `isolatedModules`, `composite` project references from the root `tsconfig.json`.
+TypeScript compiler settings (`tsconfig.base.json`): target `ES2022`, `module` and `moduleResolution` `NodeNext`, `strict`, `verbatimModuleSyntax`, `isolatedModules`, `composite` project references from the root `tsconfig.json`. A project and the demo extend `baori/tsconfig.starter.json` instead: the same strict flags without `noImplicitOverride`, and no `composite`.
 
 ## Package manager
 

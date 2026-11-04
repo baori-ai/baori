@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-03T12:34:25.384Z
-rule_files_hash: sha256-db4941f036e343bd7d1511de09a1719c65294ac6ccf9519061a667b7017c6dd0
+generated_at: 2026-11-04T15:43:54.716Z
+rule_files_hash: sha256-34ca25d911ec2e49a405631a6f83cf0f745c2d92a524b8073e64745293af7d0e
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1458,8 +1458,8 @@ rules:
     scripts: []
   - id: RL-1fea
     source: docs/instructions/rules/baori/typescript.md
-    text: "`tsconfig.base.json` turns on `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `isolatedModules` and `verbatimModuleSyntax`; every workspace `tsconfig.json` extends it and MUST NOT turn any of them off."
-    text_hash: a6c44348399ed846ac4257eabbef1598f246fc93776c4a0daf57da7546da6e0b
+    text: "`tsconfig.base.json` turns on `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `isolatedModules` and `verbatimModuleSyntax`; every `tsconfig.json` under `packages/` extends it and MUST NOT turn any of them off. `packages/baori/tsconfig.starter.json` turns on the same flags except `noImplicitOverride`, which it leaves unset; `examples/acme-shop/tsconfig.json` extends the starter and MUST NOT turn any of its flags off."
+    text_hash: b1656331960297006a8cc3ec881b350c504db095d7ac4b3801e079c60bc5d57a
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1468,7 +1468,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:24:56.755Z
+        last_validated_at: 2026-11-04T15:44:20.737Z
         fixtures_passed: true
   - id: RL-ae09
     source: docs/instructions/rules/baori/typescript.md
