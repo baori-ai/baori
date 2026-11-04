@@ -71,8 +71,8 @@ func (r *runner) approvalsOf(path string) []store.StepResult {
 	return found
 }
 
-// authorise does everything that must hold before a request may leave: the input is the approved one, the operation is
-// on record and the unique key is held. It ends the step when one of them does not hold.
+// authorise does everything that must hold before a request may leave: the input is the approved one, no sibling has
+// ended the group, the operation is on record and the unique key is held. It ends the step when one does not hold.
 func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, bool) {
 	if attempt > 1 {
 		if res, ended := w.remap(ctx, attempt); ended {
@@ -86,6 +86,10 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 	w.digest = digest
 	if err := w.checkApprovals(); err != nil {
 		return w.refuse(events.NameApprovalRefused, err.Error(), attempt), true
+	}
+	if sibling := w.a.frame.fence.raisedBy(); sibling != "" && !w.unknown {
+		sentence := fmt.Errorf("step %s did not start, its sibling %s had ended the group", w.a.path, sibling)
+		return failureOf(sentence, attempt), true
 	}
 	if sentence := w.record(attempt); sentence != "" {
 		return w.refuse(events.NameGuardBlocked, sentence, attempt), true

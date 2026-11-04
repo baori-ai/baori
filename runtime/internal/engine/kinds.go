@@ -172,7 +172,8 @@ func (r *runner) runGate(ctx context.Context, a at) store.StepResult {
 }
 
 func (r *runner) runSequence(ctx context.Context, a at) flow {
-	return r.runSteps(ctx, frame{scope: a.frame.scope, prefix: a.path, parent: a.span}, a.step.Steps)
+	inner := frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: a.frame.fence}
+	return r.runSteps(ctx, inner, a.step.Steps)
 }
 
 // runGroup runs a step made of other steps. Its saved running marker keeps STEP_STARTED to once across a pause.
@@ -185,6 +186,9 @@ func (r *runner) runGroup(ctx context.Context, a at, entry kind) flow {
 	outcome := entry.group(r, ctx, current)
 	if outcome.kind == flowPause || outcome.code == codeStore {
 		return outcome
+	}
+	if outcome.kind == flowFail && r.gateNeverReached(childrenOf(a.step), a.path) {
+		outcome.gateUnread = true
 	}
 	return r.conclude(ctx, current, groupResult(outcome))
 }

@@ -150,7 +150,7 @@ func TestAGateFailureAfterASiblingFailedStillFailsTheRun(t *testing.T) {
 }
 
 // @obligation AC-43
-func TestAClearFalseStillStopsAParallelWhoseSiblingGateIsCutOff(t *testing.T) {
+func TestAClearFalseStopsAParallelWhoseSiblingGateGaveNoAnswer(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		first := `{"id":"first","kind":"gate","condition":{"reads":["a"]}}`
@@ -160,10 +160,7 @@ func TestAClearFalseStillStopsAParallelWhoseSiblingGateIsCutOff(t *testing.T) {
 			},
 		})
 		b.stub.On(innerGate, workertest.Script{
-			Condition: func(wire.ConditionRequest) (wire.ConditionResponse, error) {
-				time.Sleep(time.Second)
-				return wire.ConditionResponse{}, wire.ErrNoAnswer
-			},
+			Condition: conditionFails(wire.ErrNoAnswer),
 		})
 		group := `{"id":"sub","kind":"parallel","optional":true,"steps":[` + first + `,` + plainGate + `]}`
 		runID := b.runToRest(planOf(t, group, loneWrite), nil)

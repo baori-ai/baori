@@ -62,7 +62,7 @@ export const laterProofs: Record<string, string[]> = {
   ],
   'AC-43': [
     'internal/engine/TestAClearFalseInAnOptionalSubAgentStillStopsTheRun',
-    'internal/engine/TestAClearFalseStillStopsAParallelWhoseSiblingGateIsCutOff',
+    'internal/engine/TestAClearFalseStopsAParallelWhoseSiblingGateGaveNoAnswer',
     'internal/engine/TestAGateFailureAfterASiblingFailedStillFailsTheRun',
     'internal/engine/TestAGateFailureClearedByARetryStillPasses',
     'internal/engine/TestAGateFailureSurvivesAPauseOfTheRun',
