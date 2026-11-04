@@ -192,3 +192,38 @@ void test('AC-13: typecheck and runtime:build run green with the specified Node 
   assert.match(contract, /--experimental-test-coverage/)
   assert.match(contract, /test\/\*\.test\.ts$/)
 })
+
+const strictFlags = [
+  'strict',
+  'noUncheckedIndexedAccess',
+  'exactOptionalPropertyTypes',
+  'noFallthroughCasesInSwitch',
+  'isolatedModules',
+  'verbatimModuleSyntax',
+]
+
+interface Config {
+  extends?: string
+  compilerOptions: Record<string, unknown>
+}
+
+const config = (path: string): Config => JSON.parse(read(path)) as Config
+const starter = (): Config => config('packages/baori/tsconfig.starter.json')
+
+void test('AC-15: the starter sets every strict flag of the base except noImplicitOverride', () => {
+  const base = config('tsconfig.base.json').compilerOptions
+  const strictInBase = Object.keys(base).filter((name) => strictFlags.includes(name))
+  assert.deepEqual(strictInBase.sort(), [...strictFlags].sort())
+  for (const flag of strictFlags) assert.equal(starter().compilerOptions[flag], true, flag)
+})
+
+void test('AC-15: the starter leaves noImplicitOverride and composite unset', () => {
+  assert.ok(!('noImplicitOverride' in starter().compilerOptions))
+  assert.ok(!('composite' in starter().compilerOptions))
+})
+
+void test('AC-15: the demo extends the starter and turns none of its flags off', () => {
+  const demo = config('examples/acme-shop/tsconfig.json')
+  assert.equal(demo.extends, 'baori/tsconfig.starter.json')
+  for (const flag of strictFlags) assert.notEqual(demo.compilerOptions[flag], false, flag)
+})

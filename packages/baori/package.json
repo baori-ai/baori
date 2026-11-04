@@ -17,12 +17,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./tsconfig.starter.json": "./tsconfig.starter.json"
   },
   "files": [
     "dist",
     "bin",
-    "README.md"
+    "README.md",
+    "tsconfig.starter.json"
   ],
   "sideEffects": false,
   "scripts": {

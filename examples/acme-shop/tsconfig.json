@@ -1,7 +1,6 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "baori/tsconfig.starter.json",
   "compilerOptions": {
-    "composite": false,
     "declaration": false,
     "noEmit": true
   },
