@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
@@ -209,5 +210,48 @@ func TestLoweringTheAmountDoesNotDropTheSecondApprovalOfALargeOrder(t *testing.T
 		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
 		expect(t, "status at the second approval", b.status(runID), store.RunWaiting)
 		expect(t, "second approval", pendingApproval(b).Path, "fourEyes")
+	})
+}
+
+// fraudOnTheTicket answers the fraud line the way the compiled plan wires it: the customer id from the ticket and the
+// total from the order, so nothing here depends on the customer lookup.
+func fraudOnTheTicket() workertest.Script {
+	return workertest.Script{
+		Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+			ticket, _ := req.Context["input"].(map[string]any)
+			input := map[string]any{customerKey: ticket[customerKey], totalKey: numberAt(req.Context, "order", totalKey)}
+			return wire.MapResponse{Input: input, Reads: []string{"input.customerId", orderTotalRead}}, nil
+		},
+		Output: func(wire.OutputRequest) (wire.OutputResponse, error) {
+			return wire.OutputResponse{Output: cleanVerdict()}, nil
+		},
+	}
+}
+
+func startedStep(t *testing.T, found []events.Event, path string) events.Event {
+	t.Helper()
+	for _, event := range found {
+		if event.Type == events.TypeStepStarted && event.StepName == path {
+			return event
+		}
+	}
+	t.Fatalf("no STEP_STARTED for %s", path)
+	return events.Event{}
+}
+
+func TestARefundWhoseCustomerLookupFindsNothingChecksFraudOnTheTicketsCustomerID(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		scriptRefund(b, 140)
+		b.stub.On("lookups.customer", alwaysFails())
+		b.stub.On("fraud", fraudOnTheTicket())
+		runID := b.runToRest(refundPlan(t), refundTicket())
+		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
+		answerFourEyes(b)
+		expect(t, "status", b.status(runID), store.RunCompleted)
+		fraud := startedStep(t, b.events(runID), "fraud")
+		expect(t, "reads", asText(t, fraud.Reads), asText(t, []string{"input.customerId", orderTotalRead}))
+		expect(t, "input", asText(t, fraud.Input), asText(t, map[string]any{customerKey: customerID, totalKey: 140.0}))
+		b.expectValidStream(runID)
 	})
 }

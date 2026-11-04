@@ -62,13 +62,13 @@ func scriptRefund(b *bench, total float64) {
 		},
 	})
 	s.On("lookups.order", workertest.Script{
-		Map: mapTo(map[string]any{"id": "1042"}, "input.orderId"),
+		Map: mapTo(map[string]any{orderKey: "1042"}, "input.orderId"),
 		Execute: outputs(map[string]any{
 			"id": "1042", totalKey: total, "currency": fakeEUR, "status": "delivered",
 		}).Execute,
 	})
 	s.On("lookups.customer", workertest.Script{
-		Map: mapTo(map[string]any{"id": customerID}, "input.customerId"),
+		Map: mapTo(map[string]any{customerKey: customerID}, "input.customerId"),
 		Execute: outputs(map[string]any{
 			"id": customerID, "name": customerName, "email": "n@x.example", "since": "2023",
 		}).Execute,
@@ -80,7 +80,7 @@ func scriptRefund(b *bench, total float64) {
 
 func scriptFraud(s *workertest.Stub) {
 	s.On("fraud", workertest.Script{
-		Map: mapTo(map[string]any{customerKey: customerID, amountKey: 140.0}, "customer.id", orderTotalRead),
+		Map: mapTo(map[string]any{customerKey: customerID, totalKey: 140.0}, "input.customerId", orderTotalRead),
 		Output: func(wire.OutputRequest) (wire.OutputResponse, error) {
 			return wire.OutputResponse{Output: cleanVerdict()}, nil
 		},
@@ -138,7 +138,7 @@ func scriptEnd(s *workertest.Stub) {
 			}}, nil
 		},
 	})
-	s.On("tellTeam", workertest.Script{
+	s.On("refundIssued", workertest.Script{
 		Map: mapTo(map[string]any{orderKey: "1042"}, "order.id", "refund.amount"),
 		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 			return wire.ExecuteResponse{Preview: "Refunded on order 1042"}, nil

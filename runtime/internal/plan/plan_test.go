@@ -62,8 +62,8 @@ func TestExamplePlanDecodesWithTheFieldsTheGuardUses(t *testing.T) {
 	if got, want := findStep(t, p, "largeRefund").Binds, "refund"; got != want {
 		t.Errorf("largeRefund.binds: got %s, want %s", got, want)
 	}
-	if got, want := findStep(t, p, "coolOff").For.Value, 10*time.Minute; got != want {
-		t.Errorf("coolOff.for: got %v, want %v", got, want)
+	if got, want := findStep(t, p, "wait").For.Value, 10*time.Minute; got != want {
+		t.Errorf("wait.for: got %v, want %v", got, want)
 	}
 }
 

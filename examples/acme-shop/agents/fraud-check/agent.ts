@@ -9,12 +9,12 @@ import { RecentRefunds } from '../../tools/RecentRefunds.js'
 export default class FraudCheck extends Agent {
   readonly key = 'fraud'
   readonly title = 'Check for fraud'
-  readonly input = z.object({ customerId: z.string(), amount: z.number() })
+  readonly input = z.object({ customerId: z.string(), total: z.number() })
   readonly output = Verdict
 
   flow(): AgentFlow {
     return this.step(RecentRefunds)
       .step(ScoreRisk)
-      .with((c) => ({ count: c.history.count, total: c.history.total, amount: c.input.amount }))
+      .with((c) => ({ count: c.history.count, total: c.history.total, amount: c.input.total }))
   }
 }
