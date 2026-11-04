@@ -94,13 +94,13 @@ func TestABindingLooksInTheApprovalsOwnGroupFirst(t *testing.T) {
 		t := b.t
 		other := `{"id":"gx","kind":"sequence","steps":[` + loneWrite + `]}`
 		group := `{"id":"g","kind":"sequence","steps":[` + plainBind + `,` + loneWrite + `]}`
-		b.stub.On("g.refund", workertest.Script{
+		b.stub.On(groupRefundPath, workertest.Script{
 			Map: func(wire.MapRequest) (wire.MapResponse, error) {
 				return wire.MapResponse{Input: map[string]any{orderKey: "1042"}}, nil
 			},
 		})
 		b.runToRest(planOf(t, other, group), nil)
-		expect(t, "bound path", pendingApproval(b).Binds, "g.refund")
+		expect(t, "bound path", pendingApproval(b).Binds, groupRefundPath)
 		if !strings.HasPrefix(pendingApproval(b).Path, "g.") {
 			t.Errorf("got %s, want the approval in the group", pendingApproval(b).Path)
 		}
@@ -143,5 +143,138 @@ func TestALaterChangeNeedsTheEarlierApproverAgainBeforeTheWriteRuns(t *testing.T
 			t.Errorf("got %+v, want amount 90 sent once", calls)
 		}
 		b.expectValidStream(runID)
+	})
+}
+
+const (
+	nestedRefund    = `{"id":"sub","kind":"sequence","steps":[{"id":"refund","kind":"code"}]}`
+	subAgentPrefix  = `{"id":"sub","kind":"agent","agent":"sub","plan":{"plan":1,"agent":"sub","version":"1.0.0","steps":[`
+	subAgentSuffix  = `]}}`
+	subRefundPath   = "sub.refund"
+	groupRefundPath = "g.refund"
+)
+
+func mapRefundOf(amounts ...float64) workertest.Script {
+	calls := 0
+	return workertest.Script{
+		Map: func(wire.MapRequest) (wire.MapResponse, error) {
+			amount := amounts[min(calls, len(amounts)-1)]
+			calls++
+			return wire.MapResponse{Input: map[string]any{orderKey: "1042", amountKey: amount}}, nil
+		},
+	}
+}
+
+// @obligation AC-31
+func TestANestedStepWithTheSameIdNeverTakesTheBindingFromTheRealWrite(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		b.stub.On(subRefundPath, mapRefundOf(140.0))
+		b.stub.On(refundPath, mapRefundOf(140.0, 99999.0))
+		runID := b.runToRest(planOf(t, nestedRefund, plainBind, loneWrite), nil)
+		expect(t, "bound path", pendingApproval(b).Binds, refundPath)
+		b.answer(pendingApproval(b).ID, approveWith(nil))
+		expect(t, "write outcome", b.stepResult(runID, refundPath).Status, store.StepRefused)
+		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
+		expect(t, "approval.refused events", len(named(b.events(runID), events.NameApprovalRefused)), 1)
+	})
+}
+
+func TestTheExactPathWinsAtEveryLevelFromTheApprovalsGroupOutwards(t *testing.T) {
+	cases := []struct {
+		name  string
+		steps []string
+		want  string
+	}{
+		{
+			"a step nested beside the approval yields to the write further out",
+			[]string{`{"id":"g","kind":"sequence","steps":[` + plainBind + `,` + nestedRefund + `]}`, loneWrite},
+			refundPath,
+		},
+		{
+			"the approval's own group comes before the top level",
+			[]string{`{"id":"g","kind":"sequence","steps":[` + plainBind + `,` + loneWrite + `]}`, loneWrite},
+			groupRefundPath,
+		},
+		{
+			"a write nested in a sibling group is still found when nothing is exact",
+			[]string{plainBind, `{"id":"g","kind":"sequence","steps":[` + loneWrite + `]}`},
+			groupRefundPath,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				for _, path := range []string{refundPath, groupRefundPath, "g.sub.refund"} {
+					b.stub.On(path, mapRefundOf(140.0))
+				}
+				b.runToRest(planOf(b.t, tc.steps...), nil)
+				expect(b.t, "bound path", pendingApproval(b).Binds, tc.want)
+			})
+		})
+	}
+}
+
+func TestTwoNestedStepsWithNothingExactBindNeither(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		b.stub.On("a.refund", mapRefundOf(140.0))
+		b.stub.On("c.refund", mapRefundOf(140.0))
+		one := `{"id":"a","kind":"sequence","steps":[` + loneWrite + `]}`
+		two := `{"id":"c","kind":"sequence","steps":[` + loneWrite + `]}`
+		runID := b.runToRest(planOf(t, plainBind, one, two), nil)
+		expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusFailed)
+		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, "a.refund")), 0)
+	})
+}
+
+// @obligation AC-31
+func TestABindingNeverCrossesASubAgentInEitherDirection(t *testing.T) {
+	cases := []struct {
+		name     string
+		steps    []string
+		approval string
+	}{
+		{
+			"a sub-agent's approval and the parent's write",
+			[]string{subAgentPrefix + plainBind + subAgentSuffix, loneWrite},
+			"sub.large",
+		},
+		{
+			"the parent's approval and a sub-agent's write",
+			[]string{plainBind, subAgentPrefix + loneWrite + subAgentSuffix},
+			askPath,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				t := b.t
+				b.stub.On(refundPath, mapRefundOf(140.0))
+				b.stub.On(subRefundPath, mapRefundOf(140.0))
+				runID := b.runToRest(planOf(t, tc.steps...), nil)
+				res := b.stepResult(runID, tc.approval)
+				expect(t, "approval", res.Status, events.StatusFailed)
+				if !strings.Contains(res.Error, "binds refund") {
+					t.Errorf("got %q, want it to name the step it could not bind", res.Error)
+				}
+				expect(t, "sends to the parent", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
+				expect(t, "sends to the sub-agent", len(b.stub.CallsTo(workertest.EndpointExecute, subRefundPath)), 0)
+			})
+		})
+	}
+}
+
+func TestASubAgentsApprovalBindsItsOwnWriteAndLeavesTheParentsAlone(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		b.stub.On(subRefundPath, mapRefundOf(140.0))
+		steps := []string{subAgentPrefix + plainBind + `,` + loneWrite + subAgentSuffix, loneWrite}
+		runID := b.runToRest(planOf(t, steps...), nil)
+		expect(t, "bound path", pendingApproval(b).Binds, subRefundPath)
+		b.answer(pendingApproval(b).ID, approveWith(nil))
+		expect(t, "status", b.status(runID), store.RunCompleted)
+		expect(t, "the sub-agent's write", len(b.stub.CallsTo(workertest.EndpointExecute, subRefundPath)), 1)
+		expect(t, "the parent's write", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 1)
 	})
 }
