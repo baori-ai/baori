@@ -63,6 +63,15 @@ void test('the plan uses only what the manifest declares', () => {
   })
 })
 
+void test('every title in the refund event log is its step title in the plan', () => {
+  const titles = new Map<string, string>()
+  walkPlan(readJson('plan.json') as Plan, (step, path) => titles.set(path, step.title ?? ''))
+  for (const line of example('events.jsonl').trim().split('\n')) {
+    const { step } = JSON.parse(line) as { step?: { path: string; title?: string } }
+    if (step?.title !== undefined) assert.equal(step.title, titles.get(step.path), step.path)
+  }
+})
+
 void test('a plan with an undeclared field is refused with a readable problem', () => {
   const plan = readJson('plan.json') as { steps: Record<string, unknown>[] }
   const first = plan.steps[0]
