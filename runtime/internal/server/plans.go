@@ -37,21 +37,20 @@ type planEntry struct {
 type Plans struct {
 	root    fs.FS
 	check   func(*plan.Plan) error
-	compile func() (func([]byte) error, error)
+	ready   func() error
 	mu      sync.Mutex
 	entries map[string]planEntry
 }
 
 // NewPlans returns an empty set over a directory; call Reload to fill it.
 func NewPlans(root fs.FS, check func(*plan.Plan) error) *Plans {
-	return &Plans{root: root, check: check, compile: plan.Validator, entries: map[string]planEntry{}}
+	return &Plans{root: root, check: check, ready: plan.SchemaCompiles, entries: map[string]planEntry{}}
 }
 
 // Reload reads every .json file in the directory again. What is on disk is what the guard serves: a file refused now
 // replaces its earlier good version. Without a schema that compiles no plan is valid, so none stays loaded.
 func (p *Plans) Reload() error {
-	validate, err := p.compile()
-	if err != nil {
+	if err := p.ready(); err != nil {
 		p.replace(map[string]planEntry{})
 		return fmt.Errorf("loading the plans: %w", err)
 	}
@@ -65,7 +64,7 @@ func (p *Plans) Reload() error {
 		if file.IsDir() || path.Ext(file.Name()) != ".json" {
 			continue
 		}
-		entry := p.loadFile(file.Name(), validate)
+		entry := p.loadFile(file.Name())
 		name := entry.agent.Agent
 		owners[name] = append(owners[name], file.Name())
 		if len(owners[name]) > 1 {
@@ -91,12 +90,12 @@ func refusedEntry(agent string, err error) planEntry {
 // loadFile is the one place a plan file is read, at start-up and on reload alike. The schema check reads the raw bytes,
 // after the version check so a version keeps its own sentence, and before the rest of the decoding. A refused file is
 // listed under the agent it declares, or under its file name when it declares none the contract allows.
-func (p *Plans) loadFile(name string, validate func([]byte) error) planEntry {
+func (p *Plans) loadFile(name string) planEntry {
 	data, err := fs.ReadFile(p.root, name)
 	if err != nil {
 		return refusedEntry(strings.TrimSuffix(name, ".json"), fmt.Errorf("reading the plan %s: %w", name, err))
 	}
-	decoded, err := decodeChecked(data, validate)
+	decoded, err := decodeChecked(data)
 	if err != nil {
 		agent, declared := plan.DeclaredAgent(data)
 		if !declared {
@@ -115,11 +114,11 @@ func (p *Plans) loadFile(name string, validate func([]byte) error) planEntry {
 	return entry
 }
 
-func decodeChecked(data []byte, validate func([]byte) error) (*plan.Plan, error) {
+func decodeChecked(data []byte) (*plan.Plan, error) {
 	if err := plan.CheckVersion(data); err != nil {
 		return nil, err
 	}
-	if err := validate(data); err != nil {
+	if err := plan.Validate(data); err != nil {
 		return nil, err
 	}
 	return plan.Decode(bytes.NewReader(data))

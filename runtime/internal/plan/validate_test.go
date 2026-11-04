@@ -192,6 +192,12 @@ func TestAFileThatIsNotJSONIsRefused(t *testing.T) {
 	}
 }
 
+func TestTheEmbeddedSchemaCompiles(t *testing.T) {
+	if err := plan.SchemaCompiles(); err != nil {
+		t.Errorf("got %v", err)
+	}
+}
+
 func TestASchemaThatDoesNotCompileIsNotAVerdictOnAnyPlan(t *testing.T) {
 	_, err := plan.ValidatorOf([]byte(`{"nope":1}`))
 	if !errors.Is(err, plan.ErrSchema) {
