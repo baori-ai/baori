@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+
+import { bin, repo, shop } from './cli-harness.js'
+import { outsideProject } from './cli-projects.js'
+
+const baori = (cwd: string, ...args: string[]) =>
+  spawnSync(process.execPath, [bin, ...args], { cwd, encoding: 'utf8' })
+const planIn = (root: string, agent: string): string =>
+  readFileSync(join(root, '.baori/plans', `${agent}.json`), 'utf8')
+
+void test('AC-18: plans land in .baori/plans, and two builds and a copy elsewhere are byte-identical', () => {
+  assert.equal(baori(shop, 'build').status, 0)
+  const plans = readdirSync(join(shop, '.baori/plans')).filter((name) => name.endsWith('.json'))
+  assert.deepEqual(plans.sort(), ['fraud-check.json', 'refund.json'])
+  const first = planIn(shop, 'refund')
+  assert.equal(baori(shop, 'build').status, 0)
+  assert.equal(planIn(shop, 'refund'), first)
+  const elsewhere = outsideProject()
+  rmSync(join(elsewhere.root, 'app'), { recursive: true })
+  cpSync(join(shop, 'app'), join(elsewhere.root, 'app'), { recursive: true })
+  cpSync(join(shop, 'baori.config.ts'), join(elsewhere.root, 'baori.config.ts'))
+  const run = spawnSync(process.execPath, [elsewhere.bin, 'build'], {
+    cwd: elsewhere.root,
+    encoding: 'utf8',
+  })
+  assert.equal(run.status, 0, run.stderr)
+  assert.equal(planIn(elsewhere.root, 'refund'), first)
+  assert.ok(!first.includes(repo))
+  elsewhere.drop()
+})
+
+void test('AC-19: a folder with no app/ exits 1 with the sentence, and --json leaves stdout empty', () => {
+  const empty = mkdtempSync(join(tmpdir(), 'baori-noapp-'))
+  for (const args of [['build'], ['build', '--json']]) {
+    const run = baori(empty, ...args)
+    assert.equal(run.status, 1)
+    assert.match(run.stderr, /^There is no app\/ folder in baori-noapp-/)
+    assert.equal(run.stdout, '')
+  }
+  rmSync(empty, { recursive: true, force: true })
+})
+
+void test('AC-21: --json on the example is one object of the agreed shape', () => {
+  const run = baori(shop, 'build', '--json')
+  assert.equal(run.status, 0)
+  const summary = JSON.parse(run.stdout) as { agents: Record<string, unknown>[] }
+  assert.deepEqual(Object.keys(summary), ['agents'])
+  for (const agent of summary.agents) {
+    assert.deepEqual(Object.keys(agent).sort(), ['module', 'name', 'plan', 'steps', 'warnings'])
+    assert.equal(typeof agent.steps, 'number')
+    assert.ok(Array.isArray(agent.warnings))
+  }
+  assert.deepEqual(
+    summary.agents.map((agent) => agent.name),
+    ['fraud-check', 'refund'],
+  )
+})
+
+void test('AC-22: a fresh project ends with .baori ignored by git, however its .gitignore began', () => {
+  const starts: readonly (string | undefined)[] = [undefined, 'dist/', '.baori\n']
+  for (const start of starts) {
+    const project = outsideProject()
+    execFileSync('git', ['init', '-q'], { cwd: project.root })
+    if (start !== undefined) writeFileSync(join(project.root, '.gitignore'), start)
+    for (const round of [1, 2]) {
+      const options = { cwd: project.root, encoding: 'utf8' } as const
+      const run = spawnSync(process.execPath, [project.bin, 'build'], options)
+      assert.equal(run.status, 0, `${String(round)}: ${run.stderr}`)
+    }
+    const check = ['check-ignore', '.baori/plans/solo.json']
+    assert.equal(spawnSync('git', check, { cwd: project.root }).status, 0)
+    const lines = readFileSync(join(project.root, '.gitignore'), 'utf8').split('\n')
+    assert.equal(lines.filter((line) => line.trim().replace(/\/$/, '') === '.baori').length, 1)
+    project.drop()
+  }
+})
+
+void test('AC-23: the warnings of refund and fraud-check are pinned exactly', () => {
+  const run = baori(shop, 'build', '--json')
+  const summary = JSON.parse(run.stdout) as { agents: { name: string; warnings: unknown[] }[] }
+  assert.deepEqual(
+    summary.agents.map(({ name, warnings }) => [name, warnings]),
+    [
+      ['fraud-check', []],
+      ['refund', []],
+    ],
+  )
+})
+
+void test('AC-25: with no dist, the bin says to build and exits 1 with no stack', () => {
+  const lonely = mkdtempSync(join(tmpdir(), 'baori-nodist-'))
+  mkdirSync(join(lonely, 'bin'))
+  cpSync(bin, join(lonely, 'bin/baori.js'))
+  writeFileSync(join(lonely, 'package.json'), '{"type":"module"}')
+  const file = join(lonely, 'bin/baori.js')
+  const run = spawnSync(process.execPath, [file, 'build'], { encoding: 'utf8' })
+  assert.equal(run.status, 1)
+  assert.equal(
+    run.stderr,
+    'Baori is not built yet. Run npm run build at the repository root, then try again.\n',
+  )
+  rmSync(lonely, { recursive: true, force: true })
+})
+
+const pins: readonly [string, string][] = [
+  [
+    'packages/contract/examples/refund/events.jsonl',
+    'cc2f2edd623bc311c2af361d6819f55c2f711f7650110dfc930b0d0d479e8464',
+  ],
+  [
+    'packages/contract/examples/refund/plan.json',
+    'eb98094f9ca3e6d7afddfcfa6024af66b8286b668d564718dd788b43e59b15fe',
+  ],
+]
+
+void test('AC-31: the refund stream and plan are byte-unchanged, and the stream test passes', () => {
+  for (const [file, hash] of pins) {
+    const made = createHash('sha256')
+      .update(readFileSync(join(repo, file)))
+      .digest('hex')
+    assert.equal(made, hash, file)
+  }
+  const name = '^TestEveryRefundRunStaysIdenticalEventForEvent$'
+  const go = spawnSync('go', ['test', './internal/engine/', '-count=1', '-run', name], {
+    cwd: join(repo, 'runtime'),
+    encoding: 'utf8',
+  })
+  assert.equal(go.status, 0, go.stdout)
+})
+
+void test('AC-1: the CLI folder stays inside the folder rule, with no em dash', () => {
+  const folder = join(repo, 'packages/baori/src/cli')
+  const files = readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isFile())
+  assert.ok(files.length <= 12, String(files.length))
+  for (const { name } of files) {
+    assert.ok(!readFileSync(join(folder, name), 'utf8').includes('—'), name)
+  }
+})

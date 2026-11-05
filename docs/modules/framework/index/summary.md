@@ -1,6 +1,6 @@
 # The framework (SDK and CLI)
 
-**State:** built (step classes, flow builder, compiler, the worker in `baori/worker` and the fakes in `baori/testing`). The CLI and driver discovery are still planned. **Package:** `baori`. API: [api.md](../../../../packages/baori/api.md); errors: [error catalog](../error-catalog.md).
+**State:** built (step classes, flow builder, compiler, the worker in `baori/worker` and the fakes in `baori/testing`). The [CLI](../features/cli/business.md) is built; driver discovery is still planned. **Package:** `baori`. API: [api.md](../../../../packages/baori/api.md); errors: [error catalog](../error-catalog.md).
 
 ## What it will be for
 

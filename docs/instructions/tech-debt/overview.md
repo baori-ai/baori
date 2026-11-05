@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6PS24814ETGHPAQYT41T2W4](TD-01M6PS24814ETGHPAQYT41T2W4.md) (follow-up, low): baori build has no driver discovery, readsPartial or output-growth note
+- [TD-01M6PS23KMSZ2X5NFE6V9VJV53](TD-01M6PS23KMSZ2X5NFE6V9VJV53.md) (gap, medium): Routes around an approval's false that stay open, to settle before live money
 - [TD-01M6PF7TXA70K3MSDMH9YJNR6V](TD-01M6PF7TXA70K3MSDMH9YJNR6V.md) (gap, low): checkEvent lets root keys named after Object.prototype members through the closed events schema
 - [TD-01M6P9JTH1PJMK2AH1DFVQAV56](TD-01M6P9JTH1PJMK2AH1DFVQAV56.md) (debt, low): custom.value takes any field on ten event names the guard writes with fixed keys, and by passes on every CUSTOM event
 - [TD-01M6P9JT3SZVSCS6E8EPN00PDK](TD-01M6P9JT3SZVSCS6E8EPN00PDK.md) (gap, medium): A sealed tool still reaches its process's read window through process.nextTick, the channel Pipe and signals
@@ -9,7 +11,6 @@
 - [TD-01M6NTKSJW36BR4AV170CM391A](TD-01M6NTKSJW36BR4AV170CM391A.md) (follow-up, medium): A denied write answers a stated failure on fakes, and this must not carry into live mode
 - [TD-01M6NTKRZ1MQTXD0JH29FQ5H6E](TD-01M6NTKRZ1MQTXD0JH29FQ5H6E.md) (debt, low): runtime/internal/engine is over the folder limit at 15 source files, under the owner's waiver
 - [TD-01M6NTKRAX4XFX7TXPFBR7B7H4](TD-01M6NTKRAX4XFX7TXPFBR7B7H4.md) (gap, medium): remindAfter and escalateAfter are unread, and the run now stops at the deadline with nobody reminded
-- [TD-01M6NTKQPM705NT2X6K7FVV01V](TD-01M6NTKQPM705NT2X6K7FVV01V.md) (gap, medium): An approval's false still lets some writes out with nobody asked: the routes the line rule does not hold
 - [TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA](TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA.md) (debt, low): The text read of a tool file keeps known limits
 - [TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J](TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J.md) (gap, low): A bare truthy read says is set where a set value can still fail the condition
 - [TD-01M6KW9Z2B22AKVPWW6HA7WVM0](TD-01M6KW9Z2B22AKVPWW6HA7WVM0.md) (gap, low): A closing clause on one group entry reads as covering the whole group
