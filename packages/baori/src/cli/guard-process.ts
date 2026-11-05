@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -10,6 +10,7 @@ import { splitLines } from '../worker/line-splitter.js'
 
 const killAfterMs = 5_000
 const runtime = fileURLToPath(new URL('../../../../runtime', import.meta.url))
+const guardModule = /^module\s+github\.com\/baori-ai\/baori\/runtime\s*$/m
 
 /** The binary being built and where: a private scratch folder, and a signal that ends the build. */
 export interface GuardBuild {
@@ -65,10 +66,16 @@ const exitOf = (child: ChildProcess): Promise<ChildExit> =>
 const saidBy = (said: readonly string[], { code, signal }: ChildExit): string =>
   said.join(' ').trim() || `it ended with ${signal ?? String(code)}`
 
+/** From an install, the path above lands on the project's own runtime folder, so its go.mod must name Baori's. */
+function holdsTheGuard(folder: string): boolean {
+  const file = join(folder, 'go.mod')
+  return existsSync(file) && guardModule.test(readFileSync(file, 'utf8'))
+}
+
 /** Builds the guard into the scratch folder, with cwd at the runtime folder and never the current directory. */
 export async function buildGuard(build: GuardBuild): Promise<string> {
   const cwd = build.runtimeFolder ?? runtime
-  if (!existsSync(join(cwd, 'go.mod'))) throw runtimeMissing()
+  if (!holdsTheGuard(cwd)) throw runtimeMissing()
   const binary = join(build.scratch, 'guard')
   const child = spawn('go', ['build', '-o', binary, './cmd/guard'], {
     cwd,
