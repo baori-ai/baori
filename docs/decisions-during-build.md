@@ -693,3 +693,21 @@ Stated and accepted:
 - A project with no agent under `app/` stops the build with the sentence `no-agents`, as an empty result is not success (RL-3697).
 - `startWorker` with an empty `plans` is refused as neither.
 - A signal has to reach dev: npm does not pass SIGHUP on. See the [CLI page](modules/framework/features/cli/technical.md).
+
+## 2026-11-05: Where the CLI change departs from its frozen spec, after review (change 01M6PK1RMJMKXPXG5DJE1J9EYT)
+
+Status: accepted. The first three entries below depart from the frozen text; the frozen spec stays as it was and this entry is the record.
+
+- FR-32 said a sample failing the input schema boots, starts a run, and the stream says why. It does not reach a stream: `POST /api/runs` answers 400 naming the field, before any run exists, which `test/cli-dev-stops.test.ts` proves. Dev still boots. The code stands and the spec's words were wrong.
+- FR-46 is widened by the owner's ruling D-01M6PVBY98YKS4CK21FN66GZEW, and this supersedes the default D-2, "a parallel sibling write is held by plan order". A write no approval binds, beside an approval in a parallel group with no finished answer from a person, is refused with `approval.refused`, whatever that approval's check: no condition, a lower check, a condition that is true, or a value under the line. Review had measured 1 send ahead of a decline or an expiry. A write the approval binds and a write after the approval in plan order stay as they were.
+- A failed approval holds the line. FR-46 named a recorded skip only. An earlier approval with an upper check that failed, such as a false whose bound write cannot be mapped, now refuses a later unbound write over its line and its own write fallback over its line, even when the plan carries on past the failure. A value under the line still goes out, as it does after a skip.
+
+What a project sees: R7, R8 and the parallel sibling make a run fail rather than ask. No answer can save such a run, so `parallel` with an approval and an unbound write fails every time the write starts before a person has answered. Bind the write, or move it after the approval.
+
+Carried, not closed, by the owner's ruling D-01M6PVBZ3XWC30JN2YYAXFGQ1J: a second write after a skip whose check is `<` or `===`, and a later unbound write after a group whose false condition skipped the approval inside it. Both are in TD-01M6PS23KMSZ2X5NFE6V9VJV53 with a test pinning each.
+
+Also from review, with no departure from the spec's words:
+
+- R8 holds a read fallback whose whole input is a bare number or a list, naming the field as R7 does.
+- `baori dev` builds the guard only from a folder whose `go.mod` declares `module github.com/baori-ai/baori/runtime`. From a real install the path beside the package lands on the project's own `runtime/`, which INV-5 rules out, so any other `go.mod` there stops with `runtime-missing`.
+- FR-52 listed 14 engine tests to change. One more changed: `TestAResumedGroupKnowsASiblingEndedItBeforeAWriteStarts` had an unbound write beside a waiting approval, so an approval ahead of the group now binds that write.
