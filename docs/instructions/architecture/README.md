@@ -45,7 +45,7 @@ Validation uses Ajv in 2020-12 mode with `allErrors`. `dataClass` is registered 
 `runtime/` is the Go module `github.com/baori-ai/baori/runtime`.
 
 - `cmd/guard`: the guard command, `guard serve` and `guard version`. It wires the packages below together.
-- `internal/plan`: decodes a compiled plan. `internal/schema`: a small JSON Schema checker for run inputs and event payloads, and for the event checks in the tests. `internal/bind`: the canonical digest and the check of a write against its approval.
+- `internal/plan`: decodes a compiled plan. `internal/schema`: a small JSON Schema checker for run inputs and event payloads, `Compile` stays fail-closed. `internal/schema/schematest`: the test-only check of an event stream, which strips the closed root of `events.json` and checks an event's keys by type. `internal/bind`: the canonical digest and the check of a write against its approval.
 - `internal/engine`: interprets the plan, with an executor per step kind. It imports neither `net/http`, the worker client, the server nor a concrete store, and a test holds it to that.
 - `internal/store`: the store interface and its records. `internal/store/memory`: the only store today, so a run does not outlive the process.
 - `internal/worker`: the HTTP client of the worker. `internal/worker/wire`: the protocol's messages. `internal/worker/workertest`: the stub worker, usable directly or over HTTP.

@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6P4GA0EW37TJKP79TZ045RN",
+  "category": "spec.change",
+  "title": "A busy run's own expiry can miss FR-44's one second",
+  "context": "The expiry stall is fixed with TryLock so other runs and shutdown no longer stall. A run whose drive holds its lock, reproduced with a 7d wait sibling in a parallel group in live mode, is left for a later sweep, so its own expiry waits until the drive lets go. Late answers stay refused, but from reading, a late answer to that run blocks on the lock.",
+  "options": [
+    {
+      "option_key": "debt",
+      "label": "Accept for now: state the limit in the docs and record it as tech debt",
+      "one_line_preview": "Accept for now: state the limit in the docs and record it as tech debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fix",
+      "label": "Fix now: expire and refuse a busy run without waiting for its lock",
+      "one_line_preview": "Fix now: expire and refuse a busy run without waiting for its lock",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "debt",
+  "created_at": "2026-11-05T15:16:12.430Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "debt",
+  "rationale": "Owner: accept for now, state the limit in the docs and record tech debt",
+  "resolved_at": "2026-11-05T15:26:35.758Z",
+  "decision_id": "D-01M6P4GA0EW37TJKP79TZ045RN",
+  "fingerprint": "sha256:0f3f8548cf437a902e63f0d43e1b357d210325477309c5418efe70f50e0b54f1",
+  "question": "A busy run's own expiry can miss FR-44's one second",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-12-05T15:16:12.430Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "debt",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T15:26:35.758Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: accept for now, state the limit in the docs and record tech debt"
+  }
+}

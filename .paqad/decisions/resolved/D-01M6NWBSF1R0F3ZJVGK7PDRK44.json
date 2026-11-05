@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6NWBSF1R0F3ZJVGK7PDRK44",
+  "category": "spec.change",
+  "title": "AC-24 says 0 write sends, the stream holds one write.sent",
+  "context": "write.sent is emitted before the guard calls the worker and AC-24 also requires one execute attempt, so a denied write records one write.sent. Canary counts 0, pay never finishes. Moving the event would change the captured streams.",
+  "options": [
+    {
+      "option_key": "reading",
+      "label": "Keep the code: 0 sends means nothing left the process and 0 further write.sent; retitle and tighten the test",
+      "one_line_preview": "Keep the code: 0 sends means nothing left the process and 0 further write.sent; retitle and tighten the test",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "move",
+      "label": "Move write.sent after the worker answers: captured streams change",
+      "one_line_preview": "Move write.sent after the worker answers: captured streams change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "reading",
+  "created_at": "2026-11-05T12:53:55.809Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "reading",
+  "rationale": "Owner: keep the code; 0 sends means nothing left the process and no further write.sent; retitle and tighten the test",
+  "resolved_at": "2026-11-05T13:28:21.001Z",
+  "decision_id": "D-01M6NWBSF1R0F3ZJVGK7PDRK44",
+  "fingerprint": "sha256:3070667cab06388a7046067ba134599f3fa807b24b2ea2593ad132e246a33df3",
+  "question": "AC-24 says 0 write sends, the stream holds one write.sent",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-12-05T12:53:55.809Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "reading",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T13:28:21.001Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: keep the code; 0 sends means nothing left the process and no further write.sent; retitle and tighten the test"
+  }
+}

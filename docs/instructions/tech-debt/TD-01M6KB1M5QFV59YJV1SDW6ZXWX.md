@@ -3,7 +3,7 @@ id: "TD-01M6KB1M5QFV59YJV1SDW6ZXWX"
 title: "A false from the worker's condition is trusted, so a large write can go out with nobody asked"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/approval.go"
 found_in:
@@ -15,7 +15,7 @@ session: "b4bd0dcb-8d47-4b58-905c-271b5460c017"
 created_at: "2026-11-04T13:12:48.038Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "A false no longer skips alone, and with an upper-line check no number in the bound write may cross the line. After a skip, a number of a fallback's own that crosses that line stops the send with a stated failure. Not caught, and moved to one new tech-debt entry: conditions with no upper line (===, <, a bare boolean), an amount held as text, another order id or recipient, a number under the line, a lying tool result, an approval with a condition and no binds whose skip lets a later write send 99999, and a second write the approval does not bind sending 99999 after the skip."
 ---
 
 ## What

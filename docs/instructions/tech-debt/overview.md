@@ -1,10 +1,19 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6PF7TXA70K3MSDMH9YJNR6V](TD-01M6PF7TXA70K3MSDMH9YJNR6V.md) (gap, low): checkEvent lets root keys named after Object.prototype members through the closed events schema
+- [TD-01M6P9JTH1PJMK2AH1DFVQAV56](TD-01M6P9JTH1PJMK2AH1DFVQAV56.md) (debt, low): custom.value takes any field on ten event names the guard writes with fixed keys, and by passes on every CUSTOM event
+- [TD-01M6P9JT3SZVSCS6E8EPN00PDK](TD-01M6P9JT3SZVSCS6E8EPN00PDK.md) (gap, medium): A sealed tool still reaches its process's read window through process.nextTick, the channel Pipe and signals
+- [TD-01M6P8HK8NS9AJ1KWYABX375E9](TD-01M6P8HK8NS9AJ1KWYABX375E9.md) (gap, medium): compileAgent loads the agent file in the calling process, unsealed, so its top-level code can write outside the project
+- [TD-01M6P5CSQK8Y172HVAK5TNR3E7](TD-01M6P5CSQK8Y172HVAK5TNR3E7.md) (gap, medium): A run whose drive holds its lock misses FR-44's one second, and a late answer to it blocks on the lock
+- [TD-01M6NW5GDS2G52W9ZHA0SA4KZM](TD-01M6NW5GDS2G52W9ZHA0SA4KZM.md) (gap, medium): A sealed tool can forge a reply to another pending call through the IPC file descriptor
+- [TD-01M6NTKT6T0PN4SD5H3MPKFKV9](TD-01M6NTKT6T0PN4SD5H3MPKFKV9.md) (debt, low): The refund example stream differs from the real stream by named tolerances
+- [TD-01M6NTKSJW36BR4AV170CM391A](TD-01M6NTKSJW36BR4AV170CM391A.md) (follow-up, medium): A denied write answers a stated failure on fakes, and this must not carry into live mode
+- [TD-01M6NTKRZ1MQTXD0JH29FQ5H6E](TD-01M6NTKRZ1MQTXD0JH29FQ5H6E.md) (debt, low): runtime/internal/engine is over the folder limit at 15 source files, under the owner's waiver
+- [TD-01M6NTKRAX4XFX7TXPFBR7B7H4](TD-01M6NTKRAX4XFX7TXPFBR7B7H4.md) (gap, medium): remindAfter and escalateAfter are unread, and the run now stops at the deadline with nobody reminded
+- [TD-01M6NTKQPM705NT2X6K7FVV01V](TD-01M6NTKQPM705NT2X6K7FVV01V.md) (gap, medium): An approval's false still lets some writes out with nobody asked: the routes the line rule does not hold
 - [TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA](TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA.md) (debt, low): The text read of a tool file keeps known limits
-- [TD-01M6M61K525V0ZFA2GNAJBPASE](TD-01M6M61K525V0ZFA2GNAJBPASE.md) (gap, low): The plan schema's metadata objects are open, which RL-8b38 refuses
 - [TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J](TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J.md) (gap, low): A bare truthy read says is set where a set value can still fail the condition
 - [TD-01M6KW9Z2B22AKVPWW6HA7WVM0](TD-01M6KW9Z2B22AKVPWW6HA7WVM0.md) (gap, low): A closing clause on one group entry reads as covering the whole group
 - [TD-01M6KW9YJMKWRH6SFMF68WM8P0](TD-01M6KW9YJMKWRH6SFMF68WM8P0.md) (gap, medium): A gate's hand-over is stated in its title and tells no team
-- [TD-01M6KW9Y2QK28M1Q7K6JYGRNXT](TD-01M6KW9Y2QK28M1Q7K6JYGRNXT.md) (gap, medium): The guard does not enforce an approval's within, and approvers now read it
 - [TD-01M6KN4BFY62F0CSWARWZ9W6QZ](TD-01M6KN4BFY62F0CSWARWZ9W6QZ.md) (debt, low): Old AC-n test titles can match a new spec's criteria by substring
 - [TD-01M6KN4B5K3H3MMH6VR4D61WZ5](TD-01M6KN4B5K3H3MMH6VR4D61WZ5.md) (gap, low): Refund streams take inputs and reads from the stub, not the plan
 - [TD-01M6KN4AVTG8Q8BGKGW8X9CY57](TD-01M6KN4AVTG8Q8BGKGW8X9CY57.md) (follow-up, low): The demo's reconcile finds nothing when given a real operation id
@@ -14,7 +23,6 @@
 - [TD-01M6KDMVXWBQ2S76T6GC3DQ64Z](TD-01M6KDMVXWBQ2S76T6GC3DQ64Z.md) (gap, low): The guard module has no error catalog, so its refusals are not listed as RL-3335 asks
 - [TD-01M6KBVMZ282BR942DHTD9TP2N](TD-01M6KBVMZ282BR942DHTD9TP2N.md) (bug, low): The freeze's spec review calls every FR, NFR and AC id in a pipeline spec a dangling reference
 - [TD-01M6KB1MSGTS7DVEAAER7Y65K4](TD-01M6KB1MSGTS7DVEAAER7Y65K4.md) (gap, low): The schema copy test runs only under npm run test:go
-- [TD-01M6KB1M5QFV59YJV1SDW6ZXWX](TD-01M6KB1M5QFV59YJV1SDW6ZXWX.md) (gap, medium): A false from the worker's condition is trusted, so a large write can go out with nobody asked
 - [TD-01M6K2XP4C2NET715GG4NH6SB1](TD-01M6K2XP4C2NET715GG4NH6SB1.md) (gap, low): Waiting, stopped and the never-ran sentence survive mutation, and a compiled resume test claims more than it proves
 - [TD-01M6K2XNGDT3QK8ZRFDADP1Q40](TD-01M6K2XNGDT3QK8ZRFDADP1Q40.md) (gap, low): A failure in a parallel sibling asks or skips an approval by timing alone
 - [TD-01M6K2XMXWZJ2YPDH81QKDYEEE](TD-01M6K2XMXWZJ2YPDH81QKDYEEE.md) (debt, low): The compiled plans in engine testdata have no source in the repo, so nothing regenerates or checks them

@@ -577,7 +577,7 @@ Status: accepted.
 This change reverses OC-8 (resolved decision D-01M6H016MY2GHDC8GAHQANVE22) and supersedes the 3 November entries on `.as('coolOff')` and `.as('tellTeam')`, on `.title` sentences, on `override readonly` and on the fraud-check `.with`. The refund agent now differs from decision 43 only by `readonly` on its input and output, the `.output` line, the two `.with` lines on `IssueRefund` and `DraftRefundReply`, and `flow(): AgentFlow`: dropping that return type fails the lint (`explicit-module-boundary-types`), so it stays.
 
 - Starter config. `packages/baori/tsconfig.starter.json` stands alone, since `tsconfig.base.json` sets `noImplicitOverride` and `composite` and is outside the package files. It has the same strict flags without `noImplicitOverride`, and the demo extends it through the package's `exports`, so a class writes no `override`. RL-1fea says so, and framework packages keep the base. `tsconfig.eslint.json` still lints the demo with the flag on, which the lint does not read.
-- Derived approval titles. An approval with a condition is titled `<class title> when <words>`, from the label if given, else `conditionWords`, in `resolveApproval` after the condition has passed. A refused `.when` keeps its sentence and names the class title. A condition with no words or an empty label keeps the class title. A compound condition keeps its operator text (`Lead when order total is over 1 && c.order.id`). The approval titles in `runtime/internal/engine/testdata/compiled/*.json` keep the old form, since no test compares them with the compiler.
+- Derived approval titles. An approval with a condition is titled `<class title> when <words>`, from the label if given, else `conditionWords`, in `resolveApproval` after the condition has passed. A refused `.when` keeps its sentence and names the class title. A condition with no words or an empty label keeps the class title. A compound condition keeps its operator text (`Lead when order total is over 1 && c.order.id`). The approval titles in `runtime/internal/engine/testdata/compiled/*.json` kept the old form until the worker change 01M6NMPKCAZH3ZXR5FAAFA6Z0N moved them to derived titles and labels with the condition's check. No test compares them with the compiler, as TD-01M6K2XMXWZJ2YPDH81QKDYEEE records.
 - Shorter titles, by the owner's choice. "Over 100 EUR: the support lead approves, within 2 days" is now "Large refund when order total is over 100", and the plan-schema page says the promise of a readable plan stays open until the follow-up closes. The plan still carries `approvers` and `within`.
 - `FraudCheck` takes `total`, so it wires by name to `input.customerId` and `order.total`. `ScoreRisk` keeps its `.with` and reads `amount: c.input.total`, because the check's input and `history` both hold `total`. By the owner's ruling, a refund whose customer lookup found nothing now checks fraud on the ticket's customer id, and an id with no history counts as clean; tests pin both.
 - `Operation`. `Tool.reconcile` takes `Operation` (`{ readonly id: string }`). `run` receives no operation id, so the fake `payments.find` keeps looking up by refund reference, which stands in for the id until the worker exists; its comment says not to copy this. A parameterless `reconcile()` still compiles, and method parameters are bivariant, so the type claims no more than refusing a string.
@@ -604,3 +604,57 @@ Three defaults are not owner answers, and the owner can change them:
 - A stop check says its hand-over ("otherwise hand it to support").
 
 Labels change along with titles: "unless fraud ok" is now "unless it looks clean". The refund plan's other labels stay, and so does the skipped reason "when order total is over 1000".
+
+## 2026-11-05: The worker, approval deadlines and a false the guard can check (change 01M6NMPKCAZH3ZXR5FAAFA6Z0N)
+
+Status: accepted, except the stated defaults below.
+
+The owner ruled:
+
+- The compiler writes simple conditions into the plan as data, and the guard rules on a false (D-01M6NM2GFYTPZKJ04JXNGT98G7). A false with no check now asks people.
+- The line rule is added (D-01M6NP6WKGQAQJEJ477ZRQRG2H). TD-01M6KB1M5QFV59YJV1SDW6ZXWX closes with what stays open named, and those routes moved to TD-01M6NTKQPM705NT2X6K7FVV01V.
+- `runtime/internal/engine` is waived from the folder size rule, at 15 source files, with the split in TD-01M6NTKRZ1MQTXD0JH29FQ5H6E.
+
+Narrowings of the request's acceptance list:
+
+- N-1. The fakes boundary test fails the run on live I/O for a denial nobody catches on a required step. On an optional step, a step with `orUse`, or in a tool that catches its own denial, nothing leaves the process but the run carries on.
+- N-2. None of the 24 Go protocol test functions that existed runs against the real worker as written. A new table does, and the guard command's technical page lists what stays on the stub.
+- N-3. The engine folder waiver above.
+- N-4. The first tech-debt entry closes with its routes moved, as above.
+
+Stated defaults, which the owner has not answered and can overrule:
+
+- D-1. A denied write is a stated failure on fakes, and any other throw or invalid output from a write parks the run. TD-01M6NTKSJW36BR4AV170CM391A ties this to fakes before live mode.
+- D-2. The event `approval.expired` is added, with one example.
+- D-3. When the read a check depends on holds outside content, the guard asks people.
+- D-4. `events.jsonl` stays, with named differences only, and TD-01M6NTKT6T0PN4SD5H3MPKFKV9 clears them before the living view work.
+- D-5. The alert channel the agent names for failures hears about a timeout.
+- D-6. A fake set after the worker started stops with a sentence saying to start a new worker.
+- D-7. `Agent.fake` replaces only the agent's output, and a condition that returns anything but a boolean is a stated failure.
+
+Stated and accepted:
+
+- The promise stays at what is proved and does not become step 8's "no external effects". Node describes its permission model as a seat belt for trusted code, not a guarantee against malicious code.
+- Fakes mode seals the network further than `first-slice-v3` section 3.4 said. A link planted from outside the sealed child is followed.
+- Any process on the machine can call the worker's unauthenticated port, so live mode must not ship on it.
+- One plan per worker, while `guard serve` reads every plan in its folder.
+- `GET /api/approvals` carries `expiresAt` as RFC 3339, and the event carries milliseconds.
+- A new plan on an older guard gets an unknown-field error, not the version sentence.
+- A run that used to skip can end stopped at the deadline with nothing wrong in it, and an unrelated number can cause a needless ask.
+- `remindAfter` and `escalateAfter` stay unread (TD-01M6NTKRAX4XFX7TXPFBR7B7H4).
+- The op values other than `>` have no example (TD-01M6H4M6S7V5E6KKTX2KXD9AEE).
+
+### What the owner decided during the build of this change
+
+- Close the link hole in `cp` (D-01M6NWBRAZBP4P3K9YWPE49GNX). A tool could write outside scratch through a link `cp` made, so `fs.cp`, `fs.cpSync` and `fs.promises.cp` are refused in the sealed child.
+- Hold a fallback to the line (D-01M6NWBRXCV9K2H0AZXRXXMNTZ). A number of a fallback's own that crosses the line of a skipped approval gets `approval.refused`, a refused step and 0 sends. A person-answered approval is untouched. The other two routes the review named stay in TD-01M6NTKQPM705NT2X6K7FVV01V.
+- The reading of AC-24 (D-01M6NWBSF1R0F3ZJVGK7PDRK44). The code stays: "0 write sends" means nothing left the process and no further `write.sent` follows the one attempt, whose single `write.sent` stays in the stream.
+- Seal `node:sqlite` with the flag (D-01M6P4G9CZ1G50KNDT2VQ55T9P). The sealed child runs with `--no-experimental-sqlite`, because `--permission` does not gate it and AC-10 and INV-4 say no write outside scratch. The cost is that no tool has a database on fakes, even in scratch. That decision covered only the sealed child; the compile child followed by the later decision below.
+- Accept the busy-run limit as debt (D-01M6P4GA0EW37TJKP79TZ045RN). A run whose drive holds its lock waits for a later sweep, so its expiry can miss FR-44's one second, and from reading a late answer to it blocks on the lock (TD-01M6P5CSQK8Y172HVAK5TNR3E7).
+- Close the schemas despite the worker-only scope (D-01M6P5CTAJY25VT82VP141M9W7). The objects were older than this change, but RL-8b38's gate stopped every edit of the last fix, so the owner had them closed first: 18 open objects in `events.json` and 2 in `plan.json`. The free-form maps are kept and marked. This closed TD-01M6NW71H7SGZ8BAT53YN9ERE8 and TD-01M6M61K525V0ZFA2GNAJBPASE, and it brought `readsPartial` on `STEP_STARTED` and `by` on `CUSTOM` into the event schema.
+
+- Keep the engine folder at the 15 of N-3 (D-01M6P9QFW1ZY4NS5AN6YNAXCNK). The fallback's line rule moved from `fallback_line.go` into `own_check.go`, which already held the line.
+- Replace the opt-in stream checker with a test-only helper (D-01M6P9QG8RF3Q9HCWSNA7K1BH5). It was unused in production and a second reading of `unevaluatedProperties` to keep in step with ajv. `schematest.CompileEvents` strips the root keyword, uses `schema.Compile`, and checks an event's keys by type; `Compile` stays fail-closed and refuses `events.json`. `test/event-check-agreement.test.ts` holds it to ajv on a corpus of mutated events. It does not check the wording of a problem, and it reads a def's own `properties` only, so a field a def gained any other way is refused and a test fails.
+- Give the compile child the same flag and name the FR-37 limit (D-01M6P9QGPFXB4J25YY5D9DZNNM). The child has no `node:sqlite`, so a top-level import stops at compile with `evaluator-stopped`. A required read tool reaching for it retries and fails with no `ERR_ACCESS_DENIED`, and a write tool's empty 500 reads as unknown and can park. The proof found more than the decision assumed: `compileAgent` loads the agent file in the calling process first, unsealed, so TD-01M6P8HK8NS9AJ1KWYABX375E9 stays open under the decision below.
+- Accept the `process.nextTick` route as a named limit (D-01M6P9QH9QVBRS6638PZ18JTXE). A tool in the sealed child can hook it, hear a later `/execute` whole and see `process.channel` and `process.disconnect` during the read, and `process.kill(process.ppid, 0)` works. No code changed; `api.md` and TD-01M6P9JT3SZVSCS6E8EPN00PDK state it.
+- Accept the unsealed import as a named limit (D-01M6PDQ9MJR3JQ5K6532CZNGG3). `compileAgent` (`agentOf` in `packages/baori/src/compile/compile-agent.ts`) imports the agent file unsealed in the calling process before the sealed compile child runs, so its top-level code can write outside the project during a compile. No code changed. The compile route stays open in TD-01M6P8HK8NS9AJ1KWYABX375E9, to settle before live mode.

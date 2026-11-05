@@ -1,6 +1,6 @@
 # The framework (SDK and CLI)
 
-**State:** built (step classes, flow builder and compiler). The CLI, driver discovery, the worker and `baori/testing` are still planned. **Package:** `baori`. API: [api.md](../../../../packages/baori/api.md); errors: [error catalog](../error-catalog.md).
+**State:** built (step classes, flow builder, compiler, the worker in `baori/worker` and the fakes in `baori/testing`). The CLI and driver discovery are still planned. **Package:** `baori`. API: [api.md](../../../../packages/baori/api.md); errors: [error catalog](../error-catalog.md).
 
 ## What it will be for
 
@@ -12,7 +12,7 @@ The `baori` command builds agents into plans, runs the dev loop and explains a f
 
 | Item | Value |
 | --- | --- |
-| Entry points | `baori` (main) and `baori/testing` (fakes and assertions) |
+| Entry points | `baori` (main), `baori/testing` (fakes) and `baori/worker` (`startWorker`) |
 | CLI | `bin/baori.js` |
 | Depends on | `@baori/contract`, `@standard-schema/spec`, `yaml` |
 | Schema library | `zod` 4 as an optional peer; any Standard Schema library works |

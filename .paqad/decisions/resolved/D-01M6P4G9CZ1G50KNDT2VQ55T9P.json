@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6P4G9CZ1G50KNDT2VQ55T9P",
+  "category": "spec.change",
+  "title": "A sealed tool can write outside scratch through node:sqlite",
+  "context": "Reproduced on Node 25.8.1: new DatabaseSync(outside path) makes a file outside scratch under --permission. AC-10 and INV-4 say no write outside scratch. --no-experimental-sqlite makes the module unknown to require and import. Nothing but the new tests and api.md names it. TD-01M6P43JHH1YQ6VS0FQ2J3A7R3 records it as open.",
+  "options": [
+    {
+      "option_key": "flag",
+      "label": "Close it: add --no-experimental-sqlite to the sealed flags, test it, close the TD",
+      "one_line_preview": "Close it: add --no-experimental-sqlite to the sealed flags, test it, close the TD",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "limit",
+      "label": "Keep sqlite available, narrow AC-10 and INV-4, leave the TD open",
+      "one_line_preview": "Keep sqlite available, narrow AC-10 and INV-4, leave the TD open",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "flag",
+  "created_at": "2026-11-05T15:16:11.807Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "flag",
+  "rationale": "Owner: add --no-experimental-sqlite to the sealed flags, prove it, close the TD",
+  "resolved_at": "2026-11-05T15:26:35.165Z",
+  "decision_id": "D-01M6P4G9CZ1G50KNDT2VQ55T9P",
+  "fingerprint": "sha256:1390a6f9af732006728dc85c5c6c65adf98d2abb17ffe2cd7871781fbe0f3bd5",
+  "question": "A sealed tool can write outside scratch through node:sqlite",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-12-05T15:16:11.807Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "flag",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T15:26:35.165Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: add --no-experimental-sqlite to the sealed flags, prove it, close the TD"
+  }
+}

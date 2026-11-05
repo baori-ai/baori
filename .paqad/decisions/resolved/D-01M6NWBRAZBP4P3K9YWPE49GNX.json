@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6NWBRAZBP4P3K9YWPE49GNX",
+  "category": "spec.change",
+  "title": "A tool can write outside scratch through a link cp made",
+  "context": "Review, reproduced on Node 25.8.1: symlinkSync is denied but cpSync copies a link into scratch and a write through it changes a file outside scratch. AC-10 and INV-4 say no write outside scratch.",
+  "options": [
+    {
+      "option_key": "wrap",
+      "label": "Close it: wrap cp, cpSync and promises.cp in the sealed child, test all three",
+      "one_line_preview": "Close it: wrap cp, cpSync and promises.cp in the sealed child, test all three",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "limit",
+      "label": "State the limit: narrow AC-10 and INV-4, record debt",
+      "one_line_preview": "State the limit: narrow AC-10 and INV-4, record debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "wrap",
+  "created_at": "2026-11-05T12:53:54.656Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "wrap",
+  "rationale": "Owner: close it; wrap cp, cpSync and promises.cp in the sealed child and test all three",
+  "resolved_at": "2026-11-05T13:28:19.847Z",
+  "decision_id": "D-01M6NWBRAZBP4P3K9YWPE49GNX",
+  "fingerprint": "sha256:c5d04c4c556351ff8590f635629a3e50ea72c8a85236fbb12863ca8d26578c9d",
+  "question": "A tool can write outside scratch through a link cp made",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-12-05T12:53:54.656Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "wrap",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T13:28:19.847Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: close it; wrap cp, cpSync and promises.cp in the sealed child and test all three"
+  }
+}

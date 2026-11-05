@@ -1,0 +1,61 @@
+{
+  "id": "D-01M6P5CTAJY25VT82VP141M9W7",
+  "category": "spec.change",
+  "title": "The rule gate stops every edit of this last fix on open objects in the contract schemas",
+  "context": "The PreToolUse rule gate refuses each Edit of packages/baori/src/worker/child-flags.ts and the fixtures, on RL-8b38 findings in packages/contract/schema/events.json and plan.json. These files are not touched by this fix, and the findings are already recorded as TD-01M6NW71H7SGZ8BAT53YN9ERE8 and TD-01M6M61K525V0ZFA2GNAJBPASE. paqad-ai rules override is for a person and needs a one-time token, and the stop as shown to the agent carries none. The D-01M6P4G9CZ1G50KNDT2VQ55T9P fix needs edits to about seven files: child-flags.ts, sealed.ts, link-attempts.ts, a new built-ins fixture, worker-boundary-links.test.ts, a new test file and api.md. The agent did not edit them through Bash, as that would go around the gate.",
+  "options": [
+    {
+      "option_key": "allow-files",
+      "label": "Owner allows these listed edits past the stop for this fix, none touching the schemas",
+      "one_line_preview": "Owner allows these listed edits past the stop for this fix, none touching the schemas",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "override",
+      "label": "Owner runs paqad-ai rules override per edit, with tokens from the stop, which must first be surfaced",
+      "one_line_preview": "Owner runs paqad-ai rules override per edit, with tokens from the stop, which must first be surfaced",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "close-schemas",
+      "label": "Settle RL-8b38 first: close or exempt the open schema objects, then resume",
+      "one_line_preview": "Settle RL-8b38 first: close or exempt the open schema objects, then resume",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "stop",
+      "label": "Leave the sqlite fix undone for now and keep the TD open",
+      "one_line_preview": "Leave the sqlite fix undone for now and keep the TD open",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "allow-files",
+  "created_at": "2026-11-05T15:31:46.642Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "close-schemas",
+  "rationale": "Owner: close the open schema objects first (18 in events.json, 2 in plan.json), then finish the sqlite fix",
+  "resolved_at": "2026-11-05T15:48:43.610Z",
+  "decision_id": "D-01M6P5CTAJY25VT82VP141M9W7",
+  "fingerprint": "sha256:8205e95d85aadba8a2246616efdc661d39aa9c4ce9839a38d1b59c5e79fd49a9",
+  "question": "The rule gate stops every edit of this last fix on open objects in the contract schemas",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-12-05T15:31:46.642Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "close-schemas",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T15:48:43.610Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: close the open schema objects first (18 in events.json, 2 in plan.json), then finish the sqlite fix"
+  }
+}

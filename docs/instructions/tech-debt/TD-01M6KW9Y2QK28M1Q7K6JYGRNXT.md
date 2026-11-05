@@ -3,7 +3,7 @@ id: "TD-01M6KW9Y2QK28M1Q7K6JYGRNXT"
 title: "The guard does not enforce an approval's within, and approvers now read it"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/approval.go"
 found_in:
@@ -15,7 +15,7 @@ session: "72f62ab0-e813-4109-af29-5acc25450b53"
 created_at: "2026-11-04T18:14:26.117Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "The guard now enforces within: the expiry is stored at creation, a one second sweep and any late answer stop the run with approval.expired and 0 sends, and an answer at or after the deadline gets 409. remindAfter and escalateAfter stay unread, carried by their own entry."
 ---
 
 ## What

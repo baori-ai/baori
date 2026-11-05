@@ -1,0 +1,53 @@
+{
+  "id": "D-01M6NM2GFYTPZKJ04JXNGT98G7",
+  "category": "architecture-path",
+  "title": "How the guard stops a false from the worker skipping a write's approval (TD-01M6KB1M5QFV59YJV1SDW6ZXWX)",
+  "context": "The request says to implement the agreed fix, but no fix is recorded: the debt note, decisions-during-build and the resolved decisions only record that requiring a condition to cover every value sent was rejected. The refund streams at 40, 140 and 1200 must stay as captured apart from what enforcing within adds.",
+  "options": [
+    {
+      "option_key": "declarative",
+      "label": "Compiler writes a data form of simple conditions into the plan; the guard checks a false against its own context; unreadable conditions always ask",
+      "one_line_preview": "Compiler writes a data form of simple conditions into the plan; the guard checks a false against its own context; unreadable conditions always ask",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "one-person",
+      "label": "A write's first binding approval is never skipped; later ones may be",
+      "one_line_preview": "A write's first binding approval is never skipped; later ones may be",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "defer",
+      "label": "Build everything else; keep this debt open",
+      "one_line_preview": "Build everything else; keep this debt open",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "declarative",
+  "created_at": "2026-11-05T10:29:03.102Z",
+  "status": "resolved",
+  "chosen": "declarative",
+  "rationale": "The owner chose the data check in the plan on 5 November 2026.",
+  "resolved_at": "2026-11-05T10:39:03.867Z",
+  "decision_id": "D-01M6NM2GFYTPZKJ04JXNGT98G7",
+  "fingerprint": "sha256:1b3a915cc2f9222cf032e5d7e82b723ba3e772257dc1e0fee48cc5c9388762df",
+  "question": "How the guard stops a false from the worker skipping a write's approval (TD-01M6KB1M5QFV59YJV1SDW6ZXWX)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "no-active-change",
+  "ttl_until": "2027-02-03T10:29:03.102Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "declarative",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T10:39:03.867Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose the data check in the plan on 5 November 2026."
+  }
+}

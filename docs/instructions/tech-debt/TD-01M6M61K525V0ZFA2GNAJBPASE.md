@@ -3,7 +3,7 @@ id: "TD-01M6M61K525V0ZFA2GNAJBPASE"
 title: "The plan schema's metadata objects are open, which RL-8b38 refuses"
 kind: "gap"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "packages/contract/schema/plan.json"
   - "runtime/internal/plan/plan.schema.json"
@@ -16,7 +16,7 @@ session: "39f44d62-e777-498b-813f-ecce708d20fd"
 created_at: "2026-11-04T21:04:38.543Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "plan.json metadata maps are marked additionalProperties true, and the runtime copy is refreshed; RL-8b38 reports 0 findings. D-01M6P5CTAJY25VT82VP141M9W7."
 ---
 
 ## What

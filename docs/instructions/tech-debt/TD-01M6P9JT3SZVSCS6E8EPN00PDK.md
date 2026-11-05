@@ -1,0 +1,39 @@
+---
+id: "TD-01M6P9JT3SZVSCS6E8EPN00PDK"
+title: "A sealed tool still reaches its process's read window through process.nextTick, the channel Pipe and signals"
+kind: "gap"
+severity: "medium"
+status: "open"
+files:
+  - "packages/baori/api.md"
+  - "packages/baori/src/worker/sealed/channel.ts"
+found_in:
+  change: "01M6NMPKCAZH3ZXR5FAAFA6Z0N"
+  issue: null
+  stage: "review"
+found_by: "paqad-review"
+session: "74e24991-53bc-43c7-9fba-c152607fac47"
+created_at: "2026-11-05T16:44:57.308Z"
+reopened_at: null
+issue: null
+closed_reason: null
+---
+
+## What
+
+## What
+
+A sealed tool still reaches parts of its own process that `packages/baori/src/worker/sealed/channel.ts` says it never finds. Measured on Node 25.8.1 on the real worker, by the second review pass:
+
+- A tool that replaces `process.nextTick` hears every later call message whole: `/execute` bodies with their input and context, from any other call. `tappedRead` wraps whatever it finds there, and the tool's function gets `(receive, message)`.
+- A tool that defines an accessor on `process.nextTick` runs inside the read window, where `process.channel` and `process.disconnect` are shown. The probe saw both. From reading, not run: `process.connected` can be set there. This is against the words of AC-11, "none is reachable", and the doc comment on `tappedRead`.
+- `process._getActiveHandles()` returns a `Pipe`. That it is the channel's is inferred, not checked.
+- `process.kill(process.ppid, 0)` succeeds. Node's permission model does not gate signals, so a tool can signal the front and any process of the same user. From reading, not sent: `SIGKILL` would take the front with it.
+
+## Why it is not fixed here
+
+It is the same class as TD-01M6NW5GDS2G52W9ZHA0SA4KZM, the forged reply through file descriptor 3: FR-39 keeps the promise at a seat belt for trusted code, and project code is trusted on fakes. Nothing here goes past the machine.
+
+## Follow-up
+
+The owner accepted this as a named limit, with no code change (D-01M6P9QH9QVBRS6638PZ18JTXE), and `packages/baori/api.md` states it: a tool in the sealed child can hook `process.nextTick`, hear a later `/execute` whole, and see `process.channel` and `process.disconnect` during the read, and `process.kill(process.ppid, 0)` works. Tools share a process with the code answering them, so this is no wall against hostile code. AC-11 holds for code that looks, not code that hooks. The sandbox step before live mode must not rely on any of this.

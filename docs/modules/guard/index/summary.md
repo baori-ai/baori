@@ -1,6 +1,6 @@
 # The guard (runtime)
 
-**State:** built against a stub worker; the real TypeScript worker is not connected yet. **Go module:** `github.com/baori-ai/baori/runtime` (`runtime/`), Go 1.26, no dependencies.
+**State:** built, and tested against both the stub worker and the real TypeScript worker from `baori/worker`. No shipped command starts them together yet. **Go module:** `github.com/baori-ai/baori/runtime` (`runtime/`), Go 1.26, no dependencies.
 
 ## What it is for
 
@@ -15,7 +15,7 @@ The program that runs an agent's compiled plan, which developers install and nev
 | Package | Holds |
 | --- | --- |
 | `internal/plan` | Decoding a compiled plan, checking a plan file against the contract's schema, the sibling rule |
-| `internal/schema` | The JSON Schema checker for plan files, run inputs, event payloads and the tests |
+| `internal/schema` | The JSON Schema checker for plan files, run inputs, event payloads and the tests; `internal/schema/schematest` is the test-only check of an event stream |
 | `internal/bind` | The digest of a write's input, and the check against its approval |
 | `internal/engine` | The interpreter, and the `Worker`, `Clock` and `IDs` seams |
 | `internal/store`, `internal/store/memory` | The `Store` interface and the memory store |

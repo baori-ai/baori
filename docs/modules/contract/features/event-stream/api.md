@@ -7,8 +7,8 @@ The public event-stream surface of `@baori/contract`. Every name here is exporte
 | Export | Kind | Shape | Source in `schema/events.json` |
 | --- | --- | --- | --- |
 | `eventTypes` | value | the 14 AG-UI event types, as a readonly list | the `type` enum |
-| `customEventNames` | value | the 21 Baori `CUSTOM` names, as a readonly list | the `CUSTOM` `name` enum |
-| `CustomEventName` | type | the union of the 21 names in `customEventNames` | the `CUSTOM` `name` enum |
+| `customEventNames` | value | the 22 Baori `CUSTOM` names, as a readonly list | the `CUSTOM` `name` enum |
+| `CustomEventName` | type | the union of the 22 names in `customEventNames` | the `CUSTOM` `name` enum |
 | `checkEvent` | function | `(value: unknown) => Checked<Event>` | the whole schema |
 
 ## How they relate to the schema
@@ -17,10 +17,13 @@ The public event-stream surface of `@baori/contract`. Every name here is exporte
 - A test proves each exported list equals its schema enum (rule RL-ac08).
 - `checkEvent` validates one event against `events.json` with the same Ajv instance as `checkPlan` and `checkManifest`. It returns `{ ok: true, value }` or `{ ok: false, problems }`, where each problem is `{ path, message }` and `path` is the JSON pointer of the failing value.
 - The schema's `allOf` checks the `value` shape for each `CUSTOM` name, so a known name with the wrong value fails `checkEvent`.
+- The schema is closed, so a field outside it fails `checkEvent`. Only the named free-form maps take free fields: `snapshot`, `value`, `shows`, `proposed` and `change`.
+- `approval.expired` carries `approvalId`, `step`, `expiresAt`, `reason`, `answeredBy` and `waitingFor`. `approval.requested` may carry `expiresAt`. Both are epoch milliseconds, where `GET /api/approvals` gives the same deadline as RFC 3339.
+- `shows` on `approval.requested` may hold the reserved key `baori.falseNotTrusted`, a sentence saying why the guard asked though the worker answered false. It is not in the digest or the approval's saved `shows`.
 
 ## Example
 
-This event is the first `approval.requested` line of `examples/refund/events.jsonl`, so it passes `checkEvent`. `customEventNames` has 21 entries.
+This event is the first `approval.requested` line of `examples/refund/events.jsonl`, so it passes `checkEvent`. `customEventNames` has 22 entries.
 
 ```ts
 import { checkEvent, customEventNames, type CustomEventName } from '@baori/contract'
