@@ -14,7 +14,7 @@ Building a project runs its code in the calling process with the person's whole 
 
 ## Dev
 
-`src/cli/guard-process.ts` alone finds, builds and spawns the guard, so later packaging can replace that one file. It runs `go build` with its working directory at the `runtime` folder beside the package, into a private `mkdtemp` folder, then spawns the binary directly. What runs as the guard is never decided by the current directory or a shared temp path. The first build's silence is why dev prints a line first, and it spends part of step 4's 60-second target.
+`src/cli/guard-process.ts` alone finds, builds and spawns the guard, so later packaging can replace that one file. It runs `go build` with its working directory at the `runtime` folder beside the package, into a private `mkdtemp` folder, then spawns the binary directly. That folder counts only when its `go.mod` declares `module github.com/baori-ai/baori/runtime`, since from a real install the same path lands on the project's own `runtime/`; any other stops with `runtime-missing`. What runs as the guard is never decided by the current directory or a shared temp path. The first build's silence is why dev prints a line first, and it spends part of step 4's 60-second target.
 
 One worker serves every plan: `startWorker({ plans })`, with one front and one sealed child. A request naming an agent it does not hold is refused before any answer runs.
 
