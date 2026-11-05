@@ -7,8 +7,8 @@ What exists today and how the pieces are meant to fit. The full design is `docs/
 ```
  developer writes                    build (code, zero tokens)            runs and draws
  ----------------                    -------------------------            --------------
- steps/*.ts, agents/<name>/agent.ts  ->  baori compiler  ->  plan.json  ->  runtime (the guard, Go)
- agents/<name>/agent.yaml            ->  checked against agent.json        |  calls the worker for
+ app/**/*.ts, with agents <Name>.ts  ->  baori compiler  ->  plan.json  ->  runtime (the guard, Go)
+ app/**/agents/<name>/agent.yaml     ->  checked against agent.json        |  calls the worker for
                                                                            |  mappings and tool bodies
                                                                            v
                                                          events (AG-UI)  ->  living view (@baori/view)

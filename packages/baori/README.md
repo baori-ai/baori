@@ -37,7 +37,7 @@ export default class OrderStatus extends Agent {
 }
 ```
 
-Compile it from the project folder, where `agents/order-status/agent.ts` holds the agent and `agents/order-status/agent.yaml` declares `lookup-order: read`:
+Compile it from the project folder, where `app/agents/order-status/OrderStatus.ts` holds the agent and `app/agents/order-status/agent.yaml` declares `lookup-order: read`:
 
 ```ts
 import { compileAgent } from 'baori'
@@ -45,7 +45,7 @@ import { compileAgent } from 'baori'
 const plan = await compileAgent({ root: process.cwd(), agent: 'order-status' })
 ```
 
-`compileAgent` returns the whole plan, or throws one `BuildError`; it never returns a partial plan. Mappings, conditions, `show` and message functions are evaluated in a separate `node --permission` process that can read the project and its packages and nothing else.
+`compileAgent` returns the whole plan, or throws one `BuildError`; it never returns a partial plan. This agent sits directly under `app/agents/`, so its plan has no `module` key. Mappings, conditions, `show` and message functions are evaluated in a separate `node --permission` process that can read the project and its packages and nothing else.
 
 ## Docs
 

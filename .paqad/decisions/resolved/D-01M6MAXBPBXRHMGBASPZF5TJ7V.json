@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6MAXBPBXRHMGBASPZF5TJ7V",
+  "category": "spec.change",
+  "title": "FR-7 gives a nameless tool class no key, but the dispatched loose rule wants a file name key",
+  "context": "The dispatched decision wants a loose key for any tool file the read cannot judge, and says only a file with no class at all adds no key. Frozen FR-7 says: keyed by the class name, read by a pattern for 'class <Name> extends', and 'A file with no such class adds no key'. So 'export default class extends Tool {}' and 'export const Lookup = make(class extends Tool {})' must add no key under FR-7, and a connection listing them stops with connection-tool, which is the false stop the decision wants gone. Review finding 8 also records that FR-7 and NFR-5 do not write down the sure and loose split, and that NFR-5 covers shared base tools only if indirect bases count as unusual. Everything else in the dispatched work is done. The tree follows FR-7 as written: nameless classes add no key. Every named form gives a loose or sure key, and no listed form stops falsely. Only probe C11 and nameless forms like it still stop.",
+  "options": [
+    {
+      "option_key": "amend",
+      "label": "Amend FR-7 and NFR-5: write the split, and let a nameless class give a loose key from its file name or constant (a few lines and tests)",
+      "one_line_preview": "Amend FR-7 and NFR-5: write the split, and let a nameless class give a loose key from its file name or constant (a few lines and tests)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "split-only",
+      "label": "Amend FR-7 and NFR-5 to write the split, but a nameless class adds no key; the tree stays as it is and a connection naming one is refused",
+      "one_line_preview": "Amend FR-7 and NFR-5 to write the split, but a nameless class adds no key; the tree stays as it is and a connection naming one is refused",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "amend",
+  "created_at": "2026-11-04T22:29:42.731Z",
+  "status": "resolved",
+  "change": "01M6M0S0BRKD7AAA05CCWMZWSH",
+  "chosen": "amend",
+  "rationale": "The owner chose to allow a loose key for a nameless tool class on 5 November 2026.",
+  "resolved_at": "2026-11-05T05:28:09.491Z",
+  "decision_id": "D-01M6MAXBPBXRHMGBASPZF5TJ7V",
+  "fingerprint": "sha256:4cb96030b1a438cebdf1a5f3e2832ceb0f218d197bb5921b0f449bf859cebed0",
+  "question": "FR-7 gives a nameless tool class no key, but the dispatched loose rule wants a file name key",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6M0S0BRKD7AAA05CCWMZWSH",
+  "ttl_until": "2026-12-04T22:29:42.731Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "amend",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T05:28:09.491Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose to allow a loose key for a nameless tool class on 5 November 2026."
+  }
+}
