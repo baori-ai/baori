@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import { bannerOf } from '../src/cli/dev/banner.js'
 import { floorRefusal } from '../src/cli/floor.js'
 import { main } from '../src/cli/main.js'
+import { devPortOf } from '../src/cli/parse-flags.js'
 import { shellQuote } from '../src/cli/dev/shell-quote.js'
 import { splitLines } from '../src/worker/line-splitter.js'
 import { keep } from './cli-support.js'
@@ -103,6 +104,10 @@ const badLines: readonly [string, readonly string[], RegExp][] = [
   ['--port -1', ['dev', '--port=-1'], /and -1 is not one/],
   ['--port 70000', ['dev', '--port', '70000'], /and 70000 is not one/],
 ]
+
+void test('AC-24: --port 0 is taken as 0, which picks a free port', () => {
+  assert.equal(devPortOf(['--port', '0']), 0)
+})
 
 for (const [name, args, sentence] of badLines) {
   void test(`AC-24: ${name} exits 1 with a plain sentence and no stack trace`, async () => {
