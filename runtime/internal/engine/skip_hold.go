@@ -77,9 +77,9 @@ func firstLeaf(value any, path string, test func(any) bool) (string, any, bool) 
 
 // heldToTheLinesAround refuses a write no approval binds, at its own path or up its path, in two cases. Beside an
 // approval in a parallel group with no finished answer from a person, it is refused whatever the approval's check
-// (D-01M6PVBY98YKS4CK21FN66GZEW). After an upper check earlier in plan order with a recorded skip, it is refused when a
-// number in it crosses the line. It reads the plan, since a sibling's saved result may not exist yet when this write
-// starts.
+// (D-01M6PVBY98YKS4CK21FN66GZEW). After an upper check earlier in plan order that was skipped or failed, it is refused
+// when a number in it crosses the line. It reads the plan, since a sibling's saved result may not exist yet when this
+// write starts.
 func (w *writer) heldToTheLinesAround() error {
 	for origin := w.a.path; origin != ""; origin = parentPath(origin) {
 		if len(w.r.approvalsBinding(origin)) > 0 {
@@ -131,6 +131,9 @@ func (r *runner) nobodyAnswered(path string, earlier, beside bool) string {
 	approval, _ := r.result(path)
 	if approval.Binding != nil && approval.Binding.Skipped && (earlier || beside) {
 		return "was skipped"
+	}
+	if approval.Status == events.StatusFailed && earlier {
+		return "failed, so no person's answer stands"
 	}
 	if approval.Status != events.StatusDone && beside {
 		return "has no answer from a person yet"

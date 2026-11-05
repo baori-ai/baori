@@ -98,6 +98,49 @@ func TestAc29RouteAWriteBesideAnApprovalStaysUnsentThroughADeclineAndAnExpiry(t 
 	}
 }
 
+// failedAsk is an approval that fails at binding its write, with nobody asked, and whose plan carries on past it.
+func failedAsk(b *bench, rest string) string {
+	b.stub.On("order", outputs(fortyOrder()))
+	b.stub.On(askPath, workertest.Script{Condition: conditionFalse()})
+	b.stub.On(refundPath, workertest.Script{Map: func(wire.MapRequest) (wire.MapResponse, error) {
+		return wire.MapResponse{}, &wire.CallError{Message: brokenMessage}
+	}})
+	ask := checkedAsk(checkOf(">", 100))
+	return ask[:len(ask)-1] + rest + `}`
+}
+
+func TestAc29RouteALaterWriteOverTheLineOfAFailedApprovalIsRefused(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		ask := failedAsk(b, `,"otherwise":{"action":"continue"}`)
+		b.stub.On(secondPath, workertest.Script{Map: mapTo(amountOf(largeAmount))})
+		runID := b.runToRest(planOf(b.t, checkedOrder, ask, secondWrite, checkedWrite), nil)
+		expect(b.t, "the approval", b.stepResult(runID, askPath).Status, events.StatusFailed)
+		expect(b.t, "requests", len(named(b.events(runID), events.NameApprovalRequested)), 0)
+		expectRefused(b, runID, secondPath, askPath, "failed", amountKey, "99999", "order.total > 100")
+	})
+}
+
+func TestAc29RouteAFailedApprovalsOwnWriteFallbackOverTheLineIsRefused(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		fallback := `{"id":"manualRefund","kind":"tool","tool":"manual-refund","access":"write"}`
+		ask := failedAsk(b, `,"orUse":`+fallback)
+		own := askPath + ".manualRefund"
+		b.stub.On(own, workertest.Script{Map: mapTo(amountOf(largeAmount))})
+		runID := b.runToRest(planOf(b.t, checkedOrder, ask, checkedWrite), nil)
+		expectRefused(b, runID, own, askPath, "failed", amountKey, "99999", "order.total > 100")
+	})
+}
+
+func TestAc29RouteALaterWriteUnderTheLineOfAFailedApprovalStaysAsItWas(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		ask := failedAsk(b, `,"otherwise":{"action":"continue"}`)
+		b.stub.On(secondPath, workertest.Script{Map: mapTo(amountOf(99.0))})
+		b.runToRest(planOf(b.t, checkedOrder, ask, secondWrite, checkedWrite), nil)
+		expect(b.t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, secondPath)), 1)
+		expect(b.t, "the bound write", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
+	})
+}
+
 func TestAc29RouteAWriteAfterAnAnsweredApprovalInPlanOrderStaysAsItWas(t *testing.T) {
 	route := besideRoutes()[0]
 	inBubble(t, func(b *bench) {
