@@ -30,7 +30,7 @@ function removeStale(folder: string, kept: ReadonlySet<string>): void {
 }
 
 /** The stable text of one plan on disk. */
-export const planText = (plan: unknown): string => `${JSON.stringify(plan, null, 2)}\n`
+const planText = (plan: unknown): string => `${JSON.stringify(plan, null, 2)}\n`
 
 /** What one build writes, and whether it was the whole project, so a stale plan goes. */
 export interface PlanWrite {

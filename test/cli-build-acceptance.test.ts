@@ -147,6 +147,9 @@ void test('AC-1: the CLI folder stays inside the folder rule, with no em dash', 
   const files = readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isFile())
   assert.ok(files.length <= 12, String(files.length))
   for (const { name } of files) {
-    assert.ok(!readFileSync(join(folder, name), 'utf8').includes('—'), name)
+    assert.ok(
+      !readFileSync(join(folder, name), 'utf8').includes(String.fromCodePoint(0x2014)),
+      name,
+    )
   }
 })
