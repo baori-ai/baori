@@ -1,0 +1,42 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
+import { badSamples } from '../errors/cli.js'
+import type { Project } from '../project/load-project.js'
+
+/** What the printed command starts: an agent, and its first sample when it has one. */
+export interface StartChoice {
+  readonly agent: string
+  readonly sample?: unknown
+}
+
+function parsedJson(root: string, file: string): unknown {
+  try {
+    return JSON.parse(readFileSync(join(root, file), 'utf8')) as unknown
+  } catch {
+    throw badSamples(file, 'is not valid JSON')
+  }
+}
+
+function samplesOf(project: Project, agent: string): readonly unknown[] | undefined {
+  const file = join(dirname(project.manifestFile(agent)), 'samples.json')
+  if (!existsSync(join(project.root, file))) return undefined
+  const samples = parsedJson(project.root, file)
+  if (!Array.isArray(samples) || samples.length === 0) {
+    throw badSamples(file, 'is not a non-empty array')
+  }
+  return samples as readonly unknown[]
+}
+
+/**
+ * The first sample of the first agent in sorted order that has a samples.json, or the first agent
+ * with no sample. Every file is read, so a bad one stops dev whichever agent it sits under. A sample
+ * is not held to the input schema here: the run's stream says why it fails.
+ */
+export function startChoiceOf(project: Project): StartChoice {
+  const found = project.agents.flatMap((agent) => {
+    const samples = samplesOf(project, agent)
+    return samples === undefined ? [] : [{ agent, sample: samples[0] }]
+  })
+  return found[0] ?? { agent: project.agents[0] ?? '' }
+}

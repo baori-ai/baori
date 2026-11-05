@@ -1,12 +1,10 @@
-import { execFile, spawn, type ChildProcess } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
+import { join } from 'node:path'
 
-const run = promisify(execFile)
-const runtime = join(dirname(fileURLToPath(import.meta.url)), '..', 'runtime')
+import { addressIn, buildGuard } from '../packages/baori/dist/cli/guard-process.js'
+
 const waitLimitMs = 60_000
 const headers = { 'content-type': 'application/json' }
 
@@ -25,8 +23,7 @@ const guardFolder = mkdtempSync(join(tmpdir(), 'baori-guard-'))
 const guardBinary = join(guardFolder, 'guard')
 let built: Promise<unknown> | undefined
 
-const buildGuard = (): Promise<unknown> =>
-  (built ??= run('go', ['build', '-o', guardBinary, './cmd/guard'], { cwd: runtime }))
+const buildOnce = (): Promise<unknown> => (built ??= buildGuard({ scratch: guardFolder }))
 
 /** A running guard over one plan folder. */
 export interface Guard {
@@ -44,7 +41,7 @@ function serving(guard: ChildProcess): Promise<string> {
     guard.stderr?.setEncoding('utf8')
     guard.stderr?.on('data', (chunk: string) => {
       said += chunk
-      const address = /addr=(\S+)/.exec(said)?.[1]
+      const address = addressIn(said)
       if (address !== undefined) resolve(`http://${address}`)
     })
     guard.once('exit', (code) => {
@@ -91,7 +88,7 @@ function stopping(guard: ChildProcess, plans: string): () => Promise<void> {
 
 /** Builds the guard fresh and serves one folder of plans on a free port. */
 export async function startGuard(plans: string, workerUrl: string): Promise<Guard> {
-  await buildGuard()
+  await buildOnce()
   const args = ['serve', '--mode', 'fakes', '--addr', '127.0.0.1:0']
   const guard = spawn(guardBinary, [...args, '--plans', plans, '--worker', workerUrl], {
     stdio: ['ignore', 'ignore', 'pipe'],

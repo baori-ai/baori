@@ -1,0 +1,105 @@
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { startWorker, type RunningWorker } from '../worker/index.js'
+import { bannerOf } from './banner.js'
+import { printBuilt } from './build-command.js'
+import { buildProject, type Built } from './build-project.js'
+import { buildGuard, startGuardProcess, type GuardBuild } from './guard-process.js'
+import type { Io } from './io.js'
+import { plansFolder } from './plans-folder.js'
+import { startChoiceOf, type StartChoice } from './samples.js'
+import { watchSignals, type Signals } from './signals.js'
+import { settleMs, stopInOrder, supervise } from './supervise.js'
+
+/** What baori dev was asked for. */
+export interface DevFlags {
+  readonly port: number
+}
+
+/** The one boundary a test replaces: how the guard's binary is made. */
+export interface DevSeams {
+  readonly buildGuard: (build: GuardBuild) => Promise<string>
+}
+
+interface Stage {
+  readonly flags: DevFlags
+  readonly io: Io
+  readonly seams: DevSeams
+  readonly scratch: string
+  readonly signals: Signals
+  readonly binary: string
+  readonly start: StartChoice
+}
+
+/** Runs the guard beside a started worker, prints the block and holds both until the end. */
+async function beside(stage: Stage, worker: RunningWorker, built: Built): Promise<number> {
+  const { flags, io, signals } = stage
+  const workerPart = { name: 'worker', exited: worker.exited, stop: worker.stop } as const
+  const guard = await startGuardProcess({
+    binary: stage.binary,
+    port: flags.port,
+    plans: join(built.project.root, plansFolder),
+    worker: worker.url,
+    signal: signals.abort,
+    onLog: (line) => {
+      io.out(`guard: ${line}`)
+    },
+  })
+  const guardPart = { name: 'guard', exited: guard.exited, stop: guard.stop } as const
+  if (signals.received()) {
+    await stopInOrder(workerPart, guardPart)
+    return 0
+  }
+  io.out(bannerOf({ agents: built.agents, guardUrl: guard.url, start: stage.start }))
+  return supervise(workerPart, guardPart, signals)
+}
+
+async function serve(stage: Omit<Stage, 'binary' | 'start'>): Promise<number> {
+  const { io, seams, scratch, signals } = stage
+  const built = await buildProject(io.cwd)
+  printBuilt(built.agents, io)
+  const start = startChoiceOf(built.project)
+  if (signals.received()) return 0
+  io.out('Building the guard. The first build can take a minute.')
+  const binary = await seams.buildGuard({ scratch, signal: signals.abort })
+  if (signals.received()) return 0
+  const onLog = (line: string): void => {
+    io.out(`worker: ${line}`)
+  }
+  const { project, plans } = built
+  const worker = await startWorker({ root: project.root, plans, port: 0, onLog })
+  try {
+    return await beside({ ...stage, binary, start }, worker, built)
+  } finally {
+    await worker.stop()
+  }
+}
+
+/**
+ * baori dev: builds, then runs the worker and the guard until a signal or a crash of either. No
+ * process and no scratch folder outlives it, and a stop from a signal exits 0 at any point.
+ */
+export async function devCommand(
+  flags: DevFlags,
+  io: Io,
+  seams: DevSeams = { buildGuard },
+): Promise<number> {
+  const signals = watchSignals()
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'baori-dev-')))
+  const leave = (): void => {
+    rmSync(scratch, { recursive: true, force: true })
+  }
+  process.once('exit', leave)
+  try {
+    return await serve({ flags, io, seams, scratch, signals })
+  } catch (error) {
+    if (await signals.within(settleMs)) return 0
+    throw error
+  } finally {
+    leave()
+    process.off('exit', leave)
+    signals.dispose()
+  }
+}
