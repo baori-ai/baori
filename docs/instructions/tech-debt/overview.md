@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6PX4RPSVKEXH76XHM8PSRSS](TD-01M6PX4RPSVKEXH76XHM8PSRSS.md) (bug, low): CLI tests may leak baori-* temporary folders in TMPDIR
+- [TD-01M6PX4R54R260BG8MQ1N4SFVZ](TD-01M6PX4R54R260BG8MQ1N4SFVZ.md) (gap, low): The compiler gives no warning for a parallel approval beside an unbound write
 - [TD-01M6PV79ENG93J52MKK1DERKV2](TD-01M6PV79ENG93J52MKK1DERKV2.md) (gap, low): baori dev outlives a parent that dies without a signal reaching it
 - [TD-01M6PS24814ETGHPAQYT41T2W4](TD-01M6PS24814ETGHPAQYT41T2W4.md) (follow-up, low): baori build has no driver discovery, readsPartial or output-growth note
 - [TD-01M6PS23KMSZ2X5NFE6V9VJV53](TD-01M6PS23KMSZ2X5NFE6V9VJV53.md) (gap, medium): Routes around an approval's false that stay open, to settle before live money
@@ -62,7 +64,7 @@
 - [TD-01M6HPC6442RSCZHFHGAGKVQT6](TD-01M6HPC6442RSCZHFHGAGKVQT6.md) (debt, medium): Worker client's 30s timeout caps longer step timeouts
 - [TD-01M6HPC5KQKW0YKTX55HTY0NFD](TD-01M6HPC5KQKW0YKTX55HTY0NFD.md) (debt, low): packages/contract lacks sideEffects: false (RL-98fd)
 - [TD-01M6HG2YDJ80YP6F85GFEA9QCT](TD-01M6HG2YDJ80YP6F85GFEA9QCT.md) (debt, low): packages/view lacks sideEffects: false (RL-98fd)
-- [TD-01M6H4M86JT7KR4EMGD6EW44XS](TD-01M6H4M86JT7KR4EMGD6EW44XS.md) (debt, low): Contract README, .env in .gitignore, missing bin/baori.js
+- [TD-01M6H4M86JT7KR4EMGD6EW44XS](TD-01M6H4M86JT7KR4EMGD6EW44XS.md) (debt, low): Contract README and .env in .gitignore
 - [TD-01M6H4M7PFGXHH6HQPCZB55STE](TD-01M6H4M7PFGXHH6HQPCZB55STE.md) (debt, low): Filler word at first-slice-v3.md line 5 (RL-323a)
 - [TD-01M6H4M77A5FG8GSRTKG223MGZ](TD-01M6H4M77A5FG8GSRTKG223MGZ.md) (debt, medium): test:go runs without -race and coverage floor (RL-f26f)
 - [TD-01M6H4M6S7V5E6KKTX2KXD9AEE](TD-01M6H4M6S7V5E6KKTX2KXD9AEE.md) (gap, medium): Contract schema enum values with no example (RL-6288)
