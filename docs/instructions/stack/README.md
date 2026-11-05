@@ -51,10 +51,10 @@ All four are `private: true`; nothing is published.
 | --- | --- | --- |
 | Install | `npm install` | yes |
 | Test the contract | `npm test --workspace packages/contract` | yes, 60 tests on 5 November 2026, with a 95% line, branch and function coverage gate on `src` |
-| Test everything | `npm test` | yes, though it stops at the tooling failure in the row below on 5 November 2026 at a633c18 (the contract, baori, acme-shop and tooling tests) |
+| Test everything | `npm test` | yes, it passes end to end on 5 November 2026 at 5ba5116: 60 contract, 887 SDK, 41 demo and 228 tooling tests with no failures, then the Go tests of the 12 packages that have them |
 | Test the SDK | `npm test --workspace packages/baori` | yes, 887 tests on 5 November 2026, with a 95% line, branch and function coverage gate on `src` |
 | Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests on 5 November 2026 |
-| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 228 tests on 5 November 2026 at a633c18: 225 pass, 2 are skipped, and AC-20 fails on the three Go lint issues below |
+| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 228 tests on 5 November 2026 at 5ba5116: 226 pass, 2 are skipped, and none fail |
 | Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, from before the review fixes of 5 November 2026: 1208 TAP tests, then the Go tests; paqad's checks count 1220 results, one more for each of the 12 Go packages with tests, on 5 November 2026 |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
 | Build | `npm run build` (builds `packages/contract`, then `packages/baori`) | yes; `@baori/view` and `acme-shop` are not in it yet |
@@ -68,7 +68,7 @@ All four are `private: true`; nothing is published.
 | Check formatting | `npm run format:check` (Prettier) | yes, clean |
 | Unused code and dependencies | `npm run knip` | yes, reports an unused dependency and unresolved imports in `packages/view`, which has no source yet |
 | Duplicated code | `npm run duplicates` (jscpd) | yes, 0 clones |
-| Lint Go | `npm run lint:go` (`golangci-lint`, `runtime/.golangci.yml`) | yes, 3 `goconst` issues in `internal/engine` tests on 5 November 2026 at a633c18 |
+| Lint Go | `npm run lint:go` (`golangci-lint`, `runtime/.golangci.yml`) | yes, 0 issues on 5 November 2026 at 5ba5116 |
 | Vulnerability scan | `npm run vulncheck` (`govulncheck`, `osv-scanner`) | yes, one medium advisory in a dev dependency |
 
 ## Lint and format tooling
