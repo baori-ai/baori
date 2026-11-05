@@ -31,7 +31,8 @@ function samplesOf(project: Project, agent: string): readonly unknown[] | undefi
 /**
  * The first sample of the first agent in sorted order that has a samples.json, or the first agent
  * with no sample. Every file is read, so a bad one stops dev whichever agent it sits under. A sample
- * is not held to the input schema here: the run's stream says why it fails.
+ * is not held to the input schema here: the guard answers a bad one with a 400 naming the field,
+ * before any run exists.
  */
 export function startChoiceOf(project: Project): StartChoice {
   const found = project.agents.flatMap((agent) => {
