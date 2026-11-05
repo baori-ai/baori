@@ -15,7 +15,7 @@ npm run build
 
 ## Example
 
-The project's `tsconfig.json` extends `baori/tsconfig.starter.json`. The refund agent's flow is in `agents/refund/agent.ts`; its permissions are in `agents/refund/agent.yaml` and the project's connections in `baori.config.ts`. Compile it:
+The project's `tsconfig.json` extends `baori/tsconfig.starter.json`. The refund agent's flow is in `app/support/agents/refund/Refund.ts`; its permissions are in `app/support/agents/refund/agent.yaml` and the project's connections in `baori.config.ts`. Compile it:
 
 ```ts
 import { compileAgent } from 'baori'
@@ -23,7 +23,7 @@ import { compileAgent } from 'baori'
 const plan = await compileAgent({ root: process.cwd(), agent: 'refund' })
 ```
 
-The result is byte for byte `packages/contract/examples/refund/plan.json`, proved by `test/refund-plan.test.ts`. Run the tests with `npm test`.
+The result is byte for byte `packages/contract/examples/refund/plan.json`, proved by `tests/support/refund-plan.test.ts`. Run the tests with `npm test`.
 
 ## Docs
 

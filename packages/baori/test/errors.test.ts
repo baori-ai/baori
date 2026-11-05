@@ -10,6 +10,8 @@ const purity = (name: string) => () => compile('flows/purity.ts', name)
 const other = (root: string, exportName: string) => () =>
   compileAgent({ root: rootOf(root), agent: root, module: 'flow.ts', exportName })
 
+const layout = (root: string, agent: string) => () => compileAgent({ root: rootOf(root), agent })
+
 const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[] = [
   ['missing-input', 'a field no earlier line gives', wiring('Missing')],
   ['ambiguous-input', 'a field two earlier keys hold', wiring('Ambiguous')],
@@ -57,6 +59,12 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
     'an agent.yaml the schema refuses',
     () => compile('flows/happy.ts', 'Minimal', { agent: 'broken' }),
   ],
+  ['no-app-folder', 'a root with no app/ folder', layout('no-app', 'old')],
+  ['tool-clash', 'two modules with one tool name', layout('modules-clash', 'desk')],
+  ['agent-clash', 'two modules with one agent name', layout('agent-clash', 'desk')],
+  ['misplaced-agent', 'an agent.yaml too deep', layout('deep-agent', 'fine')],
+  ['reserved-module', 'a module named after a kind folder', layout('reserved-module', 'x')],
+  ['missing-class-file', 'an agent with no class file', layout('missing-class', 'empty')],
   ['impure-mapping', 'a mapping that throws', purity('Throws')],
   ['denied', 'a mapping that writes a file', purity('Writes')],
   [
@@ -179,7 +187,7 @@ void test('an agent module the child cannot load stops the compile with a senten
   assert.match(message, /the evaluator stopped before it finished/)
 })
 
-void test('an agent compiles from agents/<name>/agent.ts and its default export', async () => {
+void test('an agent compiles from app/agents/<name>/<Class>.ts and its default export', async () => {
   const plan = await compileAgent({ root: rootOf('shop'), agent: 'assist' })
   assert.equal(plan.title, 'Assist')
   assert.equal(plan.namespace, 'com.test')

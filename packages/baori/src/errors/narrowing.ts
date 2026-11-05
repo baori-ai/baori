@@ -1,8 +1,6 @@
 import { BuildError } from './BuildError.js'
 import type { Declared, Widening } from './declarations.js'
 
-const manifest = (agent: string): string => `agents/${agent}/agent.yaml`
-
 /** A class names a service other than the connection that lists its tool. */
 export function serviceMismatch(
   declared: Declared,
@@ -19,7 +17,7 @@ export function serviceMismatch(
 export function noDataClass(declared: Declared, name: string): BuildError {
   return new BuildError(
     'no-data-class',
-    `${declared.cls} and ${name} under notifications: in ${manifest(declared.agent)} share no ` +
+    `${declared.cls} and ${name} under notifications: in ${declared.manifest} share no ` +
       'data class, so the message could carry nothing. Give them at least one data class ' +
       'in common.',
   )

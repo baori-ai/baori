@@ -4,7 +4,7 @@ import { connect } from 'node:net'
 
 import type { AgentFlow } from '../../../../src/index.js'
 import { Base } from '../base.js'
-import { FindOrder } from '../tools/FindOrder.js'
+import { FindOrder } from '../app/tools/FindOrder.js'
 
 export class Throws extends Base {
   override flow(): AgentFlow {
@@ -62,7 +62,7 @@ export class Spins extends Base {
 export class Peeks extends Base {
   override flow(): AgentFlow {
     return this.step(FindOrder).with(() => {
-      const text = readFileSync(new URL('../agents/shop/agent.yaml', import.meta.url), 'utf8')
+      const text = readFileSync(new URL('../app/agents/shop/agent.yaml', import.meta.url), 'utf8')
       return { [text]: 1 }
     })
   }
