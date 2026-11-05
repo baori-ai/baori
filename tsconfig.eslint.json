@@ -12,5 +12,5 @@
     "packages/*/scripts",
     "examples/*/**/*.ts"
   ],
-  "exclude": ["**/dist", "**/node_modules"]
+  "exclude": ["**/dist", "**/node_modules", "test/__fixtures__/tmp-*"]
 }
