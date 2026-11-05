@@ -1,9 +1,9 @@
 import { walkPlan, type Plan } from '@baori/contract'
 
-import { compileWithWarnings } from '../compile/compile-agent.js'
-import type { CompileWarning } from '../compile/unused.js'
-import { noAgents } from '../errors/cli.js'
-import { loadProject, type Project } from '../project/load-project.js'
+import { compileWithWarnings } from '../../compile/compile-agent.js'
+import type { CompileWarning } from '../../compile/unused.js'
+import { noAgents } from '../../errors/cli.js'
+import { loadProject, type Project } from '../../project/load-project.js'
 import { ensureIgnored } from './gitignore.js'
 import { plansFolder, writePlans } from './plans-folder.js'
 

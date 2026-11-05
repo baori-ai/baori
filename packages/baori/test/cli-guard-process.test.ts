@@ -15,8 +15,8 @@ import { after, test } from 'node:test'
 
 import { addressIn, buildGuard, startGuardProcess } from '../src/cli/guard-process.js'
 import { main } from '../src/cli/main.js'
-import { supervise, stopInOrder, type Part } from '../src/cli/supervise.js'
-import { watchSignals } from '../src/cli/signals.js'
+import { supervise, stopInOrder, type Part } from '../src/cli/dev/supervise.js'
+import { watchSignals } from '../src/cli/dev/signals.js'
 import { BuildError } from '../src/index.js'
 import { copyOf, fakeGuardBinary, gone, keep, until } from './cli-support.js'
 

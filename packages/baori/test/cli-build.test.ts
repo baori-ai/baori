@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { compileWithWarnings } from '../src/compile/compile-agent.js'
-import { ensureIgnored } from '../src/cli/gitignore.js'
+import { ensureIgnored } from '../src/cli/build/gitignore.js'
 import { main } from '../src/cli/main.js'
 import { loadProject } from '../src/project/load-project.js'
 import { rootOf } from './__fixtures__/compile.js'

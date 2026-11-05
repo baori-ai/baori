@@ -3,15 +3,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { startWorker, type RunningWorker } from '../worker/index.js'
-import { bannerOf } from './banner.js'
+import { bannerOf } from './dev/banner.js'
 import { printBuilt } from './build-command.js'
-import { buildProject, type Built } from './build-project.js'
+import { buildProject, type Built } from './build/build-project.js'
 import { buildGuard, startGuardProcess, type GuardBuild } from './guard-process.js'
 import type { Io } from './io.js'
-import { plansFolder } from './plans-folder.js'
-import { startChoiceOf, type StartChoice } from './samples.js'
-import { watchSignals, type Signals } from './signals.js'
-import { settleMs, stopInOrder, supervise } from './supervise.js'
+import { plansFolder } from './build/plans-folder.js'
+import { startChoiceOf, type StartChoice } from './dev/samples.js'
+import { watchSignals, type Signals } from './dev/signals.js'
+import { settleMs, stopInOrder, supervise } from './dev/supervise.js'
 
 /** What baori dev was asked for. */
 export interface DevFlags {

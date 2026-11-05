@@ -1,5 +1,5 @@
-import { devPartDied } from '../errors/cli.js'
-import type { ChildExit } from '../worker/index.js'
+import { devPartDied } from '../../errors/cli.js'
+import type { ChildExit } from '../../worker/index.js'
 import type { Signals } from './signals.js'
 
 /** How long a child's exit by signal waits for dev's own signal: on a terminal's Ctrl+C both arrive. */

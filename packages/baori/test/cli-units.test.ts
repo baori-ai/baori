@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { bannerOf } from '../src/cli/banner.js'
+import { bannerOf } from '../src/cli/dev/banner.js'
 import { floorRefusal } from '../src/cli/floor.js'
 import { main } from '../src/cli/main.js'
-import { shellQuote } from '../src/cli/shell-quote.js'
+import { shellQuote } from '../src/cli/dev/shell-quote.js'
 import { splitLines } from '../src/worker/line-splitter.js'
 import { keep } from './cli-support.js'
 
