@@ -12,6 +12,7 @@ type Plan struct {
 	Plan        int             `json:"plan"`
 	Agent       string          `json:"agent"`
 	Namespace   string          `json:"namespace,omitempty"`
+	Module      string          `json:"module,omitempty"`
 	Version     string          `json:"version"`
 	Title       string          `json:"title,omitempty"`
 	Input       json.RawMessage `json:"input,omitempty"`

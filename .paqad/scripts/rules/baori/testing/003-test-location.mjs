@@ -17,12 +17,15 @@ const SKIP = [
   /^docs\/instructions\/rules\/(_shared|coding|content|security)\//,
   /^docs\/instructions\/workflows\//,
 ];
-// <package>/test/<subject>.test.ts, where <package> is packages/<p>, examples/<p> or the repo root.
-const TS_HOME = /^(?:(?:packages|examples)\/[^/]+\/)?test\/[^/]+\.test\.ts$/;
+const FRAMEWORK_HOME = /^(?:packages\/[^/]+\/)?test\/[^/]+\.test\.ts$/;
+const APP_HOME = /^examples\/[^/]+\/tests\/(?:[^/]+\/)?[^/]+\.test\.ts$/;
 
-const packageOf = (file) => {
-  const m = /^((?:packages|examples)\/[^/]+)\//.exec(file);
-  return m ? m[1] : '';
+const homeOf = (file) => {
+  const name = file.split('/').pop();
+  const app = /^(examples\/[^/]+)\//.exec(file);
+  if (app) return { where: 'an application keeps its tests in tests/ or tests/<module>/', to: app[1] + '/tests/' + name };
+  const pkg = /^(packages\/[^/]+)\//.exec(file);
+  return { where: "framework code keeps its tests in test/", to: (pkg ? pkg[1] + '/' : '') + 'test/' + name };
 };
 
 const hasCodeBeside = (dir) => {
@@ -35,13 +38,11 @@ const hasCodeBeside = (dir) => {
 for (const file of files) {
   if (SKIP.some((re) => re.test(file))) continue;
   if (file.endsWith('.test.ts')) {
-    if (TS_HOME.test(file)) continue;
-    const pkg = packageOf(file);
-    const name = file.split('/').pop();
-    const home = pkg ? `${pkg}/test/${name}` : `test/${name}`;
+    if (FRAMEWORK_HOME.test(file) || APP_HOME.test(file)) continue;
+    const home = homeOf(file);
     findings.push({
       file, line: 1, severity: 'high',
-      message: `TypeScript test ${file} is outside its package's test/ directory. Fix: move it to ${home}.`,
+      message: `TypeScript test ${file} is outside its home: ${home.where}. Fix: move it to ${home.to}.`,
     });
     continue;
   }

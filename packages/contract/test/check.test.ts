@@ -86,6 +86,13 @@ void test('riskLevels equals the risk enum in the plan schema', () => {
   assertSameSet(riskLevels, enumOf(defs(schemas.plan).risk))
 })
 
+void test('AC-15: a plan with a string module or none is accepted, any other module refused', () => {
+  const base = { plan: 1, agent: 'demo', version: '1.0.0', steps: [code('only')] }
+  assert.ok(checkPlan(base).ok)
+  assert.ok(checkPlan({ ...base, module: 'support' }).ok)
+  assert.equal(checkPlan({ ...base, module: 7 }).ok, false)
+})
+
 void test('checkManifest refuses a manifest without its required fields', () => {
   const result = checkManifest({ name: 'refund' })
   assert.equal(result.ok, false)

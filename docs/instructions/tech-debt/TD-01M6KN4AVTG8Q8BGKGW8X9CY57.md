@@ -5,8 +5,8 @@ kind: "follow-up"
 severity: "low"
 status: "open"
 files:
-  - "examples/acme-shop/systems/payments.ts"
-  - "examples/acme-shop/tools/IssueRefund.ts"
+  - "examples/acme-shop/app/fakes/payments.ts"
+  - "examples/acme-shop/app/support/tools/IssueRefund.ts"
   - "runtime/internal/engine/engine.go"
 found_in:
   change: "01M6KHPKVJMJV8DGJH9626JXXV"
@@ -32,4 +32,4 @@ Accepted for now by FR-15 and NFR-7, and the comment warns against copying it. O
 
 ## Fix
 
-When `run` receives an operation id (a non-goal of #2), record it on the issued refund and look up by it. Then AC-24's test should pass the real id.
+When `run` receives an operation id (a non-goal), record it on the issued refund and look up by it. Then AC-24's test should pass the real id.

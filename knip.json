@@ -19,7 +19,13 @@
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "examples/acme-shop": {
-      "entry": ["agents/*/agent.ts", "baori.config.ts", "test/*.test.ts", "test/fixtures/*.ts"],
+      "entry": [
+        "app/agents/*/*.ts",
+        "app/*/agents/*/*.ts",
+        "baori.config.ts",
+        "tests/*/*.test.ts",
+        "tests/*/fixtures/*.ts"
+      ],
       "project": ["**/*.ts"]
     }
   },

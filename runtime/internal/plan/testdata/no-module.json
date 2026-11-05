@@ -1,0 +1,56 @@
+{
+  "plan": 1,
+  "agent": "solo",
+  "namespace": "com.test",
+  "version": "1.0.0",
+  "title": "Solo",
+  "risk": "low",
+  "input": {
+    "type": "object",
+    "properties": {
+      "note": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "note"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "additionalProperties": false
+  },
+  "outputReads": [
+    "text"
+  ],
+  "steps": [
+    {
+      "id": "text",
+      "kind": "code",
+      "title": "Normalize",
+      "step": "normalize",
+      "output": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "unwrap": "text"
+    }
+  ]
+}

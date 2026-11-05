@@ -1,0 +1,15 @@
+import { z } from 'zod'
+
+import { Tool } from '../../../../../src/index.js'
+
+export class FindPerson extends Tool {
+  override readonly key = 'person'
+  override readonly tries = 4
+  override readonly backoff = [2]
+  override readonly timeout = '3s'
+  override readonly input = z.object({ personId: z.string() })
+  override readonly output = z.object({
+    id: z.string(),
+    name: z.string().meta({ dataClass: 'personal' }),
+  })
+}

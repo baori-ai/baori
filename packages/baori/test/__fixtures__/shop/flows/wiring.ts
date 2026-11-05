@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { type AgentFlow, step, Tool } from '../../../../src/index.js'
 import { Base } from '../base.js'
 import { Shown } from '../parts.js'
-import { FindOrder } from '../tools/FindOrder.js'
-import { PayBack } from '../tools/PayBack.js'
+import { FindOrder } from '../app/tools/FindOrder.js'
+import { PayBack } from '../app/tools/PayBack.js'
 
 export class NeedsAmount extends Tool {
   override readonly key = 'refund'

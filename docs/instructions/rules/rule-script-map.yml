@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-04T15:43:54.716Z
-rule_files_hash: sha256-34ca25d911ec2e49a405631a6f83cf0f745c2d92a524b8073e64745293af7d0e
+generated_at: 2026-11-04T20:44:27.644Z
+rule_files_hash: sha256-118b50fb5f4091a20d2c6e1fccbfe2b0d35782a23678581ca97af8acce99ba38
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -530,6 +530,34 @@ rules:
       kind: heuristic
     enforced_by: []
     scripts: []
+  - id: RL-dfe9
+    source: docs/instructions/rules/baori/code-shape.md
+    text: A class that extends a Baori base class (`Tool`, `AiStep`, `CodeStep`, `Approval`, `Notification`, `Event` or `Agent`) lives under an `app/` folder. `packages/`, `runtime/` and any `fixtures` or `__fixtures__` path are exempt.
+    text_hash: 3c4a18c20326cfe22e2ac5ec48c87350c8cd493724413fb48d9fce6d1a9d9dfb
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/code-shape/004-code-under-app.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-04T21:12:04.976Z
+        fixtures_passed: true
+  - id: RL-268f
+    source: docs/instructions/rules/baori/code-shape.md
+    text: A file under `app/<module>/` whose relative import reaches into another module `app/<other>/` gets a low-severity warning suggesting the move to `app/<kind>/`. It never stops a compile or a commit; an import of a shared kind folder, or inside one module, is fine.
+    text_hash: 8e3eb911a044b9a7858a59df755707589b99c51b24c752c9633d6e551bb1bdc5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/code-shape/005-cross-module-import.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-04T20:44:27.290Z
+        fixtures_passed: true
   - id: RL-8808
     source: docs/instructions/rules/baori/constitution.md
     text: "More code, less AI. If code can do it, code does it. The framework itself never calls a model: nothing under `packages/` or `runtime/` imports a model provider SDK or sends a request to a model API. Model calls belong to the guard's adapters, which arrive in step 6 of the first slice and nowhere else."
@@ -572,8 +600,8 @@ rules:
     scripts: []
   - id: RL-6d9c
     source: docs/instructions/rules/baori/constitution.md
-    text: Every build error is a sentence that says the fix. The compiler raises `BuildError` with a message a person can act on ("refund uses tool issue-refund, but agents/refund/agent.yaml does not declare it. Add it under tools:"). MUST NOT throw a bare `Error` from compiler or dev-command code.
-    text_hash: 2154d2ea453d9bcd4513c7034c3e3c505d41c940527a1d9357445b32871a85be
+    text: Every build error is a sentence that says the fix. The compiler raises `BuildError` with a message a person can act on ("refund uses tool issue-refund, but app/support/agents/refund/agent.yaml does not declare it. Add it under tools:"). MUST NOT throw a bare `Error` from compiler or dev-command code.
+    text_hash: 7b8946eb3d1ad0e696e0167b187d7c76ebad450daabec5e44c280a629e797b1b
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1343,8 +1371,8 @@ rules:
         fixtures_passed: true
   - id: RL-8fca
     source: docs/instructions/rules/baori/testing.md
-    text: A TypeScript test lives in its package's `test/` directory as `<subject>.test.ts`; a Go test lives next to its code as `<file>_test.go`.
-    text_hash: a9fe0493ac618422354cbf85fd7483b5fbf06a09e7c125a9cbe2ab9708af9c88
+    text: Framework code (the repo root and `packages/`) keeps its TypeScript tests in `test/` as `<subject>.test.ts`; an application under `examples/<p>/` keeps them in `tests/` or `tests/<module>/`; a Go test lives next to its code as `<file>_test.go`.
+    text_hash: 7bfe52d692d2a2e0e6507eb8135ef5fa81972012390f6d2c7b97343409fe0ee6
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1353,7 +1381,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:17:36.471Z
+        last_validated_at: 2026-11-04T21:12:05.793Z
         fixtures_passed: true
   - id: RL-1095
     source: docs/instructions/rules/baori/testing.md
@@ -1498,8 +1526,8 @@ rules:
     scripts: []
   - id: RL-c244
     source: docs/instructions/rules/baori/typescript.md
-    text: Named exports only. The one exception is an agent's entry file, `agents/<name>/agent.ts`, which default-exports its `Agent` class.
-    text_hash: 8b193559291f3a4bc9ebc125cbeaeb0236b6327ff78f0bff35378e4feb7d973c
+    text: Named exports only. The one exception is an agent's class file, the one file named the PascalCase of its agent folder (`agents/refund/Refund.ts`), which default-exports its `Agent` class.
+    text_hash: 325f9fec1b5dd55c9b7e114c97eef9459ec38f82c0128a02d33533965c34a7ed
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1508,7 +1536,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:24:58.784Z
+        last_validated_at: 2026-11-04T20:39:46.053Z
         fixtures_passed: true
   - id: RL-f18c
     source: docs/instructions/rules/baori/typescript.md

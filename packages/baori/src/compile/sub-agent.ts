@@ -54,12 +54,15 @@ export function resolveAgentStep(request: Request, agent: Agent): Resolved {
   const { unit, line } = request
   const cls = agent.constructor.name
   const name = kebabCase(cls)
-  const who: Declared = { cls, agent: unit.name }
+  const manifestFile = unit.project.manifestFile
+  const who: Declared = { cls, agent: unit.name, manifest: manifestFile(unit.name) }
   const declaredAgents = (unit.manifest.agents ?? []).map((entry) => entry.split('@')[0])
   if (!declaredAgents.includes(name)) throw undeclared(who, { name, section: 'agents' })
   const plan = request.inline(agent, line) as unknown as Plan
   const excess = excessOf(unit, plan, unit.project.manifest(name))
-  if (excess !== undefined) throw subAgentWider({ cls, agent: name }, unit.cls, excess)
+  if (excess !== undefined) {
+    throw subAgentWider({ cls, agent: name, manifest: manifestFile(name) }, unit.cls, excess)
+  }
   const wiring = wiringOf(request, plan.input)
   const step = compact({
     ...common(line),

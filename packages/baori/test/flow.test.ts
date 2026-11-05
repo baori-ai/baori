@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { Agent, BuildError, HandOver, step, type Flow } from '../src/index.js'
 import { OnFailed } from '../src/flow/OnFailed.js'
 import type { Otherwise } from '../src/flow/nodes.js'
-import { FindOrder } from './__fixtures__/shop/tools/FindOrder.js'
+import { FindOrder } from './__fixtures__/shop/app/tools/FindOrder.js'
 
 const failing = new OnFailed((action: Otherwise) => action)
 

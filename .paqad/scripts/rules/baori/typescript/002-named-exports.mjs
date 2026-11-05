@@ -12,7 +12,18 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const TS_FILE = /\.(ts|mts|cts|tsx)$/;
-const AGENT_ENTRY = /(^|\/)agents\/[^/]+\/agent\.ts$/;
+const AGENT_FILE = /(?:^|\/)agents\/([^/]+)\/([^/]+)\.ts$/;
+const pascalCase = (name) =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .split(/[-_.\s]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join('');
+const isAgentClassFile = (file) => {
+  const found = AGENT_FILE.exec(file);
+  return found !== null && found[2] === pascalCase(found[1]);
+};
 const SKIP = new RegExp(
   '(^|/)(node_modules|dist|__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/',
@@ -40,7 +51,7 @@ function isDefaultExport(node) {
 }
 
 for (const file of ts ? files : []) {
-  if (!TS_FILE.test(file) || SKIP.test(file) || AGENT_ENTRY.test(file)) continue;
+  if (!TS_FILE.test(file) || SKIP.test(file) || isAgentClassFile(file)) continue;
   let text;
   try {
     text = readFileSync(join(projectRoot, file), 'utf8');
@@ -53,7 +64,7 @@ for (const file of ts ? files : []) {
     findings.push({
       file,
       line: line + 1,
-      message: `Default export in ${file}; only agents/<name>/agent.ts may default-export. Fix: export the value by name (export const, export function or export class) and import it by that name.`,
+      message: `Default export in ${file}; only the class file named the PascalCase of its agent folder (agents/refund/Refund.ts) may default-export. Fix: export the value by name (export const, export function or export class) and import it by that name.`,
       severity: 'high',
     });
   }

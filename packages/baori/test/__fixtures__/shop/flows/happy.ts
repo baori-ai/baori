@@ -2,10 +2,10 @@ import { type AgentFlow, HandOver, step } from '../../../../src/index.js'
 import { Base } from '../base.js'
 import { Assist } from '../helper.js'
 import { Guess, Lead, Loud, Paid, Shown, SortTicket, Tally, WriteNote } from '../parts.js'
-import { FindOrder } from '../tools/FindOrder.js'
-import { FindPerson } from '../tools/FindPerson.js'
-import { PayBack } from '../tools/PayBack.js'
-import { PayLater } from '../tools/PayLater.js'
+import { FindOrder } from '../app/tools/FindOrder.js'
+import { FindPerson } from '../app/tools/FindPerson.js'
+import { PayBack } from '../app/tools/PayBack.js'
+import { PayLater } from '../app/tools/PayLater.js'
 
 export class Happy extends Base {
   override flow(): AgentFlow {

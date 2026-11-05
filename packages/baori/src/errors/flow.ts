@@ -116,8 +116,8 @@ export function denied(where: Where): BuildError {
 export function evaluatorStopped(agent: string, reason: string): BuildError {
   return new BuildError(
     'evaluator-stopped',
-    `Baori could not evaluate the mappings of ${agent}: ${reason}. Check that ` +
-      `agents/${agent}/agent.ts and its classes load without reading or writing anything.`,
+    `Baori could not evaluate the mappings of ${agent}: ${reason}. Check that the agent's class ` +
+      'file and its classes load without reading or writing anything.',
   )
 }
 
