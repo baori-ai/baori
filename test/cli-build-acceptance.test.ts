@@ -127,6 +127,15 @@ const pins: readonly [string, string][] = [
   ],
 ]
 
+function assertEngineTestPasses(name: string): void {
+  const go = spawnSync('go', ['test', './internal/engine/', '-count=1', '-run', `^${name}$`], {
+    cwd: join(repo, 'runtime'),
+    encoding: 'utf8',
+  })
+  assert.equal(go.status, 0, go.stdout)
+  assert.match(go.stdout, /^ok\s/m)
+}
+
 void test('AC-31: the refund stream and plan are byte-unchanged, and the stream test passes', () => {
   for (const [file, hash] of pins) {
     const made = createHash('sha256')
@@ -134,12 +143,15 @@ void test('AC-31: the refund stream and plan are byte-unchanged, and the stream 
       .digest('hex')
     assert.equal(made, hash, file)
   }
-  const name = '^TestEveryRefundRunStaysIdenticalEventForEvent$'
-  const go = spawnSync('go', ['test', './internal/engine/', '-count=1', '-run', name], {
-    cwd: join(repo, 'runtime'),
-    encoding: 'utf8',
-  })
-  assert.equal(go.status, 0, go.stdout)
+  assertEngineTestPasses('TestEveryRefundRunStaysIdenticalEventForEvent')
+})
+
+void test('AC-30: each text form in a skip write asks when unseen and stands when seen', () => {
+  assertEngineTestPasses('TestAc29Ac30RouteR2ANumberHeldAsTextAsksWhenUnseenAndIsNeverParsed')
+})
+
+void test('AC-33: the parallel sibling a prototype let out in 7 of 40 runs sends nothing over 40', () => {
+  assertEngineTestPasses('TestAc29Ac33RouteParallelSiblingStaysHeldOverFortyRuns')
 })
 
 void test('AC-1: the CLI folder stays inside the folder rule, with no em dash', () => {
