@@ -72,13 +72,13 @@
     {
       "id": "large",
       "kind": "approval",
-      "title": "Large",
+      "title": "When input amount is over 100 and screen is risky, lead approves",
       "approval": "large",
       "condition": {
         "reads": [
           "input.amount"
         ],
-        "label": "when input amount is over 100 && c.screen?.risky"
+        "label": "when input amount is over 100 and screen is risky"
       },
       "approvers": [
         "lead"

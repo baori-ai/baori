@@ -1,11 +1,12 @@
 import { execFile } from 'node:child_process'
-import { extname } from 'node:path'
+import { extname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 import { evaluatorStopped } from '../../errors/flow.js'
 import { readAllowance } from '../../project/allowance.js'
 import { coverageFlags, keepCoverage } from '../../project/coverage.js'
+import { reasonOf, stderrOf } from './child-failure.js'
 import type { Outcome, Outcomes } from './outcome.js'
 
 const run = promisify(execFile)
@@ -22,23 +23,14 @@ export interface ChildTarget {
   readonly limitMs: number
 }
 
-function stderrOf(error: unknown): string {
-  const stderr: unknown =
-    typeof error === 'object' && error !== null ? Reflect.get(error, 'stderr') : ''
-  return typeof stderr === 'string' ? stderr : ''
-}
-
-function reasonOf(error: unknown): string {
-  const killed =
-    typeof error === 'object' && error !== null && 'killed' in error && error.killed === true
-  if (killed) return 'it ran longer than the time limit'
-  return 'the evaluator stopped before it finished'
-}
-
-/** Evaluates every mapping of an agent in a child node process under the permission model. */
+/**
+ * Evaluates every mapping of an agent in a child node process under the permission model. It has
+ * no node:sqlite, which writes past that model.
+ */
 export async function evaluateInChild(target: ChildTarget): Promise<Outcomes> {
   const args = [
     '--permission',
+    '--no-experimental-sqlite',
     ...coverageFlags(sibling('coverage-hook')),
     ...readAllowance(target.root).map((dir) => `--allow-fs-read=${dir}`),
     '--import',
@@ -53,6 +45,7 @@ export async function evaluateInChild(target: ChildTarget): Promise<Outcomes> {
     return new Map(Object.entries(JSON.parse(stdout) as Record<string, Outcome>))
   } catch (error) {
     keepCoverage(stderrOf(error))
-    throw evaluatorStopped(target.agent, reasonOf(error))
+    const subject = `${target.agent} in ${relative(target.root, target.file)}`
+    throw evaluatorStopped(subject, reasonOf(error, target.root))
   }
 }

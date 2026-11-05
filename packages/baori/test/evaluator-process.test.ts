@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
+import { existsSync, rmSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { compile, refuses } from './__fixtures__/compile.js'
+import { madeByCallingProcess, madeBySealedChild } from './__fixtures__/sqlite-routes-files.js'
 
 const purity = (name: string) => compile('flows/purity.ts', name)
 
@@ -34,4 +36,17 @@ void test('a mapping that never returns is stopped at the time limit', async () 
     'evaluator-stopped',
   )
   assert.match(message, /it ran longer than the time limit/)
+})
+
+void test('the compile child has no node:sqlite, while the calling process that loads the file first does', async () => {
+  const made = [madeBySealedChild, madeByCallingProcess]
+  for (const file of made) rmSync(file, { force: true })
+  try {
+    const plan = await compile('flows/sqlite-routes.ts', 'SqliteRoutes')
+    assert.equal(plan.agent, 'shop')
+    assert.equal(existsSync(madeBySealedChild), false)
+    assert.equal(existsSync(madeByCallingProcess), true)
+  } finally {
+    for (const file of made) rmSync(file, { force: true })
+  }
 })

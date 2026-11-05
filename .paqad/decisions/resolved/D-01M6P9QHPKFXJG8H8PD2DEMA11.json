@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6P9QHPKFXJG8H8PD2DEMA11",
+  "category": "workflow-or-tool",
+  "title": "The word easy in the owner's quoted line in first-slice-v3.md",
+  "context": "RL-323a flags it twice at docs/design/first-slice-v3.md:5, in a line in the owner's own words.",
+  "options": [
+    {
+      "option_key": "reword",
+      "label": "Reword the line",
+      "one_line_preview": "Reword the line",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep",
+      "label": "Keep the words, the finding stays open",
+      "one_line_preview": "Keep the words, the finding stays open",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "reword",
+  "created_at": "2026-11-05T16:47:32.564Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "reword",
+  "rationale": "Owner answered no preference when asked, so the recommendation applies",
+  "resolved_at": "2026-11-05T17:41:21.396Z",
+  "decision_id": "D-01M6P9QHPKFXJG8H8PD2DEMA11",
+  "fingerprint": "sha256:c6a47ff9924bef0fa2f557b1b952d7b96c4ee3c88a0ad97719d59379201d305d",
+  "question": "The word easy in the owner's quoted line in first-slice-v3.md",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-11-12T16:47:32.564Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "reword",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T17:41:21.396Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner answered no preference when asked, so the recommendation applies"
+  }
+}

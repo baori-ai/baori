@@ -4,6 +4,7 @@ import { basename, join, relative, sep } from 'node:path'
 import {
   agentClash,
   misplacedAgent,
+  misplacedFakes,
   missingClassFile,
   noAppFolder,
   reservedModule,
@@ -38,6 +39,7 @@ export interface AgentHome {
 export interface Layout {
   readonly agents: ReadonlyMap<string, AgentHome>
   readonly toolFiles: ReadonlySet<string>
+  readonly fakeFiles: readonly string[]
 }
 
 const MANIFEST = 'agent.yaml'
@@ -103,11 +105,29 @@ function toolKeysOf(root: string, files: readonly string[]): Set<string> {
   return new Set([...owners.keys(), ...loose])
 }
 
+/** The shared fake files, sorted, refusing a fake inside a module: fakes are shared only. */
+function fakeFilesOf(files: readonly string[]): string[] {
+  const misplaced = files.find((file) => {
+    const [, folder = '', kind] = file.split('/')
+    return kind === 'fakes' && file.split('/').length > 3 && !isKind(folder)
+  })
+  if (misplaced !== undefined) throw misplacedFakes(misplaced)
+  return files.filter((file) => {
+    const parts = file.split('/')
+    return (
+      parts.length === 3 &&
+      parts[1] === 'fakes' &&
+      file.endsWith('.ts') &&
+      !NOT_A_TOOL_FILE.test(file)
+    )
+  })
+}
+
 /** Scans app/ without importing anything, and refuses a layout Baori cannot read. */
 export function scanLayout(root: string): Layout {
   const files = filesUnderApp(root)
   const agents = agentsOf(files)
-  return { agents, toolFiles: toolKeysOf(root, files) }
+  return { agents, toolFiles: toolKeysOf(root, files), fakeFiles: fakeFilesOf(files) }
 }
 
 /** The root-relative path of an agent's class file, compared with the exact folder listing. */

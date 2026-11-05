@@ -17,6 +17,8 @@ export interface Project {
   readonly root: string
   readonly config: BaoriConfig
   readonly toolFiles: ReadonlySet<string>
+  /** The shared fake files under app/fakes/, root-relative and sorted. */
+  readonly fakeFiles: readonly string[]
   readonly manifest: (agent: string) => AgentManifest
   /** The folder under app/ holding the agent, never the module override of compileAgent. */
   readonly moduleOf: (agent: string) => string | undefined
@@ -40,7 +42,7 @@ async function configOf(root: string): Promise<BaoriConfig> {
 /** Scans app/, then loads baori.config.ts, and gives a reader for each agent.yaml. */
 export async function loadProject(root: string): Promise<Project> {
   const dir = resolve(root)
-  const { agents, toolFiles } = scanLayout(dir)
+  const { agents, toolFiles, fakeFiles } = scanLayout(dir)
   const homeOf = (agent: string): AgentHome => {
     const home = agents.get(agent)
     if (home === undefined) throw missingManifest(agent)
@@ -57,6 +59,7 @@ export async function loadProject(root: string): Promise<Project> {
     root: dir,
     config: await configOf(dir),
     toolFiles,
+    fakeFiles,
     manifest,
     moduleOf: (agent) => homeOf(agent).module,
     manifestFile,

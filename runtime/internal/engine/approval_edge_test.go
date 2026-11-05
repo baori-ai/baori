@@ -164,7 +164,9 @@ func TestAnApprovalStillWaitingAuthorisesNoWrite(t *testing.T) {
 				return wire.MapResponse{Input: refundInput(req)}, nil
 			},
 		})
-		ask := strings.Replace(askStep, `"condition":{"reads":["order.total"],"label":"when over 100"},`, "", 1)
+		unconditioned := `"condition":{"reads":["order.total"],"label":"when over 100",` +
+			`"check":{"read":"input","op":"===","value":"never"}},`
+		ask := strings.Replace(askStep, unconditioned, "", 1)
 		sequence := `{"id":"flow","kind":"sequence","steps":[{"id":"delay","kind":"code"},` + boundWrite + `]}`
 		group := `{"id":"both","kind":"parallel","steps":[` + ask + `,` + sequence + `]}`
 		runID := b.runToRest(planOf(t, group), nil)

@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+import { finished, startCanary, startRig, type Rig, type StreamEvent } from './worker-harness.js'
+
+const root = fileURLToPath(new URL('./__fixtures__/sealed-shop/', import.meta.url))
+const outside = mkdtempSync(join(tmpdir(), 'baori-outside-'))
+let canary: Awaited<ReturnType<typeof startCanary>>
+
+before(async () => {
+  canary = await startCanary()
+})
+
+after(() => {
+  canary.stop()
+  rmSync(outside, { recursive: true, force: true })
+})
+
+async function played(agent: string, input: unknown): Promise<{ rig: Rig; events: StreamEvent[] }> {
+  const rig = await startRig({ root, agent })
+  const runId = await rig.guard.start(agent, input)
+  return { rig, events: await rig.guard.events(runId, finished) }
+}
+
+const finishedSteps = (events: readonly StreamEvent[]): Map<unknown, unknown> =>
+  new Map(
+    events
+      .filter((event) => event.type === 'STEP_FINISHED')
+      .map((event) => [event.stepName, event.status]),
+  )
+
+const attempts = (events: readonly StreamEvent[], path: string): number =>
+  events.filter(
+    (event) => event.type === 'TOOL_CALL_START' && String(event.toolCallId).startsWith(`${path}#`),
+  ).length
+
+const writeSends = (events: readonly StreamEvent[]): unknown[] =>
+  events
+    .filter((event) => event.name === 'write.sent')
+    .map((event) => (event.value as { step: { path: unknown } }).step.path)
+
+function expectDeniedFailure(events: readonly StreamEvent[]): void {
+  const last = events.at(-1)
+  assert.equal(last?.type, 'RUN_FINISHED')
+  assert.equal(last.outcome, 'failed')
+  const failed = events.find((event) => event.type === 'STEP_FINISHED' && event.status === 'failed')
+  assert.match(String(failed?.error), /ERR_ACCESS_DENIED/)
+}
+
+void test('AC-9: with coverage off, the child holds only TMPDIR and no flag that widens it', async () => {
+  const parent = { BAORI_FAKE_KEY: 'fake-key', NODE_OPTIONS: '--no-warnings' }
+  Object.assign(process.env, parent)
+  const rig = await startRig({ root, agent: 'reports' })
+  for (const name of Object.keys(parent)) Reflect.deleteProperty(process.env, name)
+  const runId = await rig.guard.start('reports', {})
+  const events = await rig.guard.events(runId, finished)
+  await rig.stop()
+  const { env, flags } = events.at(-1)?.result as { env: Record<string, string>; flags: string[] }
+  assert.deepEqual(Object.keys(env), ['TMPDIR'])
+  for (const flag of [
+    '--allow-net',
+    '--allow-child-process',
+    '--allow-worker',
+    '--allow-inspector',
+  ]) {
+    assert.ok(!flags.some((one) => one.startsWith(flag)), flag)
+  }
+  assert.ok(flags.includes('--permission'))
+})
+
+void test('AC-24: a required read that tries the network fails the run after one attempt', async () => {
+  const { rig, events } = await played('read-denied', { port: canary.port })
+  await rig.stop()
+  expectDeniedFailure(events)
+  assert.equal(attempts(events, 'readsNetwork'), 1)
+  assert.equal(finishedSteps(events).has('plain'), false)
+  assert.equal(finishedSteps(events).has('pay'), false)
+  assert.deepEqual(writeSends(events), [])
+  assert.equal(canary.count(), 0)
+})
+
+void test('AC-24: a denied write has its one attempt, nothing leaves the process and no further write.sent', async () => {
+  const { rig, events } = await played('write-denied', { port: canary.port })
+  await rig.stop()
+  expectDeniedFailure(events)
+  assert.deepEqual(writeSends(events), ['writesNetwork'])
+  assert.equal(attempts(events, 'writesNetwork'), 1)
+  assert.equal(canary.count(), 0)
+  assert.equal(finishedSteps(events).get('writesNetwork'), 'failed')
+  const further = events.filter((event) => ['plain', 'pay'].includes(String(event.stepName)))
+  assert.deepEqual(further, [])
+  assert.equal(attempts(events, 'pay'), 0)
+})
+
+void test('AC-25: a write outside scratch fails the run and leaves nothing, and one inside stands', async () => {
+  const target = join(outside, 'written.txt')
+  const { rig, events } = await played('outside', { target })
+  await rig.stop()
+  expectDeniedFailure(events)
+  assert.equal(existsSync(target), false)
+  assert.equal(finishedSteps(events).get('writesInside'), 'done')
+})
+
+void test('AC-26: a denial on an optional step gives undefined and the run goes on', async () => {
+  const { rig, events } = await played('lenient', { port: canary.port })
+  await rig.stop()
+  assert.equal(events.at(-1)?.outcome, 'completed')
+  assert.equal(finishedSteps(events).get('readsNetwork'), 'failed')
+  assert.equal(finishedSteps(events).get('plain'), 'done')
+  assert.equal(canary.count(), 0)
+})
+
+void test('AC-26: a tool catching its own denial returns normally, and the stream shows nothing', async () => {
+  const { rig, events } = await played('lenient', { port: canary.port })
+  await rig.stop()
+  assert.equal(finishedSteps(events).get('catchesDenial'), 'done')
+  const caught = events.filter((event) => event.stepName === 'catchesDenial')
+  assert.doesNotMatch(JSON.stringify(caught), /ERR_ACCESS_DENIED/)
+  assert.equal(canary.count(), 0)
+})
+
+void test('AC-26: a denial on a step with orUse runs the fallback', async () => {
+  const { rig, events } = await played('fallback', { port: canary.port })
+  await rig.stop()
+  assert.equal(events.at(-1)?.outcome, 'completed')
+  assert.ok(events.some((event) => event.name === 'fallback.used'))
+  assert.equal(finishedSteps(events).get('readsNetwork.catchesDenial'), 'done')
+  assert.equal(canary.count(), 0)
+})

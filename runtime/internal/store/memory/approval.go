@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -40,6 +41,9 @@ func (m *Store) AnswerApproval(id string, a store.Answer) (store.Approval, error
 	if !ok {
 		return store.Approval{}, fmt.Errorf("approval %s: %w", id, store.ErrNotFound)
 	}
+	if late := lateAnswer(approval, a); late != nil {
+		return store.Approval{}, late
+	}
 	answer, err := admit(approval, a)
 	if err != nil {
 		return store.Approval{}, fmt.Errorf("approval %s: %w", id, err)
@@ -52,6 +56,19 @@ func (m *Store) AnswerApproval(id string, a store.Answer) (store.Approval, error
 	agree(approval, answer)
 	approval.Status = statusAfter(approval, answer)
 	return cloneApproval(*approval), nil
+}
+
+// lateAnswer refuses an answer the deadline has passed by, ahead of the revision, change and slot checks, so a stale
+// revision or a raised amount is told the same thing. An approval already answered stays that.
+func lateAnswer(approval *store.Approval, a store.Answer) *store.LateAnswer {
+	if approval.Status == store.ApprovalApproved || approval.Status == store.ApprovalDeclined {
+		return nil
+	}
+	late := !approval.ExpiresAt.IsZero() && (a.At.IsZero() || !a.At.Before(approval.ExpiresAt))
+	if approval.Status != store.ApprovalExpired && !late {
+		return nil
+	}
+	return &store.LateAnswer{ID: approval.ID, ExpiresAt: approval.ExpiresAt}
 }
 
 func admit(approval *store.Approval, a store.Answer) (store.Answer, error) {
@@ -268,6 +285,23 @@ func (m *Store) PendingApprovals() ([]store.Approval, error) {
 		}
 	}
 	return pending, nil
+}
+
+// ExpireApproval moves a pending approval to expired when its deadline has come by the given time, and tells whether
+// this call did it, so exactly one caller goes on to stop the run. An approval with no deadline never expires.
+func (m *Store) ExpireApproval(id string, at time.Time) (store.Approval, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	approval, ok := m.approvals[id]
+	if !ok {
+		return store.Approval{}, false, fmt.Errorf("approval %s: %w", id, store.ErrNotFound)
+	}
+	due := !approval.ExpiresAt.IsZero() && !at.Before(approval.ExpiresAt)
+	if approval.Status != store.ApprovalPending || !due {
+		return cloneApproval(*approval), false, nil
+	}
+	approval.Status = store.ApprovalExpired
+	return cloneApproval(*approval), true, nil
 }
 
 func cloneApproval(approval store.Approval) store.Approval {

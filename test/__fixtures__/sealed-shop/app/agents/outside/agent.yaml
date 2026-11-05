@@ -1,0 +1,7 @@
+name: outside
+version: 1.0.0
+job: A required tool that writes outside scratch, beside one that writes inside.
+risk: low
+tools:
+  writes-outside: read
+  writes-inside: read

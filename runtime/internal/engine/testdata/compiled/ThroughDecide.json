@@ -94,13 +94,18 @@
     {
       "id": "large",
       "kind": "approval",
-      "title": "Large",
+      "title": "When decide, lead approves",
       "approval": "large",
       "condition": {
         "reads": [
           "decide"
         ],
-        "label": "when decide"
+        "label": "when decide",
+        "check": {
+          "read": "decide",
+          "op": "===",
+          "value": true
+        }
       },
       "approvers": [
         "lead"

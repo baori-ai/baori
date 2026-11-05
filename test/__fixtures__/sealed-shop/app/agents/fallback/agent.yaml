@@ -1,0 +1,7 @@
+name: fallback
+version: 1.0.0
+job: A denial whose step has a fallback.
+risk: low
+tools:
+  reads-network: read
+  catches-denial: read

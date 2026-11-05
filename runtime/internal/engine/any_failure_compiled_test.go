@@ -16,7 +16,9 @@ import (
 
 // The plans under testdata/compiled are what compileAgent in packages/baori gives for these flows, unedited. Their
 // condition reads are what the compiler recorded, which is why they cannot decide anything: the && and || conditions
-// record only input.amount and other.risky, and c.decide records only decide.
+// record only input.amount and other.risky, and c.decide records only decide. Direct, ThroughDecide, ThroughSubAgent
+// and AfterEarlierSubAgent carry a check, each read a boolean or a number in its schema; ShortCircuitAnd,
+// ShortCircuitOr and Helper do not, since the guard reads no && or || and no helper, so a false there asks people.
 //
 //	Direct               screen.optional, large.when(c => c.screen?.risky), payment
 //	ShortCircuitAnd      screen.optional, large.when(c => c.input.amount > 100 && c.screen?.risky), payment
@@ -26,12 +28,15 @@ import (
 //	ThroughSubAgent      screen.optional, inner.with(screen)[mark, innerAsk.when(c => c.input.risky), sent]
 //	AfterEarlierSubAgent earlier[screen.optional], large.when(c => c.input.amount > 100), payment
 const (
-	paymentPath   = "payment"
-	innerAskPath  = "inner.innerAsk"
-	innerSentPath = "inner.sent"
-	earlierScreen = "earlier.screen"
-	riskyField    = "risky"
-	compiledDir   = "testdata/compiled/"
+	paymentPath    = "payment"
+	innerAskPath   = "inner.innerAsk"
+	innerSentPath  = "inner.sent"
+	earlierScreen  = "earlier.screen"
+	riskyField     = "risky"
+	compiledDir    = "testdata/compiled/"
+	compiledAnd    = "ShortCircuitAnd"
+	compiledOr     = "ShortCircuitOr"
+	compiledHelper = "Helper"
 )
 
 func compiledPlan(t *testing.T, name string) *plan.Plan {
@@ -72,10 +77,10 @@ func compiledCases() []compiledCase {
 	overAHundred := func(c map[string]any) bool { return amountIn(c) > 100 }
 	return []compiledCase{
 		{"c.screen?.risky", "Direct", screenPath, askPath, paymentPath, 140, readsScreenOnly},
-		{"the && stops at the amount", "ShortCircuitAnd", screenPath, askPath, paymentPath, 40, overAHundredAndRisky},
-		{"the && reaches screen", "ShortCircuitAnd", screenPath, askPath, paymentPath, 140, overAHundredAndRisky},
-		{"the || reaches screen", "ShortCircuitOr", screenPath, askPath, paymentPath, 140, otherOrScreen},
-		{"a helper", "Helper", screenPath, askPath, paymentPath, 140, readsScreenOnly},
+		{"the && stops at the amount", compiledAnd, screenPath, askPath, paymentPath, 40, overAHundredAndRisky},
+		{"the && reaches screen", compiledAnd, screenPath, askPath, paymentPath, 140, overAHundredAndRisky},
+		{"the || reaches screen", compiledOr, screenPath, askPath, paymentPath, 140, otherOrScreen},
+		{"a helper", compiledHelper, screenPath, askPath, paymentPath, 140, readsScreenOnly},
 		{"c.decide after a step that read screen", "ThroughDecide", screenPath, askPath, paymentPath, 140, decide},
 		{"a sub-agent's input carrying screen", "ThroughSubAgent", screenPath, innerAskPath, innerSentPath, 140, inputRisky},
 		{"an earlier sub-agent", "AfterEarlierSubAgent", earlierScreen, askPath, paymentPath, 40, overAHundred},
@@ -143,6 +148,9 @@ func TestAFalseOnACompiledPlanAsksAPersonOnceAnyStepHasFailed(t *testing.T) {
 // @obligation AC-49
 func TestAFalseOnACompiledPlanStillSkipsWhenNothingHasFailed(t *testing.T) {
 	for _, tc := range compiledCases() {
+		if !hasCheck(tc) {
+			continue
+		}
 		t.Run(tc.name, func(t *testing.T) {
 			b, _ := overHTTP(t)
 			scriptCompiled(b, tc)
@@ -155,6 +163,32 @@ func TestAFalseOnACompiledPlanStillSkipsWhenNothingHasFailed(t *testing.T) {
 			expect(t, "approval.skipped events", len(named(b.events(runID), events.NameApprovalSkipped)), 1)
 			expect(t, "sends", tc.sends(b), 1)
 			expect(t, "final status", b.status(runID), store.RunCompleted)
+			b.expectValidStream(runID)
+		})
+	}
+}
+
+func hasCheck(tc compiledCase) bool {
+	return tc.file != compiledAnd && tc.file != compiledOr && tc.file != compiledHelper
+}
+
+func TestAFalseOnACompiledPlanWithNoCheckAsksAndSaysItCouldNotConfirm(t *testing.T) {
+	for _, tc := range compiledCases() {
+		if hasCheck(tc) {
+			continue
+		}
+		t.Run(tc.name, func(t *testing.T) {
+			b, _ := overHTTP(t)
+			scriptCompiled(b, tc)
+			b.stub.On(tc.failing, workertest.Script{
+				Map:     mapTo(map[string]any{orderKey: "1042"}),
+				Execute: outputs(map[string]any{riskyField: false}).Execute,
+			})
+			runID := b.runToRest(compiledPlan(t, tc.file), compiledInput(tc.amount))
+			expect(t, "approval.skipped events", len(named(b.events(runID), events.NameApprovalSkipped)), 0)
+			expect(t, "sends", tc.sends(b), 0)
+			expect(t, "status", b.status(runID), store.RunWaiting)
+			expect(t, "reason", pendingApproval(b).FalseNotTrusted, noCheckSentence)
 			b.expectValidStream(runID)
 		})
 	}

@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6P9QG8RF3Q9HCWSNA7K1BH5",
+  "category": "architecture-path",
+  "title": "CompileForStream is new Go checker code outside the brief",
+  "context": "Go and ajv disagreed 0 times on 8586 mutated events; only three test files call it; production validates no event stream.",
+  "options": [
+    {
+      "option_key": "replace",
+      "label": "Replace with a test-only helper",
+      "one_line_preview": "Replace with a test-only helper",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep",
+      "label": "Keep it",
+      "one_line_preview": "Keep it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "replace",
+  "created_at": "2026-11-05T16:47:31.096Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "replace",
+  "rationale": "Owner: use the recommendation",
+  "resolved_at": "2026-11-05T17:42:03.865Z",
+  "decision_id": "D-01M6P9QG8RF3Q9HCWSNA7K1BH5",
+  "fingerprint": "sha256:4055f4740bc08f0fc0a16aae44b8d51c0a3fd9ae2a1dcad913d4ebd406c81db3",
+  "question": "CompileForStream is new Go checker code outside the brief",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2027-02-03T16:47:31.096Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "replace",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T17:42:03.865Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: use the recommendation"
+  }
+}

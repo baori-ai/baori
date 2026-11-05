@@ -1,0 +1,13 @@
+import { Agent, type AgentFlow } from 'baori'
+import { z } from 'zod'
+
+import { CatchesDenial, Plain, ReadsNetwork } from '../../tools/shop.js'
+
+export default class Lenient extends Agent {
+  override readonly input = z.object({ port: z.number() })
+  override readonly output = z.object({})
+
+  override flow(): AgentFlow {
+    return this.step(ReadsNetwork).optional().step(CatchesDenial).step(Plain)
+  }
+}

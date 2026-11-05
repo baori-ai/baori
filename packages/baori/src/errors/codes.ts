@@ -46,6 +46,14 @@ export const catalogCodes = [
   'denied',
   'evaluator-stopped',
   'invalid-plan',
+  'misplaced-fakes',
+  'worker-port-taken',
+  'worker-host-not-local',
+  'worker-plan-mismatch',
+  'worker-start-failed',
+  'fake-nameless-class',
+  'fake-function-from-test',
+  'fake-after-worker-start',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

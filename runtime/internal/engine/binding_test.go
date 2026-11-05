@@ -16,7 +16,7 @@ import (
 
 const (
 	failingAsk = `{"id":"large","kind":"approval","approvers":["lead"],"via":{"email":true},"binds":"refund",` +
-		`"condition":{"reads":["order.total"]}`
+		`"condition":{"reads":["order.total"],"check":{"read":"input","op":"===","value":"never"}}`
 	plainBind = `{"id":"large","kind":"approval","approvers":["lead"],"via":{"email":true},"binds":"refund"}`
 	loneWrite = `{"id":"refund","kind":"tool","tool":"issue-refund","access":"write"}`
 )
@@ -369,7 +369,6 @@ func TestAFailedAmbiguousApprovalRefusesEveryCandidateWrite(t *testing.T) {
 			inBubble(t, func(b *bench) {
 				t := b.t
 				paths := []string{"both.a.refund", "both.c.refund"}
-				// Both writes map before either is checked, so the first refusal cannot cancel the other.
 				var mapping sync.WaitGroup
 				mapping.Add(len(paths))
 				for _, path := range paths {

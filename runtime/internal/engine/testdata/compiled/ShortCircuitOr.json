@@ -114,13 +114,13 @@
     {
       "id": "large",
       "kind": "approval",
-      "title": "Large",
+      "title": "When other is risky or screen is risky, lead approves",
       "approval": "large",
       "condition": {
         "reads": [
           "other.risky"
         ],
-        "label": "when other risky"
+        "label": "when other is risky or screen is risky"
       },
       "approvers": [
         "lead"

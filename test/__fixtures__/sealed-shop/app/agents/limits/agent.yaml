@@ -1,0 +1,11 @@
+name: limits
+version: 1.0.0
+job: The approval the guard checks, on a plan a test edits.
+risk: low
+tools:
+  plain: read
+  pay:
+    access: write
+    approval: asks
+approvals:
+  asks: { approvers: [lead], email: true, canChange: [amount] }

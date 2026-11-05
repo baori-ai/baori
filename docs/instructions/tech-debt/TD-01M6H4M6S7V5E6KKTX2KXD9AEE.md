@@ -23,3 +23,5 @@ closed_reason: null
 ## What
 
 Pre-existing, not touched by change 01M6GZDJMFCR8N3AZCWZVSY2WP. RL-6288 reports 48 enum values and step kinds in packages/contract/schema/{agent,events,plan}.json (e.g. agent.json:28 "draft", plan.json:712 "waitFor", plan.json:792 "sequence", plan.json:814 "each") that no example under packages/contract/examples/ uses. Fix: add contract examples and tests that exercise each value. INV-12 forbids changing packages/contract in the SDK change, so this belongs to a contract change.
+
+The worker change adds five more with no example: the `op` values `>=`, `<`, `<=`, `===` and `!==` of a condition's check in plan.json. The refund example uses only `>`.

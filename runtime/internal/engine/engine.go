@@ -113,14 +113,19 @@ func (e *Engine) Close() {
 	e.owner.Wait()
 }
 
-func (e *Engine) lockRun(runID string) func() {
+func (e *Engine) runLock(runID string) *sync.Mutex {
 	e.mu.Lock()
+	defer e.mu.Unlock()
 	lock, ok := e.locks[runID]
 	if !ok {
 		lock = &sync.Mutex{}
 		e.locks[runID] = lock
 	}
-	e.mu.Unlock()
+	return lock
+}
+
+func (e *Engine) lockRun(runID string) func() {
+	lock := e.runLock(runID)
 	lock.Lock()
 	return lock.Unlock
 }

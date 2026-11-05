@@ -1,0 +1,8 @@
+name: write-denied
+version: 1.0.0
+job: A required write that tries the network.
+risk: low
+tools:
+  writes-network: write
+  plain: read
+  pay: write

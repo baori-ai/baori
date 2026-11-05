@@ -164,6 +164,7 @@ func statusOf(err error) int {
 		{store.ErrNotFound, http.StatusNotFound},
 		{ErrUnknownAgent, http.StatusNotFound},
 		{store.ErrAlreadyAnswered, http.StatusConflict},
+		{store.ErrApprovalExpired, http.StatusConflict},
 		{store.ErrStaleRevision, http.StatusConflict},
 		{store.ErrSettled, http.StatusConflict},
 		{engine.ErrNotParked, http.StatusConflict},

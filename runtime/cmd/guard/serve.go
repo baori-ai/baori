@@ -146,6 +146,9 @@ func serve(ctx context.Context, listener net.Listener, s serving) error {
 	serveErr := make(chan error, 1)
 	owner.Go(func() { serveErr <- web.Serve(listener) })
 	defer owner.Wait()
+	watching, stopWatching := context.WithCancel(ctx)
+	defer stopWatching()
+	owner.Go(func() { e.WatchExpiry(watching) })
 	s.logger.Info("the guard is serving",
 		slog.String("addr", listener.Addr().String()), slog.String("mode", s.options.mode))
 	select {

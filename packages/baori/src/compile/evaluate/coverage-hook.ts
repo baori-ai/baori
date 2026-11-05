@@ -1,7 +1,7 @@
 import { Session } from 'node:inspector'
 
 const marker = 'BAORI_COVERAGE '
-const own = /\/compile\/evaluate\/(child-entry|resolve-hook)\.(ts|js)$/
+const own = /\/(compile\/evaluate\/(child-entry|resolve-hook)|worker\/sealed\/.+)\.(ts|js)$/
 const isOwn = (script: { readonly url: string }): boolean => own.test(script.url)
 const session = new Session()
 session.connect()

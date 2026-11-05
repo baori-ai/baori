@@ -36,6 +36,13 @@ export function misplacedAgent(file: string): BuildError {
   )
 }
 
+export function misplacedFakes(file: string): BuildError {
+  return new BuildError(
+    'misplaced-fakes',
+    `${file} is not where Baori reads a fake. Fakes are shared across modules: move it to app/fakes/.`,
+  )
+}
+
 export function reservedModule(file: string, folder: string): BuildError {
   return new BuildError(
     'reserved-module',

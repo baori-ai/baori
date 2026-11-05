@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { conditionWords } from '../src/compile/condition-label.js'
+import { conditionWords } from '../src/compile/condition/words.js'
 import { spokenDuration } from '../src/flow/durations.js'
 import { camelCase, kebabCase, pascalCase, sentenceCase, spoken } from '../src/names.js'
 

@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6P6GPV9TA1JZNZ73K6W0AV6",
+  "category": "workflow-or-tool",
+  "title": "The rule gate refuses the edits that would clear its own findings",
+  "context": "Gate judges files as they stand before an edit, so closing the schema is refused for the schema's own finding. All 25 stops: 20 RL-8b38 schema objects, 2 RL-7fa3 in worker-closed-channel.test.ts, 3 RL-323a filler words in docs. Setting: enforcement: block in .paqad/configs/feature-development/rules.yaml. Dry run on a copy: closure gives 0 RL-8b38 findings, 101 captured events validate, an unknown field is refused. Only a person may change the gate.",
+  "options": [
+    {
+      "option_key": "warn",
+      "label": "Owner sets enforcement to warn, the agent finishes, owner restores block before the final checks",
+      "one_line_preview": "Owner sets enforcement to warn, the agent finishes, owner restores block before the final checks",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "manual",
+      "label": "Owner applies all 25 fixes by hand, gate stays at block",
+      "one_line_preview": "Owner applies all 25 fixes by hand, gate stays at block",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "stop",
+      "label": "Leave the fixes undone",
+      "one_line_preview": "Leave the fixes undone",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "warn",
+  "created_at": "2026-11-05T15:51:22.729Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "warn",
+  "rationale": "Owner set enforcement to warn; the agent finishes; owner restores block before the final checks",
+  "resolved_at": "2026-11-05T16:07:33.478Z",
+  "decision_id": "D-01M6P6GPV9TA1JZNZ73K6W0AV6",
+  "fingerprint": "sha256:136a24275c347c7e87ff4d0e9fb755ce3ba56592366cf97cc72bad0a7bd49a08",
+  "question": "The rule gate refuses the edits that would clear its own findings",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-11-12T15:51:22.729Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "warn",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T16:07:33.478Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner set enforcement to warn; the agent finishes; owner restores block before the final checks"
+  }
+}
