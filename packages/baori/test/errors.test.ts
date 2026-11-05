@@ -140,6 +140,11 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ['invalid-plan', 'a plan checkPlan refuses', rules('badId')],
   ['service-mismatch', 'a class service other than its connection', rules('misnamed')],
   ['no-data-class', 'class and agent.yaml data classes in common', rules('hush')],
+  [
+    'worker-plans-choice',
+    'startWorker with no plan',
+    () => startWorker({ root: shopRoot, port: 0 }),
+  ],
 ]
 
 const acs: Partial<Record<CatalogCode, string>> = {

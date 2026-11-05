@@ -51,6 +51,7 @@ export const catalogCodes = [
   'worker-host-not-local',
   'worker-plan-mismatch',
   'worker-start-failed',
+  'worker-plans-choice',
   'fake-nameless-class',
   'fake-function-from-test',
   'fake-after-worker-start',
