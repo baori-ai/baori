@@ -4,27 +4,31 @@ import { join, resolve } from 'node:path'
 
 import { walkPlan, type Plan } from '@baori/contract'
 
-import { workerHostNotLocal } from '../errors/worker.js'
+import { workerHostNotLocal, workerPlansChoice } from '../errors/worker.js'
 import { fakeSnapshot, workerStarted, workerStopped } from '../testing/registry.js'
 import { startFront, type Front } from './http-server.js'
 import { isLocalHost, urlHost } from './local-host.js'
-import { startSealedChild, type SealedChild } from './sealed-child.js'
+import { startSealedChild, type ChildExit, type SealedChild } from './sealed-child.js'
 
 const defaultHost = '127.0.0.1'
 const defaultPort = 4318
 
-/** Where a worker runs and on which one compiled plan. */
+/** Where a worker runs and on which compiled plans: give plan or plans, exactly one. */
 export interface WorkerOptions {
   readonly root: string
-  readonly plan: Plan
+  readonly plan?: Plan
+  readonly plans?: readonly Plan[]
   readonly host?: string
   readonly port?: number
+  /** Takes each line the sealed process prints. With none, its stdout goes nowhere. */
+  readonly onLog?: (line: string) => void
 }
 
-/** A running worker: its real address, and how to stop it. */
+/** A running worker: its real address, how to stop it, and how its sealed process ended. */
 export interface RunningWorker {
   readonly url: string
   readonly stop: () => Promise<void>
+  readonly exited: Promise<ChildExit>
 }
 
 const runningChild = (child: SealedChild | undefined): SealedChild => {
@@ -38,6 +42,12 @@ function writesOf(plan: Plan): ReadonlySet<string> {
     if (step.kind === 'tool' && step.access === 'write') writes.add(path)
   })
   return writes
+}
+
+function plansOf({ plan, plans }: WorkerOptions): readonly Plan[] {
+  if (plan !== undefined && plans === undefined) return [plan]
+  if (plan === undefined && plans !== undefined && plans.length > 0) return plans
+  throw workerPlansChoice()
 }
 
 /** One scratch folder by its real path: on macOS /var is /private/var, and the permission model reads the real one. */
@@ -58,28 +68,14 @@ function stopping(parts: {
   return () => (stopped ??= stop())
 }
 
-/**
- * Runs an agent's project code for the guard: a front in this process holds the socket, and a sealed
- * process holds the code, with no network, no child process and no write outside one scratch folder.
- */
-export async function startWorker(options: WorkerOptions): Promise<RunningWorker> {
-  const host = options.host ?? defaultHost
-  if (!isLocalHost(host)) throw workerHostNotLocal(host)
-  const fakes = fakeSnapshot()
-  const writes = writesOf(options.plan)
-  let child: SealedChild | undefined
-  const front = await startFront({
-    host,
-    port: options.port ?? defaultPort,
-    isWrite: (path) => writes.has(path),
-    child: () => runningChild(child),
-  })
+/** The scratch folder of one worker, gone at exit with the process it was made for. */
+function holdScratch(kill: () => void): { scratch: string; forget: () => void } {
   const scratch = makeScratch()
   const dropScratch = (): void => {
     rmSync(scratch, { recursive: true, force: true })
   }
   const leaveNothing = (): void => {
-    child?.kill()
+    kill()
     dropScratch()
   }
   process.once('exit', leaveNothing)
@@ -87,9 +83,35 @@ export async function startWorker(options: WorkerOptions): Promise<RunningWorker
     process.off('exit', leaveNothing)
     dropScratch()
   }
+  return { scratch, forget }
+}
+
+/**
+ * Runs an agent's project code for the guard: a front in this process holds the socket, and a sealed
+ * process holds the code, with no network, no child process and no write outside one scratch folder.
+ */
+export async function startWorker(options: WorkerOptions): Promise<RunningWorker> {
+  const host = options.host ?? defaultHost
+  if (!isLocalHost(host)) throw workerHostNotLocal(host)
+  const plans = plansOf(options)
+  const fakes = fakeSnapshot()
+  const writes = new Map(plans.map((plan) => [plan.agent, writesOf(plan)]))
+  let child: SealedChild | undefined
+  const front = await startFront({
+    host,
+    port: options.port ?? defaultPort,
+    isWrite: (agent, path) => writes.get(agent)?.has(path) === true,
+    child: () => runningChild(child),
+  })
+  const { scratch, forget } = holdScratch(() => child?.kill())
   try {
     const root = resolve(options.root)
-    child = await startSealedChild({ scratch, start: { root, plan: options.plan, fakes } })
+    const start = { root, plans, fakes }
+    child = await startSealedChild({
+      scratch,
+      start,
+      ...(options.onLog === undefined ? {} : { onLog: options.onLog }),
+    })
   } catch (error) {
     await front.close()
     forget()
@@ -99,5 +121,6 @@ export async function startWorker(options: WorkerOptions): Promise<RunningWorker
   return {
     url: `http://${urlHost(host)}:${String(front.port)}`,
     stop: stopping({ front, child, forget }),
+    exited: child.exited,
   }
 }

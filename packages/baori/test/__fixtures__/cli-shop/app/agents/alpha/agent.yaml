@@ -1,0 +1,7 @@
+name: alpha
+version: 1.0.0
+job: Print and answer big for the CLI tests.
+risk: low
+tools:
+  prints: read
+  big-read: read

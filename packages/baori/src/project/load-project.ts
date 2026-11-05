@@ -17,6 +17,8 @@ export interface Project {
   readonly root: string
   readonly config: BaoriConfig
   readonly toolFiles: ReadonlySet<string>
+  /** Every agent found under app/, sorted. */
+  readonly agents: readonly string[]
   /** The shared fake files under app/fakes/, root-relative and sorted. */
   readonly fakeFiles: readonly string[]
   readonly manifest: (agent: string) => AgentManifest
@@ -59,6 +61,7 @@ export async function loadProject(root: string): Promise<Project> {
     root: dir,
     config: await configOf(dir),
     toolFiles,
+    agents: [...agents.keys()].sort(),
     fakeFiles,
     manifest,
     moduleOf: (agent) => homeOf(agent).module,

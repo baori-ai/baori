@@ -14,7 +14,7 @@ export interface FrontRequest {
   readonly host: string
   readonly port: number
   readonly child: () => Pick<SealedChild, 'call' | 'alive'>
-  readonly isWrite: (path: string) => boolean
+  readonly isWrite: (agent: string, path: string) => boolean
 }
 
 /** A listening front. */
@@ -57,8 +57,9 @@ async function answerCall(
     return
   }
   const path = typeof read.body.path === 'string' ? read.body.path : ''
+  const agent = typeof read.body.agent === 'string' ? read.body.agent : ''
   const settled = await front.child().call(route, read.body)
-  send(response, shapeAnswer(settled, { route, path, isWrite: front.isWrite(path) }))
+  send(response, shapeAnswer(settled, { route, path, isWrite: front.isWrite(agent, path) }))
 }
 
 async function answer(

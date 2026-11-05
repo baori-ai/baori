@@ -5,28 +5,35 @@ import { keepOnlyInEnvironment } from '../../config.js'
 import { BuildError } from '../../errors/BuildError.js'
 import { notAnAgent } from '../../errors/declarations.js'
 import { workerStartFailed } from '../../errors/worker.js'
-import { loadModule, loadProject } from '../../project/load-project.js'
+import { loadModule, loadProject, type Project } from '../../project/load-project.js'
 import { Agent } from '../../steps/Agent.js'
 import { applyFakes } from '../../testing/registry.js'
 import type { CallMessage, StartMessage, StartingMessage } from '../messages.js'
-import { answerCall } from './answers/index.js'
+import { answerCall, type PathIndexes } from './answers/index.js'
 import { captureChannel, type SealedChannel } from './channel.js'
 import { messageOf } from './failures.js'
-import { buildIndex, type PathIndex } from './path-index.js'
+import { buildIndex } from './path-index.js'
 import { refuseCopies } from './refuse-copies.js'
 
 /** How long the process may take to wind down once its channel has closed. */
 const windDownMs = 1_000
 
-async function loadAgent(root: string, plan: Plan): Promise<PathIndex> {
-  const project = await loadProject(root)
+async function loadAgent(project: Project, plan: Plan): Promise<Agent> {
   const file = project.classFile(plan.agent)
   const loaded = await loadModule(join(project.root, file))
   const cls = loaded.default
   const agent: unknown = typeof cls === 'function' ? Reflect.construct(cls, []) : undefined
   if (!(agent instanceof Agent)) throw notAnAgent('default', file)
+  return agent
+}
+
+/** Loads the project and its fake files once, and every plan's agent, then its fake files. */
+async function loadAgents(root: string, plans: readonly Plan[]): Promise<PathIndexes> {
+  const project = await loadProject(root)
+  const loaded: { plan: Plan; agent: Agent }[] = []
+  for (const plan of plans) loaded.push({ plan, agent: await loadAgent(project, plan) })
   for (const fake of project.fakeFiles) await loadModule(join(project.root, fake))
-  return buildIndex(plan, agent)
+  return new Map(loaded.map(({ plan, agent }) => [plan.agent, buildIndex(plan, agent)]))
 }
 
 function refusalOf(error: unknown): StartingMessage {
@@ -35,14 +42,14 @@ function refusalOf(error: unknown): StartingMessage {
 }
 
 async function start(
-  { root, plan, fakes }: StartMessage['start'],
+  { root, plans, fakes }: StartMessage['start'],
   channel: SealedChannel,
 ): Promise<void> {
   try {
-    const index = await loadAgent(root, plan)
+    const indexes = await loadAgents(root, plans)
     applyFakes(fakes)
     channel.onMessage((message) => {
-      void answerCall(index, message as CallMessage).then(channel.send)
+      void answerCall(indexes, message as CallMessage).then(channel.send)
     })
     channel.send({ ready: true } satisfies StartingMessage)
   } catch (error) {

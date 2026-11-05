@@ -21,7 +21,7 @@ export type Fields = Readonly<Record<string, unknown>>
 export interface StartMessage {
   readonly start: {
     readonly root: string
-    readonly plan: Plan
+    readonly plans: readonly Plan[]
     readonly fakes: readonly FakeEntry[]
   }
 }
