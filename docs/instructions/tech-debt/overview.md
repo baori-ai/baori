@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6PV79ENG93J52MKK1DERKV2](TD-01M6PV79ENG93J52MKK1DERKV2.md) (gap, low): baori dev outlives a parent that dies without a signal reaching it
 - [TD-01M6PS24814ETGHPAQYT41T2W4](TD-01M6PS24814ETGHPAQYT41T2W4.md) (follow-up, low): baori build has no driver discovery, readsPartial or output-growth note
 - [TD-01M6PS23KMSZ2X5NFE6V9VJV53](TD-01M6PS23KMSZ2X5NFE6V9VJV53.md) (gap, medium): Routes around an approval's false that stay open, to settle before live money
 - [TD-01M6PF7TXA70K3MSDMH9YJNR6V](TD-01M6PF7TXA70K3MSDMH9YJNR6V.md) (gap, low): checkEvent lets root keys named after Object.prototype members through the closed events schema
