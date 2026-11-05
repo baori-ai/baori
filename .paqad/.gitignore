@@ -1,4 +1,5 @@
 # >>> paqad-ai managed (do not edit between markers) >>>
+# managed_block_version: 1
 .agent-entry-loaded
 .agent-entry-loaded.d/
 framework-version.txt
@@ -18,6 +19,8 @@ onboarding-checkpoint.json
 .config
 # per-machine runtime state (regenerated locally)
 logs/
+state/last-update.json
+state/last-update.seen.json
 audit.log
 decisions/audit.jsonl
 decisions/events.jsonl
@@ -46,6 +49,4 @@ checks/
 ledger/
 compliance/
 tmp/
-configs/schemas/
-state/feature-development-view.sha256
 # <<< paqad-ai managed <<<

@@ -1,11 +1,4 @@
-# yaml-language-server: $schema=../schemas/feature-development/workflow.schema.json
 # Lanes, stage helpers, stage tracking, and per stage: effort, model, extra reads and instructions.
 # Only settings this team changed live here; everything else uses paqad's default.
 # See every setting, its value and where it comes from: paqad-ai config show
-paqad_version: "1.117.0"
-stages:
-  delivery:
-    instructions:
-      - Render branch / commit / PR text from the delivery-policy process block (docs/instructions/workflows/delivery-policy.yaml), resolve the host/ticket provider from config, and link back to the ticket if one is present.
-      - "Run the CI gate per process.ci: wait_for_green polls checks until green (timeout_minutes), applies on_red on failure, and transitions the ticket on green. A red build surfaces via a delivery.ci_red Decision Packet when on_red needs a human call."
-      - "Run the whole chain deterministically with `paqad-ai deliver`: it renders branch/commit/PR text, opens the PR after the delivery.open_pr pause, waits for CI (wait_for_green / on_red), and on green posts paqad's rendered verification evidence to the PR. If you deliver by hand instead, post the evidence yourself so the proof still lands: `paqad-ai evidence --output /tmp/paqad-evidence.md && gh pr comment --body-file /tmp/paqad-evidence.md`. In a Claude Code cloud session, where `gh pr` is refused, post it through the REST API instead: `gh api repos/<owner>/<repo>/issues/<pr-number>/comments -f body=\"$(cat /tmp/paqad-evidence.md)\"`."
+schema_version: 1
