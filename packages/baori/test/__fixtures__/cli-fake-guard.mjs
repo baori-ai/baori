@@ -18,6 +18,7 @@ process.on('SIGTERM', () => {
 })
 if (mode === 'hangs') {
   setInterval(() => undefined, 1000)
+  process.stdout.write('fake guard is not serving\n')
 } else {
   server.listen(0, '127.0.0.1', () => {
     const { port } = server.address()

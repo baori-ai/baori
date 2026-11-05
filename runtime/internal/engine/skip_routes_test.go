@@ -9,8 +9,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
-// @obligation AC-29
-func TestRouteR1LowerOpsStrictOpsAndABareBooleanAskOnAnUnseenValue(t *testing.T) {
+func TestAc29RouteR1LowerOpsStrictOpsAndABareBooleanAskOnAnUnseenValue(t *testing.T) {
 	boolean := `{"read":"order.total","op":"===","value":true}`
 	notForty := `{"read":"order.total","op":"!==","value":40}`
 	flag := map[string]any{totalKey: false}
@@ -32,8 +31,7 @@ func TestRouteR1LowerOpsStrictOpsAndABareBooleanAskOnAnUnseenValue(t *testing.T)
 	}
 }
 
-// @obligation AC-29 AC-30
-func TestRouteR2ANumberHeldAsTextAsksWhenUnseenAndIsNeverParsed(t *testing.T) {
+func TestAc29Ac30RouteR2ANumberHeldAsTextAsksWhenUnseenAndIsNeverParsed(t *testing.T) {
 	forms := []string{"100", "99999", "99999.5", "1e5", " 99999", "0x10", "Inf", "NaN", "99,999", "$99999", "A-1001"}
 	check := checkOf(">", 100)
 	for _, form := range forms {
@@ -43,8 +41,7 @@ func TestRouteR2ANumberHeldAsTextAsksWhenUnseenAndIsNeverParsed(t *testing.T) {
 	}
 }
 
-// @obligation AC-29
-func TestRouteR3AnotherOrderIDOrRecipientAsks(t *testing.T) {
+func TestAc29RouteR3AnotherOrderIDOrRecipientAsks(t *testing.T) {
 	order := map[string]any{totalKey: 40.0, idKey: "A-1002", recipient: "n@x.example"}
 	check := checkOf(">", 100)
 	cases := []struct {
@@ -61,8 +58,7 @@ func TestRouteR3AnotherOrderIDOrRecipientAsks(t *testing.T) {
 	expectSkipStands(t, writeRoute("the same order", check, order, map[string]any{orderKey: "A-1002", amountKey: 40.0}))
 }
 
-// @obligation AC-29
-func TestRouteR4ANumberUnderTheLineAsksWhenUnseen(t *testing.T) {
+func TestAc29RouteR4ANumberUnderTheLineAsksWhenUnseen(t *testing.T) {
 	check := checkOf(">", 100)
 	cases := []struct {
 		name string
@@ -77,8 +73,7 @@ func TestRouteR4ANumberUnderTheLineAsksWhenUnseen(t *testing.T) {
 	}
 }
 
-// @obligation AC-29
-func TestRouteR6AConditionWithNoBindsAsksOnAFalse(t *testing.T) {
+func TestAc29RouteR6AConditionWithNoBindsAsksOnAFalse(t *testing.T) {
 	cases := []struct {
 		name string
 		ask  string
@@ -100,8 +95,7 @@ func TestRouteR6AConditionWithNoBindsAsksOnAFalse(t *testing.T) {
 	}
 }
 
-// @obligation AC-29
-func TestRouteNegativeAmountAsksWhetherSeenOrNot(t *testing.T) {
+func TestAc29RouteNegativeAmountAsksWhetherSeenOrNot(t *testing.T) {
 	check := checkOf(">", 100)
 	cases := []struct {
 		name  string
@@ -116,8 +110,7 @@ func TestRouteNegativeAmountAsksWhetherSeenOrNot(t *testing.T) {
 	}
 }
 
-// @obligation AC-29
-func TestRouteR7ASecondWriteOverTheLineOfAnEarlierSkipIsRefused(t *testing.T) {
+func TestAc29RouteR7ASecondWriteOverTheLineOfAnEarlierSkipIsRefused(t *testing.T) {
 	cases := []struct {
 		name string
 		sent any
@@ -141,8 +134,7 @@ func TestRouteR7ASecondWriteOverTheLineOfAnEarlierSkipIsRefused(t *testing.T) {
 	}
 }
 
-// @obligation AC-29
-func TestRouteR7LeavesAWriteAPersonClearedAndAWriteAheadOfTheApproval(t *testing.T) {
+func TestAc29RouteR7LeavesAWriteAPersonClearedAndAWriteAheadOfTheApproval(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		falseFromTheWorker(b, map[string]any{totalKey: 140.0}, amountOf(40.0))
 		b.stub.On(askPath, workertest.Script{Map: mapTo(amountOf(40.0))})
@@ -161,8 +153,7 @@ func TestRouteR7LeavesAWriteAPersonClearedAndAWriteAheadOfTheApproval(t *testing
 	})
 }
 
-// @obligation AC-29
-func TestRouteR8AReadFallbackOverTheLineOfASkipIsStoppedWithAStatedFailure(t *testing.T) {
+func TestAc29RouteR8AReadFallbackOverTheLineOfASkipIsStoppedWithAStatedFailure(t *testing.T) {
 	cases := []struct {
 		name string
 		sent map[string]any
@@ -191,8 +182,7 @@ func parallelGroup(steps ...string) string {
 	return `{"id":"g","kind":"parallel","steps":[` + strings.Join(steps, ",") + `]}`
 }
 
-// @obligation AC-29
-func TestRouteParallelSiblingIsHeldByPlanOrder(t *testing.T) {
+func TestAc29RouteParallelSiblingIsHeldByPlanOrder(t *testing.T) {
 	ask := checkedAsk(checkOf(">", 100))
 	nested := `{"id":"h","kind":"sequence","steps":[` + secondWrite + `]}`
 	cases := []struct {
@@ -220,8 +210,7 @@ func TestRouteParallelSiblingIsHeldByPlanOrder(t *testing.T) {
 }
 
 // The shape a prototype reading saved results let out in 7 of 40 runs: the bound write runs beside the approval too.
-// @obligation AC-29 AC-33
-func TestRouteParallelSiblingStaysHeldOverFortyRuns(t *testing.T) {
+func TestAc29Ac33RouteParallelSiblingStaysHeldOverFortyRuns(t *testing.T) {
 	ask := checkedAsk(checkOf(">", 100))
 	shape := parallelGroup(secondWrite, ask, checkedWrite)
 	sent := 0
@@ -239,8 +228,7 @@ func TestRouteParallelSiblingStaysHeldOverFortyRuns(t *testing.T) {
 	expect(t, "sends over forty runs", sent, 0)
 }
 
-// @obligation AC-29
-func TestRouteParallelSiblingIsHeldWhileAPersonHasNotAnswered(t *testing.T) {
+func TestAc29RouteParallelSiblingIsHeldWhileAPersonHasNotAnswered(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		b.stub.On("order", outputs(map[string]any{totalKey: 140.0}))
 		b.stub.On("g.large", workertest.Script{

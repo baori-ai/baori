@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, test } from 'node:test'
@@ -211,11 +210,7 @@ void test('AC-17: a build refused because of the signal still exits 0', async ()
 
 void test('AC-17: a signal while the guard has not yet served stops it and exits 0', async () => {
   const dev = startDev('hangs')
-  await until(() => dev.scratch() !== '' && hasLine(dev.io, 'Building the guard'), 'the build')
-  await until(
-    () => spawnSync('pgrep', ['-f', 'cli-fake-guard.mjs']).status === 0,
-    'the guard to start',
-  )
+  await until(() => hasLine(dev.io, 'fake guard is not serving'), 'the guard to start')
   stopSignal('SIGINT')
   assert.equal(await dev.ended, 0)
   assert.ok(!existsSync(dev.scratch()))
