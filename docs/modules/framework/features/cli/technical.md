@@ -29,7 +29,7 @@ The guard has its own process group, so a terminal's Ctrl+C reaches it only thro
 Two limits are named:
 
 - SIGKILL of the CLI runs no hook. The sealed child stops with its channel, and the guard is left running.
-- A signal has to reach dev. npm does not pass SIGHUP on, so a SIGHUP sent to the `npm run dev` process alone leaves dev running. A closing terminal signals the whole group, which is fine; measured by hand on macOS.
+- A signal has to reach dev. npm does not pass SIGHUP on, so a SIGHUP sent to the `npm run dev` process alone leaves dev, the guard and the sealed child running. A closing terminal signals the whole group, which is fine; measured by hand on macOS.
 
 Mac and Linux only: the stop, SIGHUP, detached-group and negative-pid behaviour is not promised on Windows.
 

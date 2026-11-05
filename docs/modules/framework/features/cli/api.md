@@ -1,6 +1,6 @@
 # The CLI: commands
 
-The bin is `packages/baori/bin/baori.js`. Every error is the catalog's sentence with exit code 1, and no stack trace: see the [error catalog](../../error-catalog.md).
+The bin is `packages/baori/bin/baori.js`. For what it does not do, see the [limits](business.md#limits). Every error is the catalog's sentence with exit code 1, and no stack trace: see the [error catalog](../../error-catalog.md).
 
 ## `baori build`
 
@@ -31,3 +31,5 @@ The block holds, in this order: the agents and their modules, the run API addres
 ## `samples.json`
 
 Optional, beside `agent.yaml`: a non-empty JSON array of inputs. The printed command uses the first sample of the first agent in sorted order that has a file. With no file anywhere, it names the first agent with `<input>` as a marked spot.
+
+Dev checks the file's shape, not its inputs. A file that is no JSON or no non-empty array stops dev with `bad-samples`. A sample failing the agent's input schema does not: dev still boots and prints it, and the printed command gets a 400 whose `error` is `the input does not match the schema:` followed by each field.
