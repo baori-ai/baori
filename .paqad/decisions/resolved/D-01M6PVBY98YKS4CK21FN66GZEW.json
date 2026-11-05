@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6PVBY98YKS4CK21FN66GZEW",
+  "category": "spec.change",
+  "title": "A write beside an unanswered approval in a parallel group",
+  "context": "Review proved that parallel[approval, write] sends the write before the person answers, then the run stops on a decline or expiry with the send already made. FR-46 only holds such a write when the approval has an upper check and the number crosses its line. An approval with no condition or a lower check holds nothing.",
+  "options": [
+    {
+      "option_key": "refuse",
+      "label": "Refuse any unbound write beside an unanswered approval, whatever its check",
+      "one_line_preview": "Refuse any unbound write beside an unanswered approval, whatever its check",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "carry",
+      "label": "Keep FR-46 as written; name the route in the open TD with a pinning test",
+      "one_line_preview": "Keep FR-46 as written; name the route in the open TD with a pinning test",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "refuse",
+  "created_at": "2026-11-05T21:55:46.600Z",
+  "status": "resolved",
+  "change": "01M6PK1RMJMKXPXG5DJE1J9EYT",
+  "chosen": "refuse",
+  "rationale": "Owner chose to refuse any unbound write beside an unanswered approval, whatever its check",
+  "resolved_at": "2026-11-05T22:06:51.142Z",
+  "decision_id": "D-01M6PVBY98YKS4CK21FN66GZEW",
+  "fingerprint": "sha256:2fc87ddfe38eaf66f111db569706e7a866b9aff7a482234ec72b293ffeb2cf37",
+  "question": "A write beside an unanswered approval in a parallel group",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6PK1RMJMKXPXG5DJE1J9EYT",
+  "ttl_until": "2026-12-05T21:55:46.600Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "refuse",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T22:06:51.142Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to refuse any unbound write beside an unanswered approval, whatever its check"
+  }
+}
