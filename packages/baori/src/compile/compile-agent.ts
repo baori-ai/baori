@@ -10,6 +10,7 @@ import { Agent } from '../steps/Agent.js'
 import { buildPlan } from './build-plan.js'
 import { serializePlan } from './emit/serialize.js'
 import { evaluateInChild } from './evaluate/run-child.js'
+import { unusedDeclarations, type CompileWarning } from './unused.js'
 
 /**
  * What to compile: the project folder and the agent's name, with optional overrides. module here is
@@ -39,8 +40,19 @@ async function agentOf(file: string, name: string, root: string): Promise<Agent>
   return agent
 }
 
+/** A plan and what the compiler wants a person to see about it. */
+export interface Compiled {
+  readonly plan: Plan
+  readonly warnings: readonly CompileWarning[]
+}
+
 /** Compiles one agent into its plan, or stops with the first BuildError. Nothing is written. */
 export async function compileAgent(options: CompileOptions): Promise<Plan> {
+  return (await compileWithWarnings(options)).plan
+}
+
+/** compileAgent with its warnings. A warning stops nothing. */
+export async function compileWithWarnings(options: CompileOptions): Promise<Compiled> {
   const project = await loadProject(options.root)
   const manifest = project.manifest(options.agent)
   const file = resolve(project.root, options.module ?? project.classFile(options.agent))
@@ -60,5 +72,8 @@ export async function compileAgent(options: CompileOptions): Promise<Plan> {
   checkConnections(project, plan)
   const checked = checkPlan(plan)
   if (!checked.ok) throw invalidPlan(cls, explain(checked.problems).replace(/\n/g, '; '))
-  return checked.value
+  return {
+    plan: checked.value,
+    warnings: unusedDeclarations(project, options.agent, checked.value),
+  }
 }

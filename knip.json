@@ -14,6 +14,8 @@
         "src/compile/evaluate/resolve-hook.ts",
         "src/compile/evaluate/coverage-hook.ts",
         "src/worker/sealed/child-entry.ts",
+        "src/cli/main.ts",
+        "src/cli/floor.ts",
         "test/*.test.ts",
         "test/__fixtures__/**/*.ts"
       ],
