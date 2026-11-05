@@ -3,7 +3,7 @@ id: "TD-01M6PTS8GP4EQJKKAH6BTSWSWZ"
 title: "AC-23 lint can fail on a temporary project a CLI test is removing"
 kind: "bug"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "test/cli-projects.ts"
   - "test/refund-acceptance.test.ts"
@@ -16,7 +16,7 @@ session: "4190822f-71a1-48f8-a070-73b2810f16b5"
 created_at: "2026-11-05T21:45:34.463Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Change 01M6PK1RMJMKXPXG5DJE1J9EYT ignores test/__fixtures__/tmp-* in eslint.config.js, .prettierignore and tsconfig.eslint.json, so the lint, format and typed lint inside test/refund-acceptance.test.ts never read a temporary project a CLI test is removing. Proven by the config test in test/tooling.test.ts."
 ---
 
 ## What
