@@ -22,7 +22,7 @@ cd examples/acme-shop
 npm run dev
 ```
 
-This needs Go, as it builds the guard, and no key. It prints a command that starts a refund on fakes, which pauses for an approval, and a command that answers it. See [the CLI](docs/modules/framework/features/cli/business.md). `kill -9` on it leaves its guard running.
+This needs Go, as it builds the guard, and no key. It prints a command that starts a refund on fakes, which pauses for an approval, and a command that answers it. See [the CLI](docs/modules/framework/features/cli/business.md). It runs on Mac and Linux only, from a clone of this repository, and `kill -9` on it leaves its guard running. See [its limits](docs/modules/framework/features/cli/business.md#limits).
 
 ## Working in this repository
 

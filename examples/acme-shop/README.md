@@ -29,6 +29,8 @@ The result is byte for byte `packages/contract/examples/refund/plan.json`, prove
 
 From this folder, `npm run dev` builds every agent into `.baori/plans/`, starts the guard and the worker on fakes, and prints a command that starts the refund on order `A-1001`. The run pauses at `largeRefund`; the block also prints how to answer it, and the run then finishes on zero tokens. Ctrl+C stops everything. `npm run build` only writes the plans. Go must be installed, since dev builds the guard. The sample is in `app/support/agents/refund/samples.json`.
 
+A sample in `samples.json` that fails the input schema does not stop dev: the printed command gets a 400 naming the field. A SIGHUP sent to the `npm run dev` process alone stops nothing, and `kill -9` on dev leaves the guard running. See [the limits](../../docs/modules/framework/features/cli/business.md#limits).
+
 ## Docs
 
 - [The framework API](../../packages/baori/api.md)

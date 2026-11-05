@@ -8,4 +8,13 @@ The page where a person watches the run comes in the next step of the build. Unt
 
 Dev runs on this machine only, on fakes only. Nothing offers live mode or a remote address.
 
+## Limits
+
+- Mac and Linux only. The stop behaviour is not promised on Windows.
+- Dev needs a clone of this repository and Go, as it builds the guard from `runtime/`. In a project outside the repository, `baori dev` stops with `runtime-missing`.
+- A project outside the repository needs a real install of Baori, with real folders in `node_modules`. With a symlinked install, as `npm link` makes, `baori build` and `baori dev` stop with `evaluator-stopped`, naming `ERR_ACCESS_DENIED`: [TD-01M6JZ2QWXSY9VHVR9J8H7ANW6](../../../../instructions/tech-debt/TD-01M6JZ2QWXSY9VHVR9J8H7ANW6.md).
+- `kill -9` (SIGKILL) on `baori dev` runs no exit hook, so the guard is left running. Stop it by its process id.
+- A SIGHUP sent to the `npm run dev` process alone does not stop anything: dev, the guard and the sealed child keep running, as npm does not pass it on. Closing the terminal signals the whole group, and Ctrl+C works.
+- A sample that fails the agent's input schema does not stop dev. Dev still boots and prints it, and the printed command gets a 400 naming the field.
+
 Technical detail is in [technical.md](technical.md), and each command and flag in [api.md](api.md).
