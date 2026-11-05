@@ -16,7 +16,7 @@
 | `dataClasses` | `['public', 'internal', 'personal', 'secret']` | In order of sensitivity |
 | `riskLevels` | `['low', 'medium', 'high']` | As in `agent.yaml` |
 | `eventTypes` | the 14 AG-UI types | |
-| `customEventNames` | the 21 `CUSTOM` names | Generated from `schema/events.json` into `src/types.ts`; `CustomEventName` is its union type |
+| `customEventNames` | the 22 `CUSTOM` names | Generated from `schema/events.json` into `src/types.ts`; `CustomEventName` is its union type |
 
 ```ts
 type Problem = { path: string; message: string }
@@ -27,10 +27,18 @@ type Checked<T> = { ok: true; value: T } | { ok: false; problems: Problem[] }
 
 ## How it works
 
-- One Ajv 2020-12 instance, created on first use, with `allErrors` (every problem, not just the first), `strict: false`, `allowUnionTypes`, and `ajv-formats`.
+- One Ajv 2020-12 instance, created on first use, with `allErrors` (every problem is reported), `strict: false`, `allowUnionTypes`, and `ajv-formats`.
 - `dataClass` is registered as a keyword so it is allowed on schema properties without effect on validation; the guard and the view read it.
 - All three schemas are added by id, so `agent.json` and `events.json` can reference `plan.json` definitions.
 - Schemas load from `../schema/` relative to the compiled file, so they ship in the package's `files`.
+
+## Closed schemas
+
+An unknown field is refused. `events.json` closes its root with `unevaluatedProperties: false`, so each event accepts only the fields its `oneOf` branch and the root declare. The maps that hold free data say so with `additionalProperties: true`, and the check stops at them: `snapshot`, `value`, `shows`, `proposed` and `change` in `events.json`, and both `metadata` maps in `plan.json`.
+
+`runtime/internal/plan/plan.schema.json` is a copy of `plan.json`, kept byte-equal.
+
+The Go checker works out `unevaluatedProperties` at compile time and stays fail-closed: beside `oneOf`, `if` and the other value-dependent keywords it is a compile error, so `schema.Compile` refuses `events.json`. Production validates no event stream. The Go tests use `schematest.CompileEvents` in `runtime/internal/schema/schematest`: it strips that root keyword, uses `Compile`, and checks an event's keys against the root's properties and those of the def its type selects. `test/event-check-agreement.test.ts` holds it to ajv on a corpus of mutated events.
 
 ## Parity with the guard
 

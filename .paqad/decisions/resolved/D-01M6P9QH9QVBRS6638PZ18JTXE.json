@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6P9QH9QVBRS6638PZ18JTXE",
+  "category": "spec.change",
+  "title": "A tool hooking process.nextTick reaches the channel during a read, against AC-11",
+  "context": "Proven: a tool hooking nextTick heard a later /execute whole and saw process.channel and process.disconnect during the read. Same class as the fd 3 limit. process.kill(ppid, 0) works.",
+  "options": [
+    {
+      "option_key": "limit",
+      "label": "Accept as a named limit in api.md and TD-01M6P9JT3SZVSCS6E8EPN00PDK",
+      "one_line_preview": "Accept as a named limit in api.md and TD-01M6P9JT3SZVSCS6E8EPN00PDK",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fix",
+      "label": "Fix now",
+      "one_line_preview": "Fix now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "limit",
+  "created_at": "2026-11-05T16:47:32.151Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "limit",
+  "rationale": "Owner: use the recommendation",
+  "resolved_at": "2026-11-05T17:42:04.476Z",
+  "decision_id": "D-01M6P9QH9QVBRS6638PZ18JTXE",
+  "fingerprint": "sha256:ac451761c1ac4f70e2aebf7392de7b28fd0aa30d726b4836886095dbda246b69",
+  "question": "A tool hooking process.nextTick reaches the channel during a read, against AC-11",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-12-05T16:47:32.151Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "limit",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T17:42:04.476Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: use the recommendation"
+  }
+}
