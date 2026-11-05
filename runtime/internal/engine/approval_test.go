@@ -155,7 +155,7 @@ func TestAFalseConditionSkipsTheApprovalAndKeepsTheShownValues(t *testing.T) {
 				return wire.MapResponse{Input: map[string]any{amountKey: 999.0}}, nil
 			},
 		})
-		runID := b.runToRest(planOf(t, askStep, boundWrite), nil)
+		runID := b.runToRest(planOf(t, askStep, boundWrite), map[string]any{amountKey: 999.0})
 		found := b.events(runID)
 		expect(t, "approval.skipped events", len(named(found, events.NameApprovalSkipped)), 1)
 		expect(t, "step status", finishedStatus(t, found, askPath), events.StatusSkipped)
