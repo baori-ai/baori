@@ -3,6 +3,7 @@ package memory_test
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
@@ -416,7 +417,7 @@ func TestAChangeMustLieBetweenZeroAndWhatWasProposed(t *testing.T) {
 		{"zero", 140.0, 0.0, nil},
 		{"zero as a whole number", 140.0, 0, nil},
 		{"below zero", 140.0, -5000.0, store.ErrRaised},
-		{"just below zero", 140.0, -0.01, store.ErrRaised},
+		{"a little below zero", 140.0, -0.01, store.ErrRaised},
 		{"a negative baseline may come towards zero", -50.0, -40.0, nil},
 		{"a negative baseline may reach zero", -50.0, 0.0, nil},
 		{"a negative baseline may not grow away from zero", -50.0, -60.0, store.ErrRaised},
@@ -554,5 +555,99 @@ func TestAnApprovalKeepsItsFailedStepsApartFromTheCaller(t *testing.T) {
 	}
 	if got := pending[0].FailedSteps[0].Path; got != "screen" {
 		t.Errorf("got %s, want the path as it was recorded", got)
+	}
+}
+
+func timedApproval(t *testing.T, deadline time.Time) *memory.Store {
+	t.Helper()
+	m := memory.New()
+	err := m.CreateApproval(store.Approval{
+		ID: "ap", Approvers: []string{lead}, Count: 1, CanChange: []string{amountField}, Status: store.ApprovalPending,
+		Proposed: map[string]any{amountField: 140.0}, ExpiresAt: deadline,
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	return m
+}
+
+func answerAt(at time.Time) store.Answer {
+	return store.Answer{By: saraName, Decision: store.ApprovalApproved, Revision: 1, At: at}
+}
+
+func TestAnAnswerOnlyCountsBeforeTheDeadline(t *testing.T) {
+	deadline := time.UnixMilli(1000)
+	cases := []struct {
+		name string
+		at   time.Time
+		want error
+	}{
+		{"before", deadline.Add(-time.Millisecond), nil},
+		{"at exactly", deadline, store.ErrApprovalExpired},
+		{"after", deadline.Add(time.Millisecond), store.ErrApprovalExpired},
+		{"naming no time", time.Time{}, store.ErrApprovalExpired},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			m := timedApproval(t, deadline)
+			if _, err := m.AnswerApproval("ap", answerAt(tc.at)); !errors.Is(err, tc.want) {
+				t.Errorf("got %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestTheDeadlineRefusalWinsOverEveryOtherCheckButAnEarlierAnswer(t *testing.T) {
+	deadline := time.UnixMilli(1000)
+	late := answerAt(deadline)
+	stale := late
+	stale.Revision = 7
+	raised := late
+	raised.Change = map[string]any{amountField: 99999.0}
+	for name, answer := range map[string]store.Answer{"a stale revision": stale, "a raised amount": raised} {
+		t.Run(name, func(t *testing.T) {
+			m := timedApproval(t, deadline)
+			if _, err := m.AnswerApproval("ap", answer); !errors.Is(err, store.ErrApprovalExpired) {
+				t.Errorf("got %v, want ErrApprovalExpired", err)
+			}
+		})
+	}
+	m := timedApproval(t, deadline)
+	if _, err := m.AnswerApproval("ap", answerAt(time.UnixMilli(1))); err != nil {
+		t.Fatalf("in time: %v", err)
+	}
+	if _, err := m.AnswerApproval("ap", late); !errors.Is(err, store.ErrAlreadyAnswered) {
+		t.Errorf("got %v, want ErrAlreadyAnswered", err)
+	}
+}
+
+func TestExpiringMovesAPendingApprovalOnceWhenItsTimeHasCome(t *testing.T) {
+	deadline := time.UnixMilli(1000)
+	m := timedApproval(t, deadline)
+	if _, moved, err := m.ExpireApproval("ap", time.UnixMilli(999)); moved || err != nil {
+		t.Fatalf("early: moved %v, err %v", moved, err)
+	}
+	expired, moved, err := m.ExpireApproval("ap", deadline)
+	if !moved || err != nil || expired.Status != store.ApprovalExpired {
+		t.Fatalf("got %v, moved %v, err %v", expired.Status, moved, err)
+	}
+	if _, moved, _ := m.ExpireApproval("ap", deadline); moved {
+		t.Errorf("the second expiry moved it again")
+	}
+	if _, err := m.AnswerApproval("ap", answerAt(time.UnixMilli(1))); !errors.Is(err, store.ErrApprovalExpired) {
+		t.Errorf("got %v, want ErrApprovalExpired whatever time it names", err)
+	}
+	if pending, _ := m.PendingApprovals(); len(pending) != 0 {
+		t.Errorf("got %d pending, want none", len(pending))
+	}
+}
+
+func TestExpiringNeedsAKnownApprovalWithADeadline(t *testing.T) {
+	m := pendingApproval(t, 1)
+	if _, moved, err := m.ExpireApproval("ap", time.UnixMilli(1)); moved || err != nil {
+		t.Errorf("no deadline: moved %v, err %v", moved, err)
+	}
+	if _, _, err := m.ExpireApproval("nope", time.UnixMilli(1)); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("got %v, want ErrNotFound", err)
 	}
 }

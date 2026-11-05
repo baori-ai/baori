@@ -17,6 +17,14 @@
     ]}]
   },
   {
+    "name": "a check's read of a sibling's key",
+    "sentence": "LargeRefund reads order inside the lookups group; move it after the group",
+    "steps": [{"id": "lookups", "kind": "parallel", "steps": [
+      {"id": "order", "kind": "code"},
+      {"id": "largeRefund", "kind": "approval", "approvers": ["lead"], "via": {"email": true}, "condition": {"reads": [], "check": {"read": "order.total", "op": ">", "value": 100}}}
+    ]}]
+  },
+  {
     "name": "an approval showing a sibling's key",
     "sentence": "LargeRefund reads order inside the lookups group; move it after the group",
     "steps": [{"id": "lookups", "kind": "parallel", "steps": [

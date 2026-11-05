@@ -13,7 +13,9 @@ import (
 
 const (
 	askStep = `{"id":"large","kind":"approval","title":"Approve it","condition":{"reads":["order.total"],` +
-		`"label":"when over 100"},"approvers":["support-lead"],"count":1,"via":{"email":true},"canChange":["amount"],` +
+		`"label":"when over 100",` +
+		`"check":{"read":"input","op":"===","value":"never"}},"approvers":["support-lead"],"count":1,"via":{"email":true},` +
+		`"canChange":["amount"],` +
 		`"within":"2d","otherwise":{"action":"stop","reason":"no approval"},"binds":"refund"}`
 	boundWrite = `{"id":"refund","kind":"tool","tool":"issue-refund","access":"write","retry":{"tries":2},` +
 		`"orUse":{"id":"manualRefund","kind":"tool","tool":"manual-refund","access":"write"}}`

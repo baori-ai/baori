@@ -253,7 +253,9 @@ export type AgentStep = Common & {
     /**
      * Extension key for packages.
      */
-    metadata?: {}
+    metadata?: {
+      [k: string]: unknown
+    }
   }
 }
 export type ShortName = string
@@ -316,7 +318,9 @@ export interface Plan {
   /**
    * Extension key for packages.
    */
-  metadata?: {}
+  metadata?: {
+    [k: string]: unknown
+  }
 }
 /**
  * JSON Schema of the run input.
@@ -381,7 +385,9 @@ export interface Common {
    */
   untrusted?: boolean
   tags?: string[]
-  metadata?: {}
+  metadata?: {
+    [k: string]: unknown
+  }
   /**
    * True when the compiler knows the recorded reads may be incomplete (a short-circuit or an untracked call); the view marks the step 'reads may be incomplete'.
    */
@@ -396,6 +402,21 @@ export interface Condition {
    * The human sentence, given by the developer or derived from the reads: 'unless type is refund'.
    */
   label?: string
+  check?: ConditionCheck
+}
+/**
+ * The condition as data, when its source is one read, one comparison and one literal, so the guard can check a false itself. It evaluates this and never the code.
+ */
+export interface ConditionCheck {
+  /**
+   * The context path the condition reads: order.total.
+   */
+  read: string
+  op: '>' | '>=' | '<' | '<=' | '===' | '!=='
+  /**
+   * What the read is compared with.
+   */
+  value: number | string | boolean | null
 }
 /**
  * What happens when this step has failed and there is no fallback; default stop.
@@ -736,7 +757,14 @@ export type Custom = {
     | 'run.parked'
     | 'approval.bound'
     | 'approval.refused'
-  value: {}
+    | 'approval.expired'
+  value: {
+    [k: string]: unknown
+  }
+  /**
+   * The person who settled an unknown write, on write.reconciled.
+   */
+  by?: string
 }
 
 /**
@@ -824,6 +852,10 @@ export interface StepStarted {
   step: StepRef1
   input?: unknown
   reads?: Reads
+  /**
+   * True when the recorded reads may be incomplete, as on the plan step.
+   */
+  readsPartial?: boolean
 }
 export interface StepFinished {
   type: 'STEP_FINISHED'
@@ -875,7 +907,9 @@ export interface StateSnapshot {
   /**
    * The run context so far: input and every finished step's output. Sent on subscribe so a late screen catches up.
    */
-  snapshot: {}
+  snapshot: {
+    [k: string]: unknown
+  }
 }
 
 /**
@@ -903,6 +937,7 @@ export const customEventNames = [
   'run.parked',
   'approval.bound',
   'approval.refused',
+  'approval.expired',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

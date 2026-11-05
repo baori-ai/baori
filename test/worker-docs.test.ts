@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const read = (file: string): string =>
+  readFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), 'utf8')
+const debt = (id: string): string => read(`docs/instructions/tech-debt/TD-${id}.md`)
+
+const SEALED = 'docs/design/first-slice-v3.md'
+const STOPS = ['optional step', '`orUse`', 'catches its own denial']
+const OPEN_ENTRIES = {
+  '01M6NTKQPM705NT2X6K7FVV01V': 'An amount held as text',
+  '01M6NTKRAX4XFX7TXPFBR7B7H4': '`remindAfter` and `escalateAfter`',
+  '01M6NTKRZ1MQTXD0JH29FQ5H6E': '15 source files',
+  '01M6NTKSJW36BR4AV170CM391A': 'Before live mode',
+  '01M6NTKT6T0PN4SD5H3MPKFKV9': 'before the living view work',
+}
+const CLOSING_WORDS = [
+  '(===, <, a bare boolean)',
+  'an amount held as text',
+  'another order id or recipient',
+  'a number under the line',
+  'a lying tool result',
+  'one new tech-debt entry',
+]
+const FIRST_SLICE_PAGES = [SEALED, 'docs/decisions-during-build.md']
+
+void test('AC-46: both entries are closed with their limits named, and the five new entries are open', () => {
+  const trusted = debt('01M6KB1M5QFV59YJV1SDW6ZXWX')
+  assert.match(trusted, /^status: "closed"$/m)
+  for (const words of CLOSING_WORDS) assert.ok(trusted.includes(words), words)
+  const deadline = debt('01M6KW9Y2QK28M1Q7K6JYGRNXT')
+  assert.match(deadline, /^status: "closed"$/m)
+  assert.ok(deadline.includes('remindAfter and escalateAfter stay unread'))
+  for (const [id, words] of Object.entries(OPEN_ENTRIES)) {
+    const entry = debt(id)
+    assert.match(entry, /^status: "open"$/m, id)
+    assert.ok(entry.includes(words), `${id}: ${words}`)
+  }
+  assert.ok(debt('01M6H4M6S7V5E6KKTX2KXD9AEE').includes('`>=`, `<`, `<=`, `===` and `!==`'))
+})
+
+void test('AC-46: the docs state N-1, N-2 and the promise words of FR-39', () => {
+  const promise = 'a seat belt for trusted code, not a guarantee against malicious code'
+  for (const page of FIRST_SLICE_PAGES) {
+    const text = read(page)
+    assert.ok(text.includes(promise), page)
+    assert.ok(text.includes('"no external effects"'), page)
+    for (const limit of STOPS) assert.ok(text.includes(limit), `${page}: ${limit}`)
+  }
+  const design = read(SEALED)
+  assert.ok(design.includes('sealed ahead of step 8 by the two-process design'))
+  assert.ok(design.includes('so live mode must not ship on it'))
+  const guard = read('docs/modules/guard/features/guard-command/technical.md')
+  assert.ok(guard.includes('None of the 24 test functions'))
+  assert.ok(guard.includes('the 16 tests of deliberately broken answers'))
+  assert.ok(read('packages/baori/api.md').includes(promise))
+})

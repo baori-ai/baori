@@ -47,6 +47,18 @@ const plan = await compileAgent({ root: process.cwd(), agent: 'order-status' })
 
 `compileAgent` returns the whole plan, or throws one `BuildError`; it never returns a partial plan. This agent sits directly under `app/agents/`, so its plan has no `module` key. Mappings, conditions, `show` and message functions are evaluated in a separate `node --permission` process that can read the project and its packages and nothing else.
 
+## Run it on fakes
+
+```ts
+import { startWorker } from 'baori/worker'
+import { AI } from 'baori/testing'
+
+AI.fake(ClassifyTicket, { type: 'refund' })
+const worker = await startWorker({ root: process.cwd(), plan, port: 0 })
+```
+
+`baori/testing` holds `AI.fake`, `Tool.fake`, `Agent.fake` and `resetFakes`. `startWorker` from `baori/worker` answers the guard on `127.0.0.1:4318` by default, on one compiled plan, and returns `{ url, stop }`. Project code runs in a sealed process with no network, no child process and no key. Node describes its permission model as a seat belt for trusted code, not a guarantee against malicious code, so this is not a promise of "no external effects". The worker's port is unauthenticated, and live mode must not ship on it. No shipped command starts the guard yet. [api.md](./api.md) names the limits.
+
 ## Docs
 
 - [api.md](./api.md): every export, verb and modifier.

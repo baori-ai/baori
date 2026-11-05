@@ -104,6 +104,9 @@ func declaredReads(s *Step) []string {
 	if s.Condition != nil {
 		reads = append(reads, s.Condition.Reads...)
 	}
+	if s.Condition != nil && s.Condition.Check != nil {
+		reads = append(reads, s.Condition.Check.Read)
+	}
 	return reads
 }
 

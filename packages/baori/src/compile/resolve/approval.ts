@@ -6,6 +6,7 @@ import { spokenDuration } from '../../flow/durations.js'
 import type { FlowNode } from '../../flow/nodes.js'
 import { capital, kebabCase, sentenceCase, spoken } from '../../names.js'
 import type { Approval } from '../../steps/Approval.js'
+import { conditionCheck } from '../condition/check.js'
 import { checkReads } from '../reads.js'
 import { compact, schemaAt, type Fields, type JsonSchema } from '../scope.js'
 import { slotOf } from '../unit.js'
@@ -98,13 +99,22 @@ function titleOf(request: Request, approval: Approval, people: People & Fields):
   return /^\S*@/.test(sentence) ? sentence : capital(sentence)
 }
 
+/** The line's condition with its check, which only an approval carries: only its false has a reader. */
+function checkedCondition(request: Request): Fields | undefined {
+  const condition = conditionOf(request, 'when')
+  if (condition === undefined) return undefined
+  const { source } = slotOf(request.unit, request.line, 'when')
+  const check = conditionCheck(source, request.scope)
+  return check === undefined ? condition : { ...condition, check }
+}
+
 /** Resolves an approval line: approvers and channels from the class, then agent.yaml. */
 export function resolveApproval(request: Request, approval: Approval): Resolved {
   const { unit, line } = request
   const key = line.where.key
   const entry: Entry = unit.manifest.approvals?.[key] ?? {}
   const shown = shownOf(request, approval)
-  const condition = conditionOf(request, 'when')
+  const condition = checkedCondition(request)
   const people = peopleOf(request, approval, entry)
   const timing = timingOf(line.node, entry)
   const step = compact({

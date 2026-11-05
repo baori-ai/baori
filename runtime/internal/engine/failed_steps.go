@@ -18,6 +18,9 @@ import (
 // author's show.
 const keyFailedSteps = "baori.failedSteps"
 
+// keyFalseNotTrusted holds, beside it, the sentence saying why the check in the plan did not settle a false.
+const keyFalseNotTrusted = "baori.falseNotTrusted"
+
 // neverRan is what a step that has no error of its own says for itself: the group around it failed first.
 const neverRan = "it did not run"
 
@@ -96,8 +99,12 @@ func (r *runner) askOrSkip(ctx context.Context, a at) (approvalRead, *store.Step
 	if holds {
 		return approvalRead{ask: true}, nil
 	}
-	failed := r.failedSteps()
-	return approvalRead{ask: len(failed) > 0, failed: failed, context: context}, nil
+	read := approvalRead{failed: r.failedSteps(), context: context, reason: r.falseReason(a, context)}
+	if len(read.failed) > 0 || read.reason != "" {
+		read.ask = true
+		return read, nil
+	}
+	return r.holdToTheLine(ctx, a, read)
 }
 
 // approvalRead is what reading an approval's condition came to. The context is the one its false was given, so a
@@ -106,30 +113,35 @@ type approvalRead struct {
 	ask     bool
 	failed  []store.FailedStep
 	context map[string]any
+	reason  string
+	binding *store.Binding
 }
 
 // skipApproval records what a skip cleared: the bound write's whole input, as the false saw it, under the same digest
 // and execute-time check as an answer. The record stays in the saved results and adds no event. It ties the skip to the
 // send, and does not prove the false was true. When the input cannot be worked out nobody was asked, so the failure is
 // all anyone sees: it names the approval and what it could not read.
-func (r *runner) skipApproval(ctx context.Context, a at, seen map[string]any) store.StepResult {
-	shown, _ := a.input.(map[string]any)
-	output := bind.Apply(shown, map[string]any{"approved": true, "skipped": true})
-	var binding *store.Binding
-	if a.step.Binds != "" {
-		mapContext := maps.Clone(seen)
-		mapContext[a.key] = output
-		bound, failure := r.mapBound(ctx, a, mapContext)
-		if failure != nil {
-			failed := *failure
-			failed.Error = fmt.Sprintf("the approval at %s was skipped and cannot bind its write: %s", a.path, failure.Error)
-			return failed
-		}
-		bound.Skipped = true
-		binding = bound
-	}
+func (r *runner) skipApproval(a at, read approvalRead) store.StepResult {
 	r.custom(a, events.NameApprovalSkipped, map[string]any{keyStep: ref(a), keyReason: a.step.Condition.Label})
-	return store.StepResult{Status: events.StatusSkipped, Attempt: 1, Output: output, Binding: binding}
+	return store.StepResult{Status: events.StatusSkipped, Attempt: 1, Output: skipOutput(a), Binding: read.binding}
+}
+
+func skipOutput(a at) map[string]any {
+	shown, _ := a.input.(map[string]any)
+	return bind.Apply(shown, map[string]any{"approved": true, "skipped": true})
+}
+
+func (r *runner) skipBinding(ctx context.Context, a at, seen map[string]any) (*store.Binding, *store.StepResult) {
+	mapContext := maps.Clone(seen)
+	mapContext[a.key] = skipOutput(a)
+	bound, failure := r.mapBound(ctx, a, mapContext)
+	if failure != nil {
+		failed := *failure
+		failed.Error = fmt.Sprintf("the approval at %s was skipped and cannot bind its write: %s", a.path, failure.Error)
+		return nil, &failed
+	}
+	bound.Skipped = true
+	return bound, nil
 }
 
 // conditionalGroupBinding refuses an approval inside a group with a condition when the write it binds lies outside that
@@ -160,8 +172,24 @@ func (r *runner) groupCanSkip(path string, s *plan.Step) error {
 	return nil
 }
 
-func requestText(a at, failed []store.FailedStep) string {
-	text := approvalText(a)
+// showsWithReasons lays the reasons a false was not trusted over a copy of the shows, under keys no author's field has.
+func showsWithReasons(approval store.Approval, failed []store.FailedStep) map[string]any {
+	shows := map[string]any{}
+	maps.Copy(shows, approval.Shows)
+	if len(failed) > 0 {
+		shows[keyFailedSteps] = shownFailures(failed)
+	}
+	if approval.FalseNotTrusted != "" {
+		shows[keyFalseNotTrusted] = approval.FalseNotTrusted
+	}
+	return shows
+}
+
+func requestText(a at, approval store.Approval, failed []store.FailedStep) string {
+	text := approvalText(a) + deadlineWords(approval)
+	if approval.FalseNotTrusted != "" {
+		text += " (" + approval.FalseNotTrusted + ")"
+	}
 	if len(failed) == 0 {
 		return text
 	}

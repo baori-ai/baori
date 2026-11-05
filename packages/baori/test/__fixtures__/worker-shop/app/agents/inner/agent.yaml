@@ -1,0 +1,6 @@
+name: inner
+version: 1.0.0
+job: A sub-agent.
+risk: low
+steps:
+  inner-step: cheap

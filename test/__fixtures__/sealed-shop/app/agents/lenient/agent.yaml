@@ -1,0 +1,8 @@
+name: lenient
+version: 1.0.0
+job: Denials the plan carries on past.
+risk: low
+tools:
+  reads-network: read
+  catches-denial: read
+  plain: read

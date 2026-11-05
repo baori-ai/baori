@@ -65,7 +65,7 @@ export const eventTypes = [
 ] as const
 
 export { customEventNames } from './types.js'
-export type { CustomEventName } from './types.js'
+export type { ConditionCheck, CustomEventName } from './types.js'
 
 interface Validators {
   plan: ValidateFunction<Plan>

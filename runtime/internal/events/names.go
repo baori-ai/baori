@@ -39,6 +39,7 @@ const (
 	NameApprovalSkipped   = "approval.skipped"
 	NameApprovalBound     = "approval.bound"
 	NameApprovalRefused   = "approval.refused"
+	NameApprovalExpired   = "approval.expired"
 	NameGateStopped       = "gate.stopped"
 	NameCostUpdated       = "cost.updated"
 	NameGuardBlocked      = "guard.blocked"

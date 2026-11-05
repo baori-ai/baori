@@ -2,7 +2,8 @@ import type { Evaluation } from './outcome.js'
 
 const silent = new Set(['then', 'toJSON', 'valueOf', 'toString', 'constructor'])
 
-function leaves(paths: readonly string[]): string[] {
+/** The paths no other path goes further down from. */
+export function leaves(paths: readonly string[]): string[] {
   return paths.filter((path) => !paths.some((other) => other.startsWith(`${path}.`)))
 }
 

@@ -45,6 +45,20 @@ void test('every line of the refund event log is a valid event', () => {
   }
 })
 
+void test('every line of the expired refund event log is a valid event, ending stopped', () => {
+  const lines = example('events-expired.jsonl').trim().split('\n')
+  const events = lines.map(
+    (line) => JSON.parse(line) as EventLine & { name?: string; outcome?: string },
+  )
+  events.forEach((event, index) => {
+    const result = checkEvent(event)
+    assert.ok(result.ok, result.ok ? '' : `seq ${String(event.seq)}: ${explain(result.problems)}`)
+    assert.equal(event.seq, index + 1)
+  })
+  assert.equal(events.filter((event) => event.name === 'approval.expired').length, 1)
+  assert.equal(events.at(-1)?.outcome, 'stopped')
+})
+
 void test('the plan uses only what the manifest declares', () => {
   const plan = readJson('plan.json') as Plan
   const manifest = readManifest() as RefundManifest

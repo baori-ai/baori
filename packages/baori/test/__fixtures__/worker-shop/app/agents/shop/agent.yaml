@@ -1,0 +1,38 @@
+name: shop
+version: 1.0.0
+job: Exercise the worker.
+risk: medium
+tools:
+  find-order: read
+  throws-read: read
+  bad-output-read: read
+  finds-nothing: read
+  gives-null: read
+  big-read: read
+  gives-big-int: read
+  tries-it: read
+  reports: read
+  in-scratch: read
+  held: read
+  release: read
+  exits: read
+  leaves-timer: read
+  spins: read
+  disconnects: read
+  faked-tool: read
+  backup: read
+  pay-once:
+    access: write
+    approval: ask
+  throws-write: write
+  bad-output-write: write
+  big-write: write
+  denied-write: write
+steps:
+  sort-ticket: cheap
+  no-fake-step: cheap
+agents: [inner]
+approvals:
+  ask: { approvers: [lead], email: true }
+notifications:
+  told: { slack: '#team', dataClasses: [internal] }
