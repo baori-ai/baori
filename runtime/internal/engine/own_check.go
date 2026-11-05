@@ -222,19 +222,15 @@ func joinField(path, key string) string {
 // it falls back from. Nobody answered that skip, so a field of the fallback's own has only the line to answer to. A
 // fallback under an approval a person answered is left to what the person approved.
 func (w *writer) heldToTheLineOfASkip(origin string) error {
-	input, isObject := w.a.input.(map[string]any)
-	if !isObject {
-		return nil
-	}
 	for _, path := range w.r.approvalsBinding(origin) {
 		approval, _ := w.r.result(path)
 		check := skippedCheck(w.r.stepAt(path))
 		if approval.Binding == nil || !approval.Binding.Skipped || check == nil {
 			continue
 		}
-		if field, value, crossed := crossesLine(check, input); crossed {
+		if field, value, crossed := crossesLine(check, w.a.input); crossed {
 			return fmt.Errorf("the approval at %s was skipped, and the fallback's %s is %s, which crosses %s%s",
-				path, field, valueWords(value), lineMarker, checkWords(check))
+				path, fieldWords(field), valueWords(value), lineMarker, checkWords(check))
 		}
 	}
 	return nil
