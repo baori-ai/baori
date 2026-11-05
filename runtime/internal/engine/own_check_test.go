@@ -16,6 +16,7 @@ const (
 	reasonKey       = "baori.falseNotTrusted"
 	checkedOrder    = `{"id":"order","kind":"code"}`
 	checkedWrite    = `{"id":"refund","kind":"tool","tool":"issue-refund","access":"write"}`
+	underCase       = "under"
 )
 
 // checkedAsk is an approval on order.total with the given check text, or none when it is empty.
@@ -75,7 +76,7 @@ func TestTheGuardsOwnCheckDecidesWhetherAFalseSkips(t *testing.T) {
 		{"null", map[string]any{totalKey: nil}, checkOf(">", 100), asks},
 		{"absent at the last segment", map[string]any{"elsewhere": 1.0}, checkOf(">", 100), asks},
 		{"absent at the first segment", "plain text", checkOf(">", 100), asks},
-		{"under", map[string]any{totalKey: 40.0}, checkOf("<", 10), skips},
+		{underCase, map[string]any{totalKey: 40.0}, checkOf("<", 10), skips},
 		{"under, true", map[string]any{totalKey: 4.0}, checkOf("<", 10), asks},
 		{"at most", map[string]any{totalKey: 40.0}, checkOf("<=", 10), skips},
 		{"at most, true", map[string]any{totalKey: 10.0}, checkOf("<=", 10), asks},

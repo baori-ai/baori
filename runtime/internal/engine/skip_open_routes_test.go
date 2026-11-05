@@ -60,7 +60,7 @@ func TestOpenRouteASecondWriteAfterASkipWithALowerOrStrictCheckGoesOut(t *testin
 		name  string
 		check string
 	}{
-		{"under", checkOf("<", 10)},
+		{underCase, checkOf("<", 10)},
 		{"strict same", checkOf("===", 41)},
 	}
 	for _, tc := range cases {

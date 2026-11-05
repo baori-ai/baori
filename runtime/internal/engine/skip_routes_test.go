@@ -18,7 +18,7 @@ func TestAc29RouteR1LowerOpsStrictOpsAndABareBooleanAskOnAnUnseenValue(t *testin
 		check string
 		order map[string]any
 	}{
-		{"under", checkOf("<", 10), fortyOrder()},
+		{underCase, checkOf("<", 10), fortyOrder()},
 		{"at most", checkOf("<=", 10), fortyOrder()},
 		{"strict same", checkOf("===", 41), fortyOrder()},
 		{"strict not same", notForty, fortyOrder()},
