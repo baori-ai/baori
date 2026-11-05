@@ -23,7 +23,7 @@ func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 		return *failure
 	}
 	if !read.ask {
-		return r.skipApproval(ctx, a, read.context)
+		return r.skipApproval(a, read)
 	}
 	if !isObject && len(a.step.Shows) > 0 {
 		return failureOf(fmt.Errorf("step %s shows values, and the worker's /map answer has no object of them", a.path), 1)
@@ -34,11 +34,12 @@ func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 	}
 	approval := r.newApproval(a, shown, binding)
 	approval.FailedSteps = read.failed
+	approval.FalseNotTrusted = read.reason
 	if err := r.e.options.Store.CreateApproval(approval); err != nil {
 		return failureOf(fmt.Errorf("recording the approval: %w", err), 1)
 	}
 	r.custom(a, events.NameApprovalRequested, r.requestedValue(a, approval, read.failed))
-	r.tellChannels(a, a.step.Via, requestText(a, read.failed))
+	r.tellChannels(a, a.step.Via, requestText(a, approval, read.failed))
 	return store.StepResult{Status: events.StatusWaiting, Attempt: 1, Binding: binding}
 }
 
@@ -209,6 +210,9 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 		ID: "apr_" + r.e.options.IDs.Hex(idSize), RunID: r.run.ID, Path: a.path, Approvers: a.step.Approvers,
 		Count: max(a.step.Count, 1), CanChange: a.step.CanChange, Status: store.ApprovalPending, Shows: shown,
 	}
+	if !a.step.Within.IsZero() {
+		approval.ExpiresAt = r.e.options.Clock.Now().Add(a.step.Within.Value).UTC()
+	}
 	if binding != nil {
 		approval.Binds = binding.Path
 		approval.OperationID = binding.OperationID
@@ -226,17 +230,15 @@ func (r *runner) requestedValue(a at, approval store.Approval, failed []store.Fa
 	if approval.Shows != nil {
 		value["shows"] = approval.Shows
 	}
-	if len(failed) > 0 {
-		shows := map[string]any{}
-		maps.Copy(shows, approval.Shows)
-		shows[keyFailedSteps] = shownFailures(failed)
-		value["shows"] = shows
+	if len(failed) > 0 || approval.FalseNotTrusted != "" {
+		value["shows"] = showsWithReasons(approval, failed)
 	}
 	if len(approval.CanChange) > 0 {
 		value["canChange"] = approval.CanChange
 	}
 	if !a.step.Within.IsZero() {
 		value["within"] = a.step.Within.Value.Milliseconds()
+		value[keyExpiresAt] = approval.ExpiresAt.UnixMilli()
 	}
 	if approval.Binds != "" {
 		maps.Copy(value, map[string]any{
@@ -263,12 +265,19 @@ func (r *runner) resumeApproval(ctx context.Context, a at, saved store.StepResul
 	if approval.Status == store.ApprovalDeclined {
 		return r.conclude(ctx, current, r.declined(current, approval))
 	}
+	if approval.Status == store.ApprovalExpired {
+		return r.conclude(ctx, current, r.timedOut(current))
+	}
 	return r.conclude(ctx, current, r.approved(ctx, current, saved))
 }
 
 func (r *runner) declined(a at, approval *store.Approval) store.StepResult {
+	return r.stoppedAt(a, "declined by "+approval.Answers[len(approval.Answers)-1].By)
+}
+
+// stoppedAt ends an approval that will send nothing, with what its otherwise says: a decline and a deadline alike.
+func (r *runner) stoppedAt(a at, reason string) store.StepResult {
 	s := a.step
-	reason := "declined by " + approval.Answers[len(approval.Answers)-1].By
 	if s.Otherwise != nil && s.Otherwise.Action == plan.ActionAlert {
 		r.saveOutbox(s.Otherwise.Via, a.path, reason)
 	}

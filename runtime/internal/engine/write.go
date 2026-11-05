@@ -100,9 +100,9 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 }
 
 // checkApprovals is the execute-time check. A write is held to the approvals that bind it, and a fallback also to those
-// of every write it falls back from, for the fields that write has (D-01M6JQ19F2MB7MHMPYA86068XM). Only a write's own
-// fallback lies under its path, and a group has no approvals, so going up the path finds exactly those. A write that
-// names an approval must also be bound by it.
+// of every write it falls back from, for the fields that write has (D-01M6JQ19F2MB7MHMPYA86068XM), and after a skip to
+// the line that cleared it. Only a write's own fallback lies under its path, and a group has no approvals, so going up
+// the path finds exactly those. A write that names an approval must also be bound by it.
 func (w *writer) checkApprovals() error {
 	if err := w.boundByTheNamedApproval(); err != nil {
 		return err
@@ -112,6 +112,9 @@ func (w *writer) checkApprovals() error {
 	}
 	for origin := parentPath(w.a.path); origin != ""; origin = parentPath(origin) {
 		if err := w.heldTo(origin, bind.CheckCarried); err != nil {
+			return err
+		}
+		if err := w.heldToTheLineOfASkip(origin); err != nil {
 			return err
 		}
 	}

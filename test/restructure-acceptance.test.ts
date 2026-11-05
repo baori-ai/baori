@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, globSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -36,7 +37,8 @@ void test('AC-3: the one added line is the module, directly after namespace', ac
 })
 
 const STUB =
-  'data:text/javascript,export const test=()=>{' +
+  'data:text/javascript,export const before=()=>{};export const after=()=>{};' +
+  'export const afterEach=()=>{};export const test=()=>{' +
   'globalThis.counted=(globalThis.counted??0)+1;return Promise.resolve()}'
 const COUNTER =
   "data:text/javascript,import { registerHooks } from 'node:module';" +
@@ -55,8 +57,14 @@ const registered = (cwd: string, script: string): number => {
   const files = globSync(glob, { cwd: join(root, cwd) })
   const code = `for (const f of ${JSON.stringify(files)}) await import(process.cwd()+'/'+f)`
   const args = ['--import', 'tsx', '--import', COUNTER, '--input-type=module', '-e', code]
-  const output = execFileSync('node', args, { cwd: join(root, cwd), encoding: 'utf8' })
-  return Number(/COUNT (\d+)$/.exec(output)?.[1])
+  const scratch = mkdtempSync(join(tmpdir(), 'baori-count-'))
+  try {
+    const env = { ...process.env, TMPDIR: scratch }
+    const output = execFileSync('node', args, { cwd: join(root, cwd), encoding: 'utf8', env })
+    return Number(/COUNT (\d+)$/.exec(output)?.[1])
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
+  }
 }
 
 const suites = [
@@ -184,6 +192,7 @@ void test('AC-29: the example entries in knip.json are those FR-28 requires', ()
   assert.deepEqual(entry, [
     'app/agents/*/*.ts',
     'app/*/agents/*/*.ts',
+    'app/fakes/*.ts',
     'baori.config.ts',
     'tests/*/*.test.ts',
     'tests/*/fixtures/*.ts',

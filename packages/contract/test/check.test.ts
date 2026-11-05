@@ -65,7 +65,7 @@ const enumOf = (def: Def | undefined): string[] => {
 void test('customEventNames equals the CUSTOM name enum in the events schema', () => {
   const custom = defs(schemas.events).custom
   assertSameSet(customEventNames, enumOf(custom?.properties?.name))
-  assert.equal(customEventNames.length, 21)
+  assert.equal(customEventNames.length, 22)
 })
 
 void test('eventTypes equals the event types the events schema accepts', () => {
@@ -169,3 +169,47 @@ void test('AC-7: walkPlan uses the defaults for an option that is left out', () 
   assert.deepEqual(visited(walked, { prefix: 'outer' }), [{ path: 'outer.only', depth: 0 }])
   assert.deepEqual(visited(walked, { depth: 4 }), [{ path: 'only', depth: 4 }])
 })
+
+const asked = (check: unknown): boolean =>
+  checkPlan({
+    plan: 1,
+    agent: 'demo',
+    version: '1.0.0',
+    steps: [
+      {
+        id: 'ask',
+        kind: 'approval',
+        approvers: ['lead'],
+        via: { email: true },
+        condition: { reads: ['order.total'], check },
+      },
+    ],
+  }).ok
+
+for (const op of ['>', '>=', '<', '<=', '===', '!==']) {
+  void test(`AC-35: a check with the op ${op} is valid`, () => {
+    assert.equal(asked({ read: 'order.total', op, value: 100 }), true)
+  })
+}
+
+for (const value of ['open', true, false, null]) {
+  void test(`a check may compare with ${JSON.stringify(value)}`, () => {
+    assert.equal(asked({ read: 'order.total', op: '===', value }), true)
+  })
+}
+
+const refused: readonly [string, unknown][] = [
+  ['an unknown op', { read: 'order.total', op: '==', value: 100 }],
+  ['no value', { read: 'order.total', op: '>' }],
+  ['no read', { op: '>', value: 100 }],
+  ['no op', { read: 'order.total', value: 100 }],
+  ['an extra key', { read: 'order.total', op: '>', value: 100, also: 1 }],
+  ['a value that is an object', { read: 'order.total', op: '>', value: {} }],
+  ['a value that is a list', { read: 'order.total', op: '>', value: [] }],
+]
+
+for (const [name, check] of refused) {
+  void test(`AC-35: a check with ${name} is refused`, () => {
+    assert.equal(asked(check), false)
+  })
+}

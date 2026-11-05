@@ -4,6 +4,15 @@ package plan
 type Condition struct {
 	Reads []string `json:"reads"`
 	Label string   `json:"label,omitempty"`
+	Check *Check   `json:"check,omitempty"`
+}
+
+// Check is a condition as data: the guard reads it to judge a false for itself, and never runs the code. Value has no
+// omitempty, so a null survives the round trip through the stored plan.
+type Check struct {
+	Read  string `json:"read"`
+	Op    string `json:"op"`
+	Value any    `json:"value"`
 }
 
 // The failure actions of the contract that the guard acts on by name.

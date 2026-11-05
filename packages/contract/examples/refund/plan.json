@@ -438,7 +438,12 @@
         "reads": [
           "order.total"
         ],
-        "label": "when order total is over 100"
+        "label": "when order total is over 100",
+        "check": {
+          "read": "order.total",
+          "op": ">",
+          "value": 100
+        }
       },
       "approvers": [
         "support-lead"
@@ -476,7 +481,12 @@
         "reads": [
           "order.total"
         ],
-        "label": "when order total is over 1000"
+        "label": "when order total is over 1000",
+        "check": {
+          "read": "order.total",
+          "op": ">",
+          "value": 1000
+        }
       },
       "approvers": [
         "support-lead",

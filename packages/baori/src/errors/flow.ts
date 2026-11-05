@@ -113,11 +113,13 @@ export function denied(where: Where): BuildError {
   )
 }
 
-export function evaluatorStopped(agent: string, reason: string): BuildError {
+export function evaluatorStopped(subject: string, reason: string): BuildError {
   return new BuildError(
     'evaluator-stopped',
-    `Baori could not evaluate the mappings of ${agent}: ${reason}. Check that the agent's class ` +
-      'file and its classes load without reading or writing anything.',
+    `Baori could not evaluate the mappings of ${subject}: ${reason}. The evaluator loads the ` +
+      "agent's file and what it imports in a sealed process: it may read only the project and its " +
+      'packages, it has no environment and no node:sqlite, and it cannot write or open a socket. ' +
+      'Remove or change what stopped it, and compile again.',
   )
 }
 

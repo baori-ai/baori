@@ -13,6 +13,7 @@
         "src/compile/evaluate/child-entry.ts",
         "src/compile/evaluate/resolve-hook.ts",
         "src/compile/evaluate/coverage-hook.ts",
+        "src/worker/sealed/child-entry.ts",
         "test/*.test.ts",
         "test/__fixtures__/**/*.ts"
       ],
@@ -22,6 +23,7 @@
       "entry": [
         "app/agents/*/*.ts",
         "app/*/agents/*/*.ts",
+        "app/fakes/*.ts",
         "baori.config.ts",
         "tests/*/*.test.ts",
         "tests/*/fixtures/*.ts"
@@ -29,6 +31,6 @@
       "project": ["**/*.ts"]
     }
   },
-  "ignore": ["packages/contract/src/types.ts", ".paqad/**"],
+  "ignore": ["packages/contract/src/types.ts", ".paqad/**", "test/__fixtures__/**"],
   "ignoreBinaries": ["go", "golangci-lint", "osv-scanner"]
 }

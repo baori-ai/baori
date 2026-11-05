@@ -3,6 +3,8 @@ package store
 
 import (
 	"errors"
+	"fmt"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 )
@@ -26,6 +28,7 @@ type Store interface {
 	CreateApproval(Approval) error
 	AnswerApproval(id string, a Answer) (Approval, error)
 	PendingApprovals() ([]Approval, error)
+	ExpireApproval(id string, at time.Time) (Approval, bool, error)
 	SaveOutbox(Message) error
 	Outbox() ([]Message, error)
 }
@@ -41,4 +44,23 @@ var (
 	ErrNotChangeable   = errors.New("this field may not be changed")
 	ErrRaised          = errors.New("a change must keep a number between zero and what was proposed")
 	ErrStaleRevision   = errors.New("the values changed since this answer's revision")
+	ErrApprovalExpired = errors.New("the time to answer ran out")
 )
+
+// LateAnswer is the refusal of an answer at or after an approval's deadline. It matches ErrApprovalExpired, and its
+// sentence is what the person who answered reads.
+type LateAnswer struct {
+	ID        string
+	ExpiresAt time.Time
+}
+
+// Error gives the sentence.
+func (e *LateAnswer) Error() string {
+	return fmt.Sprintf("approval %s: the time to answer ran out at %s, and the run stopped",
+		e.ID, e.ExpiresAt.UTC().Format(time.RFC3339))
+}
+
+// Is matches ErrApprovalExpired.
+func (e *LateAnswer) Is(target error) bool {
+	return target == ErrApprovalExpired
+}

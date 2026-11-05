@@ -38,6 +38,7 @@ const (
 	ApprovalPending  = "pending"
 	ApprovalApproved = "approved"
 	ApprovalDeclined = "declined"
+	ApprovalExpired  = "expired"
 )
 
 // Run is one execution of a plan, pinned to the plan it started on.
@@ -109,7 +110,9 @@ type Outcome struct {
 // laid over what was proposed, it gives the current values, and it survives the answers a later change voids. Revision
 // counts those values: the store sets it and moves it on with every change to them, and every answer must name it.
 // FailedSteps says why a false was not trusted (FR-52). It is for the person reading the request only: it sits outside
-// Shows, Proposed and the digest, and nothing of it reaches the output or the worker.
+// Shows, Proposed and the digest, and nothing of it reaches the output or the worker. FalseNotTrusted says the same of
+// the check in the plan, in one sentence. ExpiresAt is when the time to answer runs out, set once at creation: no
+// answer at or after it counts and a reopen never moves it. An approval with no deadline has it zero.
 type Approval struct {
 	ID          string         `json:"id"`
 	RunID       string         `json:"runId"`
@@ -128,6 +131,9 @@ type Approval struct {
 	Answers     []Answer       `json:"answers,omitempty"`
 	Reopened    []string       `json:"reopened,omitempty"`
 	FailedSteps []FailedStep   `json:"failedSteps,omitempty"`
+	ExpiresAt   time.Time      `json:"expiresAt,omitzero"`
+	// FalseNotTrusted is the reason the guard asked though the worker's condition answered false.
+	FalseNotTrusted string `json:"falseNotTrusted,omitempty"`
 }
 
 // FailedStep is a step of the run that had failed when an approval was asked for.
@@ -137,7 +143,8 @@ type FailedStep struct {
 }
 
 // Answer is one person's answer in one slot, to the revision of the values they saw. The name is recorded as given and
-// marked unverified.
+// marked unverified. At is when it came, stamped by the guard's clock: an approval with a deadline refuses an answer
+// that names no time.
 type Answer struct {
 	Slot       string         `json:"slot,omitempty"`
 	By         string         `json:"by"`
@@ -147,6 +154,7 @@ type Answer struct {
 	Change     map[string]any `json:"change,omitempty"`
 	Comment    string         `json:"comment,omitempty"`
 	Via        string         `json:"via,omitempty"`
+	At         time.Time      `json:"at,omitzero"`
 }
 
 // Message is one line of the local outbox.

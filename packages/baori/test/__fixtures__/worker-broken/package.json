@@ -1,0 +1,5 @@
+{
+  "name": "worker-broken",
+  "private": true,
+  "type": "module"
+}

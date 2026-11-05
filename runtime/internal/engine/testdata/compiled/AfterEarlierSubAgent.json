@@ -107,13 +107,18 @@
     {
       "id": "large",
       "kind": "approval",
-      "title": "Large",
+      "title": "When input amount is over 100, lead approves",
       "approval": "large",
       "condition": {
         "reads": [
           "input.amount"
         ],
-        "label": "when input amount is over 100"
+        "label": "when input amount is over 100",
+        "check": {
+          "read": "input.amount",
+          "op": ">",
+          "value": 100
+        }
       },
       "approvers": [
         "lead"

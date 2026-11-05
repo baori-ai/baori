@@ -136,13 +136,18 @@
           {
             "id": "innerAsk",
             "kind": "approval",
-            "title": "Inner ask",
+            "title": "When input is risky, lead approves",
             "approval": "inner-ask",
             "condition": {
               "reads": [
                 "input.risky"
               ],
-              "label": "when input risky"
+              "label": "when input is risky",
+              "check": {
+                "read": "input.risky",
+                "op": "===",
+                "value": true
+              }
             },
             "approvers": [
               "lead"

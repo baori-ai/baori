@@ -19,6 +19,12 @@ export interface Operation {
   readonly id: string
 }
 
+/** Which try of a tool's run this is, and the operation it belongs to on a write. */
+export interface Attempt {
+  readonly operationId: string | undefined
+  readonly attempt: number
+}
+
 /** Driver id to target, the way agent.yaml writes channels: { slack: '#support' }. */
 export type Via = Readonly<Record<string, unknown>>
 
