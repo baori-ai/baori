@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import { badSamples } from '../errors/cli.js'
-import type { Project } from '../project/load-project.js'
+import { badSamples } from '../../errors/cli.js'
+import type { Project } from '../../project/load-project.js'
 
 /** What the printed command starts: an agent, and its first sample when it has one. */
 export interface StartChoice {

@@ -1,7 +1,7 @@
 import { lstatSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { plansFolderLink } from '../errors/cli.js'
+import { plansFolderLink } from '../../errors/cli.js'
 
 /** The plans folder, relative to the project root. */
 export const plansFolder = '.baori/plans'
@@ -16,7 +16,7 @@ function realFolder(root: string, relative: string): void {
 
 /** One plan of the folder, written whole: the rename replaces a link in its place and never follows it. */
 function writePlan(folder: string, agent: string, text: string): void {
-  const held = join(folder, `.${fileOf(agent)}.tmp`)
+  const held = join(folder, `.${fileOf(agent)}.${String(process.pid)}.tmp`)
   rmSync(held, { force: true })
   writeFileSync(held, text, { flag: 'wx' })
   renameSync(held, join(folder, fileOf(agent)))

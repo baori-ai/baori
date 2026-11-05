@@ -1,4 +1,4 @@
-import { buildProject, type BuiltAgent } from './build-project.js'
+import { buildProject, type BuiltAgent } from './build/build-project.js'
 import type { Io } from './io.js'
 import type { BuildFlags } from './parse-flags.js'
 

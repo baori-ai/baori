@@ -57,7 +57,11 @@ AI.fake(ClassifyTicket, { type: 'refund' })
 const worker = await startWorker({ root: process.cwd(), plan, port: 0 })
 ```
 
-`baori/testing` holds `AI.fake`, `Tool.fake`, `Agent.fake` and `resetFakes`. `startWorker` from `baori/worker` answers the guard on `127.0.0.1:4318` by default, on one compiled plan, and returns `{ url, stop }`. Project code runs in a sealed process with no network, no child process and no key. Node describes its permission model as a seat belt for trusted code, not a guarantee against malicious code, so this is not a promise of "no external effects". The worker's port is unauthenticated, and live mode must not ship on it. No shipped command starts the guard yet. [api.md](./api.md) names the limits.
+`baori/testing` holds `AI.fake`, `Tool.fake`, `Agent.fake` and `resetFakes`. `startWorker` from `baori/worker` answers the guard on `127.0.0.1:4318` by default, on one compiled plan or several, and returns `{ url, stop, exited }`. Project code runs in a sealed process with no network, no child process and no key. Node describes its permission model as a seat belt for trusted code, not a guarantee against malicious code, so this is not a promise of "no external effects". The worker's port is unauthenticated, and live mode must not ship on it. No shipped command starts the guard yet. [api.md](./api.md) names the limits.
+
+## The command
+
+`baori build` writes each agent's plan to `.baori/plans/`. `baori dev` also starts the guard and the worker on fakes and prints a command to start a run. Both run from a project's folder, and dev needs a clone of this repository and Go, since it builds the guard from `runtime/`. `kill -9` on `baori dev` runs no exit hook and leaves its guard running. See [the CLI](../../docs/modules/framework/features/cli/api.md).
 
 ## Docs
 
