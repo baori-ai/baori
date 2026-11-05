@@ -12,6 +12,7 @@ export default defineConfig(
       '.paqad/**',
       '.claude/**',
       '.codex/**',
+      '.agents/**',
     ],
   },
   {

@@ -33,6 +33,6 @@
       "project": ["**/*.ts"]
     }
   },
-  "ignore": ["packages/contract/src/types.ts", ".paqad/**", "test/__fixtures__/**"],
+  "ignore": ["packages/contract/src/types.ts", ".paqad/**", ".agents/**", "test/__fixtures__/**"],
   "ignoreBinaries": ["go", "golangci-lint", "osv-scanner"]
 }
