@@ -89,6 +89,58 @@ func planWith(step string) string {
 	return `{"plan":1,"agent":"a","version":"1.0.0","steps":[` + step + `]}`
 }
 
+func TestDecodeKeepsTheModuleOfAPlan(t *testing.T) {
+	body := `{"plan":1,"agent":"a","module":"support","version":"1.0.0","steps":[{"id":"x","kind":"code"}]}`
+	p, err := plan.Decode(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("decoding: %v", err)
+	}
+	if got, want := p.Module, "support"; got != want {
+		t.Errorf("module: got %q, want %q", got, want)
+	}
+	if err := plan.Validate([]byte(body)); err != nil {
+		t.Errorf("validating: %v", err)
+	}
+}
+
+func TestDecodeTakesAPlanWithNoModule(t *testing.T) {
+	p, err := plan.Decode(strings.NewReader(planWith(`{"id":"x","kind":"code"}`)))
+	if err != nil {
+		t.Fatalf("decoding: %v", err)
+	}
+	if p.Module != "" {
+		t.Errorf("module: got %q, want none", p.Module)
+	}
+}
+
+func TestBothValidatorsRefuseAModuleThatIsNotText(t *testing.T) {
+	body := `{"plan":1,"agent":"a","module":7,"version":"1.0.0","steps":[{"id":"x","kind":"code"}]}`
+	if _, err := plan.Decode(strings.NewReader(body)); err == nil || !strings.Contains(err.Error(), "module") {
+		t.Errorf("Decode must refuse the module, got %v", err)
+	}
+	err := plan.Validate([]byte(body))
+	if err == nil || !strings.Contains(err.Error(), "/module") {
+		t.Errorf("Validate must refuse the module, got %v", err)
+	}
+}
+
+func TestACompiledPlanWithNoModuleDecodes(t *testing.T) {
+	data, err := os.ReadFile("testdata/no-module.json")
+	if err != nil {
+		t.Fatalf("reading the compiled plan: %v", err)
+	}
+	p, err := plan.Decode(strings.NewReader(string(data)))
+	if err != nil {
+		t.Fatalf("decoding: %v", err)
+	}
+	if p.Module != "" {
+		t.Errorf("module: got %q, want none", p.Module)
+	}
+	if err := plan.Validate(data); err != nil {
+		t.Errorf("validating: %v", err)
+	}
+}
+
 // @obligation AC-1
 func TestDecodeRefusesWhatTheContractDoesNotAllow(t *testing.T) {
 	cases := []struct {
