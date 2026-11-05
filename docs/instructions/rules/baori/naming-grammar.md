@@ -2,7 +2,7 @@
 
 A flow reads like a paragraph and a class name reads like the words you would say. The base class already says what a thing is, so names carry no prefix or suffix. These rules are preached, not blocked: the scripts warn, the make commands suggest, the docs teach.
 
-<!-- trigger: packages/**, examples/**, agents/**, steps/**, tools/**, approvals/**, notifications/**, events/** -->
+<!-- trigger: packages/**, examples/**, app/**, agents/**, steps/**, tools/**, approvals/**, notifications/**, events/** -->
 
 - A class that extends `Tool`, `AiStep`, `CodeStep`, `Approval`, `Notification`, `Event` or `Agent` MUST NOT end in `Tool`, `Step`, `Approval`, `Notification`, `Event`, `Agent`, `Service`, `Handler`, `Manager`, `Helper`, `Processor` or `Impl`. <!-- @rule RL-36d9 -->
 - A tool, AI step or code step is named verb plus object, imperative: `LookupOrder`, `ClassifyTicket`, `IssueRefund`. Not `OrderLookup`, `Classifier`, `RefundHandler`. <!-- @rule RL-0ade -->

@@ -1,4 +1,5 @@
 import type { Agent } from '../../steps/Agent.js'
+import type { Declared } from '../../errors/declarations.js'
 import { unreadableCondition } from '../../errors/flow.js'
 import { conditionWords, givenWords } from '../condition-label.js'
 import { checkReads } from '../reads.js'
@@ -65,6 +66,7 @@ export function common(line: Line): Fields {
 }
 
 /** The class and agent a declaration sentence names. */
-export function declared(request: Request, cls: string): { cls: string; agent: string } {
-  return { cls, agent: request.unit.name }
+export function declared(request: Request, cls: string): Declared {
+  const { name, project } = request.unit
+  return { cls, agent: name, manifest: project.manifestFile(name) }
 }

@@ -6,7 +6,7 @@ What a Baori test looks like and the bar it must reach. "Done" is always a test 
 
 - Coverage is at least 95% for lines, branches and functions in every package. TypeScript runs `node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**'` (Node 22.8 or later); Go runs `go test -race -covermode=atomic -coverprofile` and the gate fails when `go tool cover -func` reports a package below 95%. Generated files, examples, scripts and Go `main()` functions are excluded. The floor never goes down. <!-- @rule RL-0b2d -->
 - TypeScript tests use `node:test` and `node:assert/strict`; Go tests use `testing`. MUST NOT add a third-party test runner, assertion library or mocking library. <!-- @rule RL-eff2 -->
-- A TypeScript test lives in its package's `test/` directory as `<subject>.test.ts`; a Go test lives next to its code as `<file>_test.go`. <!-- @rule RL-8fca -->
+- Framework code (the repo root and `packages/`) keeps its TypeScript tests in `test/` as `<subject>.test.ts`; an application under `examples/<p>/` keeps them in `tests/` or `tests/<module>/`; a Go test lives next to its code as `<file>_test.go`. <!-- @rule RL-8fca -->
 - A test's name is a sentence about behaviour (`refuses a write without access`). MUST NOT start it with "should" or "test". <!-- @rule RL-1095 -->
 - One behaviour per test. <!-- @rule RL-253a -->
 - MUST NOT commit `.only`, `.skip`, `todo` or `t.Skip`. <!-- @rule RL-fc32 -->

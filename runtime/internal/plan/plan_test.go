@@ -124,6 +124,17 @@ func TestBothValidatorsRefuseAModuleThatIsNotText(t *testing.T) {
 	}
 }
 
+func TestTheRefundExampleHasItsModuleAtTheTopOnly(t *testing.T) {
+	p := decodeExample(t)
+	if got, want := p.Module, "support"; got != want {
+		t.Errorf("module: got %q, want %q", got, want)
+	}
+	fraud := findStep(t, p, "fraud")
+	if fraud.Plan == nil || fraud.Plan.Module != "" {
+		t.Errorf("the inlined fraud check must have a plan and no module, got %+v", fraud.Plan)
+	}
+}
+
 func TestACompiledPlanWithNoModuleDecodes(t *testing.T) {
 	data, err := os.ReadFile("testdata/no-module.json")
 	if err != nil {

@@ -1,0 +1,9 @@
+import { z } from 'zod'
+
+import { Tool } from '../../../../../src/index.js'
+
+export class Risky extends Tool {
+  override readonly risk = 'low'
+  override readonly input = z.object({ orderId: z.string() })
+  override readonly output = z.object({ total: z.number() })
+}

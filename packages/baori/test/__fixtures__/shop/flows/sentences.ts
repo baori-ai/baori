@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { type AgentFlow, Approval, CodeStep, step } from '../../../../src/index.js'
 import { Base } from '../base.js'
 import { Assist } from '../helper.js'
-import { FindOrder } from '../tools/FindOrder.js'
-import { PayLater } from '../tools/PayLater.js'
+import { FindOrder } from '../app/tools/FindOrder.js'
+import { PayLater } from '../app/tools/PayLater.js'
 
 class Asked extends Approval {
   override readonly via = { slack: '#leads' }

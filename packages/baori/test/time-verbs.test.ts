@@ -5,7 +5,7 @@ import { Agent, type Flow } from '../src/index.js'
 import type { Duration, FlowNode } from '../src/flow/nodes.js'
 import { compile } from './__fixtures__/compile.js'
 import { Lead } from './__fixtures__/shop/parts.js'
-import { FindOrder } from './__fixtures__/shop/tools/FindOrder.js'
+import { FindOrder } from './__fixtures__/shop/app/tools/FindOrder.js'
 
 type Line = Flow<object, never>
 

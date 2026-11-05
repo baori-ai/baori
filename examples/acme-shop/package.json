@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "baori dev",
     "build": "baori build",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test tests/*/*.test.ts"
   },
   "dependencies": {
     "baori": "*",

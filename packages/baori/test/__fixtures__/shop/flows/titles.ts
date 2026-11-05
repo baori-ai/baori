@@ -1,10 +1,10 @@
 import { type AgentFlow, step } from '../../../../src/index.js'
 import { Base } from '../base.js'
 import { Lead, Paid, Shown } from '../parts.js'
-import { FindOrder } from '../tools/FindOrder.js'
-import { FindPerson } from '../tools/FindPerson.js'
-import { PayBack } from '../tools/PayBack.js'
-import { PayLater } from '../tools/PayLater.js'
+import { FindOrder } from '../app/tools/FindOrder.js'
+import { FindPerson } from '../app/tools/FindPerson.js'
+import { PayBack } from '../app/tools/PayBack.js'
+import { PayLater } from '../app/tools/PayLater.js'
 
 export class TitleGiven extends Base {
   override flow(): AgentFlow {

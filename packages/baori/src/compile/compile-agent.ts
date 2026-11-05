@@ -1,4 +1,4 @@
-import { join, relative, resolve } from 'node:path'
+import { relative, resolve } from 'node:path'
 
 import { checkPlan, explain, type Plan } from '@baori/contract'
 
@@ -11,7 +11,11 @@ import { buildPlan } from './build-plan.js'
 import { serializePlan } from './emit/serialize.js'
 import { evaluateInChild } from './evaluate/run-child.js'
 
-/** What to compile: the project folder and the agent's name, with optional overrides. */
+/**
+ * What to compile: the project folder and the agent's name, with optional overrides. module here is
+ * a code file path, relative to the root, in place of the agent's class file. It is not the plan's
+ * module, which is always the folder under app/ that holds the agent.
+ */
 export interface CompileOptions {
   readonly root: string
   readonly agent: string
@@ -39,7 +43,7 @@ async function agentOf(file: string, name: string, root: string): Promise<Agent>
 export async function compileAgent(options: CompileOptions): Promise<Plan> {
   const project = await loadProject(options.root)
   const manifest = project.manifest(options.agent)
-  const file = resolve(project.root, options.module ?? join('agents', options.agent, 'agent.ts'))
+  const file = resolve(project.root, options.module ?? project.classFile(options.agent))
   const name = options.exportName ?? 'default'
   const agent = await agentOf(file, name, project.root)
   const limitMs = options.limitMs ?? 10_000
