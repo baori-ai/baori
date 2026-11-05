@@ -1,6 +1,6 @@
 ---
 id: "TD-01M6H4M86JT7KR4EMGD6EW44XS"
-title: "Contract README, .env in .gitignore, missing bin/baori.js"
+title: "Contract README and .env in .gitignore"
 kind: "debt"
 severity: "low"
 status: "open"
