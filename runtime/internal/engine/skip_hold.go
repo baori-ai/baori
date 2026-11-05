@@ -75,10 +75,11 @@ func firstLeaf(value any, path string, test func(any) bool) (string, any, bool) 
 	return "", nil, false
 }
 
-// heldToTheLinesAround refuses a write no approval binds, at its own path or up its path, when a number in it crosses
-// the line of an upper check that nobody answered: one earlier in plan order with a recorded skip, or one beside it in
-// a parallel group with no finished answer from a person. It reads the plan, since a sibling's saved result may not
-// exist yet when this write starts.
+// heldToTheLinesAround refuses a write no approval binds, at its own path or up its path, in two cases. Beside an
+// approval in a parallel group with no finished answer from a person, it is refused whatever the approval's check
+// (D-01M6PVBY98YKS4CK21FN66GZEW). After an upper check earlier in plan order with a recorded skip, it is refused when a
+// number in it crosses the line. It reads the plan, since a sibling's saved result may not exist yet when this write
+// starts.
 func (w *writer) heldToTheLinesAround() error {
 	for origin := w.a.path; origin != ""; origin = parentPath(origin) {
 		if len(w.r.approvalsBinding(origin)) > 0 {
@@ -99,40 +100,50 @@ func (w *writer) heldToTheLinesAround() error {
 }
 
 func (w *writer) heldToTheLineAt(path string, s *plan.Step, earlier bool) error {
-	check := skippedCheck(s)
-	if check == nil {
-		return nil
-	}
-	words := w.r.nobodyAnswered(path, w.a.path, earlier)
+	beside := w.r.besideInParallel(path, w.a.path)
+	words := w.r.nobodyAnswered(path, earlier, beside)
 	if words == "" {
 		return nil
 	}
-	field, value, crossed := crossesLine(check, w.a.input)
-	if !crossed {
-		return nil
+	if check := skippedCheck(s); check != nil {
+		if field, value, crossed := crossesLine(check, w.a.input); crossed {
+			return fmt.Errorf("the approval at %s %s, and this write's %s is %s, which crosses %s%s",
+				path, words, fieldWords(field), valueWords(value), lineMarker, checkWords(check))
+		}
 	}
+	if beside {
+		return fmt.Errorf("the approval at %s %s, and this write runs beside it with no approval of its own",
+			path, words)
+	}
+	return nil
+}
+
+// fieldWords names a field of an input, or the input itself when that is one value.
+func fieldWords(field string) string {
 	if field == "" {
-		field = "whole input"
+		return "whole input"
 	}
-	return fmt.Errorf("the approval at %s %s, and this write's %s is %s, which crosses %s%s",
-		path, words, field, valueWords(value), lineMarker, checkWords(check))
+	return field
 }
 
 // nobodyAnswered says how an approval leaves a write with no person's answer behind it, or nothing when it does not.
-func (r *runner) nobodyAnswered(path, write string, earlier bool) string {
+func (r *runner) nobodyAnswered(path string, earlier, beside bool) string {
 	approval, _ := r.result(path)
-	if approval.Binding != nil && approval.Binding.Skipped && (earlier || r.besideInParallel(path, write)) {
+	if approval.Binding != nil && approval.Binding.Skipped && (earlier || beside) {
 		return "was skipped"
 	}
-	if approval.Status != events.StatusDone && r.besideInParallel(path, write) {
+	if approval.Status != events.StatusDone && beside {
 		return "has no answer from a person yet"
 	}
 	return ""
 }
 
 // besideInParallel tells whether the nearest group holding both steps is a parallel one, so neither waits for the
-// other.
+// other. A step's own fallback is not beside it: it runs only after the step has ended.
 func (r *runner) besideInParallel(one, other string) bool {
+	if strings.HasPrefix(other, one+".") {
+		return false
+	}
 	for group := parentPath(one); group != ""; group = parentPath(group) {
 		if strings.HasPrefix(other, group+".") {
 			return r.stepAt(group).Kind == plan.KindParallel
