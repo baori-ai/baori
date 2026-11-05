@@ -8,7 +8,7 @@ The language and toolchain rules for every TypeScript file. Lint is ESLint with 
 - MUST NOT use `any`. Use `unknown` and narrow it. <!-- @rule RL-ae09 -->
 - MUST NOT use `@ts-ignore`. `@ts-expect-error` carries its reason on the same line. <!-- @rule RL-51f7 -->
 - Type assertions (`as X`) and non-null assertions (`!`) are allowed only in tests and where a value cannot be narrowed, such as JSON read from a schema-validated file. `as const` and `satisfies` are always fine. <!-- @rule RL-a240 -->
-- Named exports only. The one exception is an agent's entry file, `agents/<name>/agent.ts`, which default-exports its `Agent` class. <!-- @rule RL-c244 -->
+- Named exports only. The one exception is an agent's class file, the one file named the PascalCase of its agent folder (`agents/refund/Refund.ts`), which default-exports its `Agent` class. <!-- @rule RL-c244 -->
 - Use `import type` for type-only imports and `export type` for type-only re-exports. <!-- @rule RL-f18c -->
 - MUST NOT use `require`, `namespace`, `enum` or `/// <reference>`. A fixed set of values is an `as const` array and the union derived from it. <!-- @rule RL-b7b2 -->
 - Node built-ins are imported with the `node:` prefix (`node:fs`), and relative imports end in `.js`, as `NodeNext` resolution requires. <!-- @rule RL-0862 -->

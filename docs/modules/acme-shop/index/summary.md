@@ -14,7 +14,7 @@ A support desk for a made-up webshop that runs entirely on fakes: no key, no acc
 
 | Item | Value |
 | --- | --- |
-| Scripts | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test test/*.test.ts`) |
+| Scripts | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test tests/*/*.test.ts`) |
 | Depends on | `baori`, `zod` |
 
 The root `npm run dev` runs this workspace's `dev`.

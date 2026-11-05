@@ -111,6 +111,7 @@ compliance:
   "plan": 1,
   "agent": "refund",
   "namespace": "com.acme",
+  "module": "support",
   "version": "1.0.0",
   "title": "Refund",
   "risk": "medium",

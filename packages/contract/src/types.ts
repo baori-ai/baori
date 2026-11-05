@@ -232,6 +232,10 @@ export type AgentStep = Common & {
      */
     namespace?: string
     /**
+     * The folder under app/ that holds this agent, for grouping on the living view. Absent for an agent directly under app/agents/ and on an inlined sub-agent plan. The guard takes no decision on it.
+     */
+    module?: string
+    /**
      * Agent version from agent.yaml. A run is pinned to the version it started on.
      */
     version: string
@@ -290,6 +294,10 @@ export interface Plan {
    * Project namespace set at install (for example com.acme). The full name is namespace/agent.
    */
   namespace?: string
+  /**
+   * The folder under app/ that holds this agent, for grouping on the living view. Absent for an agent directly under app/agents/ and on an inlined sub-agent plan. The guard takes no decision on it.
+   */
+  module?: string
   /**
    * Agent version from agent.yaml. A run is pinned to the version it started on.
    */

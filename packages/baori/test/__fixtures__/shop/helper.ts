@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
 import { Agent, type AgentFlow } from '../../../src/index.js'
-import { FarAway } from './tools/FarAway.js'
-import { FindOrder } from './tools/FindOrder.js'
+import { FarAway } from './app/tools/FarAway.js'
+import { FindOrder } from './app/tools/FindOrder.js'
 
 const AssistInput = z.object({ orderId: z.string() })
 const AssistOutput = z.object({ total: z.number() })

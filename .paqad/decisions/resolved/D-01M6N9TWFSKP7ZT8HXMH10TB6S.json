@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6N9TWFSKP7ZT8HXMH10TB6S",
+  "category": "delivery.open_pr",
+  "title": "Open a pull request for the decision 46 restructure",
+  "context": "The restructure is committed locally in four commits on feat/repository-restructure-from-decision-46. paqad's end check does not pass because the evidence bundle stays on the old branch and existing contract findings remain open; the PR states both.",
+  "options": [
+    {
+      "option_key": "open",
+      "label": "Push and open the pull request with the gaps stated",
+      "one_line_preview": "Push and open the pull request with the gaps stated",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "wait",
+      "label": "Leave it local",
+      "one_line_preview": "Leave it local",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "open",
+  "created_at": "2026-11-05T07:30:07.481Z",
+  "status": "resolved",
+  "change": "01M6N9R1MZTVZ54YHA236FXN4R",
+  "chosen": "open",
+  "rationale": "The owner answered: Yes, open the PR.",
+  "resolved_at": "2026-11-05T07:30:07.775Z",
+  "decision_id": "D-01M6N9TWFSKP7ZT8HXMH10TB6S",
+  "fingerprint": "sha256:db8487953904616f9506a2336a46f353861cc1d36e57691d1dfb82d93891c430",
+  "question": "Open a pull request for the decision 46 restructure",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6N9R1MZTVZ54YHA236FXN4R",
+  "ttl_until": "2026-11-06T07:30:07.481Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "open",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T07:30:07.775Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner answered: Yes, open the PR."
+  }
+}

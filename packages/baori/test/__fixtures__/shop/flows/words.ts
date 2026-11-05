@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { CodeStep, step } from '../../../../src/index.js'
 import { Assist } from '../helper.js'
 import { Guess, Loud } from '../parts.js'
-import { FindOrder } from '../tools/FindOrder.js'
-import { FindPerson } from '../tools/FindPerson.js'
+import { FindOrder } from '../app/tools/FindOrder.js'
+import { FindPerson } from '../app/tools/FindPerson.js'
 import { flowed } from './sentences.js'
 
 class Check extends CodeStep {

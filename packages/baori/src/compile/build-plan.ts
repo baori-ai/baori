@@ -37,6 +37,7 @@ export function buildPlan(unit: Unit, agent: Agent): Fields {
     plan: 1,
     agent: unit.manifest.name,
     namespace: top ? unit.project.config.namespace : undefined,
+    module: top ? unit.project.moduleOf(unit.name) : undefined,
     version: unit.manifest.version,
     title: sentenceCase(unit.cls),
     risk: unit.manifest.risk,

@@ -1,0 +1,8 @@
+name: ledger
+version: 1.0.0
+job: A fixture agent for the layout tests.
+risk: low
+tools:
+  find-order: read
+  post-entry: read
+agents: [desk, solo]

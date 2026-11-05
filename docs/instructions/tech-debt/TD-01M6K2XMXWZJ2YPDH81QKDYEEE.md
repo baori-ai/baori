@@ -23,7 +23,7 @@ closed_reason: null
 
 ## What
 
-The seven plans under `runtime/internal/engine/testdata/compiled/` are committed compiler output, and the flows they came from sit only in a scratch directory outside the repo. The header of `runtime/internal/engine/any_failure_compiled_test.go` gives each flow as one line of summary, with no classes or agent.yaml. Nothing in the repo can regenerate them, and no test compares them with what `packages/baori` compiles today, unlike the refund plan, which has a byte-equal test in `examples/acme-shop/test/refund-plan.test.ts`.
+The seven plans under `runtime/internal/engine/testdata/compiled/` are committed compiler output, and the flows they came from sit only in a scratch directory outside the repo. The header of `runtime/internal/engine/any_failure_compiled_test.go` gives each flow as one line of summary, with no classes or agent.yaml. Nothing in the repo can regenerate them, and no test compares them with what `packages/baori` compiles today, unlike the refund plan, which has a byte-equal test in `examples/acme-shop/tests/support/refund-plan.test.ts`.
 
 Checked on 3d49719: the scratch source recompiled through `compileAgent` is byte-equal to all seven, so there is no drift yet.
 
