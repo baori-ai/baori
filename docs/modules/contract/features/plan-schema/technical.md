@@ -4,7 +4,7 @@
 
 ## Top level
 
-Required: `plan`, `agent`, `version`, `steps`. Also: `namespace`, `title`, `input`, `output`, `outputReads`, `risk`, `budget`, `onFailed`, `metadata`.
+Required: `plan`, `agent`, `version`, `steps`. Also: `namespace`, `module`, `title`, `input`, `output`, `outputReads`, `risk`, `budget`, `onFailed`, `metadata`.
 
 ## Steps
 

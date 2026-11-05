@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA](TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA.md) (debt, low): The text read of a tool file keeps known limits
+- [TD-01M6M61K525V0ZFA2GNAJBPASE](TD-01M6M61K525V0ZFA2GNAJBPASE.md) (gap, low): The plan schema's metadata objects are open, which RL-8b38 refuses
 - [TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J](TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J.md) (gap, low): A bare truthy read says is set where a set value can still fail the condition
 - [TD-01M6KW9Z2B22AKVPWW6HA7WVM0](TD-01M6KW9Z2B22AKVPWW6HA7WVM0.md) (gap, low): A closing clause on one group entry reads as covering the whole group
 - [TD-01M6KW9YJMKWRH6SFMF68WM8P0](TD-01M6KW9YJMKWRH6SFMF68WM8P0.md) (gap, medium): A gate's hand-over is stated in its title and tells no team

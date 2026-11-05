@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6M7WKSZRXXV2SYSQJ6901BV",
+  "category": "spec.change",
+  "title": "Remove the issue-number tokens from two tech debt notes",
+  "context": "RL-8b44 flags #2 at TD-01M6KN4AVTG8Q8BGKGW8X9CY57.md:35 and a token at TD-01M6M63D30JBJ329ZB15487G3W.md:25. FR-43 keeps the prose of TD-01M6KN4AVTG8Q8BGKGW8X9CY57 as a record. The finding fires because FR-43 edited that note's files list, and it may stop delivery.",
+  "options": [
+    {
+      "option_key": "remove",
+      "label": "Remove the one token in each note; the rest of the prose stays",
+      "one_line_preview": "Remove the one token in each note; the rest of the prose stays",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep",
+      "label": "Keep the prose and record an override at delivery",
+      "one_line_preview": "Keep the prose and record an override at delivery",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "remove",
+  "created_at": "2026-11-04T21:36:52.543Z",
+  "status": "resolved",
+  "change": "01M6M0S0BRKD7AAA05CCWMZWSH",
+  "chosen": "remove",
+  "rationale": "The owner approved removing the two tokens when they accepted the recommended list on 4 November 2026.",
+  "resolved_at": "2026-11-04T21:36:52.821Z",
+  "decision_id": "D-01M6M7WKSZRXXV2SYSQJ6901BV",
+  "fingerprint": "sha256:6aba92c663db89f0358895e5fb4f1cf48aef5e5d5e0cda00cd801e83dd077e9e",
+  "question": "Remove the issue-number tokens from two tech debt notes",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6M0S0BRKD7AAA05CCWMZWSH",
+  "ttl_until": "2026-12-04T21:36:52.543Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "remove",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-04T21:36:52.821Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner approved removing the two tokens when they accepted the recommended list on 4 November 2026."
+  }
+}
