@@ -54,7 +54,8 @@ func checkValue(value any) string {
 func outcomeOf(b *bench, order any, check string) string {
 	b.t.Helper()
 	falseFromTheWorker(b, order, map[string]any{amountKey: 1.0})
-	return b.status(b.runToRest(planOf(b.t, checkedOrder, checkedAsk(check), checkedWrite), nil))
+	seen := map[string]any{amountKey: 1.0}
+	return b.status(b.runToRest(planOf(b.t, checkedOrder, checkedAsk(check), checkedWrite), seen))
 }
 
 func TestTheGuardsOwnCheckDecidesWhetherAFalseSkips(t *testing.T) {
@@ -104,7 +105,8 @@ func TestNumbersCompareByValueWhateverGoTypeHoldsThem(t *testing.T) {
 		b.stub.On("order", outputs(map[string]any{totalKey: int64(40)}))
 		b.stub.On(askPath, workertest.Script{Condition: conditionFalse()})
 		b.stub.On(refundPath, workertest.Script{Map: mapTo(map[string]any{amountKey: 1.0})})
-		runID := b.runToRest(planOf(b.t, checkedOrder, checkedAsk(checkOf(">", 100)), checkedWrite), nil)
+		seen := map[string]any{amountKey: int64(1)}
+		runID := b.runToRest(planOf(b.t, checkedOrder, checkedAsk(checkOf(">", 100)), checkedWrite), seen)
 		expect(b.t, "an int beside a float", b.status(runID), store.RunCompleted)
 	})
 }
@@ -220,14 +222,14 @@ func TestTheLineHoldsEveryNumberInTheBoundWrite(t *testing.T) {
 		{"99999 over the line asks", ">", map[string]any{amountKey: 99999.0}, store.RunWaiting},
 		{"exactly the line under > skips", ">", map[string]any{amountKey: 100.0}, store.RunCompleted},
 		{"exactly the line under >= asks", ">=", map[string]any{amountKey: 100.0}, store.RunWaiting},
-		{"an amount as text is an open route", ">", map[string]any{amountKey: "99999"}, store.RunCompleted},
-		{"a number under the line is an open route", ">", map[string]any{amountKey: 99.0}, store.RunCompleted},
+		{"an unseen amount as text asks", ">", map[string]any{amountKey: "99999"}, store.RunWaiting},
+		{"an unseen number under the line asks", ">", map[string]any{amountKey: 99.0}, store.RunWaiting},
 		{"an unrelated number asks, a cost accepted", ">", map[string]any{"units": 500.0}, store.RunWaiting},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			inBubble(t, func(b *bench) {
-				falseFromTheWorker(b, map[string]any{totalKey: 40.0}, tc.sent)
+				falseFromTheWorker(b, map[string]any{totalKey: 40.0, "limit": 100.0}, tc.sent)
 				runID := b.runToRest(planOf(b.t, checkedOrder, checkedAsk(checkOf(tc.op, 100)), checkedWrite), nil)
 				expect(b.t, "status", b.status(runID), tc.want)
 			})
@@ -239,7 +241,8 @@ func TestALowerOpHasNoLineToHold(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		falseFromTheWorker(b, map[string]any{totalKey: 40.0}, map[string]any{amountKey: 99999.0})
 		runID := b.runToRest(planOf(b.t, checkedOrder, checkedAsk(checkOf("<", 10)), checkedWrite), nil)
-		expect(b.t, "an open route, named in the tech debt", b.status(runID), store.RunCompleted)
+		expect(b.t, "the value-seen rule holds it", b.status(runID), store.RunWaiting)
+		expect(b.t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
 	})
 }
 

@@ -171,7 +171,7 @@ func TestAHealthyFalseStillSkipsTheApprovalAndSends(t *testing.T) {
 			b, _ := overHTTP(t)
 			scriptFragment(b, screenPath)
 			b.stub.On(screenPath, outputs(map[string]any{"risky": false}))
-			runID := b.runToRest(planOf(t, compiledScreen, largeReading(read), compiledPay), fragmentInput())
+			runID := b.runToRest(planOf(t, compiledScreen, largeReading(read), compiledPay), refundOf(140.0))
 			expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusSkipped)
 			expect(t, "approval.requested events", len(named(b.events(runID), events.NameApprovalRequested)), 0)
 			expect(t, "sends", paySends(b), 1)
@@ -244,7 +244,7 @@ func TestAStepWhoseFallbackAnsweredHasNotFailed(t *testing.T) {
 					return wire.ConditionResponse{}, &wire.CallError{Message: screenThrew}
 				},
 			})
-			runID := b.runToRest(planOf(t, tc.step, largeReading(readsScreen), compiledPay), fragmentInput())
+			runID := b.runToRest(planOf(t, tc.step, largeReading(readsScreen), compiledPay), refundOf(140.0))
 			expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusSkipped)
 			expect(t, "approval.skipped events", len(named(b.events(runID), events.NameApprovalSkipped)), 1)
 			expect(t, "sends", paySends(b), 1)
@@ -435,7 +435,7 @@ func TestReadsThatMayBeIncompleteDecideNothing(t *testing.T) {
 	partial := strings.Replace(largeReading(orderTotalRead), `"title"`, `"readsPartial":true,"title"`, 1)
 	b, _ := overHTTP(t)
 	scriptFragment(b, "healthy")
-	runID := b.runToRest(planOf(t, compiledScreen, partial, compiledPay), fragmentInput())
+	runID := b.runToRest(planOf(t, compiledScreen, partial, compiledPay), refundOf(140.0))
 	expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusSkipped)
 	expect(t, "sends", paySends(b), 1)
 }
