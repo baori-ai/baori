@@ -30,6 +30,8 @@ const CARRIED_ROUTES = [
   'TestOpenRouteAWrongValueAlreadyInTheDataStillClearsASkip',
   'TestOpenRouteASecondWriteUnderTheLineGoesOut',
   'TestOpenRouteASecondWriteHeldAsTextGoesOut',
+  'TestOpenRouteASecondWriteAfterASkipWithALowerOrStrictCheckGoesOut',
+  'TestOpenRouteALaterWriteAfterAGroupFalseSkippedItsApprovalGoesOut',
   'TestOpenRouteAPlainStepMisdeclaredAsAReadRuns',
   'TestAFallbacksOwnNumberUnderTheLineOfASkipGoesOut',
   'TestOpenRouteAFallbacksOwnFieldHeldAsTextGoesOut',
