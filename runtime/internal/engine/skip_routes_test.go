@@ -156,11 +156,13 @@ func TestAc29RouteR7LeavesAWriteAPersonClearedAndAWriteAheadOfTheApproval(t *tes
 func TestAc29RouteR8AReadFallbackOverTheLineOfASkipIsStoppedWithAStatedFailure(t *testing.T) {
 	cases := []struct {
 		name string
-		sent map[string]any
+		sent any
 		word string
 	}{
 		{"cents over the line", map[string]any{amountKey: 40.0, centsKey: 9999900.0}, centsKey},
 		{"its amount over the line", amountOf(500.0), amountKey},
+		{"a whole input that is one number", largeAmount, "the fallback's whole input is 99999"},
+		{"a whole input that is a list", []any{largeAmount}, "the fallback's 0 is 99999"},
 	}
 	readFallback := strings.Replace(boundWrite, `"tool":"manual-refund","access":"write"`,
 		`"tool":"look","access":"read"`, 1)
@@ -170,7 +172,7 @@ func TestAc29RouteR8AReadFallbackOverTheLineOfASkipIsStoppedWithAStatedFailure(t
 				b.stub.On("order", outputs(fortyOrder()))
 				b.stub.On(askPath, workertest.Script{Condition: conditionFalse()})
 				b.stub.On(refundPath, workertest.Script{Map: mapTo(amountOf(40.0)), Execute: providerFails})
-				b.stub.On(manualPath, workertest.Script{Map: mapTo(tc.sent)})
+				b.stub.On(manualPath, workertest.Script{Map: mapValue(tc.sent)})
 				runID := b.runToRest(planOf(b.t, checkedOrder, checkedAsk(checkOf(">", 100)), readFallback), nil)
 				expectRefused(b, runID, manualPath, askPath, tc.word, "order.total > 100")
 			})
