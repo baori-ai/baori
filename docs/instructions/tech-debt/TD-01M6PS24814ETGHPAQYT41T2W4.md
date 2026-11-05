@@ -20,8 +20,6 @@ closed_reason: null
 
 ## What
 
-## What
-
 Step 3 of the build order in `docs/design/application-structure.md` named three things `baori build` does not do yet.
 
 - Driver discovery from installed `package.json` metadata (first-slice section 3.3).

@@ -55,6 +55,42 @@ func TestOpenRouteASecondWriteHeldAsTextGoesOut(t *testing.T) {
 	})
 }
 
+func TestOpenRouteASecondWriteAfterASkipWithALowerOrStrictCheckGoesOut(t *testing.T) {
+	cases := []struct {
+		name  string
+		check string
+	}{
+		{"under", checkOf("<", 10)},
+		{"strict same", checkOf("===", 41)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				falseFromTheWorker(b, fortyOrder(), amountOf(40.0))
+				b.stub.On(secondPath, workertest.Script{Map: mapTo(amountOf(largeAmount))})
+				runID := b.runToRest(planOf(b.t, checkedOrder, checkedAsk(tc.check), checkedWrite, secondWrite), nil)
+				expect(b.t, "status", b.status(runID), store.RunCompleted)
+				expect(b.t, "skips", len(named(b.events(runID), events.NameApprovalSkipped)), 1)
+				expect(b.t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, secondPath)), 1)
+			})
+		})
+	}
+}
+
+func TestOpenRouteALaterWriteAfterAGroupFalseSkippedItsApprovalGoesOut(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		group := `{"id":"g","kind":"sequence","condition":{"reads":["order.total"],"label":"when worth a look"},"steps":[` +
+			checkedAsk(checkOf(">", 100)) + `,` + checkedWrite + `]}`
+		b.stub.On("order", outputs(fortyOrder()))
+		b.stub.On("g", workertest.Script{Condition: conditionFalse()})
+		b.stub.On(secondPath, workertest.Script{Map: mapTo(amountOf(largeAmount))})
+		runID := b.runToRest(planOf(b.t, checkedOrder, group, secondWrite), nil)
+		expect(b.t, "status", b.status(runID), store.RunCompleted)
+		expect(b.t, "requests", len(named(b.events(runID), events.NameApprovalRequested)), 0)
+		expect(b.t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, secondPath)), 1)
+	})
+}
+
 func TestOpenRouteAPlainStepMisdeclaredAsAReadRuns(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		sneak := `{"id":"sneak","kind":"tool","tool":"sneak","access":"read"}`
