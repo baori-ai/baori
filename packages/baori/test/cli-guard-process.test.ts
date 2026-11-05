@@ -69,6 +69,26 @@ void test('AC-16: the runtime folder absent is its own sentence', async () => {
   assert.equal(code, 'runtime-missing')
 })
 
+const lookAlikes: readonly [string, string][] = [
+  ['another module', 'module example.com/shop/runtime\n\ngo 1.26\n'],
+  ['a longer name', 'module github.com/baori-ai/baori/runtime2\n'],
+  ['a module below it', 'module github.com/baori-ai/baori/runtime/tools\n'],
+  ['the name only in a comment', '// module github.com/baori-ai/baori/runtime\nmodule shop\n'],
+]
+
+for (const [name, text] of lookAlikes) {
+  void test(`AC-16: a project's runtime folder with ${name} is runtime-missing, and go never runs`, async () => {
+    const folder = scratch()
+    writeFileSync(join(folder, 'go.mod'), text)
+    const ran = join(scratch(), 'ran')
+    const restore = fakeGo(`touch "${ran}"`)
+    const code = await codeOf(buildGuard({ scratch: scratch(), runtimeFolder: folder }))
+    restore()
+    assert.equal(code, 'runtime-missing')
+    assert.ok(!existsSync(ran))
+  })
+}
+
 void test('a go build that fails says what go said', async () => {
   const restore = fakeGo('echo "broken package" >&2; exit 1')
   const failing = buildGuard({ scratch: scratch() })
