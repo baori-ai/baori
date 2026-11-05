@@ -1,0 +1,57 @@
+import { parseArgs } from 'node:util'
+
+import { badFlag, badPort } from '../errors/cli.js'
+
+type Choices = NonNullable<Parameters<typeof parseArgs>[0]>['options']
+
+const usages = {
+  build: 'baori build [--agent <name>] [--json]',
+  dev: 'baori dev [--port <number>]',
+} as const
+
+type Command = keyof typeof usages
+
+const buildFlags = { agent: { type: 'string' }, json: { type: 'boolean' } } as const
+const devFlags = { port: { type: 'string' } } as const
+
+/** What baori build was asked for. */
+export interface BuildFlags {
+  readonly agent?: string
+  readonly json: boolean
+}
+
+type Token = NonNullable<ReturnType<typeof parseArgs>['tokens']>[number]
+
+function tokenProblem(token: Token, options: Choices, command: Command): string | undefined {
+  if (token.kind === 'positional') return `baori ${command} takes no ${token.value}`
+  if (token.kind !== 'option') return undefined
+  const type = options?.[token.name]?.type
+  if (type === undefined) return `baori ${command} has no flag ${token.rawName}`
+  if (type === 'string' && token.value === undefined) return `${token.rawName} needs a value`
+  if (type === 'boolean' && token.value !== undefined) return `${token.rawName} takes no value`
+  return undefined
+}
+
+function checked(args: readonly string[], options: Choices, command: Command) {
+  const parsed = parseArgs({ args: [...args], options, strict: false, tokens: true })
+  for (const token of parsed.tokens) {
+    const problem = tokenProblem(token, options, command)
+    if (problem !== undefined) throw badFlag(problem, usages[command])
+  }
+  return parsed.values
+}
+
+export function buildFlagsOf(args: readonly string[]): BuildFlags {
+  const values = checked(args, buildFlags, 'build')
+  const json = values.json === true
+  return typeof values.agent === 'string' ? { agent: values.agent, json } : { json }
+}
+
+/** The guard's port from the command line: a number only, 0 for a free one. */
+export function devPortOf(args: readonly string[]): number {
+  const given = checked(args, devFlags, 'dev').port
+  if (typeof given !== 'string') return 0
+  const port = Number(given)
+  if (!/^\d+$/.test(given) || port > 65535) throw badPort(given)
+  return port
+}

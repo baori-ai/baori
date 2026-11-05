@@ -1,0 +1,22 @@
+import '../compile/evaluate/resolve-hook.js'
+
+import { badCommand } from '../errors/cli.js'
+import { buildCommand } from './build-command.js'
+import type { Io } from './io.js'
+import { buildFlagsOf } from './parse-flags.js'
+
+function dispatch(args: readonly string[], io: Io): Promise<number> {
+  const [command, ...rest] = args
+  if (command === 'build') return buildCommand(buildFlagsOf(rest), io)
+  throw badCommand(command)
+}
+
+/** Runs one command and gives its exit code. An error's own sentence reaches the person unwrapped. */
+export async function main(args: readonly string[], io: Io): Promise<number> {
+  try {
+    return await dispatch(args, io)
+  } catch (error) {
+    io.err(error instanceof Error ? error.message : String(error))
+    return 1
+  }
+}

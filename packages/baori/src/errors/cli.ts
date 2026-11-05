@@ -1,0 +1,70 @@
+import { BuildError } from './BuildError.js'
+
+const commands = 'Run baori build or baori dev.'
+
+export function badCommand(given: string | undefined): BuildError {
+  const opening =
+    given === undefined ? 'baori needs a command.' : `${given} is not a baori command.`
+  return new BuildError('bad-command', `${opening} ${commands}`)
+}
+
+/** A flag the command does not take, or one with no value, with what the command does take. */
+export function badFlag(what: string, usage: string): BuildError {
+  return new BuildError('bad-flag', `${what}. Run ${usage}.`)
+}
+
+export function badPort(given: string): BuildError {
+  return new BuildError(
+    'bad-port',
+    `--port takes a port number from 0 to 65535, and ${given} is not one. Pass a number, or 0 for a free port.`,
+  )
+}
+
+export function noAgents(root: string): BuildError {
+  return new BuildError(
+    'no-agents',
+    `There is no agent under app/ in ${root}. Add app/agents/<name>/agent.yaml and its class file, then try again.`,
+  )
+}
+
+export function plansFolderLink(folder: string): BuildError {
+  return new BuildError(
+    'plans-folder-link',
+    `${folder} is a symbolic link, and Baori writes plans only into a real folder of this project. Remove the link and build again.`,
+  )
+}
+
+export function badSamples(file: string, why: string): BuildError {
+  return new BuildError(
+    'bad-samples',
+    `${file} ${why}. Make it a JSON array holding at least one input, or remove the file.`,
+  )
+}
+
+export function goMissing(): BuildError {
+  return new BuildError(
+    'go-missing',
+    'baori dev builds the guard with the Go toolchain, and go is not on your PATH. Install Go, then run baori dev again.',
+  )
+}
+
+export function runtimeMissing(): BuildError {
+  return new BuildError(
+    'runtime-missing',
+    'baori dev builds the guard from the runtime folder of the Baori repository, and that folder is not beside this package. Run baori dev from a clone of the repository.',
+  )
+}
+
+export function guardStopped(said: string): BuildError {
+  return new BuildError(
+    'guard-stopped',
+    `The guard stopped before it was serving: ${said}. Fix that, then run baori dev again.`,
+  )
+}
+
+export function devPartDied(part: string, how: string): BuildError {
+  return new BuildError(
+    'dev-part-died',
+    `The ${part} stopped on its own (${how}), so baori dev stopped too. Read its last lines above, then run baori dev again.`,
+  )
+}
