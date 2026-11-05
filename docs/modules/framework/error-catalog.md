@@ -1,6 +1,6 @@
 # The framework error catalog
 
-Every error the `baori` compiler raises is a `BuildError`. Its `code` is one entry below and its `message` is the sentence, with the names of the line filled in. A sentence names the class first (`sibling-read` names the plan id instead), says what is wrong and ends with the fix. It never carries a stack trace, an absolute path or the content of a file. The test `every catalog entry is produced by one of the cases above` in `packages/baori/test/errors.test.ts` proves each entry is raised by at least one test.
+Every error the `baori` compiler and command raise is a `BuildError`. Its `code` is one entry below and its `message` is the sentence, with the names of the line filled in. A sentence names the class first (`sibling-read` names the plan id instead), says what is wrong and ends with the fix. It never carries a stack trace, an absolute path or the content of a file. The test `every catalog entry is produced by one of the cases above` in `packages/baori/test/errors.test.ts` proves each entry is raised by at least one test.
 
 `<place>` stands for `on line <n> of the <Agent> flow ("<title>", key <key>)`.
 
@@ -89,5 +89,21 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 | `fake-nameless-class` | `<Kind>.fake got a class with no name, and a fake crosses to the worker under the name of its class. Give the class a name.` | `AI.fake`, `Tool.fake` or `Agent.fake` got an anonymous class | Name the class |
 | `fake-function-from-test` | `<Kind>.fake(<Class>) answers with a function, which cannot cross from this process to the worker. Register it in a file under app/fakes, or answer with a value here.` | `startWorker` found a function answer in the caller's registry | Move it to `app/fakes` or answer with a value |
 | `fake-after-worker-start` | `A worker started from this process is running, and it took its fakes when it started. Stop it, change the fakes, and start a new worker.` | A fake or `resetFakes` was called while a worker runs | Stop the worker first |
+| `worker-plans-choice` | `startWorker takes plan or plans, not both and not neither.` | `startWorker` got both, neither, or an empty `plans` | Give one |
+
+## The CLI
+
+| Code | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| `bad-command` | `baori needs a command. Run baori build or baori dev.` or `<word> is not a baori command. Run baori build or baori dev.` | No command, or an unknown one | Run a command |
+| `bad-flag` | `baori <command> has no flag <flag>. Run <usage>.`, `baori <command> takes no <word>. Run <usage>.`, `<flag> needs a value. Run <usage>.` or `<flag> takes no value. Run <usage>.` | A flag or word the command does not take | Use the usage shown |
+| `bad-port` | `--port takes a port number from 0 to 65535, and <given> is not one. Pass a number, or 0 for a free port.` | A `--port` that is no port number, a host included | Pass a number |
+| `no-agents` | `There is no agent under app/ in <folder>. Add app/agents/<name>/agent.yaml and its class file, then try again.` | `app/` holds no `agent.yaml` | Add an agent |
+| `plans-folder-link` | `<folder> is a symbolic link, and Baori writes plans only into a real folder of this project. Remove the link and build again.` | `.baori` or `.baori/plans` is a link | Remove the link |
+| `bad-samples` | `<file> is not valid JSON. Make it a JSON array holding at least one input, or remove the file.` or the same with `is not a non-empty array` | A `samples.json` dev cannot use | Fix or remove it |
+| `go-missing` | `baori dev builds the guard with the Go toolchain, and go is not on your PATH. Install Go, then run baori dev again.` | No `go` to build the guard with | Install Go |
+| `runtime-missing` | `baori dev builds the guard from the runtime folder of the Baori repository, and that folder is not beside this package. Run baori dev from a clone of the repository.` | Baori installed without the repository | Use a clone, until a prebuilt guard ships |
+| `guard-stopped` | `The guard stopped before it was serving: <its own words>. Fix that, then run baori dev again.` | A failed `go build`, a port taken, or a guard that exited early | What the guard said |
+| `dev-part-died` | `The <worker or guard> stopped on its own (<how>), so baori dev stopped too. Read its last lines above, then run baori dev again.` | Either process ended with no signal to dev | Read its log |
 
 An error inside a sub-agent keeps its code and is prefixed with the parent line: `In <Class> <place>: <sentence>`.

@@ -658,3 +658,38 @@ Stated and accepted:
 - Give the compile child the same flag and name the FR-37 limit (D-01M6P9QGPFXB4J25YY5D9DZNNM). The child has no `node:sqlite`, so a top-level import stops at compile with `evaluator-stopped`. A required read tool reaching for it retries and fails with no `ERR_ACCESS_DENIED`, and a write tool's empty 500 reads as unknown and can park. The proof found more than the decision assumed: `compileAgent` loads the agent file in the calling process first, unsealed, so TD-01M6P8HK8NS9AJ1KWYABX375E9 stays open under the decision below.
 - Accept the `process.nextTick` route as a named limit (D-01M6P9QH9QVBRS6638PZ18JTXE). A tool in the sealed child can hook it, hear a later `/execute` whole and see `process.channel` and `process.disconnect` during the read, and `process.kill(process.ppid, 0)` works. No code changed; `api.md` and TD-01M6P9JT3SZVSCS6E8EPN00PDK state it.
 - Accept the unsealed import as a named limit (D-01M6PDQ9MJR3JQ5K6532CZNGG3). `compileAgent` (`agentOf` in `packages/baori/src/compile/compile-agent.ts`) imports the agent file unsealed in the calling process before the sealed compile child runs, so its top-level code can write outside the project during a compile. No code changed. The compile route stays open in TD-01M6P8HK8NS9AJ1KWYABX375E9, to settle before live mode.
+
+## 2026-11-05: The CLI, and the value-seen rule (change 01M6PK1RMJMKXPXG5DJE1J9EYT)
+
+Status: accepted.
+
+The owner answered seven questions:
+
+- Q1. Add the value-seen rule to the guard, close TD-01M6NTKQPM705NT2X6K7FVV01V and name the rest in a new open entry (TD-01M6PS23KMSZ2X5NFE6V9VJV53). A computed value the context does not hold always asks a person, which is a stated cost.
+- Q2. Every listed agent can be started, so one worker serves many plans.
+- Q3. `samples.json`, with a marked spot for an agent that has none.
+- Q4. One more paste-ready command in the block, answering an approval.
+- Q5. Each route's test shows the new ask or refusal, then that nothing goes out, seen failing on the old code first.
+- Q6. Declared-but-unused warnings only. The rest moved to TD-01M6PS24814ETGHPAQYT41T2W4.
+- Q7. A new feature page named `cli`.
+
+Defaults taken at the specification stage, which the owner can change:
+
+- A negative amount asks, seen or not.
+- A parallel sibling write is held by plan order.
+- A plain step misdeclared `access: read` is carried by name into the new entry, as a guard check cannot tell it from a real read.
+- A missing `dist` gets a sentence naming `npm run build`.
+- SIGHUP takes the same stop path as SIGINT.
+- Mac and Linux only.
+- `--json` on a failure: nothing on stdout, the sentence on stderr, exit 1.
+- A fallback's own field under the line or held as text, and a second write under the line or held as text, stay open by name.
+- The first sample of the first agent in sorted order with a `samples.json` is the printed one, the file is an array of inputs, and a sample failing the schema does not stop dev.
+- Ctrl+C before the block prints exits 0 as any other stop.
+
+Rejected at the specification stage, on what a prototype measured: reading a whole-string number as a number, and making every non-upper false ask. Each failed existing tests that pin a healthy skip.
+
+Stated and accepted:
+
+- A project with no agent under `app/` stops the build with the sentence `no-agents`, as an empty result is not success (RL-3697).
+- `startWorker` with an empty `plans` is refused as neither.
+- A signal has to reach dev: npm does not pass SIGHUP on. See the [CLI page](modules/framework/features/cli/technical.md).

@@ -1,0 +1,33 @@
+# The CLI: commands
+
+The bin is `packages/baori/bin/baori.js`. Every error is the catalog's sentence with exit code 1, and no stack trace: see the [error catalog](../../error-catalog.md).
+
+## `baori build`
+
+Loads the project from the current directory and writes one `.baori/plans/<agent>.json` per agent.
+
+| Flag | Does |
+| --- | --- |
+| `--agent <name>` | Builds that one agent and leaves the other plans in place. An unknown name gets `missing-manifest`. |
+| `--json` | Prints the summary as one JSON object on stdout. On a failure stdout stays empty and the sentence goes to stderr. |
+
+The summary is `{ "agents": [ { "name", "module", "steps", "warnings": [ { "file", "message" } ], "plan" } ] }`. `module` is `null` for an agent directly under `app/agents/`. `steps` counts every step of the plan, fallbacks and sub-agent steps included.
+
+## `baori dev`
+
+Runs the build, starts the worker and the guard, prints the block and streams both logs prefixed `guard:` and `worker:`.
+
+| Flag | Does |
+| --- | --- |
+| `--port <number>` | Fixes the guard's port on `127.0.0.1`. A port number only, no host. `0`, the default, takes a free one. The worker always takes a free port. |
+
+The block holds, in this order: the agents and their modules, the run API address, a command starting a run, the event address with `<runId>`, the approvals address, a command answering an approval, and one line about the living view.
+
+| Exit | When |
+| --- | --- |
+| 0 | SIGINT, SIGTERM or SIGHUP, at any point, a first `go build` included |
+| 1 | A build error, a bad `samples.json`, a start that failed, or the guard or the worker stopping on its own, named in the sentence |
+
+## `samples.json`
+
+Optional, beside `agent.yaml`: a non-empty JSON array of inputs. The printed command uses the first sample of the first agent in sorted order that has a file. With no file anywhere, it names the first agent with `<input>` as a marked spot.

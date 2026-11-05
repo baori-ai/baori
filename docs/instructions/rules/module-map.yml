@@ -71,7 +71,15 @@ modules:
     source_paths:
       - packages/baori
     evidence: {}
-    features: []
+    features:
+      - name: The CLI
+        slug: cli
+        auto_update_feature_name: false
+        derivation: user
+        confidence: high
+        source_paths:
+          - packages/baori/bin
+          - packages/baori/src/cli
   - name: The guard (runtime)
     slug: guard
     auto_update_module_name: false

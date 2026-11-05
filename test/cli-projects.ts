@@ -1,0 +1,64 @@
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const repo = fileURLToPath(new URL('..', import.meta.url))
+const fixture = fileURLToPath(new URL('./__fixtures__/cli-project/', import.meta.url))
+const nearby = fileURLToPath(new URL('./__fixtures__/', import.meta.url))
+
+/** A throwaway project. */
+export interface Project {
+  readonly root: string
+  readonly drop: () => void
+}
+
+const held = (root: string): Project => ({
+  root,
+  drop: () => {
+    rmSync(root, { recursive: true, force: true })
+  },
+})
+
+/** A copy of the small project inside this repository, where baori dev finds the Go runtime. */
+export function repoProject(): Project {
+  const root = mkdtempSync(join(nearby, 'tmp-'))
+  cpSync(fixture, root, { recursive: true })
+  return held(root)
+}
+
+function dependenciesOf(folder: string): string[] {
+  const text = readFileSync(join(folder, 'package.json'), 'utf8')
+  const { dependencies } = JSON.parse(text) as { dependencies?: Record<string, string> }
+  return Object.keys(dependencies ?? {})
+}
+
+/** What an install of baori holds: itself, its contract, and every package they need, as real folders. */
+function install(modules: string): void {
+  const baori = join(repo, 'packages/baori')
+  const contract = join(repo, 'packages/contract')
+  for (const part of ['bin', 'dist', 'package.json']) {
+    cpSync(join(baori, part), join(modules, 'baori', part), { recursive: true })
+  }
+  for (const part of ['dist', 'schema', 'package.json']) {
+    cpSync(join(contract, part), join(modules, '@baori/contract', part), { recursive: true })
+  }
+  const wanted = [...dependenciesOf(baori), ...dependenciesOf(contract), 'zod']
+  const seen = new Set<string>(['@baori/contract', 'baori'])
+  while (wanted.length > 0) {
+    const name = wanted.pop() ?? ''
+    if (seen.has(name)) continue
+    seen.add(name)
+    const from = join(repo, 'node_modules', name)
+    cpSync(from, join(modules, name), { recursive: true, dereference: true })
+    wanted.push(...dependenciesOf(from))
+  }
+}
+
+/** A project outside this repository with baori installed in it, and that install's own bin. */
+export function outsideProject(): Project & { readonly bin: string } {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'baori-project-')))
+  cpSync(fixture, root, { recursive: true })
+  install(join(root, 'node_modules'))
+  return { ...held(root), bin: join(root, 'node_modules/baori/bin/baori.js') }
+}
