@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6NWBRXCV9K2H0AZXRXXMNTZ",
+  "category": "spec.change",
+  "title": "Three more routes past the line rule after a skipped approval",
+  "context": "Review, proven by a Go overlay test: a fallback's own field (cents 9999900) goes out because CheckCarried compares only the approved fields; an approval with no binds skips and a later write sends 99999; a second unbound write sends 99999 after a skip. FR-60 closing words name none of these.",
+  "options": [
+    {
+      "option_key": "fixfallback",
+      "label": "Hold a fallback's own numbers to the line, name the other two in FR-60 and the TD",
+      "one_line_preview": "Hold a fallback's own numbers to the line, name the other two in FR-60 and the TD",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "nameall",
+      "label": "Name all three in FR-60 and the TD, change no code",
+      "one_line_preview": "Name all three in FR-60 and the TD, change no code",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fixfallback",
+  "created_at": "2026-11-05T12:53:55.245Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "fixfallback",
+  "rationale": "Owner: hold a fallback's own numbers to the line; name routes 2 and 3 in FR-60 words and the open TD",
+  "resolved_at": "2026-11-05T13:28:20.424Z",
+  "decision_id": "D-01M6NWBRXCV9K2H0AZXRXXMNTZ",
+  "fingerprint": "sha256:11a5c5d2aace9a9e90343fc4dc5dea30afaf537c138ee8d70085758600dbb08b",
+  "question": "Three more routes past the line rule after a skipped approval",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-12-05T12:53:55.245Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fixfallback",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T13:28:20.424Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: hold a fallback's own numbers to the line; name routes 2 and 3 in FR-60 words and the open TD"
+  }
+}

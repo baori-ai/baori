@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -226,5 +227,53 @@ func TestDeclaredAgentReadsOnlyANameTheContractAllows(t *testing.T) {
 				t.Errorf("got %q, %v", got, ok)
 			}
 		})
+	}
+}
+
+const checkedPlan = `{"plan":1,"agent":"demo","version":"1.0.0","steps":[{"id":"ask","kind":"approval",` +
+	`"approvers":["lead"],"via":{"email":true},"condition":{"reads":["order.total"],"check":%s}}]}`
+
+func TestTheSchemaTakesTheSixOpsOfACheckAndRefusesTheRest(t *testing.T) {
+	cases := []struct {
+		name  string
+		check string
+		valid bool
+	}{
+		{"over", `{"read":"a.b","op":">","value":1}`, true},
+		{"at least", `{"read":"a.b","op":">=","value":1}`, true},
+		{"under", `{"read":"a.b","op":"<","value":1}`, true},
+		{"at most", `{"read":"a.b","op":"<=","value":1}`, true},
+		{"same", `{"read":"a.b","op":"===","value":"x"}`, true},
+		{"not same", `{"read":"a.b","op":"!==","value":null}`, true},
+		{"a boolean value", `{"read":"a.b","op":"===","value":false}`, true},
+		{"an unknown op", `{"read":"a.b","op":"==","value":1}`, false},
+		{"no value", `{"read":"a.b","op":">"}`, false},
+		{"an extra key", `{"read":"a.b","op":">","value":1,"also":1}`, false},
+		{"an object as the value", `{"read":"a.b","op":">","value":{}}`, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := plan.Validate(fmt.Appendf(nil, checkedPlan, tc.check))
+			if (err == nil) != tc.valid {
+				t.Errorf("got %v, want valid %v", err, tc.valid)
+			}
+		})
+	}
+}
+
+func TestANullCheckValueSurvivesTheStoredPlan(t *testing.T) {
+	first, err := plan.Decode(strings.NewReader(fmt.Sprintf(checkedPlan, `{"read":"a.b","op":"===","value":null}`)))
+	if err != nil {
+		t.Fatalf("decoding: %v", err)
+	}
+	stored, err := json.Marshal(first)
+	if err != nil {
+		t.Fatalf("encoding: %v", err)
+	}
+	if !strings.Contains(string(stored), `"value":null`) {
+		t.Fatalf("got %s, want the null kept", stored)
+	}
+	if _, err := plan.Decode(bytes.NewReader(stored)); err != nil {
+		t.Errorf("the stored plan does not decode: %v", err)
 	}
 }

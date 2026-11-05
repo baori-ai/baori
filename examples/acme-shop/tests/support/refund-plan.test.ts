@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { checkPlan, explain, type Plan, type Step } from '@baori/contract'
+import { checkPlan, explain, walkPlan, type Plan, type Step } from '@baori/contract'
 import { compileShop, lineDiff } from './fixtures/project.js'
 
 const target = fileURLToPath(
@@ -195,4 +195,17 @@ void test('the approvals keep their two days and the wait its ten minutes', asyn
 void test('a failure still alerts the support channel', async () => {
   const { onFailed } = await compileShop('refund')
   assert.deepEqual(onFailed, { action: 'alert', via: { slack: '#support-ai' } })
+})
+
+void test('AC-36: only the two approvals carry a check, as data the guard can read', async () => {
+  const plan = await compileShop('refund')
+  const checked: [string, unknown][] = []
+  walkPlan(plan, (step) => {
+    const check = 'condition' in step ? step.condition.check : undefined
+    if (check !== undefined) checked.push([step.id, check])
+  })
+  assert.deepEqual(checked, [
+    ['largeRefund', { read: 'order.total', op: '>', value: 100 }],
+    ['fourEyes', { read: 'order.total', op: '>', value: 1000 }],
+  ])
 })

@@ -64,6 +64,7 @@
     },
     "metadata": {
       "type": "object",
+      "additionalProperties": true,
       "description": "Extension key for packages."
     }
   },
@@ -116,6 +117,53 @@
         "label": {
           "type": "string",
           "description": "The human sentence, given by the developer or derived from the reads: 'unless type is refund'."
+        },
+        "check": {
+          "$ref": "#/$defs/conditionCheck"
+        }
+      }
+    },
+    "conditionCheck": {
+      "type": "object",
+      "required": [
+        "read",
+        "op",
+        "value"
+      ],
+      "additionalProperties": false,
+      "description": "The condition as data, when its source is one read, one comparison and one literal, so the guard can check a false itself. It evaluates this and never the code.",
+      "properties": {
+        "read": {
+          "type": "string",
+          "description": "The context path the condition reads: order.total."
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            ">",
+            ">=",
+            "<",
+            "<=",
+            "===",
+            "!=="
+          ]
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the read is compared with."
         }
       }
     },
@@ -317,7 +365,8 @@
           }
         },
         "metadata": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": true
         },
         "readsPartial": {
           "type": "boolean",

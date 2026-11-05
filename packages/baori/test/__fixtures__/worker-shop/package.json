@@ -1,0 +1,5 @@
+{
+  "name": "worker-shop",
+  "private": true,
+  "type": "module"
+}

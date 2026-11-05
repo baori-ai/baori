@@ -1,0 +1,12 @@
+name: failures
+version: 1.0.0
+job: Every way a call can fail, through the real client.
+risk: low
+tools:
+  fails: read
+  fails-writing: write
+  bad-output: read
+  stalls: read
+  exits: read
+steps:
+  no-fake: cheap

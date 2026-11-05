@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6NP6WKGQAQJEJ477ZRQRG2H",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on TD-01M6KB1M5QFV59YJV1SDW6ZXWX closing statement",
+  "context": "Chief architect: Both seats agree the closure needs a second limit but name different routes, and a must-level security finding goes to the owner. The security route is open in the code: skipApproval in failed_steps.go binds what the mapping returns. The product owner's route is not: checkLimit in store/memory/approval.go holds a changed number between zero and the proposed value, so an approver cannot raise 140 to 1200, and naming that route would state a limit that does not exist. Either way only the closing words and a test label change: the owner's chosen data check for D-01M6NM2GFYTPZKJ04JXNGT98G7 stands and is not reopened.\n\nTarget: TD-01M6KB1M5QFV59YJV1SDW6ZXWX closing statement\n- security-auditor: The check tests the condition, not the value sent: with order.total 40 both sides say false, the approval skips, and skipApproval binds whatever POST /map returns, so a mapped amount of 99999 still goes out with nobody asked. The closing text must name this second limit beside the lying tool result, and the new 99999 test must say which of the two it covers (order.total 99999 asks; amount 99999 on order.total 40 does not).\n- product-owner: The plan closes this TD naming only the lying tool limit, but its title reads as 'a large write can go out with nobody asked' and a second route stays open: an approver raising a 140 refund to 1200 still skips fourEyes, because the check reads order.total, not the amount. The closure must name both limits.\n\n[expert-conflict-fork:ae6d9da3294af02b]",
+  "options": [
+    {
+      "option_key": "the-check-tests-the-condition-not-the-va",
+      "label": "The check tests the condition, not the value sent: with order.total 40 both sides say false, the approval skips, and skipApproval binds whatever POST /map returns, so a mapped amount of 99999 still goes out with nobody asked. The closing text must name this second limit beside the lying tool result, and the new 99999 test must say which of the two it covers (order.total 99999 asks; amount 99999 on order.total 40 does not). — security-auditor",
+      "one_line_preview": "The check tests the condition, not the value sent: with order.total 40 both sides say false, the approval skips, and skipApproval binds whatever POST /map returns, so a mapped amount of 99999 still goes out with nobody asked. The closing text must name this second limit beside the lying tool result, and the new 99999 test must say which of the two it covers (order.total 99999 asks; amount 99999 on order.total 40 does not). — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "the-plan-closes-this-td-naming-only-the-",
+      "label": "The plan closes this TD naming only the lying tool limit, but its title reads as 'a large write can go out with nobody asked' and a second route stays open: an approver raising a 140 refund to 1200 still skips fourEyes, because the check reads order.total, not the amount. The closure must name both limits. — product-owner",
+      "one_line_preview": "The plan closes this TD naming only the lying tool limit, but its title reads as 'a large write can go out with nobody asked' and a second route stays open: an approver raising a 140 refund to 1200 still skips fourEyes, because the check reads order.total, not the amount. The closure must name both limits. — product-owner",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Add the line rule; closing words name what stays open",
+      "one_line_preview": "Add the line rule; closing words name what stays open",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "the-check-tests-the-condition-not-the-va",
+  "created_at": "2026-11-05T11:06:23.728Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-05T11:14:12.530Z",
+  "decision_id": "D-01M6NP6WKGQAQJEJ477ZRQRG2H",
+  "fingerprint": "sha256:a3200cdba585dd60a06c4cf23834e9268642d58fa66962544990375e1bafb21d",
+  "question": "Experts disagree on TD-01M6KB1M5QFV59YJV1SDW6ZXWX closing statement",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-12-05T11:06:23.728Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T11:14:12.530Z",
+    "responded_by": "human",
+    "carry_over_scope": "task"
+  }
+}

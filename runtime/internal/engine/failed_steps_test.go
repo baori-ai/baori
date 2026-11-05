@@ -47,7 +47,8 @@ func largeReading(reads ...string) string {
 
 func approvalReading(id, extra string, reads ...string) string {
 	return `{"id":"` + id + `","kind":"approval","title":"Large","approval":"large",` + extra +
-		`"condition":{"reads":["` + strings.Join(reads, `","`) + `"],"label":"when screen risky"},` +
+		`"condition":{"reads":["` + strings.Join(reads, `","`) + `"],"label":"when screen risky",` +
+		`"check":{"read":"input","op":"===","value":"never"}},` +
 		`"approvers":["lead"],"count":1,"via":{"email":true},"shows":["input.orderId"],"canChange":["amount"]}`
 }
 
@@ -134,8 +135,6 @@ func expectAsked(b *bench, runID string) {
 
 // @obligation AC-49
 func TestAFalseAfterAFailedOptionalStepAsksAPersonBeforeAnythingIsSent(t *testing.T) {
-	// The condition's declared reads no longer decide anything, so one that names the failed step and one that names
-	// another step are asked alike.
 	for _, read := range []string{readsScreen, screenPath, orderTotalRead, "screens.risky"} {
 		t.Run(read, func(t *testing.T) {
 			b, _ := overHTTP(t)

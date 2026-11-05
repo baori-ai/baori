@@ -99,7 +99,8 @@ func TestAWriteNamingAnApprovalThatBindsItRuns(t *testing.T) {
 // @obligation AC-40
 func TestAWriteNamingAnApprovalThatWasSkippedRuns(t *testing.T) {
 	inBubble(t, func(b *bench) {
-		ask := strings.Replace(shownBindsManual, `"binds":"manual"`, `"condition":{"reads":["a"]},"binds":"issue"`, 1)
+		conditioned := `"condition":{"reads":["a"],"check":{"read":"input","op":"===","value":"never"}},"binds":"issue"`
+		ask := strings.Replace(shownBindsManual, `"binds":"manual"`, conditioned, 1)
 		b.stub.On("shown", workertest.Script{
 			Condition: func(wire.ConditionRequest) (wire.ConditionResponse, error) { return wire.ConditionResponse{}, nil },
 		})

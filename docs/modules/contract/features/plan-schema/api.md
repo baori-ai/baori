@@ -19,7 +19,7 @@ The package also serves the files themselves: `@baori/contract/schema/plan.json`
 ## Behaviour
 
 - `checkPlan` never throws on bad input; it returns every problem at once. [The validation API](../validation/api.md) describes `Checked`, `Problem`, `WalkOptions` and `explain`.
-- Unknown fields are refused, so a typo such as `modle` fails validation.
+- Unknown fields are refused, so a typo such as `modle` fails validation. Only the `metadata` maps take free fields.
 - The contract only describes and checks a plan. The compiler in `baori` produces it.
 
 ## Example

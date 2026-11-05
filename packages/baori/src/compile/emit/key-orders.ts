@@ -27,7 +27,7 @@ export const keyOrders: Readonly<Record<string, readonly string[]>> = {
   wait: [...head, 'for', 'until'],
   agent: [...head, 'agent', ...guards, 'reads', 'plan', 'otherwise'],
   parallel: [...head, 'steps'],
-  condition: ['reads', 'label'],
+  condition: ['reads', 'label', 'check'],
   otherwise: ['action', 'to', 'via', 'reason'],
   retry: ['tries', 'backoff', 'timeout'],
   idempotency: ['supported', 'retention', 'scope'],

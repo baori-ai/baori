@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
+import { createServer } from 'node:net'
 import { test } from 'node:test'
 
 import { catalogCodes, compileAgent, type CatalogCode } from '../src/index.js'
+import { AI, resetFakes } from '../src/testing/index.js'
+import { startWorker } from '../src/worker/index.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
+import { NoFakeStep } from './__fixtures__/worker-shop/app/tools/steps.js'
+import { shopPlan, shopRoot } from './worker-support.js'
 
 const wiring = (name: string) => () => compile('flows/wiring.ts', name)
 const rules = (name: string) => () => compile('flows/rules.ts', name)
@@ -12,7 +17,67 @@ const other = (root: string, exportName: string) => () =>
 
 const layout = (root: string, agent: string) => () => compileAgent({ root: rootOf(root), agent })
 
+const plan = () => shopPlan()
+const started = (extra: object) => async () => {
+  await startWorker({ root: shopRoot, plan: await plan(), port: 0, ...extra })
+}
+const brokenRoot = rootOf('worker-broken')
+
+async function takenPort(): Promise<void> {
+  const holder = createServer()
+  await new Promise<void>((resolve) => holder.listen(0, '127.0.0.1', resolve))
+  const address = holder.address()
+  const port = typeof address === 'object' && address !== null ? address.port : 0
+  try {
+    await started({ port })()
+  } finally {
+    holder.close()
+  }
+}
+
+async function namelessFake(): Promise<void> {
+  const nameless = (() => class extends NoFakeStep {})()
+  Reflect.defineProperty(nameless, 'name', { value: '' })
+  AI.fake(nameless, { kind: 'x' })
+  await Promise.resolve()
+}
+
+async function functionFake(): Promise<void> {
+  AI.fake(NoFakeStep, () => ({ kind: 'x' }))
+  try {
+    await started({})()
+  } finally {
+    resetFakes()
+  }
+}
+
+async function fakeWhileRunning(): Promise<void> {
+  const worker = await startWorker({ root: shopRoot, plan: await plan(), port: 0 })
+  try {
+    AI.fake(NoFakeStep, { kind: 'x' })
+  } finally {
+    await worker.stop()
+  }
+}
+
+async function brokenStart(): Promise<void> {
+  await startWorker({ root: brokenRoot, plan: { ...(await plan()), agent: 'broken' }, port: 0 })
+}
+
+async function misfit(): Promise<void> {
+  const whole = await plan()
+  await startWorker({ root: shopRoot, plan: { ...whole, steps: whole.steps.slice(1) }, port: 0 })
+}
+
 const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[] = [
+  ['misplaced-fakes', 'a fake inside a module', layout('misplaced-fakes', 'any')],
+  ['worker-port-taken', 'a worker on a port something holds', takenPort],
+  ['worker-host-not-local', 'a worker on a host beyond this machine', started({ host: '0.0.0.0' })],
+  ['worker-plan-mismatch', 'a worker on a plan that does not fit its flow', misfit],
+  ['worker-start-failed', 'a worker on a project that does not load', brokenStart],
+  ['fake-nameless-class', 'a fake of a class with no name', namelessFake],
+  ['fake-function-from-test', 'a function answer from a test process', functionFake],
+  ['fake-after-worker-start', 'a fake while a worker runs', fakeWhileRunning],
   ['missing-input', 'a field no earlier line gives', wiring('Missing')],
   ['ambiguous-input', 'a field two earlier keys hold', wiring('Ambiguous')],
   ['type-mismatch', 'a field whose only source has another type', wiring('Mismatch')],
@@ -184,7 +249,8 @@ void test('an approval or notify line given a class of another kind is refused',
 
 void test('an agent module the child cannot load stops the compile with a sentence', async () => {
   const message = await refuses(compile('flows/crash.ts', 'Crash'), 'evaluator-stopped')
-  assert.match(message, /the evaluator stopped before it finished/)
+  assert.match(message, /mappings of shop in flows\/crash\.ts: it stopped because/)
+  assert.match(message, /permission model refused FileSystemRead \(ERR_ACCESS_DENIED\)/)
 })
 
 void test('an agent compiles from app/agents/<name>/<Class>.ts and its default export', async () => {

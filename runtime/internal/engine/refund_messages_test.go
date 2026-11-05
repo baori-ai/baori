@@ -11,6 +11,7 @@ import (
 const (
 	largeRefundTitle = "When order total is over 100, support lead approves within 2 days"
 	fourEyesTitle    = "When order total is over 1000, support lead and finance approve within 2 days"
+	deadlineNote     = " (answer by 3 January 2000 00:00 UTC)"
 	fourEyesLabel    = "when order total is over 1000"
 	largeRefundID    = "largeRefund"
 	approveAgain     = "A value changed, approve again: "
@@ -92,10 +93,10 @@ func TestARefundTellsPeopleTheSentenceItsPlanStates(t *testing.T) {
 		play func(b *bench) string
 		want string
 	}{
-		{"the request is its title", requestedText, largeRefundTitle},
+		{"the request is its title and its deadline", requestedText, largeRefundTitle + deadlineNote},
 		{"the skipped reason is its label", skippedReason, fourEyesLabel},
 		{"a reopened approval says a value changed, then its title", reopenedText, approveAgain + largeRefundTitle},
-		{"a request after a failed step says so", afterFailureText, fourEyesTitle + failedNote},
+		{"a request after a failed step says so", afterFailureText, fourEyesTitle + deadlineNote + failedNote},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

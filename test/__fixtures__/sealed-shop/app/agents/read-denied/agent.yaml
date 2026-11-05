@@ -1,0 +1,8 @@
+name: read-denied
+version: 1.0.0
+job: A required read that tries the network.
+risk: low
+tools:
+  reads-network: read
+  plain: read
+  pay: write

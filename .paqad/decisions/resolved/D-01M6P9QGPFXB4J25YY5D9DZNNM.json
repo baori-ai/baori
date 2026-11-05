@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6P9QGPFXB4J25YY5D9DZNNM",
+  "category": "spec.change",
+  "title": "node:sqlite: FR-37's words on this route, and the compile child",
+  "context": "Sealed on every route tried. A required read tool retries with no ERR_ACCESS_DENIED; a write tool gets an empty 500. The compile child still has sqlite (TD-01M6P8HK8NS9AJ1KWYABX375E9), and a top-level import compiles then fails at worker start.",
+  "options": [
+    {
+      "option_key": "both",
+      "label": "Name the FR-37 limit and add the flag to the compile child",
+      "one_line_preview": "Name the FR-37 limit and add the flag to the compile child",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "limit",
+      "label": "Name the FR-37 limit, leave the compile child open",
+      "one_line_preview": "Name the FR-37 limit, leave the compile child open",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "both",
+  "created_at": "2026-11-05T16:47:31.535Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "both",
+  "rationale": "Owner: use the recommendation",
+  "resolved_at": "2026-11-05T17:42:04.173Z",
+  "decision_id": "D-01M6P9QGPFXB4J25YY5D9DZNNM",
+  "fingerprint": "sha256:b8f0a091bb67767b646b9bda726f7113772cc5c511965b0caa5908dadd86c954",
+  "question": "node:sqlite: FR-37's words on this route, and the compile child",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-12-05T16:47:31.535Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "both",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T17:42:04.173Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: use the recommendation"
+  }
+}

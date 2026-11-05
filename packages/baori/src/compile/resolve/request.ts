@@ -1,7 +1,7 @@
 import type { Agent } from '../../steps/Agent.js'
 import type { Declared } from '../../errors/declarations.js'
 import { unreadableCondition } from '../../errors/flow.js'
-import { conditionWords, givenWords } from '../condition-label.js'
+import { conditionWords, givenWords } from '../condition/words.js'
 import { checkReads } from '../reads.js'
 import type { Fields, JsonSchema, Scope } from '../scope.js'
 import { slotOf, type Line, type Unit } from '../unit.js'

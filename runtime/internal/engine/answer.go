@@ -17,7 +17,11 @@ var ErrNotParked = errors.New("the run is not parked on an unknown write")
 func (e *Engine) Answer(approvalID string, answer store.Answer) (store.Approval, error) {
 	given := answer
 	given.Unverified = true
+	given.At = e.options.Clock.Now()
 	approval, err := e.options.Store.AnswerApproval(approvalID, given)
+	if errors.Is(err, store.ErrApprovalExpired) {
+		return store.Approval{}, e.refuseLate(approvalID, given.At, err)
+	}
 	if err != nil {
 		return store.Approval{}, fmt.Errorf("answering: %w", err)
 	}

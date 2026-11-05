@@ -1,0 +1,32 @@
+import { extname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { sealedReadAllowance } from '../project/allowance.js'
+import { coverageFlags } from '../project/coverage.js'
+
+const extension = extname(fileURLToPath(import.meta.url))
+
+const beside = (path: string): string =>
+  fileURLToPath(new URL(`${path}${extension}`, import.meta.url))
+
+/** The file the sealed process runs: the sibling of this one by extension, src with src, dist with dist. */
+export const sealedEntry = (): string => beside('./sealed/child-entry')
+
+/**
+ * The flags of the sealed process, never inherited from this one. It reads the project's entries
+ * less the dot entries, the framework and the installed packages, and writes only to scratch. It is
+ * never given the network, a child process, a worker thread or an addon. It has no node:sqlite,
+ * which writes past the permission model. The compile child, evaluateInChild, builds its own list.
+ */
+export function sealedFlags(root: string, scratch: string): string[] {
+  return [
+    '--permission',
+    '--no-experimental-sqlite',
+    ...sealedReadAllowance(root).map((path) => `--allow-fs-read=${path}`),
+    `--allow-fs-read=${scratch}`,
+    `--allow-fs-write=${scratch}`,
+    ...coverageFlags(beside('../compile/evaluate/coverage-hook')),
+    '--import',
+    beside('../compile/evaluate/resolve-hook'),
+  ]
+}

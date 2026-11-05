@@ -14,7 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
-	"github.com/baori-ai/baori/runtime/internal/schema"
+	"github.com/baori-ai/baori/runtime/internal/schema/schematest"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
@@ -126,7 +126,7 @@ func (b *bench) stepResult(runID, path string) store.StepResult {
 	return store.StepResult{}
 }
 
-func eventSchema(t *testing.T) *schema.Schema {
+func eventSchema(t *testing.T) *schematest.Events {
 	t.Helper()
 	root := os.DirFS("../../../packages/contract/schema")
 	eventsDoc, err := fs.ReadFile(root, "events.json")
@@ -137,7 +137,7 @@ func eventSchema(t *testing.T) *schema.Schema {
 	if err != nil {
 		t.Fatalf("reading plan.json: %v", err)
 	}
-	compiled, err := schema.Compile("", eventsDoc, planDoc)
+	compiled, err := schematest.CompileEvents(eventsDoc, planDoc)
 	if err != nil {
 		t.Fatalf("compiling events.json: %v", err)
 	}

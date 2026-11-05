@@ -1,0 +1,6 @@
+name: reports
+version: 1.0.0
+job: Report what the sealed process holds.
+risk: low
+tools:
+  reports: read

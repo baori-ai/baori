@@ -10,10 +10,10 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
-	"github.com/baori-ai/baori/runtime/internal/schema"
+	"github.com/baori-ai/baori/runtime/internal/schema/schematest"
 )
 
-func eventSchema(t *testing.T) *schema.Schema {
+func eventSchema(t *testing.T) *schematest.Events {
 	t.Helper()
 	root := os.DirFS("../../../packages/contract/schema")
 	eventsDoc, err := fs.ReadFile(root, "events.json")
@@ -24,7 +24,7 @@ func eventSchema(t *testing.T) *schema.Schema {
 	if err != nil {
 		t.Fatalf("reading plan.json: %v", err)
 	}
-	s, err := schema.Compile("", eventsDoc, planDoc)
+	s, err := schematest.CompileEvents(eventsDoc, planDoc)
 	if err != nil {
 		t.Fatalf("compiling events.json: %v", err)
 	}

@@ -1,0 +1,5 @@
+{
+  "name": "worker-sqlite",
+  "private": true,
+  "type": "module"
+}

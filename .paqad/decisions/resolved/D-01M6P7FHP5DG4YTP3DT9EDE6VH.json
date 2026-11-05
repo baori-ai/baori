@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6P7FHP5DG4YTP3DT9EDE6VH",
+  "category": "workflow-or-tool",
+  "title": "The gate is still at block, so the last fixes cannot start",
+  "context": "D-01M6P6GPV9TA1JZNZ73K6W0AV6 chose warn, recorded before I saw that .paqad/configs/feature-development/rules.yaml still reads enforcement: block (paqad-ai config show agrees; file last modified 10:15). The schema closure, node:sqlite fix and test timers cannot land until a person changes it. Checks would judge unfinished code.",
+  "options": [
+    {
+      "option_key": "owner",
+      "label": "Owner runs the command, then tells me",
+      "one_line_preview": "Owner runs the command, then tells me",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "agent",
+      "label": "Owner tells me to run that exact command, and to restore block before the final checks",
+      "one_line_preview": "Owner tells me to run that exact command, and to restore block before the final checks",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "stop",
+      "label": "Leave the fixes undone",
+      "one_line_preview": "Leave the fixes undone",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "owner",
+  "created_at": "2026-11-05T16:08:13.254Z",
+  "status": "resolved",
+  "change": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "chosen": "owner",
+  "rationale": "Owner ran the command; paqad-ai config show reads enforcement: warn at 17:08",
+  "resolved_at": "2026-11-05T16:09:39.032Z",
+  "decision_id": "D-01M6P7FHP5DG4YTP3DT9EDE6VH",
+  "fingerprint": "sha256:dc5265c57233668cc429c2220c53937a517d0d846d23170b3225de12fc6722ef",
+  "question": "The gate is still at block, so the last fixes cannot start",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6NMPKCAZH3ZXR5FAAFA6Z0N",
+  "ttl_until": "2026-11-12T16:08:13.254Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "owner",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T16:09:39.032Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner ran the command; paqad-ai config show reads enforcement: warn at 17:08"
+  }
+}

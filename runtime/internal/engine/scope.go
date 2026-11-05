@@ -49,7 +49,11 @@ func (s *scope) readsUntrusted(reads []string) bool {
 
 // lookup follows a dotted context path such as order.id.
 func (s *scope) lookup(path string) (any, bool) {
-	var current any = s.snapshot()
+	return lookupIn(s.snapshot(), path)
+}
+
+func lookupIn(values map[string]any, path string) (any, bool) {
+	var current any = values
 	for part := range strings.SplitSeq(path, ".") {
 		object, ok := current.(map[string]any)
 		if !ok {

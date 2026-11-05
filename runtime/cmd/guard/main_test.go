@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -14,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
 const (
@@ -273,4 +276,55 @@ func TestAGuardStartingOnAMistypedPlanListsTheRefusalAndStartsNoRun(t *testing.T
 	if got := get(context.Background(), t, web.URL+"/api/agents"); !strings.Contains(got, `\"wirte\"`) {
 		t.Errorf("got %s, want the refusal listed", got)
 	}
+}
+
+const timedPlan = `{"plan":1,"agent":"timed","version":"1.0.0","steps":[{"id":"ask","kind":"approval",` +
+	`"approvers":["lead"],"via":{"email":true},"within":"1s"}]}`
+
+func TestServeSweepsSoAnUnansweredApprovalStopsItsRun(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "timed.json"), []byte(timedPlan), 0o600); err != nil {
+		t.Fatalf("writing the plan: %v", err)
+	}
+	worker := httptest.NewServer(workertest.New().Handler())
+	defer worker.Close()
+	listener := listen(t)
+	url := "http://" + listener.Addr().String()
+	var owner sync.WaitGroup
+	opts := serveOptions{plans: dir, worker: worker.URL, mode: "fakes"}
+	owner.Go(func() { _ = serve(ctx, listener, serving{options: opts, logger: discard()}) })
+	defer owner.Wait()
+	defer cancel()
+	started := post(ctx, t, url+"/api/runs", `{"agent":"timed"}`)
+	var run struct {
+		RunID string `json:"runId"`
+	}
+	if err := json.Unmarshal([]byte(started), &run); err != nil {
+		t.Fatalf("reading %s: %v", started, err)
+	}
+	stream := get(ctx, t, url+"/api/runs/"+run.RunID+"/events")
+	if !strings.Contains(stream, "approval.expired") || !strings.Contains(stream, `"outcome":"stopped"`) {
+		t.Errorf("got %s, want the run stopped by approval.expired", stream)
+	}
+}
+
+func post(ctx context.Context, t *testing.T, url, body string) string {
+	t.Helper()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	return string(data)
 }

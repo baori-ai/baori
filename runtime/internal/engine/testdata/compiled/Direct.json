@@ -72,13 +72,18 @@
     {
       "id": "large",
       "kind": "approval",
-      "title": "Large",
+      "title": "When screen is risky, lead approves",
       "approval": "large",
       "condition": {
         "reads": [
           "screen.risky"
         ],
-        "label": "when screen risky"
+        "label": "when screen is risky",
+        "check": {
+          "read": "screen.risky",
+          "op": "===",
+          "value": true
+        }
       },
       "approvers": [
         "lead"
