@@ -37,7 +37,7 @@ Required: `name`, `version`, `job`, `risk`.
 
 - `knowledge`: each item sets `additionalProperties: false` and defines no fields, so an item can only be an empty object until those fields are designed.
 - `memory`: sets `additionalProperties: false` and defines no fields, so it can only be an empty object until those fields are designed.
-- `metadata`: sets `additionalProperties: true`, so a package can put any field there. It is the one written exception to RL-8b38.
+- `metadata`: sets `additionalProperties: true`, so a package can put any field there. In the manifest it is the one written exception to RL-8b38; the free-form maps in `plan.json` and `events.json` are the other, kept by D-01M6P5CTAJY25VT82VP141M9W7.
 
 ## How the type is generated
 

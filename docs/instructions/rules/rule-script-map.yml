@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-06T12:41:09.256Z
-rule_files_hash: sha256-0a24eda26129c77a16cf598f91a7864c6e5ec93e4f1f40a32c5f9b3506d7757d
+generated_at: 2026-11-06T13:49:00.407Z
+rule_files_hash: sha256-156df3a93d61423ce4cf7a9dfaa5a8fffd29adf7120363c6e31e14d4ac91566f
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -715,8 +715,8 @@ rules:
         fixtures_passed: true
   - id: RL-8b38
     source: docs/instructions/rules/baori/contract.md
-    text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored. The one written exception is `metadata` in the manifest, the extension place for packages in `docs/requirements.md`, which sets `additionalProperties: true`."
-    text_hash: fb8a6b6be6d5fceb15486832cb07d4faf0ee9ba228fc7637be272e154788cec4
+    text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored. There are two written exceptions: `metadata` in the manifest, the extension place for packages in `docs/requirements.md`, and the free-form maps in `plan.json` and `events.json` kept by D-01M6P5CTAJY25VT82VP141M9W7. Each sets `additionalProperties: true`, and no other object may."
+    text_hash: 9f94eef0b2b23b55c93e35418e88b94d116126d0e522c9fbe0e1fc039c49941d
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -725,7 +725,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T12:11:05.296Z
+        last_validated_at: 2026-11-06T13:47:56.673Z
         fixtures_passed: true
   - id: RL-6288
     source: docs/instructions/rules/baori/contract.md
@@ -3247,8 +3247,8 @@ rules:
     scripts: []
   - id: RL-0a9c
     source: docs/instructions/rules/react/components.md
-    text: A component renders state. It MUST NOT fetch or own a connection. Enforced by `.paqad/scripts/rules/react/state/001-network-only-in-data.mjs`.
-    text_hash: 8703d0b035ac6378902fdc7e0d4408b5cbed90c57798265bfc911397c8976755
+    text: "A component renders state. It MUST NOT fetch or own a connection. No script checks this as its own rule: the network script under RL-80f5 catches the calls, and the rest is read and followed in review."
+    text_hash: 52e40c3c924b70c631a0601ce3dea03ab03e9224c7674056e120fd7d7e4a6ad1
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3263,8 +3263,8 @@ rules:
     scripts: []
   - id: RL-4af6
     source: docs/instructions/rules/react/dependencies.md
-    text: The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`.
-    text_hash: 8eb32e0d11b39a5505a7d04283535409d01f4c01dac05b91c66a97d7d392f094
+    text: The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. `devDependencies` hold only the build tools esbuild, typescript, tsx and the `@types` of node, react and react-dom, at any version. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`.
+    text_hash: 39491c6cff2a682c2db324a567b8402889b6a0756dffabc7cfb4bd68813afb1d
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3273,7 +3273,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T12:28:53.435Z
+        last_validated_at: 2026-11-06T13:47:59.376Z
         fixtures_passed: true
   - id: RL-f986
     source: docs/instructions/rules/react/dependencies.md
@@ -3285,16 +3285,16 @@ rules:
     scripts: []
   - id: RL-e247
     source: docs/instructions/rules/react/dependencies.md
-    text: Anything new needs a ruling from the owner. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`, whose finding says so.
-    text_hash: 59dba9978ff564cbe9e1229b1f8650c9621a4143cf78a2493b1cf2476fef9e28
+    text: "Anything new needs a ruling from the owner. No script checks this: a ruling is a person's decision, read and followed in review. The findings under RL-4af6 and RL-2d58 say a ruling is needed."
+    text_hash: 59880e25e0ec039c4d1ab29258fd18c750a25625576a5d2e096bb1255d41fffe
     verifiability:
       kind: heuristic
     enforced_by: []
     scripts: []
   - id: RL-f2d7
     source: docs/instructions/rules/react/motion.md
-    text: Animation durations and easings come from tokens. Enforced by `.paqad/scripts/rules/react/motion/001-motion-values-from-tokens.mjs`.
-    text_hash: 090c8b715f6991eef34fdc2c42908bb09115fa3f78574a16e76ca549815533cf
+    text: "Animation durations and easings come from tokens: every `var()` in a transition or animation names a real `--duration-*` or `--ease-*` token in `tokens.css`, with no literal fallback and no local custom property holding a time. Enforced by `.paqad/scripts/rules/react/motion/001-motion-values-from-tokens.mjs`."
+    text_hash: 15318302b9507fc450ded67109d879e63c536d9d798ce79ecc95f9d2929f81c3
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3303,7 +3303,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T12:28:56.498Z
+        last_validated_at: 2026-11-06T13:48:05.761Z
         fixtures_passed: true
   - id: RL-36cf
     source: docs/instructions/rules/react/motion.md
@@ -3347,8 +3347,8 @@ rules:
     scripts: []
   - id: RL-80f5
     source: docs/instructions/rules/react/state.md
-    text: No `fetch`, `EventSource` or `WebSocket` in a component or hook outside `src/data/`. Enforced by `.paqad/scripts/rules/react/state/001-network-only-in-data.mjs`.
-    text_hash: 8ce69e1b28a415809d8834b85850eb65fc342cf72c80f608c38769a3de1e7f07
+    text: No `fetch`, `EventSource`, `WebSocket`, `XMLHttpRequest` or `navigator.sendBeacon` in a component or hook outside `src/data/`. Enforced by `.paqad/scripts/rules/react/state/001-network-only-in-data.mjs`.
+    text_hash: 9d487da0b044adbe27e7568898fce1b90479c5e9ecf5e17abc19000932d639c0
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3357,7 +3357,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T12:28:50.615Z
+        last_validated_at: 2026-11-06T13:48:14.795Z
         fixtures_passed: true
   - id: RL-3610
     source: docs/instructions/rules/react/styling.md
@@ -3397,9 +3397,15 @@ rules:
         fixtures_passed: true
   - id: RL-2d58
     source: docs/instructions/rules/react/styling.md
-    text: No CSS framework, no UI kit, no icon pack. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`, since none of them can be installed.
-    text_hash: 6a8bd4a8c018c5435743d27e19e1eb958ba0b5ca2e218a21dad889b6e3db4a41
+    text: "No CSS framework, no UI kit, no icon pack: view source imports only react, react-dom, @dagrejs/dagre, `@baori/*`, `node:*` and its own files. Enforced by `.paqad/scripts/rules/react/styling/003-imports-allowed.mjs`. The dependency script under RL-4af6 also refuses such a package in any field of `packages/view/package.json`."
+    text_hash: d8379812022b1801d019188b5d149432f77f6ae839c158e7e0b18dde307a550d
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/styling/003-imports-allowed.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T13:47:13.776Z
+        fixtures_passed: true

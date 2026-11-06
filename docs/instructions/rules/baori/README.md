@@ -24,7 +24,7 @@ Where it bites: in strict mode a deterministic finding blocks (`rule_compliance:
 | `contract.md` | Schema ids and dialect, closed objects, every enum value exampled and tested, exported lists equal the enums, event naming, gapless `seq`, plan version, deterministic compile |
 | `framework-surface.md` | `api.md`, defaults proven by tests, manifest only narrows, error catalogs, failure events, structured redacted logs, driver package naming and ids, ESM packages, no install scripts, new dependencies decided |
 | `living-view.md` | Drawn from the plan and events only, every kind and event handled, words with every status, keyboard access, explain mode from the plan |
-| `../react/*.md` | The react family, for view code: components, state, styling, motion, accessibility, dependencies. Six scripts enforce the checkable rules, and each rule says where it is enforced or that nothing runs it yet |
+| `../react/*.md` | The react family, for view code: components, state, styling, motion, accessibility, dependencies. Seven scripts enforce the checkable rules, and each rule says where it is enforced or that nothing runs it yet |
 | `writing.md` | No issue numbers, a README per package, the decision log, no "simply" or "compliant", claims tied to tests, compiling examples |
 
 `npm run rules` runs every registered script over the tracked tree and every script's pass and fail fixtures, and fails on any finding of any severity, with no baseline. The commands and its limits are in `docs/instructions/stack/README.md`.
@@ -49,6 +49,7 @@ The react family's scripts live under `.paqad/scripts/rules/react/`:
 | `state/001-network-only-in-data.mjs` | RL-80f5 |
 | `styling/001-no-color-literals.mjs` | RL-cc6b |
 | `styling/002-style-prop-allowlist.mjs` | RL-dd44 |
+| `styling/003-imports-allowed.mjs` | RL-2d58 |
 
 Scripts to write once the code they check exists: no provider SDK import or model API call under `packages/` and `runtime/`; a schema change ships with its example and test; `types.ts` is generated; `runtime/go.mod` has no requires; no key-shaped strings in the tree; no bare `throw new Error` in the compiler; every plan step kind has a renderer in the view; every event name has a reducer case; no `process.env` or `fetch` in a `Tool` body.
 
