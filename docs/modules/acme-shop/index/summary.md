@@ -1,14 +1,14 @@
 # Acme Shop (the demo)
 
-**State:** built (the refund and fraud-check agents compile to the contract example plan). `npm run dev` starts the refund from its sample in `samples.json` on fakes, through [the CLI](../../framework/features/cli/business.md). The page to watch it on is still to come. **Package:** `acme-shop` (private).
+**State:** built (the refund and fraud-check agents compile to the contract example plan). `npm run dev` starts the refund from its sample in `samples.json` on fakes, through [the CLI](../../framework/features/cli/business.md). `baori dev` prints the link of [the living view](../../living-view/index/summary.md), the page to watch it on. **Package:** `acme-shop` (private).
 
-## What it will be for
+## What it is for
 
 A support desk for a made-up webshop that runs entirely on fakes: no key, no account, no mail server. It is where Baori shows what it does: a refund agent with parallel lookups, a fraud-check sub-agent, an approval over 100 EUR and two over 1,000 EUR, a guarded write, a skill and a notification.
 
 ## The first-slice milestone
 
-`npm run dev` here, press play on the "140 EUR refund" sample, watch the ticket travel, approve with amount 120, and the run finishes with amount 120. The play button and the page wait for the living view; today the printed commands start the run and answer its approval. The time from the command to the first step starting is under 60 seconds.
+`npm run dev` here, press play on the "140 EUR refund" sample, watch the ticket travel, approve with amount 120, and the run finishes with amount 120. The printed commands do the same without the page. `test/living-view-acceptance.test.ts` holds the run finishing with a lowered amount within 60 seconds of the command, on warm builds, so a cold `go build` is outside its clock. The milestone claims this and not safe recovery or race-free approvals. A second run in one dev fails at the refund with "already done once for order A-1001", as the guard allows one refund per order.
 
 ## What the manifest already fixes
 

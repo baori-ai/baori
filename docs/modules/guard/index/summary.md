@@ -22,7 +22,8 @@ The program that runs an agent's compiled plan, which developers install and nev
 | `internal/store`, `internal/store/memory` | The `Store` interface and the memory store |
 | `internal/worker`, `worker/wire`, `worker/workertest` | The worker client, its messages, the stub worker |
 | `internal/events` | The event shape and the hub |
-| `internal/server` | The HTTP API and SSE |
+| `internal/engine/workerset` | The workers of a run's plan: which is current, and which still hold live runs |
+| `internal/server` | The HTTP API and SSE, the run list, the worker swap on reload, and serving the living view's bundle with `--view` |
 
 ## Not built yet
 
