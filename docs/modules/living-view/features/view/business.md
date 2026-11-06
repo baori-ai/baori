@@ -6,7 +6,7 @@ The page where a person sees an agent and watches it run. `baori dev` prints its
 
 - See every agent in the project with its module, and read one as a picture. A new `baori build` redraws it without a restart.
 - Press Play to start a run on the agent's sample, on fakes. The badge says what the run can reach: fakes only, no network, no keys.
-- Answer an approval: approve, approve with a change, or decline, with a comment. The approver is the fixed `local developer`, which is wording and not a verified person.
+- Answer an approval: approve, approve with a change, or decline. The card has no place to write a comment; it shows one that came with an answer from elsewhere. The approver is the fixed `local developer`, which is wording and not a verified person.
 - Say whether a write with an unknown outcome happened, for a run that parked.
 - Read the run list, open a past run and replay it. A replay starts no run.
 - Turn on explain mode, where every box shows its sentence and technical marks are hidden.
