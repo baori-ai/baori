@@ -1,0 +1,6 @@
+:root {
+  --duration-fast: 120ms;
+}
+.a {
+  transition: opacity 1s;
+}
