@@ -7,3 +7,4 @@ examples/**/.baori/
 *.log
 .DS_Store
 .env
+packages/view/static/
