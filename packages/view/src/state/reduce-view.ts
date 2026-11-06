@@ -2,6 +2,7 @@ import type { Event, Plan } from '@baori/contract'
 
 import { reduceRun } from './reduce-run.js'
 import { emptyRun, isLive } from './run-state.js'
+import { pendingApproval } from './selectors.js'
 import type { ParkedRow, PendingRow, RunRow } from './run-rows.js'
 import type { AgentPlan, AgentRow, ViewState } from './view-state.js'
 
@@ -78,6 +79,12 @@ const withPlan: Table['plan'] = (state, { agent, plan }) => {
   return isLive(next.run.status) ? { ...next, nextPlanReady: true } : leaveRun(next)
 }
 
+const reopened = (state: ViewState): ViewState => {
+  const parked = state.parked.find((row) => row.runId === state.runId)?.step
+  const path = pendingApproval(state.run)?.path ?? parked
+  return path === undefined ? state : { ...state, panel: path, panelFocus: true }
+}
+
 const table: Table = {
   agents: (state, { agents, mode, allowRemote }) => ({
     ...state,
@@ -96,7 +103,7 @@ const table: Table = {
   }),
   select: (state, { runId, plan, replay }) =>
     state.runId === runId
-      ? state
+      ? reopened(state)
       : {
           ...leaveRun(state),
           runId,

@@ -175,8 +175,19 @@ void test('FR-37: guard, stream, notices, rows, ticks and deselect are plain sta
 })
 
 void test('FR-36: selecting the run already selected keeps its state, so its one stream stays right', () => {
+  const finished = fold([select])
+  assert.equal(reduceView(finished, select), finished)
   const before = heldState()
-  assert.equal(reduceView(before, { type: 'select', runId: 'run', replay: false }), before)
+  assert.equal(reduceView(before, select).run, before.run)
+})
+
+void test('FR-44: selecting the rail entry of a held or parked run reopens its card with focus', () => {
+  const again = reduceView(heldState(), select)
+  assert.equal(again.panel, 'largeRefund')
+  assert.equal(again.panelFocus, true)
+  const parked = { runId: 'run', step: 'refund', tool: 't', operationId: 'o', unknown: 'u' }
+  const state = fold([select, { type: 'rows', runs: [], approvals: [], parked: [parked] }])
+  assert.equal(reduceView(state, select).panel, 'refund')
 })
 
 void test('AC-34: explain mode changes no run state, so Play and the hold work the same', () => {
