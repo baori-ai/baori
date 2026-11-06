@@ -20,7 +20,7 @@ interface Running {
 }
 
 const flags: DevFlags = { port: 0 }
-const lastBlockLine = 'The living view page arrives'
+const lastBlockLine = '/api/approvals/<approvalId>'
 
 function startDev(mode = 'serves', setUp: (root: string) => void = () => undefined): Running {
   const copy = copyOf('cli-shop')
@@ -74,7 +74,7 @@ void test('AC-3: the block prints whole, with logs prefixed and none inside it',
   const dev = await served()
   const lines = dev.io.lines
   const first = lines.indexOf('Agents:')
-  const last = lines.findIndex((line) => line.startsWith(lastBlockLine))
+  const last = lines.findIndex((line) => line.includes(lastBlockLine))
   const block = lines.slice(first, last + 1)
   assert.ok(first >= 0 && last > first)
   assert.ok(

@@ -8,7 +8,7 @@ export const repo = fileURLToPath(new URL('..', import.meta.url))
 export const bin = join(repo, 'packages/baori/bin/baori.js')
 export const shop = join(repo, 'examples/acme-shop')
 const waitLimitMs = 90_000
-const lastLine = 'The living view page arrives'
+const lastLine = '/api/approvals/<approvalId>'
 
 /** How a process ended. */
 export interface Ended {

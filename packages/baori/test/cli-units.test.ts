@@ -33,6 +33,15 @@ void test('AC-27: a line split across two chunks and a last line with no newline
   assert.deepEqual(seen, ['one line', 'two', 'last'])
 })
 
+void test('AC-17: the view link heads the block after a blank line, and the old closing line is gone', () => {
+  const block = bannerOf({ agents, guardUrl, start: { agent: 'refund', sample: { a: 1 } } })
+  const lines = block.split('\n')
+  assert.equal(lines[0], '')
+  assert.equal(lines[1], `View: ${guardUrl}/`)
+  assert.equal(lines[2], 'Agents:')
+  assert.ok(!block.includes('arrives in the next step'))
+})
+
 void test('the block prints in the order of FR-26, whole', () => {
   const block = bannerOf({ agents, guardUrl, start: { agent: 'refund', sample: { a: 1 } } })
   const order = [
@@ -43,7 +52,6 @@ void test('the block prints in the order of FR-26, whole', () => {
     'The <runId> comes from the answer',
     `Approvals: ${guardUrl}/api/approvals`,
     '-d \'{"decision":"approved","by":"<your name>","revision":<revision>}\'',
-    'The living view page arrives in the next step',
   ]
   const at = order.map((part) => block.indexOf(part))
   assert.ok(!at.includes(-1), block)
