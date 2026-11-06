@@ -196,7 +196,11 @@ void test('AC-20: a rebuild landing a project that will not load keeps the old p
   const running = await up()
   try {
     const before = await digestOf(running)
-    edit(running.root, 'app/support/tools/IssueRefund.ts', () => 'this is not TypeScript {{{')
+    edit(
+      running.root,
+      'app/support/tools/IssueRefund.ts',
+      () => "throw new Error('this project will not load')\n",
+    )
     const plan = join(running.root, '.baori/plans/refund.json')
     const later = new Date(Date.now() + 5000)
     utimesSync(plan, later, later)
