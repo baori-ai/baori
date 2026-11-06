@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -10,14 +9,6 @@ const COMPILE = 'Run paqad-ai rules compile, then commit the map and the lock.'
 const REGISTER =
   "Re-register it through paqad's register-script.mjs, then commit the map and the lock."
 
-/** paqad's computeRuleScriptsDigest is not exported, so this repeats it from what is exported. */
-export const ruleScriptsDigest = (paqad, root, map) =>
-  createHash('sha256')
-    .update(paqad.serializeRuleScriptMap(map))
-    .update('\0')
-    .update(paqad.scriptFilesHash(root, map))
-    .digest('hex')
-
 const lockedDigest = (root) => {
   const path = join(root, LOCK)
   if (!existsSync(path)) return null
@@ -28,11 +19,29 @@ const lockedDigest = (root) => {
   }
 }
 
-const lockProblems = (paqad, root, map) => {
+const UNREACHED =
+  "paqad-ai's computeRuleScriptsDigest cannot be reached, so the lock was not compared"
+const REACH_FIX =
+  'Fix: point loadPaqadDigest in scripts/find-paqad.mjs at where this paqad-ai keeps it, or install a paqad-ai that has it.'
+
+const digestNow = (digestOf, root) => {
+  if (digestOf === null) return { why: `${UNREACHED}. ${REACH_FIX}` }
+  try {
+    return { digest: digestOf(root) }
+  } catch (error) {
+    return { why: `${UNREACHED}: ${String(error)}. ${REACH_FIX}` }
+  }
+}
+
+const lockProblems = (digestOf, root) => {
+  const { digest, why } = digestNow(digestOf, root)
+  if (why !== undefined) return [why]
   const locked = lockedDigest(root)
   if (locked === null) return [`${LOCK} holds no rule-scripts digest. ${COMPILE}`]
-  if (locked === ruleScriptsDigest(paqad, root, map)) return []
-  return [`${LOCK} disagrees with ${MAP} or a registered script. ${COMPILE}`]
+  if (locked === digest) return []
+  return [
+    `${LOCK} disagrees with paqad-ai's own digest of ${MAP} and the registered scripts: one of them changed, or this paqad-ai computes the digest differently from the one that wrote the lock. Either way, run paqad-ai rules compile with this paqad-ai, then commit the map and the lock.`,
+  ]
 }
 
 const claimsOf = (rule) => [
@@ -60,11 +69,11 @@ const fixtureFlagProblems = (map) =>
   )
 
 /** What leaves a rule unjudged while every script still passes: a map or lock out of step. */
-export const mapProblems = (paqad, root, map) => [
+export const mapProblems = (paqad, root, { map, digestOf }) => [
   ...(paqad.isRuleScriptMapStale(root)
     ? [`${MAP} is stale against the rule files. ${COMPILE}`]
     : []),
-  ...lockProblems(paqad, root, map),
+  ...lockProblems(digestOf, root),
   ...claimProblems(map),
   ...fixtureFlagProblems(map),
 ]
