@@ -11,13 +11,17 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const PKG = /^packages\/[^/]+\/package\.json$/;
-const readJson = (rel) => { try { return JSON.parse(readFileSync(join(projectRoot, rel), 'utf8')); } catch { return null; } };
+const readJson = (rel) => {
+  let text;
+  try { text = readFileSync(join(projectRoot, rel), 'utf8'); } catch (error) { if (error.code === 'ENOENT') return null; process.stderr.write(`cannot read ${rel}: ${error.message}\n`); process.exit(2); }
+  try { return JSON.parse(text); } catch { findings.push({ file: rel, line: 1, severity: 'high', message: `${rel} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); return null; }
+};
 const rootNode = readJson('package.json')?.engines?.node;
 
 for (const file of files) {
   if (!PKG.test(file)) continue;
   let text, pkg;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   try { pkg = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) continue;
   const lines = text.split('\n');

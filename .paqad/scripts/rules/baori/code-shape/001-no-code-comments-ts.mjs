@@ -46,6 +46,10 @@ function loadTs(root) {
 }
 
 const ts = loadTs(projectRoot);
+if (!ts) {
+  process.stderr.write('typescript cannot be loaded, so this rule cannot judge any file. Fix: run npm install.\n');
+  process.exit(2);
+}
 const isJsDoc = (node) => node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode;
 
 function scan(source, text) {
@@ -102,16 +106,22 @@ function report(file, comments) {
   flush();
 }
 
-for (const file of ts ? files : []) {
+for (const file of files) {
   if (!TS_FILE.test(file) || SKIP.test(file)) continue;
   let text;
   try {
     text = readFileSync(join(projectRoot, file), 'utf8');
-  } catch {
-    continue;
+  } catch (error) {
+    if (error.code === 'ENOENT') continue;
+    process.stderr.write(`cannot read ${file}: ${error.message}\n`);
+    process.exit(2);
   }
   if (isGenerated(text)) continue;
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  if (source.parseDiagnostics.length > 0) {
+    findings.push({ file, line: 1, severity: 'high', message: `${file} does not parse, so this rule cannot read it. Fix: correct the syntax.` });
+    continue;
+  }
   const { comments, bodies } = scan(source, text);
   report(file, comments.map((range) => toComment(source, text, range, bodies)));
 }

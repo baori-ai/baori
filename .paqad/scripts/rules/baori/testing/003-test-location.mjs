@@ -32,7 +32,7 @@ const hasCodeBeside = (dir) => {
   try {
     return readdirSync(join(projectRoot, dir), { withFileTypes: true })
       .some((e) => e.isFile() && e.name.endsWith('.go') && !e.name.endsWith('_test.go'));
-  } catch { return true; }
+  } catch (error) { if (error.code === 'ENOENT') return true; process.stderr.write(`cannot read ${dir}: ${error.message}\n`); process.exit(2); }
 };
 
 for (const file of files) {

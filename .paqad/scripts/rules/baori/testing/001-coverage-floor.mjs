@@ -24,7 +24,7 @@ const FULL =
   '--experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95';
 
 const isDir = (p) => {
-  try { return statSync(p).isDirectory(); } catch { return false; }
+  try { return statSync(p).isDirectory(); } catch (error) { if (error.code === 'ENOENT') return false; process.stderr.write(`cannot read ${p}: ${error.message}\n`); process.exit(2); }
 };
 
 const packages = new Set();
@@ -41,7 +41,7 @@ for (const name of packages) {
   let text;
   let manifest;
   const file = `packages/${name}/package.json`;
-  try { text = readFileSync(manifestPath, 'utf8'); } catch { continue; }
+  try { text = readFileSync(manifestPath, 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   try { manifest = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   const lines = text.split('\n');
   const testIdx = lines.findIndex((l) => /^\s*"test"\s*:/.test(l));

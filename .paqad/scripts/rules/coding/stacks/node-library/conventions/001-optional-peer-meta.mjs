@@ -17,7 +17,8 @@ const OWNED = /^(\.paqad|\.claude|\.codex|\.idea)\//;
 for (const file of files) {
   if (!/(^|\/)package\.json$/.test(file) || SKIP_FILE.test(file) || OWNED.test(file)) continue;
   let text; let pkg;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); pkg = JSON.parse(text); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
+  try { pkg = JSON.parse(text); } catch { findings.push({ file: file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   const peers = pkg?.peerDependencies;
   if (!peers || typeof peers !== 'object') continue;
   const meta = pkg.peerDependenciesMeta ?? {};

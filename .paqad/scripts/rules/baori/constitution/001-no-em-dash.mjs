@@ -17,7 +17,7 @@ const MSG = 'Em dash found. Use a comma, a colon, parentheses or a new sentence.
 for (const file of files) {
   if (SKIP_FILE.test(file) || BINARY.test(file) || PAQAD_OWNED.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   text.split('\n').forEach((line, i) => {
     if (RE.test(line)) findings.push({ file, line: i + 1, message: MSG, severity: 'high' });
   });

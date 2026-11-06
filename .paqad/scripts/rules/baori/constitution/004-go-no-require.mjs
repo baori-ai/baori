@@ -15,7 +15,7 @@ const REQUIRE = /^\s*require\b/;
 for (const file of files) {
   if (SKIP.test(file) || !/(^|\/)go\.mod$/.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   text.split('\n').forEach((line, i) => {
     if (!REQUIRE.test(line)) return;
     findings.push({

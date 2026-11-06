@@ -14,7 +14,7 @@ const TYPES = 'packages/contract/src/types.ts';
 const HEADER = '/* Generated from schema/*.json by scripts/generate-types.ts. Do not edit. */';
 const REGEN = 'run npm run generate --workspace packages/contract and commit its output instead of editing the file by hand';
 const SCHEMA = /^packages\/contract\/schema\/[^/]+\.json$/;
-const read = (rel) => { try { return readFileSync(join(projectRoot, rel), 'utf8'); } catch { return null; } };
+const read = (rel) => { try { return readFileSync(join(projectRoot, rel), 'utf8'); } catch (error) { if (error.code === 'ENOENT') return null; process.stderr.write(`cannot read ${rel}: ${error.message}\n`); process.exit(2); } };
 const norm = (s) => s.replace(/[^a-z0-9]/gi, '').toLowerCase();
 const add = (file, line, message) => findings.push({ file, line, message, severity: 'high' });
 
@@ -35,8 +35,11 @@ if (typesText !== null) {
   const lines = typesText.split('\n');
   if (lines[0] !== HEADER) add(TYPES, 1, `(a) ${TYPES} does not start with the generated header. Fix: ${REGEN}.`);
   let dir = [];
-  try { dir = readdirSync(join(projectRoot, 'packages/contract/schema')).filter((n) => n.endsWith('.json')); } catch { /* no schemas */ }
-  const schemas = dir.map((n) => { try { return JSON.parse(read(`packages/contract/schema/${n}`)); } catch { return null; } }).filter(Boolean);
+  try { dir = readdirSync(join(projectRoot, 'packages/contract/schema')).filter((n) => n.endsWith('.json')); } catch (error) { if (error.code !== 'ENOENT') { const folder = 'packages/contract/schema'; process.stderr.write(`cannot read ${folder}: ${error.message}\n`); process.exit(2); } }
+  const schemas = dir.map((n) => {
+    const rel = `packages/contract/schema/${n}`;
+    try { return JSON.parse(read(rel)); } catch { add(rel, 1, `${rel} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.`); return null; }
+  }).filter(Boolean);
   if (schemas.length) {
     const known = new Set();
     const defs = new Map();

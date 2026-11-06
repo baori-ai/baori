@@ -17,7 +17,8 @@ const LIBRARY_MANIFEST = /^packages\/[^/]+\/package\.json$/;
 for (const file of files) {
   if (!LIBRARY_MANIFEST.test(file)) continue;
   let text; let pkg;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); pkg = JSON.parse(text); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
+  try { pkg = JSON.parse(text); } catch { findings.push({ file: file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   const value = pkg?.sideEffects;
   if (value === false || Array.isArray(value)) continue;
   const at = text.split('\n').findIndex((l) => /"sideEffects"\s*:/.test(l));

@@ -113,8 +113,10 @@ for (const file of files) {
   let text;
   try {
     text = readFileSync(join(projectRoot, file), 'utf8');
-  } catch {
-    continue;
+  } catch (error) {
+    if (error.code === 'ENOENT') continue;
+    process.stderr.write(`cannot read ${file}: ${error.message}\n`);
+    process.exit(2);
   }
   const packageAt = text.search(/^package\s/m);
   if (GENERATED.test(packageAt < 0 ? text : text.slice(0, packageAt))) continue;
