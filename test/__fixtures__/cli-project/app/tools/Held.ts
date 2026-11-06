@@ -1,5 +1,5 @@
-import { Tool } from 'baori'
 import { z } from 'zod'
+import { Tool } from 'baori'
 
 const word = z.object({ word: z.string() })
 

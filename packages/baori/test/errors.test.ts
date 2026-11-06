@@ -7,7 +7,7 @@ import { AI, resetFakes } from '../src/testing/index.js'
 import { startWorker } from '../src/worker/index.js'
 import { cliCases } from './cli-error-cases.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
-import { NoFakeStep } from './__fixtures__/worker-shop/app/tools/steps.js'
+import { Unfaked } from './__fixtures__/worker-shop/app/tools/steps.js'
 import { shopPlan, shopRoot } from './worker-support.js'
 
 const wiring = (name: string) => () => compile('flows/wiring.ts', name)
@@ -37,14 +37,14 @@ async function takenPort(): Promise<void> {
 }
 
 async function namelessFake(): Promise<void> {
-  const nameless = (() => class extends NoFakeStep {})()
+  const nameless = (() => class extends Unfaked {})()
   Reflect.defineProperty(nameless, 'name', { value: '' })
   AI.fake(nameless, { kind: 'x' })
   await Promise.resolve()
 }
 
 async function functionFake(): Promise<void> {
-  AI.fake(NoFakeStep, () => ({ kind: 'x' }))
+  AI.fake(Unfaked, () => ({ kind: 'x' }))
   try {
     await started({})()
   } finally {
@@ -55,7 +55,7 @@ async function functionFake(): Promise<void> {
 async function fakeWhileRunning(): Promise<void> {
   const worker = await startWorker({ root: shopRoot, plan: await plan(), port: 0 })
   try {
-    AI.fake(NoFakeStep, { kind: 'x' })
+    AI.fake(Unfaked, { kind: 'x' })
   } finally {
     await worker.stop()
   }
@@ -110,7 +110,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   [
     'module-failed',
     'a module that throws when imported',
-    () => compile('flows/broken-module.ts', 'Nothing'),
+    () => compile('flows/broken/broken-module.ts', 'Nothing'),
   ],
   ['connection-tool', 'a connection that lists a tool no class defines', other('stray', 'Stray')],
   ['connection-hosts', 'connection hosts that differ from the secret', other('clash', 'Clash')],

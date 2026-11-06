@@ -3,8 +3,8 @@ import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { Tool } from 'baori'
 import { z } from 'zod'
+import { Tool } from 'baori'
 
 const canary = z.object({ port: z.number() })
 const none = z.object({})

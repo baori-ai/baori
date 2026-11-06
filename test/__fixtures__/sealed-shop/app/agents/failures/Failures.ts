@@ -1,5 +1,5 @@
-import { Agent, AiStep, type AgentFlow } from 'baori'
 import { z } from 'zod'
+import { Agent, AiStep, type AgentFlow } from 'baori'
 
 import { BadOutput, Exits, Fails, FailsWriting, Stalls } from '../../tools/shop.js'
 
