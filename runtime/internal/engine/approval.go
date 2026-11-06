@@ -188,7 +188,7 @@ func (r *runner) proposedInput(
 ) (map[string]any, *store.StepResult) {
 	var proposed map[string]any
 	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
-		answer, err := r.e.options.Worker.Map(ctx, req)
+		answer, err := r.worker().Map(ctx, req)
 		if err != nil {
 			return store.StepResult{}, err
 		}

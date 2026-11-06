@@ -59,7 +59,7 @@ type try struct {
 }
 
 func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
-	return r.e.options.Worker.Execute(ctx, wire.ExecuteRequest{
+	return r.worker().Execute(ctx, wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.Snapshot(),
 		Attempt: t.attempt, OperationID: t.operation,
 	})
@@ -113,7 +113,7 @@ func (r *runner) runCode(ctx context.Context, a at) store.StepResult {
 
 func (r *runner) runAI(ctx context.Context, a at) store.StepResult {
 	return r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
-		answer, err := r.e.options.Worker.Fake(ctx, wire.FakeRequest{
+		answer, err := r.worker().Fake(ctx, wire.FakeRequest{
 			Agent: r.top.Agent, Path: a.path, Step: a.step.Step, Input: a.input,
 		})
 		if err != nil {
