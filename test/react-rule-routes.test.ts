@@ -1,6 +1,7 @@
+import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { judge } from './rule-support/react-rule-harness.js'
+import { type Case, findingsOf, judge, root } from './rule-support/react-rule-harness.js'
 
 const MOTION = 'motion/001-motion-values-from-tokens'
 const COLOR = 'styling/001-no-color-literals'
@@ -150,4 +151,35 @@ void test('RL-2d58: a load under an alias, with no space or in raw HTML is a fin
       ['A.ts', "const h = pick\nh('link', { href: 'https://cdn.x/a.css' })"],
     ],
   )
+})
+
+const ROOT_MANIFEST = '../../../package.json'
+const VIEW_MANIFEST = '../package.json'
+const shaped = (where: string, field: string, value: unknown): Case => [
+  where,
+  JSON.stringify({ name: 'x', [field]: value }, null, 2),
+]
+
+void test('RL-4af6, AC-10: an override of an allowlisted name is a finding in either manifest', () => {
+  const script = 'dependencies/001-allowlist-and-pins'
+  judge(
+    script,
+    [
+      shaped(VIEW_MANIFEST, 'overrides', { react: 'npm:preact@10.0.0' }),
+      shaped(VIEW_MANIFEST, 'resolutions', { 'react-dom': '18.0.0' }),
+      shaped(ROOT_MANIFEST, 'overrides', { react: '18.0.0' }),
+      shaped(ROOT_MANIFEST, 'overrides', { 'react@^19': '18.0.0' }),
+      shaped(ROOT_MANIFEST, 'overrides', { '@dagrejs/dagre': 'github:evil/x' }),
+      shaped(ROOT_MANIFEST, 'overrides', { foo: { react: '18.0.0' } }),
+      shaped(ROOT_MANIFEST, 'resolutions', { '**/react': '18.0.0' }),
+      shaped(ROOT_MANIFEST, 'resolutions', { 'foo/@dagrejs/dagre@1': '0.1.0' }),
+    ],
+    [
+      shaped(ROOT_MANIFEST, 'overrides', { lodash: '1.0.0', foo: { 'not-react': '1.0.0' } }),
+      shaped(ROOT_MANIFEST, 'resolutions', { 'react-is': '19.0.0' }),
+      shaped(ROOT_MANIFEST, 'dependencies', { lodash: '^1.0.0' }),
+      shaped(VIEW_MANIFEST, 'overrides', {}),
+    ],
+  )
+  assert.deepEqual(findingsOf(script, root, ['package.json', 'packages/view/package.json']), [])
 })
