@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6PXW773CAR72D63B0TN0044",
+  "category": "delivery.open_pr",
+  "title": "Open the pull request for baori build and baori dev",
+  "context": "All stages have run. Checks are green on 88971f6: 1228 results, 0 failed, 2 skipped. AC-34, a person pressing Ctrl+C on a real terminal, is not done. Review's fixes were not re-reviewed by a second review pass.",
+  "options": [
+    {
+      "option_key": "open",
+      "label": "Push the branch and open one PR now, listing AC-34 as still to do",
+      "one_line_preview": "Push the branch and open one PR now, listing AC-34 as still to do",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "hold",
+      "label": "Hold the PR until AC-34 has been done by hand",
+      "one_line_preview": "Hold the PR until AC-34 has been done by hand",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "open",
+  "created_at": "2026-11-05T22:39:37.187Z",
+  "status": "resolved",
+  "change": "01M6PK1RMJMKXPXG5DJE1J9EYT",
+  "chosen": "open",
+  "rationale": "Owner chose to open the PR now with AC-34 listed as still to do",
+  "resolved_at": "2026-11-06T06:42:05.074Z",
+  "decision_id": "D-01M6PXW773CAR72D63B0TN0044",
+  "fingerprint": "sha256:1afe07ba1033102a41a76277858c0910e607a0048a7efffdf8d2d22415280fef",
+  "question": "Open the pull request for baori build and baori dev",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6PK1RMJMKXPXG5DJE1J9EYT",
+  "ttl_until": "2026-11-06T22:39:37.187Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "open",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-06T06:42:05.074Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to open the PR now with AC-34 listed as still to do"
+  }
+}
