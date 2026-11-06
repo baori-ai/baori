@@ -12,11 +12,18 @@ import { RunFacts } from './RunFacts.js'
 export interface StepDetailProps {
   readonly step?: Step
   readonly state?: StepState
+  readonly plain?: boolean
 }
 
 const NO_INPUT = 'The stream carried no input for this step.'
 
-const Worked = ({ state }: { readonly state: StepState }): ReactElement => {
+const Worked = ({
+  state,
+  plain,
+}: {
+  readonly state: StepState
+  readonly plain: boolean
+}): ReactElement => {
   const said = state.error ?? state.sentence
   return (
     <>
@@ -28,19 +35,19 @@ const Worked = ({ state }: { readonly state: StepState }): ReactElement => {
         <Fact label="Input" value={NO_INPUT} />
       )}
       {state.hasOutput ? <Payload label="Output" value={state.output} /> : null}
-      <RunFacts state={state} />
+      {plain ? null : <RunFacts state={state} />}
     </>
   )
 }
 
-export const StepDetail = ({ step, state }: StepDetailProps): ReactElement => (
+export const StepDetail = ({ step, state, plain = false }: StepDetailProps): ReactElement => (
   <>
     {state === undefined ? (
       <Fact label="State" value={statusWord('idle')} />
     ) : (
-      <Worked state={state} />
+      <Worked state={state} plain={plain} />
     )}
-    {step?.kind === 'ai' ? (
+    {step?.kind === 'ai' && !plain ? (
       <AiFacts {...defined('prompt', step.prompt)} {...defined('model', step.model)} />
     ) : null}
   </>

@@ -178,3 +178,10 @@ void test('FR-36: selecting the run already selected keeps its state, so its one
   const before = heldState()
   assert.equal(reduceView(before, { type: 'select', runId: 'run', replay: false }), before)
 })
+
+void test('AC-34: explain mode changes no run state, so Play and the hold work the same', () => {
+  const before = heldState()
+  const after = reduceView(before, { type: 'explain' })
+  assert.equal(after.run, before.run)
+  assert.equal(canPlay(after), canPlay(before))
+})

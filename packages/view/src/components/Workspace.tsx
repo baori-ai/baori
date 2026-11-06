@@ -4,6 +4,7 @@ import { realClock } from '../data/clock.js'
 import type { AppModel } from '../hooks/use-app.js'
 import { canPlay, isEmptyState } from '../state/reduce-view.js'
 import { announcement } from '../state/selectors.js'
+import { defined } from './defined.js'
 import { EmptyState } from './EmptyState.js'
 import { Header } from './Header.js'
 import { Notices } from './Notices.js'
@@ -14,7 +15,7 @@ export interface WorkspaceProps {
 }
 
 export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
-  const { state, dispatch, plan, graph, play } = model
+  const { state, dispatch, plan, graph, play, sentences } = model
   const empty = isEmptyState(state)
   return (
     <main className="main">
@@ -24,6 +25,9 @@ export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
         showPlay={!empty}
         playing={canPlay(state)}
         onPlay={play}
+        onExplain={() => {
+          dispatch({ type: 'explain' })
+        }}
         {...(plan === undefined ? {} : { plan })}
       />
       {empty ? <EmptyState onPlay={play} /> : null}
@@ -42,7 +46,8 @@ export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
           onExpand={(path) => {
             dispatch({ type: 'expand', path })
           }}
-          {...(state.panel === undefined ? {} : { panel: state.panel })}
+          {...defined('panel', state.panel)}
+          {...defined('sentences', sentences)}
         />
       )}
     </main>

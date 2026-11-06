@@ -15,7 +15,15 @@ import { made, refundEvents, refundPlan } from './events-support.js'
 const noop = (): void => undefined
 const clock: Clock = { now: () => 5000, every: () => noop, after: () => noop }
 const header = (state: ViewState) =>
-  render(Header, { state, clock, showPlay: true, playing: true, onPlay: noop, plan: refundPlan() })
+  render(Header, {
+    state,
+    clock,
+    showPlay: true,
+    playing: true,
+    onPlay: noop,
+    onExplain: noop,
+    plan: refundPlan(),
+  })
 
 void test('AC-39: the fakes pill shows for a fakes guard and never for a run in live mode', () => {
   const fakes = header({ ...emptyView, mode: 'fakes' })
@@ -41,6 +49,7 @@ void test('FR-52: the agent name and step counter draw, and a play button only w
     showPlay: false,
     playing: true,
     onPlay: noop,
+    onExplain: noop,
   })
   assert.ok(!bare.includes('class="play"'))
   assert.ok(bare.includes('Baori'))
