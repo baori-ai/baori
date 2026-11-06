@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"net/http"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -43,5 +44,6 @@ func (s *Server) readRun(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, struct {
 		Run   store.Run          `json:"run"`
 		Steps []store.StepResult `json:"steps"`
-	}{run, steps})
+		Plan  json.RawMessage    `json:"plan,omitempty"`
+	}{run, steps, run.Plan})
 }
