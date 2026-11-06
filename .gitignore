@@ -6,3 +6,4 @@ runtime/bin/
 examples/**/.baori/
 *.log
 .DS_Store
+.env
