@@ -3350,7 +3350,13 @@ rules:
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/styling/001-no-color-literals.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T12:28:38.895Z
+        fixtures_passed: true
   - id: RL-dd44
     source: docs/instructions/rules/react/styling.md
     text: "No inline style object except a computed `transform`: a style prop holds `transform` and nothing else. Enforced by `.paqad/scripts/rules/react/styling/002-style-prop-allowlist.mjs`."
