@@ -4,7 +4,7 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Reads import, export from, import(), require() and CSS @import, @use and @forward in the view source; refuses a protocol-relative path, a node_modules path and a relative path that leaves packages/view; and flags an off-origin url() in any style file or string, and an off-origin load attribute on a loading tag in JSX, createElement, HTML or SVG. An anchor's href is a link, not a load, and passes. Not seen: a computed module name or url, a url set from code (link.href = x), a url in a template with a substitution, and a copy of the code pasted into the view."
+// false_positive_surface: "Reads import, export from, import(), require() and CSS @import, @use and @forward in the view source under packages/view/src and packages/view/public, except packages/view/public/fonts; refuses a protocol-relative path, a node_modules path and a relative path that leaves packages/view; and flags an off-origin url() in any style file or string, and an off-origin load attribute on a loading tag in JSX, createElement, HTML or SVG. An anchor's href is a link, not a load, and passes. Not seen: a computed module name or url, a url set from code (link.href = x), a url in a template with a substitution, and a copy of the code pasted into the view."
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, posix } from 'node:path';
@@ -16,7 +16,8 @@ if (!ts) {
   process.stderr.write('typescript cannot be loaded\n');
   process.exit(2);
 }
-const IN_SCOPE = /^packages\/view\/src\//;
+const IN_SCOPE = /^packages\/view\/(?:src|public)\//;
+const FONTS = /^packages\/view\/public\/fonts\//;
 const SCRIPT = /\.(?:ts|tsx|js|jsx|mjs|mts|cts|cjs)$/;
 const STYLE = /\.(?:css|scss|sass|less|styl)$/;
 const MARKUP = /\.(?:html?|svg)$/;
@@ -51,7 +52,7 @@ function addOffOrigin(file, line, url) {
   findings.push({
     file,
     line,
-    message: `The view loads '${url}' from off its own origin. No CDN anywhere. Fix: keep the file under packages/view/public/ and load it from there.`,
+    message: `The view loads '${url}' from off its own origin. No CDN anywhere. Fix: serve a copy from the view's own origin by a local path; packages/view/public/ is judged by this rule too, and anything new needs a ruling from the owner.`,
     severity: 'high',
   });
 }
@@ -112,7 +113,7 @@ function checkCss(file, text, atLine) {
 }
 
 for (const file of files) {
-  if (!IN_SCOPE.test(file)) continue;
+  if (!IN_SCOPE.test(file) || FONTS.test(file)) continue;
   const known = SCRIPT.test(file) || STYLE.test(file) || MARKUP.test(file);
   if (!known) continue;
   const text = readFileSync(join(projectRoot, file), 'utf8');

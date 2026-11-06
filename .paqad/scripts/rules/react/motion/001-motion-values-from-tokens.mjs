@@ -4,13 +4,14 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Reads CSS declarations in any case, object keys, style assignment and setProperty by name in the view's script, style, HTML and SVG files, and checks each var() name against the --duration-* and --ease-* names in tokens.css, with a duration or delay needing a duration token and a timing function an easing token. Arithmetic over a token, a template with a substitution, and a literal anywhere in a ternary or other expression are findings. Not seen: timing passed to element.animate(), a value held in a variable as an object key's value, style.cssText, CSS inside a template string, and a script block in HTML."
+// false_positive_surface: "Reads CSS declarations in any case, object keys, style assignment and setProperty by name in the script, style, HTML and SVG files under packages/view/src and packages/view/public, except packages/view/public/fonts, and checks each var() name against the --duration-* and --ease-* names in tokens.css, with a duration or delay needing a duration token and a timing function an easing token. Arithmetic over a token, a template with a substitution, and a literal anywhere in a ternary or other expression are findings. Not seen: timing passed to element.animate(), a value held in a variable as an object key's value, style.cssText, CSS inside a template string, and a script block in HTML."
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
-const IN_SCOPE = /^packages\/view\/src\/.*\.(ts|tsx|js|jsx|mjs|mts|cts|cjs|css|scss|sass|less|styl|html?|svg)$/;
+const FONTS = /^packages\/view\/public\/fonts\//;
+const IN_SCOPE = /^packages\/view\/(?:src|public)\/.*\.(ts|tsx|js|jsx|mjs|mts|cts|cjs|css|scss|sass|less|styl|html?|svg)$/;
 const STYLE_OR_MARKUP = /\.(css|scss|sass|less|styl|html?|svg)$/;
 const TOKENS = 'packages/view/src/tokens.css';
 const KEBAB = '(?:-(?:webkit|moz|ms|o)-)?(?:transition|animation)(?:-duration|-delay|-timing-function)?';
@@ -151,7 +152,7 @@ function checkScript(file, text, tokens) {
   }
 }
 
-const inScope = files.filter((file) => IN_SCOPE.test(file));
+const inScope = files.filter((file) => IN_SCOPE.test(file) && !FONTS.test(file));
 const tokens = inScope.length > 0 ? motionTokens() : new Map();
 for (const file of inScope) {
   const text = readFileSync(join(projectRoot, file), 'utf8');
