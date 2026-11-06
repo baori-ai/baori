@@ -41,7 +41,7 @@ const (
 	ApprovalExpired  = "expired"
 )
 
-// Run is one execution of a plan, pinned to the plan it started on.
+// Run is one execution of a plan, pinned to the plan and the worker generation it started on.
 type Run struct {
 	ID       string          `json:"id"`
 	Agent    string          `json:"agent"`
@@ -54,6 +54,7 @@ type Run struct {
 	TraceID  string          `json:"traceId"`
 	RootSpan string          `json:"rootSpan"`
 	Created  time.Time       `json:"created"`
+	Worker   int             `json:"worker,omitempty"`
 }
 
 // StepResult is what a step left behind: enough to skip it and rebuild the context on resume.

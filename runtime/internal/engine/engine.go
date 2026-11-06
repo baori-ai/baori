@@ -57,11 +57,13 @@ type IDs interface {
 type Options struct {
 	Store  store.Store
 	Worker Worker
-	Hub    *events.Hub
-	Mode   string
-	Clock  Clock
-	IDs    IDs
-	Logger *slog.Logger
+	// Workers holds every worker runs started on. Left empty, it holds Worker alone.
+	Workers *Workers
+	Hub     *events.Hub
+	Mode    string
+	Clock   Clock
+	IDs     IDs
+	Logger  *slog.Logger
 }
 
 // Engine runs plans. Each run is driven by a goroutine the engine owns; Close stops them and waits.
@@ -87,6 +89,9 @@ func New(options Options) *Engine {
 
 func withDefaults(options Options) Options {
 	filled := options
+	if filled.Workers == nil {
+		filled.Workers = NewWorkers("", filled.Worker)
+	}
 	if filled.Mode == "" {
 		filled.Mode = ModeFakes
 	}
@@ -207,7 +212,7 @@ func (e *Engine) newRun(req StartRequest, data []byte) store.Run {
 		ID: "run_" + e.options.IDs.Hex(idSize), Agent: req.Plan.Agent, ThreadID: thread, Mode: e.options.Mode,
 		Status: store.RunRunning, Input: req.Input, Plan: data,
 		TraceID: e.options.IDs.Hex(traceSize), RootSpan: e.options.IDs.Hex(spanSize),
-		Created: e.options.Clock.Now(),
+		Created: e.options.Clock.Now(), Worker: e.options.Workers.Current(),
 	}
 }
 

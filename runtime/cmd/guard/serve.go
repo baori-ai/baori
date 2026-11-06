@@ -113,7 +113,8 @@ func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) 
 	memoryStore := memory.New()
 	hub := events.NewHub()
 	e := engine.New(engine.Options{
-		Store: memoryStore, Worker: client, Hub: hub, Mode: s.options.mode, Logger: s.logger,
+		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
+		Logger: s.logger,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	if err := plans.Reload(); err != nil {

@@ -153,7 +153,7 @@ func (r *runner) output(ctx context.Context, of outputOf) (any, error) {
 	if len(of.plan.Output) == 0 && len(of.plan.OutputReads) == 0 {
 		return nil, nil
 	}
-	resp, err := r.e.options.Worker.Output(ctx, wire.OutputRequest{
+	resp, err := r.worker().Output(ctx, wire.OutputRequest{
 		Agent: r.top.Agent, Path: of.path, Context: of.scope.Snapshot(),
 	})
 	if err != nil {
