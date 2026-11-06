@@ -1,6 +1,6 @@
 ---
 id: "TD-01M6RJ15YR3DRQB5H0SZ28S9TR"
-title: "The style prop script does not see a JSX spread or createElement"
+title: "The style prop script missed a JSX spread and createElement; style set from code stays open"
 kind: "gap"
 severity: "low"
 status: "closed"
