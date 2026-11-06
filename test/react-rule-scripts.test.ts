@@ -246,9 +246,9 @@ void test('AC-15: a rule that says Enforced by has that script in the map under 
   }
 })
 
-void test('AC-15: axe, bundle size and transform-and-opacity read as not running', () => {
+void test('AC-15: axe and transform-and-opacity read as not running, and the bundle test is named', () => {
   assert.match(ruleText('accessibility'), /axe checks\. Not yet running:/)
-  assert.match(ruleText('dependencies'), /300KB gzipped[^\n]*Not yet running:/)
+  assert.match(ruleText('dependencies'), /300KB gzipped[^\n]*test\/bundle-size\.test\.ts/)
   assert.match(ruleText('motion'), /`opacity` only\. No script checks this/)
 })
 
@@ -266,8 +266,5 @@ void test('FR-33: every React rule is in the map, and axe and bundle size have n
   }
   const later = map.rules.filter((rule) => /axe checks|300KB gzipped/.test(rule.text))
   assert.equal(later.length, 2)
-  for (const rule of later) {
-    assert.deepEqual(rule.scripts, [])
-    assert.match(rule.text, /Not yet running/)
-  }
+  for (const rule of later) assert.deepEqual(rule.scripts, [])
 })

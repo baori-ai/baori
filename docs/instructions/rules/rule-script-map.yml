@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-06T21:54:17.569Z
-rule_files_hash: sha256-020c84ac100b6af632aeb2c34e68dbf6ce3b83e7c2547baacdb609f72bd1b405
+generated_at: 2026-11-06T22:01:21.838Z
+rule_files_hash: sha256-2e2ccad6ef37e30d622c38ba787f334438d9bd212cff1ba60799e107a1c76034
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1343,8 +1343,8 @@ rules:
     scripts: []
   - id: RL-0b2d
     source: docs/instructions/rules/baori/testing.md
-    text: Coverage is at least 95% for lines, branches and functions in every package. TypeScript runs `node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**'` (Node 22.8 or later); Go runs `go test -race -covermode=atomic -coverprofile` and the gate fails when `go tool cover -func` reports a package below 95%. Generated files, examples, scripts and Go `main()` functions are excluded. The floor never goes down.
-    text_hash: 7c44b63c15eb63c5e7bc9c420863f4c09057b1d9f3128f81847ac7ddeb9ac840
+    text: Coverage is at least 95% for lines, branches and functions in every package. TypeScript runs `node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**'` (Node 22.8 or later); Go runs `go test -race -covermode=atomic -coverprofile` and the gate fails when `go tool cover -func` reports a package below 95%. Generated files, examples, scripts and Go `main()` functions are excluded. By the owner's ruling, `packages/view` gates `src/state`, `src/diagram` and `src/data` only and leaves out `src/components`, `src/hooks` and `src/main.tsx`, which get render tests and the browser walk with no number. The floor never goes down.
+    text_hash: b207b2f992bf71e8d21963088d06c2f781eac782f69bd1007ddd4bc49be16547
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1353,7 +1353,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:17:35.066Z
+        last_validated_at: 2026-11-06T22:01:22.744Z
         fixtures_passed: true
   - id: RL-eff2
     source: docs/instructions/rules/baori/testing.md
@@ -3277,8 +3277,8 @@ rules:
         fixtures_passed: true
   - id: RL-f986
     source: docs/instructions/rules/react/dependencies.md
-    text: "The built bundle stays under 300KB gzipped, counting built JS and CSS, with fonts as separate static files. Not yet running: nothing measures the bundle in this change. It becomes a test-time check written with the view change, under `packages/view/test/`."
-    text_hash: 72327933aff70036596441e88b3a5639ed9372962df1343838e6cb7f3251473e
+    text: "The built bundle stays under 300KB gzipped, counting built JS and CSS, with fonts as separate static files. No script checks this: `packages/view/test/bundle-size.test.ts` measures the built bundle at test time."
+    text_hash: 24ddff5279be16b69867beb221e976c8c0db07915e770e2df2a621de84d21b33
     verifiability:
       kind: heuristic
     enforced_by: []
