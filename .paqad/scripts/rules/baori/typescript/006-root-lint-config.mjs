@@ -21,7 +21,7 @@ const EXPECTED = { semi: false, singleQuote: true, trailingComma: 'all', printWi
 function checkRootPrettier(file) {
   let text;
   let config;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { return; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') return; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   try { config = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); return; }
   const lines = text.split('\n');
   for (const [key, want] of Object.entries(EXPECTED)) {

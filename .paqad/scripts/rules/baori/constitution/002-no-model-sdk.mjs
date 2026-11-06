@@ -31,7 +31,7 @@ for (const file of files) {
   const isGo = file.endsWith('.go');
   if (!isPkg && !isGo && !CODE.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   const lines = text.split('\n');
   if (isPkg) {
     let pkg;

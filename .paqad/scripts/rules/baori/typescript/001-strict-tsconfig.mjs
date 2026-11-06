@@ -58,7 +58,7 @@ for (const file of files) {
   if (!TSCONFIG.test(file) || SKIP.test(file)) continue;
   let text;
   let config;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   try { config = lenientJson(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   const options = (config && typeof config === 'object' && config.compilerOptions) || {};
   for (const flag of FLAGS) {

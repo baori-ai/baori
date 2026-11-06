@@ -54,7 +54,7 @@ const valueOf = (literal) => {
 for (const file of files) {
   if (SKIP.some((re) => re.test(file)) || !file.endsWith('.go')) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   for (const m of text.matchAll(MAKE_CHAN)) {
     if (inComment(text, m.index)) continue;
     const open = text.indexOf('(', m.index);

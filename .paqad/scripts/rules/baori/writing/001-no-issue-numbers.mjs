@@ -22,7 +22,7 @@ const COLOUR_LINE = /\b(colou?r|background|border|fill|stroke|outline|shadow)\b/
 for (const file of files) {
   if (!EXT.test(file) || SKIP_FILE.test(file) || OWNED.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   if (text.includes('\u0000')) continue;
   text.split('\n').forEach((line, i) => {
     for (const m of line.matchAll(RE)) {

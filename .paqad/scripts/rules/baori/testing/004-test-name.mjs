@@ -48,7 +48,7 @@ for (const file of files) {
   const isTs = TS_TEST.test(file);
   if (!isTs && !GO_TEST.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   const re = isTs ? TS_CALL : GO_CALL;
   re.lastIndex = 0;
   for (const m of text.matchAll(re)) {

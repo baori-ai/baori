@@ -39,7 +39,7 @@ function longSecret(name, value) {
 for (const file of files) {
   if (SKIP_FILE.test(file) || OWNED.test(file) || BINARY.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   if (text.includes('\u0000')) continue;
   text.split('\n').forEach((line, i) => {
     const kinds = new Set();

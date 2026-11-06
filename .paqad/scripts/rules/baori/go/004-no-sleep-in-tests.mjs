@@ -28,7 +28,7 @@ const BUBBLE = /\bsynctest\s*\.\s*Test\s*\(/;
 function helpersIn(dir) {
   const helpers = new Set();
   let names;
-  try { names = readdirSync(join(projectRoot, dir)); } catch { return helpers; }
+  try { names = readdirSync(join(projectRoot, dir)); } catch (error) { if (error.code === 'ENOENT') return helpers; process.stderr.write(`cannot read ${dir}: ${error.message}\n`); process.exit(2); }
   for (const name of names.filter((n) => n.endsWith('_test.go'))) {
     let current = null;
     for (const raw of readFileSync(join(projectRoot, dir, name), 'utf8').split('\n')) {
@@ -51,7 +51,7 @@ function opensBubble(line, helpers) {
 for (const file of files) {
   if (SKIP.some((re) => re.test(file)) || !file.endsWith('_test.go')) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   const helpers = helpersIn(dirname(file));
   let bubbleIndent = null;
   text.split('\n').forEach((line, i) => {

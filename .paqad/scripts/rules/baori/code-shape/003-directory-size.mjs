@@ -23,8 +23,10 @@ function isGenerated(path) {
   try {
     const head = HEADER.exec(readFileSync(path, 'utf8').slice(0, 600))?.[0] ?? '';
     return /generated/i.test(head) && /do not edit/i.test(head);
-  } catch {
-    return false;
+  } catch (error) {
+    if (error.code === 'ENOENT') return false;
+    process.stderr.write(`cannot read ${path}: ${error.message}\n`);
+    process.exit(2);
   }
 }
 
@@ -32,8 +34,10 @@ function countSources(dir) {
   let entries;
   try {
     entries = readdirSync(join(projectRoot, dir), { withFileTypes: true });
-  } catch {
-    return 0;
+  } catch (error) {
+    if (error.code === 'ENOENT') return 0;
+    process.stderr.write(`cannot read ${dir}: ${error.message}\n`);
+    process.exit(2);
   }
   return entries.filter(
     (e) =>

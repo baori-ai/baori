@@ -34,7 +34,7 @@ for (const file of files) {
   const isGo = /\.go$/.test(file);
   if (!isManifest && !isGoMod && !isGo) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   const lines = text.split('\n');
 
   if (isManifest) {
