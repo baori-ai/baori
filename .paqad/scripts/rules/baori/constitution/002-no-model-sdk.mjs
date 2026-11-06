@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
-const SKIP = /(^|\/)(node_modules|dist|\.paqad\/scripts\/rules\/.*\/__fixtures__)\/|^(\.paqad|\.claude|\.codex|\.idea)\/|^(AGENTS|CLAUDE)\.md$|^docs\/instructions\/(rules\/(_shared|coding|content|security)|workflows)\//;
+const SKIP = /(^|\/)(node_modules|dist)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|^(\.paqad|\.claude|\.codex|\.idea)\/|^(AGENTS|CLAUDE)\.md$|^docs\/instructions\/(rules\/(_shared|coding|content|security)|workflows)\//;
 const IN_SCOPE = /^(packages|runtime)\//;
 const CODE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 const TEST = /(\.test\.[cm]?[jt]sx?|_test\.go)$|(^|\/)test\//;

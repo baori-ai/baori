@@ -12,7 +12,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const EXT = /\.(ts|go|md|mjs|js|ya?ml|json)$/i;
-const SKIP_FILE = /(^|\/)(node_modules|dist|\.git|\.paqad\/scripts\/rules\/.*\/__fixtures__)\/|(^|\/)package-lock\.json$/;
+const SKIP_FILE = /(^|\/)(node_modules|dist|\.git)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|(^|\/)package-lock\.json$/;
 const OWNED = /^(\.paqad|\.claude|\.codex|\.idea)\/|^(AGENTS|CLAUDE)\.md$|^docs\/instructions\/rules\/(_shared|coding|content|security)\/|^docs\/instructions\/rules\/(rule-script-map|module-map)\.yml$|^docs\/instructions\/workflows\//;
 // '#' plus digits at line start or after a space, bracket, comma or colon.
 const RE = /(^|[\s(\[,:])#(\d+)\b/g;

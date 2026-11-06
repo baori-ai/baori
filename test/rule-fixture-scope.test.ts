@@ -64,3 +64,26 @@ for (const [script, text] of SEEN_UNDER_FIXTURES) {
     })
   })
 }
+
+const NESTED_FIXTURE = 'nested/.paqad/scripts/rules/x/__fixtures__/Bad.ts'
+
+for (const [script, text] of SEEN_UNDER_FIXTURES) {
+  void test(`AC-6: ${script} judges a nested path shaped like a rule script fixture`, () => {
+    inTemp((dir) => {
+      put(dir, NESTED_FIXTURE, text)
+      const findings = judgedIn(dir, baori(script), [NESTED_FIXTURE])
+      assert.ok(
+        findings.some((finding) => finding.file === NESTED_FIXTURE),
+        JSON.stringify(findings),
+      )
+    })
+  })
+}
+
+void test('AC-6: no rule script lets a nested path through as a rule script fixture', () => {
+  const unanchored = /\(\^\|\\*\/\)\([^)]*__fixtures__/
+  const loose = rulesOnDisk(rulesRoot).filter((script) =>
+    unanchored.test(readFileSync(script, 'utf8')),
+  )
+  assert.deepEqual(loose.map(shortName), [])
+})

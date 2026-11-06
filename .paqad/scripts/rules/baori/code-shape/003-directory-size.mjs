@@ -14,7 +14,7 @@ const LIMIT = 12;
 const SOURCE = /\.(ts|mts|cts|tsx|go)$/;
 const NOT_COUNTED = /(\.d\.ts|\.(test|spec)\.(ts|mts|cts|tsx)|_test\.go)$/;
 const SKIP = new RegExp(
-  '(^|/)(node_modules|dist|\\.paqad/scripts/rules/.*/__fixtures__|vendor)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
+  '(^|/)(node_modules|dist|vendor)/|^\\.paqad/scripts/rules/.*/__fixtures__/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/',
 );
 const HEADER = /^\s*(\/\*[^]*?\*\/|(\/\/[^\n]*\n?)+)/;

@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
-const SKIP = /(^|\/)(node_modules|dist|\.paqad\/scripts\/rules\/.*\/__fixtures__)\/|^(\.paqad|\.claude|\.codex|\.idea)\/|^docs\/instructions\/(rules\/(_shared|coding|content|security)|workflows)\//;
+const SKIP = /(^|\/)(node_modules|dist)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|^(\.paqad|\.claude|\.codex|\.idea)\/|^docs\/instructions\/(rules\/(_shared|coding|content|security)|workflows)\//;
 const HOOKS = ['preinstall', 'install', 'postinstall'];
 for (const file of files) {
   if (SKIP.test(file) || !/(^|\/)package\.json$/.test(file)) continue;

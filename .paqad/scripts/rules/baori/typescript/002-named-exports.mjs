@@ -25,7 +25,7 @@ const isAgentClassFile = (file) => {
   return found !== null && found[2] === pascalCase(found[1]);
 };
 const SKIP = new RegExp(
-  '(^|/)(node_modules|dist|\\.paqad/scripts/rules/.*/__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
+  '(^|/)(node_modules|dist)/|^\\.paqad/scripts/rules/.*/__fixtures__/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/',
 );
 

@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
-const SKIP = /(^|\/)(node_modules|dist|\.paqad\/scripts\/rules\/.*\/__fixtures__)\/|^(\.paqad|\.claude|\.codex|\.idea)\//;
+const SKIP = /(^|\/)(node_modules|dist)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|^(\.paqad|\.claude|\.codex|\.idea)\//;
 const REQUIRE = /^\s*require\b/;
 for (const file of files) {
   if (SKIP.test(file) || !/(^|\/)go\.mod$/.test(file)) continue;

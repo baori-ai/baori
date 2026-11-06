@@ -13,7 +13,7 @@ const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const TS_FILE = /\.(ts|mts|cts|tsx|mjs|cjs|js|jsx)$/;
 const SKIP = new RegExp(
-  '(^|/)(node_modules|dist|\\.paqad/scripts/rules/.*/__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
+  '(^|/)(node_modules|dist)/|^\\.paqad/scripts/rules/.*/__fixtures__/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/|^packages/contract/src/types\\.ts$',
 );
 const DIRECTIVE = /^(\/\/|\/\*+)\s*(@ts-expect-error|@ts-check|@ts-nocheck|eslint-|prettier-ignore|(c8|istanbul|v8) ignore|[#@]__PURE__|@__NO_SIDE_EFFECTS__)|^\/\/\/\s*<reference|^#!/;
