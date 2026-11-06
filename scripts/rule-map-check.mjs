@@ -7,7 +7,7 @@ const CLAIM = /\.paqad\/scripts\/rules\/[^\s`'"]+\.mjs/g
 const JUDGED = new Set(['deterministic', 'heuristic'])
 const COMPILE = 'Run paqad-ai rules compile, then commit the map and the lock.'
 const REGISTER =
-  "Re-register it through paqad's register-script.mjs, then commit the map and the lock."
+  'Re-register it through ~/.paqad-ai/current/base/skills/rule-script-generator/scripts/register-script.mjs, then commit the map and the lock.'
 
 const lockedDigest = (root) => {
   const path = join(root, LOCK)
