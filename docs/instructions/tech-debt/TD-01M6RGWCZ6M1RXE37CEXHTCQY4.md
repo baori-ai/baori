@@ -21,8 +21,6 @@ closed_reason: null
 
 ## What
 
-## What
-
 The managed block in `.paqad/.gitignore` holds unanchored patterns. Line 49, `ledger/`, also ignores `.paqad/scripts/rules/baori/code-shape/005-cross-module-import/__fixtures__/fail/app/finance/agents/ledger/Ledger.ts`, which was never tracked. A fresh clone has only one of the two fail cases, so test/rule-lists.test.ts "AC-18: rule 005 warns at low severity" fails with 1 finding against 2, on main and on this branch. `npm run rules` stays green, because a script with one fail fixture left still counts as having fixtures. Any rule fixture folder named ledger, checks, compliance or tmp hits the same trap.
 
 ## Why it is not fixed here

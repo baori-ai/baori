@@ -20,14 +20,16 @@ closed_reason: null
 
 ## What
 
-## What
+The rule scripts under `.paqad/scripts/rules/baori/` still hold catches that carry on. The spec's AC-6 says a script that cannot parse a file never counts as no findings, and the react scripts follow it. `npm run rules` now fails on any script stderr, and these catches write none, so they stay silent.
 
-46 lines in the existing rule scripts under `.paqad/scripts/rules/baori/` catch an error and carry on, for example `constitution/002-no-model-sdk.mjs:38`, `try { pkg = JSON.parse(text); } catch { continue; }`. A package.json that cannot be parsed then counts as no findings. The spec's AC-6 says a script that cannot parse a file never counts as no findings, and the react scripts follow it by exiting 2; the older ones do not.
+Fixed, each with a fail fixture and a case in `test/rule-unreadable-files.test.ts`: a JSON file that does not parse is now a finding in contract/001, contract/002, contract/004, framework-surface/001, framework-surface/002, constitution/002, testing/001, testing/002, go/005, typescript/001 and typescript/006.
 
-## Why it is not fixed here
+Still open, because a fixture cannot prove them:
 
-These scripts predate this change and each one needs its own judgement on which catch is a real file-gone case, with its own fixture.
+- Files walked by folder, where one bad file in a fixture side would hide every other case on that side: contract/003-enums-in-examples.mjs lines 36, 37 and 58, constitution/003-contract-generated-types.mjs line 39.
+- typescript that fails to load, which leaves the script with no files to judge and no finding: typescript/002-named-exports.mjs line 36, typescript/003-node-prefix.mjs line 25, typescript/004-import-groups.mjs line 26, typescript/005-env-in-config.mjs line 22, typescript/007-eslint-disable-form.mjs line 26, code-shape/001-no-code-comments-ts.mjs line 43.
+- A read of a listed file or folder that fails, which a fixture cannot arrange and which is also how a deleted path looks in a changed-file run: contract/001 line 20, contract/002 line 46, contract/003 lines 16 and 17, contract/004 line 21, go/001 line 27, go/002 line 57, go/003 line 31, go/004 lines 31 and 54, go/005 line 27, framework-surface/001 lines 14 and 20, framework-surface/002 line 18, typescript/001 line 61, typescript/002 line 58, typescript/003 line 60, typescript/004 line 45, typescript/005 line 60, typescript/006 line 24, typescript/007 line 67, security-by-default/001 line 42, naming-grammar/001 line 19, naming-grammar/002 line 19, constitution/001 line 20, constitution/002 line 34, constitution/003 lines 17 and 38, constitution/004 line 18, testing/001 lines 27 and 44, testing/002 line 37, testing/003 line 35, testing/004 line 51, testing/005 line 48, testing/006 line 43, code-shape/001 line 110, code-shape/002 line 116, code-shape/003 lines 26 and 35, code-shape/004 line 31, code-shape/005 line 52, writing/001 line 25, writing/003 line 69. writing/002 line 31 is not a gap: its catch reports the missing README.
 
 ## Follow-up
 
-Go through the catches. A read of a tracked file or a parse that fails exits non-zero with the file named, so `npm run rules` reports the script.
+Prove the folder-walking ones with a test over a temporary project, not a fixture. Exit non-zero when typescript cannot load. Narrow each read catch to a missing file, so any other read error exits non-zero with the file named.

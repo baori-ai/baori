@@ -1,4 +1,9 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6RJ17DPD48JN2CMV5YK6WXZ](TD-01M6RJ17DPD48JN2CMV5YK6WXZ.md) (gap, low): The view coverage floor holds over no tests until the view has some
+- [TD-01M6RJ16NK8XTB8WBWFY6TSPV3](TD-01M6RJ16NK8XTB8WBWFY6TSPV3.md) (gap, low): The color script passes a to key and oklch, lab, lch and hwb
+- [TD-01M6RJ15YR3DRQB5H0SZ28S9TR](TD-01M6RJ15YR3DRQB5H0SZ28S9TR.md) (gap, low): The style prop script does not see a JSX spread or createElement
+- [TD-01M6RJ159V4GTQS4TC4636BH0Y](TD-01M6RJ159V4GTQS4TC4636BH0Y.md) (gap, low): The component script skips .jsx files and does not count class components
+- [TD-01M6RJ14MH8SPXJYRFJC1H4Q29](TD-01M6RJ14MH8SPXJYRFJC1H4Q29.md) (gap, low): npm run rules leaves out every __fixtures__ folder, even under packages/view/src
 - [TD-01M6RGWDNDD0Q0X69GX0FMQSHQ](TD-01M6RGWDNDD0Q0X69GX0FMQSHQ.md) (gap, medium): Existing rule scripts swallow read and parse errors, so an unreadable file counts as no findings
 - [TD-01M6RGWCZ6M1RXE37CEXHTCQY4](TD-01M6RGWCZ6M1RXE37CEXHTCQY4.md) (bug, medium): An unanchored ledger/ pattern in .paqad/.gitignore drops a rule fixture, so a fresh clone fails npm test
 - [TD-01M6REMJCSJQWJV707ENGW9J4Z](TD-01M6REMJCSJQWJV707ENGW9J4Z.md) (debt, medium): paqad-ai update appends to lefthook's pre-push hook, so a failed job no longer stops the push
