@@ -1,14 +1,14 @@
 import { layoutGraph, type RoutedEdge } from './layout.js'
 import { GAPS } from './sizes.js'
 
-export interface LeafShape {
+interface LeafShape {
   readonly kind: 'leaf'
   readonly id: string
   readonly width: number
   readonly height: number
 }
 
-export interface GroupShape {
+interface GroupShape {
   readonly kind: 'lanes' | 'chain'
   readonly id: string
   readonly children: readonly Shape[]

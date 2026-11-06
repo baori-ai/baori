@@ -5,8 +5,8 @@ import { grouped, joined } from './plan-steps.js'
 import type { Point, PlacedNode } from './layout.js'
 import { GAPS, SIZES } from './sizes.js'
 
-export type NodeKind = 'entry' | 'step' | 'lanes' | 'frame' | 'tool' | 'channel' | 'output'
-export type EdgeKind = 'flow' | 'tool' | 'notify'
+type NodeKind = 'entry' | 'step' | 'lanes' | 'frame' | 'tool' | 'channel' | 'output'
+type EdgeKind = 'flow' | 'tool' | 'notify'
 
 export interface GraphNode extends PlacedNode {
   readonly kind: NodeKind

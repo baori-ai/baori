@@ -2,7 +2,7 @@ import type { ChildExit, RunningWorker } from '../../worker/index.js'
 import type { Part } from './supervise.js'
 
 /** One worker as GET /api/workers shows it. */
-export interface WorkerRow {
+interface WorkerRow {
   readonly address: string
   readonly current: boolean
   readonly liveRuns: number

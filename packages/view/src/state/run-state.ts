@@ -39,16 +39,7 @@ export interface StepState {
   readonly moving: boolean
 }
 
-export const approvalStatuses = [
-  'pending',
-  'approved',
-  'declined',
-  'expired',
-  'skipped',
-  'refused',
-] as const
-
-export type ApprovalStatus = (typeof approvalStatuses)[number]
+type ApprovalStatus = 'pending' | 'approved' | 'declined' | 'expired' | 'skipped' | 'refused'
 
 export interface ApprovalState {
   readonly path: string

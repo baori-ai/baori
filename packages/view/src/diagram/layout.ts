@@ -22,13 +22,13 @@ export interface Point {
   readonly y: number
 }
 
-export interface SizedNode {
+interface SizedNode {
   readonly id: string
   readonly width: number
   readonly height: number
 }
 
-export interface EdgeRequest {
+interface EdgeRequest {
   readonly from: string
   readonly to: string
 }
