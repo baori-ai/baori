@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { after, test } from 'node:test'
 
 import { addressIn, buildGuard, startGuardProcess } from '../src/cli/guard-process.js'
+import { viewBundle } from '../src/cli/dev/view-bundle.js'
 import { main } from '../src/cli/main.js'
 import { supervise, stopInOrder, type Part } from '../src/cli/dev/supervise.js'
 import { watchSignals } from '../src/cli/dev/signals.js'
@@ -208,4 +209,37 @@ void test('AC-13: a signal through the supervisor stops them in the same order',
 void test('fake guard binaries are executable real processes', () => {
   const file = fakeGuardBinary(scratch(), 'silent')
   assert.equal(spawnSync(file).status, 4)
+})
+
+void test('AC-17: the bundle folder resolves through the view package, and a failure gives none', () => {
+  assert.match(viewBundle() ?? '', /packages\/view\/static$/)
+  assert.equal(
+    viewBundle(() => {
+      throw new Error('not installed')
+    }),
+    undefined,
+  )
+})
+
+void test('AC-17: the guard is handed the view and the samples folders when they are given', async () => {
+  const folder = scratch()
+  const seen = join(folder, 'seen')
+  const file = join(folder, 'tells')
+  writeFileSync(
+    file,
+    `#!/bin/sh\necho "$@" > "${seen}"\necho addr=127.0.0.1:1 >&2\nexec sleep 600\n`,
+  )
+  chmodSync(file, 0o755)
+  const guard = await startGuardProcess({
+    binary: file,
+    port: 4242,
+    plans: '/plans',
+    worker: 'http://w',
+    view: '/view',
+    samples: '/samples',
+    onLog: () => undefined,
+  })
+  await until(() => existsSync(seen), 'the arguments')
+  assert.match(readFileSync(seen, 'utf8'), /--view \/view --samples \/samples/)
+  await guard.stop()
 })

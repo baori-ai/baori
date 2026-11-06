@@ -9,7 +9,8 @@ import { buildProject, type Built } from './build/build-project.js'
 import { buildGuard, startGuardProcess, type GuardBuild } from './guard-process.js'
 import type { Io } from './io.js'
 import { plansFolder } from './build/plans-folder.js'
-import { startChoiceOf, type StartChoice } from './dev/samples.js'
+import { startChoiceOf, writeSamples, type StartChoice } from './dev/samples.js'
+import { viewBundle } from './dev/view-bundle.js'
 import { watchSignals, type Signals } from './dev/signals.js'
 import { settleMs, stopInOrder, supervise } from './dev/supervise.js'
 
@@ -33,6 +34,13 @@ interface Stage {
   readonly start: StartChoice
 }
 
+const samplesFolder = (scratch: string): string => join(scratch, 'samples')
+
+function viewPart(): { readonly view?: string } {
+  const view = viewBundle()
+  return view === undefined ? {} : { view }
+}
+
 /** Runs the guard beside a started worker, prints the block and holds both until the end. */
 async function beside(stage: Stage, worker: RunningWorker, built: Built): Promise<number> {
   const { flags, io, signals } = stage
@@ -42,6 +50,8 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
     port: flags.port,
     plans: join(built.project.root, plansFolder),
     worker: worker.url,
+    samples: samplesFolder(stage.scratch),
+    ...viewPart(),
     signal: signals.abort,
     onLog: (line) => {
       io.out(`guard: ${line}`)
@@ -61,6 +71,7 @@ async function serve(stage: Omit<Stage, 'binary' | 'start'>): Promise<number> {
   const built = await buildProject(io.cwd)
   printBuilt(built.agents, io)
   const start = startChoiceOf(built.project)
+  writeSamples(built.project, samplesFolder(scratch))
   if (signals.received()) return 0
   io.out('Building the guard. The first build can take a minute.')
   const binary = await seams.buildGuard({ scratch, signal: signals.abort })

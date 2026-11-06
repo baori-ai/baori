@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { badSamples } from '../../errors/cli.js'
@@ -40,4 +40,13 @@ export function startChoiceOf(project: Project): StartChoice {
     return samples === undefined ? [] : [{ agent, sample: samples[0] }]
   })
   return found[0] ?? { agent: project.agents[0] ?? '' }
+}
+
+/** Writes every agent's samples to <folder>/<agent>.json, for the guard to hand to the view. */
+export function writeSamples(project: Project, folder: string): void {
+  mkdirSync(folder, { recursive: true })
+  for (const agent of project.agents) {
+    const samples = samplesOf(project, agent)
+    if (samples !== undefined) writeFileSync(join(folder, `${agent}.json`), JSON.stringify(samples))
+  }
 }
