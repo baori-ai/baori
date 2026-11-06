@@ -3,7 +3,7 @@ id: "TD-01M6RGWCZ6M1RXE37CEXHTCQY4"
 title: "An unanchored ledger/ pattern in .paqad/.gitignore drops a rule fixture, so a fresh clone fails npm test"
 kind: "bug"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - ".paqad/.gitignore"
   - "test/rule-lists.test.ts"
@@ -16,7 +16,7 @@ session: "affce20a-e7a3-4812-9451-0ba671dd150a"
 created_at: "2026-11-06T13:31:00.426Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed: Ledger.ts is tracked, and a rule outside paqad's managed block in .paqad/.gitignore re-includes every rule fixture, so no folder name can drop one. A test holds this. npm run build then full npm test pass in a fresh clone with no remote at 3d4444d."
 ---
 
 ## What
