@@ -1,5 +1,6 @@
-import type { Event, Plan } from '@baori/contract'
 import type { Browser, Page } from 'playwright'
+
+import type { Event, Plan } from '@baori/contract'
 
 import { startFakeGuard, type FakeGuard, type FakeOptions } from './fake-guard.js'
 import { custom, made, refundPlan, stepRef } from './events-support.js'
