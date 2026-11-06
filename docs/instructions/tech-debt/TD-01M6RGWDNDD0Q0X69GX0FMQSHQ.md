@@ -3,7 +3,7 @@ id: "TD-01M6RGWDNDD0Q0X69GX0FMQSHQ"
 title: "Existing rule scripts swallow read and parse errors, so an unreadable file counts as no findings"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - ".paqad/scripts/rules/baori/constitution/002-no-model-sdk.mjs"
 found_in:
@@ -15,7 +15,7 @@ session: "affce20a-e7a3-4812-9451-0ba671dd150a"
 created_at: "2026-11-06T13:31:01.139Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed in the commit 'A read or parse failure stops a rule script, never a pass': every read catch in baori and coding scripts passes only ENOENT, a walked example or schema that does not parse is a finding, typescript that cannot load exits non-zero, and a TypeScript file that does not parse is a finding. test/rule-unreadable-files.test.ts proves each over a temporary project and failed 59 of its tests on the old scripts. writing/002 and git/001 keep their catch: any failure there is already a finding. A YAML example is read as text, not parsed, so it has no parse to fail."
 ---
 
 ## What
