@@ -1,0 +1,175 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import type { Plan } from '@baori/contract'
+
+import {
+  canPlay,
+  defaultAgent,
+  drawnPlan,
+  fakesBadge,
+  isEmptyState,
+  reduceView,
+  sampleOf,
+  type ViewAction,
+} from '../src/state/reduce-view.js'
+import { emptyView, type ViewState } from '../src/state/view-state.js'
+import { made, refundEvents, refundPlan } from './events-support.js'
+
+const plan = refundPlan()
+const newer: Plan = { ...plan, title: 'Newer' }
+const fold = (actions: readonly ViewAction[], from: ViewState = emptyView): ViewState =>
+  actions.reduce(reduceView, from)
+const refundLoaded: ViewAction = {
+  type: 'plan',
+  agent: 'refund',
+  plan: { digest: 'd1', plan, samples: [{ id: 't' }] },
+}
+const loaded: readonly ViewAction[] = [
+  {
+    type: 'agents',
+    agents: [{ agent: 'fraud-check' }, { agent: 'refund' }],
+    mode: 'fakes',
+    allowRemote: false,
+  },
+  { type: 'plan', agent: 'fraud-check', plan: { digest: 'f', samples: [] } },
+  refundLoaded,
+]
+const redraw: ViewAction = {
+  type: 'plan',
+  agent: 'refund',
+  plan: { digest: 'd2', plan: newer, samples: [] },
+}
+const held = () => refundEvents().slice(0, 35)
+const select: ViewAction = { type: 'select', runId: 'run', plan, replay: false }
+const heldState = (): ViewState =>
+  fold([...loaded, select, ...held().map((event) => ({ type: 'event', event }) as const)])
+
+void test('FR-34: the view opens on the agent with a sample, and a choice stands', () => {
+  const state = fold(loaded)
+  assert.equal(state.agent, 'refund')
+  assert.deepEqual(sampleOf(state), [{ id: 't' }])
+  const chosen = reduceView(state, { type: 'chooseAgent', agent: 'fraud-check' })
+  assert.equal(chosen.agent, 'fraud-check')
+  assert.deepEqual(sampleOf(chosen), [])
+  assert.equal(reduceView(chosen, refundLoaded).agent, 'fraud-check')
+})
+
+void test('FR-34: with no sample anywhere it opens on the first agent, and with no agent on none', () => {
+  const state = fold(loaded.slice(0, 2))
+  assert.equal(defaultAgent(state), 'fraud-check')
+  assert.equal(defaultAgent(emptyView), undefined)
+  assert.deepEqual(sampleOf(emptyView), [])
+  const none = reduceView(emptyView, {
+    type: 'plan',
+    agent: 'x',
+    plan: { digest: 'd', samples: [] },
+  })
+  assert.equal(none.agent, undefined)
+})
+
+void test('AC-22: a new digest with no run selected redraws', () => {
+  const state = fold([...loaded, redraw])
+  assert.equal(drawnPlan(state)?.title, 'Newer')
+  assert.equal(state.nextPlanReady, false)
+})
+
+void test('AC-22: a new digest with a live or held run selected keeps its plan and says the next run gets it', () => {
+  const before = heldState()
+  const after = reduceView(before, redraw)
+  assert.equal(drawnPlan(after)?.title, plan.title)
+  assert.equal(after.nextPlanReady, true)
+  assert.deepEqual(after.run.approvals, before.run.approvals)
+})
+
+void test('AC-22: a new digest with a finished run selected redraws and leaves the run', () => {
+  const events = refundEvents().map((event) => ({ type: 'event', event }) as const)
+  const after = fold([...loaded, select, ...events, redraw])
+  assert.equal(drawnPlan(after)?.title, 'Newer')
+  assert.equal(after.runId, undefined)
+})
+
+void test('AC-22: a new digest for another agent or an equal digest changes nothing drawn', () => {
+  const before = heldState()
+  const other = reduceView(before, {
+    type: 'plan',
+    agent: 'fraud-check',
+    plan: { digest: 'zz', samples: [] },
+  })
+  assert.equal(other.nextPlanReady, false)
+  const same = reduceView(before, refundLoaded)
+  assert.equal(same.nextPlanReady, false)
+})
+
+void test('FR-33: the fakes badge follows the run mode, else the mode the guard reports', () => {
+  assert.equal(fakesBadge(fold(loaded)), true)
+  const live = fold([{ type: 'agents', agents: [], mode: 'live', allowRemote: false }])
+  assert.equal(fakesBadge(live), false)
+  const liveRun = reduceView(fold(loaded), {
+    type: 'event',
+    event: made(1, { type: 'RUN_STARTED', agent: 'a', version: '1', mode: 'live', threadId: 't' }),
+  })
+  assert.equal(fakesBadge(liveRun), false)
+})
+
+void test('AC-23: Play is off while starting, while the selected run goes, and during a replay', () => {
+  assert.equal(canPlay(fold(loaded)), true)
+  assert.equal(canPlay(reduceView(fold(loaded), { type: 'starting', starting: true })), false)
+  assert.equal(canPlay(heldState()), false)
+  assert.equal(canPlay(fold([{ type: 'select', runId: 'r', replay: true }])), false)
+})
+
+void test('FR-53: the empty state is shown once loaded with no run and no sentence', () => {
+  assert.equal(isEmptyState(emptyView), false)
+  assert.equal(isEmptyState(fold(loaded)), true)
+  assert.equal(isEmptyState(fold([...loaded, { type: 'notice', sentence: 'x' }])), false)
+  assert.equal(isEmptyState(fold([...loaded, select])), false)
+})
+
+void test('FR-44: the panel opens and closes, and closing never touches the run', () => {
+  const opened = reduceView(heldState(), { type: 'panel', path: 'largeRefund' })
+  assert.equal(opened.panel, 'largeRefund')
+  const closed = reduceView(opened, { type: 'panel' })
+  assert.equal(closed.panel, undefined)
+  assert.equal(closed.run, opened.run)
+})
+
+void test('FR-49: explain toggles, and a sub-agent expands and folds in place', () => {
+  assert.equal(reduceView(emptyView, { type: 'explain' }).explain, true)
+  const open = reduceView(emptyView, { type: 'expand', path: 'fraud' })
+  assert.deepEqual(open.expanded, ['fraud'])
+  assert.deepEqual(reduceView(open, { type: 'expand', path: 'fraud' }).expanded, [])
+})
+
+void test('FR-41: a refusal shows and clears, and answering is tracked', () => {
+  const refused = reduceView(emptyView, {
+    type: 'answering',
+    answering: false,
+    refused: 'too high',
+  })
+  assert.equal(refused.answerRefused, 'too high')
+  const again = reduceView(refused, { type: 'answering', answering: true })
+  assert.equal(again.answerRefused, undefined)
+  assert.equal(again.answering, true)
+  const settle = reduceView(emptyView, { type: 'settleRefused', refused: 'already settled' })
+  assert.equal(settle.settleRefused, 'already settled')
+  assert.equal(reduceView(settle, { type: 'settleRefused' }).settleRefused, undefined)
+})
+
+void test('FR-37: guard, stream, notices, rows, ticks and deselect are plain state', () => {
+  const state = fold([
+    { type: 'guard', gone: true },
+    { type: 'stream', gone: true },
+    { type: 'notice', sentence: 'hello' },
+    { type: 'rows', runs: [], approvals: [], parked: [] },
+    { type: 'tick', nowMs: 5 },
+  ])
+  assert.equal(state.guardGone, true)
+  assert.equal(state.streamGone, true)
+  assert.equal(state.notice, 'hello')
+  assert.equal(state.nowMs, 5)
+  assert.equal(reduceView(state, { type: 'notice' }).notice, undefined)
+  const left = reduceView(fold([select]), { type: 'deselect' })
+  assert.equal(left.runId, undefined)
+  assert.equal(left.replay, false)
+})
