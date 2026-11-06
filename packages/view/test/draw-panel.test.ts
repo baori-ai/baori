@@ -25,7 +25,13 @@ import {
 const noop = (): void => undefined
 const clock: Clock = { now: () => 1000, every: () => noop, after: () => noop }
 const resolved = (): Promise<void> => Promise.resolve()
-const actions: Actions = { play: resolved, select: resolved, answer: resolved, freshRead: resolved }
+const actions: Actions = {
+  play: resolved,
+  select: resolved,
+  answer: resolved,
+  freshRead: resolved,
+  settle: resolved,
+}
 const plan = refundPlan()
 const held = reduceAll(refundEvents().slice(0, 35))
 const done = reduceAll(refundEvents())

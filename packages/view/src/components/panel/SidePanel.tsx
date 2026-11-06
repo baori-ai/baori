@@ -12,6 +12,7 @@ import { defined } from '../defined.js'
 import { AnsweredCard } from './AnsweredCard.js'
 import { ApprovalCard } from './ApprovalCard.js'
 import { Fact } from './Fact.js'
+import { ParkedCard } from './ParkedCard.js'
 import { Payload } from './Payload.js'
 import { StepDetail } from './StepDetail.js'
 
@@ -69,6 +70,20 @@ const ApprovalPart = (props: SidePanelProps): ReactElement | null => {
   )
 }
 
+const ParkedPart = ({ state, path, actions }: SidePanelProps): ReactElement | null => {
+  const parked = state.parked.find(({ runId, step }) => runId === state.runId && step === path)
+  if (parked === undefined || state.replay) return null
+  return (
+    <ParkedCard
+      parked={parked}
+      {...defined('refused', state.settleRefused)}
+      onSettle={(happened) => {
+        void actions.settle({ runId: parked.runId, operationId: parked.operationId, happened })
+      }}
+    />
+  )
+}
+
 export const SidePanel = (props: SidePanelProps): ReactElement => {
   const { state, path, plan, dispatch } = props
   const step = plan === undefined ? undefined : findStep(plan.steps, path)
@@ -89,6 +104,7 @@ export const SidePanel = (props: SidePanelProps): ReactElement => {
         </button>
       </div>
       <ApprovalPart {...props} />
+      <ParkedPart {...props} />
       {path === OUTPUT ? (
         <OutputDetail state={state} />
       ) : (
