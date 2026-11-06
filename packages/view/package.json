@@ -5,6 +5,7 @@
   "license": "MIT",
   "private": true,
   "type": "module",
+  "sideEffects": ["**/*.css"],
   "engines": {
     "node": ">=25"
   },

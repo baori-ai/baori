@@ -3,7 +3,7 @@ id: "TD-01M6HPC5KQKW0YKTX55HTY0NFD"
 title: "packages/contract lacks sideEffects: false (RL-98fd)"
 kind: "debt"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "packages/contract/package.json"
 found_in:
@@ -15,7 +15,7 @@ session: "185ae530-da5d-407c-b7ab-fc9502f0d005"
 created_at: "2026-11-03T21:52:19.056Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "packages/contract/package.json now declares sideEffects false."
 ---
 
 ## What
