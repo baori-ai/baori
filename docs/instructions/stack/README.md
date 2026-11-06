@@ -57,19 +57,38 @@ All four are `private: true`; nothing is published.
 | Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 228 tests on 5 November 2026 at 5ba5116: 226 pass, 2 are skipped, and none fail |
 | Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, from before the review fixes of 5 November 2026: 1208 TAP tests, then the Go tests; paqad's checks count 1220 results, one more for each of the 12 Go packages with tests, on 5 November 2026 |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
-| Build | `npm run build` (builds `packages/contract`, then `packages/baori`) | yes; `@baori/view` and `acme-shop` are not in it yet |
+| Build | `npm run build` (builds `packages/contract`, then `packages/baori`) | yes; `@baori/view` and `acme-shop` are not in it yet, so a green build says nothing about `packages/view`. `brand.html` has its own check in `test/brand-tokens.test.ts` |
 | Typecheck | `npm run typecheck` (`tsc -b`) | yes |
 | Build the runtime | `npm run runtime:build` | yes, builds `runtime/bin/baori-guard` from `cmd/guard` |
 | Test the runtime | `npm run test:go` | yes, 539 test functions, with the race detector and coverage |
 | Run the guard | `cd runtime && go run ./cmd/guard serve` | yes: it needs compiled plans in `.baori/plans` and a worker. `baori dev` starts both for you; run by hand, a program starts the worker with `startWorker` from `baori/worker`. `guard version` prints `baori guard 0.1.0` |
 | Build the plans | `baori build`, from a project's folder (`npm run build --workspace examples/acme-shop` for the demo) | yes, after `npm run build`: writes `.baori/plans/<agent>.json` for each agent |
 | Dev server | `baori dev`, from a project's folder (`npm run dev` at the root runs it in the demo) | yes, after `npm run build`, on fakes, with Go installed, on Mac and Linux only, from a clone of this repository. Limits: [the CLI](../../modules/framework/features/cli/business.md#limits) |
+| Check the rules | `npm run rules` | yes, 49 scripts, no findings and every fixture judged right on 6 November 2026; it needs paqad-ai, see below |
 | Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 0 findings |
 | Check formatting | `npm run format:check` (Prettier) | yes, clean |
-| Unused code and dependencies | `npm run knip` | yes, reports an unused dependency and unresolved imports in `packages/view`, which has no source yet |
+| Unused code and dependencies | `npm run knip` | yes, reports an unused dependency and unresolved imports in `packages/view`, whose source is only `tokens.css` so far |
 | Duplicated code | `npm run duplicates` (jscpd) | yes, 0 clones |
 | Lint Go | `npm run lint:go` (`golangci-lint`, `runtime/.golangci.yml`) | yes, 0 issues on 5 November 2026 at 5ba5116 |
 | Vulnerability scan | `npm run vulncheck` (`govulncheck`, `osv-scanner`) | yes, one medium advisory in a dev dependency |
+
+## The rules check
+
+`npm run rules` calls paqad's runner, `runRuleScripts` from `paqad-ai/rule-scripts`, over the tracked tree, then runs every script's pass and fail fixtures. It fails on any finding of any severity, with no baseline, so a heuristic rule that only warns in paqad blocks here. It reports a script that crashes or misjudges its fixtures apart from a finding in the code. It finds paqad-ai on the PATH, then through `.paqad/framework-path.txt`; with neither it exits non-zero with a sentence naming the install step, `npm install -g paqad-ai`.
+
+It scans tracked files, so a file not yet added to git gets a green run that never looked at it. It leaves out `__fixtures__` folders and woff2 files. With no view code yet, a green react family proves the scripts work on their fixtures, not that any view follows the rules: view code follows the rules in `docs/instructions/rules/react/`, and nothing runs axe or the bundle size limit until the view change writes those checks.
+
+A lefthook pre-push job runs it. A second job runs `paqad-ai git-workflow check-push`, the same check as the paqad hook, because `lefthook install` renames that hook to `.git/hooks/pre-push.old` and does not run it. Lefthook syncs its hooks on its next run after `lefthook.yml` changes, so this happens by itself. Both jobs always run where the push carries a new commit, and either one stops the push. When the pushed commit equals the branch's upstream, lefthook skips both, since nothing new is pushed.
+
+Gaps the owner accepted, and one to watch:
+
+| Gap | What it means |
+| --- | --- |
+| A fresh clone | Uncovered until hooks are installed, by `npm install` or `npx lefthook install` |
+| `--no-verify` | Skips the job |
+| A laptop without paqad | Cannot push, because `npm run rules` exits non-zero there |
+| No server check | There is no `.github` folder, so the pre-push job is the only automatic stop, beside the pre-commit prettier, eslint and gofumpt jobs |
+| `paqad-ai update` after lefthook owns the hook | Not yet ruled on: paqad's installer does not see its check in lefthook's file and appends its block to it, and that block's exit status then replaces lefthook's, so a failed job no longer stops the push. Delete the two appended lines from `.git/hooks/pre-push` to restore it |
 
 ## Lint and format tooling
 
