@@ -100,10 +100,15 @@ void test('AC-8: the style script passes transform alone and nothing else', () =
 
 void test('AC-9: the network script flags calls outside src/data, not there or in words', () => {
   const calls = ['Fetch', 'WindowFetch', 'GlobalFetch', 'Source', 'Socket']
+  const hidden = ['CastFetch', 'KeyFetch', 'CastSocket', 'ParenFetch', 'Request', 'WindowRequest']
+  const beacons = ['Beacon', 'WindowBeacon', 'CastBeacon']
   assertJudged(
     NETWORK,
-    inSrc(...calls.flatMap((name) => [`${name}.tsx`, `use${name}.ts`])),
-    inSrc('data/stream.ts', 'data/load.ts', 'Words.tsx'),
+    inSrc(
+      ...calls.flatMap((name) => [`${name}.tsx`, `use${name}.ts`]),
+      ...[...hidden, ...beacons].map((name) => `${name}.tsx`),
+    ),
+    inSrc('data/stream.ts', 'data/load.ts', 'data/beacon.ts', 'Words.tsx', 'Other.tsx'),
   )
 })
 
