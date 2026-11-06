@@ -105,7 +105,6 @@ func digestOfFile(t *testing.T, files fs.FS, name string) map[string]string {
 	return map[string]string{agentName: sha256Hex(data)}
 }
 
-// @obligation AC-21
 func TestASwapWithDigestsThatDifferChangesNothing(t *testing.T) {
 	s := newSwapSite(t)
 	before := s.digests()
@@ -116,7 +115,6 @@ func TestASwapWithDigestsThatDifferChangesNothing(t *testing.T) {
 	expect(t, "one worker", len(s.listWorkers()), 1)
 }
 
-// @obligation AC-21
 func TestASwapToAWorkerThatIsNotLoopbackChangesNothing(t *testing.T) {
 	s := newSwapSite(t)
 	for _, address := range []string{"http://10.0.0.5:5999", "https://example.org", "not a url", ""} {
@@ -126,7 +124,6 @@ func TestASwapToAWorkerThatIsNotLoopbackChangesNothing(t *testing.T) {
 	expect(t, "one worker", len(s.listWorkers()), 1)
 }
 
-// @obligation AC-21
 func TestASwapFromAnotherMachineChangesNothing(t *testing.T) {
 	s := newSwapSite(t)
 	body := strings.NewReader(swapBody(t, newWorker, s.digests()))
@@ -140,7 +137,6 @@ func TestASwapFromAnotherMachineChangesNothing(t *testing.T) {
 	expect(t, "one worker", len(s.listWorkers()), 1)
 }
 
-// @obligation AC-21
 func TestAReloadWithNoBodyBehavesAsBefore(t *testing.T) {
 	s := newSwapSite(t)
 	s.changeTitle()
@@ -155,7 +151,6 @@ func TestAReloadWithABodyThatIsNoSwapIsAnsweredInASentence(t *testing.T) {
 	expect(t, "the sentence", strings.Contains(answer, "does not match"), true)
 }
 
-// @obligation AC-16
 func TestAnAcceptedSwapChangesThePlansAndTheWorkerTogether(t *testing.T) {
 	s := newSwapSite(t)
 	s.changeTitle()
@@ -168,7 +163,6 @@ func TestAnAcceptedSwapChangesThePlansAndTheWorkerTogether(t *testing.T) {
 	expect(t, "the new address", workers[1].Address, newWorker)
 }
 
-// @obligation AC-18
 func TestARunHeldAcrossASwapFinishesOnItsOldWorkerAndANewRunUsesTheNewOne(t *testing.T) {
 	s := newSwapSite(t)
 	held := s.startRefund()

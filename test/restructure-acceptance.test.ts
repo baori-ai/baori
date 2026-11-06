@@ -38,6 +38,7 @@ void test('AC-3: the one added line is the module, directly after namespace', ac
 
 const STUB =
   'data:text/javascript,export const before=()=>{};export const after=()=>{};' +
+  'export const mock={timers:{enable(){},tick(){},reset(){}}};' +
   'export const afterEach=()=>{};export const test=()=>{' +
   'globalThis.counted=(globalThis.counted??0)+1;return Promise.resolve()}'
 const COUNTER =

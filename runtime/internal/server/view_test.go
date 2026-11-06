@@ -40,7 +40,6 @@ func viewServe(view fs.FS, host, target string) *httptest.ResponseRecorder {
 	return w
 }
 
-// @obligation AC-13
 func TestABuiltViewServesThePageAndItsAssets(t *testing.T) {
 	page := viewServe(viewFiles(), hostLocal, "/")
 	if page.Code != http.StatusOK || page.Body.String() != pageText {
@@ -55,7 +54,6 @@ func TestABuiltViewServesThePageAndItsAssets(t *testing.T) {
 	}
 }
 
-// @obligation AC-13
 func TestAnUnbuiltViewSaysSoInOneSentenceWithNoDiskPath(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "not-there")
 	for name, view := range map[string]fs.FS{
@@ -79,7 +77,6 @@ func TestAnUnbuiltViewSaysSoInOneSentenceWithNoDiskPath(t *testing.T) {
 	}
 }
 
-// @obligation AC-13
 func TestAPathLeavingTheFolderIsRefusedInASentence(t *testing.T) {
 	for _, target := range []string{
 		"/assets/../../secret",
@@ -99,7 +96,6 @@ func TestAPathLeavingTheFolderIsRefusedInASentence(t *testing.T) {
 	}
 }
 
-// @obligation AC-13
 func TestASymlinkOutOfTheFolderIsRefusedAndNamesNoDiskPath(t *testing.T) {
 	outside := t.TempDir()
 	if err := os.WriteFile(filepath.Join(outside, "secret.js"), []byte("secret"), 0o600); err != nil {
@@ -129,7 +125,6 @@ func TestASymlinkOutOfTheFolderIsRefusedAndNamesNoDiskPath(t *testing.T) {
 	}
 }
 
-// @obligation AC-13
 func TestAFolderPathListsNothing(t *testing.T) {
 	w := viewServe(viewFiles(), hostLocal, "/assets/")
 	if w.Code != http.StatusNotFound || strings.Contains(w.Body.String(), "index-abc") {
@@ -137,7 +132,6 @@ func TestAFolderPathListsNothing(t *testing.T) {
 	}
 }
 
-// @obligation AC-13
 func TestAForeignHostGetsNoPageOrAssetAndNoCORSHeader(t *testing.T) {
 	for _, target := range []string{"/", assetPath} {
 		w := viewServe(viewFiles(), "guard.example:4317", target)
@@ -150,7 +144,6 @@ func TestAForeignHostGetsNoPageOrAssetAndNoCORSHeader(t *testing.T) {
 	}
 }
 
-// @obligation AC-14
 func TestThePageAndAssetsCarryTheFramePolicyAndTheirCachePolicy(t *testing.T) {
 	page := viewServe(viewFiles(), hostLocal, "/")
 	policy := page.Header().Get("Content-Security-Policy")

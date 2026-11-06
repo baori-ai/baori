@@ -120,7 +120,6 @@ func settleFromThePage(t *testing.T, s *site, runID, body string) int {
 	return response.StatusCode
 }
 
-// @obligation AC-32
 func TestAPageSayingItHappenedLetsTheRunGoOnAndTheWriteIsNeverSentAgain(t *testing.T) {
 	s, runID, operation := parkOne(t)
 	sends := len(s.stub.CallsTo(workertest.EndpointExecute, "w"))
@@ -132,7 +131,6 @@ func TestAPageSayingItHappenedLetsTheRunGoOnAndTheWriteIsNeverSentAgain(t *testi
 	expect(t, "a repeat is refused", settleFromThePage(t, s, runID, body), http.StatusConflict)
 }
 
-// @obligation AC-32
 func TestAPageSayingItDidNotHappenFailsTheRunAndNothingIsSentAgain(t *testing.T) {
 	s, runID, operation := parkOne(t)
 	sends := len(s.stub.CallsTo(workertest.EndpointExecute, "w"))
