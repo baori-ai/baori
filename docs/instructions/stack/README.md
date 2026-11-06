@@ -51,10 +51,10 @@ All four are `private: true`; nothing is published.
 | --- | --- | --- |
 | Install | `npm install` | yes |
 | Test the contract | `npm test --workspace packages/contract` | yes, 68 tests on 6 November 2026, with a 95% line, branch and function coverage gate on `src` |
-| Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 6 November 2026: 68 contract, 887 SDK, 41 demo and 315 tooling tests with no failures, then the Go tests of the 14 packages that have them |
+| Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 6 November 2026: 68 contract, 887 SDK, 41 demo and 438 tooling tests with no failures, then the Go tests of the 14 packages that have them |
 | Test the SDK | `npm test --workspace packages/baori` | yes, 887 tests on 6 November 2026, with a 95% line, branch and function coverage gate on `src` |
 | Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests on 6 November 2026 |
-| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 315 tests on 6 November 2026: 313 pass, 2 are skipped, and none fail |
+| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 438 tests on 6 November 2026: 436 pass, 2 are skipped, and none fail |
 | Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 1311 TAP tests, then the Go tests; paqad's checks count 1325 results, one more for each of the 14 Go packages with tests, on 6 November 2026 |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
 | Build | `npm run build` (builds `packages/contract`, then `packages/baori`) | yes; `@baori/view` and `acme-shop` are not in it yet, so a green build says nothing about `packages/view`. `brand.html` has its own check in `test/brand-tokens.test.ts` |
