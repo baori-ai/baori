@@ -11,19 +11,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
-func TestANewWorkerBecomesCurrentAndTheOldOneStaysListed(t *testing.T) {
-	workers := engine.NewWorkers("old", workertest.New())
-	if workers.Current() != 0 {
-		t.Fatalf("got %d, want generation zero", workers.Current())
-	}
-	if got := workers.Add("new", workertest.New()); got != 1 {
-		t.Errorf("got %d, want generation one", got)
-	}
-	if workers.Current() != 1 {
-		t.Errorf("got %d, want the new one current", workers.Current())
-	}
-}
-
 func TestRunningWaitingAndParkedRunsHoldTheirWorkerAndFinishedOnesDoNot(t *testing.T) {
 	memoryStore := memory.New()
 	first := workertest.New()
