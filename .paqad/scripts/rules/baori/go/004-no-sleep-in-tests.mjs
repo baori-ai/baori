@@ -4,6 +4,7 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
+// false_positive_surface: "Trusts a helper by name: a helper that opens a synctest bubble and then calls its callback outside the bubble passes a real sleep."
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
