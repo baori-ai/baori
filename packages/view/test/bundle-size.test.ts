@@ -80,3 +80,10 @@ void test('AC-11: the view imports only react, react-dom and @dagrejs/dagre as t
     assert.match(name, /^(react|react\/.*|react-dom\/.*|react-dom|@dagrejs\/dagre|@baori\/.*)$/)
   }
 })
+
+void test('AC-36: no ajv reaches the bundle', () => {
+  const assets = requireFreshBundle()
+  for (const name of readdirSync(assets).filter((file) => file.endsWith('.js'))) {
+    assert.doesNotMatch(readFileSync(join(assets, name), 'utf8'), /strictTypes|ajv-formats|Ajv/)
+  }
+})

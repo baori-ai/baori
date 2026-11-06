@@ -95,7 +95,7 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 
 | Code | Sentence | Cause | Fix |
 | --- | --- | --- | --- |
-| `bad-command` | `baori needs a command. Run baori build or baori dev.` or `<word> is not a baori command. Run baori build or baori dev.` | No command, or an unknown one | Run a command |
+| `bad-command` | `baori needs a command. Run baori build, baori dev or baori explain.` or `<word> is not a baori command. Run baori build, baori dev or baori explain.` | No command, or an unknown one | Run a command |
 | `bad-flag` | `baori <command> has no flag <flag>. Run <usage>.`, `baori <command> takes no <word>. Run <usage>.`, `<flag> needs a value. Run <usage>.` or `<flag> takes no value. Run <usage>.` | A flag or word the command does not take | Use the usage shown |
 | `bad-port` | `--port takes a port number from 0 to 65535, and <given> is not one. Pass a number, or 0 for a free port.` | A `--port` that is no port number, a host included | Pass a number |
 | `no-agents` | `There is no agent under app/ in <folder>. Add app/agents/<name>/agent.yaml and its class file, then try again.` | `app/` holds no `agent.yaml` | Add an agent |
@@ -106,5 +106,8 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 | `guard-stopped` | `The guard stopped before it was serving: <its own words>. Fix that, then run baori dev again.` | A failed `go build`, a port taken, or a guard that exited early | What the guard said |
 | `dev-part-died` | `The <worker or guard> stopped on its own (<how>), so baori dev stopped too. Read its last lines above, then run baori dev again.` | Either process ended with no signal to dev | Read its log |
 | `rebuild-kept` | `The rebuild did not land, so the old plans and worker stay: <why>. Fix that, then run baori build again.` | While `baori dev` runs, a landed set of plans that cannot be read, a project that will not load, or a swap the guard refused | What the sentence says, then build again |
+| `explain-no-plan` | `There is no built plan for <agent>. Run baori build first, then baori explain <agent>.` | `baori explain` with no built plan at all | Run `baori build` |
+| `explain-unknown-agent` | `There is no built plan for <agent>. The built agents are <names>. If it is new, run baori build.` | `baori explain` naming an agent with no plan | Name a built agent, or build it |
+| `explain-bad-plan` | `<file> is not a plan baori explain can read. Run baori build to write it again.` | A plan file that does not parse | Run `baori build` |
 
 An error inside a sub-agent keeps its code and is prefixed with the parent line: `In <Class> <place>: <sentence>`.
