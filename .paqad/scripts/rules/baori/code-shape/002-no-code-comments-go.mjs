@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
-const SKIP = /(^|\/)(node_modules|dist|__fixtures__|vendor)\/|^(\.paqad|\.claude|\.codex|\.idea)\//;
+const SKIP = /(^|\/)(node_modules|dist|\.paqad\/scripts\/rules\/.*\/__fixtures__|vendor)\/|^(\.paqad|\.claude|\.codex|\.idea)\//;
 const DIRECTIVE = /^\/\/(go:|nolint|lint:|line |export |extern |\s*\+build)/;
 const GENERATED = /^\/\/ Code generated .* DO NOT EDIT\.$/m;
 const CODE = [/\{\s*$/, /^\}/, /^\w+(\s*,\s*\w+)*\s*:=/, /^\w+(\.\w+)*\([^)]*\)$/, /^import\s+["(]/];

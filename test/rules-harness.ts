@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'))
 const findings = files
-  .filter((file) => !file.startsWith('.paqad/'))
+  .filter((file) => !file.endsWith('.mjs'))
   .filter((file) => readFileSync(join(projectRoot, file), 'utf8').includes('BAD'))
   .map((file) => ({ file, line: 3, message: 'Holds the bad word.', severity: 'info' }))
 process.stdout.write(JSON.stringify({ rule_id: 'RL-aaaa', kind: '${kind}', findings }))

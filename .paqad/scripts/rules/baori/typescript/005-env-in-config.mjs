@@ -13,7 +13,7 @@ const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SRC_FILE = /^packages\/([^/]+)\/src\/.+\.(ts|mts|cts|tsx)$/;
 const CONFIG_FILE = /^packages\/[^/]+\/src\/(config\.(ts|mts|cts)|config\/[^/]+\.(ts|mts|cts))$/;
-const SKIP = /(^|\/)(node_modules|dist|__fixtures__)\//;
+const SKIP = /(^|\/)(node_modules|dist|\.paqad\/scripts\/rules\/.*\/__fixtures__)\//;
 
 function loadTs(root) {
   for (const base of [join(root, 'package.json'), import.meta.url]) {

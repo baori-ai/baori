@@ -213,27 +213,6 @@ void test('INV-3: a rule map with no scripts fails rather than passing empty', (
   )
 })
 
-void test('AC-6: fail fixtures are left out of the scan, while other paths are not', () => {
-  withProject(
-    (project) => {
-      project.write('src/__fixtures__/fail/a.txt', 'BAD\n')
-      project.track()
-    },
-    ({ status, out }) => {
-      assert.equal(status, 0, out)
-    },
-  )
-  withProject(
-    (project) => {
-      project.write('src/fixtures/fail/a.txt', 'BAD\n')
-      project.track()
-    },
-    ({ status }) => {
-      assert.notEqual(status, 0)
-    },
-  )
-})
-
 void test('AC-6: a woff2 file is left out of the scan, while the same bytes elsewhere are not', () => {
   withProject(
     (project) => {

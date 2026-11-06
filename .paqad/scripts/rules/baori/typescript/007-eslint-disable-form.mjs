@@ -14,7 +14,7 @@ const findings = [];
 const CODE_FILE = /\.(ts|mts|cts|tsx|js|mjs|cjs|jsx)$/;
 const DIRECTIVE = /^\s*eslint-disable(-next-line|-line)?(?=\s|$)([\s\S]*)$/;
 const SKIP = new RegExp(
-  '(^|/)(node_modules|dist|__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
+  '(^|/)(node_modules|dist|\\.paqad/scripts/rules/.*/__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/',
 );
 const FORM = 'eslint-disable-next-line <rule> -- <reason>';
