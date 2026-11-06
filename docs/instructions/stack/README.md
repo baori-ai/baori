@@ -94,7 +94,7 @@ Gaps the owner accepted, and one to watch:
 
 One root config per tool: `eslint.config.js` (type-aware through `tsconfig.eslint.json`), `.prettierrc.json` and `.prettierignore` (no semicolons, single quotes, trailing commas, width 100), `knip.json`, `.jscpd.json`, `lefthook.yml`, and `runtime/.golangci.yml` (golangci-lint v2, with `gofumpt` and `goimports` as formatters). The npm tools are root dev dependencies. `golangci-lint`, `gofumpt` and `osv-scanner` come from Homebrew and `goimports` and `govulncheck` from `go install`, so `runtime/go.mod` keeps no dependencies (RL-cc7d).
 
-Git hooks: `lefthook.yml` runs Prettier and ESLint on staged TypeScript and JavaScript files and `gofumpt` on staged Go files before a commit. Its pre-push jobs are under [The rules check](#the-rules-check). Paqad's own `commit-msg` hook stays as it is. Activate the lefthook hooks once per clone with `npx lefthook install`.
+Git hooks: `lefthook.yml` runs Prettier and ESLint on staged TypeScript and JavaScript files and `gofumpt` on staged Go files before a commit. Its `pre-push-hook-intact` job, and `test/pre-push-hook.test.ts` in `npm test`, fail when anything follows lefthook's call in `.git/hooks/pre-push`, which `paqad-ai update` causes: run `npx lefthook install --force` after an update. This finds the problem at the next commit or test run and does not prevent it, see `TD-01M6REMJCSJQWJV707ENGW9J4Z`. Its pre-push jobs are under [The rules check](#the-rules-check). Paqad's own `commit-msg` hook stays as it is. Activate the lefthook hooks once per clone with `npx lefthook install`.
 
 ## Detection drift
 
