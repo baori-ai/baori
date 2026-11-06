@@ -19,7 +19,7 @@ tools:
   leaves-timer: read
   spins: read
   disconnects: read
-  faked-tool: read
+  faked: read
   backup: read
   pay-once:
     access: write
@@ -30,7 +30,7 @@ tools:
   denied-write: write
 steps:
   sort-ticket: cheap
-  no-fake-step: cheap
+  unfaked: cheap
 agents: [inner]
 approvals:
   ask: { approvers: [lead], email: true }
