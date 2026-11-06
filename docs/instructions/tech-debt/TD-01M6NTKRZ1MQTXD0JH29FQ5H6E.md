@@ -3,7 +3,7 @@ id: "TD-01M6NTKRZ1MQTXD0JH29FQ5H6E"
 title: "runtime/internal/engine is over the folder limit at 15 source files, under the owner's waiver"
 kind: "debt"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/engine.go"
 found_in:
@@ -15,7 +15,7 @@ session: "74e24991-53bc-43c7-9fba-c152607fac47"
 created_at: "2026-11-05T12:23:20.268Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "The engine folder holds 12 source files: pure code moved to engine/scope and engine/check, and files folded into skip.go and kinds.go. The waiver is no longer needed."
 ---
 
 ## What

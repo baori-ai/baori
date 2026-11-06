@@ -11,7 +11,6 @@ const SEALED = 'docs/design/first-slice-v3.md'
 const STOPS = ['optional step', '`orUse`', 'catches its own denial']
 const OPEN_ENTRIES = {
   '01M6NTKRAX4XFX7TXPFBR7B7H4': '`remindAfter` and `escalateAfter`',
-  '01M6NTKRZ1MQTXD0JH29FQ5H6E': '15 source files',
   '01M6NTKSJW36BR4AV170CM391A': 'Before live mode',
   '01M6NTKT6T0PN4SD5H3MPKFKV9': 'before the living view work',
 }
@@ -57,7 +56,15 @@ void test('AC-32: the TD is closed, the new one is open with each route and its 
   assert.ok(design.includes('so live mode must not ship on it'))
 })
 
-void test('AC-46: both entries are closed with their limits named, and the five new entries are open', () => {
+void test('AC-46: the engine folder entry is closed at 12 source files and leaves the overview', () => {
+  const engineFolder = debt('01M6NTKRZ1MQTXD0JH29FQ5H6E')
+  assert.match(engineFolder, /^status: "closed"$/m)
+  assert.match(engineFolder, /^closed_reason: "The engine folder holds 12 source files/m)
+  const overview = read('docs/instructions/tech-debt/overview.md')
+  assert.ok(!overview.includes('TD-01M6NTKRZ1MQTXD0JH29FQ5H6E'))
+})
+
+void test('AC-46: both entries are closed with their limits named, and the new entries still due are open', () => {
   const trusted = debt('01M6KB1M5QFV59YJV1SDW6ZXWX')
   assert.match(trusted, /^status: "closed"$/m)
   for (const words of CLOSING_WORDS) assert.ok(trusted.includes(words), words)
