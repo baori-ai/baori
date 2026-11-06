@@ -5,16 +5,23 @@
   "license": "MIT",
   "private": true,
   "type": "module",
-  "sideEffects": ["**/*.css"],
+  "sideEffects": [
+    "**/*.css"
+  ],
   "engines": {
     "node": ">=25"
   },
+  "types": "./dist/types/main.d.ts",
   "exports": {
     "./static/*": "./static/*"
   },
-  "files": ["static", "README.md"],
+  "files": [
+    "static",
+    "README.md"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && vite build src --outDir ../static --emptyOutDir --target esnext"
+    "build": "tsc -p tsconfig.json && vite build src --outDir ../static --emptyOutDir --target esnext",
+    "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' --test-coverage-exclude='src/components/**' --test-coverage-exclude='src/hooks/**' --test-coverage-exclude='src/main.tsx' --test-coverage-exclude='test/**' --test-coverage-exclude='dist/**' test/*.test.ts"
   },
   "dependencies": {
     "@baori/contract": "*",
