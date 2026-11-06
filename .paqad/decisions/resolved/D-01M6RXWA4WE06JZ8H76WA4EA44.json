@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6RXWA4WE06JZ8H76WA4EA44",
+  "category": "spec.change",
+  "title": "A literal transform in a style prop is a finding, past frozen AC-8",
+  "context": "Frozen AC-8 says transform alone is the only pass, so a literal transform: 'scale(2)' passed. The owner's words are 'no inline style objects except computed transforms'. On the requester's instruction, commit 631d2ea makes a string, a template with no substitution, or a ternary of only those a finding, and RL-dd44 says so. This goes past AC-8 and needs the owner's answer.",
+  "options": [
+    {
+      "option_key": "accept",
+      "label": "Accept: only a computed transform passes, and AC-8 is superseded on this point",
+      "one_line_preview": "Accept: only a computed transform passes, and AC-8 is superseded on this point",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "revert",
+      "label": "Revert: any transform alone passes as AC-8 says, and RL-dd44 is reworded",
+      "one_line_preview": "Revert: any transform alone passes as AC-8 says, and RL-dd44 is reworded",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "accept",
+  "created_at": "2026-11-06T17:18:09.052Z",
+  "status": "resolved",
+  "change": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "chosen": "accept",
+  "rationale": "Owner: only a computed transform passes; AC-8 is superseded on this point.",
+  "resolved_at": "2026-11-06T17:19:29.608Z",
+  "decision_id": "D-01M6RXWA4WE06JZ8H76WA4EA44",
+  "fingerprint": "sha256:44475e063a8ce1991a7bd53bd42a75a460d5b07d539b4510253923e1143dc8a0",
+  "question": "A literal transform in a style prop is a finding, past frozen AC-8",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "ttl_until": "2026-12-06T17:18:09.052Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "accept",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-06T17:19:29.608Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: only a computed transform passes; AC-8 is superseded on this point."
+  }
+}

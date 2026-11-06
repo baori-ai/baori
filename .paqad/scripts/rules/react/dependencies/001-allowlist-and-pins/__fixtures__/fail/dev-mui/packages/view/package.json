@@ -1,0 +1,6 @@
+{
+  "name": "@baori/view",
+  "devDependencies": {
+    "@mui/material": "latest"
+  }
+}

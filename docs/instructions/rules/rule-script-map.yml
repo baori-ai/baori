@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-04T20:44:27.644Z
-rule_files_hash: sha256-ebe8b66c2d20973b74ae3381e8fc18d494c6fa08bba3741a2a53f881ca2b5407
+generated_at: 2026-11-06T18:54:19.380Z
+rule_files_hash: sha256-a8377d3ff392f1478be109ff7978a37b49884edb9265224577695f49abe961ed
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -715,8 +715,8 @@ rules:
         fixtures_passed: true
   - id: RL-8b38
     source: docs/instructions/rules/baori/contract.md
-    text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored."
-    text_hash: 61a792954cdef572072c8743021daee7517446457f877dfb7390dfb37f9b3ce3
+    text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored. There are two written exceptions: `metadata` in the manifest, the extension place for packages in `docs/requirements.md`, and the free-form maps in `plan.json` and `events.json` kept by D-01M6P5CTAJY25VT82VP141M9W7. Each sets `additionalProperties: true`, and no other object may."
+    text_hash: 9f94eef0b2b23b55c93e35418e88b94d116126d0e522c9fbe0e1fc039c49941d
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -725,7 +725,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:20:21.496Z
+        last_validated_at: 2026-11-06T13:47:56.673Z
         fixtures_passed: true
   - id: RL-6288
     source: docs/instructions/rules/baori/contract.md
@@ -1109,7 +1109,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:17:40.791Z
+        last_validated_at: 2026-11-06T12:15:19.423Z
         fixtures_passed: true
   - id: RL-f26f
     source: docs/instructions/rules/baori/go.md
@@ -3191,3 +3191,221 @@ rules:
       reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
+  - id: RL-771d
+    source: docs/instructions/rules/react/accessibility.md
+    text: "Interactive means a button or a link, never a div with `onClick`. No script checks this: it is read and followed in review."
+    text_hash: 773d11a50b107d7ba7511930114f6ed82a6441359cbf65de9e859aa42183edf1
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-fc56
+    source: docs/instructions/rules/react/accessibility.md
+    text: "Focus is visible, using the focus token. No script checks this: it is read and followed in review."
+    text_hash: 8e352dceac2babba9d419976eaff2aa83faea06d2da668464efb3b87044d08dc
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-1642
+    source: docs/instructions/rules/react/accessibility.md
+    text: "Both themes pass basic axe checks. Not yet running: nothing runs axe in this change. It becomes a test-time check written with the view change, under `packages/view/test/`."
+    text_hash: 8bffc872566b6fd135c1ea580de622e8b335a383ad5f35f53bd6d2278f7c081f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a9a0
+    source: docs/instructions/rules/react/components.md
+    text: "A component is a function component, never a class. No script checks this: it is read and followed in review."
+    text_hash: 689fd1b886afab649091c4e54aee8fec0ae3ca9ac8a2180de27ef637622075f3
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7e6c
+    source: docs/instructions/rules/react/components.md
+    text: "One component per file, and the file is named after the component. A `memo` or `forwardRef` wrapper counts as the file's one component; a lowercase helper beside it is fine. A class component counts as a component, and so do an anonymous default export, a `lazy` wrapper, a component nested in another, one assigned as `Card.Header` and one under a PascalCase key of an object, in any script file under `packages/view/src` and `packages/view/public`, except `packages/view/public/fonts`. Open routes, left to review: a component made by another factory, one made by `Object.assign`, and one under a computed key. Enforced by `.paqad/scripts/rules/react/components/001-one-component-per-file.mjs`."
+    text_hash: 997cc4c63833eb9a51fd19802d6567e0b3e3418964ee6d34b5f17b295feea4f3
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/components/001-one-component-per-file.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T18:46:33.261Z
+        fixtures_passed: true
+  - id: RL-0f4e
+    source: docs/instructions/rules/react/components.md
+    text: "Props are typed and named `<Component>Props`. No script checks this: it is read and followed in review."
+    text_hash: 9625bec0504e10e4d591dcacb03ad1a787d4ed3c39894dcc61f65ffd34fe3e72
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-0a9c
+    source: docs/instructions/rules/react/components.md
+    text: "A component renders state. It MUST NOT fetch or own a connection. No script checks this as its own rule: the network script under RL-80f5 catches the calls, and the rest is read and followed in review."
+    text_hash: 52e40c3c924b70c631a0601ce3dea03ab03e9224c7674056e120fd7d7e4a6ad1
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-fae6
+    source: docs/instructions/rules/react/components.md
+    text: "No component goes over the file limit of RL-8fa9; split it by concern. No script here checks this: it is read and followed in review."
+    text_hash: 276388b89a2fe3b27bb2feb0dacdb1658f81c58a52638a20d32338921dc6a08e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-4af6
+    source: docs/instructions/rules/react/dependencies.md
+    text: "The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. `devDependencies` hold only the build tools esbuild, typescript, tsx and the `@types` of node, react and react-dom, at any version of that package itself, never an npm alias or a url. `overrides` and `resolutions` are read in `packages/view/package.json` and the root `package.json`: one naming react, react-dom or @dagrejs/dagre, at any depth, is a finding, because npm's documentation says it honours overrides at the root, so one there can change what a pinned name installs. Today's root manifest has neither field. Open routes, left to review: an override of any other name, `pnpm.overrides`, and a package in the root manifest's own dependency fields, seen only when the view imports it. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`."
+    text_hash: bbc26f194ff745ab14f0dc56cecf39a0732620c1e5212f323f6eb4d39ceae509
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T18:46:35.251Z
+        fixtures_passed: true
+  - id: RL-f986
+    source: docs/instructions/rules/react/dependencies.md
+    text: "The built bundle stays under 300KB gzipped, counting built JS and CSS, with fonts as separate static files. Not yet running: nothing measures the bundle in this change. It becomes a test-time check written with the view change, under `packages/view/test/`."
+    text_hash: 72327933aff70036596441e88b3a5639ed9372962df1343838e6cb7f3251473e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-e247
+    source: docs/instructions/rules/react/dependencies.md
+    text: "Anything new needs a ruling from the owner. No script checks this: a ruling is a person's decision, read and followed in review. The findings under RL-4af6 and RL-2d58 say a ruling is needed."
+    text_hash: 59880e25e0ec039c4d1ab29258fd18c750a25625576a5d2e096bb1255d41fffe
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-f2d7
+    source: docs/instructions/rules/react/motion.md
+    text: "Animation durations and easings come from tokens: every `var()` in a transition or animation names a real `--duration-*` or `--ease-*` token of the right kind in `tokens.css`, with no literal fallback, no arithmetic over a token, no template substitution, no negative time, no literal anywhere in an object key's whole value, across lines, in a ternary's branches, a call's arguments or a concatenation, and no local custom property holding a time. Script, style, HTML and SVG files under `packages/view/src` and `packages/view/public`, except `packages/view/public/fonts` are read. Open routes, left to review: timing passed to `element.animate()`; a value held in a variable; `style.cssText` and CSS inside a string or template string, where only a number straight after the property name on its line is flagged; a ternary's condition; and a script block in HTML. Enforced by `.paqad/scripts/rules/react/motion/001-motion-values-from-tokens.mjs`."
+    text_hash: ffb3c54c651d92a67b11f2d7bbc12b3e866d1c4dbd8168b6d352496fc4ecbbdf
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/motion/001-motion-values-from-tokens.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T18:46:45.297Z
+        fixtures_passed: true
+  - id: RL-36cf
+    source: docs/instructions/rules/react/motion.md
+    text: "Every animation honours `prefers-reduced-motion` with a legible static state. No script checks this: it is read and followed in review."
+    text_hash: 7f24d278e4d13f9da49af5ecc7ca8aa4b40725624372475478123a805c24dfed
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-fab5
+    source: docs/instructions/rules/react/motion.md
+    text: "Animate `transform` and `opacity` only. No script checks this: it is read and followed in review."
+    text_hash: bab7685fa0d91b7fc2c885f0b9f28020220509f4708eba07ca5f1e7a5b1e569e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-20e2
+    source: docs/instructions/rules/react/state.md
+    text: "All run and plan state lives in a pure reducer over the contract's events, tested as data without a browser. No script checks this: it is read and followed in review."
+    text_hash: 9afaa3d994b375837fa29d8a87bb503d7f5ffca575776f1796283ea586bcc293
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-fbea
+    source: docs/instructions/rules/react/state.md
+    text: "Selectors are pure functions. No script checks this: it is read and followed in review."
+    text_hash: 4ef41967618ccac48f6b961865ae00f1eed136142b00eb68e6efd9157315b5c6
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-bdf6
+    source: docs/instructions/rules/react/state.md
+    text: "Effects exist only at the edges: one SSE module and one fetch module under `src/data/`. No script checks this: it is read and followed in review."
+    text_hash: b1b30c46d2474dd863f4ca42a96582b97f43598938c23c86bf9544baff470c1b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-80f5
+    source: docs/instructions/rules/react/state.md
+    text: "No `fetch`, `EventSource`, `WebSocket`, `XMLHttpRequest` or `navigator.sendBeacon` in a component or hook outside `src/data/`, in any script, HTML or SVG file under `packages/view/src` and `packages/view/public`, except `packages/view/public/fonts`, however it is reached: through a global or a parent frame, `.call`, `.apply`, `.bind`, `Reflect`, destructuring, a script block or `on*` attribute in markup, or a reference as a value outside a call and a type, such as a plain alias, a default parameter, an object value, a ternary branch or an argument. Open routes, left to review: a global held in a variable first, a computed key, `eval`, and an added script tag. Enforced by `.paqad/scripts/rules/react/state/001-network-only-in-data.mjs`."
+    text_hash: 73fba7876b60c193a0bc1fe013be0a3653bc3b535966f5fc3152e5c1d49369a0
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/state/001-network-only-in-data.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T18:46:51.256Z
+        fixtures_passed: true
+  - id: RL-3610
+    source: docs/instructions/rules/react/styling.md
+    text: Every color, font, size, radius and duration comes from `tokens.css`. No script checks this as a whole; the two scripts below check its sharpest parts, and the rest is read and followed in review.
+    text_hash: 30dfb961c91d03a27508e1a440b11a2c56c235247b36d71602d77d899371d329
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-cc6b
+    source: docs/instructions/rules/react/styling.md
+    text: "No color literal outside `tokens.css`: no hex; no rgb, hsl, oklch, oklab, lab, lch, hwb, `color()` or `color-mix()`; and no named CSS color where a color goes, a `var()` fallback included. Every text file under `packages/view/src` and `packages/view/public`, except `packages/view/public/fonts` is read, with no exemption for `brand.html` by name: an HTML character reference and a hex that is the whole text of a `<code>` element in HTML paint nothing and are not colors. Open routes, left to review: a color name held in a variable or under a key that is not a color place; a value on the next line after its key; a hex under a `hash`, `href` or `xlinkHref` key or a JSX `to`; a color name in an unkeyed JSON value; the keywords `transparent` and `currentColor`; and system colors. Enforced by `.paqad/scripts/rules/react/styling/001-no-color-literals.mjs`."
+    text_hash: 8b1de906fa1d977a61fc83339a94d9f627ee570d1186236887203990d1191fd5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/styling/001-no-color-literals.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T18:46:55.176Z
+        fixtures_passed: true
+  - id: RL-dd44
+    source: docs/instructions/rules/react/styling.md
+    text: "No inline style object except a computed `transform`: a style prop holds a `transform` that is computed, never a literal, and nothing else, in JSX, `createElement`, `cloneElement` or the jsx runtime, under any alias. A literal is a string or number, a template with no substitution, or a ternary, concatenation or cast of only those. A style tag and a spread of props that cannot be read statically are refused with it, and so is a style tag in the text of `dangerouslySetInnerHTML`. Script files under `packages/view/src` and `packages/view/public`, except `packages/view/public/fonts` are read; HTML is not, so a style block in HTML is judged as CSS by the color, motion and imports scripts. Open routes, left to review: a style set from code, such as `element.style.color = x`; a maker passed as an argument or held in a property; raw HTML held in a variable; and whether a computed transform is truly dynamic. Enforced by `.paqad/scripts/rules/react/styling/002-style-prop-allowlist.mjs`."
+    text_hash: 998570197b50f1044959395dc5acc64b36dc93b3b8b6c0e42105b7c813145e96
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/styling/002-style-prop-allowlist.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T18:47:00.875Z
+        fixtures_passed: true
+  - id: RL-2d58
+    source: docs/instructions/rules/react/styling.md
+    text: "No CSS framework, no UI kit, no icon pack, no CDN: view source imports only react, react-dom, @dagrejs/dagre, `@baori/*`, `node:*` and its own files inside `packages/view`, never a protocol-relative or `node_modules` path, and loads nothing from off its own origin through `@import` with or without a space, `url()`, a loading tag under any maker alias, or markup in a plain string. Files under `packages/view/src` and `packages/view/public`, except `packages/view/public/fonts` are read. Open routes, left to review: a computed module name or url; a url set from code; a template with a substitution; load attributes behind a spread or in props held in a variable; a comment between `@import` and its url; and a copy of the code pasted into the view. Enforced by `.paqad/scripts/rules/react/styling/003-imports-allowed.mjs`. The dependency script under RL-4af6 also refuses such a package in any field of `packages/view/package.json`."
+    text_hash: eea5eae162c37848cb13e1cd395ff302c7dcb38a23c7b247d1cf402bdd43868f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/styling/003-imports-allowed.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T18:47:03.375Z
+        fixtures_passed: true

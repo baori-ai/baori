@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+name: coverage-released
+version: 1.0.0
+status: released
+shape: single-call
+job: Hold the manifest values of a released single call.
+risk: medium
+tools:
+  charge-card:
+    access: write
+    identity: user
+    idempotency:
+      supported: true
+      retention: 1w
+      scope: global

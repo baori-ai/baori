@@ -17,7 +17,8 @@ The program that runs an agent's compiled plan, which developers install and nev
 | `internal/plan` | Decoding a compiled plan, checking a plan file against the contract's schema, the sibling rule |
 | `internal/schema` | The JSON Schema checker for plan files, run inputs, event payloads and the tests; `internal/schema/schematest` is the test-only check of an event stream |
 | `internal/bind` | The digest of a write's input, and the check against its approval |
-| `internal/engine` | The interpreter, and the `Worker`, `Clock` and `IDs` seams |
+| `internal/engine` | The interpreter, and the `Worker`, `Clock` and `IDs` seams. The folder holds exactly 12 source files, the limit of RL-382b, so the next file needs another split |
+| `internal/engine/scope`, `internal/engine/check` | Pure code the interpreter calls: the run context and cost total, and what the guard makes of a check on its own |
 | `internal/store`, `internal/store/memory` | The `Store` interface and the memory store |
 | `internal/worker`, `worker/wire`, `worker/workertest` | The worker client, its messages, the stub worker |
 | `internal/events` | The event shape and the hub |

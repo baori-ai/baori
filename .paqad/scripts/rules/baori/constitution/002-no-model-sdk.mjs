@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
-const SKIP = /(^|\/)(node_modules|dist|__fixtures__)\/|^(\.paqad|\.claude|\.codex|\.idea)\/|^(AGENTS|CLAUDE)\.md$|^docs\/instructions\/(rules\/(_shared|coding|content|security)|workflows)\//;
+const SKIP = /(^|\/)(node_modules|dist)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|^(\.paqad|\.claude|\.codex|\.idea)\/|^(AGENTS|CLAUDE)\.md$|^docs\/instructions\/(rules\/(_shared|coding|content|security)|workflows)\//;
 const IN_SCOPE = /^(packages|runtime)\//;
 const CODE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 const TEST = /(\.test\.[cm]?[jt]sx?|_test\.go)$|(^|\/)test\//;
@@ -31,11 +31,11 @@ for (const file of files) {
   const isGo = file.endsWith('.go');
   if (!isPkg && !isGo && !CODE.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   const lines = text.split('\n');
   if (isPkg) {
     let pkg;
-    try { pkg = JSON.parse(text); } catch { continue; }
+    try { pkg = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
     for (const key of DEP_KEYS) {
       for (const name of Object.keys(pkg[key] ?? {})) {
         if (!SDK.test(name)) continue;

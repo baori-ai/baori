@@ -94,14 +94,24 @@ void test('AC-4: the Go lint config enables the rules linters and go.mod gains n
   assert.doesNotMatch(goMod, /^\s*(require|tool)\b/m)
 })
 
-void test('AC-5: the pre-commit hook checks only staged files and leaves the paqad hooks alone', () => {
+void test('AC-5: pre-commit checks only staged files, commit-msg stays paqad, pre-push runs both checks', () => {
   const hooks = read('lefthook.yml')
   assert.match(hooks, /^pre-commit:$/m)
   assert.match(hooks, /prettier --check \{staged_files\}/)
   assert.match(hooks, /eslint --no-warn-ignored \{staged_files\}/)
   assert.match(hooks, /gofumpt -l \{staged_files\}/)
-  assert.doesNotMatch(hooks, /^(commit-msg|pre-push):/m)
+  assert.doesNotMatch(hooks, /^commit-msg:/m)
   assert.doesNotMatch(hooks, /\{all_files\}/)
+  const prePush = /^pre-push:\n((?:[ \t].*\n?)*)/m.exec(hooks)?.[1] ?? ''
+  const runs = prePush.split('\n').filter((line) => /^\s+run:/.test(line))
+  assert.ok(
+    runs.some((run) => run.includes('npm run rules')),
+    'a pre-push job runs npm run rules',
+  )
+  assert.ok(
+    runs.some((run) => run.includes('paqad-ai git-workflow check-push')),
+    'a pre-push job runs paqad-ai git-workflow check-push',
+  )
 })
 
 void test('AC-6: the existing contract tests still pass', () => {

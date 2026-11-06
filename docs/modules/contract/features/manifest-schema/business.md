@@ -7,3 +7,5 @@ The manifest declares; the build checks the code against it; the runtime refuses
 The `risk` level is operational risk (low, medium, high). It sets safer defaults and is never an AI Act category.
 
 The contract defines what a valid manifest looks like, so an editor can autocomplete it through the schema line at the top of the file.
+
+Three parts are worth naming. `knowledge` and `memory` are reserved for later and refuse any field until those fields are designed. `metadata` is the one place a package can add its own fields, and it accepts anything.

@@ -14,7 +14,7 @@ const LIMIT = 12;
 const SOURCE = /\.(ts|mts|cts|tsx|go)$/;
 const NOT_COUNTED = /(\.d\.ts|\.(test|spec)\.(ts|mts|cts|tsx)|_test\.go)$/;
 const SKIP = new RegExp(
-  '(^|/)(node_modules|dist|__fixtures__|vendor)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
+  '(^|/)(node_modules|dist|vendor)/|^\\.paqad/scripts/rules/.*/__fixtures__/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/',
 );
 const HEADER = /^\s*(\/\*[^]*?\*\/|(\/\/[^\n]*\n?)+)/;
@@ -23,8 +23,10 @@ function isGenerated(path) {
   try {
     const head = HEADER.exec(readFileSync(path, 'utf8').slice(0, 600))?.[0] ?? '';
     return /generated/i.test(head) && /do not edit/i.test(head);
-  } catch {
-    return false;
+  } catch (error) {
+    if (error.code === 'ENOENT') return false;
+    process.stderr.write(`cannot read ${path}: ${error.message}\n`);
+    process.exit(2);
   }
 }
 
@@ -32,8 +34,10 @@ function countSources(dir) {
   let entries;
   try {
     entries = readdirSync(join(projectRoot, dir), { withFileTypes: true });
-  } catch {
-    return 0;
+  } catch (error) {
+    if (error.code === 'ENOENT') return 0;
+    process.stderr.write(`cannot read ${dir}: ${error.message}\n`);
+    process.exit(2);
   }
   return entries.filter(
     (e) =>

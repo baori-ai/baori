@@ -23,7 +23,7 @@ closed_reason: "Fixed by 7d55e13 in change 01M6KHPKVJMJV8DGJH9626JXXV, a small f
 
 ## What
 
-An approval whose condition has no words compiles with a dangling title. `.when(() => true)` and `.when('', (c) => ...)` both give the title `Lead when ` with a trailing space (checked on a copy of #2). `.when(() => true)` also gives the condition label `when `, which predates #2, and a gate has the same gap in `gateNamed`, which gives `Stop unless `.
+An approval whose condition has no words compiles with a dangling title. `.when(() => true)` and `.when('', (c) => ...)` both give the title `Lead when ` with a trailing space (checked on a copy of the refund agent change). `.when(() => true)` also gives the condition label `when `, which predates the refund agent change, and a gate has the same gap in `gateNamed`, which gives `Stop unless `.
 
 ## Why it matters
 

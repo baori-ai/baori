@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
-const SKIP = /(^|\/)(node_modules|dist|__fixtures__|vendor)\/|^(\.paqad|\.claude|\.codex|\.idea)\//;
+const SKIP = /(^|\/)(node_modules|dist|vendor)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|^(\.paqad|\.claude|\.codex|\.idea)\//;
 const DIRECTIVE = /^\/\/(go:|nolint|lint:|line |export |extern |\s*\+build)/;
 const GENERATED = /^\/\/ Code generated .* DO NOT EDIT\.$/m;
 const CODE = [/\{\s*$/, /^\}/, /^\w+(\s*,\s*\w+)*\s*:=/, /^\w+(\.\w+)*\([^)]*\)$/, /^import\s+["(]/];
@@ -113,8 +113,10 @@ for (const file of files) {
   let text;
   try {
     text = readFileSync(join(projectRoot, file), 'utf8');
-  } catch {
-    continue;
+  } catch (error) {
+    if (error.code === 'ENOENT') continue;
+    process.stderr.write(`cannot read ${file}: ${error.message}\n`);
+    process.exit(2);
   }
   const packageAt = text.search(/^package\s/m);
   if (GENERATED.test(packageAt < 0 ? text : text.slice(0, packageAt))) continue;

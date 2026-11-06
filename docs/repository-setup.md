@@ -9,7 +9,7 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 - [x] `golangci-lint` with the linters in `docs/instructions/rules/baori/go.md`, installed outside `runtime/go.mod`.
 - [ ] Add lint, format, knip and duplicates to paqad's checks gate once the contract findings are fixed.
 - [ ] Coverage thresholds in each package's `test` script (95% lines, branches, functions) and a Go coverage check script.
-- [x] Git hooks (lefthook): Prettier and ESLint on staged TypeScript and JavaScript, `gofumpt` on staged Go. Each clone runs `npx lefthook install` once.
+- [x] Git hooks (lefthook): Prettier and ESLint on staged TypeScript and JavaScript, `gofumpt` on staged Go, and `scripts/check-pre-push-hook.mjs` on every commit. Each clone runs `npx lefthook install` once.
 - [ ] Add typecheck to the pre-commit hook and the unit tests to pre-push now that tech debt items 1 and 11 are fixed.
 - [ ] `.nvmrc` pinned.
 - [x] `engines.node` raised to `>=22.8` for the coverage flags.

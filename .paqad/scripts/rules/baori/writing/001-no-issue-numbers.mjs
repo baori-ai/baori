@@ -12,7 +12,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const EXT = /\.(ts|go|md|mjs|js|ya?ml|json)$/i;
-const SKIP_FILE = /(^|\/)(node_modules|dist|\.git|__fixtures__)\/|(^|\/)package-lock\.json$/;
+const SKIP_FILE = /(^|\/)(node_modules|dist|\.git)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|(^|\/)package-lock\.json$/;
 const OWNED = /^(\.paqad|\.claude|\.codex|\.idea)\/|^(AGENTS|CLAUDE)\.md$|^docs\/instructions\/rules\/(_shared|coding|content|security)\/|^docs\/instructions\/rules\/(rule-script-map|module-map)\.yml$|^docs\/instructions\/workflows\//;
 // '#' plus digits at line start or after a space, bracket, comma or colon.
 const RE = /(^|[\s(\[,:])#(\d+)\b/g;
@@ -22,7 +22,7 @@ const COLOUR_LINE = /\b(colou?r|background|border|fill|stroke|outline|shadow)\b/
 for (const file of files) {
   if (!EXT.test(file) || SKIP_FILE.test(file) || OWNED.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   if (text.includes('\u0000')) continue;
   text.split('\n').forEach((line, i) => {
     for (const m of line.matchAll(RE)) {

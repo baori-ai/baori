@@ -99,7 +99,7 @@ func (r *runner) emitCost(a at, res store.StepResult) {
 func (r *runner) totalSpend() *events.Cost {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.spend.total()
+	return r.spend.Total()
 }
 
 func sortedKeys(values map[string]any) []string {

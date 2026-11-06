@@ -1,0 +1,64 @@
+{
+  "id": "D-01M6RMQWWYBZ694Y9RDP2C6T1X",
+  "category": "delivery.open_pr",
+  "title": "Open a pull request for this change?",
+  "context": "Delivery is ready. Opening a PR pushes the branch to the remote — an outward-facing, hard-to-reverse action — so paqad is asking before it does. This PR carries 53 own commits and no commits from earlier work.",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Open a PR now",
+      "one_line_preview": "Open a PR now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {
+        "findings": [
+          "53 own commits",
+          "no commits from earlier work"
+        ]
+      }
+    },
+    {
+      "option_key": "draft",
+      "label": "Open a draft PR",
+      "one_line_preview": "Open a draft PR",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {
+        "findings": [
+          "53 own commits",
+          "no commits from earlier work"
+        ]
+      }
+    },
+    {
+      "option_key": "no",
+      "label": "Commit only, no PR",
+      "one_line_preview": "Commit only, no PR",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-06T14:38:27.230Z",
+  "status": "resolved",
+  "change": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "chosen": "yes",
+  "rationale": "Owner answered directly: push the branch and open the one PR, ready, not draft.",
+  "resolved_at": "2026-11-06T14:38:35.424Z",
+  "decision_id": "D-01M6RMQWWYBZ694Y9RDP2C6T1X",
+  "fingerprint": "sha256:0c52bb456cc75dfb2be56f3341b8d48a83a7ef92713c5ed6f11e99983517fc9d",
+  "question": "Open a pull request for this change?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "ttl_until": "2026-11-07T14:38:27.230Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-06T14:38:35.424Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner answered directly: push the branch and open the one PR, ready, not draft."
+  }
+}

@@ -21,7 +21,7 @@ closed_reason: null
 
 ## What
 
-`.step(SubAgent).orUse(Fallback)` compiles without complaint and the fallback is silently left out of the plan. `resolveStep` (packages/baori/src/compile/resolve/step.ts:44) sets `orUse` on the agent step, and `serializeStep` keeps only the keys of `keyOrders.agent` (packages/baori/src/compile/emit/key-orders.ts:28), which has no `orUse`. The author believes there is a fallback; at run time a failed sub-agent just fails.
+`.step(SubAgent).orUse(Fallback)` compiles without complaint and the fallback is silently left out of the plan. `resolveStep` (packages/baori/src/compile/resolve/step.ts:44) sets `orUse` on the agent step, and `serializeStep` keeps only the keys of `keyOrders.agent` (packages/baori/src/compile/emit/key-orders.ts:28), which has no `orUse`. The author believes there is a fallback; at run time a failed sub-agent fails with no fallback.
 
 ## Why it is not a fix for this change
 

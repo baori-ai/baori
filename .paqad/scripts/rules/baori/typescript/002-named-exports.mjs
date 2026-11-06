@@ -25,7 +25,7 @@ const isAgentClassFile = (file) => {
   return found !== null && found[2] === pascalCase(found[1]);
 };
 const SKIP = new RegExp(
-  '(^|/)(node_modules|dist|__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
+  '(^|/)(node_modules|dist)/|^\\.paqad/scripts/rules/.*/__fixtures__/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/',
 );
 
@@ -39,6 +39,10 @@ function loadTs(root) {
 }
 
 const ts = loadTs(projectRoot);
+if (!ts) {
+  process.stderr.write('typescript cannot be loaded, so this rule cannot judge any file. Fix: run npm install.\n');
+  process.exit(2);
+}
 
 function isDefaultExport(node) {
   if (ts.isExportAssignment(node)) return !node.isExportEquals;
@@ -50,15 +54,21 @@ function isDefaultExport(node) {
   return modifiers.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword);
 }
 
-for (const file of ts ? files : []) {
+for (const file of files) {
   if (!TS_FILE.test(file) || SKIP.test(file) || isAgentClassFile(file)) continue;
   let text;
   try {
     text = readFileSync(join(projectRoot, file), 'utf8');
-  } catch {
-    continue;
+  } catch (error) {
+    if (error.code === 'ENOENT') continue;
+    process.stderr.write(`cannot read ${file}: ${error.message}\n`);
+    process.exit(2);
   }
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  if (source.parseDiagnostics.length > 0) {
+    findings.push({ file, line: 1, severity: 'high', message: `${file} does not parse, so this rule cannot read it. Fix: correct the syntax.` });
+    continue;
+  }
   for (const node of source.statements.filter(isDefaultExport)) {
     const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
     findings.push({

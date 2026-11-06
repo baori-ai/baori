@@ -18,7 +18,8 @@ const isObj = (n) => n !== null && typeof n === 'object' && !Array.isArray(n);
 for (const file of files) {
   if (!SCHEMA.test(file)) continue;
   let text, doc;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); doc = JSON.parse(text); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
+  try { doc = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   const lines = text.split('\n');
   const names = new Set();
   // Every name a schema whose type is CUSTOM allows, from its enum, its const and the consts in its branches.

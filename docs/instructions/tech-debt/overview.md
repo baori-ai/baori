@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6RJ17DPD48JN2CMV5YK6WXZ](TD-01M6RJ17DPD48JN2CMV5YK6WXZ.md) (gap, low): The view coverage floor holds over no tests until the view has some
+- [TD-01M6REMJCSJQWJV707ENGW9J4Z](TD-01M6REMJCSJQWJV707ENGW9J4Z.md) (debt, medium): paqad-ai update appends to lefthook's pre-push hook, so a failed job no longer stops the push
 - [TD-01M6PX4RPSVKEXH76XHM8PSRSS](TD-01M6PX4RPSVKEXH76XHM8PSRSS.md) (bug, low): CLI tests may leak baori-* temporary folders in TMPDIR
 - [TD-01M6PX4R54R260BG8MQ1N4SFVZ](TD-01M6PX4R54R260BG8MQ1N4SFVZ.md) (gap, low): The compiler gives no warning for a parallel approval beside an unbound write
 - [TD-01M6PV79ENG93J52MKK1DERKV2](TD-01M6PV79ENG93J52MKK1DERKV2.md) (gap, low): baori dev outlives a parent that dies without a signal reaching it
@@ -12,7 +14,6 @@
 - [TD-01M6NW5GDS2G52W9ZHA0SA4KZM](TD-01M6NW5GDS2G52W9ZHA0SA4KZM.md) (gap, medium): A sealed tool can forge a reply to another pending call through the IPC file descriptor
 - [TD-01M6NTKT6T0PN4SD5H3MPKFKV9](TD-01M6NTKT6T0PN4SD5H3MPKFKV9.md) (debt, low): The refund example stream differs from the real stream by named tolerances
 - [TD-01M6NTKSJW36BR4AV170CM391A](TD-01M6NTKSJW36BR4AV170CM391A.md) (follow-up, medium): A denied write answers a stated failure on fakes, and this must not carry into live mode
-- [TD-01M6NTKRZ1MQTXD0JH29FQ5H6E](TD-01M6NTKRZ1MQTXD0JH29FQ5H6E.md) (debt, low): runtime/internal/engine is over the folder limit at 15 source files, under the owner's waiver
 - [TD-01M6NTKRAX4XFX7TXPFBR7B7H4](TD-01M6NTKRAX4XFX7TXPFBR7B7H4.md) (gap, medium): remindAfter and escalateAfter are unread, and the run now stops at the deadline with nobody reminded
 - [TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA](TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA.md) (debt, low): The text read of a tool file keeps known limits
 - [TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J](TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J.md) (gap, low): A bare truthy read says is set where a set value can still fail the condition
@@ -62,10 +63,5 @@
 - [TD-01M6HPC74EAFP5MTPM8XJMKA34](TD-01M6HPC74EAFP5MTPM8XJMKA34.md) (bug, low): Approvals of ended runs stay answerable; events after RUN_FINISHED keep the stream open
 - [TD-01M6HPC6M2YEGW0RZM54FD4EV3](TD-01M6HPC6M2YEGW0RZM54FD4EV3.md) (bug, medium): POST /api/events blocks behind any run being driven
 - [TD-01M6HPC6442RSCZHFHGAGKVQT6](TD-01M6HPC6442RSCZHFHGAGKVQT6.md) (debt, medium): Worker client's 30s timeout caps longer step timeouts
-- [TD-01M6HPC5KQKW0YKTX55HTY0NFD](TD-01M6HPC5KQKW0YKTX55HTY0NFD.md) (debt, low): packages/contract lacks sideEffects: false (RL-98fd)
-- [TD-01M6HG2YDJ80YP6F85GFEA9QCT](TD-01M6HG2YDJ80YP6F85GFEA9QCT.md) (debt, low): packages/view lacks sideEffects: false (RL-98fd)
-- [TD-01M6H4M86JT7KR4EMGD6EW44XS](TD-01M6H4M86JT7KR4EMGD6EW44XS.md) (debt, low): Contract README and .env in .gitignore
-- [TD-01M6H4M7PFGXHH6HQPCZB55STE](TD-01M6H4M7PFGXHH6HQPCZB55STE.md) (debt, low): Filler word at first-slice-v3.md line 5 (RL-323a)
 - [TD-01M6H4M77A5FG8GSRTKG223MGZ](TD-01M6H4M77A5FG8GSRTKG223MGZ.md) (debt, medium): test:go runs without -race and coverage floor (RL-f26f)
-- [TD-01M6H4M6S7V5E6KKTX2KXD9AEE](TD-01M6H4M6S7V5E6KKTX2KXD9AEE.md) (gap, medium): Contract schema enum values with no example (RL-6288)
 <!-- paqad:tech-debt:end -->

@@ -5,8 +5,8 @@ import { Agent, AI, resetFakes, Tool } from '../src/testing/index.js'
 import type { RunningWorker } from '../src/worker/index.js'
 import Inner from './__fixtures__/worker-shop/app/agents/inner/Inner.js'
 import Shop from './__fixtures__/worker-shop/app/agents/shop/Shop.js'
-import { FakedTool } from './__fixtures__/worker-shop/app/tools/basic.js'
-import { InnerStep, NoFakeStep } from './__fixtures__/worker-shop/app/tools/steps.js'
+import { Faked } from './__fixtures__/worker-shop/app/tools/basic.js'
+import { Nested, Unfaked } from './__fixtures__/worker-shop/app/tools/steps.js'
 import { context, post, startShop, stated } from './worker-support.js'
 
 const running: RunningWorker[] = []
@@ -36,20 +36,20 @@ void test('an AI step answers from the fake in app/fakes at zero tokens', async 
 void test('an AI step with no fake is a stated failure naming the class', async () => {
   const failure = stated(await fake(await shop(), 'noFake'))
   assert.equal(failure.retryable, false)
-  assert.match(failure.message, /no AI.fake for NoFakeStep/)
+  assert.match(failure.message, /no AI.fake for Unfaked/)
   assert.doesNotMatch(failure.message, /Agent.fake/)
 })
 
 void test('a fake from the test process overrides app/fakes', async () => {
-  AI.fake(NoFakeStep, { kind: 'from the test' })
+  AI.fake(Unfaked, { kind: 'from the test' })
   assert.deepEqual((await fake(await shop(), 'noFake')).json.output, { kind: 'from the test' })
 })
 
 void test('an AI fake that breaks its output is a stated failure', async () => {
-  AI.fake(NoFakeStep, { kind: 7 } as never)
+  AI.fake(Unfaked, { kind: 7 } as never)
   const failure = stated(await fake(await shop(), 'noFake'))
   assert.equal(failure.retryable, false)
-  assert.match(failure.message, /AI.fake of NoFakeStep breaks its output/)
+  assert.match(failure.message, /AI.fake of Unfaked breaks its output/)
 })
 
 void test('asking for a fake of a step that is no AI step says so', async () => {
@@ -60,34 +60,34 @@ void test('AC-20: Agent.fake on a sub-agent does not cover an inner AI step, and
   Agent.fake(Inner, { kind: 'faked' })
   const failure = stated(await fake(await shop(), 'inner.kind'))
   assert.equal(failure.retryable, false)
-  assert.match(failure.message, /no AI.fake for InnerStep/)
+  assert.match(failure.message, /no AI.fake for Nested/)
   assert.match(failure.message, /sits in the sub-agent Inner, and Agent.fake does not cover it/)
 })
 
 void test('an inner AI step answers from its own fake', async () => {
-  AI.fake(InnerStep, { kind: 'inner' })
+  AI.fake(Nested, { kind: 'inner' })
   assert.deepEqual((await fake(await shop(), 'inner.kind')).json.output, { kind: 'inner' })
 })
 
 void test('Tool.fake with a value replaces the body', async () => {
-  Tool.fake(FakedTool, { total: 9 })
+  Tool.fake(Faked, { total: 9 })
   const worker = await shop()
-  const { json } = await post(worker, '/execute', { path: 'fakedTool', input: {}, context })
+  const { json } = await post(worker, '/execute', { path: 'faked', input: {}, context })
   assert.deepEqual(json, { output: { total: 9 } })
 })
 
 void test('Tool.fake with undefined means found nothing, and the real body does not run', async () => {
-  Tool.fake(FakedTool, undefined)
+  Tool.fake(Faked, undefined)
   const worker = await shop()
-  const raw = await post(worker, '/execute', { path: 'fakedTool', input: {}, context })
+  const raw = await post(worker, '/execute', { path: 'faked', input: {}, context })
   assert.equal(raw.status, 200)
   assert.deepEqual(raw.json, {})
 })
 
 void test('with no fake, the real tool body runs and its throw is stated', async () => {
   const worker = await shop()
-  const raw = await post(worker, '/execute', { path: 'fakedTool', input: {}, context })
-  assert.match(stated(raw).message, /the real body of FakedTool ran/)
+  const raw = await post(worker, '/execute', { path: 'faked', input: {}, context })
+  assert.match(stated(raw).message, /the real body of Faked ran/)
 })
 
 void test('the top agent gives its .output mapping', async () => {

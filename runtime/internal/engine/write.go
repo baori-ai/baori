@@ -197,7 +197,7 @@ func (w *writer) uniqueKey() (key []string, sentence string, err error) {
 	s := w.a.step
 	names := make([]string, 0, len(s.Unique))
 	for _, path := range s.Unique {
-		value, found := w.a.frame.scope.lookup(path)
+		value, found := w.a.frame.scope.Lookup(path)
 		if !found {
 			return nil, "", fmt.Errorf("step %s needs %s for its unique rule, and the context has none", w.a.path, path)
 		}

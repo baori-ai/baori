@@ -1,0 +1,4 @@
+.a {
+  --d: 3s;
+  transition: opacity var(--d);
+}

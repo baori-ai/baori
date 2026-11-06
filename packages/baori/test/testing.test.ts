@@ -13,7 +13,7 @@ import {
 } from '../src/testing/registry.js'
 import { startWorker } from '../src/worker/index.js'
 import { FindOrder } from './__fixtures__/worker-shop/app/tools/basic.js'
-import { NoFakeStep, SortTicket } from './__fixtures__/worker-shop/app/tools/steps.js'
+import { Unfaked, SortTicket } from './__fixtures__/worker-shop/app/tools/steps.js'
 import { shopPlan, shopRoot, startShop } from './worker-support.js'
 
 afterEach(() => {
@@ -56,7 +56,7 @@ void test('resetFakes clears every fake', () => {
 })
 
 void test('a nameless class is refused with a code', () => {
-  const nameless = (() => class extends NoFakeStep {})()
+  const nameless = (() => class extends Unfaked {})()
   Reflect.defineProperty(nameless, 'name', { value: '' })
   assert.equal(
     codeOf(() => {

@@ -1,6 +1,6 @@
 # The manifest (agent.yaml): technical
 
-**Schema:** `packages/contract/schema/agent.json`, id `https://baori.ai/schema/agent.json`. **Validator:** `checkManifest` (takes the parsed YAML). **Type:** `AgentManifest`.
+**Schema:** `packages/contract/schema/agent.json`, id `https://baori.ai/schema/agent.json`. **Validator:** `checkManifest` (takes the parsed YAML). **Type:** `AgentManifest`. **Exports:** [api.md](api.md).
 
 Editors pick the schema up from the first line of the file:
 
@@ -32,6 +32,12 @@ Required: `name`, `version`, `job`, `risk`.
 - Driver ids are keys, never `channel:target` strings: `owner.alerts: { slack: '#support-ai' }`, `notifications.refund-issued.slack`. The schema uses `patternProperties` for these.
 - Names are the class name in kebab-case (`issue-refund`, `refund-issued`), per RL-0527.
 - Duration strings (`2d`, `4h`) are allowed here and only here (RL-c6bf).
+
+## The three parts with no fields yet
+
+- `knowledge`: each item sets `additionalProperties: false` and defines no fields, so an item can only be an empty object until those fields are designed.
+- `memory`: sets `additionalProperties: false` and defines no fields, so it can only be an empty object until those fields are designed.
+- `metadata`: sets `additionalProperties: true`, so a package can put any field there. In the manifest it is the one written exception to RL-8b38; the free-form maps in `plan.json` and `events.json` are the other, kept by D-01M6P5CTAJY25VT82VP141M9W7.
 
 ## How the type is generated
 

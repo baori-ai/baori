@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkEvent, checkPlan, explain } from '../src/index.js'
+import { checkEvent, checkManifest, checkPlan, explain } from '../src/index.js'
 
 const common = { timestamp: 1, runId: 'r' }
 const step = { id: 'a', path: 'a', kind: 'tool' }
@@ -101,5 +101,31 @@ void test('metadata on a plan takes free-form content', () => {
 
 void test('metadata on a step takes free-form content', () => {
   const result = checkPlan(plan({}, { metadata: free }))
+  assert.ok(result.ok, result.ok ? '' : explain(result.problems))
+})
+
+const manifest = (extra: object): object => ({
+  name: 'refund',
+  version: '1.0.0',
+  job: 'Refund an order',
+  risk: 'low',
+  ...extra,
+})
+
+void test('AC-19: a knowledge item refuses an unknown field', () => {
+  assert.equal(checkManifest(manifest({ knowledge: [{ any: 1 }] })).ok, false)
+})
+
+void test('AC-19: memory refuses an unknown field', () => {
+  assert.equal(checkManifest(manifest({ memory: { any: 1 } })).ok, false)
+})
+
+void test('AC-19: knowledge items and memory accept only empty objects for now', () => {
+  const result = checkManifest(manifest({ knowledge: [{}], memory: {} }))
+  assert.ok(result.ok, result.ok ? '' : explain(result.problems))
+})
+
+void test('AC-19: manifest metadata accepts any extra field', () => {
+  const result = checkManifest(manifest({ metadata: free }))
   assert.ok(result.ok, result.ok ? '' : explain(result.problems))
 })
