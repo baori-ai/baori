@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const repoRoot = fileURLToPath(new URL('..', import.meta.url))
+export const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 export const rulesRoot = join(repoRoot, '.paqad/scripts/rules')
 
 export interface Finding {

@@ -3,7 +3,14 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
 
-import { baori, inTemp, judgedIn, put, rulesRoot, shortName } from './rule-temp-project.js'
+import {
+  baori,
+  inTemp,
+  judgedIn,
+  put,
+  rulesRoot,
+  shortName,
+} from './rule-support/rule-temp-project.js'
 
 const rulesOnDisk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
