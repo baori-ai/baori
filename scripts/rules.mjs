@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { delimiter, dirname, join, relative, resolve } from 'node:path'
+import { existsSync, readdirSync, rmSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import process from 'node:process'
-import { pathToFileURL } from 'node:url'
+
+import { loadRuleScripts } from './find-paqad.mjs'
+import { mapProblems } from './rule-map-check.mjs'
 
 const INSTALL_SENTENCE =
   'npm run rules needs paqad-ai and found it neither on PATH nor through ' +
@@ -13,45 +14,6 @@ const MAP = 'docs/instructions/rules/rule-script-map.yml'
 const SCRIPTS = '.paqad/scripts/rules'
 const LEFT_OUT = /^\.paqad\/scripts\/rules\/(.*\/)?__fixtures__\/|\.woff2$/
 const NOT_SCRIPTS = new Set(['__fixtures__', '.cache', '.history'])
-
-const packageAbove = (start) => {
-  let dir = start
-  for (;;) {
-    const manifest = join(dir, 'package.json')
-    if (existsSync(manifest) && JSON.parse(readFileSync(manifest, 'utf8')).name === 'paqad-ai') {
-      return dir
-    }
-    if (dirname(dir) === dir) return null
-    dir = dirname(dir)
-  }
-}
-
-const onPath = () =>
-  (process.env.PATH ?? '')
-    .split(delimiter)
-    .filter(Boolean)
-    .map((dir) => join(dir, 'paqad-ai'))
-    .filter((bin) => existsSync(bin))
-    .map((bin) => dirname(realpathSync(bin)))
-
-const fromFrameworkPath = (root) => {
-  const pointer = join(root, '.paqad/framework-path.txt')
-  if (!existsSync(pointer)) return []
-  const path = readFileSync(pointer, 'utf8').trim().replace(/^~/, homedir())
-  return existsSync(path) ? [realpathSync(path)] : []
-}
-
-const loadRuleScripts = async (root) => {
-  for (const start of [...onPath(), ...fromFrameworkPath(root)]) {
-    const dir = packageAbove(start)
-    if (dir === null) continue
-    const entry = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).exports?.[
-      './rule-scripts'
-    ]?.import
-    if (entry !== undefined) return import(pathToFileURL(join(dir, entry)).href)
-  }
-  return null
-}
 
 const trackedFiles = (root) =>
   execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 28 })
@@ -157,9 +119,11 @@ const main = async () => {
   })
   const findings = findingLines(results)
   const problems = scriptLines(paqad, root, { registered, results })
+  const unjudged = mapProblems(paqad, root, map)
+  report('Fix the map, not the code: the map or the lock is out of step.', unjudged)
   report('Fix the script, not the code: a script crashed or misjudged its fixtures.', problems)
   report('Fix the code: findings in the tracked tree.', findings)
-  if (findings.length + problems.length > 0) return 1
+  if (findings.length + problems.length + unjudged.length > 0) return 1
   const counted = `${String(registered.length)} scripts over ${String(files.length)} tracked files`
   process.stdout.write(`npm run rules: ${counted}, no findings, every fixture judged right.\n`)
   return 0
