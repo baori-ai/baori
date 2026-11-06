@@ -1,6 +1,6 @@
 # The living view
 
-**State:** planned. The brand exists: `packages/view` holds the tokens in `src/tokens.css`, the bundled fonts in `public/fonts/` and the preview page `public/brand.html`, with the record in `docs/brand/baori.md`. The view itself is still planned: there is no component and no test in the package yet. **Package:** `@baori/view`.
+**State:** planned. The brand exists: `packages/view` holds the tokens in `src/tokens.css`, the bundled fonts in `public/fonts/` and the preview page `public/brand.html`, with the record in `docs/brand/baori.md`. The view itself is still planned: there is no component and no test in the package yet. The brand's tests are at the repository root, in `test/brand-tokens.test.ts`, and the react rule scripts' tests are in `test/react-rule-scripts.test.ts`. **Package:** `@baori/view`.
 
 ## What it will be for
 
@@ -13,18 +13,28 @@ It is the test for every feature: if a step kind, status or setting cannot be se
 | Item | Value |
 | --- | --- |
 | Entry points | `@baori/view` (main) and `@baori/view/static/*` |
-| Build | `tsc`, then `esbuild src/app.ts` bundled to `static/app.js` (ES2022, ESM) |
+| Build | `tsc`, then `esbuild src/app.ts` bundled to `static/app.js` (ES2022, ESM). It cannot run yet, see the known gap |
 | Depends on | `@baori/contract` only |
-| Tests | `tsx --test test/*.test.ts` |
+| Tests | `tsx --test test/*.test.ts`, failing below 95% lines, branches or functions in `src/**`. With no test and no code to cover, it passes today and proves nothing |
 
 ## Planned scope in the first slice
 
 From `docs/requirements.md` section 14, step 5: draw a plan, play a run from the event stream, and explain mode (every box shows its sentence, technical marks hidden).
 
+## Brand
+
+[The brand doc](../../../brand/baori.md) belongs to this module, with `packages/view/src/tokens.css`, the single source of every visual value. Changing the brand is changing those two files, and a test holds them equal. `public/brand.html` previews the palette, both themes, the type scale and motion with no build and no server. The fonts are bundled, with no CDN.
+
 ## Design
 
 The visual vocabulary the requirements fix, and what is still to decide, is in the [design system](../../../instructions/design-system/README.md).
 
+## Rules for view code
+
+View code follows the react family in `docs/instructions/rules/react/` (components, state, styling, motion, accessibility, dependencies), next to `docs/instructions/rules/baori/living-view.md`. `npm run rules` runs six scripts for the checkable ones. With no view code yet, a green run proves the scripts on their fixtures, not that any view follows them. The axe and bundle-size checks are rule text only until the view change.
+
+The third-party runtime dependencies allowed are `react`, `react-dom` and `@dagrejs/dagre`, pinned exact. None is installed yet.
+
 ## Known gap
 
-Has a `tsconfig.json` in the root project references, so `npm run typecheck` covers it.
+`packages/view` has no `tsconfig.json` and no `src/app.ts`, and it is not in the root project references or the root `npm run build`. So `npm run typecheck` does not cover it, and the package's own build script cannot run until the view change adds them.
