@@ -20,7 +20,7 @@ npx playwright install chromium
 npm test --workspace packages/view
 ```
 
-`baori dev` serves the built bundle and prints its link first.
+`baori dev` serves the built bundle and prints its link first. On the demo, a second Play in one `baori dev` fails at the refund with "already done once for order A-1001", from the guard's unique rule.
 
 ## Example
 
