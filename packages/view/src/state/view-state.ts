@@ -1,0 +1,70 @@
+import type { Plan } from '@baori/contract'
+
+import { emptyRun, type RunState } from './run-state.js'
+import type { ParkedRow, PendingRow, RunRow } from './run-rows.js'
+
+export interface AgentRow {
+  readonly agent: string
+  readonly version?: string
+  readonly title?: string
+  readonly module?: string
+  readonly digest?: string
+  readonly refused?: string
+}
+
+export interface AgentPlan {
+  readonly digest: string
+  readonly plan?: Plan
+  readonly refused?: string
+  readonly samples: readonly unknown[]
+}
+
+export interface ViewState {
+  readonly agents: readonly AgentRow[]
+  readonly mode?: string
+  readonly allowRemote: boolean
+  readonly plans: Readonly<Record<string, AgentPlan>>
+  readonly agent?: string
+  readonly agentChosen: boolean
+  readonly runs: readonly RunRow[]
+  readonly approvals: readonly PendingRow[]
+  readonly parked: readonly ParkedRow[]
+  readonly runId?: string
+  readonly run: RunState
+  readonly runPlan?: Plan
+  readonly replay: boolean
+  readonly panel?: string
+  readonly explain: boolean
+  readonly expanded: readonly string[]
+  readonly nextPlanReady: boolean
+  readonly guardGone: boolean
+  readonly streamGone: boolean
+  readonly notice?: string
+  readonly answerRefused?: string
+  readonly answering: boolean
+  readonly settleRefused?: string
+  readonly starting: boolean
+  readonly loaded: boolean
+  readonly nowMs: number
+}
+
+export const emptyView: ViewState = {
+  agents: [],
+  allowRemote: false,
+  plans: {},
+  agentChosen: false,
+  runs: [],
+  approvals: [],
+  parked: [],
+  run: emptyRun,
+  replay: false,
+  explain: false,
+  expanded: [],
+  nextPlanReady: false,
+  guardGone: false,
+  streamGone: false,
+  answering: false,
+  starting: false,
+  loaded: false,
+  nowMs: 0,
+}
