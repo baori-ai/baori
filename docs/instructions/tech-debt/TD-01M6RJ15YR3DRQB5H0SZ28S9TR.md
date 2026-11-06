@@ -3,7 +3,7 @@ id: "TD-01M6RJ15YR3DRQB5H0SZ28S9TR"
 title: "The style prop script does not see a JSX spread or createElement"
 kind: "gap"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - ".paqad/scripts/rules/react/styling/002-style-prop-allowlist.mjs"
 found_in:
@@ -15,7 +15,7 @@ session: "affce20a-e7a3-4812-9451-0ba671dd150a"
 created_at: "2026-11-06T13:51:05.662Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed: the script judges a spread of a literal as if written out, refuses a spread it cannot read on any element, and reads createElement and cloneElement, imported under any name or on React, in .ts too. RL-dd44 says so. Ten fail fixtures passed before. element.style.x = y from code stays unseen, as the script header says."
 ---
 
 ## What

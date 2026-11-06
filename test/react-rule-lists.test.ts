@@ -28,8 +28,32 @@ void test('AC-7: the color script flags every literal form, and not tokens or an
 void test('AC-8: the style script passes transform alone and nothing else', () => {
   assertJudged(
     STYLE,
-    inSrc('Painted.tsx', 'Beside.tsx', 'Variable.tsx', 'Spread.tsx', 'Computed.tsx'),
-    inSrc('Moved.tsx', 'Short.tsx', 'None.tsx'),
+    inSrc(
+      'Painted.tsx',
+      'Beside.tsx',
+      'Variable.tsx',
+      'Spread.tsx',
+      'Computed.tsx',
+      'SpreadLiteral.tsx',
+      'SpreadProps.tsx',
+      'SpreadStyleName.tsx',
+      'Create.tsx',
+      'CreateTs.ts',
+      'CreateOnReact.tsx',
+      'CreateAlias.tsx',
+      'CreateProps.tsx',
+      'CreateSpread.tsx',
+      'Clone.tsx',
+    ),
+    inSrc(
+      'Moved.tsx',
+      'Short.tsx',
+      'None.tsx',
+      'SpreadMoved.tsx',
+      'CreateMoved.tsx',
+      'CreatePlain.tsx',
+      'DomCreate.ts',
+    ),
   )
 })
 
