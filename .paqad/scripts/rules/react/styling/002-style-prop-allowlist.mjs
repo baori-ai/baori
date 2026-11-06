@@ -4,7 +4,7 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Reads script files under packages/view/src and packages/view/public, except packages/view/public/fonts; HTML is not read here, so a style block in HTML is judged as CSS by the color, motion and imports scripts. Reads style props in JSX, createElement, cloneElement and the jsx runtime's jsx and jsxs, by import alias, by const alias and through destructuring, and flags any spread of props it cannot read, on a component too. A style tag is refused. transform must be computed: a string, a template with no substitution, or a ternary or other expression of only those is a finding. Not seen: an element's style set from code, element.style.color = x; a maker passed as an argument or held in a property; and whether a computed transform is truly dynamic. document.createElement is not React's and is left alone."
+// false_positive_surface: "Reads script files under packages/view/src and packages/view/public, except packages/view/public/fonts; HTML is not read here, so a style block in HTML is judged as CSS by the color, motion and imports scripts. Reads style props in JSX, createElement, cloneElement and the jsx runtime's jsx and jsxs, by import alias, by const alias and through destructuring, and flags any spread of props it cannot read, on a component too. A style tag is refused, and so is one written in the text of dangerouslySetInnerHTML. transform must be computed: a string or number, a template with no substitution, or a ternary, concatenation or cast of only those is a finding. Not seen: an element's style set from code, element.style.color = x; raw HTML held in a variable; a maker passed as an argument or held in a property; and whether a computed transform is truly dynamic. document.createElement is not React's and is left alone."
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -19,6 +19,8 @@ if (!ts) {
 const IN_SCOPE = /^packages\/view\/(?:src|public)\/.*\.(tsx|jsx|ts|js|mjs|mts|cts|cjs)$/;
 const FONTS = /^packages\/view\/public\/fonts\//;
 const MAKERS = new Set(['createElement', 'cloneElement', 'jsx', 'jsxs']);
+const RAW_HTML = 'dangerouslySetInnerHTML';
+const STYLE_TAG = /<style[\s>]/i;
 const lineAt = (source, node) => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 const add = (file, line, what) =>
   findings.push({
@@ -37,7 +39,8 @@ const addTag = (file, line) =>
 
 function isLiteralValue(node) {
   if (ts.isStringLiteralLike(node) || ts.isNumericLiteral(node)) return true;
-  if (ts.isParenthesizedExpression(node)) return isLiteralValue(node.expression);
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node)) return isLiteralValue(node.expression);
+  if (ts.isBinaryExpression(node)) return isLiteralValue(node.left) && isLiteralValue(node.right);
   if (ts.isConditionalExpression(node)) return isLiteralValue(node.whenTrue) && isLiteralValue(node.whenFalse);
   return false;
 }
@@ -102,6 +105,11 @@ function judgeMaker(file, line, { tag, given }) {
   else add(file, line, 'hidden in props that cannot be read statically');
 }
 
+function holdsRawStyleTag(node) {
+  const isRaw = (ts.isJsxAttribute(node) || ts.isPropertyAssignment(node)) && node.name.getText() === RAW_HTML;
+  return isRaw && STYLE_TAG.test(node.initializer?.getText() ?? '');
+}
+
 for (const file of files) {
   if (!IN_SCOPE.test(file) || FONTS.test(file)) continue;
   const source = parsed(ts, file, readFileSync(join(projectRoot, file), 'utf8'));
@@ -109,6 +117,7 @@ for (const file of files) {
   const visit = (node) => {
     const line = () => lineAt(source, node);
     if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && node.tagName.getText(source) === 'style') addTag(file, line());
+    if (holdsRawStyleTag(node)) addTag(file, line());
     if (ts.isJsxAttribute(node) && node.name.getText(source) === 'style') judge(file, line(), node.initializer?.expression);
     if (ts.isJsxSpreadAttribute(node)) {
       if (ts.isObjectLiteralExpression(node.expression)) judgeProps(file, line(), node.expression);
