@@ -711,3 +711,7 @@ Also from review, with no departure from the spec's words:
 - R8 holds a read fallback whose whole input is a bare number or a list, naming the field as R7 does.
 - `baori dev` builds the guard only from a folder whose `go.mod` declares `module github.com/baori-ai/baori/runtime`. From a real install the path beside the package lands on the project's own `runtime/`, which INV-5 rules out, so any other `go.mod` there stops with `runtime-missing`.
 - FR-52 listed 14 engine tests to change. One more changed: `TestAResumedGroupKnowsASiblingEndedItBeforeAWriteStarts` had an unbound write beside a waiting approval, so an approval ahead of the group now binds that write.
+
+## 2026-11-06: The living view's dev dependencies (change 01M6SA4J054A0YTSTVKN5Q7YD9)
+
+Status: accepted. The ruling RL-e247 asks for, by the owner's answer Q1 in the spec round: vite, playwright and axe-core, pinned exact, dev dependencies of `packages/view` only. @vitejs/plugin-react, @playwright/test and @axe-core/playwright stay out: Vite compiles TSX itself, the playwright library runs under `node:test` (RL-eff2), and axe-core's own source string is injected.
