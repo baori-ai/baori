@@ -112,3 +112,21 @@ func TestSummarizeReadsDurationAndSpendFromTheEvents(t *testing.T) {
 	nothing := server.Summarize(run, nil)
 	expect(t, "no spend", nothing.Spend == nil, true)
 }
+
+func TestReadingARunGivesThePlanItStartedOn(t *testing.T) {
+	s := newSite(t)
+	runID := s.startRefund()
+	s.engine.Wait()
+	var answer struct {
+		Plan struct {
+			Agent  string `json:"agent"`
+			Module string `json:"module"`
+		} `json:"plan"`
+	}
+	text := s.expectStatus(http.MethodGet, "/api/runs/"+runID, "", http.StatusOK)
+	if err := json.Unmarshal([]byte(text), &answer); err != nil {
+		t.Fatalf("decoding: %v", err)
+	}
+	expect(t, "the agent", answer.Plan.Agent, agentName)
+	expect(t, "the module", answer.Plan.Module, "support")
+}
