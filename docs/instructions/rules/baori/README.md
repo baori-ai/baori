@@ -8,7 +8,7 @@ Scripts are Node ESM files at `.paqad/scripts/rules/<mirror of the rule path>/<r
 
 Next to each script, `<name>/__fixtures__/pass/` must produce zero findings and every file in `__fixtures__/fail/` at least one. A script that fails its fixtures is never registered.
 
-Where it bites: in strict mode a deterministic finding blocks (`rule_compliance: strict`; the default is `warn`), a heuristic finding warns and goes to review. Claude Code and Codex check before an edit lands (`PreToolUse`, deterministic scripts only, within a time budget) and again at the end of the turn (`Stop`, every script). Gemini records at turn end. Other hosts are advisory. Nothing in git or CI runs these scripts today; the git and CI backstop only checks that rules were loaded and that evidence exists.
+Where it bites: in strict mode a deterministic finding blocks (`rule_compliance: strict`; the default is `warn`), a heuristic finding warns and goes to review. Claude Code and Codex check before an edit lands (`PreToolUse`, deterministic scripts only, within a time budget) and again at the end of the turn (`Stop`, every script). Gemini records at turn end. Other hosts are advisory. In git, a lefthook pre-push job runs them through `npm run rules`. There is no CI, and paqad's own git and CI backstop only checks that rules were loaded and that evidence exists.
 
 ## Files
 
@@ -31,13 +31,24 @@ Where it bites: in strict mode a deterministic finding blocks (`rule_compliance:
 
 Why each rule is here, and which proposed rules were left out because a Paqad stage or an existing rule already covers them, is in `docs/rules-review.md`.
 
-Scripts written so far, validated with Paqad's own header parser and fixture runner:
+The first scripts, validated with Paqad's own header parser and fixture runner. `rule-script-map.yml` lists every registered script:
 
 | Script | Rule | Kind |
 | --- | --- | --- |
 | `constitution/001-no-em-dash.mjs` | RL-3a5b, no em dashes anywhere | deterministic (blocks) |
 | `naming-grammar/001-no-class-suffix.mjs` | RL-36d9, no `Tool`, `Step`, `Agent`, `Service`... suffix on a class extending a base class | heuristic (warns) |
 | `naming-grammar/002-time-verbs-not-strings.mjs` | RL-c6bf, durations in a flow use the time verbs, never strings | deterministic (blocks) |
+
+The react family's scripts live under `.paqad/scripts/rules/react/`:
+
+| Script | Rule |
+| --- | --- |
+| `components/001-one-component-per-file.mjs` | RL-7e6c |
+| `dependencies/001-allowlist-and-pins.mjs` | RL-4af6 |
+| `motion/001-motion-values-from-tokens.mjs` | RL-f2d7 |
+| `state/001-network-only-in-data.mjs` | RL-80f5 |
+| `styling/001-no-color-literals.mjs` | RL-cc6b |
+| `styling/002-style-prop-allowlist.mjs` | RL-dd44 |
 
 Scripts to write once the code they check exists: no provider SDK import or model API call under `packages/` and `runtime/`; a schema change ships with its example and test; `types.ts` is generated; `runtime/go.mod` has no requires; no key-shaped strings in the tree; no bare `throw new Error` in the compiler; every plan step kind has a renderer in the view; every event name has a reducer case; no `process.env` or `fetch` in a `Tool` body.
 
