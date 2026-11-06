@@ -1,0 +1,193 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+import { dataClasses } from '../packages/contract/src/index.js'
+import {
+  contrast,
+  docDrift,
+  fontProblems,
+  fontUrls,
+  lowContrastPairs,
+  reachesOut,
+  resolve,
+  tokensIn,
+  type Theme,
+} from './brand-check.js'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const read = (path: string): string => readFileSync(join(root, path), 'utf8')
+const css = read('packages/view/src/tokens.css')
+const doc = read('docs/brand/baori.md')
+const page = read('packages/view/public/brand.html')
+const tokens = tokensIn(css)
+const fromTokens = (relative: string): boolean =>
+  existsSync(join(root, 'packages/view/src', relative))
+
+const FIVE = {
+  well: '#0B1418',
+  sandstone: '#EDE6D9',
+  water: '#19C2B8',
+  marigold: '#F2A33C',
+  sindoor: '#E5493D',
+}
+const THEMES: Theme[] = ['light', 'dark']
+
+void test('AC-13: the brand doc and tokens.css hold the same values', () => {
+  assert.deepEqual(docDrift(doc, css), [])
+  assert.ok(doc.includes('Every visual value in any Baori UI comes from the tokens'))
+})
+
+void test('AC-13: a color that differs between the doc and tokens.css is reported', () => {
+  const changed = css.replace('--color-water: #19C2B8', '--color-water: #19C2B9')
+  assert.deepEqual(docDrift(doc, changed).length, 1)
+})
+
+void test('AC-13: a duration that differs between the doc and tokens.css is reported', () => {
+  const changed = doc.replace('| fast | 120ms |', '| fast | 130ms |')
+  assert.deepEqual(docDrift(changed, css).length, 1)
+})
+
+void test('AC-13: every font url exists with its OFL license beside it', () => {
+  assert.equal(fontUrls(css).length, 3)
+  assert.deepEqual(fontProblems(css, fromTokens), [])
+})
+
+void test('AC-13: a font url pointing at a missing file is reported', () => {
+  const changed = css.replace('inter-latin-wght-normal', 'inter-latin-gone')
+  assert.deepEqual(fontProblems(changed, fromTokens), [
+    'missing font ../public/fonts/inter-latin-gone.woff2',
+  ])
+})
+
+void test('AC-13: a font with no license beside it is reported', () => {
+  const noLicense = (relative: string): boolean =>
+    !relative.endsWith('inter-OFL.txt') && fromTokens(relative)
+  assert.deepEqual(fontProblems(css, noLicense), ['missing license ../public/fonts/inter-OFL.txt'])
+})
+
+void test('AC-14: tokens.css and brand.html reach nothing off-origin and hold no script', () => {
+  assert.equal(reachesOut(css), false)
+  assert.equal(reachesOut(page), false)
+})
+
+void test('AC-14: an external url, an import or a script in the page is reported', () => {
+  for (const planted of [
+    '<link href="https://fonts.example/a.css">',
+    "@import url('http://fonts.example/a.css');",
+    '<script>1</script>',
+    '<img src="a.png">',
+  ]) {
+    assert.equal(reachesOut(page + planted), true, planted)
+  }
+})
+
+void test('AC-14: every semantic text pair reaches 4.5 to 1 in both themes', () => {
+  assert.deepEqual(lowContrastPairs(css), [])
+})
+
+void test('AC-14: a semantic text pair below 4.5 to 1 is reported', () => {
+  const changed = css.replace(
+    '--color-muted: light-dark(#535C5C',
+    '--color-muted: light-dark(#A8B2AF',
+  )
+  assert.deepEqual(lowContrastPairs(changed), [
+    'light: muted on background',
+    'light: muted on surface',
+  ])
+})
+
+void test('AC-14: the page takes every value from the tokens and names only real ones', () => {
+  const style = /<style>([^]*)<\/style>/.exec(page)?.[1] ?? ''
+  assert.doesNotMatch(style, /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\d+ms\b/i)
+  for (const [, name = ''] of page.matchAll(/var\((--[a-z0-9-]+)\)/g)) {
+    assert.ok(tokens.has(name), name)
+  }
+  const defined = new Set([...tokens.values(), ...css.matchAll(/#[0-9A-Fa-f]{6}/g)].flat())
+  for (const [hex = ''] of page.matchAll(/#[0-9A-Fa-f]{6}\b/g)) assert.ok(defined.has(hex), hex)
+})
+
+void test('AC-22: the five exact hexes are unchanged', () => {
+  for (const [name, hex] of Object.entries(FIVE)) assert.equal(tokens.get(`--color-${name}`), hex)
+})
+
+void test('AC-22: the three darker shades reach 4.5 to 1 on sandstone', () => {
+  for (const shade of ['water', 'marigold', 'sindoor']) {
+    const hex = tokens.get(`--color-${shade}-deep`) ?? ''
+    assert.ok(contrast(hex, FIVE.sandstone) >= 4.5, shade)
+  }
+})
+
+void test('AC-22: each theme has a focus color at 3 to 1 or more on its canvas', () => {
+  for (const theme of THEMES) {
+    const canvas = resolve(tokens, '--color-background', theme)
+    assert.ok(contrast(resolve(tokens, '--color-focus', theme), canvas) >= 3, theme)
+  }
+  assert.ok(contrast(FIVE.water, FIVE.sandstone) < 3)
+})
+
+void test('AC-22: the dark theme uses the exact colors for words and controls', () => {
+  assert.equal(resolve(tokens, '--color-accent', 'dark'), FIVE.water)
+  assert.equal(resolve(tokens, '--color-attention', 'dark'), FIVE.marigold)
+  assert.equal(resolve(tokens, '--color-danger', 'dark'), FIVE.sindoor)
+})
+
+void test('FR-10: the data class tokens are the names the contract exports', () => {
+  const names = [...tokens.keys()]
+    .filter((name) => name.startsWith('--color-data-'))
+    .map((name) => name.replace('--color-data-', ''))
+  assert.deepEqual(names, [...dataClasses])
+})
+
+const hueOf = (hex: string): number => {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16))
+  const max = Math.max(r, g, b)
+  const span = max - Math.min(r, g, b)
+  if (max === r) return (((g - b) / span) * 60 + 360) % 360
+  if (max === g) return ((b - r) / span) * 60 + 120
+  return ((r - g) / span) * 60 + 240
+}
+
+void test('FR-8: data classes differ from each other and danger, and secret is not red', () => {
+  for (const theme of THEMES) {
+    const hexes = dataClasses.map((name) => resolve(tokens, `--color-data-${name}`, theme))
+    const danger = resolve(tokens, '--color-danger', theme)
+    assert.equal(new Set([...hexes, danger]).size, hexes.length + 1, theme)
+    const secret = hueOf(resolve(tokens, '--color-data-secret', theme))
+    assert.ok(secret > 30 && secret < 330, `${theme} secret hue ${String(secret)}`)
+  }
+})
+
+void test('FR-9: the untrusted marker keeps the danger color and differs by shape and word', () => {
+  assert.equal(tokens.get('--color-untrusted'), 'var(--color-danger)')
+  assert.notEqual(tokens.get('--mark-untrusted-border'), tokens.get('--mark-danger-border'))
+  assert.ok(page.includes('>untrusted</li>') && page.includes('>danger</li>'))
+})
+
+void test('FR-16: each semantic color is written once with no second theme block', () => {
+  assert.doesNotMatch(css, /@media/)
+  assert.match(css, /color-scheme: light dark/)
+  assert.match(page, /#light \{ color-scheme: light; \}/)
+  assert.match(page, /#dark \{ color-scheme: dark; \}/)
+})
+
+void test('FR-17: the page links tokens.css and the font urls are relative to that file', () => {
+  assert.match(page, /href="\.\.\/src\/tokens\.css"/)
+  for (const url of fontUrls(css)) assert.match(url, /^\.\.\/public\/fonts\//)
+})
+
+void test('FR-20: the motion samples use token durations and honour reduced motion', () => {
+  for (const name of ['fast', 'normal', 'slow']) {
+    assert.match(page, new RegExp(`transition-duration: var\\(--duration-${name}\\)`))
+    assert.match(page, new RegExp(`${name} ${tokens.get(`--duration-${name}`) ?? ''}`))
+  }
+  assert.match(page, /transition-property: transform, opacity;/)
+  assert.match(page, /@media \(prefers-reduced-motion: reduce\)/)
+})
+
+void test('FR-23: packages/view/src holds only tokens.css', () => {
+  assert.equal(existsSync(join(root, 'packages/view/src/app.ts')), false)
+  assert.equal(existsSync(join(root, 'packages/view/src/data')), false)
+})
