@@ -55,7 +55,7 @@ func (r *runner) bindWrite(ctx context.Context, a at, shown map[string]any) (*st
 	if a.step.Binds == "" {
 		return nil, nil
 	}
-	mapContext := a.frame.scope.snapshot()
+	mapContext := a.frame.scope.Snapshot()
 	mapContext[a.key] = shown
 	binding, failure := r.mapBound(ctx, a, mapContext)
 	if failure != nil {
@@ -297,7 +297,7 @@ func (r *runner) approved(ctx context.Context, a at, saved store.StepResult) sto
 	}
 	output := bind.Apply(approval.Shows, change)
 	maps.Copy(output, map[string]any{"approved": true, "by": names, "comment": comment})
-	a.frame.scope.set(a.key, output, false)
+	a.frame.scope.Set(a.key, output, false)
 	holds := true
 	if len(change) > 0 && a.step.Condition != nil {
 		answer, failure := r.conditionHolds(ctx, a)

@@ -60,7 +60,7 @@ type try struct {
 
 func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
 	return r.e.options.Worker.Execute(ctx, wire.ExecuteRequest{
-		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.snapshot(),
+		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.Snapshot(),
 		Attempt: t.attempt, OperationID: t.operation,
 	})
 }
