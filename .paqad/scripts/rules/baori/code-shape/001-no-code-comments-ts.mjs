@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
-const TS_FILE = /\.(ts|mts|cts|tsx)$/;
+const TS_FILE = /\.(ts|mts|cts|tsx|mjs|cjs|js|jsx)$/;
 const SKIP = new RegExp(
   '(^|/)(node_modules|dist|\\.paqad/scripts/rules/.*/__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/|^packages/contract/src/types\\.ts$',
