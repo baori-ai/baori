@@ -40,11 +40,9 @@ for (const name of packages) {
   if (!isDir(join(dir, 'src')) || !existsSync(manifestPath)) continue;
   let text;
   let manifest;
-  try {
-    text = readFileSync(manifestPath, 'utf8');
-    manifest = JSON.parse(text);
-  } catch { continue; }
   const file = `packages/${name}/package.json`;
+  try { text = readFileSync(manifestPath, 'utf8'); } catch { continue; }
+  try { manifest = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   const lines = text.split('\n');
   const testIdx = lines.findIndex((l) => /^\s*"test"\s*:/.test(l));
   const line = testIdx >= 0 ? testIdx + 1 : 1;

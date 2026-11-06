@@ -24,10 +24,8 @@ for (const file of files) {
   if (SKIP.some((re) => re.test(file)) || !/(^|\/)package\.json$/.test(file)) continue;
   let text;
   let manifest;
-  try {
-    text = readFileSync(join(projectRoot, file), 'utf8');
-    manifest = JSON.parse(text);
-  } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { manifest = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   const lines = text.split('\n');
   for (const [name, command] of Object.entries(manifest?.scripts ?? {})) {
     if (typeof command !== 'string') continue;

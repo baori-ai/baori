@@ -7,6 +7,20 @@ import { DemoProject, demoFixtures, demoScript, type Outcome } from './rules-har
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const CRASHES = "process.stderr.write('cannot parse a.tsx\\n'); process.exit(2)\n"
+const SWALLOWS = `// @paqad-rule-script
+// rule_id: RL-aaaa
+// source: docs/rules.md
+// kind: deterministic
+// scope: changed-files
+// runtime: node
+import { readFileSync } from 'node:fs'
+const { files } = JSON.parse(readFileSync(0, 'utf8'))
+const findings = files
+  .filter((file) => file === 'bad.txt')
+  .map((file) => ({ file, line: 1, message: 'Holds the bad word.', severity: 'high' }))
+if (files.includes('src/broken.txt')) process.stderr.write('cannot parse src/broken.txt\\n')
+process.stdout.write(JSON.stringify({ rule_id: 'RL-aaaa', kind: 'deterministic', findings }))
+`
 
 const withProject = (
   prepare: (project: DemoProject) => void,
@@ -116,6 +130,22 @@ void test('AC-5: AC-6: a script that crashes never counts as no findings', () =>
   )
 })
 
+void test('INV-3: AC-6: a script that writes to stderr and exits zero never reads green', () => {
+  withProject(
+    (project) => {
+      project.write(demoScript, SWALLOWS)
+      project.write('src/broken.txt', 'fine\n')
+      project.track()
+    },
+    ({ status, out }) => {
+      assert.notEqual(status, 0, out)
+      assert.match(out, /001-no-bad\.mjs: wrote to stderr: cannot parse src\/broken\.txt/)
+      assert.match(out, /Fix the script/)
+      assert.doesNotMatch(out, /no findings/)
+    },
+  )
+})
+
 void test('AC-6: a registered script gone from disk fails the run', () => {
   withProject(
     (project) => {
@@ -148,6 +178,37 @@ void test('AC-6: a project with no rule map fails rather than passing empty', ()
     ({ status, out }) => {
       assert.notEqual(status, 0, out)
       assert.match(out, /no docs\/instructions\/rules\/rule-script-map\.yml/)
+    },
+  )
+})
+
+void test('INV-3: a project with nothing tracked fails rather than passing empty', () => {
+  withProject(
+    (project) => {
+      project.git('rm', '-rq', '--cached', '.')
+    },
+    ({ status, out }) => {
+      assert.notEqual(status, 0, out)
+      assert.match(out, /no tracked files/)
+      assert.doesNotMatch(out, /no findings/)
+    },
+  )
+})
+
+void test('INV-3: a rule map with no scripts fails rather than passing empty', () => {
+  withProject(
+    (project) => {
+      project.remove('.paqad/scripts/rules/demo')
+      project.write(
+        'docs/instructions/rules/rule-script-map.yml',
+        'schema_version: 1\ngenerated_at: 2026-11-06T00:00:00.000Z\nrule_files_hash: sha256-a\nrules: []\n',
+      )
+      project.track()
+    },
+    ({ status, out }) => {
+      assert.notEqual(status, 0, out)
+      assert.match(out, /registers no scripts/)
+      assert.doesNotMatch(out, /no findings/)
     },
   )
 })

@@ -19,7 +19,7 @@ for (const file of files) {
   let text;
   try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
   let doc;
-  try { doc = JSON.parse(text); } catch { continue; }
+  try { doc = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) continue;
   const lines = text.split('\n');
   const id = `https://baori.ai/schema/${m[1]}.json`;

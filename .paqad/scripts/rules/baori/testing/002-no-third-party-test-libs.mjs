@@ -39,7 +39,7 @@ for (const file of files) {
 
   if (isManifest) {
     let manifest;
-    try { manifest = JSON.parse(text); } catch { continue; }
+    try { manifest = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
     for (const field of DEP_FIELDS) {
       for (const name of Object.keys(manifest?.[field] ?? {})) {
         if (!npmBanned(name)) continue;
