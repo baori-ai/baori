@@ -124,8 +124,11 @@ void test('AC-10: the dependency script flags ranges and unlisted packages in ev
       'peer-unlisted',
       'optional-tilde',
       'optional-unlisted',
+      'dev-tailwind',
+      'dev-lucide',
+      'dev-mui',
     ),
-    [...inView('today', 'exact', 'none'), 'other/packages/baori/package.json'],
+    [...inView('today', 'exact', 'none', 'dev-tools'), 'other/packages/baori/package.json'],
   )
 })
 
@@ -186,6 +189,16 @@ void test('AC-12: the motion script flags literal timing including 0s, not token
       'Typed.tsx',
     ),
   )
+})
+
+void test('AC-10: the build tools the view needs pass, a UI package in devDependencies does not', () => {
+  const [found] = fixtureCases(DEPENDENCY, 'fail').get('dev-mui/packages/view/package.json') ?? []
+  assert.match(found?.message ?? '', /'@mui\/material' in devDependencies/)
+  assert.match(found?.message ?? '', /needs a ruling/)
+  const manifest = JSON.parse(read('packages/view/package.json')) as {
+    devDependencies: Record<string, string>
+  }
+  assert.deepEqual(Object.keys(manifest.devDependencies), ['esbuild'])
 })
 
 void test('FR-42: a dependency finding names the allowlist and the ruling', () => {
