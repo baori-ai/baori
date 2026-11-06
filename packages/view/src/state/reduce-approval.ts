@@ -53,7 +53,7 @@ const blank = (path: string): ApprovalState => ({
   notes: [],
 })
 
-export const setApproval = (
+const setApproval = (
   run: RunState,
   path: string,
   change: (approval: ApprovalState) => ApprovalState,

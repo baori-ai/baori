@@ -8,24 +8,24 @@ export const LOCAL_DEVELOPER = 'local developer'
 
 type Transport = (url: string, init?: RequestInit) => Promise<Response>
 
-export interface AgentsAnswer {
+interface AgentsAnswer {
   readonly agents: readonly AgentRow[]
   readonly mode: string
   readonly allowRemote: boolean
 }
 
-export interface AgentAnswer extends AgentRow {
+interface AgentAnswer extends AgentRow {
   readonly digest: string
   readonly plan?: Plan
   readonly samples: readonly unknown[]
 }
 
-export interface RunAnswer {
+interface RunAnswer {
   readonly run: { readonly id: string; readonly status: string; readonly agent: string }
   readonly plan?: Plan
 }
 
-export interface Answer {
+interface Answer {
   readonly decision: 'approved' | 'declined'
   readonly revision: number
   readonly change?: Readonly<Record<string, unknown>>

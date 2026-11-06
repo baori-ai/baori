@@ -2,11 +2,20 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["test/*.test.ts"]
+      "entry": [
+        "test/*.test.ts"
+      ]
     },
     "packages/contract": {
-      "entry": ["scripts/*.ts", "test/*.test.ts"],
-      "project": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
+      "entry": [
+        "scripts/*.ts",
+        "test/*.test.ts"
+      ],
+      "project": [
+        "src/**/*.ts",
+        "scripts/**/*.ts",
+        "test/**/*.ts"
+      ]
     },
     "packages/baori": {
       "entry": [
@@ -19,11 +28,25 @@
         "test/*.test.ts",
         "test/__fixtures__/**/*.ts"
       ],
-      "project": ["src/**/*.ts", "test/**/*.ts"]
+      "project": [
+        "src/**/*.ts",
+        "test/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "@baori/view"
+      ]
     },
     "packages/view": {
-      "entry": ["src/main.tsx", "test/*.test.ts"],
-      "project": ["src/**/*.{ts,tsx}", "test/**/*.ts"]
+      "entry": [
+        "test/*.test.ts"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "test/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "axe-core"
+      ]
     },
     "examples/acme-shop": {
       "entry": [
@@ -34,9 +57,20 @@
         "tests/*/*.test.ts",
         "tests/*/fixtures/*.ts"
       ],
-      "project": ["**/*.ts"]
+      "project": [
+        "**/*.ts"
+      ]
     }
   },
-  "ignore": ["packages/contract/src/types.ts", ".paqad/**", ".agents/**", "test/__fixtures__/**"],
-  "ignoreBinaries": ["go", "golangci-lint", "osv-scanner"]
+  "ignore": [
+    "packages/contract/src/types.ts",
+    ".paqad/**",
+    ".agents/**",
+    "test/__fixtures__/**"
+  ],
+  "ignoreBinaries": [
+    "go",
+    "golangci-lint",
+    "osv-scanner"
+  ]
 }
