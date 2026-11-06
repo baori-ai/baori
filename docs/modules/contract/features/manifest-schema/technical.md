@@ -1,6 +1,6 @@
 # The manifest (agent.yaml): technical
 
-**Schema:** `packages/contract/schema/agent.json`, id `https://baori.ai/schema/agent.json`. **Validator:** `checkManifest` (takes the parsed YAML). **Type:** `AgentManifest`.
+**Schema:** `packages/contract/schema/agent.json`, id `https://baori.ai/schema/agent.json`. **Validator:** `checkManifest` (takes the parsed YAML). **Type:** `AgentManifest`. **Exports:** [api.md](api.md).
 
 Editors pick the schema up from the first line of the file:
 
