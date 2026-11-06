@@ -94,3 +94,60 @@ void test('RL-80f5, AC-9: a bare reference to a network global as a value is a f
     ],
   )
 })
+
+void test('RL-dd44, AC-8: a style tag in raw HTML and a literal made of literals are findings', () => {
+  judge(
+    'styling/002-style-prop-allowlist',
+    [
+      [
+        'A.tsx',
+        "export const A = () => <div dangerouslySetInnerHTML={{ __html: '<style>a{color:red}</style>' }} />",
+      ],
+      [
+        'A.tsx',
+        'export const A = () => <div dangerouslySetInnerHTML={{ __html: `<STYLE media="x">${css}</STYLE>` }} />',
+      ],
+      [
+        'A.ts',
+        "createElement('div', { dangerouslySetInnerHTML: { __html: '<style>a{}</style>' } })",
+      ],
+      ['A.tsx', "export const A = () => <div style={{ transform: 'scale(1)' + '' }} />"],
+      ['A.tsx', "export const A = () => <div style={{ transform: ('scale(1)' as string) }} />"],
+      ['A.tsx', "export const A = () => <div style={{ transform: 'scale(1)' + `` + 'x' }} />"],
+    ],
+    [
+      ['A.tsx', 'export const A = () => <div dangerouslySetInnerHTML={{ __html: safe }} />'],
+      [
+        'A.tsx',
+        "export const A = () => <div dangerouslySetInnerHTML={{ __html: '<p>style</p>' }} />",
+      ],
+      ['A.tsx', "export const A = () => <div style={{ transform: 'scale(' + s + ')' }} />"],
+    ],
+  )
+})
+
+void test('RL-2d58: a load under an alias, with no space or in raw HTML is a finding', () => {
+  judge(
+    'styling/003-imports-allowed',
+    [
+      [
+        'A.ts',
+        "import { createElement as h } from 'react'\nh('link', { href: 'https://cdn.x/a.css' })",
+      ],
+      ['A.ts', "const h = React.createElement\nh('script', { src: '//cdn.x/a.js' })"],
+      ['A.ts', "const { createElement: h } = React\nh('img', { src: 'https://cdn.x/a.png' })"],
+      ['a.css', '@import"https://cdn.x/a.css";'],
+      ['a.css', "@import'//cdn.x/a.css';"],
+      ['a.css', '@import url(https://cdn.x/a.css);'],
+      ['a.scss', '@use"https://cdn.x/y";'],
+      ['A.tsx', 'export const s = \'@import"https://cdn.x/a.css";\''],
+      ['A.tsx', 'export const h = \'<link rel="stylesheet" href="https://cdn.x/a.css">\''],
+    ],
+    [
+      ['a.css', '@import"./local.css";\n@import\'./other.css\';'],
+      ['a.scss', '@use-it "x";\n@forwarded y;'],
+      ['A.ts', "import { createElement as h } from 'react'\nh('a', { href: 'https://baori.dev' })"],
+      ['A.ts', "const h = pick\nh('link', { href: 'https://cdn.x/a.css' })"],
+    ],
+  )
+})

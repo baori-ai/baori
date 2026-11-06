@@ -4,7 +4,7 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Reads import, export from, import(), require() and CSS @import, @use and @forward in the view source under packages/view/src and packages/view/public, except packages/view/public/fonts; refuses a protocol-relative path, a node_modules path and a relative path that leaves packages/view; and flags an off-origin url() in any style file or string, and an off-origin load attribute on a loading tag in JSX, createElement, HTML or SVG. An anchor's href is a link, not a load, and passes. Not seen: a computed module name or url, a url set from code (link.href = x), a url in a template with a substitution, and a copy of the code pasted into the view."
+// false_positive_surface: "Reads import, export from, import(), require() and CSS @import, @use and @forward in the view source under packages/view/src and packages/view/public, except packages/view/public/fonts; refuses a protocol-relative path, a node_modules path and a relative path that leaves packages/view; and flags an off-origin url() in any style file or string, and an off-origin load attribute on a loading tag in JSX, createElement or jsx under any import, const or destructured alias, in HTML or SVG, or in a plain string of a script. An anchor's href is a link, not a load, and passes. Not seen: a computed module name or url, a url set from code (link.href = x), a url in a template with a substitution, and a copy of the code pasted into the view."
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, posix } from 'node:path';
@@ -25,7 +25,7 @@ const ALLOWED = ['react', 'react-dom', '@dagrejs/dagre'];
 const INTERNAL = /^(?:node:|sass:|@baori\/)/;
 const OFF_ORIGIN = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i;
 const NODE_MODULES = /(?:^|\/)node_modules(?:\/|$)/;
-const CSS_IMPORT = /@(?:import|use|forward)\s+(?:\([^)]*\)\s*)?(?:url\(\s*)?['"]?([^'")\s;]+)/gi;
+const CSS_IMPORT = /@(?:import|use|forward)(?:\s+|(?=['"(]))(?:\([^)]*\)\s*)?(?:url\(\s*)?['"]?([^'")\s;]+)/gi;
 const CSS_URL = /(?<!@import\s+)url\(\s*['"]?([^'")\s]+)/gi;
 const LOADERS = new Set(['link', 'script', 'img', 'source', 'iframe', 'embed', 'object', 'video', 'audio', 'track', 'image']);
 const LOAD_ATTRS = new Set(['src', 'href', 'srcSet', 'srcset', 'data', 'poster', 'xlinkHref']);
@@ -79,23 +79,46 @@ function jsxPairs(node) {
   });
 }
 
-function makerPairs(node) {
+function isReactMaker(node) {
+  if (ts.isIdentifier(node)) return MAKERS.has(node.text);
+  return ts.isPropertyAccessExpression(node) && MAKERS.has(node.name.text);
+}
+
+function aliasesIn(node, names) {
+  if (ts.isImportSpecifier(node) && node.propertyName && MAKERS.has(node.propertyName.text)) names.add(node.name.text);
+  if (ts.isVariableDeclaration(node) && node.initializer) {
+    if (ts.isIdentifier(node.name) && isReactMaker(node.initializer)) names.add(node.name.text);
+    if (ts.isObjectBindingPattern(node.name)) {
+      for (const el of node.name.elements) {
+        if (el.propertyName && MAKERS.has(el.propertyName.getText())) names.add(el.name.getText());
+      }
+    }
+  }
+  ts.forEachChild(node, (child) => void aliasesIn(child, names));
+  return names;
+}
+
+function makerPairs(node, makers) {
   const callee = ts.isPropertyAccessExpression(node.expression) ? node.expression.name : node.expression;
   const [tag, props] = node.arguments;
-  if (!ts.isIdentifier(callee) || !MAKERS.has(callee.text) || !tag || !ts.isStringLiteralLike(tag)) return null;
+  if (!ts.isIdentifier(callee) || !makers.has(callee.text) || !tag || !ts.isStringLiteralLike(tag)) return null;
   if (!props || !ts.isObjectLiteralExpression(props)) return null;
   return { tag: tag.text, pairs: props.properties.filter(ts.isPropertyAssignment).map((p) => [p.name.getText(), p.initializer]) };
 }
 
 function checkScript(file, text) {
   const source = parsed(ts, file, text);
+  const makers = aliasesIn(source, new Set(MAKERS));
   const visit = (node) => {
     const line = () => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
     const named = moduleNamed(node);
     if (named && ts.isStringLiteralLike(named) && !allowed(file, named.text)) add(file, line(), named.text);
-    if (ts.isStringLiteralLike(node)) checkCss(file, node.text, line());
+    if (ts.isStringLiteralLike(node)) {
+      checkCss(file, node.text, line());
+      checkMarkup(file, node.text, line());
+    }
     if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) checkLoad(file, line(), node.tagName.getText(), jsxPairs(node));
-    const made = ts.isCallExpression(node) ? makerPairs(node) : null;
+    const made = ts.isCallExpression(node) ? makerPairs(node, makers) : null;
     if (made) checkLoad(file, line(), made.tag, made.pairs);
     ts.forEachChild(node, visit);
   };
@@ -112,6 +135,10 @@ function checkCss(file, text, atLine) {
   }
 }
 
+function checkMarkup(file, text, atLine) {
+  for (const m of text.matchAll(MARKUP_LOAD)) addOffOrigin(file, atLine ?? lineOf(text, m.index), m[1]);
+}
+
 for (const file of files) {
   if (!IN_SCOPE.test(file) || FONTS.test(file)) continue;
   const known = SCRIPT.test(file) || STYLE.test(file) || MARKUP.test(file);
@@ -119,9 +146,7 @@ for (const file of files) {
   const text = readFileSync(join(projectRoot, file), 'utf8');
   if (SCRIPT.test(file)) checkScript(file, text);
   else checkCss(file, text);
-  if (MARKUP.test(file)) {
-    for (const m of text.matchAll(MARKUP_LOAD)) addOffOrigin(file, lineOf(text, m.index), m[1]);
-  }
+  if (MARKUP.test(file)) checkMarkup(file, text);
 }
 process.stdout.write(JSON.stringify({ rule_id: 'RL-2d58', kind: 'deterministic', findings }));
 
