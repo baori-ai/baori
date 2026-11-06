@@ -1,6 +1,6 @@
 ---
 id: "TD-01M6RJ159V4GTQS4TC4636BH0Y"
-title: "The component script skips .jsx files and does not count class components"
+title: "The component script skipped .jsx files, class components and anonymous default exports; other forms are in RL-7e6c"
 kind: "gap"
 severity: "low"
 status: "closed"

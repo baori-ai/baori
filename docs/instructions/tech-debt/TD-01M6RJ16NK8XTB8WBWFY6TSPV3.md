@@ -1,6 +1,6 @@
 ---
 id: "TD-01M6RJ16NK8XTB8WBWFY6TSPV3"
-title: "The color script passes a to key and oklch, lab, lch and hwb"
+title: "The color script passed a to key and oklch, lab, lch and hwb; names outside color keys stay open"
 kind: "gap"
 severity: "low"
 status: "closed"
