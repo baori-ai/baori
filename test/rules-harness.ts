@@ -1,14 +1,44 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { stringify } from 'yaml'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { parse, stringify } from 'yaml'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const runner = join(root, 'scripts/rules.mjs')
+const MAP = 'docs/instructions/rules/rule-script-map.yml'
 const SCRIPT = '.paqad/scripts/rules/demo/001-no-bad.mjs'
 const FIXTURES = '.paqad/scripts/rules/demo/001-no-bad/__fixtures__'
+const scriptUrl = (name: string): string => pathToFileURL(join(root, 'scripts', name)).href
+const SEAL = `
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { loadRuleScripts } from ${JSON.stringify(scriptUrl('find-paqad.mjs'))}
+import { ruleScriptsDigest } from ${JSON.stringify(scriptUrl('rule-map-check.mjs'))}
+const dir = process.argv[1]
+const paqad = await loadRuleScripts(dir)
+const map = paqad?.loadRuleScriptMap(dir)
+if (map) {
+  map.rule_files_hash = paqad.computeRuleFilesHash(dir, paqad.collectRuleFiles(dir))
+  paqad.atomicWriteRuleScriptMap(dir, paqad.serializeRuleScriptMap(map))
+  const digest = ruleScriptsDigest(paqad, dir, paqad.loadRuleScriptMap(dir))
+  mkdirSync(join(dir, '.paqad'), { recursive: true })
+  const capabilities = { 'rule-scripts': { digest, policy_version: 1, record_version: 1 } }
+  writeFileSync(join(dir, '.paqad/capability-lock.json'), JSON.stringify({ capabilities }))
+}
+`
+
+interface DemoRule {
+  readonly text: string
+  readonly verifiability: { readonly kind: string }
+  readonly enforced_by: readonly string[]
+  readonly scripts: readonly { readonly path: string; readonly fixtures_passed: boolean }[]
+}
+
+interface DemoMap {
+  readonly rules: readonly DemoRule[]
+}
 
 const flagsBad = (kind: string, scope: string): string => `// @paqad-rule-script
 // rule_id: RL-aaaa
@@ -78,10 +108,30 @@ export class DemoProject {
       rule_files_hash: 'sha256-a',
       rules: [rule],
     }
-    this.write('docs/instructions/rules/rule-script-map.yml', stringify(map))
+    this.write(MAP, stringify(map))
+  }
+
+  /** Makes the map current and the lock agree, as paqad-ai rules compile would for this demo. */
+  seal(): void {
+    execFileSync(process.execPath, ['--input-type=module', '-e', SEAL, this.dir], {
+      encoding: 'utf8',
+    })
+  }
+
+  /** Rewrites the demo's rule rows, the only place a test edits a map by hand. */
+  editRules(patch: Partial<DemoRule>): void {
+    const path = join(this.dir, MAP)
+    const map = parse(readFileSync(path, 'utf8')) as DemoMap
+    const rules = map.rules.map((rule) => ({ ...rule, ...patch }))
+    writeFileSync(path, stringify({ ...map, rules }))
   }
 
   run(env: NodeJS.ProcessEnv = process.env): Outcome {
+    this.seal()
+    return this.runAsItStands(env)
+  }
+
+  runAsItStands(env: NodeJS.ProcessEnv = process.env): Outcome {
     const { status, stdout, stderr } = spawnSync(process.execPath, [runner, this.dir], {
       encoding: 'utf8',
       env,
