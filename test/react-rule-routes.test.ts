@@ -183,3 +183,27 @@ void test('RL-4af6, AC-10: an override of an allowlisted name is a finding in ei
   )
   assert.deepEqual(findingsOf(script, root, ['package.json', 'packages/view/package.json']), [])
 })
+
+void test('RL-4af6, AC-40: vite, playwright and axe-core pass only pinned exact in the view dev list', () => {
+  const script = 'dependencies/001-allowlist-and-pins'
+  judge(
+    script,
+    [
+      shaped(VIEW_MANIFEST, 'devDependencies', { 'left-pad': '1.0.0' }),
+      shaped(VIEW_MANIFEST, 'devDependencies', { '@playwright/test': '1.60.0' }),
+      shaped(VIEW_MANIFEST, 'devDependencies', { vite: '^8.0.0' }),
+      shaped(VIEW_MANIFEST, 'devDependencies', { playwright: '~1.60.0' }),
+      shaped(VIEW_MANIFEST, 'devDependencies', { 'axe-core': 'latest' }),
+      shaped(VIEW_MANIFEST, 'dependencies', { vite: '8.0.0' }),
+      shaped(VIEW_MANIFEST, 'dependencies', { playwright: '1.60.0' }),
+      shaped(VIEW_MANIFEST, 'dependencies', { 'axe-core': '4.14.0' }),
+    ],
+    [
+      shaped(VIEW_MANIFEST, 'devDependencies', {
+        vite: '8.0.0',
+        playwright: '1.60.0',
+        'axe-core': '4.14.0',
+      }),
+    ],
+  )
+})

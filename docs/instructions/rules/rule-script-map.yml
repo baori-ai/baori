@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-06T18:54:19.380Z
-rule_files_hash: sha256-a8377d3ff392f1478be109ff7978a37b49884edb9265224577695f49abe961ed
+generated_at: 2026-11-06T21:54:17.569Z
+rule_files_hash: sha256-020c84ac100b6af632aeb2c34e68dbf6ce3b83e7c2547baacdb609f72bd1b405
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -3263,8 +3263,8 @@ rules:
     scripts: []
   - id: RL-4af6
     source: docs/instructions/rules/react/dependencies.md
-    text: "The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. `devDependencies` hold only the build tools esbuild, typescript, tsx and the `@types` of node, react and react-dom, at any version of that package itself, never an npm alias or a url. `overrides` and `resolutions` are read in `packages/view/package.json` and the root `package.json`: one naming react, react-dom or @dagrejs/dagre, at any depth, is a finding, because npm's documentation says it honours overrides at the root, so one there can change what a pinned name installs. Today's root manifest has neither field. Open routes, left to review: an override of any other name, `pnpm.overrides`, and a package in the root manifest's own dependency fields, seen only when the view imports it. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`."
-    text_hash: bbc26f194ff745ab14f0dc56cecf39a0732620c1e5212f323f6eb4d39ceae509
+    text: "The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. `devDependencies` hold only the build tools esbuild, typescript, tsx and the `@types` of node, react and react-dom, at any version of that package itself, and vite, playwright and axe-core, each pinned exact, never an npm alias or a url. `overrides` and `resolutions` are read in `packages/view/package.json` and the root `package.json`: one naming react, react-dom or @dagrejs/dagre, at any depth, is a finding, because npm's documentation says it honours overrides at the root, so one there can change what a pinned name installs. Today's root manifest has neither field. Open routes, left to review: an override of any other name, `pnpm.overrides`, and a package in the root manifest's own dependency fields, seen only when the view imports it. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`."
+    text_hash: be27995c52da4024377cd9dc35e094ee7fcf3d176b2bc336b4b89e5782e98cf4
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3273,7 +3273,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T18:46:35.251Z
+        last_validated_at: 2026-11-06T21:54:19.205Z
         fixtures_passed: true
   - id: RL-f986
     source: docs/instructions/rules/react/dependencies.md

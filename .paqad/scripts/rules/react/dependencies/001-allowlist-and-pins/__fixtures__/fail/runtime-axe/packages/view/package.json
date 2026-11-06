@@ -1,0 +1,6 @@
+{
+  "name": "@baori/view",
+  "dependencies": {
+    "axe-core": "4.14.0"
+  }
+}
