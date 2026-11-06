@@ -1,13 +1,13 @@
 import type { ReactElement } from 'react'
 
-import type { GraphNode } from '../../diagram/plan-graph.js'
-import { kindWord, statusWord, titleOf, toneOf } from '../../diagram/words.js'
-import type { StepState } from '../../state/run-state.js'
+import type { GraphNode } from '../../../diagram/plan-graph.js'
+import { kindWord, statusWord, titleOf, toneOf } from '../../../diagram/words.js'
+import type { StepState } from '../../../state/run-state.js'
 
 export interface LaneBlockProps {
   readonly node: GraphNode
-  readonly state?: StepState
-  readonly sentence?: string
+  readonly state?: StepState | undefined
+  readonly sentence?: string | undefined
   readonly onOpen: (path: string) => void
 }
 
@@ -37,11 +37,11 @@ export const LaneBlock = ({
           className="lanes-label"
           data-step={node.path}
           data-status={status}
-          aria-label={`${title}, ${statusWord(status)}`}
           onClick={() => {
             onOpen(node.path)
           }}
         >
+          <span className="sr-only">{title}</span>
           {sentence ?? kindWord(step.kind)}, {statusWord(status)}
         </button>
       </foreignObject>

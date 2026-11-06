@@ -1,10 +1,10 @@
 import type { ReactElement } from 'react'
 
-import type { ParkedRow } from '../../state/run-rows.js'
+import type { ParkedRow } from '../../../state/run-rows.js'
 
 export interface ParkedCardProps {
   readonly parked: ParkedRow
-  readonly refused?: string
+  readonly refused?: string | undefined
   readonly onSettle: (happened: boolean) => void
 }
 

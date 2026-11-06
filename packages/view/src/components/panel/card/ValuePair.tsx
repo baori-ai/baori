@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 
-import { fieldText } from '../../state/answer.js'
-import type { ApprovalState } from '../../state/run-state.js'
+import { fieldText } from '../../../state/answer.js'
+import type { ApprovalState } from '../../../state/run-state.js'
 
 export interface ValuePairProps {
   readonly approval: ApprovalState

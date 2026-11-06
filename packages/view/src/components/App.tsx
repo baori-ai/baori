@@ -20,8 +20,8 @@ export const App = (): ReactElement => {
         onRun={(row) => {
           void actions.select(row)
         }}
-        {...(state.agent === undefined ? {} : { agent: state.agent })}
-        {...(state.runId === undefined ? {} : { runId: state.runId })}
+        agent={state.agent}
+        runId={state.runId}
       />
       <Workspace model={model} />
       {state.panel === undefined ? null : (
@@ -31,7 +31,7 @@ export const App = (): ReactElement => {
           actions={actions}
           clock={realClock}
           dispatch={dispatch}
-          {...(plan === undefined ? {} : { plan })}
+          plan={plan}
         />
       )}
     </div>

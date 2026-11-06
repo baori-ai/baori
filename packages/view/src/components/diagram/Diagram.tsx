@@ -4,47 +4,18 @@ import { lineState } from '../../diagram/edges.js'
 import type { Sentences } from '../../diagram/explain.js'
 import type { GraphEdge, GraphNode, PlanGraph } from '../../diagram/plan-graph.js'
 import type { RunState } from '../../state/run-state.js'
-import { defined } from '../defined.js'
 import { EdgeLine } from './EdgeLine.js'
-import { EndPoint } from './EndPoint.js'
-import { LaneBlock } from './LaneBlock.js'
-import { StepNode } from './StepNode.js'
-import { SubAgentFrame } from './SubAgentFrame.js'
+import { NodeOf } from './NodeOf.js'
 
 export interface DiagramProps {
   readonly graph: PlanGraph
   readonly run: RunState
   readonly live: boolean
-  readonly panel?: string
+  readonly panel?: string | undefined
   readonly scale: number
-  readonly sentences?: Sentences
+  readonly sentences?: Sentences | undefined
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
-}
-
-const isEnd = ({ kind }: GraphNode): boolean =>
-  kind !== 'step' && kind !== 'lanes' && kind !== 'frame'
-
-const NodeOf = (props: DiagramProps & { readonly node: GraphNode }): ReactElement => {
-  const { node, run, panel, onOpen, onExpand, sentences } = props
-  if (isEnd(node)) return <EndPoint node={node} done={run.hasOutput} onOpen={onOpen} />
-  const state = run.steps[node.path]
-  const sentence = sentences?.get(node.path)
-  const part = { ...defined('state', state), ...defined('sentence', sentence) }
-  if (node.kind === 'lanes') return <LaneBlock node={node} onOpen={onOpen} {...part} />
-  if (node.kind === 'frame') {
-    return <SubAgentFrame node={node} onOpen={onOpen} onExpand={onExpand} {...part} />
-  }
-  return (
-    <StepNode
-      node={node}
-      selected={panel === node.path}
-      holding={run.approvals[node.path]?.status === 'pending'}
-      onOpen={onOpen}
-      {...part}
-      {...(node.collapsed === true ? { onExpand } : {})}
-    />
-  )
 }
 
 const isTechnicalEdge = ({ kind }: GraphEdge): boolean => kind !== 'flow'
@@ -68,7 +39,7 @@ export const Diagram = (props: DiagramProps): ReactElement => {
         <EdgeLine key={edge.id} edge={edge} state={lineState(edge, run, live)} marks={!plain} />
       ))}
       {nodes.map((node) => (
-        <NodeOf key={node.id} {...props} node={node} />
+        <NodeOf key={node.id} node={node} drawing={props} />
       ))}
     </svg>
   )

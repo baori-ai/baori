@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import { valueText } from '../../state/selectors.js'
+import { valueText } from '../../../state/selectors.js'
 
 export interface PayloadProps {
   readonly label: string

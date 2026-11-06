@@ -1,5 +1,5 @@
-import type { Plan } from '@baori/contract'
 import type { ReactElement } from 'react'
+import type { Plan } from '@baori/contract'
 
 import type { Clock } from '../data/clock.js'
 import { fakesBadge } from '../state/reduce-view.js'
@@ -9,7 +9,7 @@ import { Meters } from './Meters.js'
 
 export interface HeaderProps {
   readonly state: ViewState
-  readonly plan?: Plan
+  readonly plan?: Plan | undefined
   readonly clock: Clock
   readonly showPlay: boolean
   readonly playing: boolean
@@ -30,7 +30,7 @@ export const Header = (props: HeaderProps): ReactElement => {
       <button type="button" className="quiet" aria-pressed={state.explain} onClick={onExplain}>
         Explain
       </button>
-      <Meters state={state} clock={clock} {...(plan === undefined ? {} : { plan })} />
+      <Meters state={state} clock={clock} plan={plan} />
       {showPlay ? (
         <button type="button" className="play" disabled={!playing} onClick={onPlay}>
           Play

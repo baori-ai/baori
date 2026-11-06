@@ -1,5 +1,5 @@
-import type { Event } from '@baori/contract'
 import { useEffect, type Dispatch } from 'react'
+import type { Event } from '@baori/contract'
 
 import type { Clock } from '../data/clock.js'
 import { openStream, readStored } from '../data/sse.js'

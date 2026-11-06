@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import { fieldText } from '../../state/answer.js'
+import { fieldText } from '../../../state/answer.js'
 
 export interface CardValuesProps {
   readonly values: Readonly<Record<string, unknown>>

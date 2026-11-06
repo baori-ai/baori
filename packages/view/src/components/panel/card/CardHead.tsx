@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactElement } from 'react'
 
 export interface CardHeadProps {
   readonly takeFocus: boolean
-  readonly condition?: string
+  readonly condition?: string | undefined
 }
 
 export const CardHead = ({ takeFocus, condition }: CardHeadProps): ReactElement => {

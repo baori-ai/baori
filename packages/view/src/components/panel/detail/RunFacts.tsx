@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import type { StepState } from '../../state/run-state.js'
+import type { StepState } from '../../../state/run-state.js'
 import { Fact } from './Fact.js'
 
 export interface RunFactsProps {

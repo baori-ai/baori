@@ -1,12 +1,12 @@
-import type { Step } from '@baori/contract'
 import type { ReactElement } from 'react'
+import type { Step } from '@baori/contract'
 
-import { kindWord } from '../../diagram/words.js'
-import type { StepState } from '../../state/run-state.js'
+import { kindWord } from '../../../diagram/words.js'
+import type { StepState } from '../../../state/run-state.js'
 
 export interface StepMarksProps {
   readonly step: Step
-  readonly state?: StepState
+  readonly state?: StepState | undefined
 }
 
 const detailOf = (step: Step, state: StepState | undefined): string | undefined => {
