@@ -1,6 +1,6 @@
 # Design system
 
-Status: the brand is defined in [the brand doc](../../brand/baori.md) and [`tokens.css`](../../../packages/view/src/tokens.css), and previewed on `packages/view/public/brand.html`. There is no view code in the repository yet, and view code follows the rules in `docs/instructions/rules/react/`. The only visual surface Baori has is the living view (`packages/view`, planned) and later the console. This page records the visual vocabulary the requirements already fix, so the first view code starts from it instead of inventing its own.
+Status: the brand is defined in [the brand doc](../../brand/baori.md) and [`tokens.css`](../../../packages/view/src/tokens.css), and previewed on `packages/view/public/brand.html`. View code lives in `packages/view/src` and follows the rules in `docs/instructions/rules/react/`. The only visual surface Baori has is the living view (`packages/view`, built for the first slice, with [its scope here](../../modules/living-view/index/summary.md)) and later the console. This page records the visual vocabulary the requirements fix. It also lists modes the first slice does not build, such as live play.
 
 ## Where it comes from
 
