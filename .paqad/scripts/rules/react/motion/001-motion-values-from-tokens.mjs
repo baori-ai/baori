@@ -4,12 +4,18 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Reads CSS declarations in any case, object keys, style assignment and setProperty by name in the script, style, HTML and SVG files under packages/view/src and packages/view/public, except packages/view/public/fonts, and checks each var() name against the --duration-* and --ease-* names in tokens.css, with a duration or delay needing a duration token and a timing function an easing token. Arithmetic over a token, a template with a substitution, and a literal anywhere in a ternary or other expression are findings. Not seen: timing passed to element.animate(), a value held in a variable as an object key's value, style.cssText, CSS inside a template string, and a script block in HTML."
+// false_positive_surface: "Reads CSS declarations in any case, object keys, style assignment and setProperty by name in the script, style, HTML and SVG files under packages/view/src and packages/view/public, except packages/view/public/fonts, and checks each var() name against the --duration-* and --ease-* names in tokens.css, with a duration or delay needing a duration token and a timing function an easing token. An object key's whole value is read through the TypeScript parser, across lines: arithmetic over a token, a template with a substitution, a negative time, and a string or number anywhere in a ternary's branches, a call's arguments or a concatenation are findings, and any string there that is not a token is flagged. A ternary's condition is not read. Not seen: timing passed to element.animate(), a value held in a variable as an object key's value, and a script block in HTML. style.cssText and CSS inside a string or template are not parsed: a number straight after the property name on its line is flagged, and anything else there passes."
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
+const ts = loadTypescript(projectRoot);
+if (!ts) {
+  process.stderr.write('typescript cannot be loaded\n');
+  process.exit(2);
+}
 const FONTS = /^packages\/view\/public\/fonts\//;
 const IN_SCOPE = /^packages\/view\/(?:src|public)\/.*\.(ts|tsx|js|jsx|mjs|mts|cts|cjs|css|scss|sass|less|styl|html?|svg)$/;
 const STYLE_OR_MARKUP = /\.(css|scss|sass|less|styl|html?|svg)$/;
@@ -20,11 +26,12 @@ const QUOTE = '[\'"`]';
 const CSS_VALUE = new RegExp(`(?:^|[;{\\s"'])(${KEBAB})\\s*:\\s*([^;}"']+)`, 'gi');
 const CSS_LOCAL = /(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;}]+)/g;
 const JS_VALUE = new RegExp(`(?:\\b(${CAMEL})|(${QUOTE})(${CAMEL}|${KEBAB})\\2)\\s*:\\s*(?:(${QUOTE})([\\s\\S]*?)\\4|(\\d[\\d.]*)(?![\\w.])|([^,;}\\n]+))`, 'g');
+const MOTION_KEY = new RegExp(`^(?:${CAMEL}|${KEBAB})$`);
 const JS_LOCAL = new RegExp(`(${QUOTE})(--[\\w-]+)\\1\\s*:\\s*(${QUOTE})(.*?)\\3`, 'g');
 const JS_ASSIGN = new RegExp(`\\.style\\s*(?:\\??\\.\\s*(${CAMEL})|(?:\\?\\.\\s*)?\\[\\s*(${QUOTE})(${CAMEL}|${KEBAB})\\2\\s*\\])\\s*=(?!=)\\s*([^;\\n]+)`, 'g');
 const JS_SET = new RegExp(`\\.setProperty\\(\\s*(${QUOTE})(${KEBAB}|--[\\w-]+)\\1\\s*,\\s*(${QUOTE})(.*?)\\3`, 'g');
-const LITERAL = /(?<![\w-])(?:\d*\.?\d+m?s\b|ease(?:-in|-out|-in-out)?\b|linear\b|step-start\b|step-end\b|cubic-bezier\(|steps\()/i;
-const LOCAL_LITERAL = /(?<![\w-])(?:\d*\.?\d+m?s\b|cubic-bezier\(|steps\()/i;
+const LITERAL = /(?<![\w-])(?:-?\d*\.?\d+m?s\b|ease(?:-in|-out|-in-out)?\b|linear\b|step-start\b|step-end\b|cubic-bezier\(|steps\()/i;
+const LOCAL_LITERAL = /(?<![\w-])(?:-?\d*\.?\d+m?s\b|cubic-bezier\(|steps\()/i;
 const ARITHMETIC = /\b(?:calc|min|max|clamp)\(|[*/]/i;
 const MOTION_TOKEN = /(--(?:duration|ease)-[a-z0-9-]+)\s*:\s*([^;}]+)/g;
 const DURATION = /^\d*\.?\d+m?s$/;
@@ -129,6 +136,45 @@ function assignedOffence(rawValue, tokens, property) {
   return `'${value}' cannot be read as a token`;
 }
 
+function keyOf(name) {
+  if (ts.isComputedPropertyName(name)) return ts.isStringLiteralLike(name.expression) ? name.expression.text : null;
+  return ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : null;
+}
+
+function valueOffence(node, tokens, property) {
+  if (ts.isTypeNode(node)) return null;
+  if (ts.isStringLiteralLike(node)) return node.text.trim() === '' ? null : offence(node.text, tokens, property);
+  if (ts.isTemplateExpression(node)) return `the template '${node.getText()}' cannot be read as a token`;
+  if (ts.isNumericLiteral(node)) return `the value '${node.text}' holds a number, not a token`;
+  const inner = (child) => valueOffence(child, tokens, property);
+  if (ts.isConditionalExpression(node)) return inner(node.whenTrue) ?? inner(node.whenFalse);
+  if (ts.isElementAccessExpression(node)) return inner(node.expression);
+  if (ts.isPropertyAssignment(node)) return inner(node.initializer);
+  return ts.forEachChild(node, inner) ?? null;
+}
+
+/** Judges each motion key's whole value and returns where each key stands, for the text pass to leave alone. */
+function checkValues(file, text, tokens) {
+  const kind = file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
+  const judged = new Set();
+  const visit = (node) => {
+    const key = ts.isPropertyAssignment(node) ? keyOf(node.name) : null;
+    if (key !== null && MOTION_KEY.test(key)) {
+      judged.add(node.name.getStart(source));
+      judge(file, text, node.name.getStart(source), key, valueOffence(node.initializer, tokens, key));
+      return;
+    }
+    const [name, value] = ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'setProperty' ? node.arguments : [];
+    if (name && value && ts.isStringLiteralLike(name) && MOTION_KEY.test(name.text) && !ts.isStringLiteralLike(value)) {
+      judge(file, text, node.getStart(source), name.text, valueOffence(value, tokens, name.text));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return judged;
+}
+
 function expressionOffence(raw, tokens, property) {
   const strings = [...raw.matchAll(/(['"`])(.*?)\1/g)];
   const wrong = strings.map((one) => offence(one[2], tokens, property)).find(Boolean);
@@ -138,7 +184,9 @@ function expressionOffence(raw, tokens, property) {
 }
 
 function checkScript(file, text, tokens) {
+  const judged = checkValues(file, text, tokens);
   for (const m of text.matchAll(JS_VALUE)) {
+    if (judged.has(m.index)) continue;
     const property = m[1] ?? m[3];
     const number = m[6] === undefined ? null : `the value '${m[6]}' is not a token`;
     const why = number ?? (m[7] === undefined ? offence(m[5], tokens, property) : expressionOffence(m[7], tokens, property));
@@ -161,3 +209,12 @@ for (const file of inScope) {
   else checkScript(file, text, tokens);
 }
 process.stdout.write(JSON.stringify({ rule_id: 'RL-f2d7', kind: 'deterministic', findings }));
+
+function loadTypescript(root) {
+  for (const base of [join(root, 'noop.js'), import.meta.url]) {
+    try {
+      return createRequire(base)('typescript');
+    } catch {}
+  }
+  return null;
+}
