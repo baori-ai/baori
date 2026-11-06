@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { Diagram } from '../src/components/diagram/Diagram.js'
-import { StepDetail } from '../src/components/panel/StepDetail.js'
+import { StepDetail } from '../src/components/panel/detail/StepDetail.js'
 import { sentencesOf } from '../src/diagram/explain.js'
 import { planGraph } from '../src/diagram/plan-picture.js'
 import { findStep } from '../src/diagram/plan-steps.js'

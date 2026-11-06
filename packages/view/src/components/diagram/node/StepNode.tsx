@@ -1,21 +1,20 @@
-import type { Step } from '@baori/contract'
 import type { ReactElement } from 'react'
+import type { Step } from '@baori/contract'
 
-import type { GraphNode } from '../../diagram/plan-graph.js'
-import { statusWord, titleOf, toneOf, type StatusWord } from '../../diagram/words.js'
-import type { StepState } from '../../state/run-state.js'
-import { defined } from '../defined.js'
+import type { GraphNode } from '../../../diagram/plan-graph.js'
+import { titleOf, toneOf, type StatusWord } from '../../../diagram/words.js'
+import type { StepState } from '../../../state/run-state.js'
 import { ExpandButton } from './ExpandButton.js'
 import { StepFace } from './StepFace.js'
 
 export interface StepNodeProps {
   readonly node: GraphNode
-  readonly state?: StepState
-  readonly sentence?: string
+  readonly state?: StepState | undefined
+  readonly sentence?: string | undefined
   readonly selected: boolean
   readonly holding: boolean
   readonly onOpen: (path: string) => void
-  readonly onExpand?: (path: string) => void
+  readonly onExpand?: ((path: string) => void) | undefined
 }
 
 const SHAPES: Readonly<Record<string, string>> = { gate: 'node-gate', approval: 'node-approval' }
@@ -44,17 +43,11 @@ export const StepNode = (props: StepNodeProps): ReactElement | null => {
           className={classesOf(step, status, props)}
           data-step={node.path}
           data-status={status}
-          aria-label={`${title}, ${statusWord(status)}`}
           onClick={() => {
             onOpen(node.path)
           }}
         >
-          <StepFace
-            step={step}
-            status={status}
-            {...defined('state', state)}
-            {...defined('sentence', sentence)}
-          />
+          <StepFace step={step} status={status} state={state} sentence={sentence} />
         </button>
         {onExpand === undefined ? null : (
           <ExpandButton path={node.path} name={title} open={false} onExpand={onExpand} />

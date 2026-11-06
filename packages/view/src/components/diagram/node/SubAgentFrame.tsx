@@ -1,14 +1,14 @@
 import type { ReactElement } from 'react'
 
-import type { GraphNode } from '../../diagram/plan-graph.js'
-import { statusWord, titleOf, toneOf } from '../../diagram/words.js'
-import type { StepState } from '../../state/run-state.js'
+import type { GraphNode } from '../../../diagram/plan-graph.js'
+import { statusWord, titleOf, toneOf } from '../../../diagram/words.js'
+import type { StepState } from '../../../state/run-state.js'
 import { ExpandButton } from './ExpandButton.js'
 
 export interface SubAgentFrameProps {
   readonly node: GraphNode
-  readonly state?: StepState
-  readonly sentence?: string
+  readonly state?: StepState | undefined
+  readonly sentence?: string | undefined
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
 }
@@ -36,7 +36,6 @@ export const SubAgentFrame = (props: SubAgentFrameProps): ReactElement | null =>
             className="frame-label"
             data-step={node.path}
             data-status={status}
-            aria-label={`${title}, ${statusWord(status)}`}
             onClick={() => {
               onOpen(node.path)
             }}

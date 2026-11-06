@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 export interface FactProps {
   readonly label: string
   readonly value: string
-  readonly mono?: boolean
+  readonly mono?: boolean | undefined
 }
 
 export const Fact = ({ label, value, mono }: FactProps): ReactElement => (

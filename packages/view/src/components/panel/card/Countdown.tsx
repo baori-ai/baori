@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactElement } from 'react'
 
-import type { Clock } from '../../data/clock.js'
-import type { ApprovalState } from '../../state/run-state.js'
-import { deadlineOf, deadlineText } from '../../state/selectors.js'
+import type { Clock } from '../../../data/clock.js'
+import type { ApprovalState } from '../../../state/run-state.js'
+import { deadlineOf, deadlineText } from '../../../state/selectors.js'
 
 export interface CountdownProps {
   readonly approval: ApprovalState

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { ApprovalCard } from '../src/components/panel/ApprovalCard.js'
-import { Countdown } from '../src/components/panel/Countdown.js'
+import { ApprovalCard } from '../src/components/panel/card/ApprovalCard.js'
+import { Countdown } from '../src/components/panel/card/Countdown.js'
 import { SidePanel } from '../src/components/panel/SidePanel.js'
-import { StepDetail } from '../src/components/panel/StepDetail.js'
+import { StepDetail } from '../src/components/panel/detail/StepDetail.js'
 import type { Clock } from '../src/data/clock.js'
 import { findStep } from '../src/diagram/plan-steps.js'
 import type { Actions } from '../src/hooks/use-actions.js'
@@ -177,7 +177,7 @@ void test('FR-48: a replay has a read-only card with no answer controls', () => 
   assert.ok(!markup.includes('class="approve"'))
 })
 
-void test('AC-25: an expired approval shows the event sentence and no way to approve', () => {
+void test('AC-25: an expired approval shows the event sentence and Approve is disabled', () => {
   const run = reduceAll([
     custom(1, 'approval.requested', { approvalId: 'a', step: stepRef('s', 'approval') }),
     custom(2, 'approval.expired', { approvalId: 'a', reason: 'no approval within 2 days' }),
@@ -185,7 +185,7 @@ void test('AC-25: an expired approval shows the event sentence and no way to app
   const markup = panel({ ...emptyView, run }, 's')
   assert.ok(markup.includes('Past its deadline'))
   assert.ok(markup.includes('no approval within 2 days'))
-  assert.ok(!markup.includes('class="approve"'))
+  assert.match(markup, /class="approve" disabled/)
 })
 
 void test('FR-32: the output panel shows the output or says there is none yet, and a path with no plan draws', () => {

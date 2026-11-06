@@ -3,8 +3,8 @@ import type { ReactElement } from 'react'
 import { Fact } from './Fact.js'
 
 export interface AiFactsProps {
-  readonly model?: string
-  readonly prompt?: string
+  readonly model?: string | undefined
+  readonly prompt?: string | undefined
 }
 
 export const AiFacts = ({ model, prompt }: AiFactsProps): ReactElement => (

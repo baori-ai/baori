@@ -1,25 +1,24 @@
 import { useState, type ReactElement } from 'react'
 
-import type { Clock } from '../../data/clock.js'
-import type { Answering } from '../../hooks/use-actions.js'
-import { changeOf, fieldText, type Typed } from '../../state/answer.js'
-import type { PendingRow } from '../../state/run-rows.js'
-import type { ApprovalState } from '../../state/run-state.js'
-import { defined } from '../defined.js'
+import type { Clock } from '../../../data/clock.js'
+import type { Answering } from '../../../hooks/use-actions.js'
+import { changeOf, fieldText, type Typed } from '../../../state/answer.js'
+import type { PendingRow } from '../../../state/run-rows.js'
+import type { ApprovalState } from '../../../state/run-state.js'
 import { CardButtons } from './CardButtons.js'
 import { CardHead } from './CardHead.js'
 import { CardRefusal } from './CardRefusal.js'
 import { CardValues } from './CardValues.js'
 import { ChangeField } from './ChangeField.js'
 import { Countdown } from './Countdown.js'
-import { Fact } from './Fact.js'
+import { Fact } from '../detail/Fact.js'
 
 export interface ApprovalCardProps {
   readonly approval: ApprovalState
-  readonly pending?: PendingRow
-  readonly condition?: string
-  readonly willChange?: string
-  readonly refused?: string
+  readonly pending?: PendingRow | undefined
+  readonly condition?: string | undefined
+  readonly willChange?: string | undefined
+  readonly refused?: string | undefined
   readonly answering: boolean
   readonly takeFocus: boolean
   readonly clock: Clock
@@ -45,7 +44,7 @@ export const ApprovalCard = (props: ApprovalCardProps): ReactElement => {
   }
   return (
     <section className="card" data-card="approval" aria-label="Approval">
-      <CardHead takeFocus={takeFocus} {...defined('condition', condition)} />
+      <CardHead takeFocus={takeFocus} condition={condition} />
       <Countdown approval={approval} clock={clock} />
       {willChange === undefined ? null : <Fact label="What will change" value={willChange} />}
       <CardValues values={approval.shows} />

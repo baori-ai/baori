@@ -1,12 +1,14 @@
 import type { ReactElement } from 'react'
 
-import type { ApprovalState } from '../../state/run-state.js'
-import { Fact } from './Fact.js'
+import type { ApprovalState } from '../../../state/run-state.js'
+import { CardButtons } from './CardButtons.js'
+import { Fact } from '../detail/Fact.js'
 import { ValuePair } from './ValuePair.js'
 
 export interface AnsweredCardProps {
   readonly approval: ApprovalState
-  readonly condition?: string
+  readonly condition?: string | undefined
+  readonly stoppedAnswers?: boolean | undefined
 }
 
 const WORDS: Readonly<Partial<Record<ApprovalState['status'], string>>> = {
@@ -18,7 +20,13 @@ const WORDS: Readonly<Partial<Record<ApprovalState['status'], string>>> = {
   pending: 'Waiting for an answer',
 }
 
-export const AnsweredCard = ({ approval, condition }: AnsweredCardProps): ReactElement => (
+const noop = (): void => undefined
+
+export const AnsweredCard = ({
+  approval,
+  condition,
+  stoppedAnswers,
+}: AnsweredCardProps): ReactElement => (
   <section className="card" data-card="answered" aria-label="Approval">
     <h2 className={`card-title ${approval.status === 'approved' ? 'card-title-done' : ''}`}>
       {WORDS[approval.status]}
@@ -30,5 +38,6 @@ export const AnsweredCard = ({ approval, condition }: AnsweredCardProps): ReactE
       <Fact label="Named in the answer, not verified" value={approval.by} />
     )}
     {approval.comment === undefined ? null : <Fact label="Comment" value={approval.comment} />}
+    {stoppedAnswers === true ? <CardButtons closed onApprove={noop} onDecline={noop} /> : null}
   </section>
 )

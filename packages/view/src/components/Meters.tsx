@@ -1,5 +1,5 @@
-import type { Plan } from '@baori/contract'
 import type { ReactElement } from 'react'
+import type { Plan } from '@baori/contract'
 
 import type { Clock } from '../data/clock.js'
 import { stepTotal } from '../diagram/plan-steps.js'
@@ -10,7 +10,7 @@ import { RunClock } from './RunClock.js'
 
 export interface MetersProps {
   readonly state: ViewState
-  readonly plan?: Plan
+  readonly plan?: Plan | undefined
   readonly clock: Clock
 }
 

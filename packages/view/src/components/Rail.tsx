@@ -6,9 +6,9 @@ import { RunRow } from './RunRow.js'
 
 export interface RailProps {
   readonly agents: readonly AgentRow[]
-  readonly agent?: string
+  readonly agent?: string | undefined
   readonly rows: readonly RailRow[]
-  readonly runId?: string
+  readonly runId?: string | undefined
   readonly onAgent: (agent: string) => void
   readonly onRun: (row: RailRow) => void
 }

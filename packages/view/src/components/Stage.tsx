@@ -5,15 +5,14 @@ import type { PlanGraph } from '../diagram/plan-graph.js'
 import { useFit } from '../hooks/use-fit.js'
 import type { RunState } from '../state/run-state.js'
 import { activePath } from '../state/selectors.js'
-import { defined } from './defined.js'
 import { Diagram } from './diagram/Diagram.js'
 
 export interface StageProps {
   readonly graph: PlanGraph
   readonly run: RunState
   readonly live: boolean
-  readonly panel?: string
-  readonly sentences?: Sentences
+  readonly panel?: string | undefined
+  readonly sentences?: Sentences | undefined
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
 }
@@ -44,8 +43,8 @@ export const Stage = ({
         scale={scale}
         onOpen={onOpen}
         onExpand={onExpand}
-        {...defined('panel', panel)}
-        {...defined('sentences', sentences)}
+        panel={panel}
+        sentences={sentences}
       />
     </section>
   )

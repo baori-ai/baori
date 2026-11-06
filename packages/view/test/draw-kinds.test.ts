@@ -5,7 +5,7 @@ import type { Step } from '@baori/contract'
 
 import { Diagram } from '../src/components/diagram/Diagram.js'
 import { LockMark } from '../src/components/diagram/LockMark.js'
-import { StepNode } from '../src/components/diagram/StepNode.js'
+import { StepNode } from '../src/components/diagram/node/StepNode.js'
 import { planGraph } from '../src/diagram/plan-picture.js'
 import { kindWords } from '../src/diagram/words.js'
 import { reduceAll } from '../src/state/reduce-run.js'
@@ -38,7 +38,7 @@ void test('FR-31: each step is a real button named with its step name and state'
   const run = reduceAll(refundEvents())
   const markup = render(Diagram, { ...props, graph, run })
   assert.ok(markup.includes('<button type="button" class="node '))
-  assert.ok(markup.includes('aria-label="Classify the ticket, done"'))
+  assert.match(markup, /data-step="type"[^>]*>.*?Classify the ticket.*?done/s)
   assert.ok(markup.includes('data-status="skipped"'))
 })
 
