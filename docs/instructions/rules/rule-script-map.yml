@@ -3340,7 +3340,13 @@ rules:
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/state/001-network-only-in-data.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T12:28:50.615Z
+        fixtures_passed: true
   - id: RL-3610
     source: docs/instructions/rules/react/styling.md
     text: Every color, font, size, radius and duration comes from `tokens.css`. No script checks this as a whole; the two scripts below check its sharpest parts, and the rest is read and followed in review.
