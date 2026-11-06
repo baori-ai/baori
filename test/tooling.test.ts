@@ -124,10 +124,10 @@ void test('AC-6: the existing contract tests still pass', () => {
   assert.match(output, /# fail 0|ℹ fail 0/)
 })
 
-void test('the build covers only the workspaces that have source', () => {
+void test('the build covers the workspaces that have source, the view last', () => {
   assert.equal(
     manifest().scripts.build,
-    'npm run build --workspace packages/contract && npm run build --workspace packages/baori',
+    'npm run build --workspace packages/contract && npm run build --workspace packages/baori && npm run build --workspace packages/view',
   )
 })
 
@@ -248,4 +248,11 @@ void test('AC-15: the demo extends the starter and turns none of its flags off',
   const demo = config('examples/acme-shop/tsconfig.json')
   assert.equal(demo.extends, 'baori/tsconfig.starter.json')
   for (const flag of strictFlags) assert.notEqual(demo.compilerOptions[flag], false, flag)
+})
+
+void test('AC-41: the root build and typecheck cover the view, and its output is never committed', () => {
+  assert.match(manifest().scripts.build ?? '', /--workspace packages\/view/)
+  const references = (JSON.parse(read('tsconfig.json')) as References).references
+  assert.ok(references.some((reference) => reference.path === 'packages/view'))
+  assert.ok(read('.gitignore').split('\n').includes('packages/view/static/'))
 })

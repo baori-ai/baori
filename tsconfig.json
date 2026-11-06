@@ -3,6 +3,7 @@
   "references": [
     { "path": "packages/contract" },
     { "path": "packages/baori" },
+    { "path": "packages/view" },
     { "path": "examples/acme-shop" }
   ]
 }

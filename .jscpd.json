@@ -2,11 +2,12 @@
   "threshold": 0,
   "minLines": 10,
   "minTokens": 50,
-  "format": ["typescript", "go"],
+  "format": ["typescript", "tsx", "go"],
   "path": ["packages", "runtime", "examples"],
   "ignore": [
     "**/node_modules/**",
     "**/dist/**",
+    "packages/view/static/**",
     "**/*.test.ts",
     "**/*_test.go",
     "packages/contract/src/types.ts"
