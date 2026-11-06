@@ -51,11 +51,11 @@ All four are `private: true`; nothing is published.
 | --- | --- | --- |
 | Install | `npm install` | yes |
 | Test the contract | `npm test --workspace packages/contract` | yes, 68 tests on 6 November 2026, with a 95% line, branch and function coverage gate on `src` |
-| Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 6 November 2026: 68 contract, 887 SDK, 41 demo and 459 tooling tests with no failures, then the Go tests of the 14 packages that have them |
+| Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 6 November 2026: 68 contract, 887 SDK, 41 demo and 490 tooling tests with no failures, then the Go tests of the 14 packages that have them |
 | Test the SDK | `npm test --workspace packages/baori` | yes, 887 tests on 6 November 2026, with a 95% line, branch and function coverage gate on `src` |
 | Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests on 6 November 2026 |
-| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 459 tests on 6 November 2026: 457 pass, 2 are skipped, and none fail |
-| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 1311 TAP tests, then the Go tests; paqad's checks count 1325 results, one more for each of the 14 Go packages with tests, on 6 November 2026 |
+| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 490 tests on 6 November 2026: 488 pass, 2 are skipped, and none fail |
+| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 1486 TAP tests, then the Go tests; paqad's checks count 1500 results, one more for each of the 14 Go packages with tests, on 6 November 2026 |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
 | Build | `npm run build` (builds `packages/contract`, then `packages/baori`) | yes; `@baori/view` and `acme-shop` are not in it yet, so a green build says nothing about `packages/view`. `brand.html` has its own check in `test/brand-tokens.test.ts` |
 | Typecheck | `npm run typecheck` (`tsc -b`) | yes |
@@ -67,7 +67,7 @@ All four are `private: true`; nothing is published.
 | Check the rules | `npm run rules` | yes, 50 scripts, no findings and every fixture judged right on 6 November 2026; it needs paqad-ai, see below |
 | Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 0 findings |
 | Check formatting | `npm run format:check` (Prettier) | yes, clean |
-| Unused code and dependencies | `npm run knip` | yes, reports an unused dependency and unresolved imports in `packages/view`, whose source is only `tokens.css` so far |
+| Unused code and dependencies | `npm run knip` | yes, it exits 1 and is no gate: it reports the unused dependency `@baori/contract` and the unresolved `src/app.ts` in `packages/view`, whose source is only `tokens.css` so far, the unresolved `tap` reporter of `test:tap`, and the `paqad-ai` binary the tests call, which no manifest lists |
 | Duplicated code | `npm run duplicates` (jscpd) | yes, 0 clones |
 | Lint Go | `npm run lint:go` (`golangci-lint`, `runtime/.golangci.yml`) | yes, 0 issues on 5 November 2026 at 5ba5116 |
 | Vulnerability scan | `npm run vulncheck` (`govulncheck`, `osv-scanner`) | yes, one medium advisory in a dev dependency |
