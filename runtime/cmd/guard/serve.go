@@ -124,6 +124,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) 
 	api := server.New(server.Options{
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples),
+		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 	})
 	return e, api.Handler(), nil
 }

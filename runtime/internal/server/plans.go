@@ -59,9 +59,19 @@ func (p *Plans) Reload() error {
 		p.replace(map[string]planEntry{})
 		return fmt.Errorf("loading the plans: %w", err)
 	}
+	entries, err := p.read()
+	if err != nil {
+		return err
+	}
+	p.replace(entries)
+	return nil
+}
+
+// read reads every plan file, without changing what the guard serves.
+func (p *Plans) read() (map[string]planEntry, error) {
 	files, err := fs.ReadDir(p.root, ".")
 	if err != nil {
-		return fmt.Errorf("reading the plans directory, run baori build first: %w", err)
+		return nil, fmt.Errorf("reading the plans directory, run baori build first: %w", err)
 	}
 	entries := map[string]planEntry{}
 	owners := map[string][]string{}
@@ -78,8 +88,7 @@ func (p *Plans) Reload() error {
 		}
 		entries[name] = entry
 	}
-	p.replace(entries)
-	return nil
+	return entries, nil
 }
 
 func (p *Plans) replace(entries map[string]planEntry) {
