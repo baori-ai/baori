@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -37,7 +38,7 @@ const (
 // evaluateCheck judges a check on a context. A read absent at any segment, an ordered op on anything but two numbers
 // and an op outside the six cannot be told. === and !== follow JavaScript's strict comparison on JSON values.
 func evaluateCheck(check *plan.Check, values map[string]any) ownAnswer {
-	read, found := lookupIn(values, check.Read)
+	read, found := scope.LookupIn(values, check.Read)
 	if !found {
 		return cannotTell
 	}
@@ -134,14 +135,14 @@ func (r *runner) falseReason(a at, values map[string]any) string {
 	}
 	own := evaluateCheck(check, values)
 	if own == ownTrue {
-		read, _ := lookupIn(values, check.Read)
+		read, _ := scope.LookupIn(values, check.Read)
 		return fmt.Sprintf("the worker answered false, but %s is %s, so the guard reads %s as true",
 			check.Read, valueWords(read), checkWords(check))
 	}
 	if own == cannotTell {
 		return "the guard could not tell from " + check.Read + " whether the worker's false is right"
 	}
-	if a.frame.scope.readsUntrusted([]string{check.Read}) {
+	if a.frame.scope.ReadsUntrusted([]string{check.Read}) {
 		return check.Read + " holds outside content, so the guard does not rely on the worker's false"
 	}
 	return ""

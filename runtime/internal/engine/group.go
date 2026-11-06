@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -172,7 +173,7 @@ func (r *runner) parallelFrame(a at) frame {
 
 // restoreSteps puts back the keys the children of a failed group left, at any depth. It runs nothing and asks the
 // worker nothing: each result was saved per child when that child finished.
-func (r *runner) restoreSteps(sc *scope, prefix string, steps []plan.Step) {
+func (r *runner) restoreSteps(sc *scope.Scope, prefix string, steps []plan.Step) {
 	for i := range steps {
 		s := &steps[i]
 		r.restoreStep(sc, s, stepPlace{path: plan.Join(prefix, s.ID), key: s.ID})
@@ -181,7 +182,7 @@ func (r *runner) restoreSteps(sc *scope, prefix string, steps []plan.Step) {
 
 // restoreStep gives a saved result, or a fallback's answer, under the key of the step it answers for. A failure the
 // plan carried past leaves the key null, as it did when it happened.
-func (r *runner) restoreStep(sc *scope, s *plan.Step, place stepPlace) {
+func (r *runner) restoreStep(sc *scope.Scope, s *plan.Step, place stepPlace) {
 	res, ran := r.result(place.path)
 	if !ran {
 		return
@@ -189,13 +190,13 @@ func (r *runner) restoreStep(sc *scope, s *plan.Step, place stepPlace) {
 	if isContainer(s.Kind) {
 		r.restoreSteps(sc, place.path, s.Steps)
 	} else if res.Status == events.StatusDone || res.Status == events.StatusSkipped {
-		sc.set(place.key, res.Output, res.Untrusted)
+		sc.Set(place.key, res.Output, res.Untrusted)
 	}
 	if !hasFailed(res.Status) {
 		return
 	}
 	if s.Optional || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue) {
-		sc.set(place.key, nil, false)
+		sc.Set(place.key, nil, false)
 	}
 	if s.OrUse != nil {
 		r.restoreStep(sc, s.OrUse, stepPlace{path: plan.Join(place.path, s.OrUse.ID), key: place.key})
@@ -216,7 +217,7 @@ func (r *runner) announceAgent(a at) {
 
 // runAgent runs a sub-agent's inline plan in a context of its own, under the agent step's path.
 func (r *runner) runAgent(ctx context.Context, a at) flow {
-	child := newScope(a.input)
+	child := scope.New(a.input)
 	f := frame{scope: child, prefix: a.path, parent: a.span, fence: a.frame.fence}
 	outcome := r.runSteps(ctx, f, a.step.Plan.Steps)
 	if outcome.kind == flowPause {

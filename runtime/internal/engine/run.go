@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -49,7 +50,7 @@ type runner struct {
 	top     *plan.Plan
 	mu      sync.Mutex
 	saved   map[string]store.StepResult
-	spend   tally
+	spend   scope.Tally
 	failure error
 }
 
@@ -81,7 +82,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		return
 	}
 	r.setStatus(store.RunRunning)
-	top := frame{scope: newScope(r.run.Input), parent: r.run.RootSpan}
+	top := frame{scope: scope.New(r.run.Input), parent: r.run.RootSpan}
 	r.finish(ctx, top.scope, r.runSteps(ctx, top, r.top.Steps))
 }
 
@@ -100,7 +101,7 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 	return flow{}
 }
 
-func (r *runner) finish(ctx context.Context, sc *scope, outcome flow) {
+func (r *runner) finish(ctx context.Context, sc *scope.Scope, outcome flow) {
 	if outcome.kind == flowPause {
 		r.setStatus(outcome.status)
 		return
@@ -123,7 +124,7 @@ func (r *runner) finish(ctx context.Context, sc *scope, outcome flow) {
 	r.endWithOutcome(final, result)
 }
 
-func (r *runner) topOutput(ctx context.Context, sc *scope) (any, flow) {
+func (r *runner) topOutput(ctx context.Context, sc *scope.Scope) (any, flow) {
 	output, err := r.output(ctx, outputOf{plan: r.top, scope: sc})
 	if err != nil {
 		return nil, failureFlow(err)
@@ -145,7 +146,7 @@ func failureFlow(err error) flow {
 type outputOf struct {
 	plan  *plan.Plan
 	path  string
-	scope *scope
+	scope *scope.Scope
 }
 
 func (r *runner) output(ctx context.Context, of outputOf) (any, error) {
@@ -153,7 +154,7 @@ func (r *runner) output(ctx context.Context, of outputOf) (any, error) {
 		return nil, nil
 	}
 	resp, err := r.e.options.Worker.Output(ctx, wire.OutputRequest{
-		Agent: r.top.Agent, Path: of.path, Context: of.scope.snapshot(),
+		Agent: r.top.Agent, Path: of.path, Context: of.scope.Snapshot(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("asking for the output of %s: %w", of.plan.Agent, err)
@@ -172,7 +173,7 @@ func (r *runner) endWithError(final flow) {
 func (r *runner) endWithOutcome(final flow, result any) {
 	outcome := events.Event{
 		Type: events.TypeRunFinished, ThreadID: r.run.ThreadID, Outcome: events.OutcomeCompleted, Result: result,
-		Cost: r.spend.total(), DurationMs: events.Millis(r.e.options.Clock.Now().Sub(r.run.Created)),
+		Cost: r.spend.Total(), DurationMs: events.Millis(r.e.options.Clock.Now().Sub(r.run.Created)),
 	}
 	status := store.RunCompleted
 	if final.kind == flowStop {
@@ -237,7 +238,7 @@ func (r *runner) save(path string, res store.StepResult) {
 }
 
 func (r *runner) count(res store.StepResult) {
-	if !r.spend.add(res.Cost) {
+	if !r.spend.Add(res.Cost) {
 		r.e.options.Logger.Warn("a cost in another currency is left out of the run total",
 			slog.String("runId", r.run.ID), slog.String("stepId", res.Path))
 	}
