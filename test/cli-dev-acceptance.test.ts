@@ -88,7 +88,7 @@ void test('AC-3: no guard or worker line falls inside the block', () => {
 
 void test('AC-4: the printed addresses answer, and the event address only for a real run id', async () => {
   assert.equal((await fetch(dev.value(/Approvals: (\S+)/))).status, 200)
-  assert.equal((await fetch(api)).status, 404)
+  assert.equal((await fetch(api)).status, 200)
   assert.equal((await fetch(eventsUrl('%3CrunId%3E'))).status, 404)
   const stream = await eventsUntil(eventsUrl(runId), (seen) => seen.length > 0)
   assert.ok(stream.length > 0)

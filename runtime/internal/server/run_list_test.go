@@ -42,14 +42,12 @@ func (s *site) seedRun(id string, created time.Time) {
 	}
 }
 
-// @obligation AC-15
 func TestTheRunListOfNoRunsIsEmptyNotNull(t *testing.T) {
 	s := newSite(t)
 	answer := s.expectStatus(http.MethodGet, "/api/runs", "", http.StatusOK)
 	expect(t, "an empty list", answer, "{\"runs\":[]}\n")
 }
 
-// @obligation AC-15
 func TestTheRunListIsBoundedAndNewestFirst(t *testing.T) {
 	s := newSite(t)
 	start := time.UnixMilli(1793714400000)
@@ -62,7 +60,6 @@ func TestTheRunListIsBoundedAndNewestFirst(t *testing.T) {
 	expect(t, "the last kept", runs[99].ID, "run_020")
 }
 
-// @obligation AC-15
 func TestEqualStartTimesKeepAStableOrder(t *testing.T) {
 	s := newSite(t)
 	start := time.UnixMilli(1793714400000)
@@ -76,7 +73,6 @@ func TestEqualStartTimesKeepAStableOrder(t *testing.T) {
 	expect(t, "the last started first", first[0].ID, "run_c")
 }
 
-// @obligation AC-15
 func TestAWaitingRunShowsItsPendingCount(t *testing.T) {
 	s := newSite(t)
 	runID := s.startRefund()
@@ -89,7 +85,6 @@ func TestAWaitingRunShowsItsPendingCount(t *testing.T) {
 	expect(t, "the pending count", runs[0].PendingApprovals, 1)
 }
 
-// @obligation AC-15
 func TestSummarizeReadsDurationAndSpendFromTheEvents(t *testing.T) {
 	start := time.UnixMilli(1793714400000)
 	run := store.Run{ID: "run_x", Agent: agentName, Status: store.RunCompleted, Created: start}

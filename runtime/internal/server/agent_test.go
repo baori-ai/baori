@@ -50,7 +50,6 @@ func readAgents(t *testing.T, s *site) agentsAnswer {
 	return answer
 }
 
-// @obligation AC-16
 func TestTheAgentRouteAnswersThePlanBytesOfTheFileAndTheirDigest(t *testing.T) {
 	s := newSite(t)
 	data := refundBytes(t)
@@ -73,7 +72,6 @@ func TestTheAgentRouteAnswersThePlanBytesOfTheFileAndTheirDigest(t *testing.T) {
 	expect(t, "the plan", string(detail.Plan), string(data))
 }
 
-// @obligation AC-16
 func TestTheAgentListCarriesDigestModeAndAllowRemote(t *testing.T) {
 	s := newSite(t)
 	answer := readAgents(t, s)
@@ -83,7 +81,6 @@ func TestTheAgentListCarriesDigestModeAndAllowRemote(t *testing.T) {
 	expect(t, "allow remote", answer.AllowRemote, false)
 }
 
-// @obligation AC-16
 func TestTheDigestChangesWhenTheFileDoesAndAReloadIsAccepted(t *testing.T) {
 	s := newSite(t)
 	before := readAgents(t, s).Agents[0].Digest

@@ -67,7 +67,6 @@ func TestBadCommandsAndFlagsAnswerASentence(t *testing.T) {
 	}
 }
 
-// @obligation AC-13
 func TestTheViewFlagHandsTheFolderToTheGuard(t *testing.T) {
 	folder := t.TempDir()
 	if err := os.WriteFile(filepath.Join(folder, "index.html"), []byte("<title>x</title>"), 0o600); err != nil {
