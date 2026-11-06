@@ -256,3 +256,12 @@ void test('AC-41: the root build and typecheck cover the view, and its output is
   assert.ok(references.some((reference) => reference.path === 'packages/view'))
   assert.ok(read('.gitignore').split('\n').includes('packages/view/static/'))
 })
+
+void test('AC-1: every workspace with source has build and test scripts the root runs', () => {
+  for (const workspace of ['packages/contract', 'packages/baori', 'packages/view']) {
+    const { scripts } = manifest(`${workspace}/package.json`)
+    assert.ok(scripts.build !== undefined && scripts.test !== undefined, workspace)
+  }
+  assert.match(manifest().scripts.test ?? '', /--workspaces/)
+  assert.match(manifest().scripts.test ?? '', /test:go/)
+})

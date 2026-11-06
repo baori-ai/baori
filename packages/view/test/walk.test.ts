@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict'
+import { existsSync, mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+
+import type { Browser, BrowserContext, Page } from 'playwright'
+
+import { startDev, stopLeftovers, type Dev } from '../../../test/cli-harness.js'
+import { requireFreshBundle } from './bundle-support.js'
+import { axeViolations, liveWord, openBrowser } from './walk-support.js'
+
+const shots = process.env.BAORI_WALK_SHOTS ?? join(tmpdir(), 'baori-walk-shots')
+const THEMES = ['dark', 'light'] as const
+
+let browser: Browser
+let dev: Dev
+let view = ''
+let context: BrowserContext
+let page: Page
+const foreign: string[] = []
+
+const stage = async (name: string): Promise<void> => {
+  for (const colorScheme of THEMES) {
+    await page.emulateMedia({ colorScheme })
+    const path = join(shots, `${colorScheme}-${name}.png`)
+    await page.screenshot({ path })
+    assert.ok(existsSync(path))
+    assert.deepEqual(await axeViolations(page), [], `${colorScheme} ${name}`)
+  }
+}
+
+const play = (target: Page): Promise<void> =>
+  target.getByRole('button', { name: 'Play', exact: true }).click()
+
+before(async () => {
+  requireFreshBundle()
+  mkdirSync(shots, { recursive: true })
+  browser = await openBrowser()
+  dev = startDev({ detached: true })
+  await dev.serving()
+  view = dev.value(/View: (\S+)/)
+  context = await browser.newContext({
+    viewport: { width: 1920, height: 1080 },
+    deviceScaleFactor: 2,
+  })
+  page = await context.newPage()
+  page.on('request', (request) => {
+    if (!request.url().startsWith(view)) foreign.push(request.url())
+  })
+})
+
+after(async () => {
+  await browser.close()
+  process.kill(-(dev.child.pid ?? 0), 'SIGINT')
+  await dev.ended
+  stopLeftovers()
+})
+
+void test('AC-10: the diagram is drawn in under one second of navigation time', async () => {
+  await page.goto(view)
+  await page.waitForSelector('.diagram')
+  await page.waitForSelector('[data-empty]')
+  const spent = await page.evaluate(() => performance.now())
+  assert.ok(spent < 1000, `it took ${String(spent)} ms`)
+})
+
+void test('AC-9: the empty state passes axe in both themes', async () => {
+  await stage('1-empty')
+})
+
+void test('FR-56: at 1024 wide the page itself does not scroll sideways', async () => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  const wide = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  )
+  assert.equal(wide, false)
+  await page.setViewportSize({ width: 1920, height: 1080 })
+})
+
+void test('AC-8: play holds at the approval on the real page, with the card and its condition', async () => {
+  await play(page)
+  await page.waitForSelector('[data-card="approval"]')
+  await page.waitForFunction(
+    () => document.querySelector<HTMLButtonElement>('.approve')?.disabled === false,
+  )
+  const step = page.locator('[data-step="largeRefund"]')
+  assert.equal(await step.getAttribute('data-status'), 'waiting')
+  assert.match((await step.textContent()) ?? '', /when order total is over 100/)
+  await liveWord(page, 'The run is holding at the approval.')
+})
+
+void test('AC-9: the hold passes axe in both themes', async () => {
+  await stage('2-hold')
+})
+
+void test('AC-9: under reduced motion no animation runs and the hold stays legible', async () => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const running = await page.evaluate(
+    () => document.getAnimations().filter((animation) => animation.playState === 'running').length,
+  )
+  assert.equal(running, 0)
+  assert.match((await page.locator('[data-step="largeRefund"]').textContent()) ?? '', /waiting/)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+})
+
+void test('AC-8: approving with a changed amount finishes, with proposed and approved side by side', async () => {
+  await page.fill('#change-amount', '120')
+  await page.getByRole('button', { name: 'Approve', exact: true }).click()
+  await liveWord(page, 'The run finished.')
+  assert.equal(await page.locator('[data-proposed="amount"]').textContent(), '140')
+  assert.equal(await page.locator('[data-approved="amount"]').textContent(), '120')
+  await page.waitForSelector('[data-rail="runs"] [data-state="completed"]')
+})
+
+void test('AC-9: the finish passes axe in both themes', async () => {
+  await stage('3-finish')
+})
+
+void test('AC-9: explain mode passes axe in both themes', async () => {
+  await page.getByRole('button', { name: 'Explain', exact: true }).click()
+  await page.waitForSelector('.is-explain')
+  await stage('4-explain')
+  await page.getByRole('button', { name: 'Explain', exact: true }).click()
+})
+
+void test('AC-14: the walk loaded nothing from another host', () => {
+  assert.deepEqual(foreign, [])
+})
+
+void test('AC-8: the flow is done once by keyboard alone', async () => {
+  const second = startDev({ detached: true })
+  await second.serving()
+  const keyboard = await browser.newPage({ viewport: { width: 1600, height: 960 } })
+  try {
+    await keyboard.goto(second.value(/View: (\S+)/))
+    await keyboard.waitForSelector('[data-empty]')
+    await keyboard.keyboard.press('Space')
+    await keyboard.waitForSelector('[data-card="approval"]')
+    await keyboard.waitForFunction(
+      () => document.querySelector<HTMLButtonElement>('.approve')?.disabled === false,
+    )
+    await tabTo(keyboard, 'change-amount')
+    await keyboard.keyboard.press('ControlOrMeta+a')
+    await keyboard.keyboard.type('110')
+    await keyboard.keyboard.press('Tab')
+    assert.equal(await focusedText(keyboard), 'Approve')
+    await keyboard.keyboard.press('Enter')
+    await liveWord(keyboard, 'The run finished.')
+    assert.equal(await keyboard.locator('[data-approved="amount"]').textContent(), '110')
+    await keyboard.keyboard.press('Escape')
+    assert.equal(await keyboard.locator('[data-card]').count(), 0)
+    assert.equal(
+      await keyboard.evaluate(() => document.activeElement?.getAttribute('data-step')),
+      'largeRefund',
+    )
+  } finally {
+    await keyboard.close()
+    process.kill(-(second.child.pid ?? 0), 'SIGINT')
+    await second.ended
+  }
+})
+
+const focusedText = (target: Page): Promise<string | null | undefined> =>
+  target.evaluate(() => document.activeElement?.textContent)
+
+const tabTo = async (target: Page, id: string): Promise<void> => {
+  for (let at = 0; at < 80; at += 1) {
+    await target.keyboard.press('Tab')
+    if ((await target.evaluate(() => document.activeElement?.id)) === id) return
+  }
+  throw new Error(`Tab never reached ${id}`)
+}
+
+void test('AC-38: with no Chromium the walk fails with one sentence naming the install, and nothing skips', async () => {
+  await assert.rejects(openBrowser({ executablePath: '/nonexistent/chromium' }), {
+    message: 'Chromium is not installed for the walk: run npx playwright install chromium',
+  })
+})

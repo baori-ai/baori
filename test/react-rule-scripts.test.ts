@@ -246,8 +246,8 @@ void test('AC-15: a rule that says Enforced by has that script in the map under 
   }
 })
 
-void test('AC-15: axe and transform-and-opacity read as not running, and the bundle test is named', () => {
-  assert.match(ruleText('accessibility'), /axe checks\. Not yet running:/)
+void test('AC-15: the axe and bundle tests are named, and transform-and-opacity reads as review', () => {
+  assert.match(ruleText('accessibility'), /axe checks\.[^\n]*test\/walk\.test\.ts/)
   assert.match(ruleText('dependencies'), /300KB gzipped[^\n]*test\/bundle-size\.test\.ts/)
   assert.match(ruleText('motion'), /`opacity` only\. No script checks this/)
 })
