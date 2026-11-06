@@ -19,6 +19,6 @@ const gatedFiles = (): string[] =>
 
 void test('AC-12: every gated file is loaded, so an untested one counts against the floor', async () => {
   const files = gatedFiles()
-  assert.ok(Array.isArray(files))
+  assert.ok(files.length > 0)
   for (const file of files) await import(pathToFileURL(file).href)
 })
