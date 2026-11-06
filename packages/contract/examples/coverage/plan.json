@@ -1,0 +1,212 @@
+{
+  "plan": 1,
+  "agent": "coverage",
+  "version": "1.0.0",
+  "title": "Coverage",
+  "risk": "low",
+  "input": {
+    "type": "object",
+    "properties": {
+      "total": {
+        "type": "number",
+        "dataClass": "public"
+      },
+      "card": {
+        "type": "string",
+        "dataClass": "secret"
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "total",
+      "card",
+      "items"
+    ],
+    "additionalProperties": false
+  },
+  "steps": [
+    {
+      "id": "atLeast",
+      "kind": "gate",
+      "title": "Stop unless atLeast",
+      "condition": {
+        "reads": [
+          "input.total"
+        ],
+        "label": "total >= 1",
+        "check": {
+          "read": "input.total",
+          "op": ">=",
+          "value": 1
+        }
+      },
+      "otherwise": {
+        "action": "stop",
+        "reason": "The check on atLeast failed."
+      }
+    },
+    {
+      "id": "below",
+      "kind": "gate",
+      "title": "Stop unless below",
+      "condition": {
+        "reads": [
+          "input.total"
+        ],
+        "label": "total < 1000",
+        "check": {
+          "read": "input.total",
+          "op": "<",
+          "value": 1000
+        }
+      },
+      "otherwise": {
+        "action": "stop",
+        "reason": "The check on below failed."
+      }
+    },
+    {
+      "id": "atMost",
+      "kind": "gate",
+      "title": "Stop unless atMost",
+      "condition": {
+        "reads": [
+          "input.total"
+        ],
+        "label": "total <= 999",
+        "check": {
+          "read": "input.total",
+          "op": "<=",
+          "value": 999
+        }
+      },
+      "otherwise": {
+        "action": "stop",
+        "reason": "The check on atMost failed."
+      }
+    },
+    {
+      "id": "exactly",
+      "kind": "gate",
+      "title": "Stop unless exactly",
+      "condition": {
+        "reads": [
+          "input.total"
+        ],
+        "label": "total === 140",
+        "check": {
+          "read": "input.total",
+          "op": "===",
+          "value": 140
+        }
+      },
+      "otherwise": {
+        "action": "stop",
+        "reason": "The check on exactly failed."
+      }
+    },
+    {
+      "id": "notZero",
+      "kind": "gate",
+      "title": "Stop unless notZero",
+      "condition": {
+        "reads": [
+          "input.total"
+        ],
+        "label": "total !== 0",
+        "check": {
+          "read": "input.total",
+          "op": "!==",
+          "value": 0
+        }
+      },
+      "otherwise": {
+        "action": "stop",
+        "reason": "The check on notZero failed."
+      }
+    },
+    {
+      "id": "prepare",
+      "kind": "sequence",
+      "title": "Prepare the order",
+      "steps": [
+        {
+          "id": "note",
+          "kind": "code",
+          "title": "Note the order",
+          "otherwise": {
+            "action": "continue"
+          }
+        },
+        {
+          "id": "tidy",
+          "kind": "code",
+          "title": "Tidy the order",
+          "otherwise": {
+            "action": "retryLater"
+          }
+        }
+      ]
+    },
+    {
+      "id": "perItem",
+      "kind": "each",
+      "title": "Check each item",
+      "reads": [
+        "input.items"
+      ],
+      "concurrency": 2,
+      "steps": [
+        {
+          "id": "checkItem",
+          "kind": "code",
+          "title": "Check one item",
+          "otherwise": {
+            "action": "undo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply",
+      "kind": "waitFor",
+      "title": "Wait for the reply",
+      "event": "customer-replied",
+      "source": "zendesk",
+      "within": "2d",
+      "otherwise": {
+        "action": "handover",
+        "to": "support"
+      }
+    },
+    {
+      "id": "charge",
+      "kind": "tool",
+      "title": "Charge the card",
+      "tool": "charge-card",
+      "access": "write",
+      "idempotency": {
+        "supported": true,
+        "retention": "1d",
+        "scope": "key"
+      }
+    },
+    {
+      "id": "receipt",
+      "kind": "tool",
+      "title": "Send the receipt",
+      "tool": "send-receipt",
+      "access": "write",
+      "idempotency": {
+        "supported": true,
+        "retention": "1w",
+        "scope": "global"
+      }
+    }
+  ]
+}

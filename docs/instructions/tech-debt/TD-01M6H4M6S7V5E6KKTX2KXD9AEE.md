@@ -3,7 +3,7 @@ id: "TD-01M6H4M6S7V5E6KKTX2KXD9AEE"
 title: "Contract schema enum values with no example (RL-6288)"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/contract/schema/agent.json"
   - "packages/contract/schema/events.json"
@@ -17,7 +17,7 @@ session: "e495da16-f37b-42b4-9444-c1174ed0dd02"
 created_at: "2026-11-03T16:42:08.039Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "packages/contract/examples/coverage holds every schema enum value and step kind, and a test proves it."
 ---
 
 ## What

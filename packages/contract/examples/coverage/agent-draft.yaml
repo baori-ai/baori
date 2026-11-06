@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+name: coverage-draft
+version: 1.0.0
+status: draft
+shape: workflow
+job: Hold the manifest values of a workflow still in draft.
+risk: low
+tools:
+  send-receipt:
+    access: write
+    identity: own
+    idempotency:
+      supported: true
+      retention: 1d
+      scope: key
