@@ -637,31 +637,7 @@
       "auto_update": false
     },
     {
-      "path": "docs/instructions/rules/coding/codebase-health.md",
-      "auto_update": false
-    },
-    {
-      "path": "docs/instructions/rules/coding/design-retest.md",
-      "auto_update": false
-    },
-    {
-      "path": "docs/instructions/rules/coding/design-test.md",
-      "auto_update": false
-    },
-    {
       "path": "docs/instructions/rules/coding/feature-development.md",
-      "auto_update": false
-    },
-    {
-      "path": "docs/instructions/rules/coding/health-retest.md",
-      "auto_update": false
-    },
-    {
-      "path": "docs/instructions/rules/coding/site-map-retest.md",
-      "auto_update": false
-    },
-    {
-      "path": "docs/instructions/rules/coding/site-map.md",
       "auto_update": false
     },
     {
@@ -698,10 +674,6 @@
     },
     {
       "path": "docs/instructions/rules/content/writing.md",
-      "auto_update": false
-    },
-    {
-      "path": "docs/instructions/rules/security/pentest.md",
       "auto_update": false
     },
     {

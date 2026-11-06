@@ -51,9 +51,20 @@ export const catalogCodes = [
   'worker-host-not-local',
   'worker-plan-mismatch',
   'worker-start-failed',
+  'worker-plans-choice',
   'fake-nameless-class',
   'fake-function-from-test',
   'fake-after-worker-start',
+  'bad-command',
+  'bad-flag',
+  'bad-port',
+  'no-agents',
+  'plans-folder-link',
+  'bad-samples',
+  'go-missing',
+  'runtime-missing',
+  'guard-stopped',
+  'dev-part-died',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

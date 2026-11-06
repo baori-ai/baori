@@ -107,6 +107,9 @@ func (w *writer) checkApprovals() error {
 	if err := w.boundByTheNamedApproval(); err != nil {
 		return err
 	}
+	if err := w.heldToTheLinesAround(); err != nil {
+		return err
+	}
 	if err := w.heldTo(w.a.path, bind.Check); err != nil {
 		return err
 	}

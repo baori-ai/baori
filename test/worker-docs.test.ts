@@ -10,7 +10,6 @@ const debt = (id: string): string => read(`docs/instructions/tech-debt/TD-${id}.
 const SEALED = 'docs/design/first-slice-v3.md'
 const STOPS = ['optional step', '`orUse`', 'catches its own denial']
 const OPEN_ENTRIES = {
-  '01M6NTKQPM705NT2X6K7FVV01V': 'An amount held as text',
   '01M6NTKRAX4XFX7TXPFBR7B7H4': '`remindAfter` and `escalateAfter`',
   '01M6NTKRZ1MQTXD0JH29FQ5H6E': '15 source files',
   '01M6NTKSJW36BR4AV170CM391A': 'Before live mode',
@@ -25,6 +24,38 @@ const CLOSING_WORDS = [
   'one new tech-debt entry',
 ]
 const FIRST_SLICE_PAGES = [SEALED, 'docs/decisions-during-build.md']
+
+const CARRIED_ROUTES = [
+  'TestOpenRouteALyingToolResultStillClearsASkip',
+  'TestOpenRouteAWrongValueAlreadyInTheDataStillClearsASkip',
+  'TestOpenRouteASecondWriteUnderTheLineGoesOut',
+  'TestOpenRouteASecondWriteHeldAsTextGoesOut',
+  'TestOpenRouteASecondWriteAfterASkipWithALowerOrStrictCheckGoesOut',
+  'TestOpenRouteALaterWriteAfterAGroupFalseSkippedItsApprovalGoesOut',
+  'TestOpenRouteAPlainStepMisdeclaredAsAReadRuns',
+  'TestAFallbacksOwnNumberUnderTheLineOfASkipGoesOut',
+  'TestOpenRouteAFallbacksOwnFieldHeldAsTextGoesOut',
+]
+
+void test('AC-32: the TD is closed, the new one is open with each route and its pin, and the sentences stand', () => {
+  assert.match(debt('01M6NTKQPM705NT2X6K7FVV01V'), /^status: "closed"$/m)
+  const open = debt('01M6PS23KMSZ2X5NFE6V9VJV53')
+  assert.match(open, /^status: "open"$/m)
+  const tests =
+    read('runtime/internal/engine/skip_open_routes_test.go') +
+    read('runtime/internal/engine/fallback_line_test.go')
+  for (const name of CARRIED_ROUTES) {
+    assert.ok(open.includes(name), name)
+    assert.ok(tests.includes(`func ${name}(`), name)
+  }
+  assert.match(debt('01M6PS24814ETGHPAQYT41T2W4'), /^status: "open"$/m)
+  const overview = read('docs/instructions/tech-debt/overview.md')
+  assert.ok(!overview.includes('TD-01M6NTKQPM705NT2X6K7FVV01V'))
+  assert.ok(overview.includes('TD-01M6PS23KMSZ2X5NFE6V9VJV53'))
+  const design = read(SEALED)
+  assert.ok(design.includes('sealed ahead of step 8 by the two-process design'))
+  assert.ok(design.includes('so live mode must not ship on it'))
+})
 
 void test('AC-46: both entries are closed with their limits named, and the five new entries are open', () => {
   const trusted = debt('01M6KB1M5QFV59YJV1SDW6ZXWX')

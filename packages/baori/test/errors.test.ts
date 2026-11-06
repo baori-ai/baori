@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { catalogCodes, compileAgent, type CatalogCode } from '../src/index.js'
 import { AI, resetFakes } from '../src/testing/index.js'
 import { startWorker } from '../src/worker/index.js'
+import { cliCases } from './cli-error-cases.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
 import { NoFakeStep } from './__fixtures__/worker-shop/app/tools/steps.js'
 import { shopPlan, shopRoot } from './worker-support.js'
@@ -140,6 +141,12 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ['invalid-plan', 'a plan checkPlan refuses', rules('badId')],
   ['service-mismatch', 'a class service other than its connection', rules('misnamed')],
   ['no-data-class', 'class and agent.yaml data classes in common', rules('hush')],
+  [
+    'worker-plans-choice',
+    'startWorker with no plan',
+    () => startWorker({ root: shopRoot, port: 0 }),
+  ],
+  ...cliCases,
 ]
 
 const acs: Partial<Record<CatalogCode, string>> = {

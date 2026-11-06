@@ -25,7 +25,7 @@ func TestAnInputChangedBetweenASkipAndTheSendIsRefused(t *testing.T) {
 		t := b.t
 		skipTheApproval(b)
 		b.stub.On(refundPath, mapRefundOf(40.0, 99999.0))
-		runID := b.runToRest(planOf(t, skippedAsk, loneWrite), nil)
+		runID := b.runToRest(planOf(t, skippedAsk, loneWrite), refundOf(40.0))
 		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
 		refused := named(b.events(runID), events.NameApprovalRefused)
 		if len(refused) != 1 {
@@ -44,7 +44,7 @@ func TestASkipRecordsItsDigestAndTheSameInputIsSentOnce(t *testing.T) {
 		t := b.t
 		skipTheApproval(b)
 		b.stub.On(refundPath, mapRefundOf(40.0))
-		runID := b.runToRest(planOf(t, skippedAsk, loneWrite), nil)
+		runID := b.runToRest(planOf(t, skippedAsk, loneWrite), refundOf(40.0))
 		expect(t, "run status", b.status(runID), store.RunCompleted)
 		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 1)
 		res := b.stepResult(runID, askPath)
@@ -214,7 +214,7 @@ func TestALaterApproverLoweringAnAmountAfterASkipStopsWithNoSend(t *testing.T) {
 				return wire.MapResponse{Input: map[string]any{amountKey: 140.0}}, nil
 			},
 		})
-		runID := b.runToRest(planOf(t, skippedAsk, lowering, loneWrite), nil)
+		runID := b.runToRest(planOf(t, skippedAsk, lowering, loneWrite), map[string]any{amountKey: 140.0})
 		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
 		expect(t, "run status", b.status(runID), store.RunFailed)
 		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)

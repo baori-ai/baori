@@ -1,0 +1,41 @@
+# The CLI: technical
+
+`src/cli/main.ts` imports the compile resolve hook first, since project files import each other as `.js`, then dispatches on `node:util` `parseArgs`. `bin/baori.js` checks that `dist` exists and the Node floor before it loads anything else: `src/cli/floor.ts` imports nothing, so an older Node still parses it. The floor's table is proven by a unit test, and the tests only run on the installed Node 25.8, so type stripping and the resolve hook on 25.0 to 25.7 are unproven.
+
+Imports point one way: `cli/` calls `project/`, `compile/` and `worker/`, and none of those imports `cli/`.
+
+## Build
+
+A full build compiles every agent in sorted order first and writes only when all pass, so one failure leaves `.baori/plans` as it was. Each plan is written to a temporary name and renamed, which replaces a link in its place and never follows it, and a plans folder that is itself a link is refused. A full build removes a stale plan, since the guard loads every `.json` in that folder; `--agent` does not. The same sources give the same bytes, and no absolute path enters a plan.
+
+Declared-but-unused warnings come from `compileWithWarnings`, beside `compileAgent`: a tool, step or agent in `agent.yaml` that the plan never uses. A tool used only inside an inlined sub-agent counts as used. Driver discovery, `readsPartial` and the output-growth note are not built: [TD-01M6PS24814ETGHPAQYT41T2W4](../../../../instructions/tech-debt/TD-01M6PS24814ETGHPAQYT41T2W4.md).
+
+Building a project runs its code in the calling process with the person's whole environment ([TD-01M6P8HK8NS9AJ1KWYABX375E9](../../../../instructions/tech-debt/TD-01M6P8HK8NS9AJ1KWYABX375E9.md)). Sealing that is a separate change.
+
+## Dev
+
+`src/cli/guard-process.ts` alone finds, builds and spawns the guard, so later packaging can replace that one file. It runs `go build` with its working directory at the `runtime` folder beside the package, into a private `mkdtemp` folder, then spawns the binary directly. That folder counts only when its `go.mod` declares `module github.com/baori-ai/baori/runtime`, since from a real install the same path lands on the project's own `runtime/`; any other stops with `runtime-missing`. What runs as the guard is never decided by the current directory or a shared temp path. The first build's silence is why dev prints a line first, and it spends part of step 4's 60-second target.
+
+One worker serves every plan: `startWorker({ plans })`, with one front and one sealed child. A request naming an agent it does not hold is refused before any answer runs.
+
+Both processes serve on loopback, in fakes mode, and dev never passes `--allow-remote`.
+
+### Stopping
+
+SIGINT, SIGTERM and SIGHUP take one path: the worker stops, then the guard, then the scratch folder goes, and dev exits 0. A second signal during the stop changes nothing.
+
+The guard has its own process group, so a terminal's Ctrl+C reaches it only through dev, after the worker has stopped. An exit hook kills it for as long as it runs. The sealed child is in dev's group and does get that Ctrl+C. Dev tells that from a crash by whether it heard a signal itself, and since the child's exit can arrive first, a child killed by a signal waits up to 500 ms for dev's own. Either process exiting first stops the other, and dev exits 1 naming which died.
+
+Two limits are named:
+
+- SIGKILL of the CLI runs no hook. The sealed child stops with its channel, and the guard is left running.
+- A signal has to reach dev. npm does not pass SIGHUP on, so a SIGHUP sent to the `npm run dev` process alone leaves dev, the guard and the sealed child running. A closing terminal signals the whole group, which is fine; measured by hand on macOS.
+
+Mac and Linux only: the stop, SIGHUP, detached-group and negative-pid behaviour is not promised on Windows.
+
+### What a developer should know
+
+- Restart dev to pick up a `baori build` from another terminal. `POST /api/reload` would give the guard a plan the worker refuses.
+- Runs live in memory, so a paused run is gone after Ctrl+C.
+- A second run of the printed command adds a second pending approval, told apart by its id. Answering one twice stays refused with its conflict sentence.
+- The API has no authentication, so any program on this machine can answer an approval over the printed address. That is why it stays on loopback.

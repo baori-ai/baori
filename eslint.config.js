@@ -9,9 +9,11 @@ export default defineConfig(
       '**/node_modules/**',
       'packages/contract/src/types.ts',
       'runtime/**',
+      'test/__fixtures__/tmp-*',
       '.paqad/**',
       '.claude/**',
       '.codex/**',
+      '.agents/**',
     ],
   },
   {

@@ -37,6 +37,9 @@ func (r *runner) runTool(ctx context.Context, a at) store.StepResult {
 }
 
 func (r *runner) runRead(ctx context.Context, a at) store.StepResult {
+	if refused, held := r.readHeldToASkip(a); held {
+		return refused
+	}
 	return r.retrying(ctx, a, func(ctx context.Context, attempt int) (store.StepResult, error) {
 		call := toolCallID(a, attempt)
 		r.emitToolCall(a, call)

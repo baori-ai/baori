@@ -1,0 +1,6 @@
+name: beta
+version: 1.0.0
+job: Write big for the CLI tests.
+risk: low
+tools:
+  big-write: write

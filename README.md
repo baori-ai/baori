@@ -13,6 +13,17 @@ Design complete, first slice in progress. Nothing here is released yet.
 - `docs/requirements.md`: the full requirements, the one document to read first.
 - `packages/contract`: the contract everything meets at: JSON Schemas for the plan, `agent.yaml` and the event stream, with the refund agent as the hand-written example and tests that validate it.
 
+## Try it
+
+```bash
+npm install
+npm run build
+cd examples/acme-shop
+npm run dev
+```
+
+This needs Go, as it builds the guard, and no key. It prints a command that starts a refund on fakes, which pauses for an approval, and a command that answers it. See [the CLI](docs/modules/framework/features/cli/business.md). It runs on Mac and Linux only, from a clone of this repository, and `kill -9` on it leaves its guard running. See [its limits](docs/modules/framework/features/cli/business.md#limits).
+
 ## Working in this repository
 
 ```bash

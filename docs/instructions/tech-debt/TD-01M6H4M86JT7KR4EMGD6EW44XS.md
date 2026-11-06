@@ -1,6 +1,6 @@
 ---
 id: "TD-01M6H4M86JT7KR4EMGD6EW44XS"
-title: "Contract README, .env in .gitignore, missing bin/baori.js"
+title: "Contract README and .env in .gitignore"
 kind: "debt"
 severity: "low"
 status: "open"
@@ -22,4 +22,4 @@ closed_reason: null
 
 ## What
 
-Pre-existing, outside the SDK change: (1) packages/contract has no README.md (RL-bd6f); (2) the root .gitignore does not ignore .env (RL-ea76); (3) packages/baori/package.json declares bin ./bin/baori.js, which does not exist (knip configuration hint); the CLI is a non-goal of the SDK change. Fix each in its own small change.
+Pre-existing, outside the SDK change: (1) packages/contract has no README.md (RL-bd6f); (2) the root .gitignore does not ignore .env (RL-ea76); (3) closed: packages/baori/bin/baori.js, the bin packages/baori/package.json declares, now exists, added by change 01M6PK1RMJMKXPXG5DJE1J9EYT. Fix each that remains in its own small change.

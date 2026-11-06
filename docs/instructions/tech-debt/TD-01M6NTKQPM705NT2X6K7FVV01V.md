@@ -3,7 +3,7 @@ id: "TD-01M6NTKQPM705NT2X6K7FVV01V"
 title: "An approval's false still lets some writes out with nobody asked: the routes the line rule does not hold"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/own_check.go"
 found_in:
@@ -15,7 +15,7 @@ session: "74e24991-53bc-43c7-9fba-c152607fac47"
 created_at: "2026-11-05T12:23:18.976Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Change 01M6PK1RMJMKXPXG5DJE1J9EYT adds the value-seen rule and holds the routes around a skip, with one test per route in runtime/internal/engine/skip_routes_test.go. Closed by route: lower ops, strict ops and a bare boolean, a number held as text, another order id or recipient, a number under the line, a condition with no binds, a second write over the line, and a read fallback over the line. What stays open is carried by name, each with a pinning test, into TD-01M6PS23KMSZ2X5NFE6V9VJV53: a lying tool result, a wrong value already in the data, a second write under the line or held as text, a plain step misdeclared access read, and a fallback's own field under the line or held as text."
 ---
 
 ## What
