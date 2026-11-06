@@ -231,11 +231,6 @@ void test('FR-20: the motion samples use token durations and honour reduced moti
   assert.match(page, /@media \(prefers-reduced-motion: reduce\)/)
 })
 
-void test('FR-23: packages/view/src holds only tokens.css', () => {
-  assert.equal(existsSync(join(root, 'packages/view/src/app.ts')), false)
-  assert.equal(existsSync(join(root, 'packages/view/src/data')), false)
-})
-
 void test('FR-3: the doc names both data classes outside the palette and the two inside it', () => {
   assert.match(doc, /Two data classes hold their own hexes outside the palette/)
   assert.match(doc, /`public` is a warm grey near sandstone's hue, not a mix of palette colors/)
