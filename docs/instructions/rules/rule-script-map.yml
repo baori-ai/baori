@@ -1,5 +1,5 @@
 schema_version: 1
-generated_at: 2026-11-06T13:49:00.407Z
+generated_at: 2026-11-06T14:02:50.435Z
 rule_files_hash: sha256-156df3a93d61423ce4cf7a9dfaa5a8fffd29adf7120363c6e31e14d4ac91566f
 rules:
   - id: RL-95d9
