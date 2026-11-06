@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+
+import type { Browser } from 'playwright'
+
+import { requireFreshBundle } from './bundle-support.js'
+import { opened, startedRuns } from './page-support.js'
+import { openBrowser } from './walk-support.js'
+
+let browser: Browser
+
+before(async () => {
+  requireFreshBundle()
+  browser = await openBrowser()
+})
+
+after(async () => {
+  await browser.close()
+})
+
+const playButton = 'button.play'
+
+void test('AC-23: play pressed twice starts one run', async () => {
+  const { page, guard, done } = await opened(browser)
+  try {
+    await page.waitForSelector(playButton)
+    await page.evaluate((selector) => {
+      const button = document.querySelector<HTMLButtonElement>(selector)
+      button?.click()
+      button?.click()
+    }, playButton)
+    await page.waitForFunction(() => document.querySelector('[data-empty]') === null)
+    assert.equal(startedRuns(guard), 1)
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-23: escape with no panel open does nothing and space on no control plays', async () => {
+  const { page, guard, done } = await opened(browser)
+  try {
+    await page.waitForSelector(playButton)
+    await page.keyboard.press('Escape')
+    assert.equal(startedRuns(guard), 0)
+    assert.equal(await page.locator('.panel').count(), 0)
+    await page.keyboard.press('Space')
+    await page.waitForFunction(() => document.querySelector('[data-empty]') === null)
+    assert.equal(startedRuns(guard), 1)
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-23: an agent with no sample stays on the drawing with one sentence and no post', async () => {
+  const { page, guard, done } = await opened(browser, { samples: [] })
+  try {
+    await page.click(playButton)
+    await page.waitForSelector('.notice')
+    assert.match((await page.textContent('.notice')) ?? '', /has no sample yet/)
+    assert.equal(startedRuns(guard), 0)
+    assert.equal(await page.locator('[data-rail="runs"] li').count(), 0)
+    assert.equal(await page.locator(playButton).isEnabled(), true)
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-23: a sample the guard refuses shows its sentence with no rail row, and Play stays', async () => {
+  const { page, done } = await opened(browser, {
+    onStart: () => ({ status: 400, body: { error: 'the input does not match the schema: id' } }),
+  })
+  try {
+    await page.click(playButton)
+    await page.waitForSelector('.notice')
+    assert.match((await page.textContent('.notice')) ?? '', /does not match the schema/)
+    assert.equal(await page.locator('[data-rail="runs"] li').count(), 0)
+    assert.equal(await page.locator(playButton).isEnabled(), true)
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-37: a guard reporting allowRemote shows the sindoor line on the page', async () => {
+  const { page, done } = await opened(browser, { allowRemote: true })
+  try {
+    await page.waitForSelector('.notice-danger')
+    assert.match((await page.textContent('.notice-danger')) ?? '', /Anyone who can reach this page/)
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-39: a guard reporting live mode shows no fakes pill on the page', async () => {
+  const { page, done } = await opened(browser, { mode: 'live' })
+  try {
+    await page.waitForSelector('.title')
+    assert.equal(await page.locator('[data-badge="fakes"]').count(), 0)
+  } finally {
+    await done()
+  }
+})

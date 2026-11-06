@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-06T22:01:21.838Z
-rule_files_hash: sha256-2e2ccad6ef37e30d622c38ba787f334438d9bd212cff1ba60799e107a1c76034
+generated_at: 2026-11-06T23:11:15.290Z
+rule_files_hash: sha256-fa943eb920c36efdaaf65f5a7b5c617fc35bad93cd71e22c4e44703034baecf3
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -3209,8 +3209,8 @@ rules:
     scripts: []
   - id: RL-1642
     source: docs/instructions/rules/react/accessibility.md
-    text: "Both themes pass basic axe checks. Not yet running: nothing runs axe in this change. It becomes a test-time check written with the view change, under `packages/view/test/`."
-    text_hash: 8bffc872566b6fd135c1ea580de622e8b335a383ad5f35f53bd6d2278f7c081f
+    text: "Both themes pass basic axe checks. No script checks this: `packages/view/test/walk.test.ts` runs axe-core on the real page at test time."
+    text_hash: 8a0d224ca22e7f79b2e58a8b79fcfcc77470d90e280b109d5fb3bf95d8ad14cd
     verifiability:
       kind: heuristic
     enforced_by: []
