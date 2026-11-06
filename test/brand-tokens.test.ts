@@ -50,6 +50,46 @@ void test('AC-13: a duration that differs between the doc and tokens.css is repo
   assert.deepEqual(docDrift(changed, css).length, 1)
 })
 
+void test('AC-13: a data class or semantic hex that differs from the doc is reported', () => {
+  for (const [from, to] of [
+    ['light-dark(#6B46A8, #B79CF0)', 'light-dark(#6B46A9, #B79CF0)'],
+    ['light-dark(#5F5A50, #B8B0A2)', 'light-dark(#5F5A50, #B8B0A3)'],
+    ['--color-surface: light-dark(#F6F1E7', '--color-surface: light-dark(#F6F1E8'],
+    ['--color-muted: light-dark(#535C5C, #A8B2AF)', '--color-muted: light-dark(#535C5C, #A8B2B0)'],
+  ] as const) {
+    assert.equal(docDrift(doc, css.replace(from, to)).length, 1, from)
+  }
+})
+
+void test('AC-13: a doc data class that names the wrong shade is reported', () => {
+  const changed = doc.replace('| `internal` | water-deep |', '| `internal` | marigold-deep |')
+  assert.deepEqual(docDrift(changed, css), [
+    '--color-data-internal: the doc differs from tokens.css in the light theme',
+  ])
+})
+
+void test('AC-13: a duration changed with its doc row removed is still reported', () => {
+  const changedCss = css.replace('--duration-fast: 120ms', '--duration-fast: 900ms')
+  const changedDoc = doc.replace('| fast | 120ms |\n', '')
+  assert.deepEqual(docDrift(changedDoc, changedCss), [
+    '--duration-fast: tokens.css holds it, the doc has no row',
+  ])
+})
+
+void test('AC-13: a token with a hex or a scale value and no doc row is reported', () => {
+  assert.equal(docDrift(doc.replace('| `--space-1` | 0.25rem |\n', ''), css).length, 1)
+  assert.equal(
+    docDrift(doc.replace('| `--color-surface` | #F6F1E7 | #0E1A1F |\n', ''), css).length,
+    1,
+  )
+})
+
+void test('FR-1: the three owner durations are unchanged', () => {
+  assert.equal(tokens.get('--duration-fast'), '120ms')
+  assert.equal(tokens.get('--duration-normal'), '240ms')
+  assert.equal(tokens.get('--duration-slow'), '480ms')
+})
+
 void test('AC-13: every font url exists with its OFL license beside it', () => {
   assert.equal(fontUrls(css).length, 3)
   assert.deepEqual(fontProblems(css, fromTokens), [])
@@ -79,6 +119,10 @@ void test('AC-14: an external url, an import or a script in the page is reported
     "@import url('http://fonts.example/a.css');",
     '<script>1</script>',
     '<img src="a.png">',
+    '<link rel="stylesheet" href="//cdn.example/a.css">',
+    "<a href='//cdn.example/'>a</a>",
+    '<img srcset="//x/a.png 1x">',
+    '<img srcset="a.png 1x">',
   ]) {
     assert.equal(reachesOut(page + planted), true, planted)
   }

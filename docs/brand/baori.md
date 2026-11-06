@@ -2,7 +2,7 @@
 
 A baori is a stepwell: steps that lead people down to something powerful and essential. Baori gives developers understandable steps to reach the power of AI. Every step stays in plain sight, so a person can follow the way down and trust what comes back up.
 
-Every visual value in any Baori UI comes from the tokens. `packages/view/src/tokens.css` is the single source, and this page is its record: changing the brand is changing those two files, and a test holds them equal. `packages/view/public/brand.html` shows all of it in a browser. This page belongs to [the living view module](../modules/living-view/index/summary.md).
+Every visual value in any Baori UI comes from the tokens. `packages/view/src/tokens.css` is the single source, and this page is its record: changing the brand is changing those two files. `test/brand-tokens.test.ts` compares every color, data class, duration, easing, type size, space and radius in the tables below with `tokens.css`, and fails when one differs or has no row. The fonts, weights, line heights and borders are not compared. `packages/view/public/brand.html` shows all of it in a browser. This page belongs to [the living view module](../modules/living-view/index/summary.md).
 
 ## Colors
 
@@ -25,6 +25,13 @@ In the dark theme words and controls use the exact colors, which measure 8.38, 8
 | `--color-sindoor-deep` | #B73E35 | 4.51 to 1 | yes |
 
 Semantic tokens follow the computer's setting through `color-scheme` and `light-dark()`: background, surface, text, muted, accent, attention, danger and focus. Each is written once. The focus color reaches 3 to 1 or more on its canvas in each theme; water alone does not on sandstone, at 1.79 to 1.
+
+Two semantic colors hold their own hexes, in both themes. Both are proposed values, awaiting the owner's review:
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--color-surface` | #F6F1E7 | #0E1A1F |
+| `--color-muted` | #535C5C | #A8B2AF |
 
 Status colors are not settled here. They arrive with the view change, under the rule on the design system page that an unknown outcome is never red.
 
