@@ -67,6 +67,31 @@ func TestBadCommandsAndFlagsAnswerASentence(t *testing.T) {
 	}
 }
 
+// @obligation AC-13
+func TestTheViewFlagHandsTheFolderToTheGuard(t *testing.T) {
+	folder := t.TempDir()
+	if err := os.WriteFile(filepath.Join(folder, "index.html"), []byte("<title>x</title>"), 0o600); err != nil {
+		t.Fatalf("writing: %v", err)
+	}
+	opts := options(t)
+	parsed, err := parseServe([]string{"--view=" + folder})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	opts.view = parsed.view
+	e, handler, err := wire(context.Background(), serving{options: opts, logger: discard()})
+	if err != nil {
+		t.Fatalf("wire: %v", err)
+	}
+	defer e.Close()
+	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://127.0.0.1:4317/", http.NoBody)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "<title>x</title>") {
+		t.Errorf("got %d %q, want the page", w.Code, w.Body.String())
+	}
+}
+
 func TestLoopbackAddressesAreAllowedAndTheFlagAllowsTheRest(t *testing.T) {
 	cases := []struct {
 		name string

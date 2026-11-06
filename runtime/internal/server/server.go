@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/netip"
@@ -29,6 +30,8 @@ type Options struct {
 	Logger *slog.Logger
 	// AllowRemote lets a request through with a Host that is not loopback.
 	AllowRemote bool
+	// View is the built bundle served at GET /, read from disk so test:go needs no build. Nil means it is not built.
+	View fs.FS
 }
 
 // Server holds what the handlers need.
@@ -45,6 +48,7 @@ func New(options Options) *Server {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.page)
+	mux.HandleFunc("GET /assets/", s.asset)
 	mux.HandleFunc("GET /api/agents", s.agents)
 	mux.HandleFunc("POST /api/reload", s.reload)
 	mux.HandleFunc("POST /api/runs", s.startRun)
@@ -57,12 +61,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/events", s.deliverEvent)
 	mux.HandleFunc("GET /api/outbox", s.outbox)
 	mux.HandleFunc("/", s.noRoute)
-	return s.protect(mux)
-}
-
-func (s *Server) page(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = io.WriteString(w, "Baori guard. The API is under /api: agents, runs, approvals, parked, events, outbox.\n")
+	return s.protect(refuseLeaving(mux))
 }
 
 func (s *Server) noRoute(w http.ResponseWriter, r *http.Request) {
