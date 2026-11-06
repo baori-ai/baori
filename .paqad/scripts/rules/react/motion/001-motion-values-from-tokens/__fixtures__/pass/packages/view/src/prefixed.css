@@ -1,0 +1,3 @@
+.a {
+  -webkit-transition: opacity var(--duration-fast);
+}
