@@ -1,37 +1,6 @@
-import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join, posix } from 'node:path'
 import { test } from 'node:test'
 
-import { findingsOf, src } from './rule-support/react-rule-harness.js'
-
-type Case = readonly [file: string, text: string]
-
-const TOKENS = ':root{--duration-fast:120ms;--ease-standard:ease-out}\n'
-
-const countOf = (script: string, [file, text]: Case): number => {
-  const dir = mkdtempSync(join(tmpdir(), 'baori-evasion-'))
-  try {
-    const path = posix.normalize(`${src}${file}`)
-    for (const [where, body] of [
-      [`${src}tokens.css`, TOKENS],
-      [path, text],
-    ] as const) {
-      mkdirSync(dirname(join(dir, where)), { recursive: true })
-      writeFileSync(join(dir, where), body)
-    }
-    return findingsOf(script, dir, [path]).length
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
-}
-
-const judge = (script: string, flagged: readonly Case[], clean: readonly Case[]): void => {
-  const missed = flagged.filter((one) => countOf(script, one) === 0)
-  const wrong = clean.filter((one) => countOf(script, one) > 0)
-  assert.deepEqual({ missed, wrong }, { missed: [], wrong: [] })
-}
+import { type Case, judge } from './rule-support/react-rule-harness.js'
 
 void test('RL-2d58: protocol-relative, node_modules and off-origin loads are findings', () => {
   judge(

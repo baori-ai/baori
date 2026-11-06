@@ -4,7 +4,7 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Reads calls by name through parentheses, casts, string keys, window, globalThis, self and parent frames, through .call, .apply and .bind, through Reflect.apply and Reflect.construct, and flags fetch and the others when destructured from a global or assigned to a name. Not seen: one of these passed as an argument (useSWR(url, fetch)), a global held in a variable first (const w = window; w.fetch()), a computed key, eval, and a load made by adding a script tag. Words in a string are not flagged."
+// false_positive_surface: "Reads script files, HTML and SVG under packages/view/src and packages/view/public, except packages/view/public/fonts, with each script block and on* attribute of markup read as code. Reads calls by name through parentheses, casts, string keys, window, globalThis, self and parent frames, through .call, .apply and .bind, through Reflect.apply and Reflect.construct, and flags fetch and the others when destructured from a global or assigned to a name. Not seen: one of these passed as an argument (useSWR(url, fetch)), a global held in a variable first (const w = window; w.fetch()), a computed key, eval, and a load made by adding a script tag. Words in a string are not flagged."
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -16,7 +16,12 @@ if (!ts) {
   process.stderr.write('typescript cannot be loaded\n');
   process.exit(2);
 }
-const IN_SCOPE = /^packages\/view\/src\/.*\.(ts|tsx|js|jsx|mjs|mts|cts|cjs)$/;
+const IN_SCOPE = /^packages\/view\/(?:src|public)\/.*\.(ts|tsx|js|jsx|mjs|mts|cts|cjs|html?|svg)$/;
+const FONTS = /^packages\/view\/public\/fonts\//;
+const MARKUP = /\.(?:html?|svg)$/;
+const SCRIPT_BLOCK = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+const NOT_CODE = /\btype\s*=\s*["']?(?!module\b|text\/javascript\b|application\/javascript\b)[^"'\s>]/i;
+const HANDLER = /\son[a-z]+\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 const DATA = /^packages\/view\/src\/data\//;
 const GLOBALS = new Set(['window', 'globalThis', 'self', 'parent', 'top', 'opener', 'frames']);
 const FORWARDERS = new Set(['call', 'apply', 'bind']);
@@ -103,15 +108,24 @@ function reached(node) {
   return ts.isNewExpression(node) && CONNECTIONS.has(nameOf(node.expression)) ? nameOf(node.expression) : null;
 }
 
-for (const file of files) {
-  if (!IN_SCOPE.test(file) || DATA.test(file)) continue;
-  const source = parsed(ts, file, readFileSync(join(projectRoot, file), 'utf8'));
+function codeIn(file, text) {
+  if (!MARKUP.test(file)) return [{ code: text, firstLine: 1 }];
+  const lineOf = (index) => text.slice(0, index).split('\n').length;
+  const blocks = [...text.matchAll(SCRIPT_BLOCK)]
+    .filter((m) => !NOT_CODE.test(m[1]))
+    .map((m) => ({ code: m[2], firstLine: lineOf(m.index + m[0].indexOf('>') + 1) }));
+  const handlers = [...text.matchAll(HANDLER)].map((m) => ({ code: m[1] ?? m[2], firstLine: lineOf(m.index + 1) }));
+  return [...blocks, ...handlers];
+}
+
+function judge(file, { code, firstLine }) {
+  const source = parsed(ts, file, code);
   const visit = (node) => {
     const what = reached(node);
     if (what) {
       findings.push({
         file,
-        line: lineAt(source, node),
+        line: firstLine + lineAt(source, node) - 1,
         message: `${what} outside src/data/. Fix: move it to the module under packages/view/src/data/ and render its state.`,
         severity: 'high',
       });
@@ -119,6 +133,11 @@ for (const file of files) {
     ts.forEachChild(node, visit);
   };
   visit(source);
+}
+
+for (const file of files) {
+  if (!IN_SCOPE.test(file) || FONTS.test(file) || DATA.test(file)) continue;
+  for (const piece of codeIn(file, readFileSync(join(projectRoot, file), 'utf8'))) judge(file, piece);
 }
 process.stdout.write(JSON.stringify({ rule_id: 'RL-80f5', kind: 'deterministic', findings }));
 

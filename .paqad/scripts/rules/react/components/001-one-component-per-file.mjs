@@ -4,7 +4,7 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "A component is a PascalCase function holding JSX or createElement (aliases followed, document.createElement not), a memo, forwardRef or lazy wrapper, a class that extends Component or PureComponent or holds JSX, or an anonymous default export of one of those. It counts when declared at the top level, inside another function, assigned as Card.Header, or held under a PascalCase key of a top-level object, in any script file of the view. Not seen: a component made by another factory, by Object.assign or under a computed key. A PascalCase helper that holds JSX counts as one. One class named after its file passes here: RL-a9a0, which bans classes, is read in review."
+// false_positive_surface: "A component is a PascalCase function holding JSX or createElement (aliases followed, document.createElement not), a memo, forwardRef or lazy wrapper, a class that extends Component or PureComponent or holds JSX, or an anonymous default export of one of those. It counts when declared at the top level, inside another function, assigned as Card.Header, or held under a PascalCase key of a top-level object, in any script file under packages/view/src or packages/view/public, except packages/view/public/fonts. Not seen: a component made by another factory, by Object.assign or under a computed key. A PascalCase helper that holds JSX counts as one. One class named after its file passes here: RL-a9a0, which bans classes, is read in review."
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { extname, join } from 'node:path';
@@ -16,7 +16,8 @@ if (!ts) {
   process.stderr.write('typescript cannot be loaded\n');
   process.exit(2);
 }
-const IN_SCOPE = /^packages\/view\/src\/.*\.(ts|tsx|js|jsx|mjs|mts|cts|cjs)$/;
+const IN_SCOPE = /^packages\/view\/(?:src|public)\/.*\.(ts|tsx|js|jsx|mjs|mts|cts|cjs)$/;
+const FONTS = /^packages\/view\/public\/fonts\//;
 const SKIP = /\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)__tests__\//;
 const BASES = new Set(['Component', 'PureComponent']);
 const WRAPPERS = new Set(['memo', 'forwardRef', 'lazy']);
@@ -135,7 +136,7 @@ function componentsIn(source) {
 }
 
 for (const file of files) {
-  if (!IN_SCOPE.test(file) || SKIP.test(file)) continue;
+  if (!IN_SCOPE.test(file) || FONTS.test(file) || SKIP.test(file)) continue;
   const source = parsed(ts, file, readFileSync(join(projectRoot, file), 'utf8'));
   makers = aliasesIn(source, new Set(MAKERS));
   const components = componentsIn(source);

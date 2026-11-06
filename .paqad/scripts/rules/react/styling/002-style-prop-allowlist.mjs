@@ -4,7 +4,7 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Reads style props in JSX, createElement, cloneElement and the jsx runtime's jsx and jsxs, by import alias, by const alias and through destructuring, and flags any spread of props it cannot read, on a component too. A style tag is refused. transform must be computed: a string, a template with no substitution, or a ternary or other expression of only those is a finding. Not seen: an element's style set from code, element.style.color = x; a maker passed as an argument or held in a property; and whether a computed transform is truly dynamic. document.createElement is not React's and is left alone."
+// false_positive_surface: "Reads script files under packages/view/src and packages/view/public, except packages/view/public/fonts; HTML is not read here, so a style block in HTML is judged as CSS by the color, motion and imports scripts. Reads style props in JSX, createElement, cloneElement and the jsx runtime's jsx and jsxs, by import alias, by const alias and through destructuring, and flags any spread of props it cannot read, on a component too. A style tag is refused. transform must be computed: a string, a template with no substitution, or a ternary or other expression of only those is a finding. Not seen: an element's style set from code, element.style.color = x; a maker passed as an argument or held in a property; and whether a computed transform is truly dynamic. document.createElement is not React's and is left alone."
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -16,7 +16,8 @@ if (!ts) {
   process.stderr.write('typescript cannot be loaded\n');
   process.exit(2);
 }
-const IN_SCOPE = /^packages\/view\/src\/.*\.(tsx|jsx|ts|js|mjs|mts|cts|cjs)$/;
+const IN_SCOPE = /^packages\/view\/(?:src|public)\/.*\.(tsx|jsx|ts|js|mjs|mts|cts|cjs)$/;
+const FONTS = /^packages\/view\/public\/fonts\//;
 const MAKERS = new Set(['createElement', 'cloneElement', 'jsx', 'jsxs']);
 const lineAt = (source, node) => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 const add = (file, line, what) =>
@@ -102,7 +103,7 @@ function judgeMaker(file, line, { tag, given }) {
 }
 
 for (const file of files) {
-  if (!IN_SCOPE.test(file)) continue;
+  if (!IN_SCOPE.test(file) || FONTS.test(file)) continue;
   const source = parsed(ts, file, readFileSync(join(projectRoot, file), 'utf8'));
   const names = aliasesIn(source, new Set(MAKERS));
   const visit = (node) => {

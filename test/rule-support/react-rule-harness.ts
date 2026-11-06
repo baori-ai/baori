@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, posix, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const root = fileURLToPath(new URL('../..', import.meta.url))
@@ -45,3 +46,31 @@ export const assertJudged = (script: string, flagged: string[], clean: string[])
 }
 
 export const inSrc = (...names: string[]): string[] => names.map((name) => `${src}${name}`)
+
+export type Case = readonly [file: string, text: string]
+
+const TOKENS = ':root{--duration-fast:120ms;--ease-standard:ease-out}\n'
+
+const countOf = (script: string, [file, text]: Case): number => {
+  const dir = mkdtempSync(join(tmpdir(), 'baori-evasion-'))
+  try {
+    const path = posix.normalize(`${src}${file}`)
+    for (const [where, body] of [
+      [`${src}tokens.css`, TOKENS],
+      [path, text],
+    ] as const) {
+      mkdirSync(dirname(join(dir, where)), { recursive: true })
+      writeFileSync(join(dir, where), body)
+    }
+    return findingsOf(script, dir, [path]).length
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/** Every flagged case gives a finding and every clean one none, or the assertion names them. */
+export const judge = (script: string, flagged: readonly Case[], clean: readonly Case[]): void => {
+  const missed = flagged.filter((one) => countOf(script, one) === 0)
+  const wrong = clean.filter((one) => countOf(script, one) > 0)
+  assert.deepEqual({ missed, wrong }, { missed: [], wrong: [] })
+}
