@@ -1,6 +1,9 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { assertJudged, inSrc } from './rule-support/react-rule-harness.js'
+import { assertJudged, inSrc, root } from './rule-support/react-rule-harness.js'
 
 const COLOR = 'styling/001-no-color-literals'
 const STYLE = 'styling/002-style-prop-allowlist'
@@ -121,3 +124,51 @@ void test('AC-11: the component script flags two components and a wrong file nam
     ),
   )
 })
+
+const ROUTES: readonly (readonly [page: string, id: string, routes: readonly string[]])[] = [
+  ['components', 'RL-7e6c', ['another factory', '`Object.assign`', 'computed key']],
+  ['state', 'RL-80f5', ['held in a variable first', 'computed key', '`eval`', 'added script tag']],
+  [
+    'motion',
+    'RL-f2d7',
+    [
+      '`element.animate()`',
+      'held in a variable',
+      '`style.cssText`',
+      'CSS inside a string or template string',
+      'script block in HTML',
+    ],
+  ],
+  [
+    'styling',
+    'RL-cc6b',
+    [
+      'held in a variable',
+      'value on the next line',
+      'hex under a `hash`',
+      'unkeyed JSON',
+      '`transparent`',
+      '`currentColor`',
+      'system colors',
+    ],
+  ],
+  [
+    'styling',
+    'RL-dd44',
+    ['set from code', 'maker passed as an argument or held in a property', 'truly dynamic'],
+  ],
+  ['styling', 'RL-2d58', ['computed module name', 'set from code', 'template with a substitution']],
+  ['dependencies', 'RL-4af6', ['any other name', '`pnpm.overrides`', 'root manifest']],
+]
+
+for (const [page, id, routes] of ROUTES) {
+  void test(`FR-12: ${id} lists its open routes in the rule itself`, () => {
+    const text = readFileSync(join(root, `docs/instructions/rules/react/${page}.md`), 'utf8')
+    const rule = text.split('\n').find((line) => line.includes(`@rule ${id}`)) ?? ''
+    assert.match(rule, /Open routes, left to review:/)
+    assert.deepEqual(
+      routes.filter((route) => !rule.includes(route)),
+      [],
+    )
+  })
+}
