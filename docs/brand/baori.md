@@ -18,15 +18,15 @@ The palette is these five. Everything else is derived from them.
 
 In the dark theme words and controls use the exact colors, which measure 8.38, 8.94 and 4.75 to 1 on well. In the light theme the exact colors stay for large areas, because they do not reach 4.5 to 1 on sandstone, and words and controls use three darker shades:
 
-| Token | Hex | On sandstone | Awaiting owner review |
+| Token | Hex | On sandstone | Accepted by the owner |
 | --- | --- | --- | --- |
-| `--color-water-deep` | #127370 | 4.56 to 1 | yes |
-| `--color-marigold-deep` | #85602B | 4.57 to 1 | yes |
-| `--color-sindoor-deep` | #B73E35 | 4.51 to 1 | yes |
+| `--color-water-deep` | #127370 | 4.56 to 1 | 6 November 2026 |
+| `--color-marigold-deep` | #85602B | 4.57 to 1 | 6 November 2026 |
+| `--color-sindoor-deep` | #B73E35 | 4.51 to 1 | 6 November 2026 |
 
 Semantic tokens follow the computer's setting through `color-scheme` and `light-dark()`: background, surface, text, muted, accent, attention, danger and focus. Each is written once. The focus color reaches 3 to 1 or more on its canvas in each theme; water alone does not on sandstone, at 1.79 to 1.
 
-Two semantic colors hold their own hexes, in both themes. Both are proposed values, awaiting the owner's review:
+Two semantic colors hold their own hexes, in both themes. The owner accepted both on 6 November 2026:
 
 | Token | Light | Dark |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Status colors are not settled here. They arrive with the view change, under the 
 
 ## Data classes and the untrusted marker
 
-Each class has its own color and always carries its word and a shape, so color is never the only signal. Secret is not red, so it never reads as danger. All four are proposed values, awaiting the owner's review.
+Each class has its own color and always carries its word and a shape, so color is never the only signal. Secret is not red, so it never reads as danger. The owner accepted all four on 6 November 2026.
 
 | Class | Light | Dark | Shape |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ The owner's palette gives sindoor both danger and untrusted, so the untrusted ma
 
 The three families are bundled as variable latin woff2 under `packages/view/public/fonts/`, with their OFL licenses and `SOURCES.md` beside them. No CDN anywhere.
 
-The rest of this section and the next three are proposed values, awaiting the owner's review.
+The owner accepted the rest of this section and the next three on 6 November 2026.
 
 | Type scale | Size |
 | --- | --- |
@@ -107,4 +107,4 @@ The rest of this section and the next three are proposed values, awaiting the ow
 | `--ease-enter` | cubic-bezier(0, 0, 0.2, 1) |
 | `--ease-exit` | cubic-bezier(0.4, 0, 1, 1) |
 
-The durations are the owner's. The easings are proposed, awaiting review.
+The durations are the owner's. The owner accepted the easings on 6 November 2026.
