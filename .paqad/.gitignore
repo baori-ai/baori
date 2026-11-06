@@ -50,3 +50,7 @@ ledger/
 compliance/
 tmp/
 # <<< paqad-ai managed <<<
+
+# Rule fixtures may use any folder name, so the patterns above never drop one.
+!scripts/rules/**/__fixtures__/**
+scripts/rules/**/__fixtures__/**/.DS_Store
