@@ -51,7 +51,7 @@ The react family's scripts live under `.paqad/scripts/rules/react/`:
 | `styling/002-style-prop-allowlist.mjs` | RL-dd44 |
 | `styling/003-imports-allowed.mjs` | RL-2d58 |
 
-Scripts to write once the code they check exists: no provider SDK import or model API call under `packages/` and `runtime/`; a schema change ships with its example and test; `types.ts` is generated; `runtime/go.mod` has no requires; no key-shaped strings in the tree; no bare `throw new Error` in the compiler; every plan step kind has a renderer in the view; every event name has a reducer case; no `process.env` or `fetch` in a `Tool` body.
+Scripts to write once the code they check exists: a schema change ships with its example and test; no key-shaped strings in the tree; no bare `throw new Error` in the compiler; every plan step kind has a renderer in the view; every event name has a reducer case; no `process.env` or `fetch` in a `Tool` body.
 
 ## After onboarding
 

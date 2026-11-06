@@ -26,8 +26,6 @@ closed_reason: null
 
 The cause sits in paqad's installer, outside this repository. The owner chose to track it rather than work around it in this change.
 
-## Follow-up
-
 ## What now catches it
 
 `scripts/check-pre-push-hook.mjs` fails when `.git/hooks/pre-push` holds anything after lefthook's call, or does not run lefthook at all. It runs in the `pre-push-hook-intact` pre-commit job and in `npm test` through `test/pre-push-hook.test.ts`. The append was reproduced in a scratch repo with paqad's own `installGitHooks`: a push with a pre-push job that always fails was refused before the install and went through after it, and the check failed on that hook and stopped a commit.

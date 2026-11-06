@@ -1,6 +1,6 @@
 # The living view
 
-**State:** planned. The brand exists: `packages/view` holds the tokens in `src/tokens.css`, the bundled fonts in `public/fonts/` and the preview page `public/brand.html`, with the record in `docs/brand/baori.md`. The view itself is still planned: there is no component and no test in the package yet. The brand's tests are at the repository root, in `test/brand-tokens.test.ts`, and the react rule scripts' tests are in `test/react-rule-scripts.test.ts`. **Package:** `@baori/view`.
+**State:** planned. The brand exists: `packages/view` holds the tokens in `src/tokens.css`, the bundled fonts in `public/fonts/` and the preview page `public/brand.html`, with the record in `docs/brand/baori.md`. The view itself is still planned: there is no component and no test in the package yet. The brand's tests are at the repository root, in `test/brand-tokens.test.ts`, and the react rule scripts' tests are in `test/react-rule-scripts.test.ts` and `test/react-rule-lists.test.ts`. **Package:** `@baori/view`.
 
 ## What it will be for
 
@@ -31,7 +31,9 @@ The visual vocabulary the requirements fix, and what is still to decide, is in t
 
 ## Rules for view code
 
-View code follows the react family in `docs/instructions/rules/react/` (components, state, styling, motion, accessibility, dependencies), next to `docs/instructions/rules/baori/living-view.md`. `npm run rules` runs seven scripts for the checkable ones. With no view code yet, a green run proves the scripts on their fixtures, not that any view follows them. The axe and bundle-size checks are rule text only until the view change.
+View code follows the react family in `docs/instructions/rules/react/` (components, state, styling, motion, accessibility, dependencies), next to `docs/instructions/rules/baori/living-view.md`. `npm run rules` runs seven scripts for the checkable ones. With no view code yet, a green run proves the scripts on their fixtures, not that any view follows them. Axe and the bundle size limit do not run in this repository until the view exists: they are rule text only until the view change.
+
+On 6 November 2026, axe-core reported 0 violations on `public/brand.html` in Chrome and Firefox. That was a one-off run by hand from a scratch folder, not a repeating check, so nothing holds the result. Safari is unproven: `safaridriver` refuses a session until the owner turns on "Allow remote automation" in Safari's Developer settings. The details are in [the rules check](../../../instructions/stack/README.md#the-rules-check).
 
 The third-party runtime dependencies allowed are `react`, `react-dom` and `@dagrejs/dagre`, pinned exact. None is installed yet. The view's `devDependencies` hold only the build tools `esbuild`, `typescript`, `tsx` and the `@types` of node, react and react-dom, at any version. View source imports only those runtime packages, `@baori/*`, `node:*` and its own files. A package outside these lists needs a ruling from the owner.
 
