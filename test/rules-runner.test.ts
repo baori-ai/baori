@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
@@ -216,4 +216,43 @@ void test('AC-25: with paqad missing the run exits non-zero and names the instal
   } finally {
     project.close()
   }
+})
+
+const IGNORED_ELSEWHERE = [
+  'ledger',
+  'checks',
+  'compliance',
+  'tmp',
+  'logs',
+  'cache',
+  'session',
+  'context',
+  'patterns',
+  'theme',
+]
+
+void test('AC-3: no pattern in the paqad ignore file can drop a rule fixture', () => {
+  const left = execFileSync(
+    'git',
+    ['ls-files', '--others', '--ignored', '--exclude-standard', '--', '.paqad/scripts/rules'],
+    { cwd: root, encoding: 'utf8' },
+  )
+    .split('\n')
+    .filter((file) => file.includes('/__fixtures__/') && !file.endsWith('/.DS_Store'))
+  assert.deepEqual(left, [])
+  for (const folder of IGNORED_ELSEWHERE) {
+    const path = `.paqad/scripts/rules/demo/__fixtures__/fail/${folder}/a.ts`
+    const { stdout } = spawnSync('git', ['check-ignore', '-v', path], {
+      cwd: root,
+      encoding: 'utf8',
+    })
+    assert.match(stdout, /:!scripts\/rules\/\*\*\/__fixtures__/, folder)
+  }
+})
+
+void test('AC-3: the ledger fixture of rule 005 is tracked, so a fresh clone has it', () => {
+  const ledger =
+    '.paqad/scripts/rules/baori/code-shape/005-cross-module-import/__fixtures__/fail/app/finance/agents/ledger/Ledger.ts'
+  const { status } = spawnSync('git', ['ls-files', '--error-unmatch', ledger], { cwd: root })
+  assert.equal(status, 0)
 })
