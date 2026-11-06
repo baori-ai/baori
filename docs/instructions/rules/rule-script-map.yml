@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-06T12:10:51.425Z
-rule_files_hash: sha256-be9a5384a12d853bcea7265a5a0b4488d4f3124ed0d25b93e36e610bc551f770
+generated_at: 2026-11-06T12:26:53.777Z
+rule_files_hash: sha256-d788dc2980b1aab7ae20a3aeaa6d2a4c1365faee866fdcd21063006900ae859f
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -3189,5 +3189,181 @@ rules:
     verifiability:
       kind: unverifiable
       reason: Editorial judgement for written content.
+    enforced_by: []
+    scripts: []
+  - id: RL-771d
+    source: docs/instructions/rules/react/accessibility.md
+    text: "Interactive means a button or a link, never a div with `onClick`. No script checks this: it is read and followed in review."
+    text_hash: 773d11a50b107d7ba7511930114f6ed82a6441359cbf65de9e859aa42183edf1
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-fc56
+    source: docs/instructions/rules/react/accessibility.md
+    text: "Focus is visible, using the focus token. No script checks this: it is read and followed in review."
+    text_hash: 8e352dceac2babba9d419976eaff2aa83faea06d2da668464efb3b87044d08dc
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-1642
+    source: docs/instructions/rules/react/accessibility.md
+    text: "Both themes pass basic axe checks. Not yet running: nothing runs axe in this change. It becomes a test-time check written with the view change, under `packages/view/test/`."
+    text_hash: 8bffc872566b6fd135c1ea580de622e8b335a383ad5f35f53bd6d2278f7c081f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a9a0
+    source: docs/instructions/rules/react/components.md
+    text: "A component is a function component, never a class. No script checks this: it is read and followed in review."
+    text_hash: 689fd1b886afab649091c4e54aee8fec0ae3ca9ac8a2180de27ef637622075f3
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7e6c
+    source: docs/instructions/rules/react/components.md
+    text: One component per file, and the file is named after the component. A `memo` or `forwardRef` wrapper counts as the file's one component; a lowercase helper beside it is fine. Enforced by `.paqad/scripts/rules/react/components/001-one-component-per-file.mjs`.
+    text_hash: 3582ef6ce8d05da6c96c7d59627c7f44bf3976105548d93d50dcdb34902d171d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-0f4e
+    source: docs/instructions/rules/react/components.md
+    text: "Props are typed and named `<Component>Props`. No script checks this: it is read and followed in review."
+    text_hash: 9625bec0504e10e4d591dcacb03ad1a787d4ed3c39894dcc61f65ffd34fe3e72
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-0a9c
+    source: docs/instructions/rules/react/components.md
+    text: A component renders state. It MUST NOT fetch or own a connection. Enforced by `.paqad/scripts/rules/react/state/001-network-only-in-data.mjs`.
+    text_hash: 8703d0b035ac6378902fdc7e0d4408b5cbed90c57798265bfc911397c8976755
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-fae6
+    source: docs/instructions/rules/react/components.md
+    text: "No component goes over the file limit of RL-8fa9; split it by concern. No script here checks this: it is read and followed in review."
+    text_hash: 276388b89a2fe3b27bb2feb0dacdb1658f81c58a52638a20d32338921dc6a08e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-4af6
+    source: docs/instructions/rules/react/dependencies.md
+    text: The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`.
+    text_hash: 8eb32e0d11b39a5505a7d04283535409d01f4c01dac05b91c66a97d7d392f094
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-f986
+    source: docs/instructions/rules/react/dependencies.md
+    text: "The built bundle stays under 300KB gzipped, counting built JS and CSS, with fonts as separate static files. Not yet running: nothing measures the bundle in this change. It becomes a test-time check written with the view change, under `packages/view/test/`."
+    text_hash: 72327933aff70036596441e88b3a5639ed9372962df1343838e6cb7f3251473e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-e247
+    source: docs/instructions/rules/react/dependencies.md
+    text: Anything new needs a ruling from the owner. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`, whose finding says so.
+    text_hash: 59dba9978ff564cbe9e1229b1f8650c9621a4143cf78a2493b1cf2476fef9e28
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-f2d7
+    source: docs/instructions/rules/react/motion.md
+    text: Animation durations and easings come from tokens. Enforced by `.paqad/scripts/rules/react/motion/001-motion-values-from-tokens.mjs`.
+    text_hash: 090c8b715f6991eef34fdc2c42908bb09115fa3f78574a16e76ca549815533cf
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-36cf
+    source: docs/instructions/rules/react/motion.md
+    text: "Every animation honours `prefers-reduced-motion` with a legible static state. No script checks this: it is read and followed in review."
+    text_hash: 7f24d278e4d13f9da49af5ecc7ca8aa4b40725624372475478123a805c24dfed
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-fab5
+    source: docs/instructions/rules/react/motion.md
+    text: "Animate `transform` and `opacity` only. No script checks this: it is read and followed in review."
+    text_hash: bab7685fa0d91b7fc2c885f0b9f28020220509f4708eba07ca5f1e7a5b1e569e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-20e2
+    source: docs/instructions/rules/react/state.md
+    text: "All run and plan state lives in a pure reducer over the contract's events, tested as data without a browser. No script checks this: it is read and followed in review."
+    text_hash: 9afaa3d994b375837fa29d8a87bb503d7f5ffca575776f1796283ea586bcc293
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-fbea
+    source: docs/instructions/rules/react/state.md
+    text: "Selectors are pure functions. No script checks this: it is read and followed in review."
+    text_hash: 4ef41967618ccac48f6b961865ae00f1eed136142b00eb68e6efd9157315b5c6
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-bdf6
+    source: docs/instructions/rules/react/state.md
+    text: "Effects exist only at the edges: one SSE module and one fetch module under `src/data/`. No script checks this: it is read and followed in review."
+    text_hash: b1b30c46d2474dd863f4ca42a96582b97f43598938c23c86bf9544baff470c1b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-80f5
+    source: docs/instructions/rules/react/state.md
+    text: No `fetch`, `EventSource` or `WebSocket` in a component or hook outside `src/data/`. Enforced by `.paqad/scripts/rules/react/state/001-network-only-in-data.mjs`.
+    text_hash: 8ce69e1b28a415809d8834b85850eb65fc342cf72c80f608c38769a3de1e7f07
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3610
+    source: docs/instructions/rules/react/styling.md
+    text: Every color, font, size, radius and duration comes from `tokens.css`. No script checks this as a whole; the two scripts below check its sharpest parts, and the rest is read and followed in review.
+    text_hash: 30dfb961c91d03a27508e1a440b11a2c56c235247b36d71602d77d899371d329
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-cc6b
+    source: docs/instructions/rules/react/styling.md
+    text: No hex, rgb or hsl literal outside `tokens.css`. Enforced by `.paqad/scripts/rules/react/styling/001-no-color-literals.mjs`.
+    text_hash: 192d6bb072028e3b761092fd06354a24192bddbe8242465d75f192cb1d43fbf5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-dd44
+    source: docs/instructions/rules/react/styling.md
+    text: "No inline style object except a computed `transform`: a style prop holds `transform` and nothing else. Enforced by `.paqad/scripts/rules/react/styling/002-style-prop-allowlist.mjs`."
+    text_hash: 26743ab8a5d7a3639b27c81a4eef9feef6c45e20cb3ffaa16146a33893110289
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-2d58
+    source: docs/instructions/rules/react/styling.md
+    text: No CSS framework, no UI kit, no icon pack. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`, since none of them can be installed.
+    text_hash: 6a8bd4a8c018c5435743d27e19e1eb958ba0b5ca2e218a21dad889b6e3db4a41
+    verifiability:
+      kind: heuristic
     enforced_by: []
     scripts: []
