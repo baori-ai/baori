@@ -13,7 +13,7 @@ const findings = [];
 const ESLINT = /^(eslint\.config\.(js|mjs|cjs|ts|mts|cts)|\.eslintrc(\.(js|cjs|json|yaml|yml))?)$/;
 const PRETTIER = /^(\.prettierrc(\.(json|json5|yaml|yml|toml|js|cjs|mjs|ts|mts|cts))?|prettier\.config\.(js|cjs|mjs|ts|mts|cts))$/;
 const SKIP = new RegExp(
-  '(^|/)(node_modules|dist|\\.paqad/scripts/rules/.*/__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
+  '(^|/)(node_modules|dist)/|^\\.paqad/scripts/rules/.*/__fixtures__/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/',
 );
 const EXPECTED = { semi: false, singleQuote: true, trailingComma: 'all', printWidth: 100 };

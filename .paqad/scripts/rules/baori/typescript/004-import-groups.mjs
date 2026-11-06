@@ -15,7 +15,7 @@ const TS_FILE = /\.(ts|mts|cts|tsx)$/;
 const BUILTINS = new Set(builtinModules);
 const GROUPS = ['Node built-in', 'external package', 'Baori package', 'relative'];
 const SKIP = new RegExp(
-  '(^|/)(node_modules|dist|\\.paqad/scripts/rules/.*/__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
+  '(^|/)(node_modules|dist)/|^\\.paqad/scripts/rules/.*/__fixtures__/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/',
 );
 

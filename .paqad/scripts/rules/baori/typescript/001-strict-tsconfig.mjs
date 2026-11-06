@@ -20,7 +20,7 @@ const FLAGS = [
   'verbatimModuleSyntax',
 ];
 const TSCONFIG = /(^|\/)tsconfig[^/]*\.json$/;
-const SKIP = /(^|\/)(node_modules|dist|\.paqad\/scripts\/rules\/.*\/__fixtures__)\/|^(\.paqad|\.claude|\.codex|\.idea)\//;
+const SKIP = /(^|\/)(node_modules|dist)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|^(\.paqad|\.claude|\.codex|\.idea)\//;
 
 function lenientJson(text) {
   let out = '';

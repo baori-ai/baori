@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SKIP = [
-  /(^|\/)(node_modules|dist|\.paqad\/scripts\/rules\/.*\/__fixtures__|\.git|vendor|testdata)\//,
+  /(^|\/)(node_modules|dist|\.git|vendor|testdata)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//,
   /^(\.paqad|\.claude|\.codex|\.idea)\//,
   /^(AGENTS|CLAUDE)\.md$/,
   /^packages\/baori\/test\/__fixtures__\/worker-shop\/app\/fakes\/ignored\.test\.ts$/,

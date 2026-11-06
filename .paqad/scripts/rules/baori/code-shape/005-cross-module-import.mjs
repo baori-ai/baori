@@ -26,7 +26,7 @@ const KINDS = new Set([
   'lib',
   'fakes',
 ]);
-const SKIP = new RegExp('(^|/)(node_modules|dist|\\.paqad/scripts/rules/.*/__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/|^packages/baori/test/__fixtures__/modules/app/finance/agents/ledger/Ledger\\.ts$');
+const SKIP = new RegExp('(^|/)(node_modules|dist)/|^\\.paqad/scripts/rules/.*/__fixtures__/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/|^packages/baori/test/__fixtures__/modules/app/finance/agents/ledger/Ledger\\.ts$');
 const UNDER_APP = /^((?:.*\/)?app)\/([^/]+)\/(?:([^/]+)\/)?/;
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g;
 
