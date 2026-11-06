@@ -32,6 +32,10 @@ type Options struct {
 	AllowRemote bool
 	// View is the built bundle served at GET /, read from disk so test:go needs no build. Nil means it is not built.
 	View fs.FS
+	// Mode is the mode this guard runs in, reported so the view can state a run's reach before any run.
+	Mode string
+	// Samples is the folder of sample inputs a dev guard was given, one <agent>.json each. Nil means none.
+	Samples fs.FS
 }
 
 // Server holds what the handlers need.
@@ -50,6 +54,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", s.page)
 	mux.HandleFunc("GET /assets/", s.asset)
 	mux.HandleFunc("GET /api/agents", s.agents)
+	mux.HandleFunc("GET /api/agents/{agent}", s.agent)
 	mux.HandleFunc("POST /api/reload", s.reload)
 	mux.HandleFunc("GET /api/runs", s.runs)
 	mux.HandleFunc("POST /api/runs", s.startRun)
@@ -70,7 +75,9 @@ func (s *Server) noRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) agents(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"agents": s.options.Plans.Agents()})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"agents": s.options.Plans.Agents(), "mode": s.options.Mode, "allowRemote": s.options.AllowRemote,
+	})
 }
 
 func (s *Server) reload(w http.ResponseWriter, r *http.Request) {
