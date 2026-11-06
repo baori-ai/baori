@@ -1,0 +1,44 @@
+import type { ReactElement } from 'react'
+
+import type { GraphNode } from '../../diagram/plan-graph.js'
+import { kindWord, statusWord, titleOf, toneOf } from '../../diagram/words.js'
+import type { StepState } from '../../state/run-state.js'
+
+export interface LaneBlockProps {
+  readonly node: GraphNode
+  readonly state?: StepState
+  readonly onOpen: (path: string) => void
+}
+
+export const LaneBlock = ({ node, state, onOpen }: LaneBlockProps): ReactElement | null => {
+  const { step } = node
+  if (step === undefined) return null
+  const status = state?.status ?? 'idle'
+  const title = titleOf(step)
+  return (
+    <g className={`lanes tone-${toneOf(status)}`}>
+      <rect
+        className="lanes-frame"
+        x={node.x}
+        y={node.y}
+        width={node.width}
+        height={node.height}
+        rx="8"
+      />
+      <foreignObject x={node.x} y={node.y} width={node.width} height="32">
+        <button
+          type="button"
+          className="lanes-label"
+          data-step={node.path}
+          data-status={status}
+          aria-label={`${title}, ${statusWord(status)}`}
+          onClick={() => {
+            onOpen(node.path)
+          }}
+        >
+          {kindWord(step.kind)}, {statusWord(status)}
+        </button>
+      </foreignObject>
+    </g>
+  )
+}

@@ -9,6 +9,7 @@ import {
   conditionOf,
   kindWord,
   kindWords,
+  peopleOf,
   statusWord,
   titleOf,
   toneOf,
@@ -51,4 +52,12 @@ void test('FR-30: an approval shows its condition label from the plan verbatim',
   assert.equal(titleOf(step), 'When order total is over 100, support lead approves within 2 days')
   assert.equal(conditionOf({ id: 'x', kind: 'code', step: 'x' } as unknown as Step), undefined)
   assert.equal(titleOf({ id: 'x', kind: 'code', step: 'x' } as unknown as Step), 'x')
+})
+
+void test('FR-39: an approval says who answers and within how long, from the plan', () => {
+  const step = refundPlan().steps.find(({ id }) => id === 'largeRefund')
+  assert.ok(step !== undefined)
+  assert.equal(peopleOf(step), 'support-lead, within 2d')
+  assert.equal(peopleOf({ id: 'x', kind: 'approval', approvers: ['a'] } as unknown as Step), 'a')
+  assert.equal(peopleOf({ id: 'x', kind: 'code' } as unknown as Step), '')
 })

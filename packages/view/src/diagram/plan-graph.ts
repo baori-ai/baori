@@ -1,6 +1,7 @@
 import type { Step } from '@baori/contract'
 
 import type { Box, Shape } from './compose.js'
+import { grouped, joined } from './plan-steps.js'
 import type { Point, PlacedNode } from './layout.js'
 import { GAPS, SIZES } from './sizes.js'
 
@@ -41,9 +42,6 @@ const sizeOf = (step: Step): { width: number; height: number } => {
   return step.kind === 'wait' || step.kind === 'waitFor' ? SIZES.small : SIZES.step
 }
 
-const grouped = (step: Step): readonly Step[] | undefined =>
-  'steps' in step ? step.steps : undefined
-
 const innerOf = (
   step: Step,
   expanded: ReadonlySet<string>,
@@ -71,8 +69,6 @@ export const shapeOf = (step: Step, prefix: string, expanded: ReadonlySet<string
   }
   return { kind: 'leaf', id: path, ...sizeOf(step) }
 }
-
-const joined = (prefix: string, id: string): string => (prefix === '' ? id : `${prefix}.${id}`)
 
 export interface Known {
   readonly step: Step

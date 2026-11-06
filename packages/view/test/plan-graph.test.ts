@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import type { Plan, Step } from '@baori/contract'
 
 import { ENTRY, OUTPUT, type GraphNode } from '../src/diagram/plan-graph.js'
+import { findStep, stepTotal } from '../src/diagram/plan-steps.js'
 import { planGraph } from '../src/diagram/plan-picture.js'
 import { refundPlan } from './events-support.js'
 
@@ -136,4 +137,17 @@ void test('AC-43: a plan with no steps still draws entry to output', () => {
     [ENTRY, OUTPUT],
   )
   assert.equal(drawn.edges.length, 1)
+})
+
+void test('FR-34: the step counter total counts every step of the plan', () => {
+  assert.equal(stepTotal(plan.steps), 15)
+})
+
+void test('FR-32: a step is found by its path, inside a group, a sub-agent or as a fallback', () => {
+  assert.equal(findStep(plan.steps, 'type')?.kind, 'ai')
+  assert.equal(findStep(plan.steps, 'lookups.order')?.id, 'order')
+  assert.equal(findStep(plan.steps, 'fraud.verdict')?.id, 'verdict')
+  assert.equal(findStep(plan.steps, 'refund.manualRefund')?.id, 'manualRefund')
+  assert.equal(findStep(plan.steps, 'nope'), undefined)
+  assert.equal(findStep(plan.steps, 'type.nope'), undefined)
 })
