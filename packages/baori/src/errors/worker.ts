@@ -24,6 +24,13 @@ export function workerPlanMismatch(cls: string, step: string, why: string): Buil
   )
 }
 
+export function workerPlansChoice(): BuildError {
+  return new BuildError(
+    'worker-plans-choice',
+    'startWorker takes plan or plans, not both and not neither.',
+  )
+}
+
 export function workerStartFailed(reason: string): BuildError {
   return new BuildError(
     'worker-start-failed',

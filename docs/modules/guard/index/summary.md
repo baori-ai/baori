@@ -1,6 +1,6 @@
 # The guard (runtime)
 
-**State:** built, and tested against both the stub worker and the real TypeScript worker from `baori/worker`. No shipped command starts them together yet. **Go module:** `github.com/baori-ai/baori/runtime` (`runtime/`), Go 1.26, no dependencies.
+**State:** built, and tested against both the stub worker and the real TypeScript worker from `baori/worker`. `baori dev` starts them together. **Go module:** `github.com/baori-ai/baori/runtime` (`runtime/`), Go 1.26, no dependencies.
 
 ## What it is for
 

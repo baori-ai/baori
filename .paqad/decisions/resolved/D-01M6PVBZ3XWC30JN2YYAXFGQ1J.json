@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6PVBZ3XWC30JN2YYAXFGQ1J",
+  "category": "spec.change",
+  "title": "A write after a lower-check skip or a group false",
+  "context": "Review proved a later unbound write of 99999 goes out after a skip whose check is < or ===, and after a group whose false condition skipped the approval inside it. There is no line to hold it to, and the spec's State-skip edge case says a group false holds nothing. Neither route is named in the open TD.",
+  "options": [
+    {
+      "option_key": "carry",
+      "label": "Name both in the open TD with pinning tests; settle before live money",
+      "one_line_preview": "Name both in the open TD with pinning tests; settle before live money",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "refuse",
+      "label": "Refuse every unbound write after any approval was skipped",
+      "one_line_preview": "Refuse every unbound write after any approval was skipped",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "carry",
+  "created_at": "2026-11-05T21:55:47.453Z",
+  "status": "resolved",
+  "change": "01M6PK1RMJMKXPXG5DJE1J9EYT",
+  "chosen": "carry",
+  "rationale": "Owner chose to name both routes in the open TD with pinning tests, to settle before live money",
+  "resolved_at": "2026-11-05T22:06:51.656Z",
+  "decision_id": "D-01M6PVBZ3XWC30JN2YYAXFGQ1J",
+  "fingerprint": "sha256:cd89e09da854b88b88341e113593d3ec0350c5821aba4f57adade24f941604e9",
+  "question": "A write after a lower-check skip or a group false",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6PK1RMJMKXPXG5DJE1J9EYT",
+  "ttl_until": "2026-12-05T21:55:47.453Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "carry",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-05T22:06:51.656Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to name both routes in the open TD with pinning tests, to settle before live money"
+  }
+}

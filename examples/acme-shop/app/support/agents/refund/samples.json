@@ -1,0 +1,9 @@
+[
+  {
+    "id": "T-1",
+    "subject": "Refund for order A-1001",
+    "body": "The jacket arrived torn.",
+    "orderId": "A-1001",
+    "customerId": "C-7"
+  }
+]

@@ -1,6 +1,6 @@
 # Acme Shop (the demo)
 
-**State:** built (the refund and fraud-check agents compile to the contract example plan). `npm run dev` waits for the CLI. **Package:** `acme-shop` (private).
+**State:** built (the refund and fraud-check agents compile to the contract example plan). `npm run dev` starts the refund from its sample in `samples.json` on fakes, through [the CLI](../../framework/features/cli/business.md). The page to watch it on is still to come. **Package:** `acme-shop` (private).
 
 ## What it will be for
 
@@ -8,7 +8,7 @@ A support desk for a made-up webshop that runs entirely on fakes: no key, no acc
 
 ## The first-slice milestone
 
-`npm run dev` here, press play on the "140 EUR refund" sample, watch the ticket travel, approve with amount 120, and the run finishes with amount 120. The time from the command to the first step starting is under 60 seconds.
+`npm run dev` here, press play on the "140 EUR refund" sample, watch the ticket travel, approve with amount 120, and the run finishes with amount 120. The play button and the page wait for the living view; today the printed commands start the run and answer its approval. The time from the command to the first step starting is under 60 seconds.
 
 ## What the manifest already fixes
 

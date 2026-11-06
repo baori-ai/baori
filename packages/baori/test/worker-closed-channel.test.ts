@@ -31,7 +31,7 @@ void test('a call after the channel has closed gets no usable answer, within a b
   const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'baori-closed-')))
   const child = await startSealedChild({
     scratch,
-    start: { root: shopRoot, plan: await shopPlan(), fakes: [] },
+    start: { root: shopRoot, plans: [await shopPlan()], fakes: [] },
   })
   const stopping = child.stop()
   const body = { agent: 'shop', path: 'reports', input: {}, context }

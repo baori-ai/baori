@@ -105,7 +105,7 @@ func TestAWriteNamingAnApprovalThatWasSkippedRuns(t *testing.T) {
 			Condition: func(wire.ConditionRequest) (wire.ConditionResponse, error) { return wire.ConditionResponse{}, nil },
 		})
 		b.stub.On(issuePath, mapsTo(refundOf(140.0)))
-		runID := b.runToRest(planOf(b.t, ask, issueStep), nil)
+		runID := b.runToRest(planOf(b.t, ask, issueStep), refundOf(140.0))
 		expect(b.t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, issuePath)), 1)
 		expect(b.t, "run status", b.status(runID), store.RunCompleted)
 	})

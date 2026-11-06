@@ -1,10 +1,12 @@
 import { fork, type ChildProcess } from 'node:child_process'
 import type { Socket } from 'node:net'
+import type { Readable } from 'node:stream'
 
-import { keepCoverage } from '../project/coverage.js'
+import { isCoverageLine, keepCoverage } from '../project/coverage.js'
 import { CallTable } from './call-table.js'
 import { sealedEntry, sealedFlags } from './child-flags.js'
 import { untilReady } from './child-start.js'
+import { splitLines } from './line-splitter.js'
 import type { CallRoute, Fields, Settled, StartMessage } from './messages.js'
 
 const killAfterMs = 5_000
@@ -16,51 +18,85 @@ export interface SealedChild {
   readonly alive: () => boolean
   readonly stop: () => Promise<void>
   readonly kill: () => void
+  readonly exited: Promise<ChildExit>
+}
+
+/** How the process ended. */
+export interface ChildExit {
+  readonly code: number | null
+  readonly signal: NodeJS.Signals | null
 }
 
 /** What the child is started on. */
 export interface ChildStart {
   readonly scratch: string
   readonly start: StartMessage['start']
+  readonly onLog?: (line: string) => void
 }
 
 const stderrSocket = (child: ChildProcess): Socket => child.stderr as Socket
 
-function forkSealed({ scratch, start }: ChildStart): ChildProcess {
+function forkSealed({ scratch, start, onLog }: ChildStart): ChildProcess {
   return fork(sealedEntry(), [], {
     execArgv: sealedFlags(start.root, scratch),
     env: { TMPDIR: scratch },
     cwd: start.root,
     serialization: 'json',
-    stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
+    stdio: ['ignore', onLog === undefined ? 'ignore' : 'pipe', 'pipe', 'ipc'],
   })
 }
+
+const exitOf = (child: ChildProcess): Promise<ChildExit> =>
+  new Promise((resolve) =>
+    child.once('exit', (code, signal) => {
+      resolve({ code, signal })
+    }),
+  )
 
 function unrefAll(child: ChildProcess): void {
   child.unref()
   child.channel?.unref()
   stderrSocket(child).unref()
+  ;(child.stdout as Socket | null)?.unref()
 }
 
 function refAll(child: ChildProcess): void {
   child.ref()
   stderrSocket(child).ref()
+  ;(child.stdout as Socket | null)?.ref()
 }
 
-/** Resolves when the child has exited and its stderr has ended, and passes that stderr on once. */
-function closing(child: ChildProcess): Promise<void> {
+/** Hands each line of a stream to the log, leaving out the child's coverage report. */
+function logLines(stream: Readable, onLog: (line: string) => void): Promise<void> {
+  const lines = splitLines((line) => {
+    if (!isCoverageLine(line)) onLog(line)
+  })
+  stream.setEncoding('utf8')
+  stream.on('data', lines.push)
+  return new Promise((resolve) =>
+    stream.once('close', () => {
+      lines.end()
+      resolve()
+    }),
+  )
+}
+
+/** Resolves when the child has exited and its streams have ended, and passes its stderr on once. */
+function closing(child: ChildProcess, onLog?: (line: string) => void): Promise<void> {
   let stderr = ''
   child.stderr?.setEncoding('utf8')
   child.stderr?.on('data', (chunk: string) => {
     stderr = (stderr + chunk).slice(-keptStderr)
   })
   const ended = new Promise<void>((resolve) => child.stderr?.once('close', resolve))
-  const exited = new Promise<void>((resolve) =>
-    child.once('exit', () => {
-      resolve()
-    }),
-  )
-  return Promise.all([exited, ended]).then(() => {
+  const exited = exitOf(child)
+  const logs =
+    onLog === undefined
+      ? []
+      : [child.stdout, child.stderr].flatMap((stream) =>
+          stream === null ? [] : [logLines(stream, onLog)],
+        )
+  return Promise.all([exited, ended, ...logs]).then(() => {
     keepCoverage(stderr)
   })
 }
@@ -76,7 +112,8 @@ async function stopChild(child: ChildProcess, closed: Promise<void>): Promise<vo
 /** Forks the sealed process and waits until it is ready. A dead child is not restarted. */
 export async function startSealedChild(request: ChildStart): Promise<SealedChild> {
   const child = forkSealed(request)
-  const closed = closing(child)
+  const closed = closing(child, request.onLog)
+  const exited = exitOf(child)
   const table = new CallTable()
   child.on('error', () => undefined)
   let alive = true
@@ -110,5 +147,6 @@ export async function startSealedChild(request: ChildStart): Promise<SealedChild
     kill: () => {
       child.kill('SIGKILL')
     },
+    exited,
   }
 }

@@ -3,4 +3,6 @@ node_modules/
 .paqad/
 .claude/
 .codex/
+.agents/
 packages/contract/src/types.ts
+test/__fixtures__/tmp-*

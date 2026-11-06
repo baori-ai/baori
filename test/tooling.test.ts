@@ -5,6 +5,9 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { ESLint } from 'eslint'
+import { getFileInfo } from 'prettier'
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 const tools = ['eslint', '@eslint/js', 'typescript-eslint', 'prettier', 'knip', 'jscpd', 'lefthook']
@@ -220,6 +223,15 @@ void test('AC-15: the starter sets every strict flag of the base except noImplic
 void test('AC-15: the starter leaves noImplicitOverride and composite unset', () => {
   assert.ok(!('noImplicitOverride' in starter().compilerOptions))
   assert.ok(!('composite' in starter().compilerOptions))
+})
+
+void test('a temporary project a CLI test makes is outside lint, format and the typed lint', async () => {
+  const file = join(root, 'test/__fixtures__/tmp-abc123/app/agents/solo/Solo.ts')
+  assert.equal(await new ESLint({ cwd: root }).isPathIgnored(file), true)
+  const ignorePath = join(root, '.prettierignore')
+  assert.equal((await getFileInfo(file, { ignorePath })).ignored, true)
+  const { exclude } = JSON.parse(read('tsconfig.eslint.json')) as { exclude: string[] }
+  assert.ok(exclude.includes('test/__fixtures__/tmp-*'))
 })
 
 void test('AC-15: the demo extends the starter and turns none of its flags off', () => {

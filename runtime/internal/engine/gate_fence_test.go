@@ -145,7 +145,8 @@ func TestAWriteInFlightBehindAGateCompletesWhenASiblingFails(t *testing.T) {
 
 // The write parks, a sibling fails, and a third child is still waiting for a person. The answer drives the group again,
 // and its write must see that the sibling ended the group. A replay touches no seam a test could hold, so the fence is
-// also read as the group would be entered: without its saved results it would rest on which goroutine ran first.
+// also read as the group would be entered: without its saved results it would rest on which goroutine ran first. An
+// approval ahead of the group binds the parked write, as one with none is refused beside the waiting approval.
 func TestAResumedGroupKnowsASiblingEndedItBeforeAWriteStarts(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
@@ -166,7 +167,10 @@ func TestAResumedGroupKnowsASiblingEndedItBeforeAWriteStarts(t *testing.T) {
 		})
 		child := `{"id":"child","kind":"sequence","steps":[` + plainAsk + `,` + loneWrite + `]}`
 		group := `{"id":"g","kind":"parallel","steps":[` + parkedStep + `,` + failingRead + `,` + child + `]}`
-		runID := b.runToRest(planOf(t, group), nil)
+		clearsThePark := `{"id":"clears","kind":"approval","approvers":["lead"],"via":{"email":true},"binds":"parks"}`
+		b.stub.On("clears", workertest.Script{Map: mapFailsNever})
+		runID := b.runToRest(planOf(t, clearsThePark, group), nil)
+		b.answer(pendingApproval(b).ID, approveWith(nil))
 		expect(t, "status", b.status(runID), store.RunParked)
 		raised, err := b.engine.FenceOnEntry(runID, "g")
 		if err != nil {

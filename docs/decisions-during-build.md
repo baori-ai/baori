@@ -658,3 +658,56 @@ Stated and accepted:
 - Give the compile child the same flag and name the FR-37 limit (D-01M6P9QGPFXB4J25YY5D9DZNNM). The child has no `node:sqlite`, so a top-level import stops at compile with `evaluator-stopped`. A required read tool reaching for it retries and fails with no `ERR_ACCESS_DENIED`, and a write tool's empty 500 reads as unknown and can park. The proof found more than the decision assumed: `compileAgent` loads the agent file in the calling process first, unsealed, so TD-01M6P8HK8NS9AJ1KWYABX375E9 stays open under the decision below.
 - Accept the `process.nextTick` route as a named limit (D-01M6P9QH9QVBRS6638PZ18JTXE). A tool in the sealed child can hook it, hear a later `/execute` whole and see `process.channel` and `process.disconnect` during the read, and `process.kill(process.ppid, 0)` works. No code changed; `api.md` and TD-01M6P9JT3SZVSCS6E8EPN00PDK state it.
 - Accept the unsealed import as a named limit (D-01M6PDQ9MJR3JQ5K6532CZNGG3). `compileAgent` (`agentOf` in `packages/baori/src/compile/compile-agent.ts`) imports the agent file unsealed in the calling process before the sealed compile child runs, so its top-level code can write outside the project during a compile. No code changed. The compile route stays open in TD-01M6P8HK8NS9AJ1KWYABX375E9, to settle before live mode.
+
+## 2026-11-05: The CLI, and the value-seen rule (change 01M6PK1RMJMKXPXG5DJE1J9EYT)
+
+Status: accepted.
+
+The owner answered seven questions:
+
+- Q1. Add the value-seen rule to the guard, close TD-01M6NTKQPM705NT2X6K7FVV01V and name the rest in a new open entry (TD-01M6PS23KMSZ2X5NFE6V9VJV53). A computed value the context does not hold always asks a person, which is a stated cost.
+- Q2. Every listed agent can be started, so one worker serves many plans.
+- Q3. `samples.json`, with a marked spot for an agent that has none.
+- Q4. One more paste-ready command in the block, answering an approval.
+- Q5. Each route's test shows the new ask or refusal, then that nothing goes out, seen failing on the old code first.
+- Q6. Declared-but-unused warnings only. The rest moved to TD-01M6PS24814ETGHPAQYT41T2W4.
+- Q7. A new feature page named `cli`.
+
+Defaults taken at the specification stage, which the owner can change:
+
+- A negative amount asks, seen or not.
+- A parallel sibling write is held by plan order.
+- A plain step misdeclared `access: read` is carried by name into the new entry, as a guard check cannot tell it from a real read.
+- A missing `dist` gets a sentence naming `npm run build`.
+- SIGHUP takes the same stop path as SIGINT.
+- Mac and Linux only.
+- `--json` on a failure: nothing on stdout, the sentence on stderr, exit 1.
+- A fallback's own field under the line or held as text, and a second write under the line or held as text, stay open by name.
+- The first sample of the first agent in sorted order with a `samples.json` is the printed one, the file is an array of inputs, and a sample failing the schema does not stop dev.
+- Ctrl+C before the block prints exits 0 as any other stop.
+
+Rejected at the specification stage, on what a prototype measured: reading a whole-string number as a number, and making every non-upper false ask. Each failed existing tests that pin a healthy skip.
+
+Stated and accepted:
+
+- A project with no agent under `app/` stops the build with the sentence `no-agents`, as an empty result is not success (RL-3697).
+- `startWorker` with an empty `plans` is refused as neither.
+- A signal has to reach dev: npm does not pass SIGHUP on. See the [CLI page](modules/framework/features/cli/technical.md).
+
+## 2026-11-05: Where the CLI change departs from its frozen spec, after review (change 01M6PK1RMJMKXPXG5DJE1J9EYT)
+
+Status: accepted. The first three entries below depart from the frozen text; the frozen spec stays as it was and this entry is the record.
+
+- FR-32 said a sample failing the input schema boots, starts a run, and the stream says why. It does not reach a stream: `POST /api/runs` answers 400 naming the field, before any run exists, which `test/cli-dev-stops.test.ts` proves. Dev still boots. The code stands and the spec's words were wrong.
+- FR-46 is widened by the owner's ruling D-01M6PVBY98YKS4CK21FN66GZEW, and this supersedes the default D-2, "a parallel sibling write is held by plan order". A write no approval binds, beside an approval in a parallel group with no finished answer from a person, is refused with `approval.refused`, whatever that approval's check: no condition, a lower check, a condition that is true, or a value under the line. Review had measured 1 send ahead of a decline or an expiry. A write the approval binds and a write after the approval in plan order stay as they were.
+- A failed approval holds the line. FR-46 named a recorded skip only. An earlier approval with an upper check that failed, such as a false whose bound write cannot be mapped, now refuses a later unbound write over its line and its own write fallback over its line, even when the plan carries on past the failure. A value under the line still goes out, as it does after a skip.
+
+What a project sees: R7, R8 and the parallel sibling make a run fail rather than ask. No answer can save such a run, so `parallel` with an approval and an unbound write fails every time the write starts before a person has answered. Bind the write, or move it after the approval.
+
+Carried, not closed, by the owner's ruling D-01M6PVBZ3XWC30JN2YYAXFGQ1J: a second write after a skip whose check is `<` or `===`, and a later unbound write after a group whose false condition skipped the approval inside it. Both are in TD-01M6PS23KMSZ2X5NFE6V9VJV53 with a test pinning each.
+
+Also from review, with no departure from the spec's words:
+
+- R8 holds a read fallback whose whole input is a bare number or a list, naming the field as R7 does.
+- `baori dev` builds the guard only from a folder whose `go.mod` declares `module github.com/baori-ai/baori/runtime`. From a real install the path beside the package lands on the project's own `runtime/`, which INV-5 rules out, so any other `go.mod` there stops with `runtime-missing`.
+- FR-52 listed 14 engine tests to change. One more changed: `TestAResumedGroupKnowsASiblingEndedItBeforeAWriteStarts` had an unbound write beside a waiting approval, so an approval ahead of the group now binds that write.

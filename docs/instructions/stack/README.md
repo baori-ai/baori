@@ -22,7 +22,7 @@ npm workspaces, one lockfile: `package-lock.json` at the root. Workspaces, in th
 | Workspace | npm name | State |
 | --- | --- | --- |
 | `packages/contract` | `@baori/contract` | Built: schemas, generated types, validators, tests |
-| `packages/baori` | `baori` | Built: step classes, flow builder, compiler, the worker, the fakes, tests |
+| `packages/baori` | `baori` | Built: step classes, flow builder, compiler, the worker, the fakes, the CLI (`baori build`, `baori dev`), tests |
 | `packages/view` | `@baori/view` | Manifest only, no source yet |
 | `examples/acme-shop` | `acme-shop` | Source: the refund and fraud-check agents, tests |
 
@@ -42,7 +42,7 @@ All four are `private: true`; nothing is published.
 ## Testing
 
 - TypeScript tests use Node's built-in test runner through `tsx --test`, with `node:assert/strict`: `test/*.test.ts` in framework code (the root and `packages/`) and `tests/*/*.test.ts` in an application such as `examples/acme-shop`. There is no Vitest or Jest.
-- Go tests run with `npm run test:go` (`go test -race -cover ./...` from `runtime/`): 513 top-level test functions, counted from the source on 5 November 2026, in 12 packages with tests out of 13, using the standard `testing` package and the stub worker in `internal/worker/workertest`. `test/worker-parity.test.ts` runs the conformance table against the real worker. Events are checked against `events.json` in the Go tests by `schematest.CompileEvents`, which `test/event-check-agreement.test.ts` holds to ajv.
+- Go tests run with `npm run test:go` (`go test -race -cover ./...` from `runtime/`): 539 top-level test functions, counted from the source on 5 November 2026, in 12 packages with tests out of 13, using the standard `testing` package and the stub worker in `internal/worker/workertest`. `test/worker-parity.test.ts` runs the conformance table against the real worker. Events are checked against `events.json` in the Go tests by `schematest.CompileEvents`, which `test/event-check-agreement.test.ts` holds to ajv.
 - `test/guard-acceptance.test.ts` runs the Go tests proving each acceptance criterion of the guard, plus lint and the coverage floor, one TypeScript test per criterion, with the table of proving tests in `test/guard-acceptance-proofs.ts` and its later rows in `test/guard-acceptance-proofs-later.ts`. It exists because paqad's acceptance check does not read `_test.go` files, and can go once it does (decision D-01M6JKVDQH2F6EH6KVRHC3VCWN). `test/guard-load-acceptance.test.ts` does the same for the criteria of change 01M6K6D6H9B7D6HW3JH5ZRXY5A, with its table in `test/guard-load-acceptance-proofs.ts` and the records two of its items read in `test/guard-load-records/`, since that change's ids overlap the earlier ones.
 
 ## Commands
@@ -50,24 +50,25 @@ All four are `private: true`; nothing is published.
 | What | Command | Works today |
 | --- | --- | --- |
 | Install | `npm install` | yes |
-| Test the contract | `npm test --workspace packages/contract` | yes, 60 tests last observed, with a 95% line, branch and function coverage gate on `src` |
-| Test everything | `npm test` | yes, exits 0 (the contract, baori, acme-shop and tooling tests) |
-| Test the SDK | `npm test --workspace packages/baori` | yes, 798 tests last observed, with a 95% line, branch and function coverage gate on `src` |
-| Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests last observed |
-| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 192 tests, 190 pass and 2 are skipped, last observed |
-| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 1091 TAP tests, then the Go tests; paqad's checks count 1103 results, one more for each of the 12 Go packages with tests, last observed |
+| Test the contract | `npm test --workspace packages/contract` | yes, 60 tests on 5 November 2026, with a 95% line, branch and function coverage gate on `src` |
+| Test everything | `npm test` | yes, it passes end to end on 5 November 2026 at 5ba5116: 60 contract, 887 SDK, 41 demo and 228 tooling tests with no failures, then the Go tests of the 12 packages that have them |
+| Test the SDK | `npm test --workspace packages/baori` | yes, 887 tests on 5 November 2026, with a 95% line, branch and function coverage gate on `src` |
+| Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests on 5 November 2026 |
+| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 228 tests on 5 November 2026 at 5ba5116: 226 pass, 2 are skipped, and none fail |
+| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, from before the review fixes of 5 November 2026: 1208 TAP tests, then the Go tests; paqad's checks count 1220 results, one more for each of the 12 Go packages with tests, on 5 November 2026 |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
 | Build | `npm run build` (builds `packages/contract`, then `packages/baori`) | yes; `@baori/view` and `acme-shop` are not in it yet |
 | Typecheck | `npm run typecheck` (`tsc -b`) | yes |
 | Build the runtime | `npm run runtime:build` | yes, builds `runtime/bin/baori-guard` from `cmd/guard` |
-| Test the runtime | `npm run test:go` | yes, 513 test functions, with the race detector and coverage |
-| Run the guard | `cd runtime && go run ./cmd/guard serve` | yes: it needs compiled plans in `.baori/plans` and a worker, which a program starts with `startWorker` from `baori/worker`, since no command does yet. `guard version` prints `baori guard 0.1.0` |
-| Dev server | `npm run dev` (`baori dev` in the demo) | no: the CLI is not written |
+| Test the runtime | `npm run test:go` | yes, 539 test functions, with the race detector and coverage |
+| Run the guard | `cd runtime && go run ./cmd/guard serve` | yes: it needs compiled plans in `.baori/plans` and a worker. `baori dev` starts both for you; run by hand, a program starts the worker with `startWorker` from `baori/worker`. `guard version` prints `baori guard 0.1.0` |
+| Build the plans | `baori build`, from a project's folder (`npm run build --workspace examples/acme-shop` for the demo) | yes, after `npm run build`: writes `.baori/plans/<agent>.json` for each agent |
+| Dev server | `baori dev`, from a project's folder (`npm run dev` at the root runs it in the demo) | yes, after `npm run build`, on fakes, with Go installed, on Mac and Linux only, from a clone of this repository. Limits: [the CLI](../../modules/framework/features/cli/business.md#limits) |
 | Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 0 findings |
 | Check formatting | `npm run format:check` (Prettier) | yes, clean |
 | Unused code and dependencies | `npm run knip` | yes, reports an unused dependency and unresolved imports in `packages/view`, which has no source yet |
 | Duplicated code | `npm run duplicates` (jscpd) | yes, 0 clones |
-| Lint Go | `npm run lint:go` (`golangci-lint`, `runtime/.golangci.yml`) | yes, 0 issues |
+| Lint Go | `npm run lint:go` (`golangci-lint`, `runtime/.golangci.yml`) | yes, 0 issues on 5 November 2026 at 5ba5116 |
 | Vulnerability scan | `npm run vulncheck` (`govulncheck`, `osv-scanner`) | yes, one medium advisory in a dev dependency |
 
 ## Lint and format tooling

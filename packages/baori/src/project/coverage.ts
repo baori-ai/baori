@@ -5,6 +5,9 @@ import { coverageFolder } from '../config.js'
 
 const marker = 'BAORI_COVERAGE '
 let kept = 0
+/** Whether a line the child printed is its coverage report and not its own words. */
+export const isCoverageLine = (line: string): boolean => line.startsWith(marker)
+
 /** The flags that let the child report its own coverage, when a test run collects it. */
 export function coverageFlags(hook: string): string[] {
   return coverageFolder === undefined ? [] : ['--allow-inspector', '--import', hook]

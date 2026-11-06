@@ -147,10 +147,14 @@ func (r *runner) falseReason(a at, values map[string]any) string {
 	return ""
 }
 
-// holdToTheLine maps what a skip would clear and holds every number in it to the line of an upper check. One crossing
-// it asks people, since a false on the condition says nothing about a write beyond what the condition judged.
+// holdToTheLine maps what a skip would clear and holds every number in it to the line of an upper check, then every
+// value in it to what the false was given (valueSeenReason). Either one asks people, since a false on the condition
+// says nothing about a write beyond what the condition judged. A false on an approval with no binds clears nothing a
+// send could later be held to, so it asks too.
 func (r *runner) holdToTheLine(ctx context.Context, a at, read approvalRead) (approvalRead, *store.StepResult) {
 	if a.step.Binds == "" {
+		read.ask = true
+		read.reason = noBindsSentence
 		return read, nil
 	}
 	binding, failure := r.skipBinding(ctx, a, read.context)
@@ -164,13 +168,18 @@ func (r *runner) holdToTheLine(ctx context.Context, a at, read approvalRead) (ap
 		held.ask = true
 		held.reason = fmt.Sprintf("the write's %s is %s, which crosses %s%s",
 			field, valueWords(value), lineMarker, checkWords(check))
+		return held, nil
+	}
+	if reason := valueSeenReason(binding.Input, read.context); reason != "" {
+		held.ask = true
+		held.reason = reason
 	}
 	return held, nil
 }
 
 // crossesLine finds the first number at or past the line, at any depth. Exactly at the line, > does not cross and >=
 // does. Numbers held as text are not held: an order id such as 1042 would otherwise ask at the 1000 line.
-func crossesLine(check *plan.Check, input map[string]any) (field string, value float64, crossed bool) {
+func crossesLine(check *plan.Check, input any) (field string, value float64, crossed bool) {
 	line, isNumber := numberOf(check.Value)
 	if !isNumber || (check.Op != opOver && check.Op != opAtLeast) {
 		return "", 0, false
@@ -213,19 +222,15 @@ func joinField(path, key string) string {
 // it falls back from. Nobody answered that skip, so a field of the fallback's own has only the line to answer to. A
 // fallback under an approval a person answered is left to what the person approved.
 func (w *writer) heldToTheLineOfASkip(origin string) error {
-	input, isObject := w.a.input.(map[string]any)
-	if !isObject {
-		return nil
-	}
 	for _, path := range w.r.approvalsBinding(origin) {
 		approval, _ := w.r.result(path)
 		check := skippedCheck(w.r.stepAt(path))
 		if approval.Binding == nil || !approval.Binding.Skipped || check == nil {
 			continue
 		}
-		if field, value, crossed := crossesLine(check, input); crossed {
+		if field, value, crossed := crossesLine(check, w.a.input); crossed {
 			return fmt.Errorf("the approval at %s was skipped, and the fallback's %s is %s, which crosses %s%s",
-				path, field, valueWords(value), lineMarker, checkWords(check))
+				path, fieldWords(field), valueWords(value), lineMarker, checkWords(check))
 		}
 	}
 	return nil

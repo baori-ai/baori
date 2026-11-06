@@ -141,7 +141,7 @@ func TestAWellFormedFalseStillSkipsTheApproval(t *testing.T) {
 	b, _ := overHTTP(t)
 	b.stub.On(askPath, workertest.Script{Condition: answersCondition(`{"result":false}`)})
 	scriptBoundWrite(b)
-	runID := b.runToRest(planOf(t, failingAsk+`}`, loneWrite), nil)
+	runID := b.runToRest(planOf(t, failingAsk+`}`, loneWrite), refundOf(99999.0))
 	expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusSkipped)
 	expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 1)
 	expect(t, "run status", b.status(runID), store.RunCompleted)

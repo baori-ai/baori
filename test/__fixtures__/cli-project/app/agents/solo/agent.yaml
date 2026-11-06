@@ -1,0 +1,6 @@
+name: solo
+version: 1.0.0
+job: A project outside the repository, for the CLI's acceptance tests.
+risk: low
+tools:
+  held: read
