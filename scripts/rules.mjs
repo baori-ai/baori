@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
@@ -11,7 +11,7 @@ const INSTALL_SENTENCE =
   '.paqad/framework-path.txt. Install it with `npm install -g paqad-ai`, then run this again.'
 const MAP = 'docs/instructions/rules/rule-script-map.yml'
 const SCRIPTS = '.paqad/scripts/rules'
-const LEFT_OUT = /(^|\/)__fixtures__\/|\.woff2$/
+const LEFT_OUT = /^\.paqad\/scripts\/rules\/(.*\/)?__fixtures__\/|\.woff2$/
 const NOT_SCRIPTS = new Set(['__fixtures__', '.cache', '.history'])
 
 const packageAbove = (start) => {
@@ -124,6 +124,13 @@ const nothingToCheck = (root, files, registered) => {
   return null
 }
 
+// paqad reuses a report while listed files and scripts match; that hides a removed typescript.
+const freshRun = (paqad, root, options) => {
+  const first = paqad.runRuleScripts(options)
+  if (first.from_cache === true) rmSync(join(root, SCRIPTS, '.cache/report.json'), { force: true })
+  return first.from_cache === true ? paqad.runRuleScripts(options) : first
+}
+
 const main = async () => {
   const root = resolve(process.argv[2] ?? process.cwd())
   const paqad = await loadRuleScripts(root).catch(() => null)
@@ -143,7 +150,7 @@ const main = async () => {
     process.stderr.write(`${nothing}\n`)
     return 2
   }
-  const { results } = paqad.runRuleScripts({
+  const { results } = freshRun(paqad, root, {
     projectRoot: root,
     mode: 'warn',
     changedFiles: files,

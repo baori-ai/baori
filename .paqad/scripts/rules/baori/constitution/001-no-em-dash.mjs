@@ -10,7 +10,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const RE = /\u2014/;
-const SKIP_FILE = /(^|\/)(node_modules|dist|\.git|__fixtures__)\//;
+const SKIP_FILE = /(^|\/)(node_modules|dist|\.git|\.paqad\/scripts\/rules\/.*\/__fixtures__)\//;
 const PAQAD_OWNED = /^(\.paqad\/(?!scripts\/rules\/baori\/)|\.claude\/|\.codex\/|\.idea\/|(AGENTS|CLAUDE)\.md$|docs\/instructions\/rules\/(_shared|coding|content|security)\/|docs\/instructions\/rules\/(rule-script-map|module-map)\.yml$|docs\/instructions\/workflows\/)/;
 const BINARY = /\.(png|jpg|jpeg|gif|webp|ico|pdf|woff2?|ttf|zip|gz|tgz)$/i;
 const MSG = 'Em dash found. Use a comma, a colon, parentheses or a new sentence.';

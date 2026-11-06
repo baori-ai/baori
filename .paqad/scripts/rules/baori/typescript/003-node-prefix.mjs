@@ -14,7 +14,7 @@ const findings = [];
 const TS_FILE = /\.(ts|mts|cts|tsx)$/;
 const BUILTINS = new Set(builtinModules.filter((name) => !name.startsWith('node:')));
 const SKIP = new RegExp(
-  '(^|/)(node_modules|dist|__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
+  '(^|/)(node_modules|dist|\\.paqad/scripts/rules/.*/__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/',
 );
 

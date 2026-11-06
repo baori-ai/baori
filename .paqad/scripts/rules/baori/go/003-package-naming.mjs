@@ -12,7 +12,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SKIP = [
-  /(^|\/)(node_modules|dist|__fixtures__|\.git|vendor|testdata)\//,
+  /(^|\/)(node_modules|dist|\.paqad\/scripts\/rules\/.*\/__fixtures__|\.git|vendor|testdata)\//,
   /^(\.paqad|\.claude|\.codex|\.idea)\//,
   /^(AGENTS|CLAUDE)\.md$/,
   /^docs\/instructions\/rules\/(_shared|coding|content|security)\//,

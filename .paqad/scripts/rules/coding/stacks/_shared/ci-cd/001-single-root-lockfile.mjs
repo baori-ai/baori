@@ -10,7 +10,7 @@ import { basename, join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
-const SKIP_FILE = /(^|\/)(node_modules|dist|\.git|__fixtures__)\//;
+const SKIP_FILE = /(^|\/)(node_modules|dist|\.git|\.paqad\/scripts\/rules\/.*\/__fixtures__)\//;
 const OWNED = /^(\.paqad|\.claude|\.codex|\.idea)\//;
 const OTHER_LOCKS = new Set(['pnpm-lock.yaml', 'yarn.lock', 'bun.lockb', 'bun.lock', 'npm-shrinkwrap.json']);
 
