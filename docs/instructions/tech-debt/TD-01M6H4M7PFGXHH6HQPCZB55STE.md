@@ -15,7 +15,7 @@ session: "e495da16-f37b-42b4-9444-c1174ed0dd02"
 created_at: "2026-11-03T16:42:08.970Z"
 reopened_at: null
 issue: null
-closed_reason: "The named file docs/design/first-slice-v3.md no longer exists, so the finding has nothing to fix."
+closed_reason: "The filler words were already gone from docs/design/first-slice-v3.md, which still exists, and RL-323a reports nothing on it."
 ---
 
 ## What
