@@ -1,6 +1,6 @@
 # The living view
 
-**State:** planned. The brand exists: `packages/view` holds the tokens in `src/tokens.css`, the bundled fonts in `public/fonts/` and the preview page `public/brand.html`, with the record in `docs/brand/baori.md`. The view itself is still planned: there is no component and no test in the package yet. The brand's tests are at the repository root, in `test/brand-tokens.test.ts`, and the react rule scripts' tests are in `test/react-rule-scripts.test.ts` and `test/react-rule-lists.test.ts`. **Package:** `@baori/view`.
+**State:** planned. The brand exists: `packages/view` holds the tokens in `src/tokens.css`, the bundled fonts in `public/fonts/` and the preview page `public/brand.html`, with the record in `docs/brand/baori.md`. The view itself is still planned: there is no component and no test in the package yet. The brand's tests are at the repository root, in `test/brand-tokens.test.ts`, and the react rule scripts' tests are in `test/react-rule-scripts.test.ts`, `test/react-rule-lists.test.ts`, `test/react-rule-evasions.test.ts`, `test/react-rule-public.test.ts` and `test/react-rule-routes.test.ts`. **Package:** `@baori/view`.
 
 ## What it will be for
 
