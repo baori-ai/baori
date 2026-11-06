@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { judge } from './rule-support/react-rule-harness.js'
 
 const MOTION = 'motion/001-motion-values-from-tokens'
+const COLOR = 'styling/001-no-color-literals'
 const TOKEN = 'opacity var(--duration-fast) var(--ease-standard)'
 
 void test('RL-f2d7, AC-12: a literal anywhere in the value expression is a finding', () => {
@@ -36,6 +37,25 @@ void test('RL-f2d7, AC-12: a literal anywhere in the value expression is a findi
       ['A.ts', 'interface S { transition: string; animation?: "none" }\nexport type { S }'],
       ['A.ts', 'el.style.setProperty("transition", held)'],
       ['a.css', 'a{animation:x-2s var(--duration-fast)}'],
+    ],
+  )
+})
+
+void test('RL-cc6b: a named color as a var() fallback is a finding', () => {
+  judge(
+    COLOR,
+    [
+      ['a.css', 'a{color:var(--color-text, black)}'],
+      ['a.css', 'a{background:var(--color-canvas,white)}'],
+      ['a.css', 'a{color:var(--color-text, var(--color-well, red))}'],
+      ['A.tsx', "const s = { color: 'var(--color-text, black)' }"],
+      ['A.ts', "el.style.setProperty('color', 'var(--color-text, tomato)')"],
+    ],
+    [
+      ['a.css', 'a{color:var(--color-black)}'],
+      ['a.css', 'a{color:var(--color-text, var(--color-well))}'],
+      ['a.css', 'a{background:url(red.png)}'],
+      ['A.tsx', "const s = { color: 'var(--red)' }"],
     ],
   )
 })
