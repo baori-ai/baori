@@ -40,5 +40,5 @@ Mac and Linux only: the stop, SIGHUP, detached-group and negative-pid behaviour 
 - A rebuild that fails changes nothing: the old worker and plans stay, new runs still work, the view does not redraw, and dev prints one sentence, `rebuild-kept`. A 409 from the guard means a newer build landed, and the next tick tries again. There is no watch on source.
 - Source edited after a build and before the new worker loads gives a worker newer than the plan. Run `baori build` again.
 - Runs live in memory, so a paused run is gone after Ctrl+C.
-- A second run of the printed command adds a second pending approval, told apart by its id. Answering one twice stays refused with its conflict sentence.
+- A second run of the printed command adds a second pending approval, told apart by its id. Answering one twice stays refused with its conflict sentence. In the demo, a second run answered in one dev then fails at the refund with "already done once for order A-1001": the `unique: [orderId]` rule of `agent.yaml`, which the guard claims in memory and never releases, so only a new dev clears it.
 - The API has no authentication, so any program on this machine can answer an approval over the printed address. That is why it stays on loopback.
