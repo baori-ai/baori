@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { checkPlan, type Plan } from '@baori/contract'
 
+import { BuildError } from '../../errors/BuildError.js'
 import { rebuildKept } from '../../errors/cli.js'
 import { loadProject } from '../../project/load-project.js'
 import { startWorker, type RunningWorker } from '../../worker/index.js'
@@ -33,10 +34,10 @@ function planOf(folder: string, name: string): { plan: Plan; digest: string } {
   try {
     value = JSON.parse(text) as unknown
   } catch {
-    throw new Error(`${plansFolder}/${name} is not valid JSON`)
+    throw rebuildKept(`${plansFolder}/${name} is not valid JSON`)
   }
   const checked = checkPlan(value)
-  if (!checked.ok) throw new Error(`${plansFolder}/${name} is not a valid plan`)
+  if (!checked.ok) throw rebuildKept(`${plansFolder}/${name} is not a valid plan`)
   return { plan: checked.value, digest: createHash('sha256').update(text).digest('hex') }
 }
 
@@ -46,7 +47,7 @@ export function readLandedPlans(root: string): LandedPlans {
   const names = readdirSync(folder).filter(
     (name) => name.endsWith('.json') && !name.startsWith('.'),
   )
-  if (names.length === 0) throw new Error(`${plansFolder} holds no plan`)
+  if (names.length === 0) throw rebuildKept(`${plansFolder} holds no plan`)
   const read = names.map((name) => planOf(folder, name))
   return {
     plans: read.map(({ plan }) => plan),
@@ -87,7 +88,7 @@ async function offer(stage: NextWorkerStage, landed: LandedPlans): Promise<'done
   }
   await worker.stop()
   if (answer.status === 409) return 'again'
-  throw new Error(((await answer.json()) as { error: string }).error)
+  throw rebuildKept(((await answer.json()) as { error: string }).error)
 }
 
 /**
@@ -100,7 +101,8 @@ export async function nextWorker(stage: NextWorkerStage): Promise<'done' | 'agai
     writeSamples(await loadProject(stage.root), stage.samples)
     return await offer(stage, landed)
   } catch (error) {
-    stage.io.err(rebuildKept(sentenceOf(error)).message)
+    const kept = error instanceof BuildError ? error : rebuildKept(sentenceOf(error))
+    stage.io.err(kept.message)
     return 'done'
   }
 }
