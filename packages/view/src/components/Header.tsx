@@ -14,28 +14,28 @@ export interface HeaderProps {
   readonly showPlay: boolean
   readonly playing: boolean
   readonly onPlay: () => void
+  readonly onExplain: () => void
 }
 
-export const Header = ({
-  state,
-  plan,
-  clock,
-  showPlay,
-  playing,
-  onPlay,
-}: HeaderProps): ReactElement => (
-  <header className="header">
-    <div>
-      <h1 className="title">{plan?.title ?? state.agent ?? 'Baori'}</h1>
-      {plan?.module === undefined ? null : <span className="header-module">{plan.module}</span>}
-    </div>
-    {fakesBadge(state) ? <FakesBadge /> : null}
-    <span className="header-gap" />
-    <Meters state={state} clock={clock} {...(plan === undefined ? {} : { plan })} />
-    {showPlay ? (
-      <button type="button" className="play" disabled={!playing} onClick={onPlay}>
-        Play
+export const Header = (props: HeaderProps): ReactElement => {
+  const { state, plan, clock, showPlay, playing, onPlay, onExplain } = props
+  return (
+    <header className="header">
+      <div>
+        <h1 className="title">{plan?.title ?? state.agent ?? 'Baori'}</h1>
+        {plan?.module === undefined ? null : <span className="header-module">{plan.module}</span>}
+      </div>
+      {fakesBadge(state) ? <FakesBadge /> : null}
+      <span className="header-gap" />
+      <button type="button" className="quiet" aria-pressed={state.explain} onClick={onExplain}>
+        Explain
       </button>
-    ) : null}
-  </header>
-)
+      <Meters state={state} clock={clock} {...(plan === undefined ? {} : { plan })} />
+      {showPlay ? (
+        <button type="button" className="play" disabled={!playing} onClick={onPlay}>
+          Play
+        </button>
+      ) : null}
+    </header>
+  )
+}

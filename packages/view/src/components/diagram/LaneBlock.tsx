@@ -7,14 +7,20 @@ import type { StepState } from '../../state/run-state.js'
 export interface LaneBlockProps {
   readonly node: GraphNode
   readonly state?: StepState
+  readonly sentence?: string
   readonly onOpen: (path: string) => void
 }
 
-export const LaneBlock = ({ node, state, onOpen }: LaneBlockProps): ReactElement | null => {
+export const LaneBlock = ({
+  node,
+  state,
+  sentence,
+  onOpen,
+}: LaneBlockProps): ReactElement | null => {
   const { step } = node
   if (step === undefined) return null
   const status = state?.status ?? 'idle'
-  const title = titleOf(step)
+  const title = sentence ?? titleOf(step)
   return (
     <g className={`lanes tone-${toneOf(status)}`}>
       <rect
@@ -36,7 +42,7 @@ export const LaneBlock = ({ node, state, onOpen }: LaneBlockProps): ReactElement
             onOpen(node.path)
           }}
         >
-          {kindWord(step.kind)}, {statusWord(status)}
+          {sentence ?? kindWord(step.kind)}, {statusWord(status)}
         </button>
       </foreignObject>
     </g>

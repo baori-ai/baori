@@ -9,6 +9,7 @@ export interface StepFaceProps {
   readonly step: Step
   readonly status: StatusWord
   readonly state?: StepState
+  readonly sentence?: string
 }
 
 const Status = ({ status }: { readonly status: StatusWord }): ReactElement => (
@@ -33,7 +34,16 @@ const Gate = ({ step, status }: StepFaceProps): ReactElement => (
   </>
 )
 
-export const StepFace = ({ step, status, state }: StepFaceProps): ReactElement => {
+const Plain = ({ step, status, sentence }: StepFaceProps): ReactElement => (
+  <>
+    <span className="node-title">{sentence}</span>
+    {step.kind === 'approval' ? <span className="node-condition">{conditionOf(step)}</span> : null}
+    <Status status={status} />
+  </>
+)
+
+export const StepFace = ({ step, status, state, sentence }: StepFaceProps): ReactElement => {
+  if (sentence !== undefined) return <Plain step={step} status={status} sentence={sentence} />
   if (step.kind === 'gate') return <Gate step={step} status={status} />
   const condition = conditionOf(step)
   const marks = state === undefined ? {} : { state }

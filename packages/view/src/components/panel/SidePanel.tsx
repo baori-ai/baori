@@ -109,8 +109,9 @@ export const SidePanel = (props: SidePanelProps): ReactElement => {
         <OutputDetail state={state} />
       ) : (
         <StepDetail
-          {...(step === undefined ? {} : { step })}
-          {...(stepState === undefined ? {} : { state: stepState })}
+          plain={state.explain}
+          {...defined('step', step)}
+          {...defined('state', stepState)}
         />
       )}
     </aside>

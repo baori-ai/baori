@@ -8,16 +8,17 @@ import { ExpandButton } from './ExpandButton.js'
 export interface SubAgentFrameProps {
   readonly node: GraphNode
   readonly state?: StepState
+  readonly sentence?: string
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
 }
 
 export const SubAgentFrame = (props: SubAgentFrameProps): ReactElement | null => {
-  const { node, state, onOpen, onExpand } = props
+  const { node, state, sentence, onOpen, onExpand } = props
   const { step } = node
   if (step === undefined) return null
   const status = state?.status ?? 'idle'
-  const title = titleOf(step)
+  const title = sentence ?? titleOf(step)
   return (
     <g className={`frame tone-${toneOf(status)}`}>
       <rect

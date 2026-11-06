@@ -4,6 +4,7 @@ import type { Plan } from '@baori/contract'
 
 import { guardApi } from '../data/api.js'
 import { realClock } from '../data/clock.js'
+import { sentencesOf, type Sentences } from '../diagram/explain.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
 import { planGraph } from '../diagram/plan-picture.js'
 import { drawnPlan, reduceView, type ViewAction } from '../state/reduce-view.js'
@@ -25,6 +26,7 @@ export interface AppModel {
   readonly graph: PlanGraph | undefined
   readonly rows: readonly RailRow[]
   readonly play: () => void
+  readonly sentences: Sentences | undefined
 }
 
 /** On page load a run that is still live opens by itself, so a reload rebuilds the same screen. */
@@ -67,5 +69,9 @@ export function useApp(): AppModel {
     [state.runs, state.approvals, state.parked],
   )
   useResume(rows, runId, actions.select)
-  return { state, dispatch, actions, plan, graph, rows, play }
+  const sentences = useMemo(
+    () => (state.explain && plan !== undefined ? sentencesOf(plan) : undefined),
+    [state.explain, plan],
+  )
+  return { state, dispatch, actions, plan, graph, rows, play, sentences }
 }

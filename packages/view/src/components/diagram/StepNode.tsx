@@ -4,12 +4,14 @@ import type { ReactElement } from 'react'
 import type { GraphNode } from '../../diagram/plan-graph.js'
 import { statusWord, titleOf, toneOf, type StatusWord } from '../../diagram/words.js'
 import type { StepState } from '../../state/run-state.js'
+import { defined } from '../defined.js'
 import { ExpandButton } from './ExpandButton.js'
 import { StepFace } from './StepFace.js'
 
 export interface StepNodeProps {
   readonly node: GraphNode
   readonly state?: StepState
+  readonly sentence?: string
   readonly selected: boolean
   readonly holding: boolean
   readonly onOpen: (path: string) => void
@@ -29,11 +31,11 @@ const classesOf = (step: Step, status: StatusWord, props: StepNodeProps): string
   ].join(' ')
 
 export const StepNode = (props: StepNodeProps): ReactElement | null => {
-  const { node, state, onOpen, onExpand } = props
+  const { node, state, sentence, onOpen, onExpand } = props
   const { step } = node
   if (step === undefined) return null
   const status = state?.status ?? 'idle'
-  const title = titleOf(step)
+  const title = sentence ?? titleOf(step)
   return (
     <foreignObject x={node.x} y={node.y} width={node.width} height={node.height}>
       <div className="node-box">
@@ -47,7 +49,12 @@ export const StepNode = (props: StepNodeProps): ReactElement | null => {
             onOpen(node.path)
           }}
         >
-          <StepFace step={step} status={status} {...(state === undefined ? {} : { state })} />
+          <StepFace
+            step={step}
+            status={status}
+            {...defined('state', state)}
+            {...defined('sentence', sentence)}
+          />
         </button>
         {onExpand === undefined ? null : (
           <ExpandButton path={node.path} name={title} open={false} onExpand={onExpand} />
