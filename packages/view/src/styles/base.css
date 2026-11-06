@@ -1,0 +1,59 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-ui-regular);
+  line-height: var(--leading-body);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display-medium);
+  line-height: var(--leading-tight);
+  margin: 0;
+}
+
+button,
+input {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--border-thick);
+}
+
+.mono {
+  font-family: var(--font-data);
+}
+
+.sr-only {
+  block-size: var(--border-thin);
+  clip-path: inset(50%);
+  inline-size: var(--border-thin);
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}

@@ -3,22 +3,22 @@ export const GRID = 64
 const of = (parts: number): number => (GRID * parts) / 8
 
 export const SIZES = {
-  step: { width: of(22), height: of(11) },
-  approval: { width: of(24), height: of(13) },
-  gate: { width: of(20), height: of(11) },
-  small: { width: of(16), height: of(9) },
-  entry: { width: of(10), height: of(7) },
-  output: { width: of(12), height: of(7) },
-  tool: { width: of(22), height: of(7) },
+  step: { width: of(19), height: of(12) },
+  approval: { width: of(23), height: of(15) },
+  gate: { width: of(20), height: of(12) },
+  small: { width: of(13), height: of(12) },
+  entry: { width: of(10), height: of(6) },
+  output: { width: of(11), height: of(6) },
+  tool: { width: of(18), height: of(6) },
 } as const
 
 export const GAPS = {
-  rank: of(5),
+  rank: of(4),
   node: of(2),
   lane: of(1),
   frame: of(2),
   label: of(4),
-  column: of(6),
+  column: of(4),
   row: of(1),
   gutter: of(1),
   corner: of(1),

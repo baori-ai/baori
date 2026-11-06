@@ -57,3 +57,12 @@ export const conditionOf = (step: Step): string | undefined =>
   (step as { readonly condition?: { readonly label?: string } }).condition?.label
 
 export const titleOf = (step: Step): string => step.title ?? step.id
+
+export const peopleOf = (step: Step): string => {
+  const approval = step as {
+    readonly approvers?: readonly string[]
+    readonly within?: string
+  }
+  const who = (approval.approvers ?? []).join(', ')
+  return approval.within === undefined ? who : `${who}, within ${approval.within}`
+}

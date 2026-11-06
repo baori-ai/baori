@@ -1,7 +1,7 @@
 import type { Plan } from '@baori/contract'
 
 import { absolute, composeShape, type Box } from './compose.js'
-import { endEdges, endNodes, endRows, fullRight } from './end-column.js'
+import { endEdges, endNodes, endRows, fullRight, type EndRow } from './end-column.js'
 import { GAPS, SIZES } from './sizes.js'
 import {
   allBoxes,
@@ -58,6 +58,16 @@ const outputOf = (chain: Box, x: number): { node: GraphNode; edge: GraphEdge } =
   }
 }
 
+/** The first row sits just under whatever stands to the right of the first step that owns a line. */
+const columnTop = (chain: Box, rows: readonly EndRow[]): number => {
+  const owners = new Set(rows.flatMap(({ owners: held }) => held.map(({ visible }) => visible)))
+  const first = chain.children.findIndex(
+    ({ id }) => owners.has(id) || [...owners].some((path) => path.startsWith(`${id}.`)),
+  )
+  const standing = chain.children.slice(first + 1)
+  return Math.max(...standing.map((box) => box.y + box.height), 0) + GAPS.column
+}
+
 /** Our own pass: the chain from dagre, then the right edge column under it, then the output past it. */
 export function planGraph(plan: Plan, expanded: ReadonlySet<string> = new Set()): PlanGraph {
   const seen = new Map<string, Known>()
@@ -69,7 +79,7 @@ export function planGraph(plan: Plan, expanded: ReadonlySet<string> = new Set())
     return box.id === ENTRY ? { ...node, kind: 'entry', label: plan.title ?? plan.agent } : node
   })
   const rows = endRows(seen)
-  const column = { x: chain.width + GAPS.column, y: chain.height + GAPS.column }
+  const column = { x: chain.width + GAPS.column, y: columnTop(chain, rows) }
   const ends = endNodes(rows, column)
   const output = outputOf(chain, column.x + SIZES.tool.width + GAPS.column)
   return {
