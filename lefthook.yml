@@ -11,3 +11,13 @@ pre-commit:
       root: runtime/
       glob: "*.go"
       run: test -z "$(gofumpt -l {staged_files})"
+
+pre-push:
+  jobs:
+    - name: paqad-check-push
+      files: git ls-files
+      use_stdin: true
+      run: if command -v paqad-ai >/dev/null 2>&1; then paqad-ai git-workflow check-push || exit 1; fi
+    - name: rules
+      files: git ls-files
+      run: npm run rules
