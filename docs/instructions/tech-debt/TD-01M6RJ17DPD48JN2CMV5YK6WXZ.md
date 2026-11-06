@@ -3,7 +3,7 @@ id: "TD-01M6RJ17DPD48JN2CMV5YK6WXZ"
 title: "The view coverage floor holds over no tests until the view has some"
 kind: "gap"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "packages/view/package.json"
 found_in:
@@ -15,7 +15,7 @@ session: "affce20a-e7a3-4812-9451-0ba671dd150a"
 created_at: "2026-11-06T13:51:07.162Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "The view has tests: the coverage floor holds over src/state, src/diagram and src/data, with a reach test importing every gated file."
 ---
 
 ## What

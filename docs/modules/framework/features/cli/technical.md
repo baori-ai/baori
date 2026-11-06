@@ -35,7 +35,10 @@ Mac and Linux only: the stop, SIGHUP, detached-group and negative-pid behaviour 
 
 ### What a developer should know
 
-- Restart dev to pick up a `baori build` from another terminal. `POST /api/reload` would give the guard a plan the worker refuses.
+- A `baori build` from another terminal lands with no restart. Every half second dev reads the names, times and sizes of the direct `.json` files of `.baori/plans`, so a replaced file counts even with equal bytes, and it takes the set once two reads agree, within two seconds. It checks the plans, starts a new worker on them on a free port and calls `POST /api/reload` with `{worker, digests}`. The guard process never restarts, so its store and every waiting approval survive.
+- A run keeps the worker it started on. An old worker stops once none of its runs is alive, read from `GET /api/workers`. A parked run nobody settles holds its worker until dev stops, and each rebuild during a hold keeps one more process.
+- A rebuild that fails changes nothing: the old worker and plans stay, new runs still work, the view does not redraw, and dev prints one sentence, `rebuild-kept`. A 409 from the guard means a newer build landed, and the next tick tries again. There is no watch on source.
+- Source edited after a build and before the new worker loads gives a worker newer than the plan. Run `baori build` again.
 - Runs live in memory, so a paused run is gone after Ctrl+C.
 - A second run of the printed command adds a second pending approval, told apart by its id. Answering one twice stays refused with its conflict sentence.
 - The API has no authentication, so any program on this machine can answer an approval over the printed address. That is why it stays on loopback.

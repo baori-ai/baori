@@ -4,7 +4,7 @@ The `baori` command is how a developer gets from an agent's files to a run. `bao
 
 From `examples/acme-shop`, `npm run dev` starts the 140 EUR refund: it pauses at `largeRefund`, one answer carries it to the end, and `fourEyes` skips.
 
-The page where a person watches the run comes in the next step of the build. Until then the events are on the printed address.
+The block's first line links the living view, the page where a person watches the run. `baori explain <agent>` prints a built plan's own sentences as one paragraph. While dev runs, a `baori build` from any terminal lands a new plan with no restart: waiting approvals survive, runs keep the worker they started on, and new runs use the new one.
 
 Dev runs on this machine only, on fakes only. Nothing offers live mode or a remote address.
 

@@ -18,7 +18,9 @@
 | `--plans` | `.baori/plans` | Directory of compiled plans; a missing directory stops the start |
 | `--worker` | `http://127.0.0.1:4318` | Address of the worker |
 | `--mode` | `fakes` | `fakes` or `live` |
-| `--allow-remote` | off | Allow a non-loopback `--addr`; without it, such an address is refused |
+| `--allow-remote` | off | Allow a non-loopback `--addr`; without it, such an address is refused. Reported by `GET /api/agents` as `allowRemote` |
+| `--view` | none | Folder of the built view, read from disk per request with no `go:embed`, so `npm run test:go` needs no build |
+| `--samples` | none | Dev-only folder of `<agent>.json` sample lists for a loaded agent name; samples never enter `plan.metadata` |
 
 At start it asks the worker's `GET /health` with a 2 second limit; no answer logs a warning and serving goes on. It starts `Engine.WatchExpiry` and joins it before `Engine.Close`. The API has no authentication. `--allow-remote` also allows any `Host`, so it exposes everything except `POST /api/events`, which still answers loopback connections only; the origin and JSON checks stay on.
 

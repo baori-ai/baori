@@ -352,6 +352,8 @@ Each choice is in `docs/decisions-during-build.md`.
 ## 5. The living view
 As v2, plus **(v3)**: a "reads may be incomplete" marker on steps with `readsPartial`; "outcome unknown, reconciling" in amber; parked runs in the inbox next to approvals; proposed and approved values side by side on the approval card; the fakes-mode badge says exactly what the run can reach; explain mode and `baori explain` as in decision 44.
 
+**As built** (6 November 2026): `packages/view`, a Vite, React and TypeScript bundle in `static/`, served by the guard with `--view`. New routes are `GET /assets/`, `GET /api/runs`, `GET /api/agents/{agent}` and `GET /api/workers`, and `POST /api/reload` can name a worker. A plan's digest is the sha256 hex of the file's bytes. See [the view's technical page](../modules/living-view/features/view/technical.md).
+
 ## 6. The dev command and the milestone
 As v2. The milestone claims what it proves **(v3)**: the flow compiles to the plan, plays on fakes, pauses for an approval, continues with a changed amount, within 60 seconds. It does not claim safe recovery or race-free approvals; those claims open when their tests pass in step 7.
 
