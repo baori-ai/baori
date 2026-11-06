@@ -13,8 +13,9 @@ const findings = [];
 const SCHEMA_DIR = 'packages/contract/schema';
 const EXAMPLES_DIR = 'packages/contract/examples';
 const isObj = (n) => n !== null && typeof n === 'object' && !Array.isArray(n);
-const read = (rel) => { try { return readFileSync(join(projectRoot, rel), 'utf8'); } catch { return null; } };
-const list = (rel) => { try { return readdirSync(join(projectRoot, rel), { withFileTypes: true }); } catch { return []; } };
+const missingOrStop = (rel, error, empty) => { if (error.code === 'ENOENT') return empty; process.stderr.write(`cannot read ${rel}: ${error.message}\n`); process.exit(2); };
+const read = (rel) => { try { return readFileSync(join(projectRoot, rel), 'utf8'); } catch (error) { return missingOrStop(rel, error, null); } };
+const list = (rel) => { try { return readdirSync(join(projectRoot, rel), { withFileTypes: true }); } catch (error) { return missingOrStop(rel, error, []); } };
 
 const relevant = files.some((f) => f.startsWith('packages/contract/'));
 const schemaNames = list(SCHEMA_DIR).filter((d) => d.isFile() && d.name.endsWith('.json')).map((d) => d.name);
@@ -33,8 +34,8 @@ if (relevant && schemaNames.length) {
       if (d.isDirectory()) { walkDir(p); continue; }
       const text = read(p);
       if (text === null) continue;
-      if (p.endsWith('.json')) { try { scalars(JSON.parse(text)); } catch { /* unreadable */ } }
-      if (p.endsWith('.jsonl')) for (const l of text.split('\n')) { try { if (l.trim()) scalars(JSON.parse(l)); } catch { /* bad line */ } }
+      if (p.endsWith('.json')) { try { scalars(JSON.parse(text)); } catch { findings.push({ file: p, line: 1, severity: 'high', message: `${p} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); } }
+      if (p.endsWith('.jsonl')) text.split('\n').forEach((l, i) => { try { if (l.trim()) scalars(JSON.parse(l)); } catch { findings.push({ file: p, line: i + 1, severity: 'high', message: `${p} line ${i + 1} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); } });
       if (/\.ya?ml$/.test(p)) {
         for (const raw of text.split('\n')) {
           // Values only: drop comments, list dashes and the key of a key: value line.
@@ -54,8 +55,9 @@ if (relevant && schemaNames.length) {
   for (const name of schemaNames) {
     const rel = `${SCHEMA_DIR}/${name}`;
     const text = read(rel);
+    if (text === null) continue;
     let doc;
-    try { doc = JSON.parse(text); } catch { continue; }
+    try { doc = JSON.parse(text); } catch { findings.push({ file: rel, line: 1, severity: 'high', message: `${rel} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
     const lines = text.split('\n');
     let from = 0;
     // Line of the first occurrence of the quoted value at or after the previous hit, in document order.

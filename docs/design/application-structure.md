@@ -119,6 +119,8 @@ memory: { conversation: 30d }
 knowledge: [policies]
 ```
 
+The last two lines are this decision's sketch, not what the check accepts today: `memory` and `knowledge` items are closed objects with no fields until those fields are designed, so an agent file holding either line is refused.
+
 ```ts
 export default defineConnections({
   postgres: { driver: 'postgres', url: env('DATABASE_URL') },

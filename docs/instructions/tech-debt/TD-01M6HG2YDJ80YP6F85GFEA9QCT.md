@@ -3,7 +3,7 @@ id: "TD-01M6HG2YDJ80YP6F85GFEA9QCT"
 title: "packages/view lacks sideEffects: false (RL-98fd)"
 kind: "debt"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "packages/view/package.json"
 found_in:
@@ -15,7 +15,7 @@ session: "e495da16-f37b-42b4-9444-c1174ed0dd02"
 created_at: "2026-11-03T20:02:25.324Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "packages/view/package.json now lists its CSS files in sideEffects, so a later import of tokens.css is kept."
 ---
 
 ## What

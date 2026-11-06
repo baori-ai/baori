@@ -5,7 +5,7 @@ Rules for the three schemas and their examples, beyond the constitution's "the c
 <!-- trigger: packages/contract/**, packages/baori/**, runtime/** -->
 
 - Every schema uses the JSON Schema 2020-12 dialect and has the id `https://baori.ai/schema/<name>.json`. <!-- @rule RL-067b -->
-- Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored. <!-- @rule RL-8b38 -->
+- Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored. There are two written exceptions: `metadata` in the manifest, the extension place for packages in `docs/requirements.md`, and the free-form maps in `plan.json` and `events.json` kept by D-01M6P5CTAJY25VT82VP141M9W7. Each sets `additionalProperties: true`, and no other object may. <!-- @rule RL-8b38 -->
 - Every enum value and every step kind in the schemas appears in at least one example under `packages/contract/examples/` and is exercised by at least one test. <!-- @rule RL-6288 -->
 - A list the contract package exports from a schema (`eventTypes`, `customEventNames`, `dataClasses`, `riskLevels`) equals the schema's enum, proven by a test. <!-- @rule RL-ac08 -->
 - A Baori event is an AG-UI `CUSTOM` event with a lowercase dotted name (`approval.requested`, `write.sent`). AG-UI event types and their fields keep their AG-UI names and types. <!-- @rule RL-8498 -->

@@ -16,7 +16,7 @@ const RE = /\.(within|after|wait|for|upTo|remindAfter|escalateAfter|timeout)\(\s
 for (const file of files) {
   if (!FILTER.test(file) || SKIP_PATH.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   text.split('\n').forEach((line, i) => {
     const m = RE.exec(line);
     if (m) findings.push({ file, line: i + 1, severity: 'medium', message: `Durations in a flow use the time verbs (.${m[1]}Days(2), .${m[1]}Minutes(30)), not a string. Duration strings belong in agent.yaml only.` });

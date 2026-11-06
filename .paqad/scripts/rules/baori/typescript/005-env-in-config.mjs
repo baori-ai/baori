@@ -13,7 +13,7 @@ const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SRC_FILE = /^packages\/([^/]+)\/src\/.+\.(ts|mts|cts|tsx)$/;
 const CONFIG_FILE = /^packages\/[^/]+\/src\/(config\.(ts|mts|cts)|config\/[^/]+\.(ts|mts|cts))$/;
-const SKIP = /(^|\/)(node_modules|dist|__fixtures__)\//;
+const SKIP = /(^|\/)(node_modules|dist)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//;
 
 function loadTs(root) {
   for (const base of [join(root, 'package.json'), import.meta.url]) {
@@ -25,6 +25,10 @@ function loadTs(root) {
 }
 
 const ts = loadTs(projectRoot);
+if (!ts) {
+  process.stderr.write('typescript cannot be loaded, so this rule cannot judge any file. Fix: run npm install.\n');
+  process.exit(2);
+}
 const isProcess = (node) => ts.isIdentifier(node) && node.text === 'process';
 
 function envReads(source) {
@@ -51,16 +55,22 @@ function envReads(source) {
   return hits;
 }
 
-for (const file of ts ? files : []) {
+for (const file of files) {
   const match = SRC_FILE.exec(file);
   if (!match || SKIP.test(file) || CONFIG_FILE.test(file)) continue;
   let text;
   try {
     text = readFileSync(join(projectRoot, file), 'utf8');
-  } catch {
-    continue;
+  } catch (error) {
+    if (error.code === 'ENOENT') continue;
+    process.stderr.write(`cannot read ${file}: ${error.message}\n`);
+    process.exit(2);
   }
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  if (source.parseDiagnostics.length > 0) {
+    findings.push({ file, line: 1, severity: 'high', message: `${file} does not parse, so this rule cannot read it. Fix: correct the syntax.` });
+    continue;
+  }
   for (const node of envReads(source)) {
     const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
     findings.push({

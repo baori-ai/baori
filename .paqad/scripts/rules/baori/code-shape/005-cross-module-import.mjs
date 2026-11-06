@@ -26,7 +26,7 @@ const KINDS = new Set([
   'lib',
   'fakes',
 ]);
-const SKIP = new RegExp('(^|/)(node_modules|dist|__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/');
+const SKIP = new RegExp('(^|/)(node_modules|dist)/|^\\.paqad/scripts/rules/.*/__fixtures__/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/|^packages/baori/test/__fixtures__/modules/app/finance/agents/ledger/Ledger\\.ts$');
 const UNDER_APP = /^((?:.*\/)?app)\/([^/]+)\/(?:([^/]+)\/)?/;
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g;
 
@@ -49,8 +49,10 @@ for (const file of files) {
   let text;
   try {
     text = readFileSync(join(projectRoot, file), 'utf8');
-  } catch {
-    continue;
+  } catch (error) {
+    if (error.code === 'ENOENT') continue;
+    process.stderr.write(`cannot read ${file}: ${error.message}\n`);
+    process.exit(2);
   }
   text.split('\n').forEach((line, i) => {
     for (const [, target] of line.matchAll(IMPORT)) {

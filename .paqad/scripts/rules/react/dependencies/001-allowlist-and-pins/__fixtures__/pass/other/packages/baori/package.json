@@ -1,0 +1,6 @@
+{
+  "name": "@baori/view",
+  "dependencies": {
+    "zod": "^3.0.0"
+  }
+}

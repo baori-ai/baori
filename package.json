@@ -22,6 +22,7 @@
     "test:tap": "NODE_OPTIONS=--test-reporter=tap npm test",
     "test:go": "cd runtime && go test -race -cover ./...",
     "typecheck": "tsc -b",
+    "rules": "node scripts/rules.mjs",
     "lint": "eslint .",
     "lint:go": "cd runtime && golangci-lint run ./...",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs}\"",

@@ -11,7 +11,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const PKG_DIR = /^((?:packages|examples)\/[^/]+)\//;
-const SKIP_FILE = /(^|\/)(node_modules|dist|\.git|__fixtures__)\//;
+const SKIP_FILE = /(^|\/)(node_modules|dist|\.git)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//;
 const INSTALL = /\bnpm\s+(install|i)\b/;
 const FENCE = /^\s*(```|~~~)/m;
 const LINK = /\[[^\]]+\]\([^)\s]+\)|https?:\/\/\S+/;

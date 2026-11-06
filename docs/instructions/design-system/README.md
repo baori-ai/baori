@@ -1,6 +1,6 @@
 # Design system
 
-Status: not defined yet. There is no UI code in the repository. The only visual surface Baori has is the living view (`packages/view`, planned) and later the console. This page records the visual vocabulary the requirements already fix, so the first view code starts from it instead of inventing its own.
+Status: the brand is defined in [the brand doc](../../brand/baori.md) and [`tokens.css`](../../../packages/view/src/tokens.css), and previewed on `packages/view/public/brand.html`. There is no view code in the repository yet, and view code follows the rules in `docs/instructions/rules/react/`. The only visual surface Baori has is the living view (`packages/view`, planned) and later the console. This page records the visual vocabulary the requirements already fix, so the first view code starts from it instead of inventing its own.
 
 ## Where it comes from
 
@@ -36,6 +36,10 @@ Data classes, in order of sensitivity, each with its own colour: `public`, `inte
 - One screen for local, staging and production.
 - A run that stopped: steps up to the failed one, the failed one in red with the reason. A write with an `unknown` outcome shows "outcome unknown, reconciling", never red.
 
+## Settled elsewhere
+
+Colors, type, spacing, radii, motion and the data class colors live in the brand doc and `tokens.css`, and this page holds no second copy of any value. There is no icon pack: the view draws its own marks. The accessibility target is WCAG 2.2 AA.
+
 ## Still to decide
 
-Colour tokens per data class and status, typography, spacing, icon set, light and dark themes, and accessibility targets. Record them here when the first view code is written.
+Status colors, which arrive with the view change. An unknown outcome is never red.

@@ -11,7 +11,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SKIP = [
-  /(^|\/)(node_modules|dist|__fixtures__|\.git)\//,
+  /(^|\/)(node_modules|dist|\.git)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//,
   /^(\.paqad|\.claude|\.codex|\.idea)\//,
   /^(AGENTS|CLAUDE)\.md$/,
   /^docs\/instructions\/rules\/(_shared|coding|content|security)\//,
@@ -40,7 +40,7 @@ const inComment = (text, index) => {
 for (const file of files) {
   if (SKIP.some((re) => re.test(file)) || !TS_TEST.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   if (MOCK_TIMERS.test(text)) continue;
   for (const { re, message } of CHECKS) {
     for (const m of text.matchAll(re)) {

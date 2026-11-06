@@ -1,0 +1,6 @@
+{
+  "name": "@baori/view",
+  "devDependencies": {
+    "lucide-react": "^0.400.0"
+  }
+}

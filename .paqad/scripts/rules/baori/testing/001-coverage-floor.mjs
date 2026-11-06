@@ -11,7 +11,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SKIP = [
-  /(^|\/)(node_modules|dist|__fixtures__|\.git)\//,
+  /(^|\/)(node_modules|dist|\.git)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//,
   /^(\.paqad|\.claude|\.codex|\.idea)\//,
   /^(AGENTS|CLAUDE)\.md$/,
   /^docs\/instructions\/rules\/(_shared|coding|content|security)\//,
@@ -24,7 +24,7 @@ const FULL =
   '--experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95';
 
 const isDir = (p) => {
-  try { return statSync(p).isDirectory(); } catch { return false; }
+  try { return statSync(p).isDirectory(); } catch (error) { if (error.code === 'ENOENT') return false; process.stderr.write(`cannot read ${p}: ${error.message}\n`); process.exit(2); }
 };
 
 const packages = new Set();
@@ -40,11 +40,9 @@ for (const name of packages) {
   if (!isDir(join(dir, 'src')) || !existsSync(manifestPath)) continue;
   let text;
   let manifest;
-  try {
-    text = readFileSync(manifestPath, 'utf8');
-    manifest = JSON.parse(text);
-  } catch { continue; }
   const file = `packages/${name}/package.json`;
+  try { text = readFileSync(manifestPath, 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
+  try { manifest = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   const lines = text.split('\n');
   const testIdx = lines.findIndex((l) => /^\s*"test"\s*:/.test(l));
   const line = testIdx >= 0 ? testIdx + 1 : 1;

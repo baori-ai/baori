@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
-const SKIP_FILE = /(^|\/)(node_modules|dist|\.git|__fixtures__)\/|(^|\/)(package-lock\.json|npm-shrinkwrap\.json|go\.sum)$/;
+const SKIP_FILE = /(^|\/)(node_modules|dist|\.git)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|(^|\/)(package-lock\.json|npm-shrinkwrap\.json|go\.sum)$/;
 const OWNED = /^(\.paqad|\.claude|\.codex|\.idea)\/|^(AGENTS|CLAUDE)\.md$|^docs\/instructions\/rules\/(_shared|coding|content|security)\/|^docs\/instructions\/rules\/(rule-script-map|module-map)\.yml$|^docs\/instructions\/workflows\//;
 const BINARY = /\.(png|jpg|jpeg|gif|webp|ico|pdf|woff2?|ttf|zip|gz|tgz|wasm)$/i;
 const FAKE = /fake|dummy|example|placeholder|redacted|x{6,}/i;
@@ -39,7 +39,7 @@ function longSecret(name, value) {
 for (const file of files) {
   if (SKIP_FILE.test(file) || OWNED.test(file) || BINARY.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   if (text.includes('\u0000')) continue;
   text.split('\n').forEach((line, i) => {
     const kinds = new Set();

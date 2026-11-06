@@ -11,9 +11,10 @@ import { dirname, join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SKIP = [
-  /(^|\/)(node_modules|dist|__fixtures__|\.git|vendor|testdata)\//,
+  /(^|\/)(node_modules|dist|\.git|vendor|testdata)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//,
   /^(\.paqad|\.claude|\.codex|\.idea)\//,
   /^(AGENTS|CLAUDE)\.md$/,
+  /^packages\/baori\/test\/__fixtures__\/worker-shop\/app\/fakes\/ignored\.test\.ts$/,
   /^docs\/instructions\/rules\/(_shared|coding|content|security)\//,
   /^docs\/instructions\/workflows\//,
 ];
@@ -32,7 +33,7 @@ const hasCodeBeside = (dir) => {
   try {
     return readdirSync(join(projectRoot, dir), { withFileTypes: true })
       .some((e) => e.isFile() && e.name.endsWith('.go') && !e.name.endsWith('_test.go'));
-  } catch { return true; }
+  } catch (error) { if (error.code === 'ENOENT') return true; process.stderr.write(`cannot read ${dir}: ${error.message}\n`); process.exit(2); }
 };
 
 for (const file of files) {

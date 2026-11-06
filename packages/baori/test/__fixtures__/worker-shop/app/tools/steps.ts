@@ -7,12 +7,12 @@ export class SortTicket extends AiStep {
   override readonly output = z.object({ kind: z.string() })
 }
 
-export class NoFakeStep extends AiStep {
+export class Unfaked extends AiStep {
   override readonly input = z.object({ subject: z.string() })
   override readonly output = z.object({ kind: z.string() })
 }
 
-export class InnerStep extends AiStep {
+export class Nested extends AiStep {
   override readonly key = 'kind'
   override readonly input = z.object({ subject: z.string() })
   override readonly output = z.object({ kind: z.string() })

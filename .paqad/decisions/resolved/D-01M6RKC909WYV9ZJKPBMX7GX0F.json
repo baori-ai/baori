@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6RKC909WYV9ZJKPBMX7GX0F",
+  "category": "spec.change",
+  "title": "Review fixes moved past two frozen spec lines",
+  "context": "FR-35 says six React scripts and FR-37 says the dependency script skips devDependencies. Review showed that a CSS framework, UI kit or icon pack in devDependencies gave no finding, so RL-2d58 was false. I told the build to check devDependencies against a build tool allowlist and it added styling/003-imports-allowed.mjs, making seven React scripts. Exact pinning and the runtime list still skip devDependencies.",
+  "options": [
+    {
+      "option_key": "accept",
+      "label": "Accept: seven scripts and a devDependencies allowlist; the spec lines are superseded",
+      "one_line_preview": "Accept: seven scripts and a devDependencies allowlist; the spec lines are superseded",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "revert",
+      "label": "Revert to six scripts and no devDependencies check; RL-2d58 is reworded to say review enforces it",
+      "one_line_preview": "Revert to six scripts and no devDependencies check; RL-2d58 is reworded to say review enforces it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "accept",
+  "created_at": "2026-11-06T14:14:37.833Z",
+  "status": "resolved",
+  "change": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "chosen": "accept",
+  "rationale": "Owner accepted seven React scripts and the devDependencies allowlist; FR-35 and FR-37 are superseded on this point.",
+  "resolved_at": "2026-11-06T14:30:38.756Z",
+  "decision_id": "D-01M6RKC909WYV9ZJKPBMX7GX0F",
+  "fingerprint": "sha256:5c3bf10a8cc4a562d2d5d8548d4bc29d6e61968bd4ef2657a057f68ea3dbe9fc",
+  "question": "Review fixes moved past two frozen spec lines",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "ttl_until": "2026-12-06T14:14:37.833Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "accept",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-06T14:30:38.756Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner accepted seven React scripts and the devDependencies allowlist; FR-35 and FR-37 are superseded on this point."
+  }
+}

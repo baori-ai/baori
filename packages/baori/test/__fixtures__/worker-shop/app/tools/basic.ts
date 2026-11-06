@@ -77,12 +77,12 @@ export class Backup extends Tool {
   }
 }
 
-export class FakedTool extends Tool {
+export class Faked extends Tool {
   override readonly input = z.object({})
   override readonly output = total
 
   override run(): unknown {
-    throw new Error('the real body of FakedTool ran')
+    throw new Error('the real body of Faked ran')
   }
 }
 

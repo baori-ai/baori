@@ -28,8 +28,10 @@ for (const file of files) {
   let text;
   try {
     text = readFileSync(join(projectRoot, file), 'utf8');
-  } catch {
-    continue;
+  } catch (error) {
+    if (error.code === 'ENOENT') continue;
+    process.stderr.write(`cannot read ${file}: ${error.message}\n`);
+    process.exit(2);
   }
   text.split('\n').forEach((line, i) => {
     const found = DECL.exec(line);

@@ -1,0 +1,105 @@
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('../public/fonts/space-grotesk-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../public/fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('../public/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light dark;
+
+  --color-well: #0B1418;
+  --color-sandstone: #EDE6D9;
+  --color-water: #19C2B8;
+  --color-marigold: #F2A33C;
+  --color-sindoor: #E5493D;
+
+  --color-water-deep: #127370;
+  --color-marigold-deep: #85602B;
+  --color-sindoor-deep: #B73E35;
+
+  --color-background: light-dark(var(--color-sandstone), var(--color-well));
+  --color-surface: light-dark(#F6F1E7, #0E1A1F);
+  --color-text: light-dark(var(--color-well), var(--color-sandstone));
+  --color-muted: light-dark(#535C5C, #A8B2AF);
+  --color-accent: light-dark(var(--color-water-deep), var(--color-water));
+  --color-attention: light-dark(var(--color-marigold-deep), var(--color-marigold));
+  --color-danger: light-dark(var(--color-sindoor-deep), var(--color-sindoor));
+  --color-focus: light-dark(var(--color-water-deep), var(--color-water));
+
+  --color-data-public: light-dark(#5F5A50, #B8B0A2);
+  --color-data-internal: light-dark(var(--color-water-deep), var(--color-water));
+  --color-data-personal: light-dark(var(--color-marigold-deep), var(--color-marigold));
+  --color-data-secret: light-dark(#6B46A8, #B79CF0);
+
+  --color-untrusted: var(--color-danger);
+  --mark-untrusted-border: dashed;
+  --mark-danger-border: solid;
+
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-data: 'JetBrains Mono', ui-monospace, monospace;
+
+  --weight-display-medium: 500;
+  --weight-display-bold: 700;
+  --weight-ui-regular: 400;
+  --weight-ui-medium: 500;
+  --weight-ui-strong: 600;
+  --weight-data-regular: 400;
+  --weight-data-medium: 500;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
+  --text-4xl: 3.052rem;
+
+  --leading-tight: 1.2;
+  --leading-body: 1.5;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-full: 999px;
+
+  --border-thin: 1px;
+  --border-thick: 2px;
+  --focus-width: 3px;
+
+  --duration-fast: 120ms;
+  --duration-normal: 240ms;
+  --duration-slow: 480ms;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}

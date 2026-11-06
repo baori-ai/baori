@@ -1,0 +1,5 @@
+:root {
+  --duration-fast: 120ms;
+  --duration-slow: quick;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}

@@ -4,7 +4,7 @@ import { Agent, step, type AgentFlow } from '../../../../../../src/index.js'
 import * as basic from '../../tools/basic.js'
 import { Disconnects } from '../../tools/disconnects.js'
 import * as sealed from '../../tools/sealed.js'
-import { Ask, Bare, Doubles, NoBody, NoFakeStep, SortTicket, Told } from '../../tools/steps.js'
+import { Ask, Bare, Doubles, NoBody, Unfaked, SortTicket, Told } from '../../tools/steps.js'
 import Inner from '../inner/Inner.js'
 
 const anything = { what: 'nothing' }
@@ -13,7 +13,7 @@ function opening(agent: Shop) {
   return agent
     .step(SortTicket)
     .as('sorted')
-    .step(NoFakeStep)
+    .step(Unfaked)
     .as('noFake')
     .optional()
     .with((c) => ({ subject: c.input.subject }))
@@ -46,7 +46,7 @@ function reads(flow: ReturnType<typeof opening>) {
     .optional()
     .step(basic.BigRead)
     .optional()
-    .step(basic.FakedTool)
+    .step(basic.Faked)
     .optional()
 }
 

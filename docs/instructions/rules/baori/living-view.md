@@ -1,6 +1,6 @@
 # The living view
 
-Rules that make "every piece is visible on the living view" (RL-6887) checkable. They hold whatever UI library the view is built with; visual tokens come from `docs/instructions/design-system/`.
+Rules that make "every piece is visible on the living view" (RL-6887) checkable. They hold whatever UI library the view is built with; visual tokens come from `packages/view/src/tokens.css`, recorded in `docs/brand/baori.md`. How React code is written is in `docs/instructions/rules/react/`.
 
 <!-- trigger: packages/view/** -->
 

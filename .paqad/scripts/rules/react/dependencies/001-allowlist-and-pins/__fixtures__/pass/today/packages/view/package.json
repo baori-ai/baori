@@ -1,0 +1,9 @@
+{
+  "name": "@baori/view",
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

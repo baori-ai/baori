@@ -12,7 +12,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const WORD = /\b(simply|just|easy|obviously)\b/gi;
-const SKIP_FILE = /(^|\/)(node_modules|dist|\.git|__fixtures__)\//;
+const SKIP_FILE = /(^|\/)(node_modules|dist|\.git)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//;
 const OWNED = /^(\.paqad|\.claude|\.codex|\.idea)\/|^(AGENTS|CLAUDE)\.md$|^docs\/instructions\/rules\/(_shared|coding|content|security)\/|^docs\/instructions\/rules\/(rule-script-map|module-map)\.yml$|^docs\/instructions\/workflows\//;
 const RULES_DIR = /^docs\/instructions\/rules\//;
 const TS_SRC = /^packages\/[^/]+\/src\/.+\.ts$/;
@@ -66,7 +66,7 @@ for (const file of files) {
   const isDoc = file.endsWith('.md') && (isReadme || !RULES_DIR.test(file));
   if (!isDoc && !TS_SRC.test(file) && !GO_SRC.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   const lines = text.split('\n');
   if (isDoc) {
     let fence = null;

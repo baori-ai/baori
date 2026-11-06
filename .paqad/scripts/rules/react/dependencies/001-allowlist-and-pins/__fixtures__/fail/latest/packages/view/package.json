@@ -1,0 +1,6 @@
+{
+  "name": "@baori/view",
+  "dependencies": {
+    "react": "latest"
+  }
+}

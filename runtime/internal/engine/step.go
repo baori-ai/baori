@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -14,7 +15,7 @@ import (
 
 // frame is where a list of steps runs: its context, its path prefix and the span it hangs under.
 type frame struct {
-	scope  *scope
+	scope  *scope.Scope
 	prefix string
 	parent string
 	fence  *fence
@@ -123,7 +124,7 @@ func (r *runner) prepare(ctx context.Context, a *at, entry kind) (store.StepResu
 }
 
 func (r *runner) conditionHolds(ctx context.Context, a at) (bool, *store.StepResult) {
-	return r.conditionOn(ctx, a, a.frame.scope.snapshot)
+	return r.conditionOn(ctx, a, a.frame.scope.Snapshot)
 }
 
 // conditionOn asks for a condition on the context the given function reads.
@@ -145,7 +146,7 @@ func (r *runner) conditionOn(ctx context.Context, a at, read func() map[string]a
 func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
 	res := r.retrying(ctx, *a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		answer, err := r.e.options.Worker.Map(ctx, wire.MapRequest{
-			Agent: r.top.Agent, Path: a.path, Context: a.frame.scope.snapshot(),
+			Agent: r.top.Agent, Path: a.path, Context: a.frame.scope.Snapshot(),
 		})
 		a.input = answer.Input
 		a.reads = answer.Reads
@@ -161,7 +162,7 @@ func (r *runner) conclude(ctx context.Context, a at, res store.StepResult) flow 
 	final.SpanID = a.span
 	final.Started = a.started
 	final.Input = a.input
-	final.Untrusted = res.Untrusted || a.step.Untrusted || a.frame.scope.readsUntrusted(a.reads)
+	final.Untrusted = res.Untrusted || a.step.Untrusted || a.frame.scope.ReadsUntrusted(a.reads)
 	r.emitFinished(a, final)
 	r.save(a.path, final)
 	r.emitCost(a, final)
@@ -174,7 +175,7 @@ func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 	switch res.Status {
 	case events.StatusDone, events.StatusSkipped:
 		if !isContainer(a.step.Kind) {
-			a.frame.scope.set(a.key, res.Output, res.Untrusted)
+			a.frame.scope.Set(a.key, res.Output, res.Untrusted)
 		}
 		return flow{}
 	case events.StatusWaiting:
@@ -213,7 +214,7 @@ func (r *runner) afterFailure(ctx context.Context, a at, res store.StepResult) f
 		return r.runFallback(ctx, a, res)
 	}
 	if s.Optional || (s.Otherwise != nil && s.Otherwise.Action == plan.ActionContinue) {
-		a.frame.scope.set(a.key, nil, false)
+		a.frame.scope.Set(a.key, nil, false)
 		return flow{}
 	}
 	if res.Unreachable {

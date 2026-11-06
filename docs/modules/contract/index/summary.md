@@ -1,6 +1,6 @@
 # The contract
 
-**State:** built. **Package:** `@baori/contract` (`packages/contract`). **Proven by:** `packages/contract/test/examples.test.ts` (5 tests).
+**State:** built. **Package:** `@baori/contract` (`packages/contract`). **Proven by:** the 68 tests in `packages/contract/test/`: `examples.test.ts`, `coverage-examples.test.ts`, `closed.test.ts` and `check.test.ts`.
 
 ## What it is for
 
@@ -12,17 +12,18 @@ It has no Baori dependencies on purpose. A package that wants to plug into Baori
 
 | Feature | What it gives you | Docs |
 | --- | --- | --- |
-| The compiled plan | The shape of a plan: steps in order, what each reads, its fallback, retries, budget | [business](../features/plan-schema/business.md), [technical](../features/plan-schema/technical.md) |
-| The manifest (agent.yaml) | The shape of the permission slip next to each agent | [business](../features/manifest-schema/business.md), [technical](../features/manifest-schema/technical.md) |
-| The event stream | One event per step, in the AG-UI format | [business](../features/event-stream/business.md), [technical](../features/event-stream/technical.md) |
-| Checking plans, manifests and events | Validators that return readable problems | [business](../features/validation/business.md), [technical](../features/validation/technical.md) |
+| The compiled plan | The shape of a plan: steps in order, what each reads, its fallback, retries, budget | [business](../features/plan-schema/business.md), [technical](../features/plan-schema/technical.md), [api](../features/plan-schema/api.md) |
+| The manifest (agent.yaml) | The shape of the permission slip next to each agent | [business](../features/manifest-schema/business.md), [technical](../features/manifest-schema/technical.md), [api](../features/manifest-schema/api.md) |
+| The event stream | One event per step, in the AG-UI format | [business](../features/event-stream/business.md), [technical](../features/event-stream/technical.md), [api](../features/event-stream/api.md) |
+| Checking plans, manifests and events | Validators that return readable problems | [business](../features/validation/business.md), [technical](../features/validation/technical.md), [api](../features/validation/api.md) |
 | Types generated from the schemas | TypeScript types that always match the schemas | [business](../features/generated-types/business.md), [technical](../features/generated-types/technical.md) |
-| The hand-written refund example | The refund agent written out by hand in all three documents | [business](../features/refund-example/business.md), [technical](../features/refund-example/technical.md) |
+| The hand-written refund example | The refund agent written out by hand in all three documents | [business](../features/refund-example/business.md), [technical](../features/refund-example/technical.md), [api](../features/refund-example/api.md) |
 
 ## Rules that govern it
 
 - A schema change ships with its example and its test in the same change; `src/types.ts` is generated, never edited (RL-097f).
 - The hand-written refund plan is what the compiler must produce (RL-5511).
+- Every object in a schema is closed (RL-8b38). In the manifest, `knowledge` items and `memory` refuse every field for now, and `metadata` stays open.
 
 ## Commands
 

@@ -14,7 +14,7 @@ const findings = [];
 const TS_FILE = /\.(ts|mts|cts|tsx)$/;
 const BUILTINS = new Set(builtinModules.filter((name) => !name.startsWith('node:')));
 const SKIP = new RegExp(
-  '(^|/)(node_modules|dist|__fixtures__)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
+  '(^|/)(node_modules|dist)/|^\\.paqad/scripts/rules/.*/__fixtures__/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/' +
     '|^docs/instructions/(rules/(_shared|coding|content|security)|workflows)/',
 );
 
@@ -28,6 +28,10 @@ function loadTs(root) {
 }
 
 const ts = loadTs(projectRoot);
+if (!ts) {
+  process.stderr.write('typescript cannot be loaded, so this rule cannot judge any file. Fix: run npm install.\n');
+  process.exit(2);
+}
 
 function specifiers(source) {
   const found = [];
@@ -52,15 +56,21 @@ function specifiers(source) {
   return found;
 }
 
-for (const file of ts ? files : []) {
+for (const file of files) {
   if (!TS_FILE.test(file) || SKIP.test(file)) continue;
   let text;
   try {
     text = readFileSync(join(projectRoot, file), 'utf8');
-  } catch {
-    continue;
+  } catch (error) {
+    if (error.code === 'ENOENT') continue;
+    process.stderr.write(`cannot read ${file}: ${error.message}\n`);
+    process.exit(2);
   }
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  if (source.parseDiagnostics.length > 0) {
+    findings.push({ file, line: 1, severity: 'high', message: `${file} does not parse, so this rule cannot read it. Fix: correct the syntax.` });
+    continue;
+  }
   for (const spec of specifiers(source)) {
     if (!BUILTINS.has(spec.text)) continue;
     const { line } = source.getLineAndCharacterOfPosition(spec.getStart(source));

@@ -11,7 +11,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SKIP = [
-  /(^|\/)(node_modules|dist|__fixtures__|\.git|vendor)\//,
+  /(^|\/)(node_modules|dist|\.git|vendor)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//,
   /^(\.paqad|\.claude|\.codex|\.idea)\//,
   /^(AGENTS|CLAUDE)\.md$/,
   /^docs\/instructions\/rules\/(_shared|coding|content|security)\//,
@@ -34,12 +34,12 @@ for (const file of files) {
   const isGo = /\.go$/.test(file);
   if (!isManifest && !isGoMod && !isGo) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch (error) { if (error.code === 'ENOENT') continue; process.stderr.write(`cannot read ${file}: ${error.message}\n`); process.exit(2); }
   const lines = text.split('\n');
 
   if (isManifest) {
     let manifest;
-    try { manifest = JSON.parse(text); } catch { continue; }
+    try { manifest = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
     for (const field of DEP_FIELDS) {
       for (const name of Object.keys(manifest?.[field] ?? {})) {
         if (!npmBanned(name)) continue;

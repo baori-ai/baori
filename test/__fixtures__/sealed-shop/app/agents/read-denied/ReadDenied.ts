@@ -1,5 +1,5 @@
-import { Agent, type AgentFlow } from 'baori'
 import { z } from 'zod'
+import { Agent, type AgentFlow } from 'baori'
 
 import { Pay, Plain, ReadsNetwork } from '../../tools/shop.js'
 

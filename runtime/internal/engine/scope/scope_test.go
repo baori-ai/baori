@@ -1,0 +1,91 @@
+package scope_test
+
+import (
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+)
+
+func TestAScopeHoldsTheInputAndEachStepsOutput(t *testing.T) {
+	s := scope.New(map[string]any{"id": "a"})
+	s.Set("order", map[string]any{"total": 40.0}, false)
+	value, found := s.Lookup("order.total")
+	if !found || value != 40.0 {
+		t.Fatalf("order.total is %v, %v", value, found)
+	}
+	if value, found := s.Lookup("input.id"); !found || value != "a" {
+		t.Fatalf("input.id is %v, %v", value, found)
+	}
+}
+
+func TestASnapshotIsACopy(t *testing.T) {
+	s := scope.New(nil)
+	snapshot := s.Snapshot()
+	snapshot["later"] = true
+	if _, found := s.Lookup("later"); found {
+		t.Fatal("a change to the snapshot reached the scope")
+	}
+}
+
+func TestLookupStopsAtAMissingOrFlatSegment(t *testing.T) {
+	values := map[string]any{"order": map[string]any{"id": "a"}, "flat": 1}
+	for _, path := range []string{"order.total", "flat.more", "nothing"} {
+		if value, found := scope.LookupIn(values, path); found {
+			t.Errorf("%s found %v", path, value)
+		}
+	}
+}
+
+func TestReadsUntrustedFollowsTheHeadOfEachRead(t *testing.T) {
+	s := scope.New(nil)
+	s.Set("mail", "text", true)
+	s.Set("order", "text", false)
+	if !s.ReadsUntrusted([]string{"order.id", "mail.body"}) {
+		t.Error("a read of outside content was not seen")
+	}
+	if s.ReadsUntrusted([]string{"order.id"}) {
+		t.Error("a trusted read was called outside content")
+	}
+}
+
+func cost(amount float64, currency string) *events.Cost {
+	return &events.Cost{TokensIn: 1, TokensOut: 2, Money: &plan.Money{Amount: amount, Currency: currency}}
+}
+
+func TestATallySumsMoneyExactly(t *testing.T) {
+	var tally scope.Tally
+	if !tally.Add(cost(0.0004, "EUR")) || !tally.Add(cost(0.0031, "EUR")) {
+		t.Fatal("a cost in the same currency did not fit")
+	}
+	total := tally.Total()
+	if total.Money.Amount != 0.0035 || total.Money.Currency != "EUR" || total.TokensIn != 2 || total.TokensOut != 4 {
+		t.Fatalf("total is %+v, %+v", total, total.Money)
+	}
+}
+
+func TestATallyRefusesASecondCurrency(t *testing.T) {
+	var tally scope.Tally
+	tally.Add(cost(1, "EUR"))
+	if tally.Add(cost(1, "USD")) {
+		t.Fatal("a second currency fitted the total")
+	}
+}
+
+func TestATallyWithNothingCountedHasNoTotal(t *testing.T) {
+	var tally scope.Tally
+	if !tally.Add(nil) || tally.Total() != nil {
+		t.Fatal("a nil cost counted")
+	}
+}
+
+func TestATallyOfTokensAloneHasNoMoney(t *testing.T) {
+	var tally scope.Tally
+	if !tally.Add(&events.Cost{TokensIn: 3}) {
+		t.Fatal("a cost with no money did not fit")
+	}
+	if total := tally.Total(); total == nil || total.Money != nil || total.TokensIn != 3 {
+		t.Fatalf("total is %+v", total)
+	}
+}
