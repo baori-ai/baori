@@ -14,15 +14,14 @@ const scriptUrl = (name: string): string => pathToFileURL(join(root, 'scripts', 
 const SEAL = `
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { loadRuleScripts } from ${JSON.stringify(scriptUrl('find-paqad.mjs'))}
-import { ruleScriptsDigest } from ${JSON.stringify(scriptUrl('rule-map-check.mjs'))}
+import { loadPaqadDigest, loadRuleScripts } from ${JSON.stringify(scriptUrl('find-paqad.mjs'))}
 const dir = process.argv[1]
 const paqad = await loadRuleScripts(dir)
 const map = paqad?.loadRuleScriptMap(dir)
 if (map) {
   map.rule_files_hash = paqad.computeRuleFilesHash(dir, paqad.collectRuleFiles(dir))
   paqad.atomicWriteRuleScriptMap(dir, paqad.serializeRuleScriptMap(map))
-  const digest = ruleScriptsDigest(paqad, dir, paqad.loadRuleScriptMap(dir))
+  const digest = (await loadPaqadDigest(dir))(dir)
   mkdirSync(join(dir, '.paqad'), { recursive: true })
   const capabilities = { 'rule-scripts': { digest, policy_version: 1, record_version: 1 } }
   writeFileSync(join(dir, '.paqad/capability-lock.json'), JSON.stringify({ capabilities }))

@@ -1,14 +1,25 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { delimiter, dirname, join } from 'node:path'
 import { test } from 'node:test'
+import { pathToFileURL } from 'node:url'
 
 import { DemoProject, demoScript } from './rules-harness.js'
 
 const OTHER_SCRIPT = '.paqad/scripts/rules/demo/002-no-worse.mjs'
 const RULE_FILE = 'docs/instructions/rules/demo.md'
 const LOCK = '.paqad/capability-lock.json'
+type Env = NodeJS.ProcessEnv
 const REGISTERED = [{ path: demoScript, fixtures_passed: true }]
 
 const inDemo = (act: (project: DemoProject) => void, shape: [string?, string?] = []): void => {
@@ -176,4 +187,84 @@ void test('AC-5: the check names no problem on this branch, and the lock agrees'
   const out = execFileSync(process.execPath, ['scripts/rules.mjs'], { cwd: root, encoding: 'utf8' })
   assert.doesNotMatch(out, /Fix the map/)
   assert.match(out, /no findings/)
+})
+
+const realPaqad = (): string => {
+  const bin = execFileSync('sh', ['-c', 'command -v paqad-ai'], { encoding: 'utf8' }).trim()
+  let dir = dirname(realpathSync(bin))
+  while (!existsSync(join(dir, 'dist/rule-scripts/index.js')) && dir !== dirname(dir)) {
+    dir = dirname(dir)
+  }
+  return dir
+}
+
+/** A copy of paqad's front door on the PATH, as a later paqad-ai could lay itself out. */
+const withPaqad = (index: string, chunk: string | null, act: (env: Env) => void): void => {
+  const dir = mkdtempSync(join(tmpdir(), 'baori-paqad-'))
+  try {
+    const manifest = {
+      name: 'paqad-ai',
+      exports: { './rule-scripts': { import: './dist/i/x.js' } },
+    }
+    mkdirSync(join(dir, 'bin'))
+    mkdirSync(join(dir, 'dist/i'), { recursive: true })
+    writeFileSync(join(dir, 'bin/paqad-ai'), '')
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
+    writeFileSync(join(dir, 'dist/i/x.js'), index)
+    if (chunk !== null) writeFileSync(join(dir, 'dist/chunk-a.js'), chunk)
+    act({ ...process.env, PATH: `${join(dir, 'bin')}${delimiter}${process.env.PATH ?? ''}` })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+const REAL_INDEX = (): string =>
+  `export * from ${JSON.stringify(pathToFileURL(join(realPaqad(), 'dist/rule-scripts/index.js')).href)}\n`
+const CHANGED_CHUNK =
+  "export function computeRuleScriptsDigest(root) { return 'taken-one-more-input' }\n"
+
+void test('FR-33: a paqad that digests differently fails at once, and a compile clears it', () => {
+  inDemo((project) => {
+    project.seal()
+    withPaqad(REAL_INDEX(), CHANGED_CHUNK, (env) => {
+      const { status, out } = project.runAsItStands(env)
+      assert.notEqual(status, 0, out)
+      assert.match(out, /disagrees with paqad-ai's own digest/)
+      assert.match(out, /computes the digest differently.*paqad-ai rules compile/)
+      const capabilities = { 'rule-scripts': { digest: 'taken-one-more-input' } }
+      project.write(LOCK, JSON.stringify({ capabilities }))
+      assert.equal(project.runAsItStands(env).status, 0)
+    })
+  })
+})
+
+void test('FR-33: a paqad whose digest function cannot be reached says so in the failure', () => {
+  const broken = "export function computeRuleScriptsDigest() { throw new Error('moved') }\n"
+  for (const chunk of [null, 'export const other = 1 // computeRuleScriptsDigest\n', broken]) {
+    inDemo((project) => {
+      project.seal()
+      withPaqad(REAL_INDEX(), chunk, (env) => {
+        const { status, out } = project.runAsItStands(env)
+        assert.notEqual(status, 0, out)
+        assert.match(out, /computeRuleScriptsDigest cannot be reached/)
+        assert.match(out, /was not compared/)
+        assert.doesNotMatch(out, /TypeError|no findings/)
+      })
+    })
+  }
+})
+
+void test('FR-33: a paqad missing an export the run calls names it, with no bare TypeError', () => {
+  const real = pathToFileURL(join(realPaqad(), 'dist/rule-scripts/index.js')).href
+  const index = `export { loadRuleScriptMap, runRuleScripts } from ${JSON.stringify(real)}\n`
+  inDemo((project) => {
+    project.seal()
+    withPaqad(index, CHANGED_CHUNK, (env) => {
+      const { status, out } = project.runAsItStands(env)
+      assert.notEqual(status, 0, out)
+      assert.match(out, /isRuleScriptMapStale/)
+      assert.match(out, /Fix:/)
+      assert.doesNotMatch(out, /TypeError/)
+    })
+  })
 })

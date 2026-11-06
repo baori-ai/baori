@@ -4,13 +4,14 @@ import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import process from 'node:process'
 
-import { loadRuleScripts } from './find-paqad.mjs'
+import { loadPaqadDigest, loadRuleScripts } from './find-paqad.mjs'
 import { mapProblems } from './rule-map-check.mjs'
 
 const INSTALL_SENTENCE =
   'npm run rules needs paqad-ai and found it neither on PATH nor through ' +
   '.paqad/framework-path.txt. Install it with `npm install -g paqad-ai`, then run this again.'
 const MAP = 'docs/instructions/rules/rule-script-map.yml'
+const CALLED = ['isRuleScriptMapStale', 'loadRuleScriptMap', 'runFixtures', 'runRuleScripts']
 const SCRIPTS = '.paqad/scripts/rules'
 const LEFT_OUT = /^\.paqad\/scripts\/rules\/(.*\/)?__fixtures__\/|\.woff2$/
 const NOT_SCRIPTS = new Set(['__fixtures__', '.cache', '.history'])
@@ -92,11 +93,18 @@ const freshRun = (paqad, root, options) => {
   return first.from_cache === true ? paqad.runRuleScripts(options) : first
 }
 
+const missingCalls = (paqad) => {
+  const gone = CALLED.filter((name) => typeof paqad[name] !== 'function')
+  if (gone.length === 0) return null
+  return `npm run rules needs ${gone.join(', ')} from paqad-ai/rule-scripts, and this paqad-ai does not export it. Fix: install a paqad-ai that does, or update scripts/rules.mjs to what it exports now.`
+}
+
 const main = async () => {
   const root = resolve(process.argv[2] ?? process.cwd())
   const paqad = await loadRuleScripts(root).catch(() => null)
-  if (paqad === null) {
-    process.stderr.write(`${INSTALL_SENTENCE}\n`)
+  const refusal = paqad === null ? INSTALL_SENTENCE : missingCalls(paqad)
+  if (refusal !== null) {
+    process.stderr.write(`${refusal}\n`)
     return 2
   }
   const map = paqad.loadRuleScriptMap(root)
@@ -119,7 +127,7 @@ const main = async () => {
   })
   const findings = findingLines(results)
   const problems = scriptLines(paqad, root, { registered, results })
-  const unjudged = mapProblems(paqad, root, map)
+  const unjudged = mapProblems(paqad, root, { map, digestOf: await loadPaqadDigest(root) })
   report('Fix the map, not the code: the map or the lock is out of step.', unjudged)
   report('Fix the script, not the code: a script crashed or misjudged its fixtures.', problems)
   report('Fix the code: findings in the tracked tree.', findings)
