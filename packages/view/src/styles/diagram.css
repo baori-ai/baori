@@ -121,7 +121,7 @@
 .node-title {
   -webkit-box-orient: vertical;
   display: -webkit-box;
-  flex: 1;
+  flex: none;
   font-size: var(--text-sm);
   font-weight: var(--weight-ui-medium);
   -webkit-line-clamp: 2;
@@ -171,6 +171,7 @@
 
 .node-status {
   align-items: center;
+  margin-block-start: auto;
   color: var(--color-muted);
   display: flex;
   font-size: var(--text-xs);
