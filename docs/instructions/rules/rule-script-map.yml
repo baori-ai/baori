@@ -3364,7 +3364,13 @@ rules:
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/styling/002-style-prop-allowlist.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T12:28:42.649Z
+        fixtures_passed: true
   - id: RL-2d58
     source: docs/instructions/rules/react/styling.md
     text: No CSS framework, no UI kit, no icon pack. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`, since none of them can be installed.
