@@ -21,7 +21,7 @@
   "files": ["dist", "static", "README.md"],
   "scripts": {
     "build": "tsc -p tsconfig.json && esbuild src/app.ts --bundle --format=esm --outfile=static/app.js --target=es2022",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' test/*.test.ts"
   },
   "dependencies": {
     "@baori/contract": "*"
