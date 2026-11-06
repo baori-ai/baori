@@ -46,7 +46,7 @@ void test('AC-13: a color that differs between the doc and tokens.css is reporte
 })
 
 void test('AC-13: a duration that differs between the doc and tokens.css is reported', () => {
-  const changed = doc.replace('| fast | 120ms |', '| fast | 130ms |')
+  const changed = doc.replace('| fast     | 120ms |', '| fast     | 130ms |')
   assert.deepEqual(docDrift(changed, css).length, 1)
 })
 
@@ -62,7 +62,7 @@ void test('AC-13: a data class or semantic hex that differs from the doc is repo
 })
 
 void test('AC-13: a doc data class that names the wrong shade is reported', () => {
-  const changed = doc.replace('| `internal` | water-deep |', '| `internal` | marigold-deep |')
+  const changed = doc.replace('| `internal` | water-deep    |', '| `internal` | marigold-deep |')
   assert.deepEqual(docDrift(changed, css), [
     '--color-data-internal: the doc differs from tokens.css in the light theme',
   ])
@@ -70,7 +70,7 @@ void test('AC-13: a doc data class that names the wrong shade is reported', () =
 
 void test('AC-13: a duration changed with its doc row removed is still reported', () => {
   const changedCss = css.replace('--duration-fast: 120ms', '--duration-fast: 900ms')
-  const changedDoc = doc.replace('| fast | 120ms |\n', '')
+  const changedDoc = doc.replace('| fast     | 120ms |\n', '')
   assert.deepEqual(docDrift(changedDoc, changedCss), [
     '--duration-fast: tokens.css holds it, the doc has no row',
   ])
