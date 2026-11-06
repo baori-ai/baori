@@ -124,7 +124,6 @@ const nothingToCheck = (root, files, registered) => {
   return null
 }
 
-// paqad reuses a report while listed files and scripts match; that hides a removed typescript.
 const freshRun = (paqad, root, options) => {
   const first = paqad.runRuleScripts(options)
   if (first.from_cache === true) rmSync(join(root, SCRIPTS, '.cache/report.json'), { force: true })
