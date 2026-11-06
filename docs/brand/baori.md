@@ -14,7 +14,7 @@ Every visual value in any Baori UI comes from the tokens. `packages/view/src/tok
 | marigold  | #F2A33C | attention and approvals |
 | sindoor   | #E5493D | danger and untrusted    |
 
-The palette is these five. Everything else is derived from them.
+The palette is these five. Not every other color is derived from them: the tables below say which ones hold their own hexes, and `--color-data-secret` is the one data class color outside the palette, by the owner's ruling on 6 November 2026.
 
 In the dark theme words and controls use the exact colors, which measure 8.38, 8.94 and 4.75 to 1 on well. In the light theme the exact colors stay for large areas, because they do not reach 4.5 to 1 on sandstone, and words and controls use three darker shades:
 
