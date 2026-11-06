@@ -7,9 +7,10 @@ type Choices = NonNullable<Parameters<typeof parseArgs>[0]>['options']
 const usages = {
   build: 'baori build [--agent <name>] [--json]',
   dev: 'baori dev [--port <number>]',
+  explain: 'baori explain <agent>',
 } as const
 
-type Command = keyof typeof usages
+type Command = Exclude<keyof typeof usages, 'explain'>
 
 const buildFlags = { agent: { type: 'string' }, json: { type: 'boolean' } } as const
 const devFlags = { port: { type: 'string' } } as const
@@ -54,4 +55,13 @@ export function devPortOf(args: readonly string[]): number {
   const port = Number(given)
   if (!/^\d+$/.test(given) || port > 65535) throw badPort(given)
   return port
+}
+
+/** The one agent name baori explain takes, and no flag. */
+export function explainAgentOf(args: readonly string[]): string {
+  const [agent, ...rest] = args
+  if (agent === undefined || agent.startsWith('-') || rest.length > 0) {
+    throw badFlag('baori explain takes one agent name', usages.explain)
+  }
+  return agent
 }

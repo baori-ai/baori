@@ -101,7 +101,7 @@ void test('shell quoting holds a lone quote', () => {
 })
 
 const badLines: readonly [string, readonly string[], RegExp][] = [
-  ['no command', [], /^baori needs a command\. Run baori build or baori dev\.$/],
+  ['no command', [], /^baori needs a command\. Run baori build, baori dev or baori explain\.$/],
   ['an unknown command', ['ship'], /^ship is not a baori command\./],
   ['an unknown flag on build', ['build', '--nope'], /^baori build has no flag --nope\./],
   ['an unknown flag on dev', ['dev', '--json'], /^baori dev has no flag --json\./],
