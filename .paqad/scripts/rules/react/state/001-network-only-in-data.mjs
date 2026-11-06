@@ -4,7 +4,7 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Reads calls by name through parentheses, casts and string keys, so a renamed alias such as const f = fetch is not seen. Words in a string are not flagged."
+// false_positive_surface: "Reads calls by name through parentheses, casts, string keys, window, globalThis, self and parent frames, through .call, .apply and .bind, through Reflect.apply and Reflect.construct, and flags fetch and the others when destructured from a global or assigned to a name. Not seen: one of these passed as an argument (useSWR(url, fetch)), a global held in a variable first (const w = window; w.fetch()), a computed key, eval, and a load made by adding a script tag. Words in a string are not flagged."
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -16,10 +16,13 @@ if (!ts) {
   process.stderr.write('typescript cannot be loaded\n');
   process.exit(2);
 }
-const IN_SCOPE = /^packages\/view\/src\/.*\.(ts|tsx|js|jsx|mjs)$/;
+const IN_SCOPE = /^packages\/view\/src\/.*\.(ts|tsx|js|jsx|mjs|mts|cts|cjs)$/;
 const DATA = /^packages\/view\/src\/data\//;
-const GLOBALS = new Set(['window', 'globalThis', 'self']);
+const GLOBALS = new Set(['window', 'globalThis', 'self', 'parent', 'top', 'opener', 'frames']);
+const FORWARDERS = new Set(['call', 'apply', 'bind']);
+const CALLS = new Set(['fetch', 'navigator.sendBeacon']);
 const CONNECTIONS = new Set(['EventSource', 'WebSocket', 'XMLHttpRequest']);
+const NETWORK = new Set([...CALLS, ...CONNECTIONS]);
 const lineAt = (source, node) => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 
 function unwrapped(expression) {
@@ -58,11 +61,46 @@ function nameOf(expression) {
   return names.length === 2 && names[0] === 'navigator' ? names.join('.') : null;
 }
 
-function reached(node) {
-  if (ts.isCallExpression(node) && nameOf(node.expression) === 'fetch') return 'fetch';
-  if (ts.isCallExpression(node) && nameOf(node.expression) === 'navigator.sendBeacon') return 'navigator.sendBeacon';
-  if (ts.isNewExpression(node) && CONNECTIONS.has(nameOf(node.expression))) return nameOf(node.expression);
+function calledName(expression) {
+  const path = pathOf(expression);
+  if (path === null) return null;
+  const forwarded = path.length > 1 && FORWARDERS.has(path.at(-1));
+  return forwarded ? nameOf(unwrapped(expression).expression) : nameOf(expression);
+}
+
+function viaReflect(node) {
+  const path = pathOf(node.expression)?.join('.');
+  if (path !== 'Reflect.apply' && path !== 'Reflect.construct') return null;
+  const name = node.arguments[0] ? nameOf(node.arguments[0]) : null;
+  return NETWORK.has(name) ? name : null;
+}
+
+function destructured(node) {
+  if (!ts.isObjectBindingPattern(node.name) || !node.initializer) return null;
+  const from = pathOf(node.initializer) ?? [];
+  const onGlobal = from.length > 0 && from.every((name) => GLOBALS.has(name));
+  const onNavigator = from.at(-1) === 'navigator';
+  for (const element of node.name.elements) {
+    const key = (element.propertyName ?? element.name).getText();
+    if (onGlobal && NETWORK.has(key)) return key;
+    if (onNavigator && key === 'sendBeacon') return 'navigator.sendBeacon';
+  }
   return null;
+}
+
+function heldInName(node) {
+  if (!ts.isIdentifier(node.name) || !node.initializer) return null;
+  const name = nameOf(node.initializer);
+  return NETWORK.has(name) ? name : null;
+}
+
+function reached(node) {
+  if (ts.isVariableDeclaration(node)) return destructured(node) ?? heldInName(node);
+  if (ts.isCallExpression(node)) {
+    const name = calledName(node.expression);
+    return viaReflect(node) ?? (CALLS.has(name) || (NETWORK.has(name) && FORWARDERS.has(pathOf(node.expression)?.at(-1))) ? name : null);
+  }
+  return ts.isNewExpression(node) && CONNECTIONS.has(nameOf(node.expression)) ? nameOf(node.expression) : null;
 }
 
 for (const file of files) {
