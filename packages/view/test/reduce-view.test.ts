@@ -127,8 +127,10 @@ void test('FR-53: the empty state is shown once loaded with no run and no senten
 })
 
 void test('FR-44: the panel opens and closes, and closing never touches the run', () => {
-  const opened = reduceView(heldState(), { type: 'panel', path: 'largeRefund' })
+  const opened = reduceView(heldState(), { type: 'panel', path: 'largeRefund', focus: true })
   assert.equal(opened.panel, 'largeRefund')
+  assert.equal(opened.panelFocus, true)
+  assert.equal(reduceView(opened, { type: 'panel', path: 'x' }).panelFocus, false)
   const closed = reduceView(opened, { type: 'panel' })
   assert.equal(closed.panel, undefined)
   assert.equal(closed.run, opened.run)
@@ -162,14 +164,17 @@ void test('FR-37: guard, stream, notices, rows, ticks and deselect are plain sta
     { type: 'stream', gone: true },
     { type: 'notice', sentence: 'hello' },
     { type: 'rows', runs: [], approvals: [], parked: [] },
-    { type: 'tick', nowMs: 5 },
   ])
   assert.equal(state.guardGone, true)
   assert.equal(state.streamGone, true)
   assert.equal(state.notice, 'hello')
-  assert.equal(state.nowMs, 5)
   assert.equal(reduceView(state, { type: 'notice' }).notice, undefined)
   const left = reduceView(fold([select]), { type: 'deselect' })
   assert.equal(left.runId, undefined)
   assert.equal(left.replay, false)
+})
+
+void test('FR-36: selecting the run already selected keeps its state, so its one stream stays right', () => {
+  const before = heldState()
+  assert.equal(reduceView(before, { type: 'select', runId: 'run', replay: false }), before)
 })

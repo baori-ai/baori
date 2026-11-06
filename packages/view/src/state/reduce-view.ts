@@ -28,7 +28,7 @@ export type ViewAction =
     }
   | { readonly type: 'deselect' }
   | { readonly type: 'event'; readonly event: Event }
-  | { readonly type: 'panel'; readonly path?: string }
+  | { readonly type: 'panel'; readonly path?: string; readonly focus?: boolean }
   | { readonly type: 'explain' }
   | { readonly type: 'expand'; readonly path: string }
   | { readonly type: 'guard'; readonly gone: boolean }
@@ -37,7 +37,6 @@ export type ViewAction =
   | { readonly type: 'starting'; readonly starting: boolean }
   | { readonly type: 'answering'; readonly answering: boolean; readonly refused?: string }
   | { readonly type: 'settleRefused'; readonly refused?: string }
-  | { readonly type: 'tick'; readonly nowMs: number }
 
 type ActionOf<T extends ViewAction['type']> = Extract<ViewAction, { readonly type: T }>
 type Table = {
@@ -95,16 +94,21 @@ const table: Table = {
     agent,
     agentChosen: true,
   }),
-  select: (state, { runId, plan, replay }) => ({
-    ...leaveRun(state),
-    runId,
-    replay,
-    ...(plan === undefined ? {} : { runPlan: plan }),
-  }),
+  select: (state, { runId, plan, replay }) =>
+    state.runId === runId
+      ? state
+      : {
+          ...leaveRun(state),
+          runId,
+          replay,
+          ...(plan === undefined ? {} : { runPlan: plan }),
+        },
   deselect: (state) => leaveRun(state),
   event: (state, { event }) => ({ ...state, run: reduceRun(state.run, event) }),
-  panel: (state, { path }) =>
-    path === undefined ? omit(state, ['panel']) : { ...state, panel: path },
+  panel: (state, { path, focus }) =>
+    path === undefined
+      ? { ...omit(state, ['panel']), panelFocus: false }
+      : { ...state, panel: path, panelFocus: focus === true },
   explain: (state) => ({ ...state, explain: !state.explain }),
   expand: (state, { path }) => ({
     ...state,
@@ -124,7 +128,6 @@ const table: Table = {
   }),
   settleRefused: (state, { refused }) =>
     refused === undefined ? omit(state, ['settleRefused']) : { ...state, settleRefused: refused },
-  tick: (state, { nowMs }) => ({ ...state, nowMs }),
 }
 
 export const reduceView = (state: ViewState, action: ViewAction): ViewState =>
