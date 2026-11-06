@@ -5,7 +5,14 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 
-import { assertJudged, base, findingsOf, fixtureCases, inSrc, root } from './react-rule-harness.js'
+import {
+  assertJudged,
+  base,
+  findingsOf,
+  fixtureCases,
+  inSrc,
+  root,
+} from './rule-support/react-rule-harness.js'
 
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 

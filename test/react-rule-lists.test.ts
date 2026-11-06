@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 
-import { assertJudged, inSrc } from './react-rule-harness.js'
+import { assertJudged, inSrc } from './rule-support/react-rule-harness.js'
 
 const COLOR = 'styling/001-no-color-literals'
 const STYLE = 'styling/002-style-prop-allowlist'

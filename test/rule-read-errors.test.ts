@@ -3,7 +3,15 @@ import { chmodSync, copyFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { baori, coding, inTemp, judgedIn, put, run, shortName } from './rule-temp-project.js'
+import {
+  baori,
+  coding,
+  inTemp,
+  judgedIn,
+  put,
+  run,
+  shortName,
+} from './rule-support/rule-temp-project.js'
 
 const NODE_LIBRARY = 'node-library/conventions'
 
