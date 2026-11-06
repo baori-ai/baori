@@ -3268,7 +3268,13 @@ rules:
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T12:28:53.435Z
+        fixtures_passed: true
   - id: RL-f986
     source: docs/instructions/rules/react/dependencies.md
     text: "The built bundle stays under 300KB gzipped, counting built JS and CSS, with fonts as separate static files. Not yet running: nothing measures the bundle in this change. It becomes a test-time check written with the view change, under `packages/view/test/`."

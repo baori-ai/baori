@@ -1,0 +1,38 @@
+// @paqad-rule-script
+// rule_id: RL-4af6
+// source: docs/instructions/rules/react/dependencies.md
+// kind: deterministic
+// scope: changed-files
+// runtime: node
+// false_positive_surface: "Reads packages/view/package.json only. An exact version with a prerelease or build tag passes; an npm alias or a git url does not."
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
+const findings = [];
+const MANIFEST = /(^|\/)packages\/view\/package\.json$/;
+const ALLOWED = ['react', 'react-dom', '@dagrejs/dagre'];
+const FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies'];
+const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const INTERNAL = /^@baori\//;
+
+for (const file of files) {
+  if (!MANIFEST.test(file)) continue;
+  const text = readFileSync(join(projectRoot, file), 'utf8');
+  const manifest = JSON.parse(text);
+  const lines = text.split('\n');
+  for (const field of FIELDS) {
+    for (const [name, version] of Object.entries(manifest[field] ?? {})) {
+      if (INTERNAL.test(name)) continue;
+      const line = lines.findIndex((l) => l.includes(`"${name}"`)) + 1;
+      const add = (message) => findings.push({ file, line, message, severity: 'high' });
+      if (!ALLOWED.includes(name)) {
+        add(`'${name}' in ${field} is outside the allowlist of ${ALLOWED.join(', ')}. Adding it needs a ruling from the owner.`);
+      }
+      if (!EXACT.test(version)) {
+        add(`'${name}' in ${field} is at '${version}', not an exact version. Fix: pin it exact, such as 19.0.0.`);
+      }
+    }
+  }
+}
+process.stdout.write(JSON.stringify({ rule_id: 'RL-4af6', kind: 'deterministic', findings }));

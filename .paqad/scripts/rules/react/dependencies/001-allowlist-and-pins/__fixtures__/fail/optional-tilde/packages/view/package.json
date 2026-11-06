@@ -1,0 +1,6 @@
+{
+  "name": "@baori/view",
+  "optionalDependencies": {
+    "react-dom": "~19.0.0"
+  }
+}
