@@ -1,6 +1,6 @@
 import { useCallback, useRef, type Dispatch } from 'react'
 
-import type { Api } from '../data/api.js'
+import type { Api, Settlement } from '../data/api.js'
 import { answerKey } from '../state/answer.js'
 import { canPlay, sampleOf, type ViewAction } from '../state/reduce-view.js'
 import { liveCardRun } from '../state/replay.js'
@@ -19,6 +19,7 @@ export interface Actions {
   readonly select: (row: Pick<RunRow, 'id' | 'state' | 'pendingApprovals'>) => Promise<void>
   readonly answer: (answer: Answering) => Promise<void>
   readonly freshRead: () => Promise<void>
+  readonly settle: (settlement: Settlement & { readonly runId: string }) => Promise<void>
 }
 
 export interface ActionEdges {
@@ -97,5 +98,20 @@ export function useActions(state: ViewState, edges: ActionEdges): Actions {
     dispatch({ type: 'answering', answering: false })
     await refresh()
   }
-  return { play: usePlay(state, edges, select), select, answer: useAnswer(edges), freshRead }
+  const settle: Actions['settle'] = async ({ runId, operationId, happened }) => {
+    dispatch({ type: 'settleRefused' })
+    try {
+      await api.settle(runId, { operationId, happened })
+      await refresh()
+    } catch (error) {
+      dispatch({ type: 'settleRefused', refused: sentenceOf(error) })
+    }
+  }
+  return {
+    play: usePlay(state, edges, select),
+    select,
+    answer: useAnswer(edges),
+    freshRead,
+    settle,
+  }
 }
