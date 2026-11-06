@@ -4,7 +4,7 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Reads script files, HTML and SVG under packages/view/src and packages/view/public, except packages/view/public/fonts, with each script block and on* attribute of markup read as code. Reads calls by name through parentheses, casts, string keys, window, globalThis, self and parent frames, through .call, .apply and .bind, through Reflect.apply and Reflect.construct, and flags fetch and the others when destructured from a global or assigned to a name. Not seen: one of these passed as an argument (useSWR(url, fetch)), a global held in a variable first (const w = window; w.fetch()), a computed key, eval, and a load made by adding a script tag. Words in a string are not flagged."
+// false_positive_surface: "Reads script files, HTML and SVG under packages/view/src and packages/view/public, except packages/view/public/fonts, with each script block and on* attribute of markup read as code. Reads calls by name through parentheses, casts, string keys, window, globalThis, self and parent frames, through .call, .apply and .bind, through Reflect.apply and Reflect.construct, and flags fetch and the others when destructured from a global. Any other reference to one of these names as a value, outside a call and outside a type, is a finding: a default parameter, an object value, a ternary branch, an argument (useSWR(url, fetch)), and a local that happens to share the name. Not seen: a global held in a variable first (const w = window; w.fetch()), a computed key, eval, and a load made by adding a script tag. Words in a string are not flagged."
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -93,19 +93,37 @@ function destructured(node) {
   return null;
 }
 
-function heldInName(node) {
-  if (!ts.isIdentifier(node.name) || !node.initializer) return null;
-  const name = nameOf(node.initializer);
-  return NETWORK.has(name) ? name : null;
+const isReference = (node) => ts.isIdentifier(node) || ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node);
+
+function isOnlyAName(node) {
+  const { parent } = node;
+  if (ts.isShorthandPropertyAssignment(parent)) return false;
+  return parent.name === node || parent.propertyName === node || parent.tagName === node || parent.label === node;
+}
+
+function isCalled(node) {
+  let outer = node;
+  while (unwrapped(outer.parent) === unwrapped(node)) outer = outer.parent;
+  const { parent } = outer;
+  if ((ts.isCallExpression(parent) || ts.isNewExpression(parent)) && parent.expression === outer) return true;
+  if (!isReference(parent) || parent.expression !== outer || !FORWARDERS.has(pathOf(parent)?.at(-1))) return false;
+  return ts.isCallExpression(parent.parent) && parent.parent.expression === parent;
+}
+
+function asValue(node) {
+  if (!isReference(node) || (ts.isIdentifier(node) && isOnlyAName(node))) return null;
+  const name = nameOf(node);
+  return NETWORK.has(name) && !isCalled(node) ? name : null;
 }
 
 function reached(node) {
-  if (ts.isVariableDeclaration(node)) return destructured(node) ?? heldInName(node);
+  if (ts.isVariableDeclaration(node)) return destructured(node);
   if (ts.isCallExpression(node)) {
     const name = calledName(node.expression);
     return viaReflect(node) ?? (CALLS.has(name) || (NETWORK.has(name) && FORWARDERS.has(pathOf(node.expression)?.at(-1))) ? name : null);
   }
-  return ts.isNewExpression(node) && CONNECTIONS.has(nameOf(node.expression)) ? nameOf(node.expression) : null;
+  if (ts.isNewExpression(node) && CONNECTIONS.has(nameOf(node.expression))) return nameOf(node.expression);
+  return asValue(node);
 }
 
 function codeIn(file, text) {
@@ -120,9 +138,15 @@ function codeIn(file, text) {
 
 function judge(file, { code, firstLine }) {
   const source = parsed(ts, file, code);
+  const seen = new Set();
   const visit = (node) => {
+    if (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) return;
+    if (ts.isInterfaceDeclaration(node)) return;
+    if (ts.isHeritageClause(node) && node.token === ts.SyntaxKind.ImplementsKeyword) return;
     const what = reached(node);
-    if (what) {
+    const at = `${lineAt(source, node)}:${what}`;
+    if (what && !seen.has(at)) {
+      seen.add(at);
       findings.push({
         file,
         line: firstLine + lineAt(source, node) - 1,
