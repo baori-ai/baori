@@ -23,7 +23,7 @@ closed_reason: null
 
 ## What
 
-The refund streams in runtime/internal/engine/testdata/refund-streams are compared with a real engine run, but every input and read in them is written by the stub in fixture_test.go, not taken from the plan. Review of #2 changed the fraud step's `reads` in a copy of plan.json to `customer.id`: TestEveryRefundRunStaysIdenticalEventForEvent and the AC-9 Go test both stayed green. Changing a title in the plan does fail the stream test, so ids, titles and order are bound and wiring is not. `scriptFraud` also hard-codes `total: 140`, so the streams at order totals 40 and 1200 record a fraud input of 140. That constant predates #2 as `amount: 140`, but the field now claims to be the order total.
+The refund streams in runtime/internal/engine/testdata/refund-streams are compared with a real engine run, but every input and read in them is written by the stub in fixture_test.go, not taken from the plan. Review of the refund agent change changed the fraud step's `reads` in a copy of plan.json to `customer.id`: TestEveryRefundRunStaysIdenticalEventForEvent and the AC-9 Go test both stayed green. Changing a title in the plan does fail the stream test, so ids, titles and order are bound and wiring is not. `scriptFraud` also hard-codes `total: 140`, so the streams at order totals 40 and 1200 record a fraud input of 140. That constant predates the refund agent change as `amount: 140`, but the field now claims to be the order total.
 
 ## Why it matters
 

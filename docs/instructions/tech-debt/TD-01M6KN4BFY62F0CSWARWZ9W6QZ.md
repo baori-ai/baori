@@ -24,11 +24,11 @@ closed_reason: null
 
 ## What
 
-NFR-12 of #2 asks that old test titles carrying ids of earlier changes be resolved, so none counts as proof for that change. Development did this in the demo's tests only. test/tooling.test.ts, test/guard-acceptance.test.ts and test/guard-load-acceptance.test.ts still have 176 lines with `AC-n` ids from earlier changes, and paqad's mapping matches by substring.
+NFR-12 of the refund agent change asks that old test titles carrying ids of earlier changes be resolved, so none counts as proof for that change. Development did this in the demo's tests only. test/tooling.test.ts, test/guard-acceptance.test.ts and test/guard-load-acceptance.test.ts still have 176 lines with `AC-n` ids from earlier changes, and paqad's mapping matches by substring.
 
 ## Why it matters
 
-Any change whose spec reuses these numbers can look proved by a test about something else. Review of #2 checked by hand that every automated criterion there has its own test, so no criterion rests on an old title today. The mapping itself cannot tell the difference.
+Any change whose spec reuses these numbers can look proved by a test about something else. Review of the refund agent change checked by hand that every automated criterion there has its own test, so no criterion rests on an old title today. The mapping itself cannot tell the difference.
 
 ## Fix
 

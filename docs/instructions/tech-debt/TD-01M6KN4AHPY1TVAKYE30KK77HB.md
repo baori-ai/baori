@@ -24,11 +24,11 @@ closed_reason: null
 
 ## What
 
-`npm run knip` exits 1. It reports `@baori/contract` as an unused dependency of packages/view, and two unresolved imports: `tap` from the root `test:tap` script and `src/app.ts` from packages/view/package.json. Review of baori-ai/baori#2 ran knip on an export of origin/main and on HEAD: both exit 1 with the same items, so that change did not cause it.
+`npm run knip` exits 1. It reports `@baori/contract` as an unused dependency of packages/view, and two unresolved imports: `tap` from the root `test:tap` script and `src/app.ts` from packages/view/package.json. Review of baori-ai/baorithe refund agent change ran knip on an export of origin/main and on HEAD: both exit 1 with the same items, so that change did not cause it.
 
 ## Why it matters
 
-AC-23 of #2 says knip passes. It cannot while these stand, and the view is a non-goal of #2 (NFR-13), so nothing guards dead code until they are fixed.
+AC-23 of the refund agent change says knip passes. It cannot while these stand, and the view is a non-goal of the refund agent change (NFR-13), so nothing guards dead code until they are fixed.
 
 ## Fix
 
