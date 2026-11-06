@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-06T16:45:12.379Z
-rule_files_hash: sha256-713c9a37f1b870dea60a683d3da1df70095f66bb4d204bda369285803a06d084
+generated_at: 2026-11-06T16:57:30.718Z
+rule_files_hash: sha256-0c130394c3f6ea24b7967a61c3210f52f315d626c37fc8bbd2dee1f540dfde10
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -3225,8 +3225,8 @@ rules:
     scripts: []
   - id: RL-7e6c
     source: docs/instructions/rules/react/components.md
-    text: One component per file, and the file is named after the component. A `memo` or `forwardRef` wrapper counts as the file's one component; a lowercase helper beside it is fine. A class component counts as a component, and so does an anonymous default export. Enforced by `.paqad/scripts/rules/react/components/001-one-component-per-file.mjs`.
-    text_hash: b6a5aeb94a3353c396facc70201dffe3edd2add28265750fb2b8ec67936b6cd8
+    text: One component per file, and the file is named after the component. A `memo` or `forwardRef` wrapper counts as the file's one component; a lowercase helper beside it is fine. A class component counts as a component, and so do an anonymous default export, a `lazy` wrapper, a component nested in another, one assigned as `Card.Header` and one under a PascalCase key of an object, in any script file. A component made by another factory or by `Object.assign` stays open and is left to review. Enforced by `.paqad/scripts/rules/react/components/001-one-component-per-file.mjs`.
+    text_hash: 72c768c01c6865b5b8053ad4390238849dc30e5a92640e95b0ac0117686c94e3
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3235,7 +3235,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T15:48:07.856Z
+        last_validated_at: 2026-11-06T16:58:45.356Z
         fixtures_passed: true
   - id: RL-0f4e
     source: docs/instructions/rules/react/components.md
@@ -3263,8 +3263,8 @@ rules:
     scripts: []
   - id: RL-4af6
     source: docs/instructions/rules/react/dependencies.md
-    text: The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. `devDependencies` hold only the build tools esbuild, typescript, tsx and the `@types` of node, react and react-dom, at any version. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`.
-    text_hash: 39491c6cff2a682c2db324a567b8402889b6a0756dffabc7cfb4bd68813afb1d
+    text: The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. `devDependencies` hold only the build tools esbuild, typescript, tsx and the `@types` of node, react and react-dom, at any version of that package itself, never an npm alias or a url. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`.
+    text_hash: 03a34fba90563a9182cb456b04d9ed0b742fede655c62b65c53b6560937598bc
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3273,7 +3273,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T13:47:59.376Z
+        last_validated_at: 2026-11-06T16:58:46.879Z
         fixtures_passed: true
   - id: RL-f986
     source: docs/instructions/rules/react/dependencies.md
@@ -3293,8 +3293,8 @@ rules:
     scripts: []
   - id: RL-f2d7
     source: docs/instructions/rules/react/motion.md
-    text: "Animation durations and easings come from tokens: every `var()` in a transition or animation names a real `--duration-*` or `--ease-*` token in `tokens.css`, with no literal fallback and no local custom property holding a time. Enforced by `.paqad/scripts/rules/react/motion/001-motion-values-from-tokens.mjs`."
-    text_hash: 15318302b9507fc450ded67109d879e63c536d9d798ce79ecc95f9d2929f81c3
+    text: "Animation durations and easings come from tokens: every `var()` in a transition or animation names a real `--duration-*` or `--ease-*` token of the right kind in `tokens.css`, with no literal fallback, no arithmetic over a token, no template substitution, no literal in a ternary and no local custom property holding a time. Timing passed to `element.animate()`, a value held in a variable and `style.cssText` stay open and are left to review. Enforced by `.paqad/scripts/rules/react/motion/001-motion-values-from-tokens.mjs`."
+    text_hash: e0445ac029f6f336c1621e82e2b962343eab16e216e00345884cc0641a89808b
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3303,7 +3303,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T13:48:05.761Z
+        last_validated_at: 2026-11-06T16:58:49.915Z
         fixtures_passed: true
   - id: RL-36cf
     source: docs/instructions/rules/react/motion.md
@@ -3347,8 +3347,8 @@ rules:
     scripts: []
   - id: RL-80f5
     source: docs/instructions/rules/react/state.md
-    text: No `fetch`, `EventSource`, `WebSocket`, `XMLHttpRequest` or `navigator.sendBeacon` in a component or hook outside `src/data/`. Enforced by `.paqad/scripts/rules/react/state/001-network-only-in-data.mjs`.
-    text_hash: 9d487da0b044adbe27e7568898fce1b90479c5e9ecf5e17abc19000932d639c0
+    text: "No `fetch`, `EventSource`, `WebSocket`, `XMLHttpRequest` or `navigator.sendBeacon` in a component or hook outside `src/data/`, however it is reached: through a global or a parent frame, `.call`, `.apply`, `.bind`, `Reflect`, destructuring or a plain alias. One passed as an argument, a global held in a variable first, a computed key, `eval` and an added script tag stay open and are left to review. Enforced by `.paqad/scripts/rules/react/state/001-network-only-in-data.mjs`."
+    text_hash: 0ad081edf35803fe74cde85c1c7bc988b3796cd8fce2c210408b80e02147a157
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3357,7 +3357,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T13:48:14.795Z
+        last_validated_at: 2026-11-06T16:58:54.192Z
         fixtures_passed: true
   - id: RL-3610
     source: docs/instructions/rules/react/styling.md
@@ -3369,8 +3369,8 @@ rules:
     scripts: []
   - id: RL-cc6b
     source: docs/instructions/rules/react/styling.md
-    text: "No color literal outside `tokens.css`: no hex; no rgb, hsl, oklch, oklab, lab, lch, hwb, `color()` or `color-mix()`; and no named CSS color where a color goes. Enforced by `.paqad/scripts/rules/react/styling/001-no-color-literals.mjs`."
-    text_hash: 05686f4dc66df1cc3529215cee591c57ac38a36caa73f2623193b9e27c6b4a68
+    text: "No color literal outside `tokens.css`: no hex; no rgb, hsl, oklch, oklab, lab, lch, hwb, `color()` or `color-mix()`; and no named CSS color where a color goes. Every text file under `packages/view/src` is read. A color name held in a variable or under a key that is not a color place stays open and is left to review. Enforced by `.paqad/scripts/rules/react/styling/001-no-color-literals.mjs`."
+    text_hash: c6052c5cdbb4cf576a1dfaba298f73f27e9c31f830e9494e5b0e2a0306ac667d
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3379,12 +3379,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T15:48:07.857Z
+        last_validated_at: 2026-11-06T16:57:57.236Z
         fixtures_passed: true
   - id: RL-dd44
     source: docs/instructions/rules/react/styling.md
-    text: "No inline style object except a computed `transform`: a style prop holds `transform` and nothing else, in JSX, `createElement` or `cloneElement`, and a spread of props that cannot be read statically is refused with it. Enforced by `.paqad/scripts/rules/react/styling/002-style-prop-allowlist.mjs`."
-    text_hash: 1ee96ac2e490253b1e05420fc52754c3812ef2c903a773a63aebbf9ab90e6505
+    text: "No inline style object except a computed `transform`: a style prop holds a `transform` that is computed, never a literal, and nothing else, in JSX, `createElement`, `cloneElement` or the jsx runtime, under any alias. A style tag and a spread of props that cannot be read statically are refused with it. A style set from code, such as `element.style.color = x`, stays open and is left to review. Enforced by `.paqad/scripts/rules/react/styling/002-style-prop-allowlist.mjs`."
+    text_hash: e1bf0448a27c79833c364c9817afcdbb2317d6346c4feeccb2f5f6c0e11555c2
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3393,12 +3393,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T15:48:07.857Z
+        last_validated_at: 2026-11-06T16:58:36.983Z
         fixtures_passed: true
   - id: RL-2d58
     source: docs/instructions/rules/react/styling.md
-    text: "No CSS framework, no UI kit, no icon pack: view source imports only react, react-dom, @dagrejs/dagre, `@baori/*`, `node:*` and its own files. Enforced by `.paqad/scripts/rules/react/styling/003-imports-allowed.mjs`. The dependency script under RL-4af6 also refuses such a package in any field of `packages/view/package.json`."
-    text_hash: d8379812022b1801d019188b5d149432f77f6ae839c158e7e0b18dde307a550d
+    text: "No CSS framework, no UI kit, no icon pack, no CDN: view source imports only react, react-dom, @dagrejs/dagre, `@baori/*`, `node:*` and its own files inside `packages/view`, never a protocol-relative or `node_modules` path, and loads nothing from off its own origin through `@import`, `url()` or a loading tag. A computed url, a url set from code and a template with a substitution stay open and are left to review. Enforced by `.paqad/scripts/rules/react/styling/003-imports-allowed.mjs`. The dependency script under RL-4af6 also refuses such a package in any field of `packages/view/package.json`."
+    text_hash: ca1e4497777f07715647c0da3ac42d9b255e9071e730ab54aa660ea61efc1256
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3407,5 +3407,5 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T13:47:13.776Z
+        last_validated_at: 2026-11-06T16:58:39.441Z
         fixtures_passed: true
