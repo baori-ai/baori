@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6REMJCSJQWJV707ENGW9J4Z](TD-01M6REMJCSJQWJV707ENGW9J4Z.md) (debt, medium): paqad-ai update appends to lefthook's pre-push hook, so a failed job no longer stops the push
 - [TD-01M6PX4RPSVKEXH76XHM8PSRSS](TD-01M6PX4RPSVKEXH76XHM8PSRSS.md) (bug, low): CLI tests may leak baori-* temporary folders in TMPDIR
 - [TD-01M6PX4R54R260BG8MQ1N4SFVZ](TD-01M6PX4R54R260BG8MQ1N4SFVZ.md) (gap, low): The compiler gives no warning for a parallel approval beside an unbound write
 - [TD-01M6PV79ENG93J52MKK1DERKV2](TD-01M6PV79ENG93J52MKK1DERKV2.md) (gap, low): baori dev outlives a parent that dies without a signal reaching it

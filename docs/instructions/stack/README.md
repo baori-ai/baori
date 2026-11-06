@@ -88,13 +88,13 @@ Gaps the owner accepted, and one to watch:
 | `--no-verify` | Skips the job |
 | A laptop without paqad | Cannot push, because `npm run rules` exits non-zero there |
 | No server check | There is no `.github` folder, so the pre-push job is the only automatic stop, beside the pre-commit prettier, eslint and gofumpt jobs |
-| `paqad-ai update` after lefthook owns the hook | Not yet ruled on: paqad's installer does not see its check in lefthook's file and appends its block to it, and that block's exit status then replaces lefthook's, so a failed job no longer stops the push. Delete the two appended lines from `.git/hooks/pre-push` to restore it |
+| `paqad-ai update` after lefthook owns the hook | Tracked in [TD-01M6REMJCSJQWJV707ENGW9J4Z](../tech-debt/TD-01M6REMJCSJQWJV707ENGW9J4Z.md): paqad's installer does not see its check in lefthook's file and appends its block to it, and that block's exit status then replaces lefthook's, so a failed job no longer stops the push. Delete the two appended lines from `.git/hooks/pre-push` to restore it |
 
 ## Lint and format tooling
 
 One root config per tool: `eslint.config.js` (type-aware through `tsconfig.eslint.json`), `.prettierrc.json` and `.prettierignore` (no semicolons, single quotes, trailing commas, width 100), `knip.json`, `.jscpd.json`, `lefthook.yml`, and `runtime/.golangci.yml` (golangci-lint v2, with `gofumpt` and `goimports` as formatters). The npm tools are root dev dependencies. `golangci-lint`, `gofumpt` and `osv-scanner` come from Homebrew and `goimports` and `govulncheck` from `go install`, so `runtime/go.mod` keeps no dependencies (RL-cc7d).
 
-Git hooks: `lefthook.yml` runs Prettier and ESLint on staged TypeScript and JavaScript files and `gofumpt` on staged Go files before a commit. Paqad's own `commit-msg` and `pre-push` hooks stay as they are. Activate the lefthook hooks once per clone with `npx lefthook install`.
+Git hooks: `lefthook.yml` runs Prettier and ESLint on staged TypeScript and JavaScript files and `gofumpt` on staged Go files before a commit. Its pre-push jobs are under [The rules check](#the-rules-check). Paqad's own `commit-msg` hook stays as it is. Activate the lefthook hooks once per clone with `npx lefthook install`.
 
 ## Detection drift
 
