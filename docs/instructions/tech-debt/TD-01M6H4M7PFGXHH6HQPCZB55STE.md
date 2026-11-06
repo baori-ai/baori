@@ -3,7 +3,7 @@ id: "TD-01M6H4M7PFGXHH6HQPCZB55STE"
 title: "Filler word at first-slice-v3.md line 5 (RL-323a)"
 kind: "debt"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "docs/design/first-slice-v3.md"
 found_in:
@@ -15,7 +15,7 @@ session: "e495da16-f37b-42b4-9444-c1174ed0dd02"
 created_at: "2026-11-03T16:42:08.970Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "The named file docs/design/first-slice-v3.md no longer exists, so the finding has nothing to fix."
 ---
 
 ## What

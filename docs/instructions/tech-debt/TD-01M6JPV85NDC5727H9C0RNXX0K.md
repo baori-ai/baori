@@ -25,7 +25,7 @@ A fallback write of a bound write is not held to what was approved. `checkApprov
 
 ## Why it is deferred
 
-It predates this change and is outside the FR-36 to FR-39 diff. Design 4.4 point 5 says only when a fallback may run, and nothing says a binding covers it. A fallback may have another tool and another input shape, so the digest check cannot simply be reused: this needs a ruling. The SDK gives a fallback the line's wiring (packages/baori/src/compile/resolve/step.ts:38), so a compiled fallback normally maps the approved values; only the guard's independent check is missing.
+It predates this change and is outside the FR-36 to FR-39 diff. Design 4.4 point 5 says only when a fallback may run, and nothing says a binding covers it. A fallback may have another tool and another input shape, so the digest check cannot be reused as it stands: this needs a ruling. The SDK gives a fallback the line's wiring (packages/baori/src/compile/resolve/step.ts:38), so a compiled fallback normally maps the approved values; only the guard's independent check is missing.
 
 ## Follow-up
 
