@@ -2,7 +2,7 @@
 
 A baori is a stepwell: steps that lead people down to something powerful and essential. Baori gives developers understandable steps to reach the power of AI. Every step stays in plain sight, so a person can follow the way down and trust what comes back up.
 
-Every visual value in any Baori UI comes from the tokens. `packages/view/src/tokens.css` is the single source, and this page is its record: changing the brand is changing those two files, and a test holds them equal. `packages/view/public/brand.html` shows all of it in a browser.
+Every visual value in any Baori UI comes from the tokens. `packages/view/src/tokens.css` is the single source, and this page is its record: changing the brand is changing those two files, and a test holds them equal. `packages/view/public/brand.html` shows all of it in a browser. This page belongs to [the living view module](../modules/living-view/index/summary.md).
 
 ## Colors
 
