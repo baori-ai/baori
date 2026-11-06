@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6R9V8JGYX3ATBTYGZN6C2YN",
+  "category": "spec.contradiction",
+  "title": "The rules runner cannot stay green: the tree is red today",
+  "context": "The acceptance says the full rules runner stays green on the current codebase. It is not green now. I ran all 43 registered scripts over the tracked tree, leaving out __fixtures__ paths: 74 findings from 9 existing rules, all deterministic. RL-6288 enum values without an example 51; RL-8b44 issue numbers in tech-debt docs 8; RL-323a filler words in docs 5; RL-8b38 open objects in agent.json 3; RL-bd6f missing README in contract and view 2; RL-98fd sideEffects in contract and view 2; RL-382b runtime/internal/engine holds 16 files 1; RL-d225 time.Sleep in a Go test 1, which sits inside a synctest bubble and looks like a false positive; RL-ea76 .env not in .gitignore 1. Eight of the nine rules have tech-debt records, some of them closed; RL-d225 has none. None of this comes from this change. Enforcement is warn today, so nothing blocks, and no ruling on this exists. Choosing how a new npm run rules treats these findings decides what green means, so it is the owner's call.",
+  "options": [
+    {
+      "option_key": "baseline",
+      "label": "Baseline: npm run rules fails on any finding not in a checked-in list of today's 74, and on any fixture failure. The list only shrinks, each entry names its tech-debt record, and the react family starts with no entries. Green then means nothing new, not nothing wrong. Keeps this PR to the request.",
+      "one_line_preview": "Baseline: npm run rules fails on any finding not in a checked-in list of today's 74, and on any fixture failure. The list only shrinks, each entry names its tech-debt record, and the react family starts with no entries. Green then means nothing new, not nothing wrong. Keeps this PR to the request.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fix-all",
+      "label": "Fix all 74 in this PR, then npm run rules fails on any finding. Green means literally green, but it adds contract schema and example changes, a split of the guard's engine package and doc edits, across three modules, to a PR meant to prepare the view.",
+      "one_line_preview": "Fix all 74 in this PR, then npm run rules fails on any finding. Green means literally green, but it adds contract schema and example changes, a split of the guard's engine package and doc edits, across three modules, to a PR meant to prepare the view.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "report-only",
+      "label": "Report only: npm run rules fails on react findings and fixture failures, and prints findings from the older rules without failing. Smallest runner, but a new baori violation would not turn it red.",
+      "one_line_preview": "Report only: npm run rules fails on react findings and fixture failures, and prints findings from the older rules without failing. Smallest runner, but a new baori violation would not turn it red.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "baseline",
+  "created_at": "2026-11-06T11:28:03.152Z",
+  "status": "resolved",
+  "change": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "chosen": "fix-all",
+  "rationale": "Owner chose to fix all 74 existing findings in this PR, so npm run rules fails on any finding and green is literal. Separately, the owner named @dagrejs/dagre as the view's one layout library for the allowlist.",
+  "resolved_at": "2026-11-06T11:38:10.702Z",
+  "decision_id": "D-01M6R9V8JGYX3ATBTYGZN6C2YN",
+  "fingerprint": "sha256:c0753c54a814f68c82f12f9cb9105de1b4fcfee62aa5e2de4c09e2d64fbfe131",
+  "question": "The rules runner cannot stay green: the tree is red today",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "ttl_until": "2026-11-13T11:28:03.152Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fix-all",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-06T11:38:10.702Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to fix all 74 existing findings in this PR, so npm run rules fails on any finding and green is literal. Separately, the owner named @dagrejs/dagre as the view's one layout library for the allowlist."
+  }
+}
