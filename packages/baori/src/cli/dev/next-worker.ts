@@ -1,0 +1,106 @@
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { checkPlan, type Plan } from '@baori/contract'
+
+import { rebuildKept } from '../../errors/cli.js'
+import { loadProject } from '../../project/load-project.js'
+import { startWorker, type RunningWorker } from '../../worker/index.js'
+import type { Io } from '../io.js'
+import { plansFolder } from '../build/plans-folder.js'
+import { writeSamples } from './samples.js'
+
+/** The plans a new worker starts on, and the digests the guard must read for the swap to hold. */
+export interface LandedPlans {
+  readonly plans: readonly Plan[]
+  readonly digests: Readonly<Record<string, string>>
+}
+
+/** What a rebuild needs from dev. */
+export interface NextWorkerStage {
+  readonly root: string
+  readonly guardUrl: string
+  readonly samples: string
+  readonly io: Io
+  readonly start?: typeof startWorker
+  readonly onSwapped: (worker: RunningWorker) => void
+}
+
+function planOf(folder: string, name: string): { plan: Plan; digest: string } {
+  const text = readFileSync(join(folder, name), 'utf8')
+  let value: unknown
+  try {
+    value = JSON.parse(text) as unknown
+  } catch {
+    throw new Error(`${plansFolder}/${name} is not valid JSON`)
+  }
+  const checked = checkPlan(value)
+  if (!checked.ok) throw new Error(`${plansFolder}/${name} is not a valid plan`)
+  return { plan: checked.value, digest: createHash('sha256').update(text).digest('hex') }
+}
+
+/** Reads and checks the whole set. A file that is not a plan, or no file at all, stops the rebuild. */
+export function readLandedPlans(root: string): LandedPlans {
+  const folder = join(root, plansFolder)
+  const names = readdirSync(folder).filter(
+    (name) => name.endsWith('.json') && !name.startsWith('.'),
+  )
+  if (names.length === 0) throw new Error(`${plansFolder} holds no plan`)
+  const read = names.map((name) => planOf(folder, name))
+  return {
+    plans: read.map(({ plan }) => plan),
+    digests: Object.fromEntries(read.map(({ plan, digest }) => [plan.agent, digest])),
+  }
+}
+
+async function swapped(guardUrl: string, worker: string, digests: LandedPlans['digests']) {
+  return fetch(`${guardUrl}/api/reload`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ worker, digests }),
+  })
+}
+
+const sentenceOf = (error: unknown): string =>
+  (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? ''
+
+async function offer(stage: NextWorkerStage, landed: LandedPlans): Promise<'done' | 'again'> {
+  const { io, root, guardUrl } = stage
+  const onLog = (line: string): void => {
+    io.out(`worker: ${line}`)
+  }
+  const start = stage.start ?? startWorker
+  const worker = await start({ root, plans: landed.plans, port: 0, onLog })
+  const answer = await swapped(guardUrl, worker.url, landed.digests).catch(
+    async (error: unknown) => {
+      await worker.stop()
+      throw error
+    },
+  )
+  if (answer.ok) {
+    stage.onSwapped(worker)
+    io.out(
+      'Rebuilt: new runs use the new plans, and runs under way keep the worker they started on.',
+    )
+    return 'done'
+  }
+  await worker.stop()
+  if (answer.status === 409) return 'again'
+  throw new Error(((await answer.json()) as { error: string }).error)
+}
+
+/**
+ * Starts a worker on the landed set and offers it to the guard. On any failure the new worker stops,
+ * the old pair stays, and dev says why in one sentence. A 409 means a newer build landed mid-swap.
+ */
+export async function nextWorker(stage: NextWorkerStage): Promise<'done' | 'again'> {
+  try {
+    const landed = readLandedPlans(stage.root)
+    writeSamples(await loadProject(stage.root), stage.samples)
+    return await offer(stage, landed)
+  } catch (error) {
+    stage.io.err(rebuildKept(sentenceOf(error)).message)
+    return 'done'
+  }
+}

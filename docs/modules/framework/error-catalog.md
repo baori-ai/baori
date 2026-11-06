@@ -105,5 +105,6 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 | `runtime-missing` | `baori dev builds the guard from the runtime folder of the Baori repository, and that folder is not beside this package. Run baori dev from a clone of the repository.` | Baori installed without the repository, including a project whose own `runtime/` holds another module | Use a clone, until a prebuilt guard ships |
 | `guard-stopped` | `The guard stopped before it was serving: <its own words>. Fix that, then run baori dev again.` | A failed `go build`, a port taken, or a guard that exited early | What the guard said |
 | `dev-part-died` | `The <worker or guard> stopped on its own (<how>), so baori dev stopped too. Read its last lines above, then run baori dev again.` | Either process ended with no signal to dev | Read its log |
+| `rebuild-kept` | `The rebuild did not land, so the old plans and worker stay: <why>. Fix that, then run baori build again.` | While `baori dev` runs, a landed set of plans that cannot be read, a project that will not load, or a swap the guard refused | What the sentence says, then build again |
 
 An error inside a sub-agent keeps its code and is prefixed with the parent line: `In <Class> <place>: <sentence>`.
