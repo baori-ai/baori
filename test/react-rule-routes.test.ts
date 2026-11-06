@@ -59,3 +59,38 @@ void test('RL-cc6b: a named color as a var() fallback is a finding', () => {
     ],
   )
 })
+
+void test('RL-80f5, AC-9: a bare reference to a network global as a value is a finding', () => {
+  judge(
+    'state/001-network-only-in-data',
+    [
+      ['useRun.ts', "export function useRun(load = fetch) { return load('/runs') }"],
+      ['useRun.ts', 'export const client = { get: fetch }'],
+      ['useRun.ts', 'export const f = on ? fetch : stub'],
+      ['useRun.ts', 'useSWR(url, fetch)'],
+      ['useRun.ts', 'export const c = { fetch }'],
+      ['useRun.ts', 'export const all = [fetch, stub]'],
+      ['useRun.ts', 'export const c = { get: window.fetch }'],
+      ['useRun.ts', "export const c = { get: window['fetch'] }"],
+      ['useRun.ts', 'export const b = navigator.sendBeacon'],
+      ['useRun.ts', 'export const S = on ? WebSocket : Stub'],
+      ['useRun.ts', 'export class S extends WebSocket {}'],
+      ['useRun.ts', 'export const has = typeof EventSource'],
+      ['useRun.ts', 'export const f = fetch as unknown'],
+      ['useRun.ts', 'export const b = fetch.bind'],
+      ['Run.tsx', 'export const Run = () => <Load with={fetch} />'],
+    ],
+    [
+      ['useRun.ts', 'export function f(load: typeof fetch) { return load }'],
+      ['useRun.ts', 'export let s: WebSocket | null = null\nexport const e = x as EventSource'],
+      ['useRun.ts', 'interface A extends EventSource { fetch: () => void }\nexport type { A }'],
+      ['useRun.ts', 'export type B = XMLHttpRequest'],
+      ['useRun.ts', 'export class T implements EventSource {}'],
+      ['useRun.ts', 'export const o = { fetch: load }\nexport const a = o.fetch'],
+      ['useRun.ts', 'export function a({ fetch: load }) { return load }'],
+      ['useRun.ts', "export const word = 'fetch'\nexport const fetchAll = 1"],
+      ['Run.tsx', 'export const Run = () => <Load fetch={load} />'],
+      ['data/load.ts', 'export const client = { get: fetch }\nexport const c = { fetch }'],
+    ],
+  )
+})
