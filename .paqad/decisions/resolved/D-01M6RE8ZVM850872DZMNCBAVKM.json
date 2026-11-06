@@ -1,0 +1,54 @@
+{
+  "id": "D-01M6RE8ZVM850872DZMNCBAVKM",
+  "category": "spec.contradiction",
+  "title": "Two existing tests contradict the rulings: may they change?",
+  "context": "npm test is red on one existing assertion the frozen spec never mentions. test/tooling.test.ts AC-5 asserts lefthook.yml has no pre-push key, but FR-52 and the owner require a lefthook pre-push job. Separately, test/worker-docs.test.ts AC-46 pins TD-01M6NTKRZ1MQTXD0JH29FQ5H6E as open, while the plan closes it now the engine folder holds 12 files; that entry was kept open with a note, so that test stays green. Editing an existing test to get green needs a ruling, so nothing was edited.",
+  "options": [
+    {
+      "option_key": "update-both",
+      "label": "Change AC-5 to keep commit-msg out and to require a pre-push job running both checks, and change AC-46 so the TD closes",
+      "one_line_preview": "Change AC-5 to keep commit-msg out and to require a pre-push job running both checks, and change AC-46 so the TD closes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "update-hook-only",
+      "label": "Change AC-5 only; the TD stays open with its note",
+      "one_line_preview": "Change AC-5 only; the TD stays open with its note",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep-tests",
+      "label": "Change no test; remove the pre-push job, so a push no longer stops on rule findings until another route is ruled",
+      "one_line_preview": "Change no test; remove the pre-push job, so a push no longer stops on rule findings until another route is ruled",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "update-both",
+  "created_at": "2026-11-06T12:45:27.284Z",
+  "status": "resolved",
+  "change": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "chosen": "update-both",
+  "rationale": "Owner allowed both tests to change: AC-5 keeps commit-msg out and requires a pre-push job running both checks; AC-46 lets the engine-folder debt record close. Separately the owner chose to record the paqad-ai update hook hazard as tracked tech debt.",
+  "resolved_at": "2026-11-06T12:48:23.101Z",
+  "decision_id": "D-01M6RE8ZVM850872DZMNCBAVKM",
+  "fingerprint": "sha256:5a3c30f169c08eee764993f20c59d7ed79d37913ae41159e995f71b97a913255",
+  "question": "Two existing tests contradict the rulings: may they change?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "ttl_until": "2026-11-13T12:45:27.284Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "update-both",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-06T12:48:23.101Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner allowed both tests to change: AC-5 keeps commit-msg out and requires a pre-push job running both checks; AC-46 lets the engine-folder debt record close. Separately the owner chose to record the paqad-ai update hook hazard as tracked tech debt."
+  }
+}
