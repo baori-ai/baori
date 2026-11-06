@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -20,14 +19,7 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &req) {
 		return
 	}
-	p, err := s.options.Plans.Lookup(req.Agent)
-	if err != nil {
-		s.writeError(w, r, err)
-		return
-	}
-	runID, err := s.options.Engine.Start(engine.StartRequest{
-		Plan: p, Input: req.Input, ThreadID: req.ThreadID, Entry: req.Entry,
-	})
+	runID, err := s.startPaired(req)
 	if err != nil {
 		s.writeError(w, r, err)
 		return

@@ -20,6 +20,11 @@ import (
 
 const refundRoute = "/api/agents/refund"
 
+func sha256Hex(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
 func refundBytes(t *testing.T) []byte {
 	t.Helper()
 	data, err := fs.ReadFile(os.DirFS("../../../packages/contract/examples/refund"), "plan.json")
@@ -62,8 +67,7 @@ func TestTheAgentRouteAnswersThePlanBytesOfTheFileAndTheirDigest(t *testing.T) {
 	if err := json.Unmarshal([]byte(answer), &detail); err != nil {
 		t.Fatalf("decoding: %v", err)
 	}
-	sum := sha256.Sum256(data)
-	expect(t, "the digest", detail.Digest, hex.EncodeToString(sum[:]))
+	expect(t, "the digest", detail.Digest, sha256Hex(data))
 	expect(t, "the module", detail.Module, "support")
 	expect(t, "no samples", len(detail.Samples), 0)
 	expect(t, "the plan", string(detail.Plan), string(data))

@@ -36,11 +36,14 @@ type Options struct {
 	Mode string
 	// Samples is the folder of sample inputs a dev guard was given, one <agent>.json each. Nil means none.
 	Samples fs.FS
+	// NewWorker makes the client of a worker a swap names.
+	NewWorker func(address string) engine.Worker
 }
 
 // Server holds what the handlers need.
 type Server struct {
 	options Options
+	pair    swapLock
 }
 
 // New returns a server.
@@ -56,6 +59,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/agents", s.agents)
 	mux.HandleFunc("GET /api/agents/{agent}", s.agent)
 	mux.HandleFunc("POST /api/reload", s.reload)
+	mux.HandleFunc("GET /api/workers", s.workers)
 	mux.HandleFunc("GET /api/runs", s.runs)
 	mux.HandleFunc("POST /api/runs", s.startRun)
 	mux.HandleFunc("GET /api/runs/{id}", s.readRun)
@@ -78,14 +82,6 @@ func (s *Server) agents(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"agents": s.options.Plans.Agents(), "mode": s.options.Mode, "allowRemote": s.options.AllowRemote,
 	})
-}
-
-func (s *Server) reload(w http.ResponseWriter, r *http.Request) {
-	if err := s.options.Plans.Reload(); err != nil {
-		s.writeError(w, r, err)
-		return
-	}
-	s.agents(w, r)
 }
 
 func (s *Server) outbox(w http.ResponseWriter, r *http.Request) {
