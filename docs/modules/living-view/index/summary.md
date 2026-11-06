@@ -31,7 +31,7 @@ The visual vocabulary the requirements fix, and what is still to decide, is in t
 
 ## Rules for view code
 
-View code follows the react family in `docs/instructions/rules/react/` (components, state, styling, motion, accessibility, dependencies), next to `docs/instructions/rules/baori/living-view.md`. `npm run rules` runs six scripts for the checkable ones. With no view code yet, a green run proves the scripts on their fixtures, not that any view follows them. The axe and bundle-size checks are rule text only until the view change.
+View code follows the react family in `docs/instructions/rules/react/` (components, state, styling, motion, accessibility, dependencies), next to `docs/instructions/rules/baori/living-view.md`. `npm run rules` runs seven scripts for the checkable ones. With no view code yet, a green run proves the scripts on their fixtures, not that any view follows them. The axe and bundle-size checks are rule text only until the view change.
 
 The third-party runtime dependencies allowed are `react`, `react-dom` and `@dagrejs/dagre`, pinned exact. None is installed yet.
 

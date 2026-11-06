@@ -53,7 +53,8 @@ const COMPONENT = 'components/001-one-component-per-file'
 const NETWORK = 'state/001-network-only-in-data'
 const DEPENDENCY = 'dependencies/001-allowlist-and-pins'
 const MOTION = 'motion/001-motion-values-from-tokens'
-const SCRIPTS = [COLOR, STYLE, COMPONENT, NETWORK, DEPENDENCY, MOTION]
+const IMPORTS = 'styling/003-imports-allowed'
+const SCRIPTS = [COLOR, STYLE, COMPONENT, NETWORK, DEPENDENCY, MOTION, IMPORTS]
 
 const inSrc = (...names: string[]): string[] => names.map((name) => `${src}${name}`)
 const inView = (...folders: string[]): string[] =>
@@ -201,6 +202,23 @@ void test('AC-10: the build tools the view needs pass, a UI package in devDepend
   assert.deepEqual(Object.keys(manifest.devDependencies), ['esbuild'])
 })
 
+void test('RL-2d58: the import script flags a UI package however it is imported', () => {
+  assertJudged(
+    IMPORTS,
+    inSrc(
+      'Tailwind.css',
+      'TailwindUrl.css',
+      'Lucide.tsx',
+      'Mui.tsx',
+      'Dynamic.ts',
+      'Required.ts',
+      'ReExport.ts',
+      'SideEffect.ts',
+    ),
+    [...inSrc('Allowed.tsx', 'Words.tsx', 'local.css', 'tokens.css'), 'other/src/Outside.tsx'],
+  )
+})
+
 void test('FR-42: a dependency finding names the allowlist and the ruling', () => {
   const [found] = fixtureCases(DEPENDENCY, 'fail').get('unlisted/packages/view/package.json') ?? []
   assert.match(found?.message ?? '', /allowlist of react, react-dom, @dagrejs\/dagre/)
@@ -259,6 +277,24 @@ void test('AC-15: every script a rule names exists', () => {
   for (const name of RULE_FILES) {
     for (const [, path = ''] of ruleText(name).matchAll(/Enforced by `([^`]+)`/g)) {
       assert.ok(existsSync(join(root, path)), path)
+    }
+  }
+})
+
+void test('AC-15: a rule that says Enforced by has that script in the map under its own id', () => {
+  const map = parse(read('docs/instructions/rules/rule-script-map.yml')) as {
+    rules: { id: string; scripts: { path: string }[] }[]
+  }
+  for (const name of RULE_FILES) {
+    for (const line of bulletsOf(ruleText(name))) {
+      const path = /Enforced by `([^`]+)`/.exec(line)?.[1]
+      if (path === undefined) continue
+      const id = /@rule (RL-[0-9a-f]+)/.exec(line)?.[1]
+      const scripts = map.rules.find((rule) => rule.id === id)?.scripts ?? []
+      assert.ok(
+        scripts.some((script) => script.path === path),
+        `${String(id)} says ${path}`,
+      )
     }
   }
 })
