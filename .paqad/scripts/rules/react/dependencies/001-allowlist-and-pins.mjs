@@ -4,7 +4,7 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Reads packages/view/package.json only; a package listed in the root manifest is seen when the view imports it, by styling/003-imports-allowed.mjs. An exact version with a prerelease or build tag passes; an npm alias or a git url does not. devDependencies are checked against the build tool allowlist and need no exact pin."
+// false_positive_surface: "Reads packages/view/package.json only; a package listed in the root manifest is seen when the view imports it, by styling/003-imports-allowed.mjs. An exact version with a prerelease or build tag passes; an npm alias or a url of any kind does not, in any field. devDependencies are checked against the build tool allowlist and need no exact pin, but a dev spec holding a colon or a slash is refused. overrides and resolutions are not read."
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -15,6 +15,7 @@ const ALLOWED = ['react', 'react-dom', '@dagrejs/dagre'];
 const DEV_ALLOWED = ['esbuild', 'typescript', 'tsx', '@types/node', '@types/react', '@types/react-dom'];
 const FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies'];
 const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const NOT_THE_REGISTRY = /[:/]/;
 const INTERNAL = /^@baori\//;
 
 for (const file of files) {
@@ -22,14 +23,24 @@ for (const file of files) {
   const text = readFileSync(join(projectRoot, file), 'utf8');
   const manifest = JSON.parse(text);
   const lines = text.split('\n');
-  for (const name of Object.keys(manifest.devDependencies ?? {})) {
-    if (INTERNAL.test(name) || DEV_ALLOWED.includes(name)) continue;
-    findings.push({
-      file,
-      line: lines.findIndex((l) => l.includes(`"${name}"`)) + 1,
-      message: `'${name}' in devDependencies is outside the build tool allowlist of ${DEV_ALLOWED.join(', ')}. Adding it needs a ruling from the owner.`,
-      severity: 'high',
-    });
+  for (const [name, version] of Object.entries(manifest.devDependencies ?? {})) {
+    if (INTERNAL.test(name)) continue;
+    const line = lines.findIndex((l) => l.includes(`"${name}"`)) + 1;
+    if (!DEV_ALLOWED.includes(name)) {
+      findings.push({
+        file,
+        line,
+        message: `'${name}' in devDependencies is outside the build tool allowlist of ${DEV_ALLOWED.join(', ')}. Adding it needs a ruling from the owner.`,
+        severity: 'high',
+      });
+    } else if (NOT_THE_REGISTRY.test(version)) {
+      findings.push({
+        file,
+        line,
+        message: `'${name}' in devDependencies is at '${version}', which is not the package from the registry. Fix: use a version or range of ${name} itself.`,
+        severity: 'high',
+      });
+    }
   }
   for (const field of FIELDS) {
     for (const [name, version] of Object.entries(manifest[field] ?? {})) {
