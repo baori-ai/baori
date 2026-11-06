@@ -54,7 +54,7 @@ All four are `private: true`; nothing is published.
 | Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 7 November 2026: 71 contract, 920 SDK, 192 view, 41 demo and 512 tooling tests with no failures, then the Go tests of the 15 packages that have them |
 | Test the view | `npm test --workspace packages/view` | yes, after `npm run build` and with Chromium installed, 192 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src/state`, `src/diagram` and `src/data` |
 | Test the SDK | `npm test --workspace packages/baori` | yes, 920 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
-| Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests on 6 November 2026 |
+| Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests on 7 November 2026 |
 | Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 512 tests on 7 November 2026: 510 pass, 2 are skipped, and none fail |
 | Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 1736 TAP tests, then the Go tests of the 15 packages with tests, on 7 November 2026 |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
@@ -65,8 +65,8 @@ All four are `private: true`; nothing is published.
 | Test the runtime | `npm run test:go` | yes, 592 test functions, with the race detector and coverage |
 | Run the guard | `cd runtime && go run ./cmd/guard serve` | yes: it needs compiled plans in `.baori/plans` and a worker. `baori dev` starts both for you; run by hand, a program starts the worker with `startWorker` from `baori/worker`. `guard version` prints `baori guard 0.1.0` |
 | Build the plans | `baori build`, from a project's folder (`npm run build --workspace examples/acme-shop` for the demo) | yes, after `npm run build`: writes `.baori/plans/<agent>.json` for each agent |
-| Dev server | `baori dev`, from a project's folder (`npm run dev` at the root runs it in the demo) | yes, after `npm run build`, on fakes, with Go installed, on Mac and Linux only, from a clone of this repository. Limits: [the CLI](../../modules/framework/features/cli/business.md#limits) |
-| Check the rules | `npm run rules` | yes, 50 scripts, no findings and every fixture judged right on 6 November 2026; it needs paqad-ai, see below |
+| Dev server | `baori dev`, from a project's folder (`npm run dev` at the root runs it in the demo) | yes, after `npm run build`, on fakes, with Go installed, on Mac and Linux only, from a clone of this repository. Limits: [the CLI](../../modules/framework/features/cli/business.md#limits), including that a second run of the demo's sample in one `baori dev` fails at the refund |
+| Check the rules | `npm run rules` | yes, 50 scripts, no findings and every fixture judged right on 7 November 2026; it needs paqad-ai, see below |
 | Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 0 findings |
 | Check formatting | `npm run format:check` (Prettier) | yes, clean |
 | Unused code and dependencies | `npm run knip` | yes, it exits 1 and is no gate: it reports the unresolved `tap` reporter of `test:tap`, and the `paqad-ai` binary the tests call, which no manifest lists |
