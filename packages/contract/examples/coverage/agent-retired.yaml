@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+name: coverage-retired
+version: 1.0.0
+status: retired
+shape: agent
+job: Hold the manifest values of a retired agent.
+risk: high

@@ -63,5 +63,4 @@
 - [TD-01M6HPC6M2YEGW0RZM54FD4EV3](TD-01M6HPC6M2YEGW0RZM54FD4EV3.md) (bug, medium): POST /api/events blocks behind any run being driven
 - [TD-01M6HPC6442RSCZHFHGAGKVQT6](TD-01M6HPC6442RSCZHFHGAGKVQT6.md) (debt, medium): Worker client's 30s timeout caps longer step timeouts
 - [TD-01M6H4M77A5FG8GSRTKG223MGZ](TD-01M6H4M77A5FG8GSRTKG223MGZ.md) (debt, medium): test:go runs without -race and coverage floor (RL-f26f)
-- [TD-01M6H4M6S7V5E6KKTX2KXD9AEE](TD-01M6H4M6S7V5E6KKTX2KXD9AEE.md) (gap, medium): Contract schema enum values with no example (RL-6288)
 <!-- paqad:tech-debt:end -->

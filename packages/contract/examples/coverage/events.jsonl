@@ -1,0 +1,26 @@
+{"type":"RUN_STARTED","timestamp":1793714400010,"runId":"run_live","seq":1,"agent":"coverage","version":"1.0.0","mode":"live","threadId":"thread-live"}
+{"type":"TEXT_MESSAGE_START","timestamp":1793714400020,"runId":"run_live","seq":2,"messageId":"m1","role":"assistant"}
+{"type":"TEXT_MESSAGE_CONTENT","timestamp":1793714400030,"runId":"run_live","seq":3,"messageId":"m1","delta":"Checking"}
+{"type":"TEXT_MESSAGE_END","timestamp":1793714400040,"runId":"run_live","seq":4,"messageId":"m1"}
+{"type":"CUSTOM","timestamp":1793714400050,"runId":"run_live","seq":5,"name":"approval.reminded","value":{"approvalId":"a1"}}
+{"type":"CUSTOM","timestamp":1793714400060,"runId":"run_live","seq":6,"name":"approval.escalated","value":{"approvalId":"a1","to":"support-lead"}}
+{"type":"CUSTOM","timestamp":1793714400070,"runId":"run_live","seq":7,"name":"approval.bound","value":{"approvalId":"a1","operationId":"op1"}}
+{"type":"CUSTOM","timestamp":1793714400080,"runId":"run_live","seq":8,"name":"approval.refused","value":{"approvalId":"a1","reason":"The input changed after the approval."}}
+{"type":"CUSTOM","timestamp":1793714400090,"runId":"run_live","seq":9,"name":"approval.answered","value":{"approvalId":"a1","decision":"declined","by":"sara@acme.example"}}
+{"type":"CUSTOM","timestamp":1793714400100,"runId":"run_live","seq":10,"name":"gate.stopped","value":{"step":{"id":"atLeast","path":"atLeast","kind":"gate"},"action":{"action":"stop"}}}
+{"type":"CUSTOM","timestamp":1793714400110,"runId":"run_live","seq":11,"name":"budget.stopped","value":{"step":{"id":"charge","path":"charge","kind":"tool"}}}
+{"type":"CUSTOM","timestamp":1793714400120,"runId":"run_live","seq":12,"name":"guard.blocked","value":{"step":{"id":"charge","path":"charge","kind":"tool"},"host":"other.example"}}
+{"type":"CUSTOM","timestamp":1793714400130,"runId":"run_live","seq":13,"name":"fallback.used","value":{"step":{"id":"charge","path":"charge","kind":"tool"},"fallback":{"id":"receipt","path":"receipt","kind":"tool"},"error":"The card service did not answer."}}
+{"type":"CUSTOM","timestamp":1793714400140,"runId":"run_live","seq":14,"name":"write.sent","value":{"step":{"id":"charge","path":"charge","kind":"tool"},"operationId":"op1","outcome":"pending"}}
+{"type":"CUSTOM","timestamp":1793714400150,"runId":"run_live","seq":15,"name":"write.sent","value":{"step":{"id":"charge","path":"charge","kind":"tool"},"operationId":"op1","outcome":"failed","resolvedBy":"retry","attempt":2}}
+{"type":"CUSTOM","timestamp":1793714400160,"runId":"run_live","seq":16,"name":"write.sent","value":{"step":{"id":"charge","path":"charge","kind":"tool"},"operationId":"op1","outcome":"unknown"}}
+{"type":"CUSTOM","timestamp":1793714400170,"runId":"run_live","seq":17,"name":"write.reconciled","value":{"step":{"id":"charge","path":"charge","kind":"tool"},"operationId":"op1","outcome":"done","resolvedBy":"reconcile"}}
+{"type":"CUSTOM","timestamp":1793714400180,"runId":"run_live","seq":18,"name":"write.reconciled","value":{"step":{"id":"receipt","path":"receipt","kind":"tool"},"operationId":"op2","outcome":"failed","resolvedBy":"person"},"by":"sara@acme.example"}
+{"type":"CUSTOM","timestamp":1793714400190,"runId":"run_live","seq":19,"name":"run.parked","value":{"step":{"id":"reply","path":"reply","kind":"waitFor"}}}
+{"type":"STEP_FINISHED","timestamp":1793714400200,"runId":"run_live","seq":20,"stepName":"reply","step":{"id":"reply","path":"reply","kind":"waitFor"},"status":"parked"}
+{"type":"STEP_FINISHED","timestamp":1793714400210,"runId":"run_live","seq":21,"stepName":"charge","step":{"id":"charge","path":"charge","kind":"tool"},"status":"failed"}
+{"type":"STEP_FINISHED","timestamp":1793714400220,"runId":"run_live","seq":22,"stepName":"receipt","step":{"id":"receipt","path":"receipt","kind":"tool"},"status":"unknown"}
+{"type":"RUN_FINISHED","timestamp":1793714400230,"runId":"run_live","seq":23,"outcome":"failed"}
+{"type":"RUN_STARTED","timestamp":1793714400010,"runId":"run_replay","seq":1,"agent":"coverage","version":"1.0.0","mode":"replay","threadId":"thread-replay"}
+{"type":"STEP_FINISHED","timestamp":1793714400020,"runId":"run_replay","seq":2,"stepName":"note","step":{"id":"note","path":"note","kind":"code"},"status":"done"}
+{"type":"RUN_FINISHED","timestamp":1793714400030,"runId":"run_replay","seq":3,"outcome":"completed"}
