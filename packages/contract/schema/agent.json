@@ -402,11 +402,13 @@
     "knowledge": {
       "type": "array",
       "items": {
-        "type": "object"
+        "type": "object",
+        "additionalProperties": false
       }
     },
     "memory": {
-      "type": "object"
+      "type": "object",
+      "additionalProperties": false
     },
     "evals": {
       "type": "object",
@@ -448,6 +450,7 @@
     },
     "metadata": {
       "type": "object",
+      "additionalProperties": true,
       "description": "Extension key for packages."
     }
   },

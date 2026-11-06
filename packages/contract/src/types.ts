@@ -684,7 +684,9 @@ export interface AgentManifest {
   /**
    * Extension key for packages.
    */
-  metadata?: {}
+  metadata?: {
+    [k: string]: unknown
+  }
 }
 /**
  * Driver id to target, for example { slack: '#support-ai' }.
