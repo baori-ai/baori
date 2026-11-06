@@ -4,6 +4,9 @@ import { test } from 'node:test'
 import { reduceAll } from '../src/state/reduce-run.js'
 import { emptyRun, type ApprovalState } from '../src/state/run-state.js'
 import {
+  activePath,
+  announcement,
+  holdPath,
   clockText,
   deadlineOf,
   deadlineText,
@@ -109,4 +112,27 @@ void test('FR-48: spend, duration and values read as text', () => {
   assert.equal(durationText(62_000), '01:02')
   assert.equal(valueText('plain'), 'plain')
   assert.equal(valueText({ a: 1 }), '{\n  "a": 1\n}')
+})
+
+void test('AC-26: hold, answer, finish and failure each have one polite sentence', () => {
+  const events = refundEvents()
+  assert.equal(announcement(emptyRun), '')
+  assert.equal(announcement(reduceAll(events.slice(0, 2))), 'The run is going.')
+  assert.equal(announcement(reduceAll(events.slice(0, 35))), 'The run is holding at the approval.')
+  assert.equal(
+    announcement(reduceAll(events.slice(0, 37))),
+    'The approval was answered, and the run goes on.',
+  )
+  assert.equal(announcement(reduceAll(events)), 'The run finished.')
+  const failed = reduceAll([made(1, { type: 'RUN_ERROR', message: 'x' })])
+  assert.equal(announcement(failed), 'The run failed.')
+})
+
+void test('FR-39: a hold names its step, and what the camera follows is the hold or the latest step', () => {
+  const events = refundEvents()
+  assert.equal(holdPath(events[32] as never), 'largeRefund')
+  assert.equal(holdPath(events[0] as never), undefined)
+  assert.equal(activePath(reduceAll(events.slice(0, 9))), 'lookups.order')
+  assert.equal(activePath(reduceAll(events.slice(0, 35))), 'largeRefund')
+  assert.equal(activePath(reduceAll(events)), undefined)
 })

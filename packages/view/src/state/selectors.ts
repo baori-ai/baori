@@ -71,11 +71,6 @@ export const stoppedSentence = (run: RunState): string | undefined => {
   return sentence === undefined ? undefined : firstLine(sentence)
 }
 
-export interface Money {
-  readonly amount: number
-  readonly currency: string
-}
-
 export const moneyText = (spend: number | null | undefined, currency?: string): string =>
   spend === null || spend === undefined
     ? 'no spend'
@@ -86,3 +81,35 @@ export const durationText = (ms: number): string =>
 
 export const valueText = (value: unknown): string =>
   typeof value === 'string' ? value : JSON.stringify(value, null, 2)
+
+const ANNOUNCED: Readonly<Partial<Record<RunState['status'], string>>> = {
+  running: 'The run is going.',
+  waiting: 'The run is holding at the approval.',
+  parked: 'The run is parked: a person must say whether a write happened.',
+  completed: 'The run finished.',
+  stopped: 'The run stopped.',
+  failed: 'The run failed.',
+}
+
+export const announcement = (run: RunState): string => {
+  const answered = Object.values(run.approvals).some(
+    ({ status }) => status === 'approved' || status === 'declined',
+  )
+  const base = ANNOUNCED[run.status] ?? ''
+  return run.status === 'running' && answered
+    ? 'The approval was answered, and the run goes on.'
+    : base
+}
+
+export const holdPath = (event: {
+  readonly type: string
+  readonly name?: string
+  readonly value?: { readonly step?: { readonly path?: string } }
+}): string | undefined =>
+  event.type === 'CUSTOM' && (event.name === 'approval.requested' || event.name === 'run.parked')
+    ? event.value?.step?.path
+    : undefined
+
+export const activePath = (run: RunState): string | undefined =>
+  pendingApproval(run)?.path ??
+  [...run.order].reverse().find((path) => run.steps[path]?.status === 'running')

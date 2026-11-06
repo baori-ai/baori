@@ -34,6 +34,7 @@ export interface ViewState {
   readonly runPlan?: Plan
   readonly replay: boolean
   readonly panel?: string
+  readonly panelFocus: boolean
   readonly explain: boolean
   readonly expanded: readonly string[]
   readonly nextPlanReady: boolean
@@ -45,7 +46,6 @@ export interface ViewState {
   readonly settleRefused?: string
   readonly starting: boolean
   readonly loaded: boolean
-  readonly nowMs: number
 }
 
 export const emptyView: ViewState = {
@@ -58,6 +58,7 @@ export const emptyView: ViewState = {
   parked: [],
   run: emptyRun,
   replay: false,
+  panelFocus: false,
   explain: false,
   expanded: [],
   nextPlanReady: false,
@@ -66,5 +67,4 @@ export const emptyView: ViewState = {
   answering: false,
   starting: false,
   loaded: false,
-  nowMs: 0,
 }
