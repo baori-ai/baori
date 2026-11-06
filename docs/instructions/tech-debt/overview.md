@@ -1,8 +1,5 @@
 <!-- paqad:tech-debt:start -->
 - [TD-01M6RJ17DPD48JN2CMV5YK6WXZ](TD-01M6RJ17DPD48JN2CMV5YK6WXZ.md) (gap, low): The view coverage floor holds over no tests until the view has some
-- [TD-01M6RJ16NK8XTB8WBWFY6TSPV3](TD-01M6RJ16NK8XTB8WBWFY6TSPV3.md) (gap, low): The color script passes a to key and oklch, lab, lch and hwb
-- [TD-01M6RJ15YR3DRQB5H0SZ28S9TR](TD-01M6RJ15YR3DRQB5H0SZ28S9TR.md) (gap, low): The style prop script does not see a JSX spread or createElement
-- [TD-01M6RJ159V4GTQS4TC4636BH0Y](TD-01M6RJ159V4GTQS4TC4636BH0Y.md) (gap, low): The component script skips .jsx files and does not count class components
 - [TD-01M6REMJCSJQWJV707ENGW9J4Z](TD-01M6REMJCSJQWJV707ENGW9J4Z.md) (debt, medium): paqad-ai update appends to lefthook's pre-push hook, so a failed job no longer stops the push
 - [TD-01M6PX4RPSVKEXH76XHM8PSRSS](TD-01M6PX4RPSVKEXH76XHM8PSRSS.md) (bug, low): CLI tests may leak baori-* temporary folders in TMPDIR
 - [TD-01M6PX4R54R260BG8MQ1N4SFVZ](TD-01M6PX4R54R260BG8MQ1N4SFVZ.md) (gap, low): The compiler gives no warning for a parallel approval beside an unbound write

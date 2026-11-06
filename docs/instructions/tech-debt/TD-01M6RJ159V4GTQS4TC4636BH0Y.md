@@ -3,7 +3,7 @@ id: "TD-01M6RJ159V4GTQS4TC4636BH0Y"
 title: "The component script skips .jsx files and does not count class components"
 kind: "gap"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - ".paqad/scripts/rules/react/components/001-one-component-per-file.mjs"
 found_in:
@@ -15,7 +15,7 @@ session: "affce20a-e7a3-4812-9451-0ba671dd150a"
 created_at: "2026-11-06T13:51:04.992Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed: .jsx is in scope, class components (declaration or expression) count, an anonymous default export counts, and a function that returns createElement counts. Twelve fail fixtures that passed before and eight pass fixtures. A lone class named after its file passes RL-7e6c by design; RL-a9a0, which bans classes, stays a review rule."
 ---
 
 ## What

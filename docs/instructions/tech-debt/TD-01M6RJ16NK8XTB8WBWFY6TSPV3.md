@@ -3,7 +3,7 @@ id: "TD-01M6RJ16NK8XTB8WBWFY6TSPV3"
 title: "The color script passes a to key and oklch, lab, lch and hwb"
 kind: "gap"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - ".paqad/scripts/rules/react/styling/001-no-color-literals.mjs"
 found_in:
@@ -15,7 +15,7 @@ session: "affce20a-e7a3-4812-9451-0ba671dd150a"
 created_at: "2026-11-06T13:51:06.387Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed: to is excused only as a JSX attribute, and oklch, oklab, lab, lch, hwb, color() with a color space, color-mix() and named CSS colors where a color goes are flagged; uppercase hex was already flagged. Fifteen fail fixtures passed before. RL-cc6b says so. A color name outside a color key (const c = 'red') stays a review matter, as the script header says."
 ---
 
 ## What
