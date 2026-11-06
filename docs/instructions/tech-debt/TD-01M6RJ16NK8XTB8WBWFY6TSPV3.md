@@ -20,7 +20,7 @@ closed_reason: null
 
 ## What
 
-The `to` key in NOT_A_COLOR_BEFORE passes `{ from: x, to: '#ff0000' }`, a plain gradient shape, though `to` was meant for a router link. oklch(), hwb() and named colors also give 0 findings. RL-3610 leaves them to review, so the text agrees, but they are the easy way round it.
+The `to` key in NOT_A_COLOR_BEFORE passes `{ from: x, to: '#ff0000' }`, a plain gradient shape, though `to` was meant for a router link. oklch(), hwb() and named colors also give 0 findings. RL-3610 leaves them to review, so the text agrees, but they are a way round it.
 
 ## Follow-up
 
