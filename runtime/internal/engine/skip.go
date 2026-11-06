@@ -8,10 +8,14 @@ import (
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
+	"github.com/baori-ai/baori/runtime/internal/engine/check"
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
+
+const noBindsSentence = "this approval binds no write, so a skip would hold nothing"
 
 // keyFailedSteps holds, in the shows of an approval.requested event, the failed steps behind a false the guard did not
 // trust. It sits only in the event, never in what the person approves, and the dot keeps it apart from a field of an
@@ -206,4 +210,157 @@ func shownFailures(failed []store.FailedStep) []any {
 		shown = append(shown, map[string]any{"path": found.Path, "error": found.Error})
 	}
 	return shown
+}
+
+// falseReason says why a false from the worker cannot stand by the check alone, or nothing when the guard agrees.
+func (r *runner) falseReason(a at, values map[string]any) string {
+	judged := a.step.Condition.Check
+	if judged == nil {
+		return "the guard could not confirm the worker's false, as this condition has no check it can read"
+	}
+	own := check.Evaluate(judged, values)
+	if own == check.True {
+		read, _ := scope.LookupIn(values, judged.Read)
+		return fmt.Sprintf("the worker answered false, but %s is %s, so the guard reads %s as true",
+			judged.Read, check.ValueWords(read), check.Words(judged))
+	}
+	if own == check.CannotTell {
+		return "the guard could not tell from " + judged.Read + " whether the worker's false is right"
+	}
+	if a.frame.scope.ReadsUntrusted([]string{judged.Read}) {
+		return judged.Read + " holds outside content, so the guard does not rely on the worker's false"
+	}
+	return ""
+}
+
+// holdToTheLine maps what a skip would clear and holds every number in it to the line of an upper check, then every
+// value in it to what the false was given (valueSeenReason). Either one asks people, since a false on the condition
+// says nothing about a write beyond what the condition judged. A false on an approval with no binds clears nothing a
+// send could later be held to, so it asks too.
+func (r *runner) holdToTheLine(ctx context.Context, a at, read approvalRead) (approvalRead, *store.StepResult) {
+	if a.step.Binds == "" {
+		read.ask = true
+		read.reason = noBindsSentence
+		return read, nil
+	}
+	binding, failure := r.skipBinding(ctx, a, read.context)
+	if failure != nil {
+		return read, failure
+	}
+	held := read
+	held.binding = binding
+	judged := a.step.Condition.Check
+	if field, value, crossed := check.CrossesLine(judged, binding.Input); crossed {
+		held.ask = true
+		held.reason = fmt.Sprintf("the write's %s is %s, which crosses %s%s",
+			field, check.ValueWords(value), check.LineMarker, check.Words(judged))
+		return held, nil
+	}
+	if reason := check.ValueSeenReason(binding.Input, read.context); reason != "" {
+		held.ask = true
+		held.reason = reason
+	}
+	return held, nil
+}
+
+// heldToTheLineOfASkip holds a fallback's whole input to the line of each upper check that cleared a skip of the write
+// it falls back from. Nobody answered that skip, so a field of the fallback's own has only the line to answer to. A
+// fallback under an approval a person answered is left to what the person approved.
+func (w *writer) heldToTheLineOfASkip(origin string) error {
+	for _, path := range w.r.approvalsBinding(origin) {
+		approval, _ := w.r.result(path)
+		judged := check.SkippedCheck(w.r.stepAt(path))
+		if approval.Binding == nil || !approval.Binding.Skipped || judged == nil {
+			continue
+		}
+		if field, value, crossed := check.CrossesLine(judged, w.a.input); crossed {
+			return fmt.Errorf("the approval at %s was skipped, and the fallback's %s is %s, which crosses %s%s",
+				path, check.FieldWords(field), check.ValueWords(value), check.LineMarker, check.Words(judged))
+		}
+	}
+	return nil
+}
+
+// heldToTheLinesAround refuses a write no approval binds, at its own path or up its path, in two cases. Beside an
+// approval in a parallel group with no finished answer from a person, it is refused whatever the approval's check
+// (D-01M6PVBY98YKS4CK21FN66GZEW). After an upper check earlier in plan order that was skipped or failed, it is refused
+// when a number in it crosses the line. It reads the plan, since a sibling's saved result may not exist yet when this
+// write starts.
+func (w *writer) heldToTheLinesAround() error {
+	for origin := w.a.path; origin != ""; origin = parentPath(origin) {
+		if len(w.r.approvalsBinding(origin)) > 0 {
+			return nil
+		}
+	}
+	earlier := true
+	var refusal error
+	plan.Walk(w.r.top, func(path string, s *plan.Step) {
+		if path == w.a.path {
+			earlier = false
+		}
+		if refusal == nil && s.Kind == plan.KindApproval {
+			refusal = w.heldToTheLineAt(path, s, earlier)
+		}
+	})
+	return refusal
+}
+
+func (w *writer) heldToTheLineAt(path string, s *plan.Step, earlier bool) error {
+	beside := w.r.besideInParallel(path, w.a.path)
+	words := w.r.nobodyAnswered(path, earlier, beside)
+	if words == "" {
+		return nil
+	}
+	if judged := check.SkippedCheck(s); judged != nil {
+		if field, value, crossed := check.CrossesLine(judged, w.a.input); crossed {
+			return fmt.Errorf("the approval at %s %s, and this write's %s is %s, which crosses %s%s",
+				path, words, check.FieldWords(field), check.ValueWords(value), check.LineMarker, check.Words(judged))
+		}
+	}
+	if beside {
+		return fmt.Errorf("the approval at %s %s, and this write runs beside it with no approval of its own",
+			path, words)
+	}
+	return nil
+}
+
+// nobodyAnswered says how an approval leaves a write with no person's answer behind it, or nothing when it does not.
+func (r *runner) nobodyAnswered(path string, earlier, beside bool) string {
+	approval, _ := r.result(path)
+	if approval.Binding != nil && approval.Binding.Skipped && (earlier || beside) {
+		return "was skipped"
+	}
+	if approval.Status == events.StatusFailed && earlier {
+		return "failed, so no person's answer stands"
+	}
+	if approval.Status != events.StatusDone && beside {
+		return "has no answer from a person yet"
+	}
+	return ""
+}
+
+// besideInParallel tells whether the nearest group holding both steps is a parallel one, so neither waits for the
+// other. A step's own fallback is not beside it: it runs only after the step has ended.
+func (r *runner) besideInParallel(one, other string) bool {
+	if strings.HasPrefix(other, one+".") {
+		return false
+	}
+	for group := parentPath(one); group != ""; group = parentPath(group) {
+		if strings.HasPrefix(other, group+".") {
+			return r.stepAt(group).Kind == plan.KindParallel
+		}
+	}
+	return false
+}
+
+// readHeldToASkip holds a read step under a write's path to the line of a skip of that write, as a write fallback is
+// held. A fallback under an approval a person answered is left to what the person approved.
+func (r *runner) readHeldToASkip(a at) (store.StepResult, bool) {
+	w := &writer{r: r, a: a}
+	for origin := parentPath(a.path); origin != ""; origin = parentPath(origin) {
+		if err := w.heldToTheLineOfASkip(origin); err != nil {
+			return w.refuse(events.NameApprovalRefused, err.Error(), 1), true
+		}
+	}
+	return store.StepResult{}, false
 }
