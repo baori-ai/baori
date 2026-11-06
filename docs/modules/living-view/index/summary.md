@@ -1,6 +1,6 @@
 # The living view
 
-**State:** planned. `packages/view` holds only its `package.json`; there is no source and no test yet. **Package:** `@baori/view`.
+**State:** planned. The brand exists: `packages/view` holds the tokens in `src/tokens.css`, the bundled fonts in `public/fonts/` and the preview page `public/brand.html`, with the record in `docs/brand/baori.md`. The view itself is still planned: there is no component and no test in the package yet. **Package:** `@baori/view`.
 
 ## What it will be for
 
