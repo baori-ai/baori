@@ -1,6 +1,8 @@
 pre-commit:
   parallel: true
   jobs:
+    - name: pre-push-hook-intact
+      run: node scripts/check-pre-push-hook.mjs
     - name: prettier
       glob: "*.{ts,tsx,js,mjs}"
       run: npx prettier --check {staged_files}
