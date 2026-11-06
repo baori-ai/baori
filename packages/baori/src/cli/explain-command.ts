@@ -23,13 +23,14 @@ const planNames = (folder: string): readonly string[] => {
 
 const readPlan = (folder: string, agent: string): Plan => {
   const file = `${plansFolder}/${agent}.json`
+  let plan: Partial<Plan>
   try {
-    const plan = JSON.parse(readFileSync(join(folder, `${agent}.json`), 'utf8')) as Plan
-    if (!Array.isArray(plan.steps)) throw new Error('no steps')
-    return plan
+    plan = JSON.parse(readFileSync(join(folder, `${agent}.json`), 'utf8')) as Partial<Plan>
   } catch {
     throw explainBadPlan(file)
   }
+  if (!Array.isArray(plan.steps)) throw explainBadPlan(file)
+  return plan as Plan
 }
 
 /** The paragraph of a plan: its own sentences in flow order, from the one function the view uses. */
