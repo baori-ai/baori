@@ -43,7 +43,8 @@ const closesUnevaluated = (s) => s.unevaluatedProperties === false;
 for (const file of files) {
   if (!SCHEMA.test(file)) continue;
   let text;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); JSON.parse(text); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   const { root, lines } = parse(text);
   if (!isObj(root)) continue;
   // A local $defs entry is covered when every $ref to it sits in a combinator of a schema closed by unevaluatedProperties.

@@ -35,7 +35,7 @@ for (const file of files) {
   const lines = text.split('\n');
   if (isPkg) {
     let pkg;
-    try { pkg = JSON.parse(text); } catch { continue; }
+    try { pkg = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
     for (const key of DEP_KEYS) {
       for (const name of Object.keys(pkg[key] ?? {})) {
         if (!SDK.test(name)) continue;

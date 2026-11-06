@@ -71,8 +71,9 @@ const scriptsOnDisk = (root, dir = SCRIPTS) => {
 
 const sweepProblems = (result) => {
   if (result.skipped !== undefined) return [`${result.script}: did not run: ${result.skipped}`]
-  if (result.warning?.startsWith('script exited')) return [`${result.script}: ${result.warning}`]
-  return []
+  if (result.warning === undefined) return []
+  if (result.warning.startsWith('script exited')) return [`${result.script}: ${result.warning}`]
+  return [`${result.script}: wrote to stderr: ${result.warning}`]
 }
 
 const fixtureProblems = (script, outcome) => {
@@ -113,6 +114,16 @@ const scriptLines = (paqad, root, { registered, results }) => [
     .flatMap((path) => fixtureProblems(path, paqad.runFixtures(join(root, path)))),
 ]
 
+const nothingToCheck = (root, files, registered) => {
+  if (files.length === 0) {
+    return `npm run rules found no tracked files in ${root}, so it checked nothing. Add the files with git add, then run this again.`
+  }
+  if (registered.length === 0) {
+    return `${MAP} registers no scripts, so npm run rules checked nothing. Run paqad-ai rules compile and register the scripts.`
+  }
+  return null
+}
+
 const main = async () => {
   const root = resolve(process.argv[2] ?? process.cwd())
   const paqad = await loadRuleScripts(root).catch(() => null)
@@ -126,13 +137,18 @@ const main = async () => {
     return 2
   }
   const files = trackedFiles(root)
+  const registered = map.rules.flatMap((rule) => rule.scripts.map((script) => script.path))
+  const nothing = nothingToCheck(root, files, registered)
+  if (nothing !== null) {
+    process.stderr.write(`${nothing}\n`)
+    return 2
+  }
   const { results } = paqad.runRuleScripts({
     projectRoot: root,
     mode: 'warn',
     changedFiles: files,
     wholeTreeGlobs: files.map(asGlob),
   })
-  const registered = map.rules.flatMap((rule) => rule.scripts.map((script) => script.path))
   const findings = findingLines(results)
   const problems = scriptLines(paqad, root, { registered, results })
   report('Fix the script, not the code: a script crashed or misjudged its fixtures.', problems)

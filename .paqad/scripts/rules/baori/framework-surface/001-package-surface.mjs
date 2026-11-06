@@ -17,7 +17,8 @@ const rootNode = readJson('package.json')?.engines?.node;
 for (const file of files) {
   if (!PKG.test(file)) continue;
   let text, pkg;
-  try { text = readFileSync(join(projectRoot, file), 'utf8'); pkg = JSON.parse(text); } catch { continue; }
+  try { text = readFileSync(join(projectRoot, file), 'utf8'); } catch { continue; }
+  try { pkg = JSON.parse(text); } catch { findings.push({ file, line: 1, severity: 'high', message: `${file} is not valid JSON, so this rule cannot read it. Fix: correct the JSON.` }); continue; }
   if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) continue;
   const lines = text.split('\n');
   const lineOf = (key) => (lines.findIndex((l) => l.includes(`"${key}"`)) + 1) || 1;
