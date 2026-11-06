@@ -101,7 +101,10 @@ export async function nextWorker(stage: NextWorkerStage): Promise<'done' | 'agai
     writeSamples(await loadProject(stage.root), stage.samples)
     return await offer(stage, landed)
   } catch (error) {
-    const kept = error instanceof BuildError ? error : rebuildKept(sentenceOf(error))
+    const kept =
+      error instanceof BuildError && error.code === 'rebuild-kept'
+        ? error
+        : rebuildKept(sentenceOf(error))
     stage.io.err(kept.message)
     return 'done'
   }
