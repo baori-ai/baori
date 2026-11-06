@@ -104,6 +104,7 @@ modules:
     confidence: medium
     source_paths:
       - packages/view
+      - docs/brand
     evidence: {}
     features: []
   - name: Acme Shop (the demo)
