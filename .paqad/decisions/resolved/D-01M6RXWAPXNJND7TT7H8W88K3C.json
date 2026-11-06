@@ -1,0 +1,47 @@
+{
+  "id": "D-01M6RXWAPXNJND7TT7H8W88K3C",
+  "category": "spec.change",
+  "title": "The sweep judges every __fixtures__ folder but rule scripts', past frozen FR-47",
+  "context": "Frozen FR-47 says the tracked-tree sweep excludes __fixtures__ directories. An earlier commit narrowed that to a rule script's own fixtures under .paqad/scripts/rules because src/__fixtures__/fail/a.txt read green, and moved the AC-6 test with it, adding negative cases. D-01M6RKC909WYV9ZJKPBMX7GX0F covers only FR-35 and FR-37, so nothing supersedes FR-47. The review found the move sound. Real scripts still anchor their fixture skip with (^|/), so a nested .paqad path is skipped by them.",
+  "options": [
+    {
+      "option_key": "accept",
+      "label": "Accept: only rule scripts' fixtures are left out, and FR-47 is superseded",
+      "one_line_preview": "Accept: only rule scripts' fixtures are left out, and FR-47 is superseded",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "revert",
+      "label": "Revert: every __fixtures__ folder is left out as FR-47 says, and the AC-6 test moves back",
+      "one_line_preview": "Revert: every __fixtures__ folder is left out as FR-47 says, and the AC-6 test moves back",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "accept",
+  "created_at": "2026-11-06T17:18:09.630Z",
+  "status": "resolved",
+  "change": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "chosen": "accept",
+  "rationale": "Owner: only rule scripts' own fixtures are left out; FR-47 is superseded.",
+  "resolved_at": "2026-11-06T17:19:31.078Z",
+  "decision_id": "D-01M6RXWAPXNJND7TT7H8W88K3C",
+  "fingerprint": "sha256:1582486fa3e2abe5ca1dcb25e59f538e84a53a93379d04224e98e0d2d3fd1ff4",
+  "question": "The sweep judges every __fixtures__ folder but rule scripts', past frozen FR-47",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6R9MD3DG50WHCHMWZNYTYBR",
+  "ttl_until": "2026-12-06T17:18:09.630Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "accept",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-06T17:19:31.078Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: only rule scripts' own fixtures are left out; FR-47 is superseded."
+  }
+}
