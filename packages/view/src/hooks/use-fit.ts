@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 
-const LEAST = 0.7
+const LEAST = 0.66
 
 /** The scale that fits the drawing to its stage, never above one or below what stays readable. */
 export function useFit(stage: RefObject<HTMLElement | null>, width: number): number {

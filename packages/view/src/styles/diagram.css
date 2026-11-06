@@ -265,6 +265,7 @@
 
 .node-gate .node-status {
   justify-content: center;
+  margin-block-start: 0;
 }
 
 .node-diamond {
