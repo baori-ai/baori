@@ -33,6 +33,12 @@ Required: `name`, `version`, `job`, `risk`.
 - Names are the class name in kebab-case (`issue-refund`, `refund-issued`), per RL-0527.
 - Duration strings (`2d`, `4h`) are allowed here and only here (RL-c6bf).
 
+## The three parts with no fields yet
+
+- `knowledge`: each item sets `additionalProperties: false` and defines no fields, so an item can only be an empty object until those fields are designed.
+- `memory`: sets `additionalProperties: false` and defines no fields, so it can only be an empty object until those fields are designed.
+- `metadata`: sets `additionalProperties: true`, so a package can put any field there. It is the one written exception to RL-8b38.
+
 ## How the type is generated
 
 `patternProperties` next to named properties produce a conflicting index signature, so `scripts/generate-types.ts` opens those objects instead (see [generated types](../generated-types/technical.md)). Validation still uses the real patterns.

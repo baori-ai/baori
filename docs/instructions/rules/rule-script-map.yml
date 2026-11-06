@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-04T20:44:27.644Z
-rule_files_hash: sha256-ebe8b66c2d20973b74ae3381e8fc18d494c6fa08bba3741a2a53f881ca2b5407
+generated_at: 2026-11-06T12:10:51.425Z
+rule_files_hash: sha256-be9a5384a12d853bcea7265a5a0b4488d4f3124ed0d25b93e36e610bc551f770
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -715,8 +715,8 @@ rules:
         fixtures_passed: true
   - id: RL-8b38
     source: docs/instructions/rules/baori/contract.md
-    text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored."
-    text_hash: 61a792954cdef572072c8743021daee7517446457f877dfb7390dfb37f9b3ce3
+    text: "Every object in a schema is closed: `additionalProperties: false`, or `unevaluatedProperties: false` where it combines definitions with `allOf`. An unknown field is refused, never ignored. The one written exception is `metadata` in the manifest, the extension place for packages in `docs/requirements.md`, which sets `additionalProperties: true`."
+    text_hash: fb8a6b6be6d5fceb15486832cb07d4faf0ee9ba228fc7637be272e154788cec4
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -725,7 +725,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:20:21.496Z
+        last_validated_at: 2026-11-06T12:11:05.296Z
         fixtures_passed: true
   - id: RL-6288
     source: docs/instructions/rules/baori/contract.md
