@@ -68,3 +68,10 @@ export function devPartDied(part: string, how: string): BuildError {
     `The ${part} stopped on its own (${how}), so baori dev stopped too. Read its last lines above, then run baori dev again.`,
   )
 }
+
+export function rebuildKept(why: string): BuildError {
+  return new BuildError(
+    'rebuild-kept',
+    `The rebuild did not land, so the old plans and worker stay: ${why}. Fix that, then run baori build again.`,
+  )
+}
