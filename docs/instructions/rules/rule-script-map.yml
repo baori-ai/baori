@@ -3230,7 +3230,13 @@ rules:
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/components/001-one-component-per-file.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-06T12:28:46.259Z
+        fixtures_passed: true
   - id: RL-0f4e
     source: docs/instructions/rules/react/components.md
     text: "Props are typed and named `<Component>Props`. No script checks this: it is read and followed in review."
