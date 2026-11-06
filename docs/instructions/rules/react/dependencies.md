@@ -1,0 +1,9 @@
+# React dependencies
+
+What the view may depend on. These rules hold for view code; there is no view code yet, and none of these packages is installed.
+
+<!-- trigger: packages/view/** -->
+
+- The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`. <!-- @rule RL-4af6 -->
+- The built bundle stays under 300KB gzipped, counting built JS and CSS, with fonts as separate static files. Not yet running: nothing measures the bundle in this change. It becomes a test-time check written with the view change, under `packages/view/test/`. <!-- @rule RL-f986 -->
+- Anything new needs a ruling from the owner. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`, whose finding says so. <!-- @rule RL-e247 -->
