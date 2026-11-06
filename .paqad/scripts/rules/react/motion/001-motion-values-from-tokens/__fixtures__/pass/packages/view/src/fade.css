@@ -1,0 +1,7 @@
+.a {
+  transition: opacity var(--duration-fast) var(--ease-standard);
+  animation: slide var(--duration-slow) var(--ease-enter);
+  transition-duration: var(--duration-normal);
+  animation-timing-function: var(--ease-exit);
+  transition-property: transform, opacity;
+}
