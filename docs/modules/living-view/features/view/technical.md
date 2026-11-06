@@ -18,7 +18,7 @@ Code draws the screen from the compiled plan and the event stream, and nothing e
 
 - Runs live in the guard's memory, so they are gone when `baori dev` itself restarts.
 - The example's sample refunds one order, and the guard allows that write once per order, so a second run of it in one `baori dev` fails at the refund with the guard's sentence.
-- The narrowest supported window is 1024px wide. The diagram scales down to 70 percent, then scrolls inside its own stage.
+- The narrowest supported window is 1024px wide. The diagram scales down to 66 percent, then scrolls inside its own stage.
 
 ## Tests
 
