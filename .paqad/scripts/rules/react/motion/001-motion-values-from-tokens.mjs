@@ -4,25 +4,27 @@
 // kind: deterministic
 // scope: changed-files
 // runtime: node
-// false_positive_surface: "Reads CSS declarations, object keys, style assignment and setProperty by name in the view source, and checks each var() name against the --duration-* and --ease-* names in tokens.css. Not seen: timing passed to element.animate(), a value held in a variable as an object key's value, style.cssText, and CSS inside a template string."
+// false_positive_surface: "Reads CSS declarations in any case, object keys, style assignment and setProperty by name in the view's script, style, HTML and SVG files, and checks each var() name against the --duration-* and --ease-* names in tokens.css, with a duration or delay needing a duration token and a timing function an easing token. Arithmetic over a token, a template with a substitution, and a literal anywhere in a ternary or other expression are findings. Not seen: timing passed to element.animate(), a value held in a variable as an object key's value, style.cssText, CSS inside a template string, and a script block in HTML."
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
-const IN_SCOPE = /^packages\/view\/src\/.*\.(ts|tsx|js|jsx|mjs|css)$/;
+const IN_SCOPE = /^packages\/view\/src\/.*\.(ts|tsx|js|jsx|mjs|mts|cts|cjs|css|scss|sass|less|styl|html?|svg)$/;
+const STYLE_OR_MARKUP = /\.(css|scss|sass|less|styl|html?|svg)$/;
 const TOKENS = 'packages/view/src/tokens.css';
 const KEBAB = '(?:-(?:webkit|moz|ms|o)-)?(?:transition|animation)(?:-duration|-delay|-timing-function)?';
 const CAMEL = '(?:[wW]ebkit|Moz|ms|O)?(?:[tT]ransition|[aA]nimation)(?:Duration|Delay|TimingFunction)?';
 const QUOTE = '[\'"`]';
-const CSS_VALUE = new RegExp(`(?:^|[;{\\s])(${KEBAB})\\s*:\\s*([^;}]+)`, 'g');
+const CSS_VALUE = new RegExp(`(?:^|[;{\\s"'])(${KEBAB})\\s*:\\s*([^;}"']+)`, 'gi');
 const CSS_LOCAL = /(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;}]+)/g;
-const JS_VALUE = new RegExp(`(?:\\b(${CAMEL})|(${QUOTE})(${CAMEL}|${KEBAB})\\2)\\s*:\\s*(?:(${QUOTE})(.*?)\\4|(\\d[\\d.]*)(?![\\w.]))`, 'g');
+const JS_VALUE = new RegExp(`(?:\\b(${CAMEL})|(${QUOTE})(${CAMEL}|${KEBAB})\\2)\\s*:\\s*(?:(${QUOTE})([\\s\\S]*?)\\4|(\\d[\\d.]*)(?![\\w.])|([^,;}\\n]+))`, 'g');
 const JS_LOCAL = new RegExp(`(${QUOTE})(--[\\w-]+)\\1\\s*:\\s*(${QUOTE})(.*?)\\3`, 'g');
-const JS_ASSIGN = new RegExp(`\\.style\\s*(?:\\??\\.\\s*(${CAMEL})|\\[\\s*(${QUOTE})(${CAMEL}|${KEBAB})\\2\\s*\\])\\s*=(?!=)\\s*([^;\\n]+)`, 'g');
+const JS_ASSIGN = new RegExp(`\\.style\\s*(?:\\??\\.\\s*(${CAMEL})|(?:\\?\\.\\s*)?\\[\\s*(${QUOTE})(${CAMEL}|${KEBAB})\\2\\s*\\])\\s*=(?!=)\\s*([^;\\n]+)`, 'g');
 const JS_SET = new RegExp(`\\.setProperty\\(\\s*(${QUOTE})(${KEBAB}|--[\\w-]+)\\1\\s*,\\s*(${QUOTE})(.*?)\\3`, 'g');
-const LITERAL = /(?<![\w-])(?:\d*\.?\d+m?s\b|ease(?:-in|-out|-in-out)?\b|linear\b|step-start\b|step-end\b|cubic-bezier\(|steps\()/;
-const LOCAL_LITERAL = /(?<![\w-])(?:\d*\.?\d+m?s\b|cubic-bezier\(|steps\()/;
+const LITERAL = /(?<![\w-])(?:\d*\.?\d+m?s\b|ease(?:-in|-out|-in-out)?\b|linear\b|step-start\b|step-end\b|cubic-bezier\(|steps\()/i;
+const LOCAL_LITERAL = /(?<![\w-])(?:\d*\.?\d+m?s\b|cubic-bezier\(|steps\()/i;
+const ARITHMETIC = /\b(?:calc|min|max|clamp)\(|[*/]/i;
 const MOTION_TOKEN = /(--(?:duration|ease)-[a-z0-9-]+)\s*:\s*([^;}]+)/g;
 const DURATION = /^\d*\.?\d+m?s$/;
 const EASING = /^(?:linear|ease(?:-in|-out|-in-out)?|step-start|step-end|cubic-bezier\(.*\)|steps\(.*\))$/;
@@ -51,7 +53,7 @@ function varsIn(value) {
   let rest = '';
   let at = 0;
   for (;;) {
-    const start = value.indexOf('var(', at);
+    const start = value.toLowerCase().indexOf('var(', at);
     if (start < 0) return { parts, rest: rest + value.slice(at) };
     rest += value.slice(at, start);
     let depth = 1;
@@ -75,12 +77,21 @@ function wrongReference(part, tokens) {
   return fallback.parts.map((inner) => wrongReference(inner, tokens)).find(Boolean) ?? null;
 }
 
-function offence(rawValue, tokens) {
+function wrongKind(property, parts) {
+  const want = /duration|delay/i.test(property) ? '--duration-' : /timing/i.test(property) ? '--ease-' : null;
+  if (want === null) return null;
+  const other = parts.map((part) => part.split(',')[0].trim()).find((name) => !name.startsWith(want));
+  return other ? `${property} takes a ${want}* token, not var(${other})` : null;
+}
+
+function offence(rawValue, tokens, property) {
   const trimmed = rawValue.trim();
-  if (trimmed === 'none') return null;
+  if (trimmed.toLowerCase() === 'none') return null;
+  if (trimmed.includes('${')) return `the template '${trimmed}' cannot be read as a token`;
   const { parts, rest } = varsIn(trimmed);
-  const wrong = parts.map((part) => wrongReference(part, tokens)).find(Boolean);
+  const wrong = parts.map((part) => wrongReference(part, tokens)).find(Boolean) ?? wrongKind(property, parts);
   if (wrong) return wrong;
+  if (ARITHMETIC.test(rest)) return `'${trimmed}' does arithmetic over a token`;
   if (LITERAL.test(rest) || parts.length === 0) return `the value '${trimmed}' is not a token`;
   return null;
 }
@@ -106,26 +117,36 @@ function checkTokensFile(file, text) {
 }
 
 function checkCss(file, text, tokens) {
-  for (const m of text.matchAll(CSS_VALUE)) judge(file, text, m.index + m[0].indexOf(m[1]), m[1], offence(m[2], tokens));
+  for (const m of text.matchAll(CSS_VALUE)) judge(file, text, m.index + m[0].indexOf(m[1]), m[1], offence(m[2], tokens, m[1]));
   for (const m of text.matchAll(CSS_LOCAL)) judge(file, text, m.index + m[0].indexOf(m[1]), m[1], localOffence(m[1], m[2], tokens));
 }
 
-function assignedOffence(rawValue, tokens) {
+function assignedOffence(rawValue, tokens, property) {
   const value = rawValue.trim();
   const quoted = /^(['"`])(.*)\1$/.exec(value);
-  if (quoted) return offence(quoted[2], tokens);
+  if (quoted) return offence(quoted[2], tokens, property);
   return `'${value}' cannot be read as a token`;
+}
+
+function expressionOffence(raw, tokens, property) {
+  const strings = [...raw.matchAll(/(['"`])(.*?)\1/g)];
+  const wrong = strings.map((one) => offence(one[2], tokens, property)).find(Boolean);
+  if (wrong) return wrong;
+  const rest = strings.reduce((text, one) => text.replace(one[0], ''), raw);
+  return /(?<![\w.$[])\d/.test(rest) ? `the value '${raw.trim()}' holds a number, not a token` : null;
 }
 
 function checkScript(file, text, tokens) {
   for (const m of text.matchAll(JS_VALUE)) {
-    const why = m[6] === undefined ? offence(m[5], tokens) : `the value '${m[6]}' is not a token`;
-    judge(file, text, m.index, m[1] ?? m[3], why);
+    const property = m[1] ?? m[3];
+    const number = m[6] === undefined ? null : `the value '${m[6]}' is not a token`;
+    const why = number ?? (m[7] === undefined ? offence(m[5], tokens, property) : expressionOffence(m[7], tokens, property));
+    judge(file, text, m.index, property, why);
   }
   for (const m of text.matchAll(JS_LOCAL)) judge(file, text, m.index, m[2], localOffence(m[2], m[4], tokens));
-  for (const m of text.matchAll(JS_ASSIGN)) judge(file, text, m.index, m[1] ?? m[3], assignedOffence(m[4], tokens));
+  for (const m of text.matchAll(JS_ASSIGN)) judge(file, text, m.index, m[1] ?? m[3], assignedOffence(m[4], tokens, m[1] ?? m[3]));
   for (const m of text.matchAll(JS_SET)) {
-    const why = m[2].startsWith('--') ? localOffence(m[2], m[4], tokens) : offence(m[4], tokens);
+    const why = m[2].startsWith('--') ? localOffence(m[2], m[4], tokens) : offence(m[4], tokens, m[2]);
     judge(file, text, m.index, m[2], why);
   }
 }
@@ -135,7 +156,7 @@ const tokens = inScope.length > 0 ? motionTokens() : new Map();
 for (const file of inScope) {
   const text = readFileSync(join(projectRoot, file), 'utf8');
   if (file === TOKENS) checkTokensFile(file, text);
-  else if (file.endsWith('.css')) checkCss(file, text, tokens);
+  else if (STYLE_OR_MARKUP.test(file)) checkCss(file, text, tokens);
   else checkScript(file, text, tokens);
 }
 process.stdout.write(JSON.stringify({ rule_id: 'RL-f2d7', kind: 'deterministic', findings }));
