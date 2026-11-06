@@ -21,6 +21,10 @@
       ],
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
+    "packages/view": {
+      "entry": ["src/main.tsx", "test/*.test.ts"],
+      "project": ["src/**/*.{ts,tsx}", "test/**/*.ts"]
+    },
     "examples/acme-shop": {
       "entry": [
         "app/agents/*/*.ts",
