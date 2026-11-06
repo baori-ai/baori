@@ -715,3 +715,16 @@ Also from review, with no departure from the spec's words:
 ## 2026-11-06: The living view's dev dependencies (change 01M6SA4J054A0YTSTVKN5Q7YD9)
 
 Status: accepted. The ruling RL-e247 asks for, by the owner's answer Q1 in the spec round: vite, playwright and axe-core, pinned exact, dev dependencies of `packages/view` only. @vitejs/plugin-react, @playwright/test and @axe-core/playwright stay out: Vite compiles TSX itself, the playwright library runs under `node:test` (RL-eff2), and axe-core's own source string is injected.
+
+## 2026-11-06: The living view, as built (change 01M6SA4J054A0YTSTVKN5Q7YD9)
+
+Status: accepted.
+
+- Coverage, by the owner's answer Q2: 95 percent over `src/state`, `src/diagram` and `src/data` only, written into RL-0b2d. `src/components`, `src/hooks` and `src/main.tsx` get render tests and the browser walk with no number.
+- The link heads the ready block, after a blank line, since the address is unknown until the guard serves.
+- The approver is the fixed default `local developer`, shown as wording and never as a verified person. There is no name field.
+- `packages/view/package.json` keeps a `types` field, against the plan's "drop main and types", because RL-c21b requires one on every package. The frozen spec did not ask to drop it.
+- The plan notice reads every half second rather than every second, so a landed set is noticed within the two seconds of FR-14.
+- The approve control sends one answer per revision, values and decision. A value the guard refused and not recorded can be changed and sent again; the same answer is not sent twice.
+- The fake payments of `acme-shop` carry a guard-level `unique` on the order, so a second run of the one sample fails at the refund with "already done once for order A-1001". That is the guard's real behaviour and the view states it in marigold; nothing in the view works around it.
+

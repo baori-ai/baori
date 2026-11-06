@@ -2,7 +2,7 @@
 
 The living view: it draws an agent's plan and plays its runs. Code draws the screen; AI never does.
 
-For now this package holds the brand only: the tokens, the bundled fonts and a preview page. The view itself arrives in the next change.
+It holds the view, a Vite, React and TypeScript single-page app built to `static/`, and the brand: the tokens, the bundled fonts and a preview page.
 
 ## Install
 
@@ -11,6 +11,16 @@ The package is private to this repository for now. Installing at the root links 
 ```sh
 npm install
 ```
+
+## Build and test
+
+```sh
+npm run build --workspace packages/view
+npx playwright install chromium
+npm test --workspace packages/view
+```
+
+`baori dev` serves the built bundle and prints its link first.
 
 ## Example
 

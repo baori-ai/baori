@@ -1,6 +1,6 @@
 # React dependencies
 
-What the view may depend on. These rules hold for view code; there is no view code yet, and none of these packages is installed.
+What the view may depend on. These rules hold for view code.
 
 <!-- trigger: packages/view/** -->
 

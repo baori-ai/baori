@@ -1,0 +1,25 @@
+# The view: technical
+
+`packages/view` is a Vite, React and TypeScript single-page app with no server of its own. It builds to `packages/view/static`, ignored by git, and `baori dev` hands that folder to the guard through the `@baori/view/static/*` export. There is no Vite config file: the build line is `vite build src --outDir ../static --emptyOutDir --target esnext`.
+
+## State Management and data
+
+- `src/state` is pure: no browser API and no React. `reduceRun` folds contract events into `RunState` from handler tables typed so a missing name fails `tsc`. An event at or below the last seq is ignored. `reduceView` holds agents, plans by digest, rows, the selected run, the panel and explain mode. Selectors and the replay schedule are pure too, and the clock is passed in.
+- `src/data` is the only place with `fetch` and `EventSource`: `api.ts`, `sse.ts` and the `clock.ts` seam. The page's only writes are `POST /api/runs`, `POST /api/approvals/{id}` and `POST /api/parked/{id}`. It never calls `POST /api/reload` or `POST /api/events`.
+- `src/hooks` calls `src/data` and dispatches: one two-second poll, paused while the tab is hidden, fetching a plan only when its digest changes, and at most one live stream, for the selected run, closed on `RUN_FINISHED` and `RUN_ERROR`.
+- `src/diagram` turns a plan into positions and lines. `layout.ts` is the only importer of `@dagrejs/dagre`. `compose.ts` lays out each group first and composes it as one sized node, `plan-picture.ts` adds the right edge column and the output. Layout runs once per plan and per sub-agent expansion, never per event.
+- `src/components` draws state, one component per file. Styles in `src/styles` use tokens only.
+
+## What it reads
+
+Code draws the screen from the compiled plan and the event stream, and nothing else. A selected run draws the plan it started on, from `GET /api/runs/{id}`. A new digest redraws when no run or a finished one is selected; a live or held run keeps its plan and one sentence says a new plan is ready for the next run.
+
+## Limits
+
+- Runs live in the guard's memory, so they are gone when `baori dev` itself restarts.
+- The example's sample refunds one order, and the guard allows that write once per order, so a second run of it in one `baori dev` fails at the refund with the guard's sentence.
+- The narrowest supported window is 1024px wide. The diagram scales down to 70 percent, then scrolls inside its own stage.
+
+## Tests
+
+`npm test --workspace packages/view` needs a built bundle and Chromium, and fails with a sentence naming the fix when either is missing. Reducer and diagram tests are data. `draw-*.test.ts` are render tests. `page-*.test.ts` drive the real page against a faked guard boundary, for the paths the walk cannot reach: settling, refusal, a dropped stream, a reload, a replay. `walk.test.ts` drives the real page on a real `baori dev`, with axe-core in both themes.

@@ -3,7 +3,7 @@ id: "TD-01M6JMVBGSJBTDR1P13ZMTMAP9"
 title: "Decide how the living view reaches the guard across origins"
 kind: "follow-up"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/server/protect.go"
 found_in:
@@ -15,7 +15,7 @@ session: "185ae530-da5d-407c-b7ab-fc9502f0d005"
 created_at: "2026-11-04T06:44:53.904Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "The guard serves the view at GET /, so the page is same-origin and needs no CORS header."
 ---
 
 ## What

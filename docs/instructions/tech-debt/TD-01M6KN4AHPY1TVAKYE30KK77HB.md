@@ -1,6 +1,6 @@
 ---
 id: "TD-01M6KN4AHPY1TVAKYE30KK77HB"
-title: "npm run knip fails on packages/view and the root test:tap script"
+title: "npm run knip fails on the root test:tap script and the paqad-ai binary"
 kind: "debt"
 severity: "medium"
 status: "open"
@@ -24,12 +24,12 @@ closed_reason: null
 
 ## What
 
-`npm run knip` exits 1. It reports `@baori/contract` as an unused dependency of packages/view, and two unresolved imports: `tap` from the root `test:tap` script and `src/app.ts` from packages/view/package.json. Review of baori-ai/baorithe refund agent change ran knip on an export of origin/main and on HEAD: both exit 1 with the same items, so that change did not cause it.
+`npm run knip` exits 1. It reports `tap` from the root `test:tap` script as an unresolved import, and the `paqad-ai` binary the tests call, which no manifest lists. The living view change ended the two findings in packages/view.
 
 ## Why it matters
 
-AC-23 of the refund agent change says knip passes. It cannot while these stand, and the view is a non-goal of the refund agent change (NFR-13), so nothing guards dead code until they are fixed.
+AC-23 of the refund agent change says knip passes. It cannot while these stand, so nothing guards dead code until they are fixed.
 
 ## Fix
 
-Fix or ignore the three items in knip.json or in packages/view, then add knip to the AC-23 command list in test/refund-acceptance.test.ts.
+Fix or ignore the two items in knip.json, then add knip to the AC-23 command list in test/refund-acceptance.test.ts.

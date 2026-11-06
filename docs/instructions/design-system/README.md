@@ -34,7 +34,7 @@ Data classes, in order of sensitivity, each with its own colour: `public`, `inte
 - Explain: every box shows its sentence, technical marks hidden, for a non-coder.
 - Two zoom levels: the application and the single step.
 - One screen for local, staging and production.
-- A run that stopped: steps up to the failed one, the failed one in red with the reason. A write with an `unknown` outcome shows "outcome unknown, reconciling", never red.
+- A run that stopped: steps up to the failed one, the failed one in the attention color (marigold, marigold-deep on sandstone) with its state word and the stated sentence. A write with an `unknown` outcome shows "outcome unknown, reconciling", never red.
 
 ## Settled elsewhere
 
@@ -42,4 +42,4 @@ Colors, type, spacing, radii, motion and the data class colors live in the brand
 
 ## Still to decide
 
-Status colors, which arrive with the view change. An unknown outcome is never red.
+Nothing here. Status colors are settled: running in water; waiting, failed, parked, stopped and unknown in the attention color; done in the accent; skipped muted; sindoor only for danger and untrusted. Every status has its word beside its color.
