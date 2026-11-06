@@ -192,10 +192,10 @@ func expect[T comparable](t *testing.T, what string, got, want T) {
 	}
 }
 
-func TestTheFrontPageNamesTheGuard(t *testing.T) {
+func TestTheFrontPageWithNoViewNamesTheBuild(t *testing.T) {
 	s := newSite(t)
-	answer := s.expectStatus(http.MethodGet, "/", "", http.StatusOK)
-	expect(t, "names the guard", strings.Contains(answer, "Baori guard"), true)
+	answer := s.expectStatus(http.MethodGet, "/", "", http.StatusServiceUnavailable)
+	expect(t, "names the build", strings.Contains(answer, "npm run build"), true)
 }
 
 func TestAnUnknownRouteAnswersASentenceInJSON(t *testing.T) {
