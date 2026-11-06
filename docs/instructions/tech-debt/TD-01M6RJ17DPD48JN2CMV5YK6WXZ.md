@@ -24,4 +24,4 @@ packages/view has no test folder, so `npm test -w packages/view` runs nothing, e
 
 ## Follow-up
 
-Say so on the stack page, and have the view change add real tests.
+The stack page says so. This stays open: reproduced on 6 November 2026, the command reports 0 tests, exit 0 and 100%, and `packages/view/src` holds only `tokens.css`, which the coverage gate does not read. A test written now would be a fake one, so nothing is added. Close this when the view change adds code under `packages/view/src` with real tests in `packages/view/test`.
