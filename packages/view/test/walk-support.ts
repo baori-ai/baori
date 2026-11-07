@@ -35,3 +35,49 @@ export const axeViolations = async (page: Page): Promise<readonly Violation[]> =
 
 export const liveWord = (page: Page, word: string): Promise<unknown> =>
   page.waitForFunction((text) => document.querySelector('[data-live]')?.textContent === text, word)
+
+export interface Measured {
+  readonly scale: number
+  readonly stageMiddleX: number
+  readonly stageHeight: number
+  readonly aimMiddleX: number
+  readonly aimInside: boolean
+  readonly drawnHeight: number
+  readonly drawingInside: boolean
+  readonly pageScrolls: boolean
+}
+
+/** What the stage really shows, read from the page. */
+export const measured = (page: Page, path: string): Promise<Measured> =>
+  page.evaluate(async (step) => {
+    for (let frame = 0; frame < 4; frame += 1) {
+      await new Promise((done) => requestAnimationFrame(done))
+    }
+    const [stage, aim, drawn] = ['.stage', `[data-step="${step}"]`, '.diagram'].map(
+      (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect(),
+    ) as [DOMRect, DOMRect, DOMRect]
+    const camera = document.querySelector('.camera')?.getAttribute('data-scale') ?? '0'
+    const root = document.documentElement
+    return {
+      scale: Number(camera),
+      stageMiddleX: stage.x + stage.width / 2,
+      stageHeight: stage.height,
+      aimMiddleX: aim.x + aim.width / 2,
+      aimInside: aim.x >= stage.x && aim.right <= stage.right,
+      drawnHeight: drawn.height,
+      drawingInside: drawn.x >= stage.x && drawn.right <= stage.right,
+      pageScrolls: root.scrollWidth > root.clientWidth,
+    }
+  }, path)
+
+/** A plain drag across the stage, starting off any node. */
+export const pressAtStage = async (page: Page, by: number): Promise<void> => {
+  const box = await page.locator('.stage').boundingBox()
+  if (box === null) throw new Error('There is no stage to drag.')
+  const y = box.y + box.height - 10
+  const x = box.x + box.width / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + by, y, { steps: 4 })
+  await page.mouse.up()
+}

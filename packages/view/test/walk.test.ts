@@ -8,7 +8,7 @@ import type { Browser, BrowserContext, Page } from 'playwright'
 
 import { startDev, stopLeftovers, type Dev } from '../../../test/cli-harness.js'
 import { requireFreshBundle } from './bundle-support.js'
-import { axeViolations, liveWord, openBrowser } from './walk-support.js'
+import { axeViolations, liveWord, measured, openBrowser, pressAtStage } from './walk-support.js'
 
 const shots = process.env.BAORI_WALK_SHOTS ?? join(tmpdir(), 'baori-walk-shots')
 const THEMES = ['dark', 'light'] as const
@@ -69,15 +69,6 @@ void test('AC-9: the empty state passes axe in both themes', async () => {
   await stage('1-empty')
 })
 
-void test('FR-56: at 1024 wide the page itself does not scroll sideways', async () => {
-  await page.setViewportSize({ width: 1024, height: 768 })
-  const wide = await page.evaluate(
-    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-  )
-  assert.equal(wide, false)
-  await page.setViewportSize({ width: 1920, height: 1080 })
-})
-
 void test('AC-8: play holds at the approval on the real page, with the card and its condition', async () => {
   await play(page)
   await page.waitForSelector('[data-card="approval"]')
@@ -92,6 +83,95 @@ void test('AC-8: play holds at the approval on the real page, with the card and 
 
 void test('AC-9: the hold passes axe in both themes', async () => {
   await stage('2-hold')
+})
+
+const WIDTHS = [1920, 1280] as const
+
+const frames = async (name: string, path: string): Promise<void> => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 1080 })
+    for (const panel of ['open', 'closed'] as const) {
+      if (panel === 'closed') await page.keyboard.press('Escape')
+      await measured(page, path)
+      for (const colorScheme of THEMES) {
+        await page.emulateMedia({ colorScheme })
+        await page.screenshot({
+          path: join(shots, `${colorScheme}-${name}-${String(width)}-${panel}.png`),
+        })
+      }
+    }
+    await page.locator(`[data-step="${path}"]`).click({ force: true })
+    await page.waitForSelector('.panel')
+  }
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })
+}
+
+void test('AC-51: with the panel open the hold is centred at a readable size and uses the height', async () => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 1080 })
+    await page.waitForFunction(() => document.querySelector('.panel') !== null)
+    const seen = await measured(page, 'largeRefund')
+    assert.ok(Math.abs(seen.aimMiddleX - seen.stageMiddleX) < 2, `${String(width)}: not centred`)
+    assert.ok(seen.scale >= 1, `${String(width)}: below readable`)
+    assert.ok(seen.drawnHeight / seen.stageHeight > 0.5, `${String(width)}: a thin band`)
+  }
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+})
+
+void test('FR-56: at 1024 wide with the card open the page does not scroll and the hold stays usable', async () => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1024, height: 768 })
+  const seen = await measured(page, 'largeRefund')
+  assert.equal(seen.pageScrolls, false)
+  assert.ok(seen.aimInside, 'the approval is off the stage')
+  assert.ok(seen.scale >= 1)
+  const approve = await page.locator('.approve').boundingBox()
+  assert.ok(approve !== null && approve.x + approve.width <= 1024)
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+})
+
+void test('AC-52: keyboard and pointer reach what sits off the stage', async () => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const output = await measured(page, 'output')
+  assert.equal(output.aimInside, false)
+  await page.locator('[data-step="output"]').focus()
+  assert.equal((await measured(page, 'output')).aimInside, true)
+  await page.locator('[data-step="largeRefund"]').focus()
+  const before = await measured(page, 'largeRefund')
+  await page.keyboard.press('ArrowRight')
+  const arrowed = await measured(page, 'largeRefund')
+  assert.ok(arrowed.aimMiddleX < before.aimMiddleX, 'the arrow key moved nothing')
+  await pressAtStage(page, -200)
+  const pulled = await measured(page, 'largeRefund')
+  assert.ok(pulled.aimMiddleX < arrowed.aimMiddleX, 'the drag moved nothing')
+  assert.equal(await page.locator('[data-card="approval"]').count(), 1)
+  await page.locator('[data-step="largeRefund"]').focus()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+})
+
+void test('AC-50: with the panel closed the whole drawing fits inside its padding', async () => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.keyboard.press('Escape')
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 1080 })
+    await page.waitForFunction(() => document.querySelector('.panel') === null)
+    const seen = await measured(page, 'output')
+    assert.ok(seen.drawingInside, `${String(width)}: the drawing is cut`)
+  }
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.locator('[data-step="largeRefund"]').click({ force: true })
+  await page.waitForSelector('[data-card="approval"]')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+})
+
+void test('AC-47: the hold is shot in both themes, at both widths, panel open and closed', async () => {
+  await frames('hold', 'largeRefund')
+  await page.waitForSelector('[data-card="approval"]')
 })
 
 void test('AC-9: under reduced motion no animation runs and the hold stays legible', async () => {
@@ -115,6 +195,10 @@ void test('AC-8: approving with a changed amount finishes, with proposed and app
 
 void test('AC-9: the finish passes axe in both themes', async () => {
   await stage('3-finish')
+})
+
+void test('AC-47: the finish is shot in both themes, at both widths, panel open and closed', async () => {
+  await frames('finish', 'largeRefund')
 })
 
 void test('AC-9: explain mode passes axe in both themes', async () => {

@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6SMH8DATD9ANZY027S5QTPM",
+  "category": "spec.change",
+  "title": "Diagram frame with the panel open",
+  "context": "At 1920 wide with the panel open the drawing overflows the stage, cutting entry and output, with text near 8px.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Readable scale, view follows the active step, full fit when the panel is closed",
+      "one_line_preview": "Readable scale, view follows the active step, full fit when the panel is closed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Wrap into rows",
+      "one_line_preview": "Wrap into rows",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-06T23:54:04.074Z",
+  "status": "resolved",
+  "change": "01M6SA4J054A0YTSTVKN5Q7YD9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question is about this new view behaviour"
+  },
+  "chosen": "a",
+  "rationale": "Chosen by the owner in the question round after review, 7 November 2026",
+  "resolved_at": "2026-11-06T23:54:13.073Z",
+  "decision_id": "D-01M6SMH8DATD9ANZY027S5QTPM",
+  "fingerprint": "sha256:4866b2c9a581b8f5fa52149228327a13cdeecfd624bba96861f72e9daad5b5da",
+  "question": "Diagram frame with the panel open",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6SA4J054A0YTSTVKN5Q7YD9",
+  "ttl_until": "2026-12-06T23:54:04.074Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-06T23:54:13.073Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chosen by the owner in the question round after review, 7 November 2026"
+  }
+}
