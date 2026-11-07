@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6TKMRVPS5W89C56BFEMCYH9",
+  "category": "architecture-path",
+  "title": "C2: Where do the hashed API keys live?",
+  "context": "The request stores hashed keys in the store. The only store today is memory.Store inside the guard process, durable storage waits on the spike in decision 39.3, baori key:create is a separate process, and baori dev picks a free port with no address file.",
+  "options": [
+    {
+      "option_key": "key-file",
+      "label": ".baori/keys.json: hashes only, mode 0600, gitignored, reread by the guard when it changes, unreadable by tool code. Keys survive a restart and key:create works with no guard running. It is not literally the store; it moves there when a durable store exists.",
+      "one_line_preview": ".baori/keys.json: hashes only, mode 0600, gitignored, reread by the guard when it changes, unreadable by tool code. Keys survive a restart and key:create works with no guard running. It is not literally the store; it moves there when a durable store exists.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "running-guard",
+      "label": "key:create posts the hash to the running guard, which holds it in the memory store. Matches the request's wording, but needs a guard running and an address file, and every key vanishes on restart.",
+      "one_line_preview": "key:create posts the hash to the running guard, which holds it in the memory store. Matches the request's wording, but needs a guard running and an address file, and every key vanishes on restart.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "key-file",
+  "created_at": "2026-11-07T08:57:45.078Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "key-file",
+  "rationale": "Owner chose .baori/keys.json",
+  "resolved_at": "2026-11-07T09:15:53.512Z",
+  "decision_id": "D-01M6TKMRVPS5W89C56BFEMCYH9",
+  "fingerprint": "sha256:5a5afac0cd80ad3d069ed4819a38b44996c74ec3eb400bbe6db387887703f604",
+  "question": "C2: Where do the hashed API keys live?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2027-02-05T08:57:45.078Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "key-file",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:15:53.512Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose .baori/keys.json"
+  }
+}

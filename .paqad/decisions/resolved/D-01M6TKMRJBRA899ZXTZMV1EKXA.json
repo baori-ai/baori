@@ -1,0 +1,65 @@
+{
+  "id": "D-01M6TKMRJBRA899ZXTZMV1EKXA",
+  "category": "architecture-path",
+  "title": "C1: How does the view's Play start a run once runs need a key?",
+  "context": "The request refuses a run without a key and allows no key only on a .public() route. The view's Play button posts to POST /api/runs with no key, and the milestone rule RL-ab82 and test/living-view-acceptance need Play to work with no key on refund, which the request puts behind a key. Both cannot hold on one route.",
+  "options": [
+    {
+      "option_key": "play-route",
+      "label": "A separate POST /api/play: fakes mode and a loopback connection only, routed agents only, recorded as actor none. POST /api/runs is keyed. It adds one keyless route, which does not exist in live mode.",
+      "one_line_preview": "A separate POST /api/play: fakes mode and a loopback connection only, routed agents only, recorded as actor none. POST /api/runs is keyed. It adds one keyless route, which does not exist in live mode.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "view-key",
+      "label": "baori dev mints a short-lived key and the page holds it, so Play uses the keyed door. No keyless route, but a secret sits in the served HTML and the runs read as api-key.",
+      "one_line_preview": "baori dev mints a short-lived key and the page holds it, so Play uses the keyed door. No keyless route, but a secret sits in the served HTML and the runs read as api-key.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "play-public",
+      "label": "Play works only on .public() routes. No extra door, but Play on refund stops working, so RL-ab82 and the milestone test must change.",
+      "one_line_preview": "Play works only on .public() routes. No extra door, but Play on refund stops working, so RL-ab82 and the milestone test must change.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Named dev key: baori dev accepts one well-known key, DEV_KEY, present by default in a new project so nobody has to add it. Accepted in fakes (dev) mode only, from any machine that can reach the dev guard, never in live mode. Play sends it and the dev banner says it is in use. A call with no key at all is still refused. Runs started with it record actor kind dev.",
+      "one_line_preview": "Named dev key: baori dev accepts one well-known key, DEV_KEY, present by default in a new project so nobody has to add it. Accepted in fakes (dev) mode only, from any machine that can reach the dev guard, never in live mode. Play sends it and the dev banner says it is in use. A call with no key at all is still refused. Runs started with it record actor kind dev.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "play-route",
+  "created_at": "2026-11-07T08:57:44.780Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-07T09:16:02.825Z",
+  "decision_id": "D-01M6TKMRJBRA899ZXTZMV1EKXA",
+  "fingerprint": "sha256:d7ff767a72584a54e3921c817e41afc9726f04991d5b5dcd954bd46426828443",
+  "question": "C1: How does the view's Play start a run once runs need a key?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2027-02-05T08:57:44.780Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:16:02.825Z",
+    "responded_by": "human",
+    "carry_over_scope": "task"
+  }
+}

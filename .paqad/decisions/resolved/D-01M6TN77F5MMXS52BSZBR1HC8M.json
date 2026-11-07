@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6TN77F5MMXS52BSZBR1HC8M",
+  "category": "spec.change",
+  "title": "Live mode: an operator permission for reload, workers and every run",
+  "context": "The frozen spec gives only the dev key access to /api/reload and /api/workers and leaves the view unable to play or read runs in live mode until the user auth kind exists. The owner was asked whether to accept that or add an operator permission.",
+  "options": [
+    {
+      "option_key": "operator",
+      "label": "Add an operator permission: a key holding it may reload, list workers and read and start every routed run in live mode, so the view can point at a live guard with that key",
+      "one_line_preview": "Add an operator permission: a key holding it may reload, list workers and read and start every routed run in live mode, so the view can point at a live guard with that key",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "accept-debt",
+      "label": "Accept: no HTTP reload and no working view in live mode until user auth, recorded as tech debt",
+      "one_line_preview": "Accept: no HTTP reload and no working view in live mode until user auth, recorded as tech debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "accept-debt",
+  "created_at": "2026-11-07T09:25:18.437Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question covers live-mode access for reload, workers and runs; the closest, C1, is about the dev key in fakes mode."
+  },
+  "chosen": "operator",
+  "rationale": "Owner chose to add an operator permission in this change",
+  "resolved_at": "2026-11-07T09:25:23.488Z",
+  "decision_id": "D-01M6TN77F5MMXS52BSZBR1HC8M",
+  "fingerprint": "sha256:0c49a84dd61ff4dad6a36502039631e4fbb56c25c58284b863939b63a0faf1cc",
+  "question": "Live mode: an operator permission for reload, workers and every run",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-12-07T09:25:18.437Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "operator",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:25:23.488Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to add an operator permission in this change"
+  }
+}
