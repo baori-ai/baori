@@ -60,14 +60,57 @@ void test('AC-12: lines that hold only types or nothing are not counted against 
   )
 })
 
-void test('AC-12: a comment and an arrow that spans lines are not counted, as the functions figure holds it', () => {
+void test('AC-12: a comment and an arrow that spans lines and ran are not counted', () => {
   const source = [
     '/** A comment. */',
     'export const f = (a: string): string =>',
     '  a.trim()',
     'export const g = (a: string): string => a',
   ].join('\n')
-  assert.deepEqual([...erasedLines(source)], [1, 2, 3])
+  assert.deepEqual([...erasedLines(source, new Map([[2, 1]]))], [1, 2, 3])
+})
+
+const longArrow = (name: string): string =>
+  [
+    `export const ${name} = (a: number): number =>`,
+    ...Array.from({ length: 38 }, (_, at) => `  a + ${String(at)} +`),
+    '  a',
+  ].join('\n')
+
+const reportOfArrow = (file: string, count: number): string => {
+  const lines = Array.from({ length: 40 }, (_, at) => `DA:${String(at + 1)},${String(count)}`)
+  const called = Array.from({ length: 19 }, (_, at) => `FN:${String(at + 41)},f${String(at)}`)
+  const counts = Array.from({ length: 19 }, (_, at) => `FNDA:1,f${String(at)}`)
+  const after = Array.from({ length: 19 }, (_, at) => `DA:${String(at + 41)},1`)
+  return lcov(
+    file,
+    'FN:1,long',
+    ...called,
+    `FNDA:${String(count)},long`,
+    ...counts,
+    ...lines,
+    ...after,
+  )
+}
+
+void test('AC-12: a long expression arrow no run called fails the lines figure, whatever the functions say', () => {
+  const said = judge(parseLcov(reportOfArrow('src/state/s.ts', 0)), ['src/state/s.ts'], () =>
+    longArrow('long'),
+  )
+  assert.deepEqual(said, ['src/state/s.ts has lines at 32.20, under 95'])
+})
+
+void test('AC-12: the same arrow once it ran owes nothing, as its lost lines are not counted', () => {
+  const report = reportOfArrow('src/state/s.ts', 1).replace(/^DA:(\d),1$/gm, 'DA:$1,0')
+  assert.deepEqual(
+    judge(parseLcov(report), ['src/state/s.ts'], () => longArrow('long')),
+    [],
+  )
+})
+
+void test('AC-12: an arrow with a block keeps only its signature out, called or not', () => {
+  const source = 'export const f = (\n  a: string,\n): string => {\n  return a\n}\n'
+  assert.deepEqual([...erasedLines(source)].sort(), [1, 2, 3, 6])
 })
 
 void test('AC-12: an executed line beside a type still counts when no run reached it', () => {

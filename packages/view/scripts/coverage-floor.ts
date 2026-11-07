@@ -11,6 +11,7 @@ export interface FileCover {
   readonly lines: ReadonlyMap<number, number>
   readonly branches: readonly number[]
   readonly functions: readonly number[]
+  readonly calls: ReadonlyMap<number, number>
 }
 
 interface Building {
@@ -18,6 +19,8 @@ interface Building {
   lines: Map<number, number>
   branches: number[]
   functions: number[]
+  named: Map<string, number>
+  calls: Map<number, number>
 }
 
 const started = (file: string): Building => ({
@@ -25,6 +28,8 @@ const started = (file: string): Building => ({
   lines: new Map(),
   branches: [],
   functions: [],
+  named: new Map(),
+  calls: new Map(),
 })
 
 const take = (record: Building, line: string): void => {
@@ -32,7 +37,12 @@ const take = (record: Building, line: string): void => {
   const parts = rest.split(',')
   if (kind === 'DA') record.lines.set(Number(parts[0]), Number(parts[1]))
   if (kind === 'BRDA') record.branches.push(parts[3] === '-' ? 0 : Number(parts[3]))
-  if (kind === 'FNDA') record.functions.push(Number(parts[0]))
+  if (kind === 'FN') record.named.set(parts.slice(1).join(','), Number(parts[0]))
+  if (kind === 'FNDA') {
+    record.functions.push(Number(parts[0]))
+    const at = record.named.get(parts.slice(1).join(','))
+    if (at !== undefined) record.calls.set(at, Number(parts[0]))
+  }
 }
 
 /** Reads the lcov Node writes into one record per source file. */
@@ -61,13 +71,23 @@ const arrowOf = (node: ts.Statement): ts.ArrowFunction | undefined => {
   return value !== undefined && ts.isArrowFunction(value) ? value : undefined
 }
 
+/** The lcov's first function inside these lines is the arrow itself, and it ran if it was called. */
+const ranWithin = (calls: ReadonlyMap<number, number>, from: number, to: number): boolean => {
+  const first = [...calls.keys()]
+    .filter((line) => line >= from && line <= to)
+    .sort((a, b) => a - b)[0]
+  return first !== undefined && (calls.get(first) ?? 0) > 0
+}
+
 /**
  * The lines Node reports as uncovered that hold no code a run could reach: types, comments, blanks,
- * and the lines of an arrow that spans lines up to its block, or all of them for an expression, which
- * tsx's source map loses. An arrow no run called still counts through the functions figure, and a
- * side no run took through the branches figure.
+ * and the lines tsx's source map loses from an arrow that spans lines: up to its block, or all of an
+ * expression, but those only once the lcov says that arrow ran, as an uncalled one is untested code.
  */
-export function erasedLines(source: string): ReadonlySet<number> {
+export function erasedLines(
+  source: string,
+  calls: ReadonlyMap<number, number> = new Map(),
+): ReadonlySet<number> {
   const file = ts.createSourceFile('file.ts', source, ts.ScriptTarget.ESNext, true)
   const erased = new Set<number>()
   const lineOf = (at: number): number => file.getLineAndCharacterOfPosition(at).line + 1
@@ -81,7 +101,9 @@ export function erasedLines(source: string): ReadonlySet<number> {
     if (isErased(node)) mark(start, lineOf(node.getEnd()))
     const arrow = arrowOf(node)
     if (arrow !== undefined && lineOf(arrow.getEnd()) > start) {
-      mark(start, lineOf(ts.isBlock(arrow.body) ? arrow.body.getStart() : arrow.getEnd()))
+      const end = lineOf(arrow.getEnd())
+      if (ts.isBlock(arrow.body)) mark(start, lineOf(arrow.body.getStart()))
+      else if (ranWithin(calls, start, end)) mark(start, end)
     }
   }
   source.split('\n').forEach((text, at) => {
@@ -123,7 +145,7 @@ export function judge(
   return gated.flatMap((file) => {
     const cover = byFile.get(file)
     if (cover === undefined) return [`${file} is left untested: no test loaded it`]
-    return shortfalls(cover, erasedLines(readSource(file)))
+    return shortfalls(cover, erasedLines(readSource(file), cover.calls))
   })
 }
 
