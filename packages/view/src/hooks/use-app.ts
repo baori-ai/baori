@@ -13,6 +13,7 @@ import { railRows, type RailRow } from '../state/run-rows.js'
 import { emptyView, type ViewState } from '../state/view-state.js'
 import { useActions, type Actions } from './use-actions.js'
 import { useGuard } from './use-guard.js'
+import { useKey } from './use-key.js'
 import { useKeys } from './use-keys.js'
 import { useRun } from './use-run.js'
 
@@ -27,6 +28,7 @@ export interface AppModel {
   readonly rows: readonly RailRow[]
   readonly play: () => void
   readonly sentences: Sentences | undefined
+  readonly key: ReturnType<typeof useKey>
 }
 
 /** On page load a run that is still live opens by itself, so a reload rebuilds the same screen. */
@@ -73,5 +75,6 @@ export function useApp(): AppModel {
     () => (state.explain && plan !== undefined ? sentencesOf(plan) : undefined),
     [state.explain, plan],
   )
-  return { state, dispatch, actions, plan, graph, rows, play, sentences }
+  const key = useKey(refresh)
+  return { state, dispatch, actions, plan, graph, rows, play, sentences, key }
 }
