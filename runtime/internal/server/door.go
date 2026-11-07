@@ -18,10 +18,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/mcp"
 )
 
-// bearerOf reads the key from the Authorization header, the only place a key is taken from.
+// bearerOf reads the key from the Authorization header, the only place a key is taken from. The scheme is matched
+// without regard to case, as HTTP says.
 func bearerOf(r *http.Request) string {
-	value, found := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !found {
+	scheme, value, found := strings.Cut(strings.TrimSpace(r.Header.Get("Authorization")), " ")
+	if !found || !strings.EqualFold(scheme, "Bearer") {
 		return ""
 	}
 	return strings.TrimSpace(value)
