@@ -134,9 +134,9 @@ const git = (...args: string[]): { readonly ok: boolean; readonly out: string } 
 
 const mergeBase = git('merge-base', 'HEAD', 'main')
 const noBase = { skip: mergeBase.ok ? false : 'this checkout has no main to compare with' }
-const onMain = (file: string): string[] =>
-  git('show', `${mergeBase.out.trim()}:${streams}/${file}`).out.split('\n')
 const withoutActor = (line: string): string => line.replace('{"actor":{"kind":"none"},', '{')
+const onMain = (file: string): string[] =>
+  git('show', `${mergeBase.out.trim()}:${streams}/${file}`).out.split('\n').map(withoutActor)
 const now = (file: string): string[] =>
   readFileSync(join(root, streams, file), 'utf8')
     .split('\n')
