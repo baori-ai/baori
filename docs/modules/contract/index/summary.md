@@ -1,6 +1,6 @@
 # The contract
 
-**State:** built. **Package:** `@baori/contract` (`packages/contract`). **Proven by:** the 68 tests in `packages/contract/test/`: `examples.test.ts`, `coverage-examples.test.ts`, `closed.test.ts` and `check.test.ts`.
+**State:** built. **Package:** `@baori/contract` (`packages/contract`). **Proven by:** the 79 tests in `packages/contract/test/`: `examples.test.ts`, `coverage-examples.test.ts`, `closed.test.ts` and `check.test.ts`.
 
 ## What it is for
 
