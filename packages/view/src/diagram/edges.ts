@@ -11,11 +11,12 @@ const stateOfOutput = (run: RunState): LineState => (run.hasOutput ? 'solid' : '
 const stateOfOwner = (edge: GraphEdge, run: RunState, live: boolean): LineState => {
   const step = run.steps[edge.owner]
   if (step === undefined || step.status === 'skipped') return 'dashed'
+  if (edge.write === true && step.write === undefined) return 'dashed'
   if (step.status === 'running' && live) return 'flowing'
   return 'solid'
 }
 
-/** Solid once data went this way, flowing only while the run is really moving it. */
+/** Solid once data went this way, flowing only while the run is really moving it. A write counts from write.sent, as the guard may refuse it first. */
 export const lineState = (edge: GraphEdge, run: RunState, live: boolean): LineState =>
   edge.owner === OUTPUT ? stateOfOutput(run) : stateOfOwner(edge, run, live)
 

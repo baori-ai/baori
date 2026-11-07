@@ -87,6 +87,7 @@ export const endEdges = ({ chain, known, nodes, rows, ends }: EndParts): readonl
       if (from === undefined || end === undefined) return []
       const gutter = groupRight(visible) + GAPS.gutter * (rowAt + 1)
       const topLevel = top.has(visible)
+      const step = known.get(path)?.step
       return [
         {
           id: `${path}>${row.id}`,
@@ -94,7 +95,8 @@ export const endEdges = ({ chain, known, nodes, rows, ends }: EndParts): readonl
           from: visible,
           to: row.id,
           owner: path,
-          lock: row.kind === 'tool' && known.get(path)?.step.kind === 'tool',
+          lock: row.kind === 'tool' && step?.kind === 'tool',
+          ...(step?.kind === 'tool' && step.access === 'write' ? { write: true } : {}),
           points: routeToEnd({ from, end, topLevel, gutter }),
         },
       ]
