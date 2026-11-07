@@ -6,7 +6,9 @@ import { devKey } from '@baori/contract'
 import { fetchSource } from '../src/data/fetch-source.js'
 import { DEV_KEY, bearer } from '../src/data/key.js'
 
-const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 5))
+const settle = async (): Promise<void> => {
+  for (let turn = 0; turn < 50; turn += 1) await Promise.resolve()
+}
 
 const streamOf = (chunks: readonly string[]): ReadableStream<Uint8Array> =>
   new ReadableStream({
