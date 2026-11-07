@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -193,5 +194,22 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	if status == http.StatusInternalServerError {
 		s.options.Logger.Error("a request failed", slog.String("path", r.URL.Path), slog.Any("error", err))
 	}
-	writeSentence(w, status, err.Error())
+	writeSentence(w, status, ruleOf(err))
+}
+
+// answerRules are the rules an answer can break, each a plain sentence of its own.
+var answerRules = []error{
+	store.ErrRaised, store.ErrNotChangeable, store.ErrNoSuchSlot, store.ErrStaleRevision, store.ErrAlreadyAnswered,
+}
+
+// ruleOf is what a person reads: an answer's broken rule with the engine's prefix and the approval's id taken off, as
+// they say where the error came from and not what to do. Every other error reads as it is.
+func ruleOf(err error) string {
+	text := err.Error()
+	for _, rule := range answerRules {
+		if at := strings.Index(text, rule.Error()); at >= 0 && errors.Is(err, rule) {
+			return text[at:]
+		}
+	}
+	return text
 }

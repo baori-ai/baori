@@ -14,14 +14,13 @@ import {
   measured,
   openBrowser,
   outlineOfFocused,
-  personClick,
   pressAtStage,
   play,
   shootFrames,
   focusedText,
   tabTo,
 } from './walk-support.js'
-import { assertHoldStubs, stubsOnStage } from './walk-stubs-support.js'
+import { assertHoldStubs, assertOffCentreClicks, stubsOnStage } from './walk-stubs-support.js'
 
 const shots = process.env.BAORI_WALK_SHOTS ?? join(tmpdir(), 'baori-walk-shots')
 const THEMES = ['dark', 'light'] as const
@@ -124,28 +123,10 @@ void test('AC-55: at the hold the card names the write with its lock and tool, a
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 })
 
-const OFF_CENTRE = [
-  ['unlessFraudOk', 'Stop unless it looks clean'],
-  ['fourEyes', 'When order total is over 1000'],
-] as const
-
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   void test(`FR-32: with the panel open a plain click on a step off centre opens it, motion ${reducedMotion}`, async () => {
     await page.emulateMedia({ reducedMotion })
-    for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: 1080 })
-      await measured(page, 'largeRefund')
-      for (const [path, title] of OFF_CENTRE) {
-        await personClick(page, path)
-        await page.waitForFunction(
-          (words) => document.querySelector('.panel-title')?.textContent.startsWith(words),
-          title,
-          { timeout: 3000 },
-        )
-        await personClick(page, 'largeRefund')
-        await page.waitForSelector('[data-card="approval"]', { timeout: 3000 })
-      }
-    }
+    for (const width of WIDTHS) await assertOffCentreClicks(page, width)
     await page.setViewportSize({ width: 1920, height: 1080 })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
   })
@@ -213,6 +194,19 @@ void test('AC-9: under reduced motion no animation runs and the hold stays legib
   assert.equal(running, 0)
   assert.match((await page.locator('[data-step="largeRefund"]').textContent()) ?? '', /waiting/)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+})
+
+void test('FR-53: the real guard refusing an amount reads as the rule, with no prefix or id', async () => {
+  await page.fill('#change-amount', '99999')
+  await page.getByRole('button', { name: 'Approve', exact: true }).click()
+  await page.waitForSelector('[data-refused]')
+  const said = (await page.textContent('[data-refused]')) ?? ''
+  assert.match(said, /^a change must keep a number between zero and what was proposed/)
+  assert.match(said, /not 99999/)
+  assert.doesNotMatch(said, /answering|apr_/)
+  assert.equal(await page.inputValue('#change-amount'), '99999')
+  await page.click('.fresh')
+  await page.waitForFunction(() => document.querySelector('[data-refused]') === null)
 })
 
 void test('AC-8: approving with a changed amount finishes, with proposed and approved side by side', async () => {
