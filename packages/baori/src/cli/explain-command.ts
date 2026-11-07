@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { Plan } from '@baori/contract'
+import { checkPlan, type Plan } from '@baori/contract'
 import { explainSteps } from '@baori/contract/explain'
 
 import { explainBadPlan, explainNoPlan, explainUnknownAgent } from '../errors/cli.js'
@@ -23,14 +23,15 @@ const planNames = (folder: string): readonly string[] => {
 
 const readPlan = (folder: string, agent: string): Plan => {
   const file = `${plansFolder}/${agent}.json`
-  let plan: Partial<Plan>
+  let value: unknown
   try {
-    plan = JSON.parse(readFileSync(join(folder, `${agent}.json`), 'utf8')) as Partial<Plan>
+    value = JSON.parse(readFileSync(join(folder, `${agent}.json`), 'utf8')) as unknown
   } catch {
     throw explainBadPlan(file)
   }
-  if (!Array.isArray(plan.steps)) throw explainBadPlan(file)
-  return plan as Plan
+  const checked = checkPlan(value)
+  if (!checked.ok) throw explainBadPlan(file)
+  return checked.value
 }
 
 /** The paragraph of a plan: its own sentences in flow order, from the one function the view uses. */
