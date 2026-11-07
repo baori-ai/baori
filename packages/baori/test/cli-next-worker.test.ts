@@ -138,6 +138,20 @@ void test('AC-20: a 409 stops the new worker and asks the next tick to try again
   assert.deepEqual(heard.err, [])
 })
 
+void test('FR-20: the last 409 says the guard sentence once and waits for the next landing', async () => {
+  const worker = fakeWorker()
+  const root = projectWith({ 'refund.json': example })
+  const { heard, taken, stage } = await stageOf(root, worker, {
+    status: 409,
+    sentence: 'a.json and b.json both declare the agent refund, keep one of them',
+  })
+  assert.equal(await nextWorker(stage, true), 'done')
+  assert.deepEqual(taken, [])
+  assert.equal(worker.stopped(), 1)
+  assert.equal(heard.err.length, 1)
+  assert.match(heard.err[0] ?? '', /did not land.*both declare the agent refund/)
+})
+
 void test('AC-20: any other refusal keeps the old pair and says so in one sentence', async () => {
   const worker = fakeWorker()
   const root = projectWith({ 'refund.json': example })

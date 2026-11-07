@@ -181,3 +181,20 @@ func TestARunHeldAcrossASwapFinishesOnItsOldWorkerAndANewRunUsesTheNewOne(t *tes
 	s.engine.Wait()
 	expect(t, "the new run reached the new worker", len(s.second.Calls()) > beforeCalls, true)
 }
+
+func TestASwapRefusedForADuplicatePlanNamesTheFiles(t *testing.T) {
+	s := newSwapSite(t)
+	digests := s.digests()
+	s.files["copy.json"] = &fstest.MapFile{Data: refundBytes(t)}
+	text := s.expectStatus(http.MethodPost, reloadRoute, swapBody(t, newWorker, digests), http.StatusConflict)
+	if !strings.Contains(text, "both declare the agent refund") {
+		t.Errorf("got %s, want the duplicate named", text)
+	}
+}
+
+func TestADotFileInThePlansFolderIsNotAPlan(t *testing.T) {
+	s := newSwapSite(t)
+	digests := s.digests()
+	s.files[".copy.json"] = &fstest.MapFile{Data: refundBytes(t)}
+	s.expectStatus(http.MethodPost, reloadRoute, swapBody(t, newWorker, digests), http.StatusOK)
+}

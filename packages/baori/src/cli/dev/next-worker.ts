@@ -66,7 +66,14 @@ async function swapped(guardUrl: string, worker: string, digests: LandedPlans['d
 const sentenceOf = (error: unknown): string =>
   (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? ''
 
-async function offer(stage: NextWorkerStage, landed: LandedPlans): Promise<'done' | 'again'> {
+const refusalOf = async (answer: Response): Promise<string> =>
+  ((await answer.json()) as { error: string }).error
+
+async function offer(
+  stage: NextWorkerStage,
+  landed: LandedPlans,
+  lastTry: boolean,
+): Promise<'done' | 'again'> {
   const { io, root, guardUrl } = stage
   const onLog = (line: string): void => {
     io.out(`worker: ${line}`)
@@ -87,19 +94,23 @@ async function offer(stage: NextWorkerStage, landed: LandedPlans): Promise<'done
     return 'done'
   }
   await worker.stop()
-  if (answer.status === 409) return 'again'
-  throw rebuildKept(((await answer.json()) as { error: string }).error)
+  if (answer.status === 409 && !lastTry) return 'again'
+  throw rebuildKept(await refusalOf(answer))
 }
 
 /**
  * Starts a worker on the landed set and offers it to the guard. On any failure the new worker stops,
- * the old pair stays, and dev says why in one sentence. A 409 means a newer build landed mid-swap.
+ * the old pair stays, and dev says why in one sentence. A 409 means a newer build landed mid-swap,
+ * or a set the guard will never take, which is why the last try says the guard's sentence.
  */
-export async function nextWorker(stage: NextWorkerStage): Promise<'done' | 'again'> {
+export async function nextWorker(
+  stage: NextWorkerStage,
+  lastTry = false,
+): Promise<'done' | 'again'> {
   try {
     const landed = readLandedPlans(stage.root)
     writeSamples(await loadProject(stage.root), stage.samples)
-    return await offer(stage, landed)
+    return await offer(stage, landed, lastTry)
   } catch (error) {
     const kept =
       error instanceof BuildError && error.code === 'rebuild-kept'
