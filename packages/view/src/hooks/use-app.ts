@@ -5,6 +5,8 @@ import type { Plan } from '@baori/contract'
 import { guardApi } from '../data/api.js'
 import { realClock } from '../data/clock.js'
 import { sentencesOf, type Sentences } from '../diagram/explain.js'
+import { agentPaths } from '../diagram/journey/journey-graph.js'
+import type { Spot } from '../diagram/journey/spot.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
 import { planGraph } from '../diagram/plan-picture.js'
 import { drawnPlan, reduceView, type ViewAction } from '../state/reduce-view.js'
@@ -31,6 +33,7 @@ export interface AppModel {
   readonly sentences: Sentences | undefined
   readonly key: ReturnType<typeof useKey>
   readonly caption: string
+  readonly spot: Spot | undefined
 }
 
 /** On page load a run that is still live opens by itself, so a reload rebuilds the same screen. */
@@ -66,13 +69,23 @@ const spaceOf = (replay: boolean, story: StoryModel, play: () => void): SpaceKey
   toggle: () => replay && story.toggle(),
 })
 
-const useGraph = (plan: Plan | undefined, open: readonly string[]): PlanGraph | undefined => {
-  const expanded = useMemo(() => new Set(open), [open])
+const useGraph = (
+  plan: Plan | undefined,
+  open: readonly string[],
+  story: boolean,
+): PlanGraph | undefined => {
+  const expanded = useMemo(
+    () => new Set(story && plan !== undefined ? agentPaths(plan.steps) : open),
+    [open, story, plan],
+  )
   return useMemo(
     () => (plan === undefined ? undefined : planGraph(plan, expanded)),
     [plan, expanded],
   )
 }
+
+const useRows = ({ runs, approvals, parked }: ViewState): readonly RailRow[] =>
+  useMemo(() => railRows(runs, approvals, parked), [runs, approvals, parked])
 
 export function useApp(): AppModel {
   const [state, dispatch] = useReducer(reduceView, emptyView)
@@ -90,11 +103,8 @@ export function useApp(): AppModel {
   }
   useKeys(state.panel, spaceOf(replay, story, play), dispatch)
   const plan = drawnPlan(state)
-  const graph = useGraph(plan, state.expanded)
-  const rows = useMemo(
-    () => railRows(state.runs, state.approvals, state.parked),
-    [state.runs, state.approvals, state.parked],
-  )
+  const graph = useGraph(plan, state.expanded, story.spot !== undefined)
+  const rows = useRows(state)
   useResume(rows, runId, actions.select)
   const sentences = useMemo(
     () => (state.explain && plan !== undefined ? sentencesOf(plan) : undefined),
@@ -112,5 +122,6 @@ export function useApp(): AppModel {
     sentences,
     key,
     caption: story.caption,
+    spot: story.spot,
   }
 }

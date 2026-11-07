@@ -7,6 +7,7 @@ export interface EndPointProps {
   readonly node: GraphNode
   readonly done: boolean
   readonly onOpen: (path: string) => void
+  readonly plain?: boolean
 }
 
 const WORDS: Readonly<Record<string, string>> = {
@@ -15,14 +16,18 @@ const WORDS: Readonly<Record<string, string>> = {
   channel: 'channel',
 }
 
-export const EndPoint = ({ node, done, onOpen }: EndPointProps): ReactElement => (
+const PLAIN: Readonly<Record<string, readonly [string, string]>> = {
+  entry: ['Start', 'A ticket arrives'],
+}
+
+export const EndPoint = ({ node, done, onOpen, plain = false }: EndPointProps): ReactElement => (
   <foreignObject x={node.x} y={node.y} width={node.width} height={node.height}>
     {node.kind === 'output' ? (
-      <OutputButton done={done} onOpen={onOpen} />
+      <OutputButton done={done} onOpen={onOpen} plain={plain} />
     ) : (
       <div className={`end end-${node.kind}`}>
-        <span className="end-word">{WORDS[node.kind]}</span>
-        <span className="end-label">{node.label}</span>
+        <span className="end-word">{plain ? PLAIN[node.kind]?.[0] : WORDS[node.kind]}</span>
+        <span className="end-label">{plain ? PLAIN[node.kind]?.[1] : node.label}</span>
       </div>
     )}
   </foreignObject>

@@ -6,9 +6,9 @@ Status: the brand is defined in [the brand doc](../../brand/baori.md) and [`toke
 
 `docs/requirements.md` section 8 (the living view) and section 5.6 (data classes). The view is drawn by code from the compiled plan, never by AI, within a second of a save, at zero tokens.
 
-## Play as a journey: the accepted design, first slice built
+## Play as a journey: the accepted design, being built slice by slice
 
-On 7 November 2026 the owner accepted the design from the journey proof of concept: [docs/design/living-view-journey/](../../design/living-view-journey/README.md). It says how every plan element looks and moves when a run plays: the Filling Dot that carries the ticket, the camera that frames one step at a time, one plain caption per beat, the approval in the middle of the stage, the well and the receipt at the end, the title card and the credits, the player bar, presenter mode and the reduced-motion version. It also moves the light theme from sandstone to a neutral palette. The decisions are dated in the [decisions log](../../decisions-during-build.md). Where that design and the table below differ, the design is where the view is going and the "On screen today" column is what it does now; each row changes as its slice is built, in the order the design gives. The first slice is built: a replay advances beat by beat at story pace, one plain caption line says what the current beat does, and Space pauses and resumes it. The camera, the Filling Dot, the neutral palette and the player bar are still to come.
+On 7 November 2026 the owner accepted the design from the journey proof of concept: [docs/design/living-view-journey/](../../design/living-view-journey/README.md). It says how every plan element looks and moves when a run plays: the Filling Dot that carries the ticket, the camera that frames one step at a time, one plain caption per beat, the approval in the middle of the stage, the well and the receipt at the end, the title card and the credits, the player bar, presenter mode and the reduced-motion version. It also moves the light theme from sandstone to a neutral palette. The decisions are dated in the [decisions log](../../decisions-during-build.md). Where that design and the table below differ, the design is where the view is going and the "On screen today" column is what it does now; each row changes as its slice is built, in the order the design gives. The first slice is built: a replay advances beat by beat at story pace, one plain caption line says what the current beat does, and Space pauses and resumes it. Since slice 2 the replay is drawn as a journey: the camera frames the current beat's step large (at most 1.5 times per 1280 px of stage width) and glides there on `--duration-camera`, every other step fades to a third, the steps speak plain words ("AI · quick model", "Looks up", "Check", "A person decides", with "Done", "Working", "Not needed" and "Next" on the one next step), titles keep to two lines, sub-agents are drawn open and there is no tool column. The light theme is the neutral palette. The static plan view and live runs keep the drawing in the table below. The Filling Dot and the player bar are still to come.
 
 ## Fixed vocabulary
 
@@ -43,7 +43,7 @@ Data classes, in order of sensitivity, each with its own colour: `public`, `inte
 - Explain: every box shows its sentence, technical marks hidden, for a non-coder.
 - Two zoom levels: the application and the single step.
 - One screen for local, staging and production.
-- A run that stopped: steps up to the failed one, the failed one in the attention color (marigold, marigold-deep on sandstone; amber `#B45309` once the neutral light palette lands) with its state word and the stated sentence. A write with an `unknown` outcome shows "outcome unknown, reconciling", never red.
+- A run that stopped: steps up to the failed one, the failed one in the attention color (marigold in the dark theme, amber `#B45309` in the light theme) with its state word and the stated sentence. A write with an `unknown` outcome shows "outcome unknown, reconciling", never red.
 
 ## Settled elsewhere
 

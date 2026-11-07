@@ -1,8 +1,11 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import type { Step } from '@baori/contract'
 
 import type { GraphNode } from '../../../diagram/plan-graph.js'
-import { statusWord, titleOf, toneOf } from '../../../diagram/words.js'
+import { agentName } from '../../../diagram/journey/plain-words.js'
+import { statusWord, titleOf, toneOf, type StatusWord } from '../../../diagram/words.js'
 import type { StepState } from '../../../state/run-state.js'
+import { FrameWords } from '../journey/FrameWords.js'
 import { ExpandButton } from './ExpandButton.js'
 
 export interface SubAgentFrameProps {
@@ -11,7 +14,16 @@ export interface SubAgentFrameProps {
   readonly sentence?: string | undefined
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
+  readonly plain?: boolean
+  readonly next?: boolean
 }
+
+const labelOf = (props: SubAgentFrameProps, step: Step, status: StatusWord): ReactNode =>
+  props.plain === true ? (
+    <FrameWords step={step} status={props.next === true ? 'next' : status} name={agentName(step)} />
+  ) : (
+    `${props.sentence ?? titleOf(step)}, ${statusWord(status)}`
+  )
 
 export const SubAgentFrame = (props: SubAgentFrameProps): ReactElement | null => {
   const { node, state, sentence, onOpen, onExpand } = props
@@ -40,9 +52,11 @@ export const SubAgentFrame = (props: SubAgentFrameProps): ReactElement | null =>
               onOpen(node.path)
             }}
           >
-            {title}, {statusWord(status)}
+            {labelOf(props, step, status)}
           </button>
-          <ExpandButton path={node.path} name={title} open onExpand={onExpand} />
+          {props.plain === true ? null : (
+            <ExpandButton path={node.path} name={title} open onExpand={onExpand} />
+          )}
         </div>
       </foreignObject>
     </g>

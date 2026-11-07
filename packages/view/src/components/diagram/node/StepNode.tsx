@@ -4,6 +4,7 @@ import type { Step } from '@baori/contract'
 import type { GraphNode } from '../../../diagram/plan-graph.js'
 import { titleOf, toneOf, type StatusWord } from '../../../diagram/words.js'
 import type { StepState } from '../../../state/run-state.js'
+import { JourneyFace } from '../journey/JourneyFace.js'
 import { ExpandButton } from './ExpandButton.js'
 import { StepFace } from './StepFace.js'
 
@@ -15,6 +16,8 @@ export interface StepNodeProps {
   readonly holding: boolean
   readonly onOpen: (path: string) => void
   readonly onExpand?: ((path: string) => void) | undefined
+  readonly plain?: boolean
+  readonly next?: boolean
 }
 
 const SHAPES: Readonly<Record<string, string>> = { gate: 'node-gate', approval: 'node-approval' }
@@ -47,7 +50,11 @@ export const StepNode = (props: StepNodeProps): ReactElement | null => {
             onOpen(node.path)
           }}
         >
-          <StepFace step={step} status={status} state={state} sentence={sentence} />
+          {props.plain === true ? (
+            <JourneyFace step={step} status={props.next === true ? 'next' : status} />
+          ) : (
+            <StepFace step={step} status={status} state={state} sentence={sentence} />
+          )}
         </button>
         {onExpand === undefined ? null : (
           <ExpandButton path={node.path} name={title} open={false} onExpand={onExpand} />

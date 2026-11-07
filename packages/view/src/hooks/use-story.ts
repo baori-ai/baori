@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type Dispatch } from 'react'
 import type { Event, Plan } from '@baori/contract'
 
 import type { Clock } from '../data/clock.js'
+import type { Spot } from '../diagram/journey/spot.js'
 import { readStored } from '../data/sse.js'
 import { drawnPlan, type ViewAction } from '../state/reduce-view.js'
 import {
@@ -18,8 +19,13 @@ import { buildStory, type Story } from '../state/story/story.js'
 import { PACES, totalOf } from '../state/story/timing.js'
 import type { ViewState } from '../state/view-state.js'
 
-export interface StoryModel {
+/** What a story shows now: the current beat's caption and the step the camera frames. */
+export interface Shown {
   readonly caption: string
+  readonly spot?: Spot
+}
+
+export interface StoryModel extends Shown {
   /** Pauses or plays the story; false once the story has ended, so the key is not taken. */
   readonly toggle: () => boolean
   readonly restart: () => void
@@ -30,9 +36,11 @@ interface Telling {
   readonly clock: Clock
   readonly dispatch: Dispatch<ViewAction>
   readonly plan: () => Plan | undefined
-  readonly onCaption: (caption: string) => void
+  readonly onShown: (shown: Shown) => void
   readonly onToggle: (toggle: () => boolean) => void
 }
+
+const NOTHING: Shown = { caption: '' }
 
 const idle = (): void => undefined
 const untaken = (): boolean => false
@@ -58,7 +66,12 @@ const tell = (telling: Telling, story: Story): (() => void) => {
     const reached = landedAt(story.beats, t)
     dispatchAll(telling, story.events.slice(landed, reached))
     landed = Math.max(landed, reached)
-    telling.onCaption(story.beats[beatAt(story.beats, t)]?.caption ?? '')
+    const beat = story.beats[beatAt(story.beats, t)]
+    telling.onShown(
+      beat === undefined
+        ? NOTHING
+        : { caption: beat.caption, spot: { kind: beat.kind, focus: beat.focus } },
+    )
     const next = held.playing ? nextChangeAt(story.beats, t) : undefined
     cancel = next === undefined ? idle : clock.after(Math.ceil((next - t) / held.speed), wake)
   }
@@ -97,7 +110,7 @@ const replayRun = (telling: Telling): (() => void) => {
     left = true
     stop()
     telling.onToggle(untaken)
-    telling.onCaption('')
+    telling.onShown(NOTHING)
   }
 }
 
@@ -107,7 +120,7 @@ export function useStory(
   clock: Clock,
   dispatch: Dispatch<ViewAction>,
 ): StoryModel {
-  const [caption, setCaption] = useState('')
+  const [shown, setShown] = useState<Shown>(NOTHING)
   const [round, setRound] = useState(0)
   const plan = useRef(drawnPlan(state))
   plan.current = drawnPlan(state)
@@ -118,7 +131,7 @@ export function useStory(
     const onToggle = (next: () => boolean): void => {
       toggled.current = next
     }
-    const telling = { runId, clock, dispatch, plan: () => plan.current, onCaption: setCaption }
+    const telling = { runId, clock, dispatch, plan: () => plan.current, onShown: setShown }
     return replayRun({ ...telling, onToggle })
   }, [runId, replay, runPlan, round, clock, dispatch])
   const restart = useCallback(() => {
@@ -133,5 +146,5 @@ export function useStory(
     setRound((count) => count + 1)
   }, [runId, runPlan, dispatch])
   const toggleStory = (): boolean => toggled.current()
-  return { caption, toggle: toggleStory, restart }
+  return { ...shown, toggle: toggleStory, restart }
 }
