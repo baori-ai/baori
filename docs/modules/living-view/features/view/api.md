@@ -1,0 +1,35 @@
+# The view: API
+
+The view has no API of its own: no server, no exported function for a program to call. It is a client of the guard. This page says which routes it uses and how. What each route accepts and answers stays on [the guard's API page](../../../guard/features/guard-command/api.md), and that page wins if the two ever differ.
+
+All of it goes through `packages/view/src/data/api.ts` and `packages/view/src/data/sse.ts`, the only files with `fetch` and `EventSource`. The page is served by the guard, so every address is on the same origin.
+
+## What it reads
+
+| Route | The view uses it for |
+| --- | --- |
+| `GET /api/agents` | The rail, the mode and `allowRemote`, on the two-second poll |
+| `GET /api/agents/{agent}` | The plan and the samples of one agent, fetched only when its digest changes |
+| `GET /api/runs` | The run list, on the poll. Its count for the agent also picks the next sample |
+| `GET /api/runs/{id}` | The run and the plan it started on, when a run is selected |
+| `GET /api/runs/{id}/events` | The one live stream, for the selected run. It closes on `RUN_FINISHED` and `RUN_ERROR`, and when the guard goes it retries from the last seq |
+| `GET /api/approvals` | The pending approvals, with the `revision` an answer has to name |
+| `GET /api/parked` | The writes a person can settle |
+
+## What it writes
+
+| Route | Body the view sends |
+| --- | --- |
+| `POST /api/runs` | `agent`, and the next sample as `input` |
+| `POST /api/approvals/{id}` | `decision`, `revision`, `change` when a value changed, `comment` when one was typed, trimmed, and the fixed `by: "local developer"` and `via: "view"` |
+| `POST /api/parked/{id}` | `operationId`, `happened` and the same fixed `by` |
+
+`by` is wording, not a verified person.
+
+It never calls `POST /api/reload`, `POST /api/events`, `GET /api/workers` or `GET /api/outbox`. Reloading plans and swapping workers belong to `baori dev`.
+
+## Refusals
+
+A refused call shows the `error` sentence of the guard's answer. An answer with no sentence reads `The guard answered <status> and gave no sentence.`, and no answer at all reads `The guard is not answering. Is baori dev still running?`.
+
+A fifth Play on the demo is not refused here: `POST /api/runs` starts it. The guard fails the run at the refund, and the teaching line arrives in the event stream. See [the limits](technical.md#limits).
