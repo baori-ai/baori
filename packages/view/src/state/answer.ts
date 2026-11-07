@@ -17,11 +17,15 @@ export function changeOf(
   )
 }
 
-export const answerKey = (
-  revision: number,
-  decision: string,
-  change: Readonly<Record<string, unknown>>,
-): string => JSON.stringify([revision, decision, change])
+interface AnswerParts {
+  readonly id: string
+  readonly revision: number
+  readonly decision: string
+  readonly change: Readonly<Record<string, unknown>>
+}
+
+export const answerKey = ({ id, revision, decision, change }: AnswerParts): string =>
+  JSON.stringify([id, revision, decision, change])
 
 export const fieldText = (value: unknown): string =>
   typeof value === 'string' ? value : JSON.stringify(value)

@@ -1,6 +1,6 @@
 import { useCallback, useRef, type Dispatch } from 'react'
 
-import type { Api, Settlement } from '../data/api.js'
+import { NO_ANSWER, type Api, type Settlement } from '../data/api.js'
 import { answerKey } from '../state/answer.js'
 import { canPlay, sampleOf, type ViewAction } from '../state/reduce-view.js'
 import { liveCardRun } from '../state/replay.js'
@@ -65,8 +65,9 @@ const usePlay = (
 
 const useAnswer = ({ api, dispatch, refresh }: ActionEdges): Actions['answer'] => {
   const sent = useRef(new Set<string>())
-  return async ({ id, revision, decision, change }) => {
-    const key = answerKey(revision, decision, change)
+  return async (answer) => {
+    const { id, revision, decision, change } = answer
+    const key = answerKey(answer)
     if (sent.current.has(key)) return
     sent.current.add(key)
     dispatch({ type: 'answering', answering: true })
@@ -75,6 +76,7 @@ const useAnswer = ({ api, dispatch, refresh }: ActionEdges): Actions['answer'] =
       dispatch({ type: 'answering', answering: false })
       await refresh()
     } catch (error) {
+      if (sentenceOf(error) === NO_ANSWER) sent.current.delete(key)
       dispatch({ type: 'answering', answering: false, refused: sentenceOf(error) })
     }
   }
