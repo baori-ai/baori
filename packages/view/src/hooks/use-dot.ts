@@ -1,0 +1,113 @@
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+
+import type { DotPose, DotTokens } from '../diagram/journey/dot/pose.js'
+import { reelPoses } from '../diagram/journey/dot/reel-poses.js'
+import { dotLegs, type Leg } from '../diagram/journey/dot/routes.js'
+import type { PlanGraph } from '../diagram/plan-graph.js'
+import type { Reel } from './story/telling.js'
+
+type Painted = SVGGElement | SVGRectElement
+
+type PartName = 'roots' | 'bodies' | 'waters' | 'ripples'
+
+/** Hands a ref callback that keeps one painted part of one dot. */
+export type Hold = (name: PartName, at: number) => (element: Painted | null) => void
+
+export interface DotParts {
+  readonly count: number
+  readonly roots: (Painted | null)[]
+  readonly bodies: (Painted | null)[]
+  readonly waters: (Painted | null)[]
+  readonly ripples: (Painted | null)[]
+}
+
+const WATER_HEIGHT = 14
+
+const tokenOf = (style: CSSStyleDeclaration, name: string): number =>
+  Number.parseFloat(style.getPropertyValue(name))
+
+const readTokens = (): DotTokens & { readonly rest: number } => {
+  const style = getComputedStyle(document.documentElement)
+  const read = (name: string): number => tokenOf(style, name)
+  return {
+    rest: read('--drop-rest'),
+    counter: read('--drop-counter-scale'),
+    minOnScreen: read('--drop-min-onscreen'),
+    growStep: read('--drop-grow-step'),
+    growMax: read('--drop-grow-max'),
+    stretch: read('--drop-stretch-max'),
+    twin: read('--drop-twin'),
+    inside: read('--drop-inside'),
+    breath: read('--drop-breath'),
+    breathing: read('--duration-breath'),
+    slosh: read('--drop-slosh'),
+    settle: read('--duration-settle'),
+    land: read('--duration-land'),
+    ripple: read('--duration-ripple'),
+    level: read('--duration-level'),
+    pour: read('--duration-pour'),
+  }
+}
+
+const paintOne = (parts: DotParts, at: number, pose: DotPose | undefined): void => {
+  const root = parts.roots[at]
+  if (root === null || root === undefined) return
+  root.style.opacity = String(pose?.opacity ?? 0)
+  if (pose === undefined) return
+  const turn = (pose.heading * 180) / Math.PI
+  root.style.transform = `translate(${String(pose.x)}px, ${String(pose.y)}px) scale(${String(pose.scale)})`
+  parts.bodies[at]?.style.setProperty(
+    'transform',
+    `rotate(${String(turn)}deg) scale(${String(pose.stretchX)}, ${String(pose.stretchY)}) rotate(${String(-turn)}deg)`,
+  )
+  parts.waters[at]?.style.setProperty(
+    'transform',
+    `rotate(${String(pose.tilt)}deg) translateY(${String(WATER_HEIGHT * (1 - pose.level))}px)`,
+  )
+  const ripple = parts.ripples[at]
+  if (ripple === null || ripple === undefined) return
+  ripple.style.opacity = String(pose.ripple.opacity)
+  ripple.style.transform = `translate(${String(pose.x)}px, ${String(pose.y)}px) scale(${String(pose.ripple.scale)})`
+}
+
+const mostDots = (legs: readonly Leg[]): number =>
+  Math.max(1, ...legs.map(({ routes }) => routes.length))
+
+/** One requestAnimationFrame loop that writes every dot's pose from the story clock. */
+export function useDot(
+  graph: PlanGraph,
+  reel: Reel,
+  camera: number,
+): DotParts & { readonly hold: Hold } {
+  const tokens = useMemo(readTokens, [])
+  const legs = useMemo(
+    () => dotLegs(graph, reel.beats, { rest: tokens.rest, completed: reel.completed }),
+    [graph, reel, tokens],
+  )
+  const parts = useRef<DotParts>({ count: 0, roots: [], bodies: [], waters: [], ripples: [] })
+  const latest = useRef({ legs, reel, camera })
+  latest.current = { legs, reel, camera }
+  useEffect(() => {
+    let frame = 0
+    const draw = (): void => {
+      const { legs: now, reel: playing, camera: scale } = latest.current
+      const moment = { beats: playing.beats, legs: now, t: playing.now(), camera: scale }
+      const poses = reelPoses({ ...moment, ...playing, tokens })
+      parts.current.roots.forEach((_, at) => {
+        paintOne(parts.current, at, poses[at])
+      })
+      frame = requestAnimationFrame(draw)
+    }
+    frame = requestAnimationFrame(draw)
+    return () => {
+      cancelAnimationFrame(frame)
+    }
+  }, [tokens])
+  const hold = useCallback<Hold>(
+    (name, at) => (element) => {
+      parts.current[name][at] = element
+    },
+    [],
+  )
+  return { ...parts.current, count: mostDots(legs), hold }
+}

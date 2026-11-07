@@ -18,7 +18,7 @@ import { useGuard } from './use-guard.js'
 import { useKey } from './use-key.js'
 import { useKeys, type SpaceKeys } from './use-keys.js'
 import { useRun } from './use-run.js'
-import { useStory, type StoryModel } from './use-story.js'
+import { useStory, type Reel, type StoryModel } from './use-story.js'
 
 const api = guardApi()
 
@@ -34,6 +34,7 @@ export interface AppModel {
   readonly key: ReturnType<typeof useKey>
   readonly caption: string
   readonly spot: Spot | undefined
+  readonly reel: Reel | undefined
 }
 
 /** On page load a run that is still live opens by itself, so a reload rebuilds the same screen. */
@@ -123,5 +124,6 @@ export function useApp(): AppModel {
     key,
     caption: story.caption,
     spot: story.spot,
+    reel: story.reel,
   }
 }

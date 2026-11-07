@@ -57,6 +57,7 @@ export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
           sentences={sentences}
           spot={spot}
           next={nextOf(model)}
+          reel={model.reel}
         />
       )}
       <p className="caption" aria-live="polite" data-caption="yes">

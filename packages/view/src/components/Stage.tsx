@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactElement, type RefObject } from 'react'
+import { useMemo, useRef, type ReactElement, type ReactNode, type RefObject } from 'react'
 
 import type { Sentences } from '../diagram/explain.js'
 import { journeyGraph } from '../diagram/journey/journey-graph.js'
@@ -6,10 +6,12 @@ import { spotOf, type Journey, type Spot } from '../diagram/journey/spot.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
 import { stagedGraph } from '../diagram/stage/stubs.js'
 import { useCamera, type Camera } from '../hooks/use-camera.js'
+import type { Reel } from '../hooks/use-story.js'
 import type { RunState } from '../state/run-state.js'
 import { activePath } from '../state/selectors.js'
 import { CameraView } from './diagram/CameraView.js'
 import { Diagram } from './diagram/Diagram.js'
+import { FillingDot } from './diagram/journey/FillingDot.js'
 import { StageHint } from './diagram/StageHint.js'
 
 export interface StageProps {
@@ -20,6 +22,7 @@ export interface StageProps {
   readonly sentences?: Sentences | undefined
   readonly spot?: Spot | undefined
   readonly next?: string | undefined
+  readonly reel?: Reel | undefined
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
 }
@@ -52,18 +55,25 @@ const usePicture = (props: StageProps, stage: RefObject<HTMLElement | null>): Pi
   }
 }
 
+const stageClass = ({ journey, camera }: Picture): string =>
+  classOf({
+    'is-journey': journey !== undefined,
+    'is-dragging': camera.dragging,
+    'has-off-stage': camera.offStage,
+  })
+
+const dotOf = (props: StageProps, { graph, journey, camera }: Picture): ReactNode =>
+  journey === undefined || props.reel === undefined ? null : (
+    <FillingDot graph={graph} reel={props.reel} camera={camera.frame.scale} />
+  )
+
 export const Stage = (props: StageProps): ReactElement => {
   const stage = useRef<HTMLElement>(null)
-  const { graph, journey, camera } = usePicture(props, stage)
-  const { frame, offStage, dragging, moves } = camera
-  const story = journey !== undefined
+  const picture = usePicture(props, stage)
+  const { frame, offStage, moves } = picture.camera
   return (
     <section
-      className={classOf({
-        'is-journey': story,
-        'is-dragging': dragging,
-        'has-off-stage': offStage,
-      })}
+      className={stageClass(picture)}
       ref={stage}
       aria-label="Diagram"
       tabIndex={0}
@@ -78,15 +88,17 @@ export const Stage = (props: StageProps): ReactElement => {
     >
       <CameraView frame={frame}>
         <Diagram
-          graph={graph}
+          graph={picture.graph}
           run={props.run}
           live={props.live}
           onOpen={props.onOpen}
           onExpand={props.onExpand}
           panel={props.panel}
           sentences={props.sentences}
-          journey={journey}
-        />
+          journey={picture.journey}
+        >
+          {dotOf(props, picture)}
+        </Diagram>
       </CameraView>
       {offStage ? <StageHint /> : null}
     </section>

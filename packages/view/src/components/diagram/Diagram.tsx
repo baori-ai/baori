@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 
 import { lineState } from '../../diagram/edges.js'
 import type { Sentences } from '../../diagram/explain.js'
@@ -19,6 +19,7 @@ export interface DiagramProps {
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
   readonly journey?: Journey | undefined
+  readonly children?: ReactNode
 }
 
 const isTechnicalEdge = ({ kind }: GraphEdge): boolean => kind !== 'flow'
@@ -45,6 +46,7 @@ export const Diagram = (props: DiagramProps): ReactElement => {
       {stubs.map((stub) => (
         <StubLine key={stub.id} stub={stub} state={stubLine(stub, run, live)} />
       ))}
+      {props.children}
       {nodes.map((node) =>
         journey === undefined ? (
           <NodeOf key={node.id} node={node} drawing={props} />
