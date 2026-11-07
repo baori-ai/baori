@@ -3,9 +3,11 @@ import type { ReactElement } from 'react'
 import { lineState } from '../../diagram/edges.js'
 import type { Sentences } from '../../diagram/explain.js'
 import type { GraphEdge, GraphNode, PlanGraph } from '../../diagram/plan-graph.js'
+import { stubLine } from '../../diagram/stage/stubs.js'
 import type { RunState } from '../../state/run-state.js'
 import { EdgeLine } from './EdgeLine.js'
 import { NodeOf } from './NodeOf.js'
+import { StubLine } from './StubLine.js'
 
 export interface DiagramProps {
   readonly graph: PlanGraph
@@ -24,6 +26,7 @@ export const Diagram = (props: DiagramProps): ReactElement => {
   const { graph, run, live, sentences } = props
   const plain = sentences !== undefined
   const edges = plain ? graph.edges.filter((edge) => !isTechnicalEdge(edge)) : graph.edges
+  const stubs = plain ? [] : (graph.stubs ?? [])
   const nodes = plain ? graph.nodes.filter((node) => !isTechnicalNode(node)) : graph.nodes
   return (
     <svg
@@ -36,6 +39,9 @@ export const Diagram = (props: DiagramProps): ReactElement => {
     >
       {edges.map((edge) => (
         <EdgeLine key={edge.id} edge={edge} state={lineState(edge, run, live)} marks={!plain} />
+      ))}
+      {stubs.map((stub) => (
+        <StubLine key={stub.id} stub={stub} state={stubLine(stub, run, live)} />
       ))}
       {nodes.map((node) => (
         <NodeOf key={node.id} node={node} drawing={props} />
