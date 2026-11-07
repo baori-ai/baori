@@ -86,3 +86,18 @@ void test('AC-35: a step with no title reads as such and no sentence is composed
   const steps = [{ id: 'x', kind: 'code', step: 'x' }] as never
   assert.equal(paragraphOf({ steps }), 'A step with no sentence.')
 })
+
+for (const [what, text] of [
+  ['null', 'null'],
+  ['a null step', '{"steps":[null]}'],
+] as const) {
+  void test(`AC-35: a plan file holding ${what} names the file and exits 1`, async () => {
+    const { code, out, err } = await run(projectWith({ 'refund.json': text }), [
+      'explain',
+      'refund',
+    ])
+    assert.equal(code, 1)
+    assert.deepEqual(out, [])
+    assert.match(err.join(' '), /\.baori\/plans\/refund\.json/)
+  })
+}
