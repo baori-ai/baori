@@ -55,3 +55,28 @@ void test('AC-45: the failed and parked words reach text contrast on both canvas
     }
   }
 })
+
+void test('the story words reach text contrast on the stage and the raised face in both themes', () => {
+  for (const theme of THEMES) {
+    for (const canvas of ['--color-stage', '--color-surface-raised']) {
+      for (const token of [
+        '--color-text',
+        '--color-muted',
+        '--color-accent',
+        '--color-attention',
+      ]) {
+        const ratio = contrast(hexOf(token, theme), hexOf(canvas, theme))
+        assert.ok(ratio >= 4.5, `${token} on ${canvas} in ${theme} is ${String(ratio)}`)
+      }
+    }
+  }
+})
+
+void test('the focus color reaches 3 to 1 on every canvas of the story in both themes', () => {
+  for (const theme of THEMES) {
+    for (const canvas of [...CANVASES, '--color-stage', '--color-surface-raised']) {
+      const ratio = contrast(hexOf('--color-focus', theme), hexOf(canvas, theme))
+      assert.ok(ratio >= 3, `focus on ${canvas} in ${theme} is ${String(ratio)}`)
+    }
+  }
+})
