@@ -11,6 +11,7 @@ interface LeafShape {
 interface GroupShape {
   readonly kind: 'lanes' | 'chain'
   readonly id: string
+  readonly framed?: boolean
   readonly children: readonly Shape[]
 }
 
@@ -41,6 +42,11 @@ const GROUP_GAPS = {
   chain: { rankGap: GAPS.rank, nodeGap: GAPS.node },
 } as const
 
+const shifted = (edge: RoutedEdge, dx: number, dy: number): RoutedEdge => ({
+  ...edge,
+  points: edge.points.map(({ x, y }) => ({ x: x + dx, y: y + dy })),
+})
+
 /** Lays the inner subgraph out first, then hands the whole group back as one sized box. */
 export function composeShape(shape: Shape): Box {
   if (shape.kind === 'leaf') {
@@ -54,21 +60,18 @@ export function composeShape(shape: Shape): Box {
     edges: shape.kind === 'chain' ? chainEdges(ids) : [],
     ...GROUP_GAPS[shape.kind],
   })
+  const pad = shape.framed === true ? GAPS.frame : 0
+  const head = shape.framed === true ? GAPS.label : 0
   return {
     id: shape.id,
     x: 0,
     y: 0,
-    width: laid.width,
-    height: laid.height,
-    children: laid.nodes,
-    edges: laid.edges,
+    width: laid.width + pad * 2,
+    height: laid.height + pad * 2 + head,
+    children: laid.nodes.map((child) => ({ ...child, x: child.x + pad, y: child.y + pad + head })),
+    edges: laid.edges.map((edge) => shifted(edge, pad, pad + head)),
   }
 }
-
-const shifted = (edge: RoutedEdge, dx: number, dy: number): RoutedEdge => ({
-  ...edge,
-  points: edge.points.map(({ x, y }) => ({ x: x + dx, y: y + dy })),
-})
 
 /** Gives every box and edge its place on the whole drawing. */
 export function absolute(box: Box, dx = 0, dy = 0): Box {

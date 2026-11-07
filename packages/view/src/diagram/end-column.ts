@@ -85,7 +85,7 @@ export const endEdges = ({ chain, known, nodes, rows, ends }: EndParts): readonl
       const from = byId.get(visible)
       const end = ends[rowAt]
       if (from === undefined || end === undefined) return []
-      const gutter = groupRight(visible) + GAPS.gutter * (rowAt + 1)
+      const gutter = groupRight(visible) + (GAPS.rank * (rowAt + 1)) / (rows.length + 1)
       const topLevel = top.has(visible)
       const step = known.get(path)?.step
       return [

@@ -20,7 +20,6 @@ export const GAPS = {
   label: of(4),
   column: of(4),
   row: of(1),
-  gutter: of(1),
   corner: of(1),
   lock: of(4),
 } as const

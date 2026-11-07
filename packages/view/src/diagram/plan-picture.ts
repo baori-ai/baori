@@ -8,7 +8,6 @@ import {
   ENTRY,
   innerEdges,
   OUTPUT,
-  padded,
   place,
   shapeOf,
   walkKnown,
@@ -18,16 +17,10 @@ import {
   type PlanGraph,
 } from './plan-graph.js'
 
-const composedChain = (
-  plan: Plan,
-  expanded: ReadonlySet<string>,
-  known: ReadonlyMap<string, Known>,
-): Box => {
+const composedChain = (plan: Plan, expanded: ReadonlySet<string>): Box => {
   const steps = plan.steps.map((step) => shapeOf(step, '', expanded))
   const entry = { kind: 'leaf', id: ENTRY, ...SIZES.entry } as const
-  return absolute(
-    padded(composeShape({ kind: 'chain', id: 'chain', children: [entry, ...steps] }), known),
-  )
+  return absolute(composeShape({ kind: 'chain', id: 'chain', children: [entry, ...steps] }))
 }
 
 const lastChild = (chain: Box): Box => chain.children.reduce<Box>((_, child) => child, chain)
@@ -74,7 +67,7 @@ const columnTop = (chain: Box, rows: readonly EndRow[]): number => {
 export function planGraph(plan: Plan, expanded: ReadonlySet<string> = new Set()): PlanGraph {
   const seen = new Map<string, Known>()
   walkKnown(plan.steps, { expanded, seen })
-  const chain = composedChain(plan, expanded, seen)
+  const chain = composedChain(plan, expanded)
   const boxes = allBoxes(chain).filter((box) => box !== chain)
   const nodes = boxes.map((box): GraphNode => {
     const node = place(box, seen)
