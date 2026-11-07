@@ -163,9 +163,15 @@ void test('FR-41: a refusal shows and clears, and answering is tracked', () => {
   const again = reduceView(refused, { type: 'answering', answering: true })
   assert.equal(again.answerRefused, undefined)
   assert.equal(again.answering, true)
-  const settle = reduceView(emptyView, { type: 'settleRefused', refused: 'already settled' })
+  const settle = reduceView(emptyView, {
+    type: 'settling',
+    settling: false,
+    refused: 'already settled',
+  })
   assert.equal(settle.settleRefused, 'already settled')
-  assert.equal(reduceView(settle, { type: 'settleRefused' }).settleRefused, undefined)
+  const pressed = reduceView(settle, { type: 'settling', settling: true })
+  assert.equal(pressed.settleRefused, undefined)
+  assert.equal(pressed.settling, true)
 })
 
 void test('FR-37: guard, stream, notices, rows, ticks and deselect are plain state', () => {

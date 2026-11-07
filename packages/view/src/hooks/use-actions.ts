@@ -82,6 +82,24 @@ const useAnswer = ({ api, dispatch, refresh }: ActionEdges): Actions['answer'] =
   }
 }
 
+const useSettle = ({ api, dispatch, refresh }: ActionEdges): Actions['settle'] => {
+  const inFlight = useRef(false)
+  return async ({ runId, operationId, happened }) => {
+    if (inFlight.current) return
+    inFlight.current = true
+    dispatch({ type: 'settling', settling: true })
+    try {
+      await api.settle(runId, { operationId, happened })
+      await refresh()
+      dispatch({ type: 'settling', settling: false })
+    } catch (error) {
+      dispatch({ type: 'settling', settling: false, refused: sentenceOf(error) })
+    } finally {
+      inFlight.current = false
+    }
+  }
+}
+
 export function useActions(state: ViewState, edges: ActionEdges): Actions {
   const { api, dispatch, refresh } = edges
   const select = useCallback<Actions['select']>(
@@ -100,20 +118,11 @@ export function useActions(state: ViewState, edges: ActionEdges): Actions {
     dispatch({ type: 'answering', answering: false })
     await refresh()
   }
-  const settle: Actions['settle'] = async ({ runId, operationId, happened }) => {
-    dispatch({ type: 'settleRefused' })
-    try {
-      await api.settle(runId, { operationId, happened })
-      await refresh()
-    } catch (error) {
-      dispatch({ type: 'settleRefused', refused: sentenceOf(error) })
-    }
-  }
   return {
     play: usePlay(state, edges, select),
     select,
     answer: useAnswer(edges),
     freshRead,
-    settle,
+    settle: useSettle(edges),
   }
 }

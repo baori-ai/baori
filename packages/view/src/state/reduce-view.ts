@@ -37,7 +37,7 @@ export type ViewAction =
   | { readonly type: 'notice'; readonly sentence?: string }
   | { readonly type: 'starting'; readonly starting: boolean }
   | { readonly type: 'answering'; readonly answering: boolean; readonly refused?: string }
-  | { readonly type: 'settleRefused'; readonly refused?: string }
+  | { readonly type: 'settling'; readonly settling: boolean; readonly refused?: string }
 
 type ActionOf<T extends ViewAction['type']> = Extract<ViewAction, { readonly type: T }>
 type Table = {
@@ -56,6 +56,7 @@ const leaveRun = (state: ViewState): ViewState => ({
   streamGone: false,
   nextPlanReady: false,
   answering: false,
+  settling: false,
 })
 
 export const defaultAgent = (state: ViewState): string | undefined => {
@@ -133,8 +134,11 @@ const table: Table = {
     answering,
     ...(refused === undefined ? {} : { answerRefused: refused }),
   }),
-  settleRefused: (state, { refused }) =>
-    refused === undefined ? omit(state, ['settleRefused']) : { ...state, settleRefused: refused },
+  settling: (state, { settling, refused }) => ({
+    ...omit(state, ['settleRefused']),
+    settling,
+    ...(refused === undefined ? {} : { settleRefused: refused }),
+  }),
 }
 
 export const reduceView = (state: ViewState, action: ViewAction): ViewState =>

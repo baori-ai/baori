@@ -44,6 +44,7 @@ export interface ViewState {
   readonly answerRefused?: string
   readonly answering: boolean
   readonly settleRefused?: string
+  readonly settling: boolean
   readonly starting: boolean
   readonly loaded: boolean
 }
@@ -65,6 +66,7 @@ export const emptyView: ViewState = {
   guardGone: false,
   streamGone: false,
   answering: false,
+  settling: false,
   starting: false,
   loaded: false,
 }

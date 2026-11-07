@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test'
 import type { Browser, Page } from 'playwright'
 
 import { requireFreshBundle } from './bundle-support.js'
-import { custom, made } from './events-support.js'
+import { custom, made, stepRef } from './events-support.js'
 import type { FakeGuard } from './fake-guard.js'
 import {
   answerPosts,
@@ -99,6 +99,46 @@ void test('FR-48: Play from a replay leaves it and starts one run', async () => 
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     await page.waitForFunction(() => !document.body.textContent.includes('Replay of a stored run'))
     assert.equal(startedRuns(guard), 1)
+  } finally {
+    await done()
+  }
+})
+
+void test('FR-46: a double press on a parked card sends one settlement and shows no refusal', async () => {
+  const parked = {
+    runId: 'run_fake',
+    step: 'refund',
+    tool: 'issue-refund',
+    operationId: 'op1',
+    unknown: 'whether issue-refund took effect',
+  }
+  const replies = [
+    { status: 200, body: {} },
+    { status: 409, body: { error: 'the operation already has its answer' } },
+  ]
+  const { page, guard, done } = await opened(browser, {
+    runs: [{ ...heldRow, state: 'parked', pendingApprovals: 0 }],
+    parked: [parked],
+    events: [
+      started(),
+      custom(2, 'run.parked', { step: stepRef('refund'), operationId: 'op1', reason: 'no answer' }),
+    ],
+    onSettle: () => replies.shift() ?? { status: 500, body: {} },
+  })
+  try {
+    await page.waitForSelector('[data-card="parked"]')
+    const answered = page.waitForResponse((response) => response.url().endsWith('/run_fake'))
+    await page.evaluate(() => {
+      const button = document.querySelector<HTMLButtonElement>('.settle')
+      button?.click()
+      button?.click()
+    })
+    await answered
+    await page.waitForFunction(
+      () => document.querySelector<HTMLButtonElement>('.settle')?.disabled === false,
+    )
+    assert.equal(guard.posts.filter(({ url }) => url === '/api/parked/run_fake').length, 1)
+    assert.equal(await page.locator('[data-refused]').count(), 0)
   } finally {
     await done()
   }

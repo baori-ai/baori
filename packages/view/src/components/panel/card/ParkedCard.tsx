@@ -5,10 +5,16 @@ import type { ParkedRow } from '../../../state/run-rows.js'
 export interface ParkedCardProps {
   readonly parked: ParkedRow
   readonly refused?: string | undefined
+  readonly settling?: boolean | undefined
   readonly onSettle: (happened: boolean) => void
 }
 
-export const ParkedCard = ({ parked, refused, onSettle }: ParkedCardProps): ReactElement => (
+export const ParkedCard = ({
+  parked,
+  refused,
+  settling,
+  onSettle,
+}: ParkedCardProps): ReactElement => (
   <section className="card" data-card="parked" aria-label="Settle a parked write">
     <h2 className="card-title">Parked: did this write happen?</h2>
     <p className="said">{parked.unknown}</p>
@@ -16,6 +22,7 @@ export const ParkedCard = ({ parked, refused, onSettle }: ParkedCardProps): Reac
     <button
       type="button"
       className="settle"
+      disabled={settling}
       onClick={() => {
         onSettle(true)
       }}
@@ -26,6 +33,7 @@ export const ParkedCard = ({ parked, refused, onSettle }: ParkedCardProps): Reac
     <button
       type="button"
       className="settle"
+      disabled={settling}
       onClick={() => {
         onSettle(false)
       }}
