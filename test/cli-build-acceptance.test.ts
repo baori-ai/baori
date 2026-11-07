@@ -25,7 +25,12 @@ const planIn = (root: string, agent: string): string =>
 void test('AC-18: plans land in .baori/plans, and two builds and a copy elsewhere are byte-identical', () => {
   assert.equal(baori(shop, 'build').status, 0)
   const plans = readdirSync(join(shop, '.baori/plans')).filter((name) => name.endsWith('.json'))
-  assert.deepEqual(plans.sort(), ['fraud-check.json', 'refund.json'])
+  assert.deepEqual(plans.sort(), [
+    'fraud-check.json',
+    'nightly-report.json',
+    'order-status.json',
+    'refund.json',
+  ])
   const first = planIn(shop, 'refund')
   assert.equal(baori(shop, 'build').status, 0)
   assert.equal(planIn(shop, 'refund'), first)
@@ -33,12 +38,16 @@ void test('AC-18: plans land in .baori/plans, and two builds and a copy elsewher
   rmSync(join(elsewhere.root, 'app'), { recursive: true })
   cpSync(join(shop, 'app'), join(elsewhere.root, 'app'), { recursive: true })
   cpSync(join(shop, 'baori.config.ts'), join(elsewhere.root, 'baori.config.ts'))
+  cpSync(join(shop, 'entries'), join(elsewhere.root, 'entries'), { recursive: true })
   const run = spawnSync(process.execPath, [elsewhere.bin, 'build'], {
     cwd: elsewhere.root,
     encoding: 'utf8',
   })
   assert.equal(run.status, 0, run.stderr)
   assert.equal(planIn(elsewhere.root, 'refund'), first)
+  const entriesOf = (root: string): string =>
+    readFileSync(join(root, '.baori/entries.json'), 'utf8')
+  assert.equal(entriesOf(elsewhere.root), entriesOf(shop))
   assert.ok(!first.includes(repo))
   elsewhere.drop()
 })
@@ -58,7 +67,7 @@ void test('AC-21: --json on the example is one object of the agreed shape', () =
   const run = baori(shop, 'build', '--json')
   assert.equal(run.status, 0)
   const summary = JSON.parse(run.stdout) as { agents: Record<string, unknown>[] }
-  assert.deepEqual(Object.keys(summary), ['agents'])
+  assert.deepEqual(Object.keys(summary), ['agents', 'entryWarnings'])
   for (const agent of summary.agents) {
     assert.deepEqual(Object.keys(agent).sort(), ['module', 'name', 'plan', 'steps', 'warnings'])
     assert.equal(typeof agent.steps, 'number')
@@ -66,7 +75,7 @@ void test('AC-21: --json on the example is one object of the agreed shape', () =
   }
   assert.deepEqual(
     summary.agents.map((agent) => agent.name),
-    ['fraud-check', 'refund'],
+    ['fraud-check', 'nightly-report', 'order-status', 'refund'],
   )
 })
 
@@ -89,16 +98,28 @@ void test('AC-22: a fresh project ends with .baori ignored by git, however its .
   }
 })
 
-void test('AC-23: the warnings of refund and fraud-check are pinned exactly', () => {
+void test('AC-23: the warnings of the example agents are pinned exactly, AC-11: one open route', () => {
   const run = baori(shop, 'build', '--json')
-  const summary = JSON.parse(run.stdout) as { agents: { name: string; warnings: unknown[] }[] }
+  const summary = JSON.parse(run.stdout) as {
+    agents: { name: string; warnings: unknown[] }[]
+    entryWarnings: { file: string; message: string }[]
+  }
   assert.deepEqual(
     summary.agents.map(({ name, warnings }) => [name, warnings]),
     [
       ['fraud-check', []],
+      ['nightly-report', []],
+      ['order-status', []],
       ['refund', []],
     ],
   )
+  assert.deepEqual(summary.entryWarnings, [
+    {
+      file: 'entries/agents.ts',
+      message:
+        'the http route /order-status to order-status is public: anyone on this machine may call it with no key',
+    },
+  ])
 })
 
 void test('AC-25: with no dist, the bin says to build and exits 1 with no stack', () => {
@@ -119,7 +140,7 @@ void test('AC-25: with no dist, the bin says to build and exits 1 with no stack'
 const pins: readonly [string, string][] = [
   [
     'packages/contract/examples/refund/events.jsonl',
-    'cc2f2edd623bc311c2af361d6819f55c2f711f7650110dfc930b0d0d479e8464',
+    '8132530cdd166253b2a31db8020121b787ea7e31b8771d9105b07c1169d0d2c8',
   ],
   [
     'packages/contract/examples/refund/plan.json',

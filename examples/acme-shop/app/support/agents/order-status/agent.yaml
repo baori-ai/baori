@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+name: order-status
+version: 1.0.0
+description: Answers where an order is, for the shop's own pages on this machine.
+status: built
+owner:
+  team: support
+job: Look up an order and say its status.
+risk: low
+entry: [http]
+tools:
+  lookup-order: read

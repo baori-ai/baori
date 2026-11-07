@@ -21,7 +21,7 @@ never:
 risk: medium # low | medium | high
 riskDrivers: [moves money, reads personal data]
 
-entry: [http, mcp, webhook:zendesk]
+entry: [http, mcp]
 
 input: Ticket # exported from the agent's code
 output: RefundResult
