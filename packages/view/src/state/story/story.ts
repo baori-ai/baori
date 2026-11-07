@@ -7,6 +7,7 @@ import { captionOf } from './captions.js'
 import { withChapters, type Chapter } from './chapters.js'
 import { stampsOf } from './stamps/stamps.js'
 import type { Stamp } from './stamps/stamp-words.js'
+import { receiptOf, ticketName, type Receipt } from './receipt/receipt.js'
 import { timeBeats, timeBeatsReal, type Timing, type TimingOptions } from './timing.js'
 
 export interface StoryBeat extends Beat, Timing {
@@ -19,29 +20,37 @@ export interface Story {
   readonly events: readonly Event[]
   readonly beats: readonly StoryBeat[]
   readonly completed: boolean
+  readonly receipt: Receipt
+  readonly ticket: string
+  readonly took?: number
 }
 
-/** A plan and one run's events as a story: beats with their chapter, caption and timing. */
+const timed = (plan: Plan, sorted: readonly Event[], options: TimingOptions) => {
+  const chaptered = withChapters(plan, buildBeats(plan, sorted))
+  if (options.real !== true) return timeBeats(chaptered, options)
+  return timeBeatsReal(
+    chaptered,
+    sorted.map(({ timestamp }) => timestamp),
+    options,
+  )
+}
+
+const completedIn = (events: readonly Event[]): boolean =>
+  events.some(
+    (event) =>
+      event.type === 'RUN_FINISHED' && (event as { outcome?: string }).outcome === 'completed',
+  )
+
+/** A plan and one run's events as a story: beats with their chapter, caption, stamps and timing. */
 export const buildStory = (plan: Plan, events: readonly Event[], options: TimingOptions): Story => {
   const sorted = ordered(events)
-  const chaptered = withChapters(plan, buildBeats(plan, sorted))
-  const beats =
-    options.real === true
-      ? timeBeatsReal(
-          chaptered,
-          sorted.map(({ timestamp }) => timestamp),
-          options,
-        )
-      : timeBeats(chaptered, options)
-  return {
-    events: sorted,
-    completed: sorted.some(
-      (event) =>
-        event.type === 'RUN_FINISHED' && (event as { outcome?: string }).outcome === 'completed',
-    ),
-    beats: beats.map((beat) => {
-      const context = { plan, events: sorted, run: reduceAll(sorted.slice(0, beat.to)) }
-      return { ...beat, caption: captionOf(context, beat), stamps: stampsOf(context, beat) }
-    }),
-  }
+  const beats = timed(plan, sorted, options).map((beat) => {
+    const context = { plan, events: sorted, run: reduceAll(sorted.slice(0, beat.to)) }
+    return { ...beat, caption: captionOf(context, beat), stamps: stampsOf(context, beat) }
+  })
+  const run = reduceAll(sorted)
+  const completed = completedIn(sorted)
+  const receipt = receiptOf({ plan, events: sorted, beats, run, completed })
+  const told = { events: sorted, completed, beats, receipt, ticket: ticketName(run.input) }
+  return run.durationMs === undefined ? told : { ...told, took: run.durationMs }
 }
