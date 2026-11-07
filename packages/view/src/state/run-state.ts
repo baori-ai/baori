@@ -99,7 +99,7 @@ export const emptyRun: RunState = {
   messages: 0,
 }
 
-export const firstLine = (text: string): string => text.split('\n')[0]?.trim() ?? ''
+export const firstLine = (text: string): string => text.replace(/\n[\s\S]*$/, '').trim()
 
 export function touchStep(
   run: RunState,

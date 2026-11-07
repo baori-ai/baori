@@ -30,8 +30,10 @@ const composedChain = (
   )
 }
 
+const lastChild = (chain: Box): Box => chain.children.reduce<Box>((_, child) => child, chain)
+
 const outputOf = (chain: Box, x: number): { node: GraphNode; edge: GraphEdge } => {
-  const last = chain.children.at(-1) ?? chain
+  const last = lastChild(chain)
   const y = last.y + last.height / 2
   return {
     node: {

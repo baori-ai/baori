@@ -10,13 +10,17 @@ const distance = (a: Point, b: Point): number => Math.hypot(b.x - a.x, b.y - a.y
 const translate = ({ x, y }: Point): string => `translate(${String(x)}px, ${String(y)}px)`
 
 export function pulseFrames(points: readonly Point[]): readonly PulseFrame[] {
-  const spans = points.slice(1).map((point, at) => distance(points[at] ?? point, point))
-  const total = spans.reduce((sum, span) => sum + span, 0)
   let walked = 0
-  return points.map((point, at) => {
-    walked += at === 0 ? 0 : (spans[at - 1] ?? 0)
-    return { offset: total === 0 ? 0 : walked / total, transform: translate(point) }
+  let previous: Point | undefined
+  const marks = points.map((point) => {
+    walked += previous === undefined ? 0 : distance(previous, point)
+    previous = point
+    return { walked, point }
   })
+  return marks.map((mark) => ({
+    offset: walked === 0 ? 0 : mark.walked / walked,
+    transform: translate(mark.point),
+  }))
 }
 
 export function pointAlong(points: readonly Point[], back: number): Point {

@@ -33,8 +33,8 @@ interface EdgeRequest {
   readonly to: string
 }
 
-export interface LayoutInput {
-  readonly nodes: readonly SizedNode[]
+export interface LayoutInput<N extends SizedNode = SizedNode> {
+  readonly nodes: readonly N[]
   readonly edges: readonly EdgeRequest[]
   readonly rankGap: number
   readonly nodeGap: number
@@ -49,14 +49,14 @@ export interface RoutedEdge extends EdgeRequest {
   readonly points: readonly Point[]
 }
 
-export interface Layout {
-  readonly nodes: readonly PlacedNode[]
+export interface Layout<N extends SizedNode = SizedNode> {
+  readonly nodes: readonly (N & PlacedNode)[]
   readonly edges: readonly RoutedEdge[]
   readonly width: number
   readonly height: number
 }
 
-export function layoutGraph(input: LayoutInput): Layout {
+export function layoutGraph<N extends SizedNode>(input: LayoutInput<N>): Layout<N> {
   const graph = new library.graphlib.Graph()
   graph.setGraph({
     rankdir: 'LR',

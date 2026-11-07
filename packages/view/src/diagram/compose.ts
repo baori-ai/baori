@@ -26,8 +26,15 @@ export interface Box {
   readonly edges: readonly RoutedEdge[]
 }
 
-const chainEdges = (ids: readonly string[]): { from: string; to: string }[] =>
-  ids.slice(1).map((to, at) => ({ from: ids[at] ?? '', to }))
+const chainEdges = (ids: readonly string[]): { from: string; to: string }[] => {
+  const edges: { from: string; to: string }[] = []
+  let from: string | undefined
+  for (const to of ids) {
+    if (from !== undefined) edges.push({ from, to })
+    from = to
+  }
+  return edges
+}
 
 const GROUP_GAPS = {
   lanes: { rankGap: 0, nodeGap: GAPS.lane },
@@ -43,22 +50,17 @@ export function composeShape(shape: Shape): Box {
   const inner = shape.children.map(composeShape)
   const ids = inner.map(({ id }) => id)
   const laid = layoutGraph({
-    nodes: inner.map(({ id, width, height }) => ({ id, width, height })),
+    nodes: inner,
     edges: shape.kind === 'chain' ? chainEdges(ids) : [],
     ...GROUP_GAPS[shape.kind],
   })
-  const children = inner.map((box, at) => ({
-    ...box,
-    x: laid.nodes[at]?.x ?? 0,
-    y: laid.nodes[at]?.y ?? 0,
-  }))
   return {
     id: shape.id,
     x: 0,
     y: 0,
     width: laid.width,
     height: laid.height,
-    children,
+    children: laid.nodes,
     edges: laid.edges,
   }
 }
