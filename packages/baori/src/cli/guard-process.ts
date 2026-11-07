@@ -17,6 +17,8 @@ export interface GuardBuild {
   readonly scratch: string
   readonly signal?: AbortSignal
   readonly runtimeFolder?: string
+  /** Go build tags; only a test passes testclock, through the buildGuard seam. */
+  readonly tags?: readonly string[]
 }
 
 /** A running guard. */
@@ -83,7 +85,8 @@ export async function buildGuard(build: GuardBuild): Promise<string> {
   const cwd = build.runtimeFolder ?? runtime
   if (!holdsTheGuard(cwd)) throw runtimeMissing()
   const binary = join(build.scratch, 'guard')
-  const child = spawn('go', ['build', '-o', binary, './cmd/guard'], {
+  const tags = build.tags === undefined ? [] : ['-tags', build.tags.join(',')]
+  const child = spawn('go', ['build', ...tags, '-o', binary, './cmd/guard'], {
     cwd,
     detached: true,
     env: goTempEnvironment(build.scratch),
