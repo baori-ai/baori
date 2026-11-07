@@ -1,0 +1,58 @@
+{
+  "id": "D-01M6TKMSQJATB8RSZYY9G4Y4WE",
+  "category": "intake.requirement",
+  "title": "C5: How does the acceptance test drive the scheduler's clock in a real baori dev?",
+  "context": "The acceptance test fires the nightly report from a test clock over a real baori dev process. The Clock seam and testing/synctest only work inside one process, so something must cross the process boundary.",
+  "options": [
+    {
+      "option_key": "test-clock-flag",
+      "label": "A --test-clock flag on guard serve and baori dev, refused outside fakes mode, adding a loopback-only POST /api/clock. The route ships in the binary, off by default.",
+      "one_line_preview": "A --test-clock flag on guard serve and baori dev, refused outside fakes mode, adding a loopback-only POST /api/clock. The route ships in the binary, off by default.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "go-test-only",
+      "label": "Prove the firing in Go with synctest and leave it out of the root test. Nothing extra ships, but the root test no longer proves the schedule end to end as the request asks.",
+      "one_line_preview": "Prove the firing in Go with synctest and leave it out of the root test. Nothing extra ships, but the root test no longer proves the schedule end to end as the request asks.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Test-only guard build: the root acceptance test builds the guard through baori dev's buildGuard seam with a Go build tag that adds a loopback-only clock route. Nothing extra ships in the normal binary.",
+      "one_line_preview": "Test-only guard build: the root acceptance test builds the guard through baori dev's buildGuard seam with a Go build tag that adds a loopback-only clock route. Nothing extra ships in the normal binary.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "test-clock-flag",
+  "created_at": "2026-11-07T08:57:45.970Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-07T09:16:03.154Z",
+  "decision_id": "D-01M6TKMSQJATB8RSZYY9G4Y4WE",
+  "fingerprint": "sha256:ca1f432d10182f17e308f0429bbf43eac887088110c0124a93c77db797b0be75",
+  "question": "C5: How does the acceptance test drive the scheduler's clock in a real baori dev?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-11-21T08:57:45.970Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:16:03.154Z",
+    "responded_by": "human",
+    "carry_over_scope": "task"
+  }
+}

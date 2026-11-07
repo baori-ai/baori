@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6TKMTN2F8SXTQM1CEKHSBVJ",
+  "category": "intake.requirement",
+  "title": "Schedule zone: what if a schedule has no .in()?",
+  "context": "The request shows .in('Europe/Amsterdam') but does not say what a schedule without it means.",
+  "options": [
+    {
+      "option_key": "utc",
+      "label": "UTC, printed as UTC by entries:list and the baori dev table.",
+      "one_line_preview": "UTC, printed as UTC by entries:list and the baori dev table.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "required",
+      "label": "No default: the build stops until .in() is written. Never surprises, one more word on every schedule.",
+      "one_line_preview": "No default: the build stops until .in() is written. Never surprises, one more word on every schedule.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "utc",
+  "created_at": "2026-11-07T08:57:46.914Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "utc",
+  "rationale": "Owner chose UTC",
+  "resolved_at": "2026-11-07T09:15:55.385Z",
+  "decision_id": "D-01M6TKMTN2F8SXTQM1CEKHSBVJ",
+  "fingerprint": "sha256:ec0e3517e3847571dd4f6d578f91d0b4ea21718695f92f40a7b82094944b787c",
+  "question": "Schedule zone: what if a schedule has no .in()?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-11-21T08:57:46.914Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "utc",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:15:55.385Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose UTC"
+  }
+}

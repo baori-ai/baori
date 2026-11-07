@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6TKMW4AT9DNMX4E4MCGF1AN",
+  "category": "intake.requirement",
+  "title": "What does a call to a route answer?",
+  "context": "The request does not say what an HTTP route or an MCP tools/call answers. docs/requirements.md line 269 promises output on the entry point that started the run, but a run can pause for days on an approval.",
+  "options": [
+    {
+      "option_key": "run-id",
+      "label": "202 with the run id over HTTP, and the run id in the MCP result; the caller follows the run. Returning the output is recorded as later work.",
+      "one_line_preview": "202 with the run id over HTTP, and the run id in the MCP result; the caller follows the run. Returning the output is recorded as later work.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "wait-for-output",
+      "label": "Hold the call until the run ends or pauses, then answer the output or the waiting state. Closer to the promise, with a time limit and long-held connections to design.",
+      "one_line_preview": "Hold the call until the run ends or pauses, then answer the output or the waiting state. Closer to the promise, with a time limit and long-held connections to design.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "run-id",
+  "created_at": "2026-11-07T08:57:48.426Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "run-id",
+  "rationale": "Owner chose 202 with the run id",
+  "resolved_at": "2026-11-07T09:15:56.974Z",
+  "decision_id": "D-01M6TKMW4AT9DNMX4E4MCGF1AN",
+  "fingerprint": "sha256:1f651a71b1b919ff1f2e39869f8518c7120529195c4d8636c932dff12faea6cd",
+  "question": "What does a call to a route answer?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-11-21T08:57:48.426Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "run-id",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:15:56.974Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose 202 with the run id"
+  }
+}
