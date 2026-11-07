@@ -8,6 +8,7 @@ import { PACES, totalOf } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { made, refundEvents, stepRef } from './events-support.js'
 import { asked, clocked, heldRow, pendingRow, plan, started, startedRuns } from './page-support.js'
+import { captionIs, captionOf, settled, statusIs, statusOf } from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -27,38 +28,6 @@ const captions = story.beats.map(({ caption }) => caption)
 const ENTER = captions[0] ?? ''
 const FINISH = captions.at(-1) ?? ''
 const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
-
-const captionOf = async (page: Page): Promise<string> =>
-  (await page.textContent('[data-caption]')) ?? ''
-
-const statusOf = (page: Page, path: string): Promise<string | null> =>
-  page.locator(`[data-step="${path}"]`).getAttribute('data-status')
-
-const captionIs = async (page: Page, text: string): Promise<void> => {
-  await page.waitForFunction(
-    (want) => document.querySelector('[data-caption]')?.textContent === want,
-    text,
-  )
-}
-
-const statusIs = async (page: Page, path: string, status: string): Promise<void> => {
-  await page.waitForSelector(`[data-step="${path}"][data-status="${status}"]`)
-}
-
-const settled = async (page: Page): Promise<void> => {
-  for (let round = 0; round < 3; round += 1) {
-    await page.evaluate(
-      () =>
-        new Promise((done) => {
-          const channel = new MessageChannel()
-          channel.port1.onmessage = () => {
-            done(null)
-          }
-          channel.port2.postMessage(null)
-        }),
-    )
-  }
-}
 
 const replaying = async (page: Page): Promise<void> => {
   await page.click('[data-run="run_done"]')
