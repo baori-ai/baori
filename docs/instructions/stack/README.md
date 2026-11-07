@@ -56,7 +56,7 @@ All four are `private: true`; nothing is published.
 | Test the SDK | `npm test --workspace packages/baori` | yes, 929 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
 | Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests on 7 November 2026 |
 | Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 513 tests on 7 November 2026: 511 pass, 2 are skipped, and none fail |
-| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | no, on 7 November 2026 it exits 1 and stops before the tooling and Go tests. Its `NODE_OPTIONS` reporter adds to the view's own two, and Node refuses three reporters with two destinations, so no view test runs. The contract's 71, the SDK's 929 and the demo's 41 do report as TAP. Tracked in [TD-01M6T8BCKNZ8T60C8SXVQCHAX8](../tech-debt/TD-01M6T8BCKNZ8T60C8SXVQCHAX8.md) |
+| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, the view's `scripts/run-tests.ts` puts the reporter `NODE_OPTIONS` names in place of its screen reporter, so the whole run prints TAP, the lcov is still written and the per-file floor still runs |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
 | Build | `npm run build` (builds `packages/contract`, `packages/baori`, then `packages/view`) | yes; `acme-shop` is not in it. `npm test` runs no build: a test that reads the view bundle fails with a sentence naming the build when it is missing or stale |
 | Install the walk's browser | `npx playwright install chromium`, once per machine | yes; there is no postinstall download, and `packages/view/test/walk.test.ts` fails naming this command when Chromium is missing |
