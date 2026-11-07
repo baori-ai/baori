@@ -15,6 +15,8 @@ const (
 	RunCompleted = "completed"
 	RunStopped   = "stopped"
 	RunFailed    = "failed"
+	// RunSkipped is a scheduled time that started nothing; Reason says why.
+	RunSkipped = "skipped"
 )
 
 // StepRefused is the outcome of a step the guard refused. It is not a failure: a fallback never runs after it.
@@ -57,6 +59,7 @@ type Run struct {
 	Worker   int             `json:"worker,omitempty"`
 	Actor    events.Actor    `json:"actor"`
 	Entry    string          `json:"entry,omitempty"`
+	Reason   string          `json:"reason,omitempty"`
 }
 
 // StepResult is what a step left behind: enough to skip it and rebuild the context on resume.
