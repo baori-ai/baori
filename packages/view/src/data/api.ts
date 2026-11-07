@@ -1,0 +1,111 @@
+import type { Plan } from '@baori/contract'
+
+import type { ParkedRow, PendingRow, RunRow } from '../state/run-rows.js'
+import type { AgentRow } from '../state/view-state.js'
+
+export const NO_ANSWER = 'The guard is not answering. Is baori dev still running?'
+export const LOCAL_DEVELOPER = 'local developer'
+
+/** The guard's own answer that it will not do this. */
+export class GuardRefusal extends Error {
+  readonly status: number
+
+  constructor(sentence: string, status: number) {
+    super(sentence)
+    this.status = status
+  }
+}
+
+/** A 4xx is the guard's word on this answer. A 5xx, or no answer at all, says nothing about it. */
+export const isRefusal = (error: unknown): boolean =>
+  error instanceof GuardRefusal && error.status < 500
+
+type Transport = (url: string, init?: RequestInit) => Promise<Response>
+
+interface AgentsAnswer {
+  readonly agents: readonly AgentRow[]
+  readonly mode: string
+  readonly allowRemote: boolean
+}
+
+interface AgentAnswer extends AgentRow {
+  readonly digest: string
+  readonly plan?: Plan
+  readonly samples: readonly unknown[]
+}
+
+interface RunAnswer {
+  readonly run: { readonly id: string; readonly status: string; readonly agent: string }
+  readonly plan?: Plan
+}
+
+interface Answer {
+  readonly decision: 'approved' | 'declined'
+  readonly revision: number
+  readonly change?: Readonly<Record<string, unknown>>
+  readonly comment?: string
+}
+
+export interface Settlement {
+  readonly operationId: string
+  readonly happened: boolean
+}
+
+export interface Api {
+  readonly agents: () => Promise<AgentsAnswer>
+  readonly agent: (name: string) => Promise<AgentAnswer>
+  readonly runs: () => Promise<readonly RunRow[]>
+  readonly run: (id: string) => Promise<RunAnswer>
+  readonly approvals: () => Promise<readonly PendingRow[]>
+  readonly parked: () => Promise<readonly ParkedRow[]>
+  readonly start: (agent: string, input: unknown) => Promise<string>
+  readonly answer: (id: string, answer: Answer) => Promise<void>
+  readonly settle: (runId: string, settlement: Settlement) => Promise<void>
+}
+
+const refusalOf = async (response: Response): Promise<string> => {
+  const body = (await response.json().catch(() => ({}))) as { readonly error?: string }
+  return body.error ?? `The guard answered ${String(response.status)} and gave no sentence.`
+}
+
+export function createApi(transport: Transport): Api {
+  const call = async <T>(url: string, init?: RequestInit): Promise<T> => {
+    const response = await transport(url, init).catch(() => {
+      throw new Error(NO_ANSWER)
+    })
+    if (!response.ok) throw new GuardRefusal(await refusalOf(response), response.status)
+    return (await response.json()) as T
+  }
+  const post = <T>(url: string, body: object): Promise<T> =>
+    call<T>(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  return {
+    agents: () => call<AgentsAnswer>('/api/agents'),
+    agent: (name) => call<AgentAnswer>(`/api/agents/${encodeURIComponent(name)}`),
+    runs: async () => (await call<{ runs: readonly RunRow[] }>('/api/runs')).runs,
+    run: (id) => call<RunAnswer>(`/api/runs/${encodeURIComponent(id)}`),
+    approvals: async () =>
+      (await call<{ approvals: readonly PendingRow[] }>('/api/approvals')).approvals,
+    parked: async () => (await call<{ parked: readonly ParkedRow[] }>('/api/parked')).parked,
+    start: async (agent, input) =>
+      (await post<{ runId: string }>('/api/runs', { agent, input })).runId,
+    answer: async (id, answer) => {
+      await post(`/api/approvals/${encodeURIComponent(id)}`, {
+        ...answer,
+        by: LOCAL_DEVELOPER,
+        via: 'view',
+      })
+    },
+    settle: async (runId, settlement) => {
+      await post(`/api/parked/${encodeURIComponent(runId)}`, {
+        ...settlement,
+        by: LOCAL_DEVELOPER,
+      })
+    },
+  }
+}
+
+export const guardApi = (): Api => createApi((url, init) => fetch(url, init))

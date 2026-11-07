@@ -6,6 +6,7 @@ export default defineConfig(
   {
     ignores: [
       '**/dist/**',
+      'packages/view/static/**',
       '**/node_modules/**',
       'packages/contract/src/types.ts',
       'runtime/**',
@@ -65,7 +66,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['packages/*/src/**/*.ts'],
+    files: ['packages/*/src/**/*.ts', 'packages/*/src/**/*.tsx'],
     rules: { 'no-console': 'error' },
   },
   {

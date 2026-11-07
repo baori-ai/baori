@@ -1,0 +1,29 @@
+# The view
+
+The page where a person sees an agent and watches it run. `baori dev` prints its link first. It draws the agent as a picture, with its steps, gates, approvals and data lines, and the picture comes from the compiled plan and the run's events only. Code draws it and no AI is involved, so the screen cannot show something the agent will not do.
+
+## What a person can do
+
+- See every agent in the project with its module, and read one as a picture. A new `baori build` redraws it without a restart.
+- Press Play to start a run on the agent's next sample, on fakes. Each Play takes the next one, so the demo's four samples refund four different orders. The badge says what the run can reach: fakes only, no network, no keys.
+- Answer an approval: approve, approve with a change, or decline. One optional comment goes with the answer and shows in the record afterwards as plain text. The approver is the fixed `local developer`, which is wording and not a verified person.
+- Say whether a write with an unknown outcome happened, for a run that parked.
+- Read the run list, open a past run and replay it. A replay starts no run.
+- Turn on explain mode, where every box shows its sentence and technical marks are hidden.
+
+## What the milestone claims
+
+The flow compiles to the plan, plays on fakes, pauses for an approval and continues with a changed amount, within 60 seconds. It does not claim safe recovery or race-free approvals. Those claims open when their tests pass in step 7 of the slice, as [the design](../../../../design/first-slice-v3.md#6-the-dev-command-and-the-milestone) says.
+
+## Limits
+
+- There is no editing from the screen, no marketplace or agent card export and no live mode.
+- The demo has four samples, so four Plays in one `baori dev` each refund a fresh order over 100 EUR. A fifth comes back to order A-1001 and fails at the refund, after its approval: the guard's unique rule allows one refund per order. The failure line says so and says that restarting `baori dev` resets it, since runs and that claim live in the guard's memory. The Approved card then says the run did not finish, so it does not read as a success.
+- With the panel open the picture stays at a readable size and keeps the active step or the approval centred, so parts of a long flow sit off the stage. Dragging, scrolling, the arrow keys and tabbing reach them. With the panel closed the whole picture fits, and on a long flow it is then a thin band with small text, near 8px at 1920 wide.
+- With the panel open each step that calls a tool or channel shows it under the step, with its lock for a tool, so the guard's checks can be read beside the step. Only tools of steps on the stage can be read, so a hold at 1920 shows one and a hold at 1280 shows none until the picture is moved. With the panel closed they stay on the right edge.
+- A declined run still takes a sample: each Play moves on by runs in the rail, whatever their answer, so a fresh order can come round only after the others.
+- The approval card names the write the approval lets happen, with its lock and tool name, at every window size.
+- Runs are gone when `baori dev` stops.
+- The narrowest supported window is 1024px wide.
+
+How it works is on [the technical page](technical.md).

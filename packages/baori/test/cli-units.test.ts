@@ -33,6 +33,15 @@ void test('AC-27: a line split across two chunks and a last line with no newline
   assert.deepEqual(seen, ['one line', 'two', 'last'])
 })
 
+void test('AC-17: the view link heads the block after a blank line, and the old closing line is gone', () => {
+  const block = bannerOf({ agents, guardUrl, start: { agent: 'refund', sample: { a: 1 } } })
+  const lines = block.split('\n')
+  assert.equal(lines[0], '')
+  assert.equal(lines[1], `View: ${guardUrl}/`)
+  assert.equal(lines[2], 'Agents:')
+  assert.ok(!block.includes('arrives in the next step'))
+})
+
 void test('the block prints in the order of FR-26, whole', () => {
   const block = bannerOf({ agents, guardUrl, start: { agent: 'refund', sample: { a: 1 } } })
   const order = [
@@ -43,7 +52,6 @@ void test('the block prints in the order of FR-26, whole', () => {
     'The <runId> comes from the answer',
     `Approvals: ${guardUrl}/api/approvals`,
     '-d \'{"decision":"approved","by":"<your name>","revision":<revision>}\'',
-    'The living view page arrives in the next step',
   ]
   const at = order.map((part) => block.indexOf(part))
   assert.ok(!at.includes(-1), block)
@@ -93,7 +101,7 @@ void test('shell quoting holds a lone quote', () => {
 })
 
 const badLines: readonly [string, readonly string[], RegExp][] = [
-  ['no command', [], /^baori needs a command\. Run baori build or baori dev\.$/],
+  ['no command', [], /^baori needs a command\. Run baori build, baori dev or baori explain\.$/],
   ['an unknown command', ['ship'], /^ship is not a baori command\./],
   ['an unknown flag on build', ['build', '--nope'], /^baori build has no flag --nope\./],
   ['an unknown flag on dev', ['dev', '--json'], /^baori dev has no flag --json\./],

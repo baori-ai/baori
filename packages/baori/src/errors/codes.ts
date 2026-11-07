@@ -65,6 +65,10 @@ export const catalogCodes = [
   'runtime-missing',
   'guard-stopped',
   'dev-part-died',
+  'rebuild-kept',
+  'explain-no-plan',
+  'explain-unknown-agent',
+  'explain-bad-plan',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

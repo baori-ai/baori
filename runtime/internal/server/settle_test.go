@@ -81,3 +81,62 @@ func TestARefusedRetryOfAnUnknownWriteIsListedAndSettledOverTheAPI(t *testing.T)
 		t.Errorf("GET /api/parked: got %s, want it gone", left)
 	}
 }
+
+const oneWritePlan = `{"plan":1,"agent":"one","version":"1.0.0","steps":[` +
+	`{"id":"w","kind":"tool","tool":"write-w","access":"write",` +
+	`"idempotency":{"supported":true,"retention":"24h","scope":"account"}},` +
+	`{"id":"after","kind":"code","step":"after"}]}`
+
+func parkOne(t *testing.T) (*site, string, string) {
+	t.Helper()
+	s := newSite(t)
+	s.stub.On("w", workertest.Script{
+		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			return wire.ExecuteResponse{}, wire.ErrNoAnswer
+		},
+	})
+	s.files["one.json"] = &fstest.MapFile{Data: []byte(oneWritePlan)}
+	s.expectStatus(http.MethodPost, "/api/reload", "", http.StatusOK)
+	answer := s.expectStatus(http.MethodPost, "/api/runs", `{"agent":"one","input":{}}`, http.StatusAccepted)
+	runID := field(t, answer, "runId")
+	s.engine.Wait()
+	expect(t, "parked", s.status(runID), store.RunParked)
+	return s, runID, s.parkedOperation(runID)
+}
+
+func settleFromThePage(t *testing.T, s *site, runID, body string) int {
+	t.Helper()
+	r, err := http.NewRequestWithContext(t.Context(), http.MethodPost, s.url+"/api/parked/"+runID, strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Sec-Fetch-Site", "same-origin")
+	response, err := http.DefaultClient.Do(r)
+	if err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	return response.StatusCode
+}
+
+func TestAPageSayingItHappenedLetsTheRunGoOnAndTheWriteIsNeverSentAgain(t *testing.T) {
+	s, runID, operation := parkOne(t)
+	sends := len(s.stub.CallsTo(workertest.EndpointExecute, "w"))
+	body := `{"operationId":"` + operation + `","happened":true,"by":"local developer"}`
+	expect(t, "accepted", settleFromThePage(t, s, runID, body), http.StatusOK)
+	s.engine.Wait()
+	expect(t, "the run went on", s.status(runID), store.RunCompleted)
+	expect(t, "no second send", len(s.stub.CallsTo(workertest.EndpointExecute, "w")), sends)
+	expect(t, "a repeat is refused", settleFromThePage(t, s, runID, body), http.StatusConflict)
+}
+
+func TestAPageSayingItDidNotHappenFailsTheRunAndNothingIsSentAgain(t *testing.T) {
+	s, runID, operation := parkOne(t)
+	sends := len(s.stub.CallsTo(workertest.EndpointExecute, "w"))
+	body := `{"operationId":"` + operation + `","happened":false,"by":"local developer"}`
+	expect(t, "accepted", settleFromThePage(t, s, runID, body), http.StatusOK)
+	s.engine.Wait()
+	expect(t, "the run failed", s.status(runID), store.RunFailed)
+	expect(t, "no second send", len(s.stub.CallsTo(workertest.EndpointExecute, "w")), sends)
+}

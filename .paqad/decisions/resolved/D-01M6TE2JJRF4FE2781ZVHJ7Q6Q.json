@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6TE2JJRF4FE2781ZVHJ7Q6Q",
+  "category": "spec.change",
+  "title": "AC-55 aim",
+  "context": "Second review found this criterion does not prove its aim at the hold",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "The owner's chosen rewording in the amended spec",
+      "one_line_preview": "The owner's chosen rewording in the amended spec",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Keep the frozen wording",
+      "one_line_preview": "Keep the frozen wording",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-07T07:20:25.944Z",
+  "status": "resolved",
+  "change": "01M6SA4J054A0YTSTVKN5Q7YD9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question is about this view criterion"
+  },
+  "chosen": "a",
+  "rationale": "Chosen by the owner in the question round after the second review, 7 November 2026",
+  "resolved_at": "2026-11-07T07:20:26.751Z",
+  "decision_id": "D-01M6TE2JJRF4FE2781ZVHJ7Q6Q",
+  "fingerprint": "sha256:7590b7c1ac6563032e2a7ef11b8637d3ad607daddd9bd2208758c2ef70620843",
+  "question": "AC-55 aim",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6SA4J054A0YTSTVKN5Q7YD9",
+  "ttl_until": "2026-12-07T07:20:25.944Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T07:20:26.751Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chosen by the owner in the question round after the second review, 7 November 2026"
+  }
+}

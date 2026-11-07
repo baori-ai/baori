@@ -6,3 +6,4 @@ node_modules/
 .agents/
 packages/contract/src/types.ts
 test/__fixtures__/tmp-*
+packages/view/static

@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-06T18:54:19.380Z
-rule_files_hash: sha256-a8377d3ff392f1478be109ff7978a37b49884edb9265224577695f49abe961ed
+generated_at: 2026-11-06T23:19:02.615Z
+rule_files_hash: sha256-fa943eb920c36efdaaf65f5a7b5c617fc35bad93cd71e22c4e44703034baecf3
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1343,8 +1343,8 @@ rules:
     scripts: []
   - id: RL-0b2d
     source: docs/instructions/rules/baori/testing.md
-    text: Coverage is at least 95% for lines, branches and functions in every package. TypeScript runs `node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**'` (Node 22.8 or later); Go runs `go test -race -covermode=atomic -coverprofile` and the gate fails when `go tool cover -func` reports a package below 95%. Generated files, examples, scripts and Go `main()` functions are excluded. The floor never goes down.
-    text_hash: 7c44b63c15eb63c5e7bc9c420863f4c09057b1d9f3128f81847ac7ddeb9ac840
+    text: Coverage is at least 95% for lines, branches and functions in every package. TypeScript runs `node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**'` (Node 22.8 or later); Go runs `go test -race -covermode=atomic -coverprofile` and the gate fails when `go tool cover -func` reports a package below 95%. Generated files, examples, scripts and Go `main()` functions are excluded. By the owner's ruling, `packages/view` gates `src/state`, `src/diagram` and `src/data` only and leaves out `src/components`, `src/hooks` and `src/main.tsx`, which get render tests and the browser walk with no number. The floor never goes down.
+    text_hash: b207b2f992bf71e8d21963088d06c2f781eac782f69bd1007ddd4bc49be16547
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1353,7 +1353,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:17:35.066Z
+        last_validated_at: 2026-11-06T22:01:22.744Z
         fixtures_passed: true
   - id: RL-eff2
     source: docs/instructions/rules/baori/testing.md
@@ -3209,8 +3209,8 @@ rules:
     scripts: []
   - id: RL-1642
     source: docs/instructions/rules/react/accessibility.md
-    text: "Both themes pass basic axe checks. Not yet running: nothing runs axe in this change. It becomes a test-time check written with the view change, under `packages/view/test/`."
-    text_hash: 8bffc872566b6fd135c1ea580de622e8b335a383ad5f35f53bd6d2278f7c081f
+    text: "Both themes pass basic axe checks. No script checks this: `packages/view/test/walk.test.ts` runs axe-core on the real page at test time."
+    text_hash: 8a0d224ca22e7f79b2e58a8b79fcfcc77470d90e280b109d5fb3bf95d8ad14cd
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3263,8 +3263,8 @@ rules:
     scripts: []
   - id: RL-4af6
     source: docs/instructions/rules/react/dependencies.md
-    text: "The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. `devDependencies` hold only the build tools esbuild, typescript, tsx and the `@types` of node, react and react-dom, at any version of that package itself, never an npm alias or a url. `overrides` and `resolutions` are read in `packages/view/package.json` and the root `package.json`: one naming react, react-dom or @dagrejs/dagre, at any depth, is a finding, because npm's documentation says it honours overrides at the root, so one there can change what a pinned name installs. Today's root manifest has neither field. Open routes, left to review: an override of any other name, `pnpm.overrides`, and a package in the root manifest's own dependency fields, seen only when the view imports it. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`."
-    text_hash: bbc26f194ff745ab14f0dc56cecf39a0732620c1e5212f323f6eb4d39ceae509
+    text: "The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. `devDependencies` hold only the build tools esbuild, typescript, tsx and the `@types` of node, react and react-dom, at any version of that package itself, and vite, playwright and axe-core, each pinned exact, never an npm alias or a url. `overrides` and `resolutions` are read in `packages/view/package.json` and the root `package.json`: one naming react, react-dom or @dagrejs/dagre, at any depth, is a finding, because npm's documentation says it honours overrides at the root, so one there can change what a pinned name installs. Today's root manifest has neither field. Open routes, left to review: an override of any other name, `pnpm.overrides`, and a package in the root manifest's own dependency fields, seen only when the view imports it. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`."
+    text_hash: be27995c52da4024377cd9dc35e094ee7fcf3d176b2bc336b4b89e5782e98cf4
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -3273,12 +3273,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-06T18:46:35.251Z
+        last_validated_at: 2026-11-06T21:54:19.205Z
         fixtures_passed: true
   - id: RL-f986
     source: docs/instructions/rules/react/dependencies.md
-    text: "The built bundle stays under 300KB gzipped, counting built JS and CSS, with fonts as separate static files. Not yet running: nothing measures the bundle in this change. It becomes a test-time check written with the view change, under `packages/view/test/`."
-    text_hash: 72327933aff70036596441e88b3a5639ed9372962df1343838e6cb7f3251473e
+    text: "The built bundle stays under 300KB gzipped, counting built JS and CSS, with fonts as separate static files. No script checks this: `packages/view/test/bundle-size.test.ts` measures the built bundle at test time."
+    text_hash: 24ddff5279be16b69867beb221e976c8c0db07915e770e2df2a621de84d21b33
     verifiability:
       kind: heuristic
     enforced_by: []

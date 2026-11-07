@@ -2,6 +2,8 @@ package server
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -24,12 +26,15 @@ type Agent struct {
 	Agent   string `json:"agent"`
 	Version string `json:"version,omitempty"`
 	Title   string `json:"title,omitempty"`
+	Module  string `json:"module,omitempty"`
+	Digest  string `json:"digest,omitempty"`
 	Refused string `json:"refused,omitempty"`
 }
 
 type planEntry struct {
 	agent Agent
 	plan  *plan.Plan
+	raw   []byte
 	err   error
 }
 
@@ -54,14 +59,24 @@ func (p *Plans) Reload() error {
 		p.replace(map[string]planEntry{})
 		return fmt.Errorf("loading the plans: %w", err)
 	}
+	entries, err := p.read()
+	if err != nil {
+		return err
+	}
+	p.replace(entries)
+	return nil
+}
+
+// read reads every plan file, without changing what the guard serves.
+func (p *Plans) read() (map[string]planEntry, error) {
 	files, err := fs.ReadDir(p.root, ".")
 	if err != nil {
-		return fmt.Errorf("reading the plans directory, run baori build first: %w", err)
+		return nil, fmt.Errorf("reading the plans directory, run baori build first: %w", err)
 	}
 	entries := map[string]planEntry{}
 	owners := map[string][]string{}
 	for _, file := range files {
-		if file.IsDir() || path.Ext(file.Name()) != ".json" {
+		if file.IsDir() || path.Ext(file.Name()) != ".json" || strings.HasPrefix(file.Name(), ".") {
 			continue
 		}
 		entry := p.loadFile(file.Name())
@@ -73,8 +88,7 @@ func (p *Plans) Reload() error {
 		}
 		entries[name] = entry
 	}
-	p.replace(entries)
-	return nil
+	return entries, nil
 }
 
 func (p *Plans) replace(entries map[string]planEntry) {
@@ -101,11 +115,18 @@ func (p *Plans) loadFile(name string) planEntry {
 		if !declared {
 			agent = strings.TrimSuffix(name, ".json")
 		}
-		return refusedEntry(agent, fmt.Errorf("the plan %s: %w", name, err))
+		entry := refusedEntry(agent, fmt.Errorf("the plan %s: %w", name, err))
+		entry.raw = data
+		entry.agent.Digest = digestOf(data)
+		return entry
 	}
 	entry := planEntry{
-		plan:  decoded,
-		agent: Agent{Agent: decoded.Agent, Version: decoded.Version, Title: decoded.Title},
+		plan: decoded,
+		raw:  data,
+		agent: Agent{
+			Agent: decoded.Agent, Version: decoded.Version, Title: decoded.Title, Module: decoded.Module,
+			Digest: digestOf(data),
+		},
 	}
 	if err := p.check(decoded); err != nil {
 		entry.err = err
@@ -122,6 +143,19 @@ func decodeChecked(data []byte) (*plan.Plan, error) {
 		return nil, err
 	}
 	return plan.Decode(bytes.NewReader(data))
+}
+
+func digestOf(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+// Entry gives what was loaded for an agent: its line in the list, and the plan file's bytes as they were read.
+func (p *Plans) Entry(agent string) (Agent, []byte, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	entry, ok := p.entries[agent]
+	return entry.agent, entry.raw, ok
 }
 
 // Agents lists the loaded plans by name.

@@ -1,6 +1,6 @@
 # React styling
 
-Where the view's visual values come from. `packages/view/src/tokens.css` is the single source and `docs/brand/baori.md` records it. These rules hold for view code; there is no view code yet, so a green run today proves the scripts work on their fixtures, not that any view follows them.
+Where the view's visual values come from. `packages/view/src/tokens.css` is the single source and `docs/brand/baori.md` records it. These rules hold for view code.
 
 <!-- trigger: packages/view/** -->
 

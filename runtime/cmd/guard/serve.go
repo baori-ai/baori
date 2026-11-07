@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -34,6 +35,8 @@ type serveOptions struct {
 	worker      string
 	mode        string
 	allowRemote bool
+	view        string
+	samples     string
 }
 
 func parseServe(args []string) (serveOptions, error) {
@@ -44,9 +47,12 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.StringVar(&options.plans, "plans", ".baori/plans", "directory of compiled plans")
 	flags.StringVar(&options.worker, "worker", "http://127.0.0.1:4318", "address of the worker")
 	flags.StringVar(&options.mode, "mode", engine.ModeFakes, "fakes or live")
+	flags.StringVar(&options.view, "view", "", "folder of the built view")
+	flags.StringVar(&options.samples, "samples", "", "folder of sample inputs, for development")
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	if err := flags.Parse(args); err != nil {
-		return options, fmt.Errorf("guard serve: %w, it takes --addr, --plans, --worker, --mode and --allow-remote", err)
+		return options, fmt.Errorf(
+			"guard serve: %w, it takes --addr, --plans, --worker, --mode, --view, --samples and --allow-remote", err)
 	}
 	if flags.NArg() > 0 {
 		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
@@ -107,7 +113,8 @@ func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) 
 	memoryStore := memory.New()
 	hub := events.NewHub()
 	e := engine.New(engine.Options{
-		Store: memoryStore, Worker: client, Hub: hub, Mode: s.options.mode, Logger: s.logger,
+		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
+		Logger: s.logger,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	if err := plans.Reload(); err != nil {
@@ -116,8 +123,25 @@ func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) 
 	}
 	api := server.New(server.Options{
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
+		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples),
+		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 	})
 	return e, api.Handler(), nil
+}
+
+// viewOf gives the bundle folder, or no view at all with no flag: GET / then says how to build it.
+func viewOf(folder string) fs.FS {
+	if folder == "" {
+		return nil
+	}
+	return server.ViewFolder(folder)
+}
+
+func samplesOf(folder string) fs.FS {
+	if folder == "" {
+		return nil
+	}
+	return os.DirFS(folder)
 }
 
 func checkWorker(ctx context.Context, client *worker.Client, s serving) {

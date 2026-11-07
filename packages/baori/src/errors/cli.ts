@@ -1,6 +1,6 @@
 import { BuildError } from './BuildError.js'
 
-const commands = 'Run baori build or baori dev.'
+const commands = 'Run baori build, baori dev or baori explain.'
 
 export function badCommand(given: string | undefined): BuildError {
   const opening =
@@ -66,5 +66,33 @@ export function devPartDied(part: string, how: string): BuildError {
   return new BuildError(
     'dev-part-died',
     `The ${part} stopped on its own (${how}), so baori dev stopped too. Read its last lines above, then run baori dev again.`,
+  )
+}
+
+export function rebuildKept(why: string): BuildError {
+  return new BuildError(
+    'rebuild-kept',
+    `The rebuild did not land, so the old plans and worker stay: ${why}. Fix that, then run baori build again.`,
+  )
+}
+
+export function explainNoPlan(agent: string): BuildError {
+  return new BuildError(
+    'explain-no-plan',
+    `There is no built plan for ${agent}. Run baori build first, then baori explain ${agent}.`,
+  )
+}
+
+export function explainUnknownAgent(agent: string, known: readonly string[]): BuildError {
+  return new BuildError(
+    'explain-unknown-agent',
+    `There is no built plan for ${agent}. The built agents are ${known.join(', ')}. If it is new, run baori build.`,
+  )
+}
+
+export function explainBadPlan(file: string): BuildError {
+  return new BuildError(
+    'explain-bad-plan',
+    `${file} is not a plan baori explain can read. Run baori build to write it again.`,
   )
 }

@@ -9,6 +9,10 @@ import {
   noAgents,
   plansFolderLink,
   runtimeMissing,
+  explainBadPlan,
+  explainNoPlan,
+  explainUnknownAgent,
+  rebuildKept,
 } from '../src/errors/cli.js'
 
 const raising = (raise: () => unknown) => async (): Promise<void> => {
@@ -32,4 +36,12 @@ export const cliCases: readonly [CatalogCode, string, () => Promise<unknown>][] 
   ['runtime-missing', 'no runtime folder', refusing(runtimeMissing())],
   ['guard-stopped', 'a guard that stops before serving', refusing(guardStopped('taken'))],
   ['dev-part-died', 'a process that stops on its own', refusing(devPartDied('guard', 'code 1'))],
+  ['rebuild-kept', 'a rebuild that does not land', refusing(rebuildKept('no valid plan'))],
+  ['explain-no-plan', 'explain with no built plan', refusing(explainNoPlan('refund'))],
+  [
+    'explain-unknown-agent',
+    'explain naming no built agent',
+    refusing(explainUnknownAgent('a', ['b'])),
+  ],
+  ['explain-bad-plan', 'explain on a bad plan file', refusing(explainBadPlan('a.json'))],
 ]

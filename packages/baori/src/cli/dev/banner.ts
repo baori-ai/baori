@@ -27,6 +27,8 @@ export function bannerOf({ agents, guardUrl, start }: BannerFacts): string {
   const approvals = `${guardUrl}/api/approvals`
   const marked = start.sample === undefined ? ' Put the input in place of <input>.' : ''
   return [
+    '',
+    `View: ${guardUrl}/`,
     'Agents:',
     ...agents.map(({ name, module }) => `  ${name} (${module ?? 'no module'})`),
     `Run API: ${runs}`,
@@ -37,6 +39,5 @@ export function bannerOf({ agents, guardUrl, start }: BannerFacts): string {
     `Approvals: ${approvals}`,
     'Answer an approval: <approvalId> and <revision> come from the approvals address.',
     `  ${postCommand(`${approvals}/<approvalId>`, answerBody)}`,
-    'The living view page arrives in the next step of the build; nothing serves it yet.',
   ].join('\n')
 }

@@ -46,6 +46,15 @@ after(async () => {
   stopLeftovers()
 })
 
+void test('AC-17: with guard and worker lines filtered, the view link heads the ready block', () => {
+  const lines = dev.lines().filter((line) => !prefix.test(line))
+  const at = lines.findIndex((line) => line.startsWith('View: '))
+  assert.equal(lines[at], `View: ${api.replace(/\/api\/runs$/, '')}/`)
+  assert.equal(lines[at - 1], '')
+  assert.equal(lines[at + 1], 'Agents:')
+  assert.equal(lines.filter((line) => line.includes('arrives in the next step')).length, 0)
+})
+
 void test('AC-2: npm run dev boots through the bin link and prints the block in order', () => {
   const lines = dev.lines().filter((line) => !prefix.test(line))
   const first = lines.indexOf('Agents:')
@@ -61,7 +70,6 @@ void test('AC-2: npm run dev boots through the bin link and prints the block in 
     'Approvals: ',
     'Answer an approval: ',
     "  curl -sS -X POST '",
-    'The living view page arrives in the next step',
   ]
   order.forEach((start, at) => {
     assert.equal(lines[first + at]?.startsWith(start), true, `${start} at ${String(at)}`)
@@ -80,7 +88,7 @@ void test('AC-3: no guard or worker line falls inside the block', () => {
 
 void test('AC-4: the printed addresses answer, and the event address only for a real run id', async () => {
   assert.equal((await fetch(dev.value(/Approvals: (\S+)/))).status, 200)
-  assert.equal((await fetch(api)).status, 404)
+  assert.equal((await fetch(api)).status, 200)
   assert.equal((await fetch(eventsUrl('%3CrunId%3E'))).status, 404)
   const stream = await eventsUntil(eventsUrl(runId), (seen) => seen.length > 0)
   assert.ok(stream.length > 0)

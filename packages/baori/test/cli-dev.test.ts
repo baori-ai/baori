@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync, readdirSync, utimesSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, test } from 'node:test'
 
@@ -20,9 +20,13 @@ interface Running {
 }
 
 const flags: DevFlags = { port: 0 }
-const lastBlockLine = 'The living view page arrives'
+const lastBlockLine = '/api/approvals/<approvalId>'
 
-function startDev(mode = 'serves', setUp: (root: string) => void = () => undefined): Running {
+function startDev(
+  mode = 'serves',
+  setUp: (root: string) => void = () => undefined,
+  duringBuild: (root: string) => void = () => undefined,
+): Running {
   const copy = copyOf('cli-shop')
   copies.push(copy.drop)
   setUp(copy.root)
@@ -30,6 +34,7 @@ function startDev(mode = 'serves', setUp: (root: string) => void = () => undefin
   let scratch = ''
   const build = (request: GuardBuild): Promise<string> => {
     scratch = request.scratch
+    duringBuild(copy.root)
     return Promise.resolve(fakeGuardBinary(request.scratch, mode))
   }
   const ended = devCommand(flags, io, { buildGuard: build }).catch((error: unknown) => {
@@ -74,7 +79,7 @@ void test('AC-3: the block prints whole, with logs prefixed and none inside it',
   const dev = await served()
   const lines = dev.io.lines
   const first = lines.indexOf('Agents:')
-  const last = lines.findIndex((line) => line.startsWith(lastBlockLine))
+  const last = lines.findIndex((line) => line.includes(lastBlockLine))
   const block = lines.slice(first, last + 1)
   assert.ok(first >= 0 && last > first)
   assert.ok(
@@ -176,6 +181,22 @@ void test('AC-16: the worker failing to start stops dev with its sentence and no
   assert.equal(ended.code, 'worker-start-failed')
   assert.ok(!hasLine(broken.io, lastBlockLine))
   assert.ok(!existsSync(broken.scratch()))
+})
+
+void test('FR-14: a plan landing during the guard build is noticed, as the baseline is the first build', async () => {
+  const dev = startDev('serves', undefined, (root) => {
+    const folder = join(root, '.baori/plans')
+    const [first = ''] = readdirSync(folder)
+    const later = new Date(Date.now() + 5000)
+    utimesSync(join(folder, first), later, later)
+  })
+  await until(() => hasLine(dev.io, lastBlockLine), 'the block')
+  await until(
+    () => hasLine(dev.io, 'Rebuilt:') || hasLine(dev.io, 'The rebuild did not land'),
+    'the landing to be noticed',
+  )
+  stopSignal('SIGINT')
+  assert.equal(await dev.ended, 0)
 })
 
 void test('AC-17: a signal during the guard build leaves no scratch folder and exits 0', async () => {

@@ -6,7 +6,7 @@
 
 Every part of Baori agrees on three documents: the plan (what an agent will do), `agent.yaml` (what it is allowed to do) and the event stream (what a run did). The contract writes those three down as JSON Schemas and gives everyone the same way to check them. The compiler, the guard, the living view and any outside package all depend on this one package, so they can never disagree about what a plan or an event looks like.
 
-It has no Baori dependencies on purpose. A package that wants to plug into Baori needs only this.
+`@baori/contract/explain` gives `explainSteps(plan)`, the sentences of a plan in flow order, with no validator in its imports, for the view and `baori explain`. It has no Baori dependencies on purpose. A package that wants to plug into Baori needs only this.
 
 ## Features
 
