@@ -24,4 +24,4 @@ Key creation has no network path: it writes the local file, which a running guar
 
 On a live guard the view asks once for a key, holds it for the tab only (never `localStorage`, a cookie or the URL), and asks again after a refusal.
 
-Tests make their keys at test time and docs use obviously fake values, so no committed file holds a key-shaped secret.
+Tests make their keys at test time and docs use plainly fake values such as `bk_fake`, so no committed file holds a key-shaped secret.

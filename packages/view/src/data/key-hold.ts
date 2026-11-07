@@ -66,10 +66,11 @@ export class KeyHold {
   }
 }
 
-const tabStore = (): TabStore | undefined =>
-  typeof sessionStorage === 'undefined' ? undefined : sessionStorage
+/** The tab's sessionStorage where the page has one; never localStorage, a cookie or the URL. */
+export const tabStoreOf = (scope: { readonly sessionStorage?: TabStore }): TabStore | undefined =>
+  scope.sessionStorage
 
 let pageHold: KeyHold | undefined
 
 /** The page's hold, made on first use. */
-export const keyHold = (): KeyHold => (pageHold ??= new KeyHold(tabStore()))
+export const keyHold = (): KeyHold => (pageHold ??= new KeyHold(tabStoreOf(globalThis)))

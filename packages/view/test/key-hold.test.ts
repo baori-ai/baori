@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { createApi, GuardRefusal } from '../src/data/api.js'
-import { KeyHold, type TabStore } from '../src/data/key-hold.js'
+import { KeyHold, keyHold, tabStoreOf, type TabStore } from '../src/data/key-hold.js'
 import { DEV_KEY } from '../src/data/key.js'
 
 const refusal =
@@ -68,4 +68,11 @@ void test('FR-98: with no tab store the dev key is held in memory only', () => {
   const hold = new KeyHold()
   hold.give('k')
   assert.equal(hold.current(), 'k')
+})
+
+void test('FR-98: the page holds its key in sessionStorage only, where the page has it', () => {
+  const tab = new Tab()
+  assert.equal(tabStoreOf({ sessionStorage: tab }), tab)
+  assert.equal(tabStoreOf({}), undefined)
+  assert.equal(keyHold(), keyHold())
 })

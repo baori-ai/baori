@@ -50,7 +50,7 @@ Every call starts a new run. A caller that retries a refund after a timeout star
 
 ## Schedules
 
-The guard fires each schedule from its clock, as the actor `{ kind: 'system', name: 'schedule:<agent>' }`. A time missed while the guard was not looking, or landing on a run of the same schedule that is still going, is skipped and shown in the run list with its reason. A daylight-saving gap fires just after it; a repeated hour fires once.
+The guard fires each schedule from its clock, as the actor `{ kind: 'system', name: 'schedule:<agent>' }`. A time missed while the guard was not looking, or landing on a run of the same schedule that is still going, is skipped and shown in the run list with its reason. A daylight-saving gap fires right after it; a repeated hour fires once.
 
 ## Who started a run
 
