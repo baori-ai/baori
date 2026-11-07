@@ -2,6 +2,7 @@ import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const everyMs = 500
+const tries = 5
 
 /** The direct .json files of the plans folder by name, time and size, so a file replaced with equal bytes still counts. */
 export function plansFingerprint(folder: string): string {
@@ -39,19 +40,25 @@ export function landingOf(read: () => string): () => boolean {
   }
 }
 
-/** What dev does on each read: 'again' asks the next tick to try the same set once more. */
+/** What dev does on each read: 'again' asks the next tick to try the same set, and the last try may not ask. */
 export interface LandedWork {
   readonly landed: () => boolean
-  readonly onLanded: () => Promise<'done' | 'again'>
+  readonly onLanded: (lastTry: boolean) => Promise<'done' | 'again'>
   readonly afterTick: () => Promise<void>
 }
 
 /** One tick at a time: a tick still running makes the next one wait its turn. */
 export function tickerOf(work: LandedWork): () => Promise<void> {
   let again = false
+  let tried = 0
   let running: Promise<void> | undefined
   const tick = async (): Promise<void> => {
-    if (work.landed() || again) again = (await work.onLanded()) === 'again'
+    const landed = work.landed()
+    if (landed) tried = 0
+    if (landed || again) {
+      tried += 1
+      again = (await work.onLanded(tried === tries)) === 'again'
+    }
     await work.afterTick()
   }
   return () => {

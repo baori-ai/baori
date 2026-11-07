@@ -76,7 +76,7 @@ func (p *Plans) read() (map[string]planEntry, error) {
 	entries := map[string]planEntry{}
 	owners := map[string][]string{}
 	for _, file := range files {
-		if file.IsDir() || path.Ext(file.Name()) != ".json" {
+		if file.IsDir() || path.Ext(file.Name()) != ".json" || strings.HasPrefix(file.Name(), ".") {
 			continue
 		}
 		entry := p.loadFile(file.Name())

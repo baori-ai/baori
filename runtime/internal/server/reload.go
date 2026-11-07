@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -68,7 +69,7 @@ func (s *Server) swap(w http.ResponseWriter, r *http.Request, req reloadRequest)
 		return
 	}
 	if !maps.Equal(digestsOf(entries), req.Digests) {
-		writeSentence(w, http.StatusConflict, "the plan files changed since this worker started on them, nothing changed")
+		writeSentence(w, http.StatusConflict, swapRefusal(entries))
 		return
 	}
 	s.pair.mu.Lock()
@@ -76,6 +77,16 @@ func (s *Server) swap(w http.ResponseWriter, r *http.Request, req reloadRequest)
 	s.options.Engine.AddWorker(req.Worker, s.options.NewWorker(req.Worker))
 	s.pair.mu.Unlock()
 	s.agents(w, r)
+}
+
+// swapRefusal names a plan file the guard itself refuses, since no later try can clear that one.
+func swapRefusal(entries map[string]planEntry) string {
+	for _, name := range slices.Sorted(maps.Keys(entries)) {
+		if refused := entries[name].agent.Refused; refused != "" {
+			return refused
+		}
+	}
+	return "the plan files changed since this worker started on them, nothing changed"
 }
 
 func digestsOf(entries map[string]planEntry) map[string]string {

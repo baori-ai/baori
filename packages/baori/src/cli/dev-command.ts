@@ -89,14 +89,17 @@ function watchRebuilds(
   return watchLanded(
     {
       landed: landingOf(() => plansFingerprint(folder)),
-      onLanded: () =>
-        nextWorker({
-          root,
-          guardUrl,
-          samples: samplesFolder(stage.scratch),
-          io: stage.io,
-          onSwapped: set.add,
-        }),
+      onLanded: (lastTry) =>
+        nextWorker(
+          {
+            root,
+            guardUrl,
+            samples: samplesFolder(stage.scratch),
+            io: stage.io,
+            onSwapped: set.add,
+          },
+          lastTry,
+        ),
       afterTick: () => retireDone(guardUrl, set),
     },
     (error) => {

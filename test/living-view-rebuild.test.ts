@@ -216,3 +216,18 @@ void test('AC-20: a rebuild landing a project that will not load keeps the old p
     await down(running)
   }
 })
+
+void test('FR-20: a duplicate plan file is tried a bounded number of times, then named once', async () => {
+  const running = await up()
+  try {
+    const plans = join(running.root, '.baori/plans')
+    writeFileSync(join(plans, 'copy.json'), readFileSync(join(plans, 'refund.json')))
+    await running.dev.waitFor('both declare the agent refund')
+    assert.equal((await workers(running)).length, 1)
+    const said = running.dev.lines().filter((line) => line.includes('The rebuild did not land'))
+    assert.equal(said.length, 1)
+    assert.match(said[0] ?? '', /keep one of them/)
+  } finally {
+    await down(running)
+  }
+})

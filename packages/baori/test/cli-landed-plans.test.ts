@@ -75,6 +75,42 @@ void test('AC-20: a tick that asks again runs the same set once more with nothin
   assert.equal(after, 3)
 })
 
+void test('AC-20: a swap refused every time is offered a bounded number of tries, the last one marked', async () => {
+  const lasts: boolean[] = []
+  const tick = tickerOf({
+    landed: () => lasts.length === 0,
+    onLanded: (last) => {
+      lasts.push(last)
+      return Promise.resolve(last ? 'done' : 'again')
+    },
+    afterTick: () => Promise.resolve(),
+  })
+  for (let at = 0; at < 20; at += 1) await tick()
+  assert.deepEqual(lasts, [false, false, false, false, true])
+})
+
+void test('AC-20: a new landing after a refused set starts its own tries', async () => {
+  let fresh = true
+  const lasts: boolean[] = []
+  const tick = tickerOf({
+    landed: () => {
+      const now = fresh
+      fresh = false
+      return now
+    },
+    onLanded: (last) => {
+      lasts.push(last)
+      return Promise.resolve(last ? 'done' : 'again')
+    },
+    afterTick: () => Promise.resolve(),
+  })
+  for (let at = 0; at < 7; at += 1) await tick()
+  fresh = true
+  await tick()
+  assert.equal(lasts.length, 6)
+  assert.equal(lasts.at(-1), false)
+})
+
 void test('AC-18: a tick under way is shared, never run twice over itself', async () => {
   let offered = 0
   const tick = tickerOf({
