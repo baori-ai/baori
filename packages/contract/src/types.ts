@@ -915,6 +915,98 @@ export interface StateSnapshot {
 }
 
 /**
+ * Every way into the project's agents, compiled from entries/*.ts by the build. The guard routes, checks keys and fires schedules from this document alone; an agent with no route here cannot be reached from outside.
+ */
+export interface Entries {
+  /**
+   * Entries format version.
+   */
+  entries: 1
+  /**
+   * Every way in, sorted by kind, address and agent.
+   */
+  routes: Route[]
+}
+export interface Route {
+  /**
+   * How a caller or the clock reaches the agent.
+   */
+  kind: 'http' | 'mcp' | 'schedule'
+  /**
+   * Where it is reached: the http path, /mcp, or the schedule in words.
+   */
+  address: string
+  /**
+   * The agent's short name, as in agent.yaml.
+   */
+  agent: string
+  /**
+   * The folder under app/ that holds the agent, when it has one.
+   */
+  module?: string
+  /**
+   * The entries file that registered the route, relative to the project root.
+   */
+  file: string
+  /**
+   * The prefix of the group the route was registered in.
+   */
+  group?: string
+  auth: Auth
+  /**
+   * True when the route was marked .public(): it accepts a call with no key from this machine only.
+   */
+  public: boolean
+  rateLimit?: RateLimit
+  schedule?: Schedule
+}
+export interface Auth {
+  /**
+   * Who may call: a caller with a key, or anyone on this machine for a public route.
+   */
+  kind: 'api-key' | 'none'
+  /**
+   * The group a key's <group>:* permission names, from by: 'api-key:<group>'.
+   */
+  scope?: string
+}
+/**
+ * A fixed window per key per route.
+ */
+export interface RateLimit {
+  count: number
+  per: 'sec' | 'min' | 'hour' | 'day'
+}
+/**
+ * When the clock starts the agent.
+ */
+export interface Schedule {
+  cadence:
+    | 'daily'
+    | 'weekdays'
+    | 'mondays'
+    | 'tuesdays'
+    | 'wednesdays'
+    | 'thursdays'
+    | 'fridays'
+    | 'saturdays'
+    | 'sundays'
+    | 'hourly'
+    | 'everyMinutes'
+    | 'monthlyOnLastDay'
+  /**
+   * For everyMinutes: the minutes between firings, a divisor of 60.
+   */
+  every?: 1 | 2 | 3 | 4 | 5 | 6 | 10 | 12 | 15 | 20 | 30 | 60
+  hour?: number
+  minute?: number
+  /**
+   * An IANA time zone; UTC when the schedule names none.
+   */
+  zone: string
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [

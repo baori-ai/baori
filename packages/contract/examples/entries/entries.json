@@ -1,0 +1,66 @@
+{
+  "entries": 1,
+  "routes": [
+    {
+      "kind": "http",
+      "address": "/order-status",
+      "agent": "order-status",
+      "module": "support",
+      "file": "entries/agents.ts",
+      "auth": { "kind": "none" },
+      "public": true
+    },
+    {
+      "kind": "http",
+      "address": "/support/refunds",
+      "agent": "refund",
+      "module": "support",
+      "file": "entries/agents.ts",
+      "group": "support",
+      "auth": { "kind": "api-key", "scope": "support" },
+      "public": false,
+      "rateLimit": { "count": 60, "per": "min" }
+    },
+    {
+      "kind": "mcp",
+      "address": "/mcp",
+      "agent": "refund",
+      "module": "support",
+      "file": "entries/agents.ts",
+      "group": "support",
+      "auth": { "kind": "api-key", "scope": "support" },
+      "public": false,
+      "rateLimit": { "count": 1, "per": "sec" }
+    },
+    {
+      "kind": "schedule",
+      "address": "daily at 06:00 Europe/Amsterdam",
+      "agent": "nightly-report",
+      "module": "support",
+      "file": "entries/agents.ts",
+      "auth": { "kind": "api-key" },
+      "public": false,
+      "schedule": { "cadence": "daily", "hour": 6, "minute": 0, "zone": "Europe/Amsterdam" }
+    },
+    {
+      "kind": "schedule",
+      "address": "every 15 minutes UTC",
+      "agent": "nightly-report",
+      "file": "entries/agents.ts",
+      "auth": { "kind": "api-key" },
+      "public": false,
+      "rateLimit": { "count": 2, "per": "hour" },
+      "schedule": { "cadence": "everyMinutes", "every": 15, "zone": "UTC" }
+    },
+    {
+      "kind": "schedule",
+      "address": "hourly UTC",
+      "agent": "nightly-report",
+      "file": "entries/agents.ts",
+      "auth": { "kind": "api-key" },
+      "public": false,
+      "rateLimit": { "count": 3, "per": "day" },
+      "schedule": { "cadence": "hourly", "zone": "UTC" }
+    }
+  ]
+}

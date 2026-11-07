@@ -1,5 +1,5 @@
 /**
- * Generates src/types.ts from the three JSON Schemas.
+ * Generates src/types.ts from the JSON Schemas.
  * The schemas are the source of truth; this file is code, zero tokens.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -65,6 +65,7 @@ const header = `/* Generated from schema/*.json by scripts/generate-types.ts. Do
 const plan = await one('plan.json', 'Plan')
 const agent = await one('agent.json', 'AgentManifest')
 const events = await one('events.json', 'Event')
+const entries = await one('entries.json', 'Entries')
 
 const seen = new Set<string>()
 function dedupe(src: string): string {
@@ -82,6 +83,15 @@ function dedupe(src: string): string {
 
 writeFileSync(
   out,
-  header + dedupe(plan) + '\n' + dedupe(agent) + '\n' + dedupe(events) + '\n' + customEvents(),
+  header +
+    dedupe(plan) +
+    '\n' +
+    dedupe(agent) +
+    '\n' +
+    dedupe(events) +
+    '\n' +
+    dedupe(entries) +
+    '\n' +
+    customEvents(),
 )
 console.log(`wrote ${out}`)
