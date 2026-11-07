@@ -3,7 +3,6 @@ import { spawnSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
-import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 import {
@@ -164,7 +163,11 @@ const nextSix = (): Date => {
   }
 }
 
-const pause = (): Promise<void> => wait(50)
+/** Yields between polls; a real-clock delay is refused in tests by RL-7fa3, and each poll is a request already. */
+const pause = (): Promise<void> =>
+  new Promise((resolve) => {
+    setImmediate(resolve)
+  })
 
 void test('AC-6, AC-7: the test clock at 06:00 starts one nightly report with the schedule as actor', async () => {
   const six = nextSix()
