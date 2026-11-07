@@ -21,6 +21,7 @@ The flow compiles to the plan, plays on fakes, pauses for an approval and contin
 - The demo has four samples, so four Plays in one `baori dev` each refund a fresh order over 100 EUR. A fifth comes back to order A-1001 and fails at the refund, after its approval: the guard's unique rule allows one refund per order. The failure line says so and says that restarting `baori dev` resets it, since runs and that claim live in the guard's memory. The Approved card then says the run did not finish, so it does not read as a success.
 - With the panel open the picture stays at a readable size and keeps the active step or the approval centred, so parts of a long flow sit off the stage. Dragging, scrolling, the arrow keys and tabbing reach them. With the panel closed the whole picture fits, and on a long flow it is then a thin band with small text, near 8px at 1920 wide.
 - With the panel open each step that calls a tool or channel shows it under the step, with its lock for a tool, so the guard's checks can be read beside the step. Only tools of steps on the stage can be read, so a hold at 1920 shows one and a hold at 1280 shows none until the picture is moved. With the panel closed they stay on the right edge.
+- The approval card names the write the approval lets happen, with its lock and tool name, at every window size.
 - Runs are gone when `baori dev` stops.
 - The narrowest supported window is 1024px wide.
 

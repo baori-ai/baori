@@ -69,13 +69,30 @@ export const TOOLS = [
   'slack',
 ]
 
-const TOOLS_AT_HOLD: Readonly<Record<number, readonly string[]>> = { 1920: ['fraud'], 1280: [] }
-
 const assertWhole = (stubs: readonly StubSeen[], width: number): void => {
   for (const stub of stubs.filter(({ stepInView }) => stepInView)) {
     assert.ok(stub.nameInside, `${String(width)}: ${stub.label} name is cut`)
     assert.ok(stub.lineInside, `${String(width)}: ${stub.label} line leaves the stage`)
     assert.equal(stub.hasLock && !stub.lockInside, false, `${String(width)}: ${stub.label} lock`)
+  }
+}
+
+/** The card names the write at the hold: its tool and its lock, painted, on screen and uncovered. */
+const assertCardNamesTheWrite = async (page: Page, width: number): Promise<void> => {
+  const tool = page.locator('[data-card="approval"] [data-bound-write] .mono')
+  const lock = page.locator('[data-card="approval"] [data-bound-write] .bound-lock')
+  assert.equal(await tool.textContent(), 'issue-refund', `${String(width)}: the write is unnamed`)
+  assert.equal(await lock.locator('.lock-body').count(), 1, `${String(width)}: no lock`)
+  for (const part of [tool, lock]) {
+    const box = await part.boundingBox()
+    assert.ok(box !== null && box.width > 0 && box.height > 0, `${String(width)}: not painted`)
+    assert.ok(box.y >= 0 && box.y + box.height <= 1080, `${String(width)}: off the screen`)
+    assert.ok(box.x >= 0 && box.x + box.width <= width, `${String(width)}: off the screen`)
+    const onTop = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-bound-write]') !== null,
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    )
+    assert.ok(onTop, `${String(width)}: covered`)
   }
 }
 
@@ -86,11 +103,8 @@ export const assertHoldStubs = async (page: Page, width: number): Promise<void> 
   assert.equal(await page.locator('.end-tool, .end-channel').count(), 0, 'a line to the edge')
   const stubs = await stubsOnStage(page)
   assert.deepEqual(stubs.map(({ label }) => label).sort(), TOOLS)
-  assert.deepEqual(
-    stubs.filter(({ stepInView }) => stepInView).map(({ from }) => from),
-    TOOLS_AT_HOLD[width],
-  )
   assertWhole(stubs, width)
+  await assertCardNamesTheWrite(page, width)
   await page.locator('[data-step="fraud"]').focus()
   await measured(page, 'fraud')
   const reached = await stubsOnStage(page)

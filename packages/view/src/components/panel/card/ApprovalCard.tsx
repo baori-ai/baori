@@ -1,10 +1,12 @@
 import type { ReactElement } from 'react'
 
 import type { Clock } from '../../../data/clock.js'
+import type { BoundWrite } from '../../../diagram/plan-steps.js'
 import type { Answering } from '../../../hooks/use-actions.js'
 import { useAnswerForm } from '../../../hooks/use-answer-form.js'
 import type { PendingRow } from '../../../state/run-rows.js'
 import type { ApprovalState } from '../../../state/run-state.js'
+import { BoundWritePart } from './BoundWritePart.js'
 import { CardButtons } from './CardButtons.js'
 import { CardHead } from './CardHead.js'
 import { CardRefusal } from './CardRefusal.js'
@@ -12,13 +14,12 @@ import { CardValues } from './CardValues.js'
 import { CommentField } from './CommentField.js'
 import { ChangeField } from './ChangeField.js'
 import { Countdown } from './Countdown.js'
-import { Fact } from '../detail/Fact.js'
 
 export interface ApprovalCardProps {
   readonly approval: ApprovalState
   readonly pending?: PendingRow | undefined
   readonly condition?: string | undefined
-  readonly willChange?: string | undefined
+  readonly binds?: BoundWrite | undefined
   readonly refused?: string | undefined
   readonly answering: boolean
   readonly takeFocus: boolean
@@ -28,7 +29,7 @@ export interface ApprovalCardProps {
 }
 
 export const ApprovalCard = (props: ApprovalCardProps): ReactElement => {
-  const { approval, pending, condition, willChange, refused, answering, takeFocus, clock } = props
+  const { approval, pending, condition, binds, refused, answering, takeFocus, clock } = props
   const { typed, comment, setField, setComment, send } = useAnswerForm(
     approval,
     pending,
@@ -38,7 +39,7 @@ export const ApprovalCard = (props: ApprovalCardProps): ReactElement => {
     <section className="card" data-card="approval" aria-label="Approval">
       <CardHead takeFocus={takeFocus} condition={condition} />
       <Countdown approval={approval} clock={clock} />
-      {willChange === undefined ? null : <Fact label="What will change" value={willChange} />}
+      {binds === undefined ? null : <BoundWritePart write={binds} />}
       <CardValues values={approval.shows} />
       {approval.canChange.map((field) => (
         <ChangeField
