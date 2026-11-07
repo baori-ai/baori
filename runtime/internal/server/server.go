@@ -13,9 +13,11 @@ import (
 	"net/netip"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -42,6 +44,10 @@ type Options struct {
 	NewWorker func(address string) engine.Worker
 	// Entries is the routes the guard serves, swapped together with the plans. Nil routes nothing.
 	Entries *entries.Source
+	// Door checks keys and rate limits. Nil holds no named key, and the dev key in fakes mode only.
+	Door *door.Door
+	// Clock is the time the door judges expiry and windows by. Nil reads the system clock.
+	Clock engine.Clock
 }
 
 // Server holds what the handlers need.
@@ -54,6 +60,11 @@ type Server struct {
 func New(options Options) *Server {
 	if options.Entries == nil {
 		options.Entries = entries.NewSource("")
+	}
+	if options.Door == nil {
+		options.Door = &door.Door{
+			Keys: keys.NewStore(""), Limiter: door.NewLimiter(), Live: options.Mode == engine.ModeLive,
+		}
 	}
 	return &Server{options: options}
 }
@@ -77,7 +88,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/parked/{id}", s.settleParked)
 	mux.HandleFunc("POST /api/events", s.deliverEvent)
 	mux.HandleFunc("GET /api/outbox", s.outbox)
-	mux.HandleFunc("/", s.noRoute)
+	mux.HandleFunc("/", s.front)
 	return s.protect(refuseLeaving(mux))
 }
 

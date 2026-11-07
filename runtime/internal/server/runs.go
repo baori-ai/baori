@@ -4,14 +4,16 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 type runRequest struct {
-	Agent    string `json:"agent"`
-	Input    any    `json:"input"`
-	ThreadID string `json:"threadId"`
-	Entry    string `json:"entry"`
+	Agent    string       `json:"agent"`
+	Input    any          `json:"input"`
+	ThreadID string       `json:"threadId"`
+	Entry    string       `json:"entry"`
+	Actor    events.Actor `json:"-"`
 }
 
 func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {

@@ -15,9 +15,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/worker"
@@ -34,6 +36,7 @@ type serveOptions struct {
 	addr        string
 	plans       string
 	entries     string
+	keys        string
 	worker      string
 	mode        string
 	allowRemote bool
@@ -48,6 +51,7 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.StringVar(&options.addr, "addr", "127.0.0.1:4317", "address to listen on")
 	flags.StringVar(&options.plans, "plans", ".baori/plans", "directory of compiled plans")
 	flags.StringVar(&options.entries, "entries", ".baori/entries.json", "the compiled ways in")
+	flags.StringVar(&options.keys, "keys", ".baori/keys.json", "the hashed api keys")
 	flags.StringVar(&options.worker, "worker", "http://127.0.0.1:4318", "address of the worker")
 	flags.StringVar(&options.mode, "mode", engine.ModeFakes, "fakes or live")
 	flags.StringVar(&options.view, "view", "", "folder of the built view")
@@ -55,7 +59,8 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
-			"guard serve: %w, it takes --addr, --plans, --entries, --worker, --mode, --view, --samples and --allow-remote", err)
+			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --worker, --mode, --view, --samples "+
+				"and --allow-remote", err)
 	}
 	if flags.NArg() > 0 {
 		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
@@ -128,7 +133,10 @@ func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) 
 	loadEntries(routes, s)
 	api := server.New(server.Options{
 		Entries: routes,
-		Engine:  e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
+		Door: &door.Door{
+			Keys: keys.NewStore(s.options.keys), Limiter: door.NewLimiter(), Live: s.options.mode == engine.ModeLive,
+		},
+		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples),
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 	})

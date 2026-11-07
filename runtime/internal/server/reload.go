@@ -143,7 +143,7 @@ func (s *Server) startPaired(req runRequest) (string, error) {
 
 func (s *Server) startOn(p *plan.Plan, req runRequest) (string, error) {
 	runID, err := s.options.Engine.Start(engine.StartRequest{
-		Plan: p, Input: req.Input, ThreadID: req.ThreadID, Entry: req.Entry,
+		Plan: p, Input: req.Input, ThreadID: req.ThreadID, Entry: req.Entry, Actor: req.Actor,
 	})
 	if err != nil {
 		return "", fmt.Errorf("starting a run of %s: %w", req.Agent, err)

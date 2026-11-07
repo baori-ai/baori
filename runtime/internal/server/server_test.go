@@ -44,6 +44,7 @@ type site struct {
 	files  fstest.MapFS
 	server *server.Server
 	url    string
+	keys   testKeys
 }
 
 func newSite(t *testing.T) *site {
@@ -115,7 +116,12 @@ func scriptRefund(stub *workertest.Stub) {
 }
 
 func ticketBody() string {
-	return `{"agent":"refund","input":{"id":"1","subject":"s","body":"b","orderId":"1042","customerId":"c"}}`
+	return `{"agent":"refund","input":` + ticketInput() + `}`
+}
+
+// ticketInput is the refund input alone, as a routed address takes it.
+func ticketInput() string {
+	return `{"id":"1","subject":"s","body":"b","orderId":"1042","customerId":"c"}`
 }
 
 func (s *site) do(method, path, body string) (int, string) {
