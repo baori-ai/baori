@@ -150,7 +150,7 @@ func TestANamedKeyCannotReadOrAnswerARunOfAnotherAgent(t *testing.T) {
 	other := s.keys.other
 	expect(t, "read", s.fetch(http.MethodGet, "/api/runs/"+runID, other, "").status, http.StatusForbidden)
 	expect(t, "events", s.fetch(http.MethodGet, "/api/runs/"+runID+"/events", other, "").status, http.StatusForbidden)
-	answer := `{"decision":"approved","by":"sara","revision":1}`
+	answer := approveBody
 	expect(t, "answer", s.fetch(http.MethodPost, approvePath+s.pendingID(), other, answer).status, http.StatusForbidden)
 	expect(t, "settle", s.fetch(http.MethodPost, "/api/parked/"+runID, other,
 		`{"operationId":"x","happened":true,"by":"sara"}`).status, http.StatusForbidden)
@@ -167,7 +167,7 @@ func TestFR45ALiveAnswerFromAnotherMachineNeedsOperator(t *testing.T) {
 	s.fetch(http.MethodPost, runsPath, s.keys.desk, ticketBody())
 	s.engine.Wait()
 	id := s.pendingID()
-	answer := `{"decision":"approved","by":"sara","revision":1}`
+	answer := approveBody
 	refused := fromElsewhere(s, http.MethodPost, approvePath+id, s.keys.desk, answer)
 	expect(t, "a named key from elsewhere", refused.Code, http.StatusForbidden)
 	body := `{"operationId":"x","happened":true,"by":"s"}`
@@ -198,4 +198,30 @@ func TestAC31AShippedGuardHasNoClockRoute(t *testing.T) {
 	if got.status != http.StatusNotFound || !strings.Contains(got.body, "there is no POST /api/clock") {
 		t.Errorf("got %d %s, want noRoute", got.status, got.body)
 	}
+}
+
+func TestFR46AnAnsweredApprovalTellsItsConflictOnlyToAKeyThatMaySeeItsRun(t *testing.T) {
+	s, _, _ := routedSite(t)
+	s.startRefund()
+	s.engine.Wait()
+	id := s.pendingID()
+	answer := approveBody
+	expect(t, "first answer", s.fetch(http.MethodPost, approvePath+id, s.keys.desk, answer).status, http.StatusOK)
+	expect(t, "again by a key that may", s.fetch(http.MethodPost, approvePath+id, s.keys.desk, answer).status,
+		http.StatusConflict)
+	refused := s.fetch(http.MethodPost, approvePath+id, s.keys.other, answer)
+	unseen := s.fetch(http.MethodGet, "/api/runs/"+s.runIDOf(id), s.keys.other, "")
+	if refused.status != http.StatusForbidden || refused.body != unseen.body {
+		t.Errorf("got %d %q, want the refusal of an unseen run, %q", refused.status, refused.body, unseen.body)
+	}
+}
+
+// runIDOf is the run of an approval, read with the dev key.
+func (s *site) runIDOf(approvalID string) string {
+	s.t.Helper()
+	approval, err := s.store.Approval(approvalID)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return approval.RunID
 }

@@ -274,6 +274,17 @@ func statusAfter(approval *store.Approval, answer store.Answer) string {
 	return store.ApprovalPending
 }
 
+// Approval reads one approval whatever its status.
+func (m *Store) Approval(id string) (store.Approval, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	approval, ok := m.approvals[id]
+	if !ok {
+		return store.Approval{}, fmt.Errorf("approval %s: %w", id, store.ErrNotFound)
+	}
+	return cloneApproval(*approval), nil
+}
+
 // PendingApprovals lists the approvals still waiting for answers, oldest first.
 func (m *Store) PendingApprovals() ([]store.Approval, error) {
 	m.mu.Lock()

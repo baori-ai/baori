@@ -107,10 +107,11 @@ func settledStatus(happened bool) string {
 	return store.OpFailed
 }
 
-// mayAnswer checks an answer: the caller may run the run's agent, and a live answer from another machine needs
+// mayAnswer checks an answer: the caller may run the run's agent, whether the approval is still pending or not, so a
+// 409 for an answered approval reaches only a key that may see its run; a live answer from another machine needs
 // operator.
 func (s *Server) mayAnswer(w http.ResponseWriter, r *http.Request) bool {
-	runID, err := s.agentOfApproval(r.PathValue("id"))
+	runID, err := s.runOfApproval(r.PathValue("id"))
 	if err != nil {
 		s.writeError(w, r, err)
 		return false
