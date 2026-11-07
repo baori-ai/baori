@@ -30,6 +30,6 @@ It never calls `POST /api/reload`, `POST /api/events`, `GET /api/workers` or `GE
 
 ## Refusals
 
-A refused call shows the `error` sentence of the guard's answer. An answer with no sentence reads `The guard answered <status> and gave no sentence.`, and no answer at all reads `The guard is not answering. Is baori dev still running?`.
+A refused call shows the `error` sentence of the guard's answer. The card does not send one answer twice: a value the guard refused with a 4xx shows that sentence again, until `Read the values again` forgets it, and an answer met with a 5xx or no answer can be sent again. An answer with no sentence reads `The guard answered <status> and gave no sentence.`, and no answer at all reads `The guard is not answering. Is baori dev still running?`.
 
 A fifth Play on the demo is not refused here: `POST /api/runs` starts it. The guard fails the run at the refund, and the teaching line arrives in the event stream. See [the limits](technical.md#limits).

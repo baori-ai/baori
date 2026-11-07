@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { createApi, guardApi, LOCAL_DEVELOPER, NO_ANSWER } from '../src/data/api.js'
+import { createApi, guardApi, isRefusal, LOCAL_DEVELOPER, NO_ANSWER } from '../src/data/api.js'
 import { packageRoot } from './bundle-support.js'
 
 interface Call {
@@ -64,6 +64,17 @@ void test('FR-41: a refusal is the guard own sentence', async () => {
   await assert.rejects(api.answer('a', { decision: 'approved', revision: 1 }), {
     message: 'a change must keep a number',
   })
+})
+
+void test('AC-24: only a 4xx is the guard refusing this answer', async () => {
+  const of = async (status: number): Promise<unknown> =>
+    answering({ error: 'no' }, status)
+      .api.answer('a', { decision: 'approved', revision: 1 })
+      .catch((error: unknown) => error)
+  assert.equal(isRefusal(await of(400)), true)
+  assert.equal(isRefusal(await of(409)), true)
+  assert.equal(isRefusal(await of(500)), false)
+  assert.equal(isRefusal(new Error(NO_ANSWER)), false)
 })
 
 void test('FR-53: a refusal with no sentence, and a guard gone, each read as one plain sentence', async () => {

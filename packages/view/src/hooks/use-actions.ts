@@ -1,6 +1,6 @@
 import { useCallback, useRef, type Dispatch } from 'react'
 
-import { NO_ANSWER, type Api, type Settlement } from '../data/api.js'
+import { isRefusal, type Api, type Settlement } from '../data/api.js'
 import { answerKey } from '../state/answer.js'
 import { canPlay, nextSample, type ViewAction } from '../state/reduce-view.js'
 import { liveCardRun } from '../state/replay.js'
@@ -64,23 +64,39 @@ const usePlay = (
   }
 }
 
-const useAnswer = ({ api, dispatch, refresh }: ActionEdges): Actions['answer'] => {
-  const sent = useRef(new Set<string>())
-  return async (answer) => {
-    const { id, ...parts } = answer
-    const key = answerKey(answer)
-    if (sent.current.has(key)) return
-    sent.current.add(key)
+/** One answer goes once. The guard's refusal stays with its answer until a fresh read forgets it. */
+const useAnswer = ({
+  api,
+  dispatch,
+  refresh,
+}: ActionEdges): Pick<Actions, 'answer' | 'freshRead'> => {
+  const sent = useRef(new Map<string, string | undefined>())
+  const answer: Actions['answer'] = async (answering) => {
+    const { id, ...parts } = answering
+    const key = answerKey(answering)
+    if (sent.current.has(key)) {
+      const refused = sent.current.get(key)
+      if (refused !== undefined) dispatch({ type: 'answering', answering: false, refused })
+      return
+    }
+    sent.current.set(key, undefined)
     dispatch({ type: 'answering', answering: true })
     try {
       await api.answer(id, parts)
       dispatch({ type: 'answering', answering: false })
       await refresh()
     } catch (error) {
-      if (sentenceOf(error) === NO_ANSWER) sent.current.delete(key)
+      if (isRefusal(error)) sent.current.set(key, sentenceOf(error))
+      else sent.current.delete(key)
       dispatch({ type: 'answering', answering: false, refused: sentenceOf(error) })
     }
   }
+  const freshRead: Actions['freshRead'] = async () => {
+    sent.current.clear()
+    dispatch({ type: 'answering', answering: false })
+    await refresh()
+  }
+  return { answer, freshRead }
 }
 
 const useSettle = ({ api, dispatch, refresh }: ActionEdges): Actions['settle'] => {
@@ -102,7 +118,7 @@ const useSettle = ({ api, dispatch, refresh }: ActionEdges): Actions['settle'] =
 }
 
 export function useActions(state: ViewState, edges: ActionEdges): Actions {
-  const { api, dispatch, refresh } = edges
+  const { api, dispatch } = edges
   const select = useCallback<Actions['select']>(
     async ({ id, state: word, pendingApprovals }) => {
       try {
@@ -115,15 +131,10 @@ export function useActions(state: ViewState, edges: ActionEdges): Actions {
     },
     [api, dispatch],
   )
-  const freshRead = async (): Promise<void> => {
-    dispatch({ type: 'answering', answering: false })
-    await refresh()
-  }
   return {
     play: usePlay(state, edges, select),
     select,
-    answer: useAnswer(edges),
-    freshRead,
+    ...useAnswer(edges),
     settle: useSettle(edges),
   }
 }
