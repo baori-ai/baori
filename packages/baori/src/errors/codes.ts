@@ -86,6 +86,13 @@ export const catalogCodes = [
   'entry-reserved-path',
   'entry-schedule-input',
   'entry-open-route-target',
+  'key-bad-name',
+  'key-reserved',
+  'key-taken',
+  'key-bad-permission',
+  'key-bad-expiry',
+  'key-unknown',
+  'key-file-broken',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

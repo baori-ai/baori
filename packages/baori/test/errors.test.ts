@@ -7,6 +7,7 @@ import { AI, resetFakes } from '../src/testing/index.js'
 import { startWorker } from '../src/worker/index.js'
 import { cliCases } from './cli-error-cases.js'
 import { entryCases } from './entry-error-cases.js'
+import { keyCases } from './key-error-cases.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
 import { Unfaked } from './__fixtures__/worker-shop/app/tools/steps.js'
 import { shopPlan, shopRoot } from './worker-support.js'
@@ -150,6 +151,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ],
   ...cliCases,
   ...entryCases,
+  ...keyCases,
 ]
 
 const acs: Partial<Record<CatalogCode, string>> = {
