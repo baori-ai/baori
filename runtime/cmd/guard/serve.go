@@ -193,7 +193,7 @@ func serve(ctx context.Context, listener net.Listener, s serving) error {
 	}
 	defer e.Close()
 	web := &http.Server{
-		Handler:           api.Handler(),
+		Handler:           withTestRoutes(s.clock, api.Handler()),
 		ReadHeaderTimeout: headerTimeout,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}

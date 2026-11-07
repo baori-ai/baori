@@ -5,6 +5,7 @@ The guard is under every agent and nobody configures it. These rules keep that t
 <!-- trigger: ** -->
 
 - Keys never live in code. MUST NOT commit a value that looks like a provider key or token (`sk-`, `ghp_`, `xoxb-`, `AKIA`, a JWT, a 32-plus character hex or base64 secret) anywhere in the repository, including tests and fixtures; fakes use obviously fake values such as `fake-key`. <!-- @rule RL-cdbf -->
+- A way in is keyed. In `entries/`, MUST NOT mark a route `.public()` or give a group `by: 'none'`: an open route accepts a call with no key. The one open route allowed is the example's `order-status` in `examples/acme-shop`, and test fixtures; anything else gives callers a key with `baori key:create`. <!-- @rule RL-2d3b -->
 - A write is written down. A class extending `Tool` that performs a write declares `access = 'write'`; the compiler refuses a tool used in a write position without it. A tool with no `access` is a read and may not have side effects. <!-- @rule RL-5359 -->
 - Secrets reach a tool only through the guard. Tool code MUST NOT read `process.env` for a credential and MUST NOT call `fetch`, `http` or a provider SDK with a real key; it uses the placeholder the guard swaps. <!-- @rule RL-384f -->
 - Fakes mode cannot reach anything. In fakes and replay mode no key is loaded, no connector is activated, only in-process fake systems are reachable, the scratch directory is the only writable path, and the guard refuses every outbound request. A test MUST fail if any fakes-mode path reaches live I/O. <!-- @rule RL-bf60 -->

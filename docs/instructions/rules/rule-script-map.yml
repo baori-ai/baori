@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-07T08:37:53.115Z
-rule_files_hash: sha256-850681189eee09766e76e6fa74bc1658b08df7956efd4f4b0fb53e3c2d3723f9
+generated_at: 2026-11-07T11:26:55.136Z
+rule_files_hash: sha256-c816cdb5115ef7bd13c41fb6382de61dadd2f8610cf18ccdb1f8e4ae377b6c41
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1263,6 +1263,20 @@ rules:
         runtime: node
         scope: changed-files
         last_validated_at: 2026-11-03T14:19:33.666Z
+        fixtures_passed: true
+  - id: RL-2d3b
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: "A way in is keyed. In `entries/`, MUST NOT mark a route `.public()` or give a group `by: 'none'`: an open route accepts a call with no key. The one open route allowed is the example's `order-status` in `examples/acme-shop`, and test fixtures; anything else gives callers a key with `baori key:create`."
+    text_hash: f3492e6635f6afa034369223d346423ccd057754f3f586114db0b966e2868c5e
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/security-by-default/002-no-open-route.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-07T11:30:00.000Z
         fixtures_passed: true
   - id: RL-5359
     source: docs/instructions/rules/baori/security-by-default.md

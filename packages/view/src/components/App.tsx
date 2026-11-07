@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 
 import { realClock } from '../data/clock.js'
 import { useApp } from '../hooks/use-app.js'
-import { KeyForm } from './KeyForm.js'
+import { KeyForm } from './key/KeyForm.js'
 import { Rail } from './Rail.js'
 import { SidePanel } from './panel/SidePanel.js'
 import { Workspace } from './Workspace.js'
@@ -12,12 +12,7 @@ export const App = (): ReactElement => {
   const { state, dispatch, actions, plan, rows } = model
   return (
     <div className="app">
-      {model.key.asking ? (
-        <KeyForm
-          {...(model.key.sentence === undefined ? {} : { sentence: model.key.sentence })}
-          onGive={model.key.give}
-        />
-      ) : null}
+      {model.key.asking ? <KeyForm sentence={model.key.sentence} onGive={model.key.give} /> : null}
       <Rail
         agents={state.agents}
         rows={rows}
