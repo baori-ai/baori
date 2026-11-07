@@ -24,6 +24,14 @@ void test('FR-29: a line of no length stays at its start', () => {
   )
 })
 
+void test('FR-29: a line with no points has no pulse', () => {
+  assert.deepEqual(pulseFrames([]), [])
+})
+
+void test('FR-30: a point along a line of one point stays on it', () => {
+  assert.deepEqual(pointAlong([{ x: 3, y: 4 }], 2), { x: 3, y: 4 })
+})
+
 void test('FR-30: a point along a line never runs off its last span', () => {
   const line = [
     { x: 0, y: 0 },

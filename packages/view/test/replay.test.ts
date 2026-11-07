@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { liveCardRun, READING_PACE_MS, replaySchedule } from '../src/state/replay.js'
+import { liveCardRun, liveCardRun, READING_PACE_MS, replaySchedule } from '../src/state/replay.js'
 import { reduceAll } from '../src/state/reduce-run.js'
 import { refundEvents } from './events-support.js'
 import { tokenValue } from './tokens-support.js'
@@ -30,4 +30,12 @@ void test('FR-48: a run holding an approval or a write, or still going, opens li
   assert.equal(liveCardRun('parked', 0), true)
   assert.equal(liveCardRun('running', 0), true)
   assert.equal(liveCardRun('completed', 0), false)
+})
+
+void test('FR-48: a run with a pending approval or a live state opens live, a finished one replays', () => {
+  assert.equal(liveCardRun('completed', 1), true)
+  assert.equal(liveCardRun('waiting', 0), true)
+  assert.equal(liveCardRun('parked', 0), true)
+  assert.equal(liveCardRun('running', 0), true)
+  assert.equal(liveCardRun('failed', 0), false)
 })

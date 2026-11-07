@@ -39,3 +39,10 @@ void test('AC-43: a chain inside a chain nests, and its edges take the absolute 
   const point = at(at(inner.edges, 0).points, 0)
   assert.ok(point.x > inner.x)
 })
+
+void test('AC-43: a chain of one has no line, and absolute takes no shift by default', () => {
+  const placed = absolute(composeShape({ kind: 'chain', id: 'top', children: [leaf('a')] }))
+  assert.deepEqual(placed.edges, [])
+  assert.equal(placed.x, 0)
+  assert.equal(placed.y, 0)
+})

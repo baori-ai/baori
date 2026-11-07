@@ -136,3 +136,19 @@ void test('FR-39: a hold names its step, and what the camera follows is the hold
   assert.equal(activePath(reduceAll(events.slice(0, 35))), 'largeRefund')
   assert.equal(activePath(reduceAll(events)), undefined)
 })
+
+void test('AC-4: a stopped step says its own sentence, and one with neither says nothing', () => {
+  const stepOf = (fields: object) => ({ ...emptyRun.steps.none, path: 's', ...fields })
+  const run = (fields: object) => ({
+    ...emptyRun,
+    order: ['missing', 's'],
+    steps: { s: stepOf(fields) },
+  })
+  assert.equal(
+    stoppedSentence(run({ status: 'stopped', sentence: 'held back' }) as never),
+    'held back',
+  )
+  assert.equal(stoppedSentence(run({ status: 'parked', error: 'unknown' }) as never), 'unknown')
+  assert.equal(stoppedSentence(run({ status: 'failed' }) as never), undefined)
+  assert.equal(stoppedSentence(run({ status: 'done' }) as never), undefined)
+})
