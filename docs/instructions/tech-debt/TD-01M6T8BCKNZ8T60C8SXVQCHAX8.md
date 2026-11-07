@@ -3,7 +3,7 @@ id: "TD-01M6T8BCKNZ8T60C8SXVQCHAX8"
 title: "npm run test:tap exits 1: the view's reporters clash with the NODE_OPTIONS tap reporter"
 kind: "bug"
 severity: "high"
-status: "open"
+status: "closed"
 files:
   - "package.json"
   - "packages/view/package.json"
@@ -16,7 +16,7 @@ session: "620df404-ef12-466d-a085-ae73f6a2d49a"
 created_at: "2026-11-07T05:40:23.257Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed: packages/view/scripts/run-tests.ts puts the reporter NODE_OPTIONS names in place of the screen reporter, so npm run test:tap passes end to end as TAP, with the lcov written and the per-file floor run; test-run.test.ts holds it."
 ---
 
 ## What

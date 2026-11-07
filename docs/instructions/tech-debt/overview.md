@@ -1,6 +1,5 @@
 <!-- paqad:tech-debt:start -->
 - [TD-01M6T8ZZZAHQWCBKE4RA3MHC8K](TD-01M6T8ZZZAHQWCBKE4RA3MHC8K.md) (debt, low): Two root AC-3 golden tests skip since a later commit changed the contract examples
-- [TD-01M6T8BCKNZ8T60C8SXVQCHAX8](TD-01M6T8BCKNZ8T60C8SXVQCHAX8.md) (bug, high): npm run test:tap exits 1: the view's reporters clash with the NODE_OPTIONS tap reporter
 - [TD-01M6T7668HF86BTY26DY0DJCHT](TD-01M6T7668HF86BTY26DY0DJCHT.md) (debt, low): With the panel closed a long flow is a thin band with text near 8px at 1920
 - [TD-01M6SJG2BWZ9C6Q4KECZD6VHH1](TD-01M6SJG2BWZ9C6Q4KECZD6VHH1.md) (gap, low): Runs are lost when baori dev itself restarts
 - [TD-01M6SJG1S7ZTBW9CM0SR2TAK2P](TD-01M6SJG1S7ZTBW9CM0SR2TAK2P.md) (follow-up, low): The living view has no live production mode
