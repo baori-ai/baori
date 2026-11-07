@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { AnsweredCard } from '../src/components/panel/card/AnsweredCard.js'
 import { ApprovalCard } from '../src/components/panel/card/ApprovalCard.js'
 import { Countdown } from '../src/components/panel/card/Countdown.js'
 import { SidePanel } from '../src/components/panel/SidePanel.js'
@@ -196,4 +197,20 @@ void test('FR-32: the output panel shows the output or says there is none yet, a
   assert.ok(panel(emptyView, 'output').includes('no output yet'))
   const bare = render(SidePanel, { state: emptyView, path: 'nope', actions, clock, dispatch: noop })
   assert.ok(bare.includes('nope'))
+})
+
+void test('FR-45: an approved card beside a run that then failed does not read as a success', () => {
+  const approval = {
+    path: 'largeRefund',
+    status: 'approved',
+    approvers: [],
+    count: 1,
+    shows: {},
+    proposed: {},
+    canChange: [],
+  } as const
+  const failed = render(AnsweredCard, { approval, runEnded: 'already done once for order A-1001' })
+  assert.ok(!failed.includes('card-title-done'))
+  assert.match(failed, /did not finish after this answer: already done once for order A-1001/)
+  assert.ok(render(AnsweredCard, { approval }).includes('card-title-done'))
 })
