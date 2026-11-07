@@ -134,6 +134,7 @@ The owner accepted the rest of this section and the next three on 6 November 202
 | level    | 240ms |
 | pour     | 420ms |
 | stamp    | 420ms |
+| fill     | 2400ms |
 
 | Easing            | Value                      |
 | ----------------- | -------------------------- |
@@ -164,7 +165,7 @@ The dot that carries the ticket through a story reads these at runtime, because 
 | `--drop-slosh`         | 9     | Degrees the water leans back at full speed                      |
 | `--drop-ring-wait`     | 2     | The hollow ring around the dot while a person decides           |
 
-While a person decides the ring breathes once every `--duration-wait-breathe` and closes in over `--duration-wait-close` when they approve. A stamp lands on the approval card over `--duration-stamp` with `--ease-land`, a small overshoot.
+While a person decides the ring breathes once every `--duration-wait-breathe` and closes in over `--duration-wait-close` when they approve. A stamp lands on the approval card over `--duration-stamp` with `--ease-land`, a small overshoot. At the end of a completed run the well fills from the bottom over `--duration-fill`.
 
 | Token                     | Value  |
 | ------------------------- | ------ |
