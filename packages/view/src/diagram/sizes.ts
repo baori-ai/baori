@@ -22,7 +22,7 @@ export const GAPS = {
   row: of(1),
   corner: of(1),
   lock: of(4),
-  stubDrop: of(4),
+  stubDrop: of(3),
   stubIn: of(1),
   stubRun: of(2),
 } as const

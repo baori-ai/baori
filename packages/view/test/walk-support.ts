@@ -43,7 +43,6 @@ export interface Measured {
   readonly stageHeight: number
   readonly aimMiddleX: number
   readonly aimInside: boolean
-  readonly drawnHeight: number
   readonly drawingInside: boolean
   readonly pageScrolls: boolean
 }
@@ -65,7 +64,6 @@ export const measured = (page: Page, path: string): Promise<Measured> =>
       stageHeight: stage.height,
       aimMiddleX: aim.x + aim.width / 2,
       aimInside: aim.x >= stage.x && aim.right <= stage.right,
-      drawnHeight: drawn.height,
       drawingInside: drawn.x >= stage.x && drawn.right <= stage.right,
       pageScrolls: root.scrollWidth > root.clientWidth,
     }
