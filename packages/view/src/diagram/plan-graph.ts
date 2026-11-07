@@ -27,9 +27,23 @@ export interface GraphEdge {
   readonly points: readonly Point[]
 }
 
+export interface GraphStub {
+  readonly id: string
+  readonly kind: EdgeKind
+  readonly from: string
+  readonly label: string
+  readonly word: 'tool' | 'channel'
+  readonly lock: boolean
+  readonly lines: readonly GraphEdge[]
+  readonly points: readonly Point[]
+  readonly end: Point
+  readonly words: Point & Readonly<Record<'width' | 'height', number>>
+}
+
 export interface PlanGraph {
   readonly nodes: readonly GraphNode[]
   readonly edges: readonly GraphEdge[]
+  readonly stubs?: readonly GraphStub[]
   readonly width: number
   readonly height: number
 }

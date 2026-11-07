@@ -17,6 +17,27 @@
   outline-offset: calc(var(--focus-width) * -1);
 }
 
+.stage.has-off-stage::before,
+.stage.has-off-stage::after {
+  block-size: 100%;
+  content: '';
+  inline-size: var(--space-5);
+  inset-block-start: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+
+.stage.has-off-stage::before {
+  background: linear-gradient(to right, var(--color-background), transparent);
+  inset-inline-start: 0;
+}
+
+.stage.has-off-stage::after {
+  background: linear-gradient(to left, var(--color-background), transparent);
+  inset-inline-end: 0;
+}
+
 .camera {
   inline-size: max-content;
   transform-origin: 0 0;
@@ -420,6 +441,10 @@
 .end-channel {
   border-block-end: var(--border-thin) solid var(--color-muted);
   border-inline-start: var(--border-thick) solid var(--color-muted);
+}
+
+.stub-words {
+  padding-inline: 0;
 }
 
 .end-entry,
