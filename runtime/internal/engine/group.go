@@ -217,7 +217,7 @@ func (r *runner) announceAgent(a at) {
 
 // runAgent runs a sub-agent's inline plan in a context of its own, under the agent step's path.
 func (r *runner) runAgent(ctx context.Context, a at) flow {
-	child := scope.New(a.input)
+	child := r.newScope(a.input)
 	f := frame{scope: child, prefix: a.path, parent: a.span, fence: a.frame.fence}
 	outcome := r.runSteps(ctx, f, a.step.Plan.Steps)
 	if outcome.kind == flowPause {
