@@ -1,11 +1,12 @@
 {
-  "applied_at": "2026-11-03T10:18:45.509Z",
-  "paqad_version": "1.117.0",
+  "applied_at": "2026-11-07T08:39:17.427Z",
+  "paqad_version": "1.123.0",
   "files": {
-    "tickets.yaml": "b14b081f8a951375a7700644953627d50135c0f8852fa6039697c68fa2c68b5c",
-    "branches.yaml": "f950afb1de47d3e3885b58b115912b0d75a15c5adb5f35c8600224c34927f625",
-    "commits.yaml": "a8179858702dfa821b39eea94f690fd628267d4905f9203acfc48a8191273c7d",
-    "pull-requests.yaml": "4c23458b457c09432d51d9c6cb9cfdd23cc97fa34519c582096e2fac2467d196",
-    "enforcement.yaml": "5b954fe4cd7a75fd2b112f8d2cd2a88ea2b293830388636e2f1cc39ba0dc2705"
+    "tickets.yaml": "27dbd0d6e805e24da4524919b806adbdf3831570b8d69dc58daa980e231a17ff",
+    "branches.yaml": "c7311cedb7680e7effc3c6e0d5f4d034631fab96ab87119be26381563fd5f4f6",
+    "commits.yaml": "19182398e31de0a285c08746c09ac2b9c202ff233b108548d683560706607ebf",
+    "pull-requests.yaml": "98060cfb09ad94edf58e0ed5f7ceca93c31556e31c8e22beee9470ed92558a45",
+    "enforcement.yaml": "5b954fe4cd7a75fd2b112f8d2cd2a88ea2b293830388636e2f1cc39ba0dc2705",
+    "design-sign-off.yaml": "e3ba1eb401f983a22e5cc97c9755aebb66654585cdffc106d2ef3554a2d4440e"
   }
 }

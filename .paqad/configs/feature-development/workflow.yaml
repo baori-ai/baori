@@ -1,4 +1,85 @@
 # Lanes, stage helpers, stage tracking, and per stage: effort, model, extra reads and instructions.
-# Only settings this team changed live here; everything else uses paqad's default.
-# See every setting, its value and where it comes from: paqad-ai config show
+# To change a setting, remove the # in front of it. Settings added later aren't listed here. See .paqad/.config.example or run paqad-ai config show.
+# A setting left commented out uses paqad's default, which can improve in a later version.
+# Inside a group, also remove the # in front of the group name, such as updates:.
 schema_version: 1
+
+# Stops a change once the spec is written, so nothing is implemented.
+# stop_after: none
+
+# stages:
+#   planning:
+#     research:
+#       # Runs the market research helper during planning.
+#       market: false
+#       # Runs the design research helper during planning.
+#       design: false
+#     # How hard the planning stage helper thinks, where inherit uses the effort of the main session and `paqad-ai stage settings` applies a change.
+#     effort: high
+#     # The model the planning stage helper runs on, where inherit uses the model of the main session and `paqad-ai stage settings` applies a change.
+#     model: inherit
+#     # Paths added to paqad's own read list for the planning stage.
+#     read: []
+#     # Instructions added after paqad's own instructions for the planning stage.
+#     instructions: []
+#     # What planning does when a change has no module owner yet: defer it to later, or stop.
+#     module_attribution: defer
+#   specification:
+#     # How hard the specification stage helper thinks, where inherit uses the effort of the main session and `paqad-ai stage settings` applies a change.
+#     effort: high
+#     # The model the specification stage helper runs on, where inherit uses the model of the main session and `paqad-ai stage settings` applies a change.
+#     model: inherit
+#     # Paths added to paqad's own read list for the specification stage.
+#     read: []
+#     # Instructions added after paqad's own instructions for the specification stage.
+#     instructions: []
+#   development:
+#     # How hard the development stage helper thinks, where inherit uses the effort of the main session and `paqad-ai stage settings` applies a change.
+#     effort: inherit
+#     # The model the development stage helper runs on, where inherit uses the model of the main session and `paqad-ai stage settings` applies a change.
+#     model: inherit
+#     # Paths added to paqad's own read list for the development stage.
+#     read: []
+#     # Instructions added after paqad's own instructions for the development stage.
+#     instructions: []
+#   review:
+#     # How hard the review stage helper thinks, where inherit uses the effort of the main session and `paqad-ai stage settings` applies a change, and a lighter review catches less.
+#     effort: high
+#     # The model the review stage helper runs on, where inherit uses the model of the main session and `paqad-ai stage settings` applies a change.
+#     model: inherit
+#     # Paths added to paqad's own read list for the review stage.
+#     read: []
+#     # Instructions added after paqad's own instructions for the review stage.
+#     instructions: []
+#   checks:
+#     # How hard the checks stage helper thinks, where inherit uses the effort of the main session and `paqad-ai stage settings` applies a change.
+#     effort: low
+#     # The model the checks stage helper runs on, where inherit uses the model of the main session and `paqad-ai stage settings` applies a change.
+#     model: inherit
+#     # Paths added to paqad's own read list for the checks stage.
+#     read: []
+#     # Instructions added after paqad's own instructions for the checks stage.
+#     instructions: []
+#   documentation_sync:
+#     # How hard the documentation_sync stage helper thinks, where inherit uses the effort of the main session and `paqad-ai stage settings` applies a change.
+#     effort: low
+#     # The model the documentation_sync stage helper runs on, where inherit uses the model of the main session and `paqad-ai stage settings` applies a change.
+#     model: inherit
+#     # Paths added to paqad's own read list for the documentation_sync stage.
+#     read: []
+#     # Instructions added after paqad's own instructions for the documentation_sync stage.
+#     instructions: []
+#   delivery:
+#     # Paths added to paqad's own read list for the delivery stage.
+#     read: []
+#     # Instructions added after paqad's own instructions for the delivery stage.
+#     instructions: []
+
+# stage_helpers:
+#   # Uses a team of helper agents for work on the full lane.
+#   team_agents: true
+#   # The lanes on which each feature-development stage runs in its own helper agent, and full is always included.
+#   on_lanes: [ full ]
+
+# How firmly paqad checks that every feature-development stage was run and recorded.
+# stage_tracking: block

@@ -12,10 +12,10 @@ commands:
   migrate: ""
   build: npm run build
 testing:
-  runner_id: node-test
-  detected_by: agent
-  recorded_at: 2026-11-03T12:14:24.767Z
-  lockfile_hash: sha256:0e6b1117275a2c2196365578393d0977d81f96f31e29a7093b911e88ca98f859
+  runner_id: vitest
+  detected_by: script
+  recorded_at: 2026-11-06T23:20:07.601Z
+  lockfile_hash: sha256:173cdde55054636088e2fe228331433ceb7bb3bc7eef59cea308924a2e951755
   parallel: native
 compliance_packs: []
 mcp:
@@ -30,8 +30,9 @@ active_capabilities:
   - security
 stack_profile:
   frameworks:
-    - node-library
-  traits: []
+    - react
+  traits:
+    - vite-spa
   toolchains:
     - ecosystem: node
       package_manager: pnpm
@@ -60,7 +61,12 @@ stack_profile:
     - ecosystem: node
       package_manager: npm
       lockfile: packages/view/package-lock.json
-  version_bands: []
+  version_bands:
+    - name: react:^19
+      package_name: react
+      range: ^19
+      locked_version: 19.3.1
+      source: manifest
   sources:
     - file: package-lock.json
       kind: lockfile
@@ -80,6 +86,3 @@ stack_profile:
     - file: runtime/go.mod
       kind: manifest
       detail: Used for stack detection and version resolution
-    - file: interactive-onboarding
-      kind: fallback
-      detail: User-selected fallback stack profile

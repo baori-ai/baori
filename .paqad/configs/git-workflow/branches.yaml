@@ -22,21 +22,15 @@ template: "{prefix}/{ticket}-{title_slug}"
 slug_max_length: 50
 
 types:
-  feat:
-    prefix: feat
+  feature:
+    prefix: feature
     commit_type: feat
-    ticket_types:
-      - Story
-  fix:
-    prefix: fix
+  bugfix:
+    prefix: bugfix
     commit_type: fix
-    ticket_types:
-      - Bug
-  chore:
-    prefix: chore
-    commit_type: chore
-    ticket_types:
-      - Task
+  hotfix:
+    prefix: hotfix
+    commit_type: fix
 
 # The type used when nothing else decides it.
-default_type: feat
+default_type: feature

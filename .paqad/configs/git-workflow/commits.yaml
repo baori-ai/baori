@@ -6,7 +6,7 @@
 #   free   no style check
 schema_version: 1
 
-template: "{type}({scope}): {summary}\n\nRefs: {ticket}"
+template: "{ticket}: {summary}"
 
 # true adds a Signed-off-by line (git commit -s).
 sign_off: false
@@ -18,3 +18,6 @@ ask_when_unspecified: true
 summary:
   style: plain
   max_length: 72
+
+# Whether the attribution of the coding agent stays on your commits and pull requests (keep or strip), while the paqad delivery footer is never changed.
+# ai_attribution: strip

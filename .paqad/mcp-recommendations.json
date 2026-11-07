@@ -10,7 +10,32 @@
       "replaces": [
         "web-search-design-research"
       ],
-      "why": "node-library project"
+      "why": "react project"
+    },
+    {
+      "name": "vite-inspector",
+      "provides": [
+        "build-graph",
+        "asset-manifest",
+        "hmr-config"
+      ],
+      "replaces": [
+        "vite-config-scanning",
+        "asset-manifest-scanning"
+      ],
+      "why": "react project"
+    },
+    {
+      "name": "react-router-mcp",
+      "provides": [
+        "route-tree",
+        "lazy-chunks",
+        "navigation-boundaries"
+      ],
+      "replaces": [
+        "manual-route-documentation"
+      ],
+      "why": "react project"
     }
   ]
 }
