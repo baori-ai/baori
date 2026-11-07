@@ -12,6 +12,7 @@ export interface BoardRow {
   readonly kind: string
   readonly focus: string
   readonly caption: string
+  readonly stamps: readonly string[]
 }
 
 const board = (): string =>
@@ -19,7 +20,8 @@ const board = (): string =>
 
 const rowOf = (line: string): BoardRow => {
   const cells = line.split(' | ').map((cell) => cell.replace(/^\| ?/, '').trim())
-  const [, start = '', chapter = '', beat = '', , caption = ''] = cells
+  const [, start = '', chapter = '', beat = '', , caption = '', last = ''] = cells
+  const stamps = last.replace(/\|$/, '').trim()
   const [kind = '', focus = ''] = beat.split(' ')
   return {
     start: start.replace(' s', ''),
@@ -27,6 +29,7 @@ const rowOf = (line: string): BoardRow => {
     kind,
     focus: focus.replaceAll('`', ''),
     caption,
+    stamps: stamps === '' ? [] : stamps.split(', '),
   }
 }
 
