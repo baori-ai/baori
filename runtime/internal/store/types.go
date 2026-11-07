@@ -55,6 +55,8 @@ type Run struct {
 	RootSpan string          `json:"rootSpan"`
 	Created  time.Time       `json:"created"`
 	Worker   int             `json:"worker,omitempty"`
+	Actor    events.Actor    `json:"actor"`
+	Entry    string          `json:"entry,omitempty"`
 }
 
 // StepResult is what a step left behind: enough to skip it and rebuild the context on resume.

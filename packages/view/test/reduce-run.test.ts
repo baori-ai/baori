@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { reduceAll, reduceRun } from '../src/state/reduce-run.js'
+import { actorWords } from '../src/state/actor.js'
 import { emptyRun, isLive } from '../src/state/run-state.js'
 import { stepOf, custom, made, refundEvents, stepRef } from './events-support.js'
 
@@ -177,4 +178,25 @@ void test('FR-27: a step starting beside a pending approval leaves the run waiti
   })
   const run = reduceAll([started(1, 'x'), asked, started(3, 'y')])
   assert.equal(run.status, 'waiting')
+})
+
+void test('AC-29: a RUN_STARTED with no actor reads as not recorded, and one with an actor keeps it', () => {
+  const old = { type: 'RUN_STARTED', agent: 'a', version: '1', mode: 'fakes', threadId: 't' }
+  const before = reduceRun(emptyRun, made(1, old))
+  assert.equal(before.status, 'running')
+  assert.equal(actorWords(before.actor), 'not recorded')
+  const now = reduceRun(emptyRun, made(1, { ...old, actor: { kind: 'dev' } }))
+  assert.equal(actorWords(now.actor), 'dev key')
+})
+
+void test('AC-7: each actor kind has its words', () => {
+  assert.equal(actorWords({ kind: 'api-key', name: 'desk' }), 'key desk')
+  assert.equal(actorWords({ kind: 'api-key' }), 'key unnamed')
+  assert.equal(
+    actorWords({ kind: 'system', name: 'schedule:nightly-report' }),
+    'schedule:nightly-report',
+  )
+  assert.equal(actorWords({ kind: 'system' }), 'schedule')
+  assert.equal(actorWords({ kind: 'none' }), 'no key')
+  assert.equal(actorWords({ kind: 'other' }), 'not recorded')
 })

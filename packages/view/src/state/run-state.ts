@@ -1,3 +1,4 @@
+import type { Actor } from './actor.js'
 export const stepStatuses = [
   'running',
   'waiting',
@@ -75,6 +76,7 @@ export interface RunState {
   readonly agent?: string
   readonly version?: string
   readonly mode?: string
+  readonly actor?: Actor
   readonly input?: unknown
   readonly status: RunStatus
   readonly startedAt?: number
