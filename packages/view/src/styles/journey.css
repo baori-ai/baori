@@ -1,0 +1,128 @@
+.stage.is-journey {
+  background: var(--color-stage);
+  cursor: default;
+}
+
+.stage.is-journey .camera {
+  transition: transform var(--duration-camera) var(--ease-drop);
+}
+
+.is-journey foreignObject {
+  overflow: visible;
+}
+
+.spot-node {
+  transition: opacity var(--duration-camera) var(--ease-standard);
+}
+
+.spot-node.is-dim {
+  opacity: 0.33;
+}
+
+.is-journey .line {
+  stroke: var(--color-line);
+}
+
+.is-journey .line-solid .line,
+.is-journey .line-flowing .line {
+  stroke: var(--color-accent);
+}
+
+.is-journey .node {
+  background: var(--color-surface-raised);
+  border-color: var(--color-line);
+  box-shadow: var(--shadow-raised);
+  gap: var(--space-1);
+  transition: transform var(--duration-camera) var(--ease-drop);
+}
+
+.is-journey .node:hover {
+  transform: none;
+}
+
+.is-journey .spot-node.is-spot .node {
+  box-shadow: var(--shadow-lifted);
+  transform: scale(1.04);
+}
+
+.is-journey .node-gate,
+.is-journey .spot-node.is-spot .node-gate {
+  background: none;
+  box-shadow: none;
+}
+
+.is-journey .node-diamond polygon {
+  fill: var(--color-surface-raised);
+  stroke: var(--color-line);
+}
+
+.journey-kind {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-ui-strong);
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
+}
+
+.journey-title {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  flex: none;
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-display-medium);
+  -webkit-line-clamp: 2;
+  line-height: var(--leading-tight);
+  overflow: hidden;
+}
+
+.journey-question {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-display-medium);
+  line-height: var(--leading-tight);
+}
+
+.journey-else,
+.journey-name {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}
+
+.journey-name {
+  color: var(--color-text);
+  font-weight: var(--weight-ui-strong);
+}
+
+.journey-chip {
+  align-self: flex-start;
+}
+
+.node-gate .journey-chip {
+  align-self: center;
+}
+
+.journey-chip.is-next {
+  color: var(--color-accent);
+}
+
+.is-journey .lanes-label,
+.is-journey .frame-label {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.is-journey .end {
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage.is-journey .camera,
+  .spot-node,
+  .is-journey .node {
+    transition: none;
+  }
+}

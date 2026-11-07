@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 
 import { lineState } from '../../diagram/edges.js'
 import type { Sentences } from '../../diagram/explain.js'
+import { spotClass, type Journey } from '../../diagram/journey/spot.js'
 import type { GraphEdge, GraphNode, PlanGraph } from '../../diagram/plan-graph.js'
 import { stubLine } from '../../diagram/stage/stubs.js'
 import type { RunState } from '../../state/run-state.js'
@@ -17,20 +18,21 @@ export interface DiagramProps {
   readonly sentences?: Sentences | undefined
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
+  readonly journey?: Journey | undefined
 }
 
 const isTechnicalEdge = ({ kind }: GraphEdge): boolean => kind !== 'flow'
 const isTechnicalNode = ({ kind }: GraphNode): boolean => kind === 'tool' || kind === 'channel'
 
 export const Diagram = (props: DiagramProps): ReactElement => {
-  const { graph, run, live, sentences } = props
+  const { graph, run, live, sentences, journey } = props
   const plain = sentences !== undefined
   const edges = plain ? graph.edges.filter((edge) => !isTechnicalEdge(edge)) : graph.edges
   const stubs = plain ? [] : (graph.stubs ?? [])
   const nodes = plain ? graph.nodes.filter((node) => !isTechnicalNode(node)) : graph.nodes
   return (
     <svg
-      className={`diagram ${plain ? 'is-explain' : ''}`}
+      className={`diagram ${plain ? 'is-explain' : ''} ${journey === undefined ? '' : 'is-journey'}`}
       role="group"
       aria-label="The living diagram of this agent"
       width={graph.width}
@@ -43,9 +45,19 @@ export const Diagram = (props: DiagramProps): ReactElement => {
       {stubs.map((stub) => (
         <StubLine key={stub.id} stub={stub} state={stubLine(stub, run, live)} />
       ))}
-      {nodes.map((node) => (
-        <NodeOf key={node.id} node={node} drawing={props} />
-      ))}
+      {nodes.map((node) =>
+        journey === undefined ? (
+          <NodeOf key={node.id} node={node} drawing={props} />
+        ) : (
+          <g
+            key={node.id}
+            className={`spot-node ${spotClass(node.id, journey.spotlit)}`}
+            data-node={node.id}
+          >
+            <NodeOf node={node} drawing={props} />
+          </g>
+        ),
+      )}
     </svg>
   )
 }

@@ -1,8 +1,9 @@
-import type { ReactElement } from 'react'
+import type { Dispatch, ReactElement } from 'react'
 
 import { realClock } from '../data/clock.js'
+import { nextPath } from '../diagram/journey/next-step.js'
 import type { AppModel } from '../hooks/use-app.js'
-import { canPlay, isEmptyState } from '../state/reduce-view.js'
+import { canPlay, isEmptyState, type ViewAction } from '../state/reduce-view.js'
 import { EmptyState } from './EmptyState.js'
 import { Header } from './Header.js'
 import { Notices } from './Notices.js'
@@ -12,8 +13,23 @@ export interface WorkspaceProps {
   readonly model: AppModel
 }
 
+const opener =
+  (dispatch: Dispatch<ViewAction>) =>
+  (path: string): void => {
+    dispatch({ type: 'panel', path, focus: true })
+  }
+
+const expander =
+  (dispatch: Dispatch<ViewAction>) =>
+  (path: string): void => {
+    dispatch({ type: 'expand', path })
+  }
+
+const nextOf = ({ spot, plan, state }: AppModel): string | undefined =>
+  spot === undefined || plan === undefined ? undefined : nextPath(plan, state.run)
+
 export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
-  const { state, dispatch, plan, graph, play, sentences, caption } = model
+  const { state, dispatch, plan, graph, play, sentences, caption, spot } = model
   const empty = isEmptyState(state)
   return (
     <main className="main">
@@ -35,14 +51,12 @@ export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
           graph={graph}
           run={state.run}
           live={!state.streamGone && !state.guardGone}
-          onOpen={(path) => {
-            dispatch({ type: 'panel', path, focus: true })
-          }}
-          onExpand={(path) => {
-            dispatch({ type: 'expand', path })
-          }}
+          onOpen={opener(dispatch)}
+          onExpand={expander(dispatch)}
           panel={state.panel}
           sentences={sentences}
+          spot={spot}
+          next={nextOf(model)}
         />
       )}
       <p className="caption" aria-live="polite" data-caption="yes">

@@ -5,6 +5,7 @@ import { App } from './components/App.js'
 import './tokens.css'
 import './styles/base.css'
 import './styles/diagram.css'
+import './styles/journey.css'
 import './styles/shell.css'
 import './styles/panel.css'
 

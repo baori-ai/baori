@@ -1,9 +1,11 @@
-import { useMemo, useRef, type ReactElement } from 'react'
+import { useMemo, useRef, type ReactElement, type RefObject } from 'react'
 
 import type { Sentences } from '../diagram/explain.js'
+import { journeyGraph } from '../diagram/journey/journey-graph.js'
+import { spotOf, type Journey, type Spot } from '../diagram/journey/spot.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
 import { stagedGraph } from '../diagram/stage/stubs.js'
-import { useCamera } from '../hooks/use-camera.js'
+import { useCamera, type Camera } from '../hooks/use-camera.js'
 import type { RunState } from '../state/run-state.js'
 import { activePath } from '../state/selectors.js'
 import { CameraView } from './diagram/CameraView.js'
@@ -16,23 +18,52 @@ export interface StageProps {
   readonly live: boolean
   readonly panel?: string | undefined
   readonly sentences?: Sentences | undefined
+  readonly spot?: Spot | undefined
+  readonly next?: string | undefined
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
 }
 
-export const Stage = (props: StageProps): ReactElement => {
-  const { run, panel } = props
+const drawnGraph = (graph: PlanGraph, story: boolean, open: boolean): PlanGraph => {
+  if (story) return journeyGraph(graph)
+  return open ? stagedGraph(graph) : graph
+}
+
+const classOf = (flags: Readonly<Record<string, boolean>>): string =>
+  ['stage', ...Object.entries(flags).flatMap(([name, on]) => (on ? [name] : []))].join(' ')
+
+interface Picture {
+  readonly graph: PlanGraph
+  readonly journey: Journey | undefined
+  readonly camera: Camera
+}
+
+const usePicture = (props: StageProps, stage: RefObject<HTMLElement | null>): Picture => {
+  const { run, panel, spot } = props
   const open = panel !== undefined
-  const graph = useMemo(() => (open ? stagedGraph(props.graph) : props.graph), [props.graph, open])
+  const story = spot !== undefined
+  const graph = useMemo(() => drawnGraph(props.graph, story, open), [props.graph, story, open])
+  const spotlit = spot === undefined ? undefined : spotOf(graph, spot, run)
+  const camera = useCamera(stage, graph, { aim: activePath(run) ?? panel, fitted: !open, spotlit })
+  return {
+    graph,
+    camera,
+    journey: spotlit === undefined ? undefined : { spotlit, next: props.next },
+  }
+}
+
+export const Stage = (props: StageProps): ReactElement => {
   const stage = useRef<HTMLElement>(null)
-  const aim = activePath(run) ?? panel
-  const { frame, offStage, dragging, moves } = useCamera(stage, graph, {
-    aim,
-    fitted: !open,
-  })
+  const { graph, journey, camera } = usePicture(props, stage)
+  const { frame, offStage, dragging, moves } = camera
+  const story = journey !== undefined
   return (
     <section
-      className={`stage ${dragging ? 'is-dragging' : ''} ${offStage ? 'has-off-stage' : ''}`}
+      className={classOf({
+        'is-journey': story,
+        'is-dragging': dragging,
+        'has-off-stage': offStage,
+      })}
       ref={stage}
       aria-label="Diagram"
       tabIndex={0}
@@ -48,12 +79,13 @@ export const Stage = (props: StageProps): ReactElement => {
       <CameraView frame={frame}>
         <Diagram
           graph={graph}
-          run={run}
+          run={props.run}
           live={props.live}
           onOpen={props.onOpen}
           onExpand={props.onExpand}
-          panel={panel}
+          panel={props.panel}
           sentences={props.sentences}
+          journey={journey}
         />
       </CameraView>
       {offStage ? <StageHint /> : null}

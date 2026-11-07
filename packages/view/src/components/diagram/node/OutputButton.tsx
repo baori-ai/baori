@@ -5,9 +5,15 @@ import { OUTPUT } from '../../../diagram/plan-graph.js'
 export interface OutputButtonProps {
   readonly done: boolean
   readonly onOpen: (path: string) => void
+  readonly plain?: boolean
 }
 
-export const OutputButton = ({ done, onOpen }: OutputButtonProps): ReactElement => (
+const wordOf = (done: boolean, plain: boolean): string => {
+  if (plain) return 'Result'
+  return done ? 'done' : 'not yet'
+}
+
+export const OutputButton = ({ done, onOpen, plain = false }: OutputButtonProps): ReactElement => (
   <button
     type="button"
     className={`end end-output ${done ? 'is-done' : ''}`}
@@ -16,7 +22,7 @@ export const OutputButton = ({ done, onOpen }: OutputButtonProps): ReactElement 
       onOpen(OUTPUT)
     }}
   >
-    <span className="end-word">{done ? 'done' : 'not yet'}</span>
-    <span className="end-label">output</span>
+    <span className="end-word">{wordOf(done, plain)}</span>
+    <span className="end-label">{plain ? 'What changed' : 'output'}</span>
   </button>
 )
