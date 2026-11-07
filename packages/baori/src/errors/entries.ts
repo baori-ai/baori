@@ -13,3 +13,7 @@ export function badWay(way: string): BuildError {
     `The way in ${way} is not one entry() reads. Write http, http:/path starting with a slash, or mcp.`,
   )
 }
+
+export function badSchedule(sentence: string): BuildError {
+  return new BuildError('entry-bad-schedule', `The schedule ${sentence}.`)
+}

@@ -1,4 +1,5 @@
 import { record, type AgentClass, type Recorded } from './recorder.js'
+import { Schedule } from './Schedule.js'
 import { checkedPath, parseWay } from './ways.js'
 
 /** What registering a way in gives back: .public() marks it open to a call with no key. */
@@ -33,8 +34,15 @@ function mcp(agent: AgentClass): EntryHandle {
   return handle([record({ kind: 'mcp', agent })])
 }
 
+function schedule(agent: AgentClass): Schedule {
+  const draft = {}
+  record({ kind: 'schedule', agent, schedule: draft })
+  return new Schedule(draft)
+}
+
 /**
  * Registers ways into an agent from a file in entries/: entry(['http:/refunds', 'mcp'], Refund),
- * entry.http('/refunds', Refund) or entry.mcp(Refund).
+ * entry.http('/refunds', Refund), entry.mcp(Refund) or
+ * entry.schedule(NightlyReport).daily().at(6).in('Europe/Amsterdam').
  */
-export const entry = Object.assign(ways, { http, mcp })
+export const entry = Object.assign(ways, { http, mcp, schedule })

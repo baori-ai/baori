@@ -98,6 +98,11 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ['reserved-key', 'a step keyed actor', rules('actorKey')],
   ['entry-later-kind', 'a webhook way in', registers(() => entry(['webhook:zendesk'], Base))],
   ['entry-bad-way', 'a way in with no slash', registers(() => entry.http('refunds', Base))],
+  [
+    'entry-bad-schedule',
+    'a schedule at hour 24',
+    registers(() => entry.schedule(Base).daily().at(24)),
+  ],
   ['duplicate-id', 'an .as name another line uses', rules('dupId')],
   ['two-waits', 'two waits without a name', rules('twoWaits')],
   ['approval-without-write', 'an approval with no write after it', rules('lonely')],
