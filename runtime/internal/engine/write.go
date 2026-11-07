@@ -210,8 +210,8 @@ func (w *writer) uniqueKey() (key []string, sentence string, err error) {
 	if w.r.e.options.Mode != ModeFakes {
 		return key, said, nil
 	}
-	return key, fmt.Sprintf("%s: the unique rule on %s allows one for each %s, and restarting baori dev resets it on fakes",
-		said, s.Tool, strings.Join(fields, " and ")), nil
+	teach := "the unique rule on %s allows one for each %s, and restarting baori dev resets it on fakes"
+	return key, said + ": " + fmt.Sprintf(teach, s.Tool, strings.Join(fields, " and ")), nil
 }
 
 func uniqueName(path string) string {
