@@ -73,6 +73,10 @@ export const catalogCodes = [
   'entry-later-kind',
   'entry-bad-way',
   'entry-bad-schedule',
+  'entry-bad-rate-limit',
+  'entry-bad-group',
+  'entry-open-without-public',
+  'entry-public-rate-limit',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

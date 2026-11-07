@@ -1,4 +1,5 @@
-import { record, type AgentClass, type Recorded } from './recorder.js'
+import { groupSettings, type GroupOptions } from './group.js'
+import { record, withGroup, type AgentClass, type Recorded } from './recorder.js'
 import { Schedule } from './Schedule.js'
 import { checkedPath, parseWay } from './ways.js'
 
@@ -40,9 +41,14 @@ function schedule(agent: AgentClass): Schedule {
   return new Schedule(draft)
 }
 
+function group(options: GroupOptions, body: () => void): EntryHandle {
+  return handle(withGroup(groupSettings(options), body))
+}
+
 /**
  * Registers ways into an agent from a file in entries/: entry(['http:/refunds', 'mcp'], Refund),
  * entry.http('/refunds', Refund), entry.mcp(Refund) or
- * entry.schedule(NightlyReport).daily().at(6).in('Europe/Amsterdam').
+ * entry.schedule(NightlyReport).daily().at(6).in('Europe/Amsterdam'); entry.group({ prefix, by,
+ * rateLimit }, () => { ... }) shares its settings with every way its body registers.
  */
-export const entry = Object.assign(ways, { http, mcp, schedule })
+export const entry = Object.assign(ways, { http, mcp, schedule, group })
