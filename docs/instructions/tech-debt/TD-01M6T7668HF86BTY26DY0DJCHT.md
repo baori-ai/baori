@@ -20,8 +20,8 @@ closed_reason: null
 
 ## What
 
-The owner accepted this limit for now. With the panel closed the whole Refund drawing is fitted to the stage, including the right edge column of tools, so it is 2,464 by 560 units. That leaves a thin band across a tall stage, at a scale near 0.66 at 1920 wide, where 12px text draws near 8px, and near 0.40 at 1280, where it draws near 5px. Reading it means opening the panel or expanding the window.
+The owner accepted this limit for now. With the panel closed the whole Refund drawing is fitted to the stage, including the right edge column of tools, so it is 2,464 by 560 units. That leaves a thin band across a tall stage, at a scale near 0.66 at 1920 wide, where 12px text draws near 8px, and near 0.40 at 1280, where it draws near 5px. Reading it means opening the panel or expanding the window. With the panel open the text is readable and the band stays thin, as what is on the stage at the hold fills 0.15 of its height at 1280 by 1080 and 0.29 at 1920 by 1080. The owner dropped the over-half measure from AC-51 on 7 November 2026 (D-01M6TE2KWV93CE06WA0Q4247TX), so the look rests on AC-47 and the owner's eyes.
 
 ## Fix later
 
-Give the closed frame a layout that uses the stage's height, for example wrapping a long flow onto rows, and prove it with a walk measure of the text size. Layout stays out of the per-event path.
+Give the stage a layout that uses the stage's height, for example wrapping a long flow onto rows, and prove it with a walk measure of the text size. Layout stays out of the per-event path.

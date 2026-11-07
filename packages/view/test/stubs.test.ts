@@ -10,6 +10,7 @@ import {
   type GraphStub,
   type PlanGraph,
 } from '../src/diagram/plan-graph.js'
+import { GAPS } from '../src/diagram/sizes.js'
 import { stagedGraph, stubLine } from '../src/diagram/stage/stubs.js'
 import { emptyRun, type RunState } from '../src/state/run-state.js'
 import { refundPlan } from './events-support.js'
@@ -178,4 +179,8 @@ void test('AC-55: with the panel closed tools and channels stay on the right edg
   assert.equal(closed.stubs, undefined)
   assert.equal(html.includes('data-stub'), false)
   assert.ok(html.includes('end-tool'))
+})
+
+void test('AC-51: a stub drops its natural gap, with no room added for a measure of height', () => {
+  assert.equal(GAPS.stubDrop, 24)
 })
