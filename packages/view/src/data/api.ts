@@ -6,6 +6,20 @@ import type { AgentRow } from '../state/view-state.js'
 export const NO_ANSWER = 'The guard is not answering. Is baori dev still running?'
 export const LOCAL_DEVELOPER = 'local developer'
 
+/** The guard's own answer that it will not do this. */
+export class GuardRefusal extends Error {
+  readonly status: number
+
+  constructor(sentence: string, status: number) {
+    super(sentence)
+    this.status = status
+  }
+}
+
+/** A 4xx is the guard's word on this answer. A 5xx, or no answer at all, says nothing about it. */
+export const isRefusal = (error: unknown): boolean =>
+  error instanceof GuardRefusal && error.status < 500
+
 type Transport = (url: string, init?: RequestInit) => Promise<Response>
 
 interface AgentsAnswer {
@@ -59,7 +73,7 @@ export function createApi(transport: Transport): Api {
     const response = await transport(url, init).catch(() => {
       throw new Error(NO_ANSWER)
     })
-    if (!response.ok) throw new Error(await refusalOf(response))
+    if (!response.ok) throw new GuardRefusal(await refusalOf(response), response.status)
     return (await response.json()) as T
   }
   const post = <T>(url: string, body: object): Promise<T> =>
