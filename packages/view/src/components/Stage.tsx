@@ -7,7 +7,7 @@ import type { RunState } from '../state/run-state.js'
 import { activePath } from '../state/selectors.js'
 import { CameraView } from './diagram/CameraView.js'
 import { Diagram } from './diagram/Diagram.js'
-import { StageHint } from './StageHint.js'
+import { StageHint } from './diagram/StageHint.js'
 
 export interface StageProps {
   readonly graph: PlanGraph
