@@ -69,6 +69,17 @@ const sentenceOf = (error: unknown): string =>
 const refusalOf = async (answer: Response): Promise<string> =>
   ((await answer.json()) as { error: string }).error
 
+/** The swap has landed by now, so samples that cannot be written are said as just that. */
+function keepSamples({ io, samples }: NextWorkerStage, held: ProjectSamples): void {
+  try {
+    writeSamples(held, samples)
+  } catch (error) {
+    io.err(
+      `The new plans landed, but the samples could not be written, so Play keeps the old ones: ${sentenceOf(error)}`,
+    )
+  }
+}
+
 async function offer(
   stage: NextWorkerStage,
   landed: LandedPlans & { readonly samples: ProjectSamples },
@@ -89,7 +100,7 @@ async function offer(
   if (answer.ok) {
     const { generation } = (await answer.json()) as { generation: number }
     stage.onSwapped(worker, generation)
-    writeSamples(landed.samples, stage.samples)
+    keepSamples(stage, landed.samples)
     io.out(
       'Rebuilt: new runs use the new plans, and runs under way keep the worker they started on.',
     )

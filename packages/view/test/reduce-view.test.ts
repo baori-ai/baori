@@ -11,7 +11,6 @@ import {
   isEmptyState,
   nextSample,
   reduceView,
-  sampleOf,
   type ViewAction,
 } from '../src/state/reduce-view.js'
 import { emptyView, type ViewState } from '../src/state/view-state.js'
@@ -49,10 +48,10 @@ const heldState = (): ViewState =>
 void test('FR-34: the view opens on the agent with a sample, and a choice stands', () => {
   const state = fold(loaded)
   assert.equal(state.agent, 'refund')
-  assert.deepEqual(sampleOf(state), [{ id: 't' }])
+  assert.deepEqual(state.plans.refund?.samples, [{ id: 't' }])
   const chosen = reduceView(state, { type: 'chooseAgent', agent: 'fraud-check' })
   assert.equal(chosen.agent, 'fraud-check')
-  assert.deepEqual(sampleOf(chosen), [])
+  assert.deepEqual(chosen.plans['fraud-check']?.samples, [])
   assert.equal(reduceView(chosen, refundLoaded).agent, 'fraud-check')
 })
 
@@ -60,7 +59,6 @@ void test('FR-34: with no sample anywhere it opens on the first agent, and with 
   const state = fold(loaded.slice(0, 2))
   assert.equal(defaultAgent(state), 'fraud-check')
   assert.equal(defaultAgent(emptyView), undefined)
-  assert.deepEqual(sampleOf(emptyView), [])
   const none = reduceView(emptyView, {
     type: 'plan',
     agent: 'x',
@@ -229,10 +227,10 @@ void test('FR-34: Play steps through the samples by the runs this agent has, the
         parked: [],
       },
     ])
-  assert.deepEqual(nextSample(at(0)), { id: 'first' })
-  assert.deepEqual(nextSample(at(1)), { id: 'second' })
-  assert.deepEqual(nextSample(at(2)), { id: 'first' })
-  assert.equal(nextSample(emptyView), undefined)
+  assert.deepEqual(nextSample(at(0), samples), { id: 'first' })
+  assert.deepEqual(nextSample(at(1), samples), { id: 'second' })
+  assert.deepEqual(nextSample(at(2), samples), { id: 'first' })
+  assert.equal(nextSample(emptyView, []), undefined)
 })
 
 void test("FR-34: runs of another agent do not use up this one's samples", () => {
@@ -246,5 +244,15 @@ void test("FR-34: runs of another agent do not use up this one's samples", () =>
     { type: 'plan', agent: 'a', plan },
     { type: 'rows', runs: [{ id: 'x', agent: 'b' }] as never, approvals: [], parked: [] },
   ])
-  assert.deepEqual(nextSample(state), { id: 'first' })
+  assert.deepEqual(nextSample(state, [{ id: 'first' }, { id: 'second' }]), { id: 'first' })
+})
+
+void test('FR-63: a declined run takes its sample, so the next Play moves on to the next one', () => {
+  const declined = { id: 'x', agent: 'a', state: 'stopped', declined: true }
+  const state = fold([
+    { type: 'agents', agents: [{ agent: 'a', digest: 'd1' }], mode: 'fakes', allowRemote: false },
+    { type: 'plan', agent: 'a', plan: { digest: 'd1', samples: [], plan: refundPlan() } },
+    { type: 'rows', runs: [declined] as never, approvals: [], parked: [] },
+  ])
+  assert.deepEqual(nextSample(state, [{ id: 'first' }, { id: 'second' }]), { id: 'second' })
 })

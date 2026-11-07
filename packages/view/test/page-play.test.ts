@@ -65,6 +65,24 @@ void test('AC-23: an agent with no sample stays on the drawing with one sentence
   }
 })
 
+void test('FR-11: Play uses the samples the guard holds now, though the plan digest stood still', async () => {
+  const { page, guard, done } = await opened(browser, {
+    samples: [{ id: 'OLD-T-3' }],
+    onStart: () => ({ status: 400, body: { error: 'stop here' } }),
+  })
+  try {
+    await page.waitForSelector('[data-empty]')
+    guard.set({ samples: [{ id: 'NEW-T-3' }] })
+    await page.click(playButton)
+    await page.waitForSelector('.notice')
+    const sent = JSON.stringify(guard.posts.filter(({ url }) => url === '/api/runs'))
+    assert.match(sent, /NEW-T-3/)
+    assert.doesNotMatch(sent, /OLD-T-3/)
+  } finally {
+    await done()
+  }
+})
+
 void test('AC-23: a sample the guard refuses shows its sentence with no rail row, and Play stays', async () => {
   const { page, done } = await opened(browser, {
     onStart: () => ({ status: 400, body: { error: 'the input does not match the schema: id' } }),
