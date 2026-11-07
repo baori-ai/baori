@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
@@ -49,7 +50,7 @@ func (s *Server) reload(w http.ResponseWriter, r *http.Request) {
 // reloadPlans rereads the plans and the routes together. An entries file the guard cannot route from refuses the
 // reload and keeps the plans and routes it had, so routes never point at a plan set from another build.
 func (s *Server) reloadPlans(w http.ResponseWriter, r *http.Request) {
-	table, err := s.options.Entries.Read()
+	table, err := s.readEntries()
 	if err != nil {
 		s.writeError(w, r, err)
 		return
@@ -85,7 +86,7 @@ func (s *Server) swap(w http.ResponseWriter, r *http.Request, req reloadRequest)
 		writeSentence(w, http.StatusConflict, swapRefusal(entries))
 		return
 	}
-	table, err := s.options.Entries.Read()
+	table, err := s.readEntries()
 	if err != nil {
 		s.writeError(w, r, err)
 		return
@@ -96,6 +97,20 @@ func (s *Server) swap(w http.ResponseWriter, r *http.Request, req reloadRequest)
 	generation := s.options.Engine.AddWorker(req.Worker, s.options.NewWorker(req.Worker))
 	s.pair.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"generation": generation})
+}
+
+// readEntries reads the routes a reload or a swap would bring in. A guard reachable from outside refuses an open
+// route, since a proxy on this machine makes outside callers look local.
+func (s *Server) readEntries() (*entries.Table, error) {
+	table, err := s.options.Entries.Read()
+	if err != nil {
+		return nil, fmt.Errorf("reading the routes: %w", err)
+	}
+	if s.options.AllowRemote && table.Open() {
+		return nil, fmt.Errorf("%w: this guard runs with --allow-remote, so it refuses an open route; "+
+			"remove .public() and build again", entries.ErrInvalid)
+	}
+	return table, nil
 }
 
 // swapRefusal names a plan file the guard itself refuses, since no later try can clear that one.

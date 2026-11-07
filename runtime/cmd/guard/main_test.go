@@ -366,3 +366,25 @@ func post(ctx context.Context, t *testing.T, url, body string) string {
 	}
 	return string(data)
 }
+
+const openRoute = `{"entries":1,"routes":[{"kind":"http","address":"/status","agent":"refund",` +
+	`"file":"entries/agents.ts","auth":{"kind":"none"},"public":true}]}`
+
+func TestFR42AllowRemoteRefusesToStartWithAnOpenRoute(t *testing.T) {
+	opts := options(t)
+	opts.entries = filepath.Join(t.TempDir(), "entries.json")
+	if err := os.WriteFile(opts.entries, []byte(openRoute), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	opts.allowRemote = true
+	if _, _, err := wire(context.Background(), serving{options: opts, logger: discard()}); err == nil ||
+		!strings.Contains(err.Error(), "--allow-remote is refused while entries.json holds an open route") {
+		t.Errorf("got %v, want the refusal", err)
+	}
+	opts.allowRemote = false
+	e, _, err := wire(context.Background(), serving{options: opts, logger: discard()})
+	if err != nil {
+		t.Fatalf("a local guard with an open route: %v", err)
+	}
+	e.Close()
+}
