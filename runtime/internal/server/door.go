@@ -250,6 +250,16 @@ func (s *Server) mcpTools(w http.ResponseWriter, r *http.Request) ([]mcp.Tool, b
 	return tools, true
 }
 
+// unknownTool answers a tool no route names as the door answers a tool the caller may not call, so a call cannot
+// learn which tools exist: no key from this machine is 401, a key is 403.
+func (s *Server) unknownTool(r *http.Request) door.Verdict {
+	if bearerOf(r) == "" {
+		return door.Verdict{Status: http.StatusUnauthorized, Sentence: door.NoKey}
+	}
+	verdict := s.options.Door.Identify(s.callOf(r))
+	return door.Verdict{Status: http.StatusForbidden, Sentence: door.NotForKey, Key: verdict.Key}
+}
+
 // mcpStart checks a call against the key's permission on the named agent, never trusting that it was listed.
 func (s *Server) mcpStart(w http.ResponseWriter, r *http.Request, name string, input any) (string, bool) {
 	if _, ok := s.mcpCaller(w, r); !ok {
@@ -257,7 +267,7 @@ func (s *Server) mcpStart(w http.ResponseWriter, r *http.Request, name string, i
 	}
 	route, routed := s.options.Entries.Table().MCP(name)
 	if !routed {
-		writeSentence(w, http.StatusNotFound, "there is no tool "+name+" on this guard")
+		s.refuse(w, r, s.unknownTool(r))
 		return "", false
 	}
 	verdict := s.options.Door.Admit(route, s.callOf(r))
