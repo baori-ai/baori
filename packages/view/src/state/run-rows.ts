@@ -1,3 +1,5 @@
+import type { Actor } from './actor.js'
+
 export interface RunRow {
   readonly id: string
   readonly agent: string
@@ -7,6 +9,8 @@ export interface RunRow {
   readonly spend: number | null
   readonly currency?: string
   readonly pendingApprovals: number
+  readonly actor?: Actor
+  readonly reason?: string
 }
 
 export interface PendingRow {

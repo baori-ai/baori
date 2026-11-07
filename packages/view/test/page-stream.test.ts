@@ -131,6 +131,7 @@ const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApp
 void test('AC-30: a finished run replays with no new run, labelled, with final state equal to the live one', async () => {
   const { page, guard, done } = await opened(browser, { runs: [finishedRow], events: shortRun() })
   try {
+    assert.match((await page.textContent('[data-run="run_done"]')) ?? '', /dev key/)
     await page.click('[data-run="run_done"]')
     await page.waitForSelector('text=Replay of a stored run')
     await page.waitForFunction(
