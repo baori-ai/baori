@@ -1,26 +1,11 @@
-import type { GraphNode, PlanGraph } from './plan-graph.js'
+import type { GraphNode } from './plan-graph.js'
 
-export interface Room {
-  readonly width: number
-  readonly height: number
-}
-
-export interface Pan {
-  readonly x: number
-  readonly y: number
-}
-
-export interface Frame extends Pan {
-  readonly scale: number
-}
-
-type Drawing = Pick<PlanGraph, 'width' | 'height'>
-type Aim = Pick<GraphNode, 'x' | 'y' | 'width' | 'height'>
-
-export interface Aimed {
-  readonly aim: Aim | undefined
-  readonly pan?: Pan
-}
+export type Room = Readonly<Record<'width' | 'height', number>>
+export type Pan = Readonly<Record<'x' | 'y', number>>
+export type Frame = Pan & Readonly<Record<'scale', number>>
+type Drawing = Room
+type Aim = Room & Pan
+export type Aimed = Readonly<{ aim: Aim | undefined; pan?: Pan }>
 
 const FITTED_MOST = 1.25
 const READABLE = 1
