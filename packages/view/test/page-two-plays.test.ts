@@ -55,8 +55,11 @@ const twoPlays = async (typed?: string): Promise<readonly string[]> => {
     await page.waitForFunction(() => document.querySelector('[data-card="approval"]') === null)
     await playSecond(page, guard)
     if (typed !== undefined) await page.fill('#change-amount', typed)
+    const landed = page.waitForResponse((response) =>
+      response.url().endsWith('/api/approvals/apr_2'),
+    )
     await page.click('.approve')
-    await page.waitForResponse((response) => response.url().endsWith('/api/approvals/apr_2'))
+    await landed
     return guard.posts.filter(({ url }) => url.startsWith('/api/approvals')).map(({ url }) => url)
   } finally {
     await done()
