@@ -10,6 +10,8 @@ import {
   stopLeftovers,
   throughShell,
   type Dev,
+  keyed,
+  devHeaders,
 } from './cli-harness.js'
 import { finished, type StreamEvent } from './worker-harness.js'
 
@@ -28,7 +30,7 @@ const stepId = (event: StreamEvent | undefined): unknown =>
 const prefix = /^(guard|worker): /
 const fraudCheck = {
   method: 'POST',
-  headers: { 'content-type': 'application/json' },
+  headers: { 'content-type': 'application/json', ...devHeaders },
   body: JSON.stringify({ agent: 'fraud-check', input: { customerId: 'C-7', total: 140 } }),
 }
 
@@ -51,7 +53,7 @@ void test('AC-17: with guard and worker lines filtered, the view link heads the 
   const at = lines.findIndex((line) => line.startsWith('View: '))
   assert.equal(lines[at], `View: ${api.replace(/\/api\/runs$/, '')}/`)
   assert.equal(lines[at - 1], '')
-  assert.equal(lines[at + 1], 'Agents:')
+  assert.equal(lines[at + 1], 'Ways in:')
   assert.equal(lines.filter((line) => line.includes('arrives in the next step')).length, 0)
 })
 
@@ -61,7 +63,10 @@ void test('AC-2: npm run dev boots through the bin link and prints the block in 
   const order = [
     'Agents:',
     '  fraud-check (support)',
+    '  nightly-report (support)',
+    '  order-status (support)',
     '  refund (support)',
+    'Dev key: DEV_KEY is in use.',
     'Run API: ',
     'Start a run on fakes:',
     "  curl -sS -X POST '",
@@ -74,8 +79,8 @@ void test('AC-2: npm run dev boots through the bin link and prints the block in 
   order.forEach((start, at) => {
     assert.equal(lines[first + at]?.startsWith(start), true, `${start} at ${String(at)}`)
   })
-  assert.ok(String(lines[first + 5]).includes('"agent":"refund"'))
-  assert.ok(String(lines[first + 5]).includes('"orderId":"A-1001"'))
+  assert.ok(String(lines[first + 8]).includes('"agent":"refund"'))
+  assert.ok(String(lines[first + 8]).includes('"orderId":"A-1001"'))
 })
 
 void test('AC-3: no guard or worker line falls inside the block', () => {
@@ -87,18 +92,20 @@ void test('AC-3: no guard or worker line falls inside the block', () => {
 })
 
 void test('AC-4: the printed addresses answer, and the event address only for a real run id', async () => {
-  assert.equal((await fetch(dev.value(/Approvals: (\S+)/))).status, 200)
-  assert.equal((await fetch(api)).status, 200)
-  assert.equal((await fetch(eventsUrl('%3CrunId%3E'))).status, 404)
+  assert.equal((await fetch(dev.value(/Approvals: (\S+)/), keyed)).status, 200)
+  assert.equal((await fetch(api, keyed)).status, 200)
+  assert.equal((await fetch(eventsUrl('%3CrunId%3E'), keyed)).status, 404)
   const stream = await eventsUntil(eventsUrl(runId), (seen) => seen.length > 0)
   assert.ok(stream.length > 0)
-  assert.equal((await fetch(api, fraudCheck)).status, 202)
+  const refused = await fetch(api, fraudCheck)
+  assert.equal(refused.status, 403)
+  assert.match(((await refused.json()) as { error: string }).error, /has no http or mcp route/)
 })
 
 void test('AC-5: the printed curl pauses at largeRefund, and a filled-in answer resumes it', async () => {
   const paused = await eventsUntil(eventsUrl(runId), asked)
   assert.equal(stepId(named(paused, 'approval.requested')[0]), 'largeRefund')
-  const listed = (await (await fetch(dev.value(/Approvals: (\S+)/))).json()) as {
+  const listed = (await (await fetch(dev.value(/Approvals: (\S+)/), keyed)).json()) as {
     approvals: { id: string; runId: string; revision: number }[]
   }
   const pending = listed.approvals.find((approval) => approval.runId === runId)
@@ -131,15 +138,6 @@ void test('AC-6: the answered run ends final, with no second pause and on zero t
   )
   assert.equal(args.length, 1)
   assert.deepEqual(JSON.parse(String(args[0]?.delta)), { amount: 140, orderId: 'A-1001' })
-})
-
-void test('AC-7: a fraud-check run follows its stream to RUN_FINISHED with no RUN_ERROR', async () => {
-  const started = await fetch(api, fraudCheck)
-  const { runId: id } = (await started.json()) as { runId: string }
-  const seen = await eventsUntil(eventsUrl(id), finished)
-  assert.equal(seen.at(-1)?.type, 'RUN_FINISHED')
-  assert.equal(seen.at(-1)?.outcome, 'completed')
-  assert.equal(seen.filter((event) => event.type === 'RUN_ERROR').length, 0)
 })
 
 void test('AC-11: a SIGINT to the group through npm exits 0 with no crash sentence and no pid left', async () => {

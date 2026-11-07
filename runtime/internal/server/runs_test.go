@@ -141,7 +141,7 @@ func TestOversizedUnknownAndMalformedBodiesAreRefusedEverywhere(t *testing.T) {
 	bodies := map[string]string{
 		"over the limit": huge, "unknown field": `{"nope":1}`, "malformed": `{"by":`, "two values": `{} {}`,
 	}
-	paths := []string{"/api/runs", approvePath + "any", "/api/parked/any", "/api/events"}
+	paths := []string{runsPath, approvePath + "any", "/api/parked/any", "/api/events"}
 	for name, body := range bodies {
 		for _, path := range paths {
 			t.Run(name+" on "+path, func(t *testing.T) {
@@ -159,6 +159,7 @@ const eventPath = "/api/events"
 func eventRequest(t *testing.T, remote, body string, headers map[string]string) *http.Request {
 	t.Helper()
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, eventPath, strings.NewReader(body))
+	r.Header.Set("Authorization", devBearer)
 	r.RemoteAddr = remote
 	r.Host = loopHost
 	r.Header.Set("Content-Type", jsonType)

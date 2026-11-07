@@ -1,5 +1,6 @@
 import type { ChildExit, RunningWorker } from '../../worker/index.js'
 import type { Part } from './supervise.js'
+import { devBearer } from './dev-key.js'
 
 /** One worker as GET /api/workers shows it. */
 interface WorkerRow {
@@ -56,7 +57,9 @@ export function workerSetOf(first: RunningWorker): WorkerSet {
 
 /** Reads the guard's list and stops every old worker with no live run. A guard that does not answer is left to the next tick. */
 export async function retireDone(guardUrl: string, set: WorkerSet): Promise<void> {
-  const answer = await fetch(`${guardUrl}/api/workers`).catch(() => undefined)
+  const answer = await fetch(`${guardUrl}/api/workers`, { headers: devBearer }).catch(
+    () => undefined,
+  )
   if (answer?.ok !== true) return
   const { workers } = (await answer.json()) as { workers: readonly WorkerRow[] }
   await set.retire(workers)

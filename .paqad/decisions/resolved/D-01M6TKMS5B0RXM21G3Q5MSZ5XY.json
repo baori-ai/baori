@@ -1,0 +1,59 @@
+{
+  "id": "D-01M6TKMS5B0RXM21G3Q5MSZ5XY",
+  "category": "intake.requirement",
+  "title": "C3: The example has a .public() route, so can it build with no warnings?",
+  "context": "Item 1 says a .public() route compiles with a warning. Item 5 says the example builds with no warnings, and also asks for order-status public on localhost. The two sentences contradict each other.",
+  "options": [
+    {
+      "option_key": "one-warning",
+      "label": "The example shows exactly one warning, the open route, and no unrouted-kind warning. A test pins it. The open route stays loud.",
+      "one_line_preview": "The example shows exactly one warning, the open route, and no unrouted-kind warning. A test pins it. The open route stays loud.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "silent-in-example",
+      "label": "No warning for a .public() route the project has acknowledged, for example .public({ acknowledged: true }). The example builds silent, at the cost of a new way to quiet the warning.",
+      "one_line_preview": "No warning for a .public() route the project has acknowledged, for example .public({ acknowledged: true }). The example builds silent, at the cost of a new way to quiet the warning.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keyed-order-status",
+      "label": "order-status takes a key too and the example has no open route. The build is silent, but the example no longer shows a public route.",
+      "one_line_preview": "order-status takes a key too and the example has no open route. The build is silent, but the example no longer shows a public route.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "one-warning",
+  "created_at": "2026-11-07T08:57:45.387Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "one-warning",
+  "rationale": "Owner chose exactly one warning",
+  "resolved_at": "2026-11-07T09:15:53.830Z",
+  "decision_id": "D-01M6TKMS5B0RXM21G3Q5MSZ5XY",
+  "fingerprint": "sha256:405a4e4d793e619bf8dfbd2b73653e9942219af9ff09bec9117b789b1882214d",
+  "question": "C3: The example has a .public() route, so can it build with no warnings?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-11-21T08:57:45.387Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "one-warning",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:15:53.830Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose exactly one warning"
+  }
+}

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 
-import type { AgentManifest, Event, Plan, Step } from './types.js'
+import type { AgentManifest, Entries, Event, Keys, Plan, Step } from './types.js'
 
 export type {
   Plan,
@@ -18,6 +18,14 @@ export type {
   Retry,
   AgentManifest,
   Event,
+  Actor,
+  Entries,
+  Route,
+  Auth,
+  RateLimit,
+  Schedule,
+  Keys,
+  Key,
 } from './types.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -32,13 +40,29 @@ export const schemas = {
   plan: load('plan.json'),
   agent: load('agent.json'),
   events: load('events.json'),
+  entries: load('entries.json'),
+  keys: load('keys.json'),
 } as const
 
 export const schemaIds = {
   plan: 'https://baori.ai/schema/plan.json',
   agent: 'https://baori.ai/schema/agent.json',
   events: 'https://baori.ai/schema/events.json',
+  entries: 'https://baori.ai/schema/entries.json',
+  keys: 'https://baori.ai/schema/keys.json',
 } as const
+
+/**
+ * The built-in dev key. It is public on purpose: a guard accepts it in fakes mode only and refuses it in live mode,
+ * and runs it starts record actor kind dev. runtime/internal/keys holds an equal copy, kept so by a test.
+ */
+export const devKey = 'DEV_KEY'
+
+/** The entries format version the build writes and the guard reads. */
+export const entriesFormat = 1
+
+/** The kinds of way in a route can be. */
+export const routeKinds = ['http', 'mcp', 'schedule'] as const
 
 /** Data classes a field can carry, in order of sensitivity. */
 export const dataClasses = ['public', 'internal', 'personal', 'secret'] as const
@@ -71,6 +95,8 @@ interface Validators {
   plan: ValidateFunction<Plan>
   agent: ValidateFunction<AgentManifest>
   events: ValidateFunction<Event>
+  entries: ValidateFunction<Entries>
+  keys: ValidateFunction<Keys>
 }
 
 function compileValidators(): Validators {
@@ -82,6 +108,8 @@ function compileValidators(): Validators {
     plan,
     agent: ajv.compile<AgentManifest>(schemas.agent),
     events: ajv.compile<Event>(schemas.events),
+    entries: ajv.compile<Entries>(schemas.entries),
+    keys: ajv.compile<Keys>(schemas.keys),
   }
 }
 
@@ -116,6 +144,16 @@ export function checkManifest(value: unknown): Checked<AgentManifest> {
 /** Checks one event from the stream. */
 export function checkEvent(value: unknown): Checked<Event> {
   return run(validators.events, value)
+}
+
+/** Checks a compiled .baori/entries.json. */
+export function checkEntries(value: unknown): Checked<Entries> {
+  return run(validators.entries, value)
+}
+
+/** Checks a parsed .baori/keys.json. */
+export function checkKeys(value: unknown): Checked<Keys> {
+  return run(validators.keys, value)
 }
 
 /** Turns problems into one readable message, the way the build prints them. */

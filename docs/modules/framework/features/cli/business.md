@@ -19,4 +19,6 @@ Dev runs on this machine only, on fakes only. Nothing offers live mode or a remo
 - A rebuild the guard keeps refusing, such as two plan files for one agent, is tried five times and then named in one sentence. Dev then waits for the next build.
 - A sample that fails the agent's input schema does not stop dev. Dev still boots and prints it, and the printed command gets a 400 naming the field.
 
+- `baori entries:list` prints every way in, and `baori dev` prints the same table under the view link, or says nothing is reachable. `baori key:create`, `key:list` and `key:revoke` make, show and remove keys; a key is printed once and only its hash is kept. `baori build --target <name>` refuses an open route for anywhere but this machine.
+
 Technical detail is in [technical.md](technical.md), and each command and flag in [api.md](api.md).

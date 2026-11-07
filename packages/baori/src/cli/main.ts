@@ -3,7 +3,12 @@ import '../compile/evaluate/resolve-hook.js'
 import { badCommand } from '../errors/cli.js'
 import { buildCommand } from './build-command.js'
 import { devCommand } from './dev-command.js'
+import { entriesListCommand } from './entries-list-command.js'
 import { explainCommand } from './explain-command.js'
+import { keyCreateCommand } from './key-create-command.js'
+import { keyListCommand } from './key-list-command.js'
+import { keyRevokeCommand } from './key-revoke-command.js'
+import { createFlagsOf, keyNameOf, keyUsages } from './keys/key-flags.js'
 import type { Io } from './io.js'
 import { buildFlagsOf, devPortOf, explainAgentOf } from './parse-flags.js'
 
@@ -12,6 +17,10 @@ async function dispatch(args: readonly string[], io: Io): Promise<number> {
   if (command === 'build') return buildCommand(buildFlagsOf(rest), io)
   if (command === 'dev') return devCommand({ port: devPortOf(rest) }, io)
   if (command === 'explain') return explainCommand(explainAgentOf(rest), io)
+  if (command === 'entries:list') return entriesListCommand({ json: rest.includes('--json') }, io)
+  if (command === 'key:create') return keyCreateCommand(createFlagsOf(rest), io)
+  if (command === 'key:list') return keyListCommand({ json: rest.includes('--json') }, io)
+  if (command === 'key:revoke') return keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)
   throw badCommand(command)
 }
 

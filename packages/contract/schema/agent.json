@@ -98,7 +98,7 @@
         "pattern": "^(http|mcp|chat|schedule|webhook:[a-z0-9-]+)$"
       },
       "uniqueItems": true,
-      "description": "Ways in. The routes file registers them; this list is the permission."
+      "description": "Ways in. The files in entries/ register them; this list is the permission. chat and webhook are accepted and only warn until their entry API ships."
     },
     "input": {
       "$ref": "#/$defs/schemaRef"

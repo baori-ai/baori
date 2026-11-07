@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
@@ -46,8 +47,21 @@ func (s *Server) reload(w http.ResponseWriter, r *http.Request) {
 	s.swap(w, r, req)
 }
 
+// reloadPlans rereads the plans and the routes together. An entries file the guard cannot route from refuses the
+// reload and keeps the plans and routes it had, so routes never point at a plan set from another build.
 func (s *Server) reloadPlans(w http.ResponseWriter, r *http.Request) {
-	if err := s.options.Plans.Reload(); err != nil {
+	table, err := s.readEntries()
+	if err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	s.pair.mu.Lock()
+	err = s.options.Plans.Reload()
+	if err == nil {
+		s.options.Entries.Set(table)
+	}
+	s.pair.mu.Unlock()
+	if err != nil {
 		s.writeError(w, r, err)
 		return
 	}
@@ -72,11 +86,31 @@ func (s *Server) swap(w http.ResponseWriter, r *http.Request, req reloadRequest)
 		writeSentence(w, http.StatusConflict, swapRefusal(entries))
 		return
 	}
+	table, err := s.readEntries()
+	if err != nil {
+		s.writeError(w, r, err)
+		return
+	}
 	s.pair.mu.Lock()
 	s.options.Plans.replace(entries)
+	s.options.Entries.Set(table)
 	generation := s.options.Engine.AddWorker(req.Worker, s.options.NewWorker(req.Worker))
 	s.pair.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"generation": generation})
+}
+
+// readEntries reads the routes a reload or a swap would bring in. A guard reachable from outside refuses an open
+// route, since a proxy on this machine makes outside callers look local.
+func (s *Server) readEntries() (*entries.Table, error) {
+	table, err := s.options.Entries.Read()
+	if err != nil {
+		return nil, fmt.Errorf("reading the routes: %w", err)
+	}
+	if s.options.AllowRemote && table.Open() {
+		return nil, fmt.Errorf("%w: this guard runs with --allow-remote, so it refuses an open route; "+
+			"remove .public() and build again", entries.ErrInvalid)
+	}
+	return table, nil
 }
 
 // swapRefusal names a plan file the guard itself refuses, since no later try can clear that one.
@@ -112,7 +146,7 @@ func (s *Server) workers(w http.ResponseWriter, r *http.Request) {
 }
 
 // startPaired starts a run on the plan and the worker that belong together right now.
-func (s *Server) startPaired(req runRequest) (string, error) {
+func (s *Server) startPaired(req startSpec) (string, error) {
 	s.pair.mu.RLock()
 	defer s.pair.mu.RUnlock()
 	p, err := s.options.Plans.Lookup(req.Agent)
@@ -122,9 +156,9 @@ func (s *Server) startPaired(req runRequest) (string, error) {
 	return s.startOn(p, req)
 }
 
-func (s *Server) startOn(p *plan.Plan, req runRequest) (string, error) {
+func (s *Server) startOn(p *plan.Plan, req startSpec) (string, error) {
 	runID, err := s.options.Engine.Start(engine.StartRequest{
-		Plan: p, Input: req.Input, ThreadID: req.ThreadID, Entry: req.Entry,
+		Plan: p, Input: req.Input, ThreadID: req.ThreadID, Entry: req.entry, Actor: req.actor,
 	})
 	if err != nil {
 		return "", fmt.Errorf("starting a run of %s: %w", req.Agent, err)

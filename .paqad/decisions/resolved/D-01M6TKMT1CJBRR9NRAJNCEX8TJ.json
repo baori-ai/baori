@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6TKMT1CJBRR9NRAJNCEX8TJ",
+  "category": "intake.requirement",
+  "title": "C6: The example lacks order-status and nightly-report, and fraud-check loses its way in",
+  "context": "Item 5 routes order-status and the nightly report, but the example only holds refund and fraud-check. The design's How it reads also shows OrderStatus inside the api-key group, while the request makes it public. fraud-check would be unrouted, so test/cli-dev-acceptance AC-7, which starts it directly, must move to a routed agent.",
+  "options": [
+    {
+      "option_key": "add-minimal",
+      "label": "Add both agents, minimal (order-status reads lookup-order, nightly-report has one code step). order-status is public as the request says. fraud-check stays a sub-agent only, and AC-7 moves to a routed agent.",
+      "one_line_preview": "Add both agents, minimal (order-status reads lookup-order, nightly-report has one code step). order-status is public as the request says. fraud-check stays a sub-agent only, and AC-7 moves to a routed agent.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "route-fraud-check",
+      "label": "As above, but also give fraud-check a keyed route so it stays startable. Against default deny for a sub-agent, and the unrouted-agent proof needs another agent.",
+      "one_line_preview": "As above, but also give fraud-check a keyed route so it stays startable. Against default deny for a sub-agent, and the unrouted-agent proof needs another agent.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "add-minimal",
+  "created_at": "2026-11-07T08:57:46.285Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "add-minimal",
+  "rationale": "Owner chose two minimal agents",
+  "resolved_at": "2026-11-07T09:15:54.742Z",
+  "decision_id": "D-01M6TKMT1CJBRR9NRAJNCEX8TJ",
+  "fingerprint": "sha256:0a0049040646d75fc7d3bcc9de1bb2449d9648126c2060df5dc58deb4032d241",
+  "question": "C6: The example lacks order-status and nightly-report, and fraud-check loses its way in",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-11-21T08:57:46.285Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "add-minimal",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:15:54.742Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose two minimal agents"
+  }
+}

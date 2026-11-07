@@ -16,6 +16,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
@@ -35,6 +36,9 @@ func (instantClock) Now() time.Time { return time.UnixMilli(1793714400000) }
 
 func (instantClock) Sleep(context.Context, time.Duration) error { return nil }
 
+// devBearer is the Authorization header the dev key travels in, as the view and baori dev send it.
+const devBearer = "Bearer " + keys.DevKey
+
 // site is a running API over the example refund plan, with the stub as its worker.
 type site struct {
 	t      *testing.T
@@ -44,9 +48,16 @@ type site struct {
 	files  fstest.MapFS
 	server *server.Server
 	url    string
+	keys   testKeys
 }
 
 func newSite(t *testing.T) *site {
+	t.Helper()
+	return newSiteWith(t, nil)
+}
+
+// newSiteWith is newSite with its options changed first, the one place a test gives the guard routes or keys.
+func newSiteWith(t *testing.T, change func(*server.Options)) *site {
 	t.Helper()
 	data, err := fs.ReadFile(os.DirFS("../../../packages/contract/examples/refund"), "plan.json")
 	if err != nil {
@@ -66,7 +77,13 @@ func newSite(t *testing.T) *site {
 	if err := plans.Reload(); err != nil {
 		t.Fatalf("loading plans: %v", err)
 	}
-	s.server = server.New(server.Options{Engine: s.engine, Store: s.store, Hub: hub, Plans: plans, Logger: logger})
+	options := server.Options{
+		Engine: s.engine, Store: s.store, Hub: hub, Plans: plans, Logger: logger, Entries: refundRoutes(t),
+	}
+	if change != nil {
+		change(&options)
+	}
+	s.server = server.New(options)
 	web := httptest.NewServer(s.server.Handler())
 	t.Cleanup(web.Close)
 	s.url = web.URL
@@ -105,7 +122,12 @@ func scriptRefund(stub *workertest.Stub) {
 }
 
 func ticketBody() string {
-	return `{"agent":"refund","input":{"id":"1","subject":"s","body":"b","orderId":"1042","customerId":"c"}}`
+	return `{"agent":"refund","input":` + ticketInput() + `}`
+}
+
+// ticketInput is the refund input alone, as a routed address takes it.
+func ticketInput() string {
+	return `{"id":"1","subject":"s","body":"b","orderId":"1042","customerId":"c"}`
 }
 
 func (s *site) do(method, path, body string) (int, string) {
@@ -115,6 +137,7 @@ func (s *site) do(method, path, body string) (int, string) {
 		s.t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Content-Type", jsonType)
+	req.Header.Set("Authorization", devBearer)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		s.t.Fatalf("%s %s: %v", method, path, err)

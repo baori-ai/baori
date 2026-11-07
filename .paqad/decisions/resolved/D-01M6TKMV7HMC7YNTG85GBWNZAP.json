@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6TKMV7HMC7YNTG85GBWNZAP",
+  "category": "intake.requirement",
+  "title": "everyMinutes(n): which values of n are allowed?",
+  "context": "The request lists everyMinutes(n) with no range. A value that does not divide 60, such as 7, drifts at the end of each hour.",
+  "options": [
+    {
+      "option_key": "divides-60",
+      "label": "n must divide 60 (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30), firing on those minutes of each hour. Any other n stops the build.",
+      "one_line_preview": "n must divide 60 (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30), firing on those minutes of each hour. Any other n stops the build.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "any-1-to-59",
+      "label": "Any whole n from 1 to 59, counted from the start of the hour, with a short gap at the end of the hour when n does not divide 60.",
+      "one_line_preview": "Any whole n from 1 to 59, counted from the start of the hour, with a short gap at the end of the hour when n does not divide 60.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "divides-60",
+  "created_at": "2026-11-07T08:57:47.505Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "divides-60",
+  "rationale": "Owner chose divisors of 60",
+  "resolved_at": "2026-11-07T09:15:56.021Z",
+  "decision_id": "D-01M6TKMV7HMC7YNTG85GBWNZAP",
+  "fingerprint": "sha256:61c6a180243a3b143e10107153b46c8f8e423f62cfdf65f06d6b89ab1be7f6b9",
+  "question": "everyMinutes(n): which values of n are allowed?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-11-21T08:57:47.505Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "divides-60",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:15:56.021Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose divisors of 60"
+  }
+}

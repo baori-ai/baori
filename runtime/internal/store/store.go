@@ -28,6 +28,8 @@ type Store interface {
 	CreateApproval(Approval) error
 	AnswerApproval(id string, a Answer) (Approval, error)
 	PendingApprovals() ([]Approval, error)
+	// Approval reads one approval whatever its status.
+	Approval(id string) (Approval, error)
 	ExpireApproval(id string, at time.Time) (Approval, bool, error)
 	SaveOutbox(Message) error
 	Outbox() ([]Message, error)

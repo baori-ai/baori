@@ -95,3 +95,12 @@ void test('AC-13: an entry written .with(...).optional() cannot infer c, so .wit
   ])
   assert.equal(flow.record().nodes.length, 3)
 })
+
+void test('AC-7: every context holds the actor the guard decided, typed from the contract', () => {
+  const flow = lookups().output((c) => {
+    const kind: 'api-key' | 'system' | 'none' | 'dev' = c.actor.kind
+    const name: string | undefined = c.actor.name
+    return { kind, name }
+  })
+  assert.equal(flow.record().nodes.length, 1)
+})

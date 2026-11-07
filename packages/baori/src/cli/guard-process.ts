@@ -17,6 +17,8 @@ export interface GuardBuild {
   readonly scratch: string
   readonly signal?: AbortSignal
   readonly runtimeFolder?: string
+  /** Go build tags; only a test passes testclock, through the buildGuard seam. */
+  readonly tags?: readonly string[]
 }
 
 /** A running guard. */
@@ -31,6 +33,10 @@ export interface GuardStart {
   readonly binary: string
   readonly port: number
   readonly plans: string
+  /** The compiled ways in, read beside the plans. */
+  readonly entries: string
+  /** The hashed keys baori key:create writes. */
+  readonly keys: string
   readonly worker: string
   readonly view?: string
   readonly samples?: string
@@ -79,7 +85,8 @@ export async function buildGuard(build: GuardBuild): Promise<string> {
   const cwd = build.runtimeFolder ?? runtime
   if (!holdsTheGuard(cwd)) throw runtimeMissing()
   const binary = join(build.scratch, 'guard')
-  const child = spawn('go', ['build', '-o', binary, './cmd/guard'], {
+  const tags = build.tags === undefined ? [] : ['-tags', build.tags.join(',')]
+  const child = spawn('go', ['build', ...tags, '-o', binary, './cmd/guard'], {
     cwd,
     detached: true,
     env: goTempEnvironment(build.scratch),
@@ -138,8 +145,9 @@ const viewFlags = ({ view, samples }: GuardStart): string[] => [
  */
 export function startGuardProcess(start: GuardStart): Promise<GuardProcess> {
   const args = ['serve', '--mode', 'fakes', '--addr', `127.0.0.1:${String(start.port)}`]
-  const places = ['--plans', start.plans, '--worker', start.worker]
-  const guard = spawn(start.binary, [...args, ...places, ...viewFlags(start)], {
+  const places = ['--plans', start.plans, '--entries', start.entries, '--keys', start.keys]
+  const worker = ['--worker', start.worker]
+  const guard = spawn(start.binary, [...args, ...places, ...worker, ...viewFlags(start)], {
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   })

@@ -15,8 +15,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/keys"
+	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/worker"
@@ -32,6 +36,8 @@ const (
 type serveOptions struct {
 	addr        string
 	plans       string
+	entries     string
+	keys        string
 	worker      string
 	mode        string
 	allowRemote bool
@@ -45,6 +51,8 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&options.addr, "addr", "127.0.0.1:4317", "address to listen on")
 	flags.StringVar(&options.plans, "plans", ".baori/plans", "directory of compiled plans")
+	flags.StringVar(&options.entries, "entries", ".baori/entries.json", "the compiled ways in")
+	flags.StringVar(&options.keys, "keys", ".baori/keys.json", "the hashed api keys")
 	flags.StringVar(&options.worker, "worker", "http://127.0.0.1:4318", "address of the worker")
 	flags.StringVar(&options.mode, "mode", engine.ModeFakes, "fakes or live")
 	flags.StringVar(&options.view, "view", "", "folder of the built view")
@@ -52,7 +60,8 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
-			"guard serve: %w, it takes --addr, --plans, --worker, --mode, --view, --samples and --allow-remote", err)
+			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --worker, --mode, --view, --samples "+
+				"and --allow-remote", err)
 	}
 	if flags.NArg() > 0 {
 		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
@@ -104,16 +113,19 @@ func runServe(ctx context.Context, args []string) error {
 type serving struct {
 	options serveOptions
 	logger  *slog.Logger
+	// clock is the time the engine, the door and the scheduler read. Nil is the system clock.
+	clock scheduler.Clock
 }
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
-func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) {
+func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error) {
 	client := worker.New(s.options.worker)
 	checkWorker(ctx, client, s)
 	memoryStore := memory.New()
 	hub := events.NewHub()
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
+		Clock:  s.clock,
 		Logger: s.logger,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
@@ -121,12 +133,33 @@ func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) 
 		e.Close()
 		return nil, nil, fmt.Errorf("guard serve: %w", err)
 	}
+	routes := entries.NewSource(s.options.entries)
+	loadEntries(routes, s)
+	if s.options.allowRemote && routes.Table().Open() {
+		e.Close()
+		return nil, nil, errors.New("guard serve: --allow-remote is refused while entries.json holds an open route, " +
+			"since a proxy on this machine makes outside callers look local; remove .public() and build again")
+	}
 	api := server.New(server.Options{
+		Entries: routes, Clock: s.clock,
+		Door: &door.Door{
+			Keys: keys.NewStore(s.options.keys), Limiter: door.NewLimiter(), Live: s.options.mode == engine.ModeLive,
+		},
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples),
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 	})
-	return e, api.Handler(), nil
+	return e, api, nil
+}
+
+// loadEntries routes from the entries file, or routes nothing and says so in one sentence.
+func loadEntries(routes *entries.Source, s serving) {
+	table, err := routes.Read()
+	if err != nil {
+		s.logger.Warn("nothing is routed, as the entries file cannot be read: run baori build", slog.Any("error", err))
+		return
+	}
+	routes.Set(table)
 }
 
 // viewOf gives the bundle folder, or no view at all with no flag: GET / then says how to build it.
@@ -155,14 +188,17 @@ func checkWorker(ctx context.Context, client *worker.Client, s serving) {
 
 // serve answers until the context ends, then shuts down gracefully: requests finish, streams end, runs stop.
 func serve(ctx context.Context, listener net.Listener, s serving) error {
-	e, handler, err := wire(ctx, s)
+	if s.clock == nil {
+		s.clock = guardClock()
+	}
+	e, api, err := wire(ctx, s)
 	if err != nil {
 		_ = listener.Close()
 		return err
 	}
 	defer e.Close()
 	web := &http.Server{
-		Handler:           handler,
+		Handler:           withTestRoutes(s.clock, api.Handler()),
 		ReadHeaderTimeout: headerTimeout,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
@@ -173,6 +209,7 @@ func serve(ctx context.Context, listener net.Listener, s serving) error {
 	watching, stopWatching := context.WithCancel(ctx)
 	defer stopWatching()
 	owner.Go(func() { e.WatchExpiry(watching) })
+	owner.Go(func() { scheduler.New(s.clock, api.Scheduled()).Run(watching) })
 	s.logger.Info("the guard is serving",
 		slog.String("addr", listener.Addr().String()), slog.String("mode", s.options.mode))
 	select {

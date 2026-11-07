@@ -2,17 +2,21 @@ package server
 
 import (
 	"net/http"
+	"slices"
 
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 func (s *Server) approvals(w http.ResponseWriter, r *http.Request) {
-	pending, err := s.options.Store.PendingApprovals()
+	all, err := s.options.Store.PendingApprovals()
 	if err != nil {
 		s.writeError(w, r, err)
 		return
 	}
+	pending := slices.DeleteFunc(all, func(a store.Approval) bool { return !s.mayRun(callerOf(r), a.RunID) })
 	writeJSON(w, http.StatusOK, map[string]any{"approvals": pending})
 }
 
@@ -39,6 +43,9 @@ func (s *Server) answerApproval(w http.ResponseWriter, r *http.Request) {
 		writeSentence(w, http.StatusBadRequest, "an answer needs the name of the person giving it")
 		return
 	}
+	if !s.mayAnswer(w, r) {
+		return
+	}
 	if req.Revision == 0 {
 		writeSentence(w, http.StatusBadRequest, "an answer needs the revision of the values from GET /api/approvals")
 		return
@@ -55,11 +62,12 @@ func (s *Server) answerApproval(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) parked(w http.ResponseWriter, r *http.Request) {
-	parked, err := s.options.Engine.Parked()
+	all, err := s.options.Engine.Parked()
 	if err != nil {
 		s.writeError(w, r, err)
 		return
 	}
+	parked := slices.DeleteFunc(all, func(p engine.ParkedWrite) bool { return !s.mayRun(callerOf(r), p.RunID) })
 	writeJSON(w, http.StatusOK, map[string]any{"parked": parked})
 }
 
@@ -79,6 +87,9 @@ func (s *Server) settleParked(w http.ResponseWriter, r *http.Request) {
 			"a settlement names the operationId, says whether the write happened and who says so")
 		return
 	}
+	if !s.guardRun(w, r, r.PathValue("id")) || !s.liveAnswerAllowed(w, r) {
+		return
+	}
 	op, err := s.options.Engine.Settle(r.PathValue("id"), engine.Settlement{
 		OperationID: req.OperationID, Happened: *req.Happened, By: req.By,
 	})
@@ -94,4 +105,26 @@ func settledStatus(happened bool) string {
 		return store.OpDone
 	}
 	return store.OpFailed
+}
+
+// mayAnswer checks an answer: the caller may run the run's agent, whether the approval is still pending or not, so a
+// 409 for an answered approval reaches only a key that may see its run; a live answer from another machine needs
+// operator.
+func (s *Server) mayAnswer(w http.ResponseWriter, r *http.Request) bool {
+	runID, err := s.runOfApproval(r.PathValue("id"))
+	if err != nil {
+		s.writeError(w, r, err)
+		return false
+	}
+	return (runID == "" || s.guardRun(w, r, runID)) && s.liveAnswerAllowed(w, r)
+}
+
+// liveAnswerAllowed refuses, in live mode, an answer from a connection that is not loopback unless the key holds
+// operator, until a user auth kind exists.
+func (s *Server) liveAnswerAllowed(w http.ResponseWriter, r *http.Request) bool {
+	if !s.options.Door.Live || fromLoopback(r) || callerOf(r).verdict.Key.Holds(keys.Operator) {
+		return true
+	}
+	writeSentence(w, http.StatusForbidden, door.NotForKey)
+	return false
 }

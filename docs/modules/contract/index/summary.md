@@ -1,6 +1,6 @@
 # The contract
 
-**State:** built. **Package:** `@baori/contract` (`packages/contract`). **Proven by:** the 68 tests in `packages/contract/test/`: `examples.test.ts`, `coverage-examples.test.ts`, `closed.test.ts` and `check.test.ts`.
+**State:** built. **Package:** `@baori/contract` (`packages/contract`). **Proven by:** the 79 tests in `packages/contract/test/`: `examples.test.ts`, `coverage-examples.test.ts`, `closed.test.ts` and `check.test.ts`.
 
 ## What it is for
 
@@ -16,6 +16,7 @@ Every part of Baori agrees on three documents: the plan (what an agent will do),
 | The manifest (agent.yaml) | The shape of the permission slip next to each agent | [business](../features/manifest-schema/business.md), [technical](../features/manifest-schema/technical.md), [api](../features/manifest-schema/api.md) |
 | The event stream | One event per step, in the AG-UI format | [business](../features/event-stream/business.md), [technical](../features/event-stream/technical.md), [api](../features/event-stream/api.md) |
 | Checking plans, manifests and events | Validators that return readable problems | [business](../features/validation/business.md), [technical](../features/validation/technical.md), [api](../features/validation/api.md) |
+| The ways in and the keys | `entries.json`, what `entries/` compiles to, and `keys.json`, the hashed keys of `.baori/keys.json`, with their checks. The run-started event carries the actor | [entries](../../../instructions/entries/README.md), [keys](../../../instructions/keys/README.md) |
 | Types generated from the schemas | TypeScript types that always match the schemas | [business](../features/generated-types/business.md), [technical](../features/generated-types/technical.md) |
 | The hand-written refund example | The refund agent written out by hand in all three documents | [business](../features/refund-example/business.md), [technical](../features/refund-example/technical.md), [api](../features/refund-example/api.md) |
 

@@ -6,6 +6,8 @@ import { catalogCodes, compileAgent, type CatalogCode } from '../src/index.js'
 import { AI, resetFakes } from '../src/testing/index.js'
 import { startWorker } from '../src/worker/index.js'
 import { cliCases } from './cli-error-cases.js'
+import { entryCases } from './entry-error-cases.js'
+import { keyCases } from './key-error-cases.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
 import { Unfaked } from './__fixtures__/worker-shop/app/tools/steps.js'
 import { shopPlan, shopRoot } from './worker-support.js'
@@ -89,6 +91,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ['mapping-field-missing', 'a mapping that misses a required field', wiring('Short')],
   ['unique-field', 'a unique field the mapping does not read', wiring('NoUnique')],
   ['duplicate-key', 'two steps with one key', rules('dupKey')],
+  ['reserved-key', 'a step keyed actor', rules('actorKey')],
   ['duplicate-id', 'an .as name another line uses', rules('dupId')],
   ['two-waits', 'two waits without a name', rules('twoWaits')],
   ['approval-without-write', 'an approval with no write after it', rules('lonely')],
@@ -147,6 +150,8 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
     () => startWorker({ root: shopRoot, port: 0 }),
   ],
   ...cliCases,
+  ...entryCases,
+  ...keyCases,
 ]
 
 const acs: Partial<Record<CatalogCode, string>> = {

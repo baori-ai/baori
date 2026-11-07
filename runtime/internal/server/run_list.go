@@ -25,6 +25,9 @@ type RunRow struct {
 	Spend            *float64  `json:"spend"`
 	Currency         string    `json:"currency,omitempty"`
 	PendingApprovals int       `json:"pendingApprovals"`
+	// Actor is who started the run; Reason says why a skipped scheduled time started nothing.
+	Actor  events.Actor `json:"actor"`
+	Reason string       `json:"reason,omitempty"`
 }
 
 func (s *Server) runs(w http.ResponseWriter, r *http.Request) {
@@ -39,7 +42,9 @@ func (s *Server) runs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows := make([]RunRow, 0, min(len(runs), runListSize))
-	for _, run := range newestRuns(runs) {
+	for _, run := range newestRuns(slices.DeleteFunc(runs, func(run store.Run) bool {
+		return !s.mayAgent(callerOf(r), run.Agent)
+	})) {
 		stream, err := s.options.Store.Events(run.ID, 0)
 		if err != nil {
 			s.writeError(w, r, err)
@@ -75,7 +80,9 @@ func newestRuns(runs []store.Run) []store.Run {
 
 // summarize reads a run's duration and spend from its own events.
 func summarize(run store.Run, stream []events.Event) RunRow {
-	row := RunRow{ID: run.ID, Agent: run.Agent, State: run.Status, Created: run.Created}
+	row := RunRow{
+		ID: run.ID, Agent: run.Agent, State: run.Status, Created: run.Created, Actor: run.Actor, Reason: run.Reason,
+	}
 	if len(stream) > 0 {
 		row.DurationMs = stream[len(stream)-1].Timestamp.Sub(stream[0].Timestamp.Time).Milliseconds()
 	}

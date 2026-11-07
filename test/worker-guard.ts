@@ -1,12 +1,14 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { devKey } from '../packages/contract/src/index.js'
 import { addressIn, buildGuard } from '../packages/baori/dist/cli/guard-process.js'
 
 const waitLimitMs = 60_000
-const headers = { 'content-type': 'application/json' }
+const keyed = { authorization: `Bearer ${devKey}` }
+const headers = { 'content-type': 'application/json', ...keyed }
 
 /** One event of the stream, as far as the tests read it. */
 export type StreamEvent = Readonly<Record<string, unknown>> & {
@@ -61,7 +63,7 @@ function eventsOf(text: string): StreamEvent[] {
 async function followEvents(url: string, until: Until): Promise<StreamEvent[]> {
   const stopping = new AbortController()
   const limit = AbortSignal.any([stopping.signal, AbortSignal.timeout(waitLimitMs)])
-  const response = await fetch(url, { signal: limit })
+  const response = await fetch(url, { signal: limit, headers: keyed })
   const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader()
   let text = ''
   for (;;) {
@@ -86,11 +88,31 @@ function stopping(guard: ChildProcess, plans: string): () => Promise<void> {
     })
 }
 
+/** Routes every plan of the folder on http, in a file beside it, as the build would from entries/. */
+function routesFor(plans: string): string {
+  const routes = readdirSync(plans)
+    .filter((name) => name.endsWith('.json') && !name.startsWith('.'))
+    .map((name) => name.slice(0, -5))
+    .sort()
+    .map((agent) => ({
+      kind: 'http',
+      address: `/t/${agent}`,
+      agent,
+      file: 'entries/tests.ts',
+      auth: { kind: 'api-key' },
+      public: false,
+    }))
+  const file = `${plans}.entries.json`
+  writeFileSync(file, JSON.stringify({ entries: 1, routes }))
+  return file
+}
+
 /** Builds the guard fresh and serves one folder of plans on a free port. */
 export async function startGuard(plans: string, workerUrl: string): Promise<Guard> {
   await buildOnce()
   const args = ['serve', '--mode', 'fakes', '--addr', '127.0.0.1:0']
-  const guard = spawn(guardBinary, [...args, '--plans', plans, '--worker', workerUrl], {
+  const places = ['--plans', plans, '--entries', routesFor(plans), '--keys', '']
+  const guard = spawn(guardBinary, [...args, ...places, '--worker', workerUrl], {
     stdio: ['ignore', 'ignore', 'pipe'],
   })
   const url = await serving(guard)
@@ -101,7 +123,7 @@ export async function startGuard(plans: string, workerUrl: string): Promise<Guar
   return {
     url,
     post,
-    get: async (path) => (await fetch(url + path)).json() as Promise<unknown>,
+    get: async (path) => (await fetch(url + path, { headers: keyed })).json() as Promise<unknown>,
     start: async (agent, input) => {
       const { json } = await post('/api/runs', { agent, input })
       return (json as { runId: string }).runId

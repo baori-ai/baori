@@ -4,6 +4,7 @@ import { type AgentFlow, step, Tool } from '../../../../src/index.js'
 import { Base } from '../base.js'
 import { Shown } from '../parts.js'
 import { FindOrder } from '../app/tools/FindOrder.js'
+import { FindPerson } from '../app/tools/FindPerson.js'
 import { PayBack } from '../app/tools/PayBack.js'
 
 export class NeedsAmount extends Tool {
@@ -98,5 +99,15 @@ export class NoUnique extends Base {
       .approval(Shown)
       .step(PayBack)
       .with((c) => ({ orderId: 'fixed', amount: c.shown.amount }))
+  }
+}
+
+export class ByActor extends Base {
+  override flow(): AgentFlow {
+    return this.step(FindOrder)
+      .with((c) => ({ orderId: `${c.actor.kind}-${c.input.orderId}` }))
+      .step(FindPerson)
+      .when((c) => c.actor.kind === 'api-key')
+      .output((c) => ({ total: c.order.total }))
   }
 }

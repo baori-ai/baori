@@ -19,6 +19,10 @@ A support desk for a made-up webshop that runs entirely on fakes: no key, no acc
 
 The root `npm run dev` runs this workspace's `dev`.
 
+## Its ways in
+
+`entries/agents.ts` routes three agents: the refund on http at `/support/refunds` and on mcp, in the `support` group with an api-key and a limit of 60 a minute; the order status on http at `/order-status`, open on localhost only; and the nightly report on a schedule, daily at 6 in Europe/Amsterdam. Each manifest declares only the kinds it is routed by, so the demo builds with no warnings. See [entries](../../../instructions/entries/README.md).
+
 ## Planned scope in the first slice
 
 From `docs/requirements.md` section 14, step 7: the refund and fraud-check agents. The hand-written target for the refund agent is the [refund example](../../contract/features/refund-example/business.md) in the contract.

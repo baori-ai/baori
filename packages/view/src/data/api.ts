@@ -2,6 +2,8 @@ import type { Plan } from '@baori/contract'
 
 import type { ParkedRow, PendingRow, RunRow } from '../state/run-rows.js'
 import type { AgentRow } from '../state/view-state.js'
+import { bearer } from './key.js'
+import { KeyHold, keyHold } from './key-hold.js'
 
 export const NO_ANSWER = 'The guard is not answering. Is baori dev still running?'
 export const LOCAL_DEVELOPER = 'local developer'
@@ -68,14 +70,26 @@ const refusalOf = async (response: Response): Promise<string> => {
   return body.error ?? `The guard answered ${String(response.status)} and gave no sentence.`
 }
 
-export function createApi(transport: Transport): Api {
-  const call = async <T>(url: string, init?: RequestInit): Promise<T> => {
-    const response = await transport(url, init).catch(() => {
+function caller(transport: Transport, hold: KeyHold) {
+  return async <T>(url: string, init: RequestInit = {}): Promise<T> => {
+    const headers = {
+      ...(init.headers as Record<string, string> | undefined),
+      ...bearer(hold.current()),
+    }
+    const response = await transport(url, { ...init, headers }).catch(() => {
       throw new Error(NO_ANSWER)
     })
-    if (!response.ok) throw new GuardRefusal(await refusalOf(response), response.status)
+    if (!response.ok) {
+      const sentence = await refusalOf(response)
+      if (response.status === 401) hold.refused(sentence)
+      throw new GuardRefusal(sentence, response.status)
+    }
     return (await response.json()) as T
   }
+}
+
+export function createApi(transport: Transport, hold: KeyHold = new KeyHold()): Api {
+  const call = caller(transport, hold)
   const post = <T>(url: string, body: object): Promise<T> =>
     call<T>(url, {
       method: 'POST',
@@ -108,4 +122,4 @@ export function createApi(transport: Transport): Api {
   }
 }
 
-export const guardApi = (): Api => createApi((url, init) => fetch(url, init))
+export const guardApi = (): Api => createApi((url, init) => fetch(url, init), keyHold())

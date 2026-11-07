@@ -1,0 +1,149 @@
+{
+  "entries": 1,
+  "routes": [
+    {
+      "kind": "schedule",
+      "address": "fridays at 07:30 UTC",
+      "agent": "report-fridays",
+      "file": "entries/schedules.ts",
+      "auth": {
+        "kind": "api-key"
+      },
+      "public": false,
+      "schedule": {
+        "cadence": "fridays",
+        "hour": 7,
+        "minute": 30,
+        "zone": "UTC"
+      }
+    },
+    {
+      "kind": "schedule",
+      "address": "mondays at 07:30 UTC",
+      "agent": "report-mondays",
+      "file": "entries/schedules.ts",
+      "auth": {
+        "kind": "api-key"
+      },
+      "public": false,
+      "schedule": {
+        "cadence": "mondays",
+        "hour": 7,
+        "minute": 30,
+        "zone": "UTC"
+      }
+    },
+    {
+      "kind": "schedule",
+      "address": "on the last day of the month at 07:30 UTC",
+      "agent": "report-monthlyonlastday",
+      "file": "entries/schedules.ts",
+      "auth": {
+        "kind": "api-key"
+      },
+      "public": false,
+      "schedule": {
+        "cadence": "monthlyOnLastDay",
+        "hour": 7,
+        "minute": 30,
+        "zone": "UTC"
+      }
+    },
+    {
+      "kind": "schedule",
+      "address": "saturdays at 07:30 UTC",
+      "agent": "report-saturdays",
+      "file": "entries/schedules.ts",
+      "auth": {
+        "kind": "api-key"
+      },
+      "public": false,
+      "schedule": {
+        "cadence": "saturdays",
+        "hour": 7,
+        "minute": 30,
+        "zone": "UTC"
+      }
+    },
+    {
+      "kind": "schedule",
+      "address": "sundays at 07:30 UTC",
+      "agent": "report-sundays",
+      "file": "entries/schedules.ts",
+      "auth": {
+        "kind": "api-key"
+      },
+      "public": false,
+      "schedule": {
+        "cadence": "sundays",
+        "hour": 7,
+        "minute": 30,
+        "zone": "UTC"
+      }
+    },
+    {
+      "kind": "schedule",
+      "address": "thursdays at 07:30 UTC",
+      "agent": "report-thursdays",
+      "file": "entries/schedules.ts",
+      "auth": {
+        "kind": "api-key"
+      },
+      "public": false,
+      "schedule": {
+        "cadence": "thursdays",
+        "hour": 7,
+        "minute": 30,
+        "zone": "UTC"
+      }
+    },
+    {
+      "kind": "schedule",
+      "address": "tuesdays at 07:30 UTC",
+      "agent": "report-tuesdays",
+      "file": "entries/schedules.ts",
+      "auth": {
+        "kind": "api-key"
+      },
+      "public": false,
+      "schedule": {
+        "cadence": "tuesdays",
+        "hour": 7,
+        "minute": 30,
+        "zone": "UTC"
+      }
+    },
+    {
+      "kind": "schedule",
+      "address": "wednesdays at 07:30 UTC",
+      "agent": "report-wednesdays",
+      "file": "entries/schedules.ts",
+      "auth": {
+        "kind": "api-key"
+      },
+      "public": false,
+      "schedule": {
+        "cadence": "wednesdays",
+        "hour": 7,
+        "minute": 30,
+        "zone": "UTC"
+      }
+    },
+    {
+      "kind": "schedule",
+      "address": "weekdays at 07:30 UTC",
+      "agent": "report-weekdays",
+      "file": "entries/schedules.ts",
+      "auth": {
+        "kind": "api-key"
+      },
+      "public": false,
+      "schedule": {
+        "cadence": "weekdays",
+        "hour": 7,
+        "minute": 30,
+        "zone": "UTC"
+      }
+    }
+  ]
+}

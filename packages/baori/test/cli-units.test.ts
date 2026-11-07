@@ -6,6 +6,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { bannerOf } from '../src/cli/dev/banner.js'
+
+const noRoutes = { entries: 1 as const, routes: [] }
 import { floorRefusal } from '../src/cli/floor.js'
 import { main } from '../src/cli/main.js'
 import { devPortOf } from '../src/cli/parse-flags.js'
@@ -34,16 +36,55 @@ void test('AC-27: a line split across two chunks and a last line with no newline
 })
 
 void test('AC-17: the view link heads the block after a blank line, and the old closing line is gone', () => {
-  const block = bannerOf({ agents, guardUrl, start: { agent: 'refund', sample: { a: 1 } } })
+  const block = bannerOf({
+    agents,
+    guardUrl,
+    start: { agent: 'refund', sample: { a: 1 } },
+    entries: noRoutes,
+  })
   const lines = block.split('\n')
   assert.equal(lines[0], '')
   assert.equal(lines[1], `View: ${guardUrl}/`)
-  assert.equal(lines[2], 'Agents:')
+  assert.equal(
+    lines[2],
+    'Nothing is reachable from outside: no agent has a route. Add one in entries/, such as entries/agents.ts.',
+  )
+  assert.equal(lines[3], 'Agents:')
   assert.ok(!block.includes('arrives in the next step'))
 })
 
+void test('AC-37: the View line, then the ways-in table, then the dev key with a start command that carries it', () => {
+  const route = {
+    kind: 'http' as const,
+    address: '/support/refunds',
+    agent: 'refund',
+    module: 'support',
+    file: 'entries/agents.ts',
+    auth: { kind: 'api-key' as const },
+    public: false,
+  }
+  const lines = bannerOf({
+    agents,
+    guardUrl,
+    start: { agent: 'refund' },
+    entries: { entries: 1, routes: [route] },
+  }).split('\n')
+  assert.equal(lines[1], `View: ${guardUrl}/`)
+  assert.equal(lines[2], 'Ways in:')
+  assert.match(lines[3] ?? '', /^ {2}kind +address +agent +module +auth +rate limit$/)
+  assert.match(lines[4] ?? '', /^ {2}http +\/support\/refunds +refund +support +api-key +-$/)
+  const dev = lines.findIndex((line) => line.startsWith('Dev key: DEV_KEY is in use'))
+  const start = lines.findIndex((line) => line.includes('authorization: Bearer DEV_KEY'))
+  assert.ok(dev > 4 && start > dev)
+})
+
 void test('the block prints in the order of FR-26, whole', () => {
-  const block = bannerOf({ agents, guardUrl, start: { agent: 'refund', sample: { a: 1 } } })
+  const block = bannerOf({
+    agents,
+    guardUrl,
+    start: { agent: 'refund', sample: { a: 1 } },
+    entries: noRoutes,
+  })
   const order = [
     'refund (support)',
     `Run API: ${guardUrl}/api/runs`,
@@ -67,6 +108,7 @@ void test('an agent with no sample gets a marked spot, and one with no module sa
     agents: [{ name: 'solo', module: null }],
     guardUrl,
     start: { agent: 'solo' },
+    entries: noRoutes,
   })
   assert.ok(block.includes('solo (no module)'))
   assert.ok(block.includes('"input":<input>'))
@@ -82,7 +124,7 @@ void test('AC-26: a hostile name and sample run through sh arrive as data and no
   chmodSync(curl, 0o755)
   const agent = `it's$(touch ${canary})`
   const sample = { note: `'; touch ${canary}; '$(touch ${canary})` }
-  const block = bannerOf({ agents, guardUrl, start: { agent, sample } })
+  const block = bannerOf({ agents, guardUrl, start: { agent, sample }, entries: noRoutes })
   const command = block
     .split('\n')
     .find((line) => line.includes('/api/runs') && line.includes('curl'))
@@ -101,7 +143,11 @@ void test('shell quoting holds a lone quote', () => {
 })
 
 const badLines: readonly [string, readonly string[], RegExp][] = [
-  ['no command', [], /^baori needs a command\. Run baori build, baori dev or baori explain\.$/],
+  [
+    'no command',
+    [],
+    /^baori needs a command\. Run baori build, baori dev, baori explain, baori entries:list, baori key:create, baori key:list or baori key:revoke\.$/,
+  ],
   ['an unknown command', ['ship'], /^ship is not a baori command\./],
   ['an unknown flag on build', ['build', '--nope'], /^baori build has no flag --nope\./],
   ['an unknown flag on dev', ['dev', '--json'], /^baori dev has no flag --json\./],

@@ -29,6 +29,8 @@ type brokenStore struct {
 
 func (brokenStore) PendingApprovals() ([]store.Approval, error) { return nil, errBroken }
 
+func (brokenStore) Approval(string) (store.Approval, error) { return store.Approval{}, errBroken }
+
 func (brokenStore) Outbox() ([]store.Message, error) { return nil, errBroken }
 
 func (brokenStore) Runs(string) ([]store.Run, error) { return nil, errBroken }
@@ -43,7 +45,7 @@ func brokenAPI(t *testing.T) http.Handler {
 	t.Cleanup(e.Close)
 	plans := server.NewPlans(fstest.MapFS{}, noCheck)
 	return server.New(server.Options{
-		Engine: e, Store: broken, Hub: events.NewHub(), Plans: plans, Logger: logger,
+		Entries: refundRoutes(t), Engine: e, Store: broken, Hub: events.NewHub(), Plans: plans, Logger: logger,
 	}).Handler()
 }
 
@@ -58,10 +60,14 @@ func TestAStoreFailureAnswers500WithASentence(t *testing.T) {
 		{"outbox", http.MethodGet, "/api/outbox", ""},
 		{"parked", http.MethodGet, "/api/parked", ""},
 		{"events", http.MethodPost, "/api/events", `{"name":"x"}`},
+		{"runs", http.MethodGet, runsPath, ""},
+		{"workers", http.MethodGet, "/api/workers", ""},
+		{"answer", http.MethodPost, "/api/approvals/x", `{"decision":"approved","by":"s","revision":1}`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequestWithContext(context.Background(), tc.method, tc.path, strings.NewReader(tc.body))
+			r.Header.Set("Authorization", devBearer)
 			r.RemoteAddr = "127.0.0.1:5000"
 			r.Host = loopHost
 			r.Header.Set("Content-Type", jsonType)
@@ -96,8 +102,11 @@ func TestAPlansDirectoryThatCannotBeReadIsReported(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 	e := engine.New(engine.Options{Store: memory.New(), Worker: workertest.New(), Hub: events.NewHub(), Logger: logger})
 	defer e.Close()
-	api := server.New(server.Options{Engine: e, Store: memory.New(), Hub: events.NewHub(), Plans: plans, Logger: logger})
+	api := server.New(server.Options{
+		Entries: refundRoutes(t), Engine: e, Store: memory.New(), Hub: events.NewHub(), Plans: plans, Logger: logger,
+	})
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/reload", http.NoBody)
+	r.Header.Set("Authorization", devBearer)
 	r.Host = loopHost
 	r.Header.Set("Content-Type", jsonType)
 	w := httptest.NewRecorder()
