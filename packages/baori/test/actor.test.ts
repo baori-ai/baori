@@ -9,7 +9,7 @@ const stepOf = (plan: Plan, id: string): Step | undefined =>
   plan.steps.find((step) => step.id === id)
 
 void test('AC-7: a mapping and a condition may read c.actor, and the plan records the read', async () => {
-  const plan = await compile('flows/actor.ts', 'ByActor')
+  const plan = await compile('flows/wiring.ts', 'ByActor')
   assert.deepEqual(stepOf(plan, 'order')?.reads, ['actor.kind', 'input.orderId'])
   const person = stepOf(plan, 'person')
   assert.ok(person !== undefined && 'condition' in person)

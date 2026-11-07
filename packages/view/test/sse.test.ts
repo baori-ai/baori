@@ -123,22 +123,22 @@ void test('FR-53: a stored run that cannot be read is one plain sentence', async
   await assert.rejects(read, /could not be read/)
 })
 
-void test('FR-36: with no maker given it opens the browser stream of the page', () => {
-  const opened: string[] = []
-  class Browser extends FakeSource {
-    constructor(url: string) {
-      super()
-      opened.push(url)
-    }
-  }
-  const held = globalThis.EventSource
-  globalThis.EventSource = Browser as unknown as typeof EventSource
+void test('FR-37: with no maker given it reads the stream with fetch and sends the dev key', () => {
+  const asked: [string, string][] = []
+  const held = globalThis.fetch
+  globalThis.fetch = ((url: string, init: RequestInit) => {
+    asked.push([url, (init.headers as Record<string, string>).authorization ?? ''])
+    return new Promise<Response>(() => undefined)
+  }) as typeof fetch
   try {
     const { clock } = { clock: harness().place.clock }
     openStream({ url: '/e', from: 2, clock }, harness().listener)()
     void readStored({ url: '/s', from: 0, clock })
-    assert.deepEqual(opened, ['/e?from=2', '/s?from=0'])
+    assert.deepEqual(asked, [
+      ['/e?from=2', 'Bearer DEV_KEY'],
+      ['/s?from=0', 'Bearer DEV_KEY'],
+    ])
   } finally {
-    globalThis.EventSource = held
+    globalThis.fetch = held
   }
 })

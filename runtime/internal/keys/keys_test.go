@@ -131,3 +131,9 @@ func TestABrokenOrMissingKeysFileHoldsNoKey(t *testing.T) {
 		}
 	}
 }
+
+func TestAKeysPathThatCannotBeReadIsRefused(t *testing.T) {
+	if _, _, err := keys.NewStore(t.TempDir()).Lookup("x", moment()); !errors.Is(err, keys.ErrInvalid) {
+		t.Errorf("got %v, want ErrInvalid for a folder", err)
+	}
+}

@@ -34,6 +34,9 @@ export interface PlanWrite {
 /** The entries document, beside the plans folder. */
 export const entriesFile = '.baori/entries.json'
 
+/** The hashed keys, beside the plans folder. */
+export const keysFile = '.baori/keys.json'
+
 /** Writes .baori/entries.json whole, never through a symbolic link. */
 export function writeEntriesFile(root: string, text: string): void {
   realFolder(root, '.baori')

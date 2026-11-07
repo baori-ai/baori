@@ -8,7 +8,7 @@ import { printBuilt } from './build-command.js'
 import { buildProject, type Built } from './build/build-project.js'
 import { buildGuard, startGuardProcess, type GuardBuild } from './guard-process.js'
 import type { Io } from './io.js'
-import { plansFolder } from './build/plans-folder.js'
+import { entriesFile, keysFile, plansFolder } from './build/plans-folder.js'
 import { projectSamples, startChoiceOf, writeSamples, type StartChoice } from './dev/samples.js'
 import { viewBundle } from './dev/view-bundle.js'
 import { landingOf, plansFingerprint, watchLanded } from './dev/landed-plans.js'
@@ -53,6 +53,8 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
     binary: stage.binary,
     port: flags.port,
     plans: join(built.project.root, plansFolder),
+    entries: join(built.project.root, entriesFile),
+    keys: join(built.project.root, keysFile),
     worker: worker.url,
     samples: samplesFolder(stage.scratch),
     ...viewPart(),

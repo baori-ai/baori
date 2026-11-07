@@ -68,7 +68,7 @@ func post(ctx context.Context, t *testing.T, s *site, path string, shape func(*h
 func TestAPostThatLooksWrongIsRefusedEverywhereAndChangesNothing(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range refusedRequests() {
-		for _, path := range []string{"/api/runs", approvePath + "%s", "/api/parked/any", eventPath, "/api/reload"} {
+		for _, path := range []string{runsPath, approvePath + "%s", "/api/parked/any", eventPath, "/api/reload"} {
 			t.Run(tc.name+" on "+path, func(t *testing.T) {
 				s := newSite(t)
 				runID := s.startRefund()

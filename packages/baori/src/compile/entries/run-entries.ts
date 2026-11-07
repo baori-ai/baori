@@ -6,7 +6,7 @@ import { BuildError } from '../../errors/BuildError.js'
 import { entriesFileFailed, entriesFolderMissing, unknownEntryAgent } from '../../errors/entries.js'
 import type { Project } from '../../project/load-project.js'
 import { reasonOf } from '../evaluate/child-failure.js'
-import { runSealed } from '../evaluate/sealed-node.js'
+import { runSealed } from '../sealed/sealed-node.js'
 import type { ChildRoute, EntriesAnswer } from './child-main.js'
 
 const childEntry = fileURLToPath(

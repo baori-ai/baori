@@ -136,9 +136,13 @@ const mergeBase = git('merge-base', 'HEAD', 'main')
 const noBase = { skip: mergeBase.ok ? false : 'this checkout has no main to compare with' }
 const onMain = (file: string): string[] =>
   git('show', `${mergeBase.out.trim()}:${streams}/${file}`).out.split('\n')
-const now = (file: string): string[] => readFileSync(join(root, streams, file), 'utf8').split('\n')
+const withoutActor = (line: string): string => line.replace('{"actor":{"kind":"none"},', '{')
+const now = (file: string): string[] =>
+  readFileSync(join(root, streams, file), 'utf8')
+    .split('\n')
+    .map(withoutActor)
 
-void test('AC-34: total-40.json is byte-identical to main', noBase, () => {
+void test('AC-34: total-40.json is byte-identical to main but for the actor, INV-7', noBase, () => {
   assert.deepEqual(now('total-40.json'), onMain('total-40.json'))
 })
 

@@ -1,4 +1,5 @@
 import type { StartChoice } from './samples.js'
+import { devKey } from './dev-key.js'
 import { shellQuote } from './shell-quote.js'
 
 /** What the block prints. */
@@ -8,7 +9,7 @@ export interface BannerFacts {
   readonly start: StartChoice
 }
 
-const jsonHeader = `-H ${shellQuote('content-type: application/json')}`
+const jsonHeader = `-H ${shellQuote('content-type: application/json')} -H ${shellQuote(`authorization: Bearer ${devKey}`)}`
 
 const postCommand = (url: string, body: string): string =>
   `curl -sS -X POST ${shellQuote(url)} ${jsonHeader} -d ${shellQuote(body)}`
@@ -31,6 +32,7 @@ export function bannerOf({ agents, guardUrl, start }: BannerFacts): string {
     `View: ${guardUrl}/`,
     'Agents:',
     ...agents.map(({ name, module }) => `  ${name} (${module ?? 'no module'})`),
+    `Dev key: ${devKey} is in use. This guard runs on fakes and accepts it, so Play and the commands below send it.`,
     `Run API: ${runs}`,
     `Start a run on fakes:${marked}`,
     `  ${postCommand(runs, startBody(start))}`,
