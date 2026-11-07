@@ -5,6 +5,7 @@ import type { Plan, Step } from '@baori/contract'
 
 import { ENTRY, OUTPUT, type GraphNode } from '../src/diagram/plan-graph.js'
 import { findStep, stepTotal } from '../src/diagram/plan-steps.js'
+import type { Point } from '../src/diagram/layout.js'
 import { planGraph } from '../src/diagram/plan-picture.js'
 import { GAPS } from '../src/diagram/sizes.js'
 import { refundPlan } from './events-support.js'
@@ -176,6 +177,29 @@ void test('AC-53: no line into a tool runs behind a step it does not leave from'
         if (box.id === edge.from || edge.from.startsWith(`${box.id}.`)) continue
         const crosses = insideOf(point.x, box) && low < box.y + box.height && high > box.y
         assert.equal(crosses, false, `${edge.id} runs behind ${box.id}`)
+      }
+    })
+  }
+})
+
+const crossesBox = (from: Point, to: Point, box: GraphNode): boolean =>
+  Math.max(from.x, to.x) > box.x &&
+  Math.min(from.x, to.x) < box.x + box.width &&
+  Math.max(from.y, to.y) > box.y &&
+  Math.min(from.y, to.y) < box.y + box.height
+
+void test('AC-53: with a sub-agent expanded no line into a tool runs through its sibling', () => {
+  const graph = planGraph(refundPlan(), new Set(['fraud']))
+  const standing = graph.nodes.filter(({ kind }) => kind === 'step' || kind === 'lanes')
+  const lines = graph.edges.filter(({ kind }) => kind !== 'flow')
+  assert.ok(lines.some(({ from }) => from.startsWith('fraud.')))
+  for (const { id, from, points } of lines) {
+    points.slice(0, -1).forEach((point, at) => {
+      const next = points[at + 1]
+      assert.ok(next !== undefined)
+      for (const box of standing) {
+        if (box.id === from || from.startsWith(`${box.id}.`)) continue
+        assert.equal(crossesBox(point, next, box), false, `${id} runs through ${box.id}`)
       }
     })
   }
