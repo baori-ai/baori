@@ -120,3 +120,32 @@ func TestAC26AnInvalidEntriesFileRefusesTheReloadAndKeepsThePreviousRoutes(t *te
 		t.Error("a good reload kept the old routes")
 	}
 }
+
+func TestFR42AGuardReachableFromOutsideRefusesAReloadThatOpensARoute(t *testing.T) {
+	folder := t.TempDir()
+	path := filepath.Join(folder, "entries.json")
+	if err := os.WriteFile(path, []byte(routedRefund), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	source := entries.NewSource(path)
+	s := newSiteWith(t, func(options *server.Options) {
+		options.Entries = source
+		options.AllowRemote = true
+	})
+	open := strings.Replace(routedRefund, `"auth":{"kind":"api-key","scope":"support"},"public":false,"rateLimit":`+
+		`{"count":60,"per":"min"}`, `"auth":{"kind":"none"},"public":true`, 1)
+	if err := os.WriteFile(path, []byte(open), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got := s.expectStatus(http.MethodPost, reloadRoute, "", http.StatusUnprocessableEntity)
+	if !strings.Contains(got, "refuses an open route") {
+		t.Errorf("got %s", got)
+	}
+	if source.Table().Open() {
+		t.Error("the open route was routed")
+	}
+	if err := os.WriteFile(path, []byte(routedRefund), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.expectStatus(http.MethodPost, reloadRoute, "", http.StatusOK)
+}
