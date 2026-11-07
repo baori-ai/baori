@@ -89,6 +89,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ['mapping-field-missing', 'a mapping that misses a required field', wiring('Short')],
   ['unique-field', 'a unique field the mapping does not read', wiring('NoUnique')],
   ['duplicate-key', 'two steps with one key', rules('dupKey')],
+  ['reserved-key', 'a step keyed actor', rules('actorKey')],
   ['duplicate-id', 'an .as name another line uses', rules('dupId')],
   ['two-waits', 'two waits without a name', rules('twoWaits')],
   ['approval-without-write', 'an approval with no write after it', rules('lonely')],

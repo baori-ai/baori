@@ -1,3 +1,5 @@
+import { schemas } from '@baori/contract'
+
 /** A JSON Schema as the compiler handles it. */
 export type JsonSchema = Readonly<Record<string, unknown>>
 
@@ -36,11 +38,16 @@ export function rootOf(path: string): string {
   return path.replace(/\..*$/, '')
 }
 
+const actorSchema = (schemas.events.$defs as Record<string, JsonSchema>).actor
+
+/** The roots every context holds beside the input: the actor the guard decides, never a step key. */
+const roots: Readonly<Record<string, JsonSchema | undefined>> = { actor: actorSchema }
+
 /** The schema at a context path such as order.total, when it is known. */
 export function schemaAt(scope: Scope, path: string): JsonSchema | undefined {
   const root = rootOf(path)
   const rest = path.split('.').slice(1)
-  const start = root === 'input' ? scope.input : scope.keys.get(root)
+  const start = root === 'input' ? scope.input : (roots[root] ?? scope.keys.get(root))
   return rest.reduce<JsonSchema | undefined>((schema, part) => propertiesOf(schema)[part], start)
 }
 

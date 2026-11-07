@@ -18,6 +18,7 @@ export type {
   Retry,
   AgentManifest,
   Event,
+  Actor,
   Entries,
   Route,
   Auth,

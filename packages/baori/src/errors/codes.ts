@@ -11,6 +11,7 @@ export const catalogCodes = [
   'unique-field',
   'duplicate-key',
   'duplicate-id',
+  'reserved-key',
   'two-waits',
   'approval-without-write',
   'approval-after-write',

@@ -9,6 +9,14 @@ export function duplicateKey(where: Where, first: number): BuildError {
   )
 }
 
+export function reservedKey(where: Where): BuildError {
+  return new BuildError(
+    'reserved-key',
+    `${where.cls} has the key actor ${place(where)}, which every context keeps for who started the run. ` +
+      `Give it another key with .as('...').`,
+  )
+}
+
 export function duplicateId(where: Where, first: number): BuildError {
   return new BuildError(
     'duplicate-id',
