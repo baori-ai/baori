@@ -23,7 +23,10 @@ The program that runs an agent's compiled plan, which developers install and nev
 | `internal/worker`, `worker/wire`, `worker/workertest` | The worker client, its messages, the stub worker |
 | `internal/events` | The event shape and the hub |
 | `internal/engine/workerset` | Every worker the guard has started runs on, by generation: which is current, and what `GET /api/workers` shows |
-| `internal/server` | The HTTP API and SSE, the run list, the worker swap on reload, and serving the living view's bundle with `--view` |
+| `internal/entries`, `internal/keys`, `internal/door` | Reading `entries.json` and `.baori/keys.json`, the dev key, and the front door: which caller may use which way in, and the fixed-window rate limit |
+| `internal/mcp` | The MCP server, which lists exactly the agents routed mcp |
+| `internal/scheduler` | Firing schedule entries from a clock tests can drive; a fired run has the schedule as its actor |
+| `internal/server` | The HTTP API and SSE, the key check on every `/api/` route, the run list with each run's actor, the worker swap on reload, and serving the living view's bundle with `--view` |
 
 ## Not built yet
 
