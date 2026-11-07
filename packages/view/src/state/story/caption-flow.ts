@@ -114,7 +114,7 @@ export const surface: Template = (context, beat) => {
   const reason = textOf(output, 'reason')
   const score = numberOf(output, 'score')
   const what = [reason, verdict].filter((part) => part !== undefined && part !== '').join(', ')
-  return `Back out of the ${lowerFirst(inner.title)}: ${what}${score === undefined ? '' : ` (risk score ${String(score)})`}.`
+  return `Back out of the ${lowerFirst(inner.title)}: ${what}${score === undefined ? '' : ` (risk score ${String(Math.round(score * 100) / 100)})`}.`
 }
 
 export const wait: Template = (context, beat) => {
