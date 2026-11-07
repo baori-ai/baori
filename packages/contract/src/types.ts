@@ -534,7 +534,7 @@ export interface AgentManifest {
   risk: 'low' | 'medium' | 'high'
   riskDrivers?: string[]
   /**
-   * Ways in. The routes file registers them; this list is the permission.
+   * Ways in. The files in entries/ register them; this list is the permission. chat and webhook are accepted and only warn until their entry API ships.
    */
   entry?: string[]
   input?: SchemaRef
