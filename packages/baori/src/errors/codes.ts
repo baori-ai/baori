@@ -85,6 +85,7 @@ export const catalogCodes = [
   'entry-duplicate-path',
   'entry-reserved-path',
   'entry-schedule-input',
+  'entry-open-route-target',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]
