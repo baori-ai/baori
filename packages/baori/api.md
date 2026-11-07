@@ -30,6 +30,10 @@ The public surface of `baori`. Every name here is exported from `src/index.ts`, 
 
 Every member of a base class has a default, so a class defines only what it overrides. The key defaults to the camelCase class name, the title to the sentence-cased class name. A member left `undefined` takes the value from `agent.yaml`, then the framework default (a read tool: 3 tries, backoff 1 and 5 seconds, a 10s timeout; a write tool: no retry; an approval: count 1).
 
+## The context
+
+Every mapping, condition and output gets the context `c`: `c.input`, the key of each earlier line, and `c.actor`, who started the run. The guard alone sets `c.actor` from the way in: `{ kind: 'api-key', name }` for a named key, `{ kind: 'system', name: 'schedule:<agent>' }` for a schedule, `{ kind: 'none' }` for a public call with no key, `{ kind: 'dev' }` for the dev key in fakes mode. A sub-agent keeps the actor of the run that called it. No step may be keyed `actor`: that stops the build with `reserved-key`.
+
 ## Flow verbs
 
 | Verb                                                                                                                                                                             | What it appends                                                                                                                |

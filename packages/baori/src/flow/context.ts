@@ -1,3 +1,5 @@
+import type { Actor } from '@baori/contract'
+
 import type { Agent } from '../steps/Agent.js'
 import type { AiStep } from '../steps/AiStep.js'
 import type { Approval } from '../steps/Approval.js'
@@ -47,6 +49,8 @@ export type Grow<C, S extends Keyed> = C & Readonly<Record<KeyOf<S>, OutOf<Insta
 /** The context the first line sees. */
 export interface Start<A extends Agent> {
   readonly input: Infer<A['input']>
+  /** Who started the run, decided by the guard: a named key, a schedule, no key, or the dev key. */
+  readonly actor: Readonly<Actor>
 }
 
 type ValueAt<C, L extends string> = C extends Readonly<Record<L, infer V>> ? V : never

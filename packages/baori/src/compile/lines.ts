@@ -1,4 +1,4 @@
-import { duplicateId, duplicateKey, twoWaits } from '../errors/flow.js'
+import { duplicateId, duplicateKey, reservedKey, twoWaits } from '../errors/flow.js'
 import type { Where } from '../errors/where.js'
 import type { FlowNode } from '../flow/nodes.js'
 import { pascalCase, sentenceCase } from '../names.js'
@@ -71,6 +71,7 @@ function checkIds(unit: Unit, lines: readonly Line[]): void {
     )
   const seen = new Map<string, number>()
   for (const line of flatLines(lines)) {
+    if (line.where.key === 'actor') throw reservedKey(line.where)
     const first = seen.get(line.where.key)
     if (first === undefined) {
       seen.set(line.where.key, line.where.line)
