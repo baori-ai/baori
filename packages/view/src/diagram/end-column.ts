@@ -57,11 +57,38 @@ interface Route {
   readonly gutter: number
 }
 
-const routeToEnd = ({ from, end, topLevel, gutter }: Route): Point[] => {
+/** What stands between a nested step and the gutter, on the line out of its middle. */
+const inTheWay = ({ from, gutter }: Route, nodes: readonly GraphNode[]): readonly GraphNode[] => {
+  const y = from.y + from.height / 2
+  return nodes.filter(
+    (node) =>
+      node.id !== from.id &&
+      !from.id.startsWith(`${node.id}.`) &&
+      node.x >= fullRight(from) &&
+      node.x < gutter &&
+      y >= node.y &&
+      y <= node.y + node.height,
+  )
+}
+
+const routeToEnd = (route: Route, nodes: readonly GraphNode[]): Point[] => {
+  const { from, end, topLevel, gutter } = route
   const target = { x: end.x, y: end.y + end.height / 2 }
   if (topLevel) {
     const x = from.x + from.width / 2
     return [{ x, y: from.y + from.height }, { x, y: target.y }, target]
+  }
+  const blocking = inTheWay(route, nodes)
+  if (blocking.length > 0) {
+    const x = from.x + from.width / 2
+    const under = Math.max(...blocking.map((node) => node.y + node.height)) + GAPS.row
+    return [
+      { x, y: from.y + from.height },
+      { x, y: under },
+      { x: gutter, y: under },
+      { x: gutter, y: target.y },
+      target,
+    ]
   }
   const y = from.y + from.height / 2
   return [{ x: fullRight(from), y }, { x: gutter, y }, { x: gutter, y: target.y }, target]
@@ -97,7 +124,7 @@ export const endEdges = ({ chain, known, nodes, rows, ends }: EndParts): readonl
           owner: path,
           lock: row.kind === 'tool' && step?.kind === 'tool',
           ...(step?.kind === 'tool' && step.access === 'write' ? { write: true } : {}),
-          points: routeToEnd({ from, end, topLevel, gutter }),
+          points: routeToEnd({ from, end, topLevel, gutter }, nodes),
         },
       ]
     }),
