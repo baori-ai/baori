@@ -18,7 +18,7 @@ func TestANewWorkerBecomesCurrentAndTheOldOneStaysListed(t *testing.T) {
 	if set.Current() != 1 || set.At(0) != 1 || set.At(1) != 2 {
 		t.Errorf("got current %d, %d and %d", set.Current(), set.At(0), set.At(1))
 	}
-	want := []workerset.Status{{Address: "old", LiveRuns: 3}, {Address: "new", Current: true}}
+	want := []workerset.Status{{Address: "old", LiveRuns: 3}, {Generation: 1, Address: "new", Current: true}}
 	if got := set.Statuses(map[int]int{0: 3}); !slices.Equal(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}

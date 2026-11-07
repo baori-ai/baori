@@ -5,9 +5,10 @@ import "sync"
 
 // Status is one worker as GET /api/workers shows it: a worker that is not current and has no live run is done.
 type Status struct {
-	Address  string `json:"address"`
-	Current  bool   `json:"current"`
-	LiveRuns int    `json:"liveRuns"`
+	Generation int    `json:"generation"`
+	Address    string `json:"address"`
+	Current    bool   `json:"current"`
+	LiveRuns   int    `json:"liveRuns"`
 }
 
 // Set is the workers by generation. A run keeps the generation it started on until it ends; new runs take the current
@@ -58,7 +59,7 @@ func (s *Set[W]) Statuses(live map[int]int) []Status {
 	statuses := make([]Status, 0, len(s.all))
 	for generation, held := range s.all {
 		statuses = append(statuses, Status{
-			Address: held.address, Current: generation == s.current, LiveRuns: live[generation],
+			Generation: generation, Address: held.address, Current: generation == s.current, LiveRuns: live[generation],
 		})
 	}
 	return statuses

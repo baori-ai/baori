@@ -3,49 +3,52 @@ import type { Part } from './supervise.js'
 
 /** One worker as GET /api/workers shows it. */
 interface WorkerRow {
-  readonly address: string
+  readonly generation: number
   readonly current: boolean
   readonly liveRuns: number
 }
 
-/** Every worker dev runs: an old one stays until its runs end, and any that dies uninvited ends dev. */
+/**
+ * Every worker dev runs, by the generation the guard gave it, since a port can come back to a later
+ * worker. An old one stays until its runs end, and any that dies uninvited ends dev.
+ */
 export interface WorkerSet {
-  readonly add: (worker: RunningWorker) => void
+  readonly add: (worker: RunningWorker, generation: number) => void
   readonly retire: (rows: readonly WorkerRow[]) => Promise<void>
   readonly count: () => number
   readonly part: Part
 }
 
 export function workerSetOf(first: RunningWorker): WorkerSet {
-  const running = new Map<string, RunningWorker>()
+  const running = new Map<number, RunningWorker>()
   let died: (exit: ChildExit) => void = () => undefined
   const exited = new Promise<ChildExit>((resolve) => {
     died = resolve
   })
-  const add = (worker: RunningWorker): void => {
-    running.set(worker.url, worker)
+  const add: WorkerSet['add'] = (worker, generation) => {
+    running.set(generation, worker)
     void worker.exited.then((exit) => {
-      if (running.has(worker.url)) died(exit)
+      if (running.has(generation)) died(exit)
     })
   }
-  const stopOne = async (worker: RunningWorker): Promise<void> => {
-    running.delete(worker.url)
-    await worker.stop()
+  const stopOne = async (generation: number): Promise<void> => {
+    const worker = running.get(generation)
+    running.delete(generation)
+    await worker?.stop()
   }
-  add(first)
+  add(first, 0)
   return {
     add,
     count: () => running.size,
     retire: async (rows) => {
       const done = rows.filter(({ current, liveRuns }) => !current && liveRuns === 0)
-      const workers = done.flatMap(({ address }) => running.get(address) ?? [])
-      await Promise.all(workers.map(stopOne))
+      await Promise.all(done.map(({ generation }) => stopOne(generation)))
     },
     part: {
       name: 'worker',
       exited,
       stop: async () => {
-        await Promise.all([...running.values()].map(stopOne))
+        await Promise.all([...running.keys()].map(stopOne))
       },
     },
   }

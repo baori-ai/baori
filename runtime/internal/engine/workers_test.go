@@ -31,7 +31,7 @@ func TestRunningWaitingAndParkedRunsHoldTheirWorkerAndFinishedOnesDoNot(t *testi
 	if err != nil {
 		t.Fatalf("listing: %v", err)
 	}
-	want := []engine.WorkerStatus{{Address: "old", LiveRuns: 3}, {Address: "new", Current: true}}
+	want := []engine.WorkerStatus{{Address: "old", LiveRuns: 3}, {Generation: 1, Address: "new", Current: true}}
 	if !slices.Equal(listed, want) {
 		t.Errorf("got %+v, want %+v", listed, want)
 	}

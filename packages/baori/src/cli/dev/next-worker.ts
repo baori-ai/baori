@@ -25,7 +25,7 @@ export interface NextWorkerStage {
   readonly samples: string
   readonly io: Io
   readonly start?: typeof startWorker
-  readonly onSwapped: (worker: RunningWorker) => void
+  readonly onSwapped: (worker: RunningWorker, generation: number) => void
 }
 
 function planOf(folder: string, name: string): { plan: Plan; digest: string } {
@@ -87,7 +87,8 @@ async function offer(
     },
   )
   if (answer.ok) {
-    stage.onSwapped(worker)
+    const { generation } = (await answer.json()) as { generation: number }
+    stage.onSwapped(worker, generation)
     io.out(
       'Rebuilt: new runs use the new plans, and runs under way keep the worker they started on.',
     )
