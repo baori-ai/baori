@@ -1,3 +1,4 @@
+import { nestedGroup } from '../errors/entries.js'
 import type { Agent } from '../steps/Agent.js'
 
 /** An agent class as entries files name it. */
@@ -57,6 +58,7 @@ export function record(way: Omit<Recorded, 'group' | 'open'>): Recorded {
 /** Runs a group body with its settings applied to every way it registers. */
 export function withGroup(group: GroupSettings, body: () => void): Recorded[] {
   const outer = book().group
+  if (outer !== undefined) throw nestedGroup()
   const before = book().routes.length
   book().group = group
   try {

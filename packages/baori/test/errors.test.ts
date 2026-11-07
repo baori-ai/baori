@@ -10,6 +10,7 @@ import { compile, refuses, rootOf } from './__fixtures__/compile.js'
 import { Unfaked } from './__fixtures__/worker-shop/app/tools/steps.js'
 import { shopPlan, shopRoot } from './worker-support.js'
 import { Base } from './__fixtures__/shop/base.js'
+import { accessOf } from '../src/entries/group.js'
 
 const wiring = (name: string) => () => compile('flows/wiring.ts', name)
 const rules = (name: string) => () => compile('flows/rules.ts', name)
@@ -22,6 +23,16 @@ const layout = (root: string, agent: string) => () => compileAgent({ root: rootO
 const registers = (body: () => unknown) => async () => {
   await Promise.resolve()
   body()
+}
+
+const openRoute = (open: boolean, rateLimit: string | undefined) => {
+  const route = {
+    kind: 'http' as const,
+    agent: Base,
+    open,
+    group: { by: 'none', ...(rateLimit === undefined ? {} : { rateLimit }) },
+  }
+  return accessOf(route, 'The route')
 }
 
 const plan = () => shopPlan()
@@ -77,6 +88,26 @@ async function misfit(): Promise<void> {
 }
 
 const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[] = [
+  [
+    'entry-bad-rate-limit',
+    'a rate limit per week',
+    registers(() => entry.group({ rateLimit: '1/week' }, () => undefined)),
+  ],
+  [
+    'entry-bad-group',
+    'a group by oauth',
+    registers(() => entry.group({ by: 'oauth' }, () => undefined)),
+  ],
+  [
+    'entry-open-without-public',
+    'a route by none with no .public()',
+    registers(() => openRoute(false, undefined)),
+  ],
+  [
+    'entry-public-rate-limit',
+    'a public route with a rate limit',
+    registers(() => openRoute(true, '1/sec')),
+  ],
   ['misplaced-fakes', 'a fake inside a module', layout('misplaced-fakes', 'any')],
   ['worker-port-taken', 'a worker on a port something holds', takenPort],
   ['worker-host-not-local', 'a worker on a host beyond this machine', started({ host: '0.0.0.0' })],
