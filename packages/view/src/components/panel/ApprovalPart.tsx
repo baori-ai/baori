@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react'
 import type { Plan, Step } from '@baori/contract'
 
-import { findStep } from '../../diagram/plan-steps.js'
-import { conditionOf, titleOf } from '../../diagram/words.js'
+import { boundWrite, findStep } from '../../diagram/plan-steps.js'
+import { conditionOf } from '../../diagram/words.js'
 import { AnsweredCard } from './card/AnsweredCard.js'
 import { ApprovalCard } from './card/ApprovalCard.js'
 import { stoppedSentence } from '../../state/selectors.js'
@@ -10,12 +10,6 @@ import type { SidePanelProps } from './SidePanel.js'
 
 export interface ApprovalPartProps {
   readonly panel: SidePanelProps
-}
-
-const boundTitle = (step: Step | undefined, plan: Plan | undefined): string | undefined => {
-  if (step?.kind !== 'approval' || step.binds === undefined || plan === undefined) return undefined
-  const bound = findStep(plan.steps, step.binds)
-  return bound === undefined ? undefined : titleOf(bound)
 }
 
 const stepAt = (plan: Plan | undefined, path: string): Step | undefined =>
@@ -53,7 +47,7 @@ export const ApprovalPart = ({ panel }: ApprovalPartProps): ReactElement | null 
         void actions.freshRead()
       }}
       condition={condition}
-      willChange={boundTitle(step, plan)}
+      binds={boundWrite(plan, step, approval.binds)}
       pending={state.approvals.find(({ id }) => id === approval.id)}
       refused={state.answerRefused}
     />

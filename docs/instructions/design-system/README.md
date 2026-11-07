@@ -28,7 +28,7 @@ The middle column is what the requirements fix. The last is what the first slice
 | Service | Its badge (MCP icons where available) | No badge. The tool is the word `tool` and its name |
 | Notification | A line out to the channel's logo | A line out to the word `channel` and its name; no logo and no lock |
 
-With the panel closed, tools and channels stand in a column on the right edge. With it open, each hangs in a short stub under its step, and a parallel block's hang under the whole block, one row each. A stub's line means the same as the column's: dashed for not yet run, solid for done, and a refused write stays dashed.
+With the panel closed, tools and channels stand in a column on the right edge. With it open, each hangs in a short stub under its step, and a parallel block's hang under the whole block, one row each. The approval card also names the write it binds, with its lock and tool name, so the check being approved is on screen at any width. A stub's line means the same as the column's: dashed for not yet run, solid for done, and a refused write stays dashed.
 
 Data classes, in order of sensitivity, each with its own colour: `public`, `internal`, `personal`, `secret` (exported as `dataClasses` from `@baori/contract`).
 

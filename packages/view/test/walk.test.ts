@@ -117,7 +117,7 @@ void test('AC-51: with the panel open the hold is centred at a readable size', a
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 })
 
-void test('AC-55: at the hold with the panel open each step in view shows its lock and tool name', async () => {
+void test('AC-55: at the hold the card names the write with its lock and tool, and no tool line leaves the stage', async () => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const width of WIDTHS) await assertHoldStubs(page, width)
   await page.setViewportSize({ width: 1920, height: 1080 })

@@ -41,6 +41,11 @@ export interface StepState {
 
 type ApprovalStatus = 'pending' | 'approved' | 'declined' | 'expired' | 'skipped' | 'refused'
 
+export interface BindsRef {
+  readonly path: string
+  readonly title?: string
+}
+
 export interface ApprovalState {
   readonly path: string
   readonly id?: string
@@ -57,6 +62,7 @@ export interface ApprovalState {
   readonly comment?: string
   readonly sentence?: string
   readonly bound: boolean
+  readonly binds?: BindsRef
   readonly notes: readonly string[]
 }
 

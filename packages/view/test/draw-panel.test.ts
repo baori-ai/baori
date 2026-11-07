@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { AnsweredCard } from '../src/components/panel/card/AnsweredCard.js'
 import { ApprovalCard } from '../src/components/panel/card/ApprovalCard.js'
+import { boundWrite, findStep } from '../src/diagram/plan-steps.js'
 import { Countdown } from '../src/components/panel/card/Countdown.js'
 import { SidePanel } from '../src/components/panel/SidePanel.js'
 import { StepDetail } from '../src/components/panel/detail/StepDetail.js'
@@ -216,4 +217,32 @@ void test('FR-45: an approved card beside a run that then failed does not read a
   assert.ok(!failed.includes('card-title-done'))
   assert.match(failed, /did not finish after this answer: already done once for order A-1001/)
   assert.ok(render(AnsweredCard, { approval }).includes('card-title-done'))
+})
+
+void test('AC-55: the held card names the write the plan binds, with its lock and tool', () => {
+  const state = {
+    ...emptyView,
+    run: held,
+    approvals: [{ id: 'apr_01JX3K1', runId: 'r', path: 'largeRefund', revision: 1 }],
+  }
+  const markup = panel(state, 'largeRefund')
+  assert.match(markup, /data-bound-write="issue-refund"/)
+  assert.match(markup, /Issue the refund/)
+  assert.match(markup, /bound-lock/)
+})
+
+void test('AC-55: with no plan the event binds gives its title only, and with neither nothing is named', () => {
+  const titled = { path: 'refund', title: 'Issue it' }
+  assert.deepEqual(boundWrite(undefined, undefined, titled), { title: 'Issue it' })
+  assert.equal(boundWrite(undefined, undefined, { path: 'refund' }), undefined)
+  assert.equal(boundWrite(plan, findStep(plan.steps, 'type'), undefined), undefined)
+  assert.equal(boundWrite(plan, undefined, { path: 'nowhere' }), undefined)
+})
+
+void test('AC-55: the event binds finds the plan step, and a bound step that is no tool has no tool name', () => {
+  assert.deepEqual(boundWrite(plan, undefined, { path: 'refund' }), {
+    title: 'Issue the refund, 2 tries, or queue a manual refund',
+    tool: 'issue-refund',
+  })
+  assert.deepEqual(boundWrite(plan, undefined, { path: 'wait' }), { title: 'Wait 10 minutes' })
 })

@@ -83,10 +83,12 @@ export const requested = (run: RunState, value: Value): RunState => {
   if (path === undefined) return run
   const expiresAt = numberOf(value, 'expiresAt')
   const id = stringOf(value, 'approvalId')
+  const binds = refOf(value, 'binds')
   return {
     ...setApproval(run, path, (approval) => ({
       ...approval,
       ...(id === undefined ? {} : { id }),
+      ...(binds === undefined ? {} : { binds }),
       status: 'pending',
       approvers: stringsOf(value, 'approvers'),
       count: numberOf(value, 'count') ?? 1,
