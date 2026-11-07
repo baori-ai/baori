@@ -151,8 +151,10 @@ void test('AC-54: a comment goes with the answer, and a blank one is not sent', 
   const { page, guard, done } = await holdOpen(browser)
   try {
     await page.fill('#answer-comment', '  The customer called. ')
-    await page.click('.approve')
-    await page.waitForResponse((response) => response.url().endsWith('/apr_1'))
+    await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith('/apr_1')),
+      page.click('.approve'),
+    ])
     const body = guard.posts[0]?.body as { comment?: string }
     assert.equal(body.comment, 'The customer called.')
   } finally {
@@ -160,8 +162,10 @@ void test('AC-54: a comment goes with the answer, and a blank one is not sent', 
   }
   const blank = await holdOpen(browser)
   try {
-    await blank.page.click('.approve')
-    await blank.page.waitForResponse((response) => response.url().endsWith('/apr_1'))
+    await Promise.all([
+      blank.page.waitForResponse((response) => response.url().endsWith('/apr_1')),
+      blank.page.click('.approve'),
+    ])
     assert.equal('comment' in (blank.guard.posts[0]?.body ?? {}), false)
   } finally {
     await blank.done()
