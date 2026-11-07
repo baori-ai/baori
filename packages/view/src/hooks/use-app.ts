@@ -16,6 +16,7 @@ import { useGuard } from './use-guard.js'
 import { useKey } from './use-key.js'
 import { useKeys } from './use-keys.js'
 import { useRun } from './use-run.js'
+import { useStory, type StoryModel } from './use-story.js'
 
 const api = guardApi()
 
@@ -29,6 +30,7 @@ export interface AppModel {
   readonly play: () => void
   readonly sentences: Sentences | undefined
   readonly key: ReturnType<typeof useKey>
+  readonly caption: string
 }
 
 /** On page load a run that is still live opens by itself, so a reload rebuilds the same screen. */
@@ -46,6 +48,29 @@ const useResume = (
   }, [rows, runId, select])
 }
 
+/** Choosing the run that is replaying again plays its story again from the start. */
+const withRestart = (actions: Actions, state: ViewState, restart: () => void): Actions => ({
+  ...actions,
+  select: (row) => {
+    if (row.id !== state.runId || !state.replay) return actions.select(row)
+    restart()
+    return Promise.resolve()
+  },
+})
+
+/** Space pauses a story in play; once the story has ended it plays, as it did before stories. */
+const spaceOf = (replay: boolean, story: StoryModel, play: () => void) => (): void => {
+  if (!replay || !story.toggle()) play()
+}
+
+const useGraph = (plan: Plan | undefined, open: readonly string[]): PlanGraph | undefined => {
+  const expanded = useMemo(() => new Set(open), [open])
+  return useMemo(
+    () => (plan === undefined ? undefined : planGraph(plan, expanded)),
+    [plan, expanded],
+  )
+}
+
 export function useApp(): AppModel {
   const [state, dispatch] = useReducer(reduceView, emptyView)
   const refresh = useGuard(api, realClock, dispatch)
@@ -55,17 +80,14 @@ export function useApp(): AppModel {
     { clock: realClock, refresh },
     dispatch,
   )
-  const actions = useActions(state, { api, refresh, dispatch })
+  const story = useStory(state, realClock, dispatch)
+  const actions = withRestart(useActions(state, { api, refresh, dispatch }), state, story.restart)
   const play = (): void => {
     void actions.play()
   }
-  useKeys(state.panel, play, dispatch)
+  useKeys(state.panel, spaceOf(replay, story, play), dispatch)
   const plan = drawnPlan(state)
-  const expanded = useMemo(() => new Set(state.expanded), [state.expanded])
-  const graph = useMemo(
-    () => (plan === undefined ? undefined : planGraph(plan, expanded)),
-    [plan, expanded],
-  )
+  const graph = useGraph(plan, state.expanded)
   const rows = useMemo(
     () => railRows(state.runs, state.approvals, state.parked),
     [state.runs, state.approvals, state.parked],
@@ -76,5 +98,16 @@ export function useApp(): AppModel {
     [state.explain, plan],
   )
   const key = useKey(refresh)
-  return { state, dispatch, actions, plan, graph, rows, play, sentences, key }
+  return {
+    state,
+    dispatch,
+    actions,
+    plan,
+    graph,
+    rows,
+    play,
+    sentences,
+    key,
+    caption: story.caption,
+  }
 }

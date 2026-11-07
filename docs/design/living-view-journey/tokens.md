@@ -4,6 +4,8 @@ Additions to the brand, accepted on 7 November 2026, in the shape of the tables 
 
 ## Durations
 
+`--duration-travel` and `--duration-rest` are now in `packages/view/src/tokens.css` and the brand doc, landed with slice 1.
+
 | Token | Value | What it is for |
 | --- | --- | --- |
 | `--duration-travel` | 900ms | The drop flowing from one step to the next, and the camera following it |

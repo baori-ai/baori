@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6VGZA84KKRPSKYWJNKF3QAJ](TD-01M6VGZA84KKRPSKYWJNKF3QAJ.md) (follow-up, low): Replay captions use refund words for every agent
+- [TD-01M6VGYD2PF9PAX6C2SG6FW440](TD-01M6VGYD2PF9PAX6C2SG6FW440.md) (bug, low): AC-54 page test races its approve click against waitForResponse
 - [TD-01M6TWBSY4YGEJG4XGJFJ6G73G](TD-01M6TWBSY4YGEJG4XGJFJ6G73G.md) (follow-up, low): Schedule catch-up for times missed while the guard was down
 - [TD-01M6TWBSBBABJ0QAFQNSQB430F](TD-01M6TWBSBBABJ0QAFQNSQB430F.md) (follow-up, medium): Output returned on the entry point that started a run
 - [TD-01M6TWBRREN9H611NFYQA64GR5](TD-01M6TWBRREN9H611NFYQA64GR5.md) (follow-up, high): Protection against a repeated call on a way in

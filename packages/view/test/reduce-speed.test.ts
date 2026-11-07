@@ -30,7 +30,11 @@ void test('AC-42: the reducer takes 1,000 events in under 100 ms', () => {
 
 void test('AC-42: folding events runs no layout, as the state folder imports no diagram code', () => {
   const folder = join(packageRoot, 'src/state')
-  for (const name of readdirSync(folder)) {
-    assert.doesNotMatch(readFileSync(join(folder, name), 'utf8'), /diagram\//, name)
+  const files = readdirSync(folder, { withFileTypes: true, recursive: true }).filter((entry) =>
+    entry.isFile(),
+  )
+  for (const entry of files) {
+    const file = join(entry.parentPath, entry.name)
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /diagram\//, file)
   }
 })

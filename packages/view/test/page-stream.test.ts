@@ -7,6 +7,7 @@ import { requireFreshBundle } from './bundle-support.js'
 import { custom, made, refundEvents, stepRef } from './events-support.js'
 import {
   asked,
+  clocked,
   heldRow,
   holdOpen,
   opened,
@@ -129,15 +130,14 @@ const shortRun = () => {
 const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
 
 void test('AC-30: a finished run replays with no new run, labelled, with final state equal to the live one', async () => {
-  const { page, guard, done } = await opened(browser, { runs: [finishedRow], events: shortRun() })
+  const { page, guard, done } = await clocked(browser, { runs: [finishedRow], events: shortRun() })
   try {
     assert.match((await page.textContent('[data-run="run_done"]')) ?? '', /dev key/)
     await page.click('[data-run="run_done"]')
     await page.waitForSelector('text=Replay of a stored run')
-    await page.waitForFunction(
-      () => document.querySelector('[data-live]')?.textContent === 'The run finished.',
-    )
-    assert.equal(await page.locator('[data-step="type"]').getAttribute('data-status'), 'done')
+    await page.waitForSelector('[data-caption]:not(:empty)')
+    await page.clock.runFor(30_000)
+    await page.waitForSelector('[data-step="type"][data-status="done"]')
     assert.equal(startedRuns(guard), 0)
   } finally {
     await done()

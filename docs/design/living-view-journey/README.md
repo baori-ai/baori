@@ -1,6 +1,6 @@
 # The living view as a journey
 
-Status: the accepted design for Play, from 7 November 2026. Nothing here is built in `packages/view` yet. The decisions are in [the decisions log](../../decisions-during-build.md) under 7 November 2026, "The living view as a journey". The [design system page](../../instructions/design-system/README.md) points here for Play.
+Status: the accepted design for Play, from 7 November 2026. Slice 1, the beat model and the story clock, is built in `packages/view`; the rest is not yet. The decisions are in [the decisions log](../../decisions-during-build.md) under 7 November 2026, "The living view as a journey". The [design system page](../../instructions/design-system/README.md) points here for Play.
 
 ## The goal
 

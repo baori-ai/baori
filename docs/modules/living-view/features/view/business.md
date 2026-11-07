@@ -8,7 +8,7 @@ The page where a person sees an agent and watches it run. `baori dev` prints its
 - Press Play to start a run on the agent's next sample, on fakes. Each Play takes the next one, so the demo's four samples refund four different orders. The badge says what the run can reach: fakes only, no network, no keys.
 - Answer an approval: approve, approve with a change, or decline. One optional comment goes with the answer and shows in the record afterwards as plain text. The approver is the fixed `local developer`, which is wording and not a verified person.
 - Say whether a write with an unknown outcome happened, for a run that parked.
-- Read the run list, open a past run and replay it. A replay starts no run. Each row says who started the run: dev key, key and its name, the schedule, or no key.
+- Read the run list, open a past run and replay it. A replay starts no run. It plays beat by beat at story pace, one step at a time, with one plain caption line under the picture saying what happens, written from fixed templates over the plan and the run's events and never by a model. Space pauses the replay and plays it on; once the replay has ended, Space plays the agent again, as it does outside a replay. Each row says who started the run: dev key, key and its name, the schedule, or no key.
 - On a guard that refuses the dev key, give a key once in the form the page shows. It is kept for the tab only.
 - Turn on explain mode, where every box shows its sentence and technical marks are hidden.
 
@@ -19,6 +19,7 @@ The flow compiles to the plan, plays on fakes, pauses for an approval and contin
 ## Limits
 
 - There is no editing from the screen, no marketplace or agent card export and no live mode.
+- A replay has no title card, no credits and no player controls beyond Space yet, and a live run has no captions. They come in later slices of [the journey design](../../../../design/living-view-journey/README.md).
 - The demo has four samples, so four Plays in one `baori dev` each refund a fresh order over 100 EUR. A fifth comes back to order A-1001 and fails at the refund, after its approval: the guard's unique rule allows one refund per order. The failure line says so and says that restarting `baori dev` resets it, since runs and that claim live in the guard's memory. The Approved card then says the run did not finish, so it does not read as a success.
 - With the panel open the picture stays at a readable size and keeps the active step or the approval centred, so parts of a long flow sit off the stage. Dragging, scrolling, the arrow keys and tabbing reach them. With the panel closed the whole picture fits, and on a long flow it is then a thin band with small text, near 8px at 1920 wide.
 - With the panel open each step that calls a tool or channel shows it under the step, with its lock for a tool, so the guard's checks can be read beside the step. Only tools of steps on the stage can be read, so a hold at 1920 shows one and a hold at 1280 shows none until the picture is moved. With the panel closed they stay on the right edge.

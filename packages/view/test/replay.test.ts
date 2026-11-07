@@ -1,27 +1,97 @@
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { liveCardRun, liveCardRun, READING_PACE_MS, replaySchedule } from '../src/state/replay.js'
-import { reduceAll } from '../src/state/reduce-run.js'
-import { refundEvents } from './events-support.js'
-import { tokenValue } from './tokens-support.js'
+import type { Event } from '@baori/contract'
 
-void test('FR-48: the replay pace equals --duration-slow', () => {
-  assert.equal(`${String(READING_PACE_MS)}ms`, tokenValue('--duration-slow'))
+import { reduceView } from '../src/state/reduce-view.js'
+import { liveCardRun } from '../src/state/replay.js'
+import { landedAt, nextChangeAt } from '../src/state/story/story-clock.js'
+import { buildStory } from '../src/state/story/story.js'
+import { PACES } from '../src/state/story/timing.js'
+import { emptyView, type ViewState } from '../src/state/view-state.js'
+import { packageRoot } from './bundle-support.js'
+import { eventsOf, refundEvents, refundPlan } from './events-support.js'
+
+const landedInStoryOrder = (events: readonly Event[]): readonly Event[] => {
+  const story = buildStory(refundPlan(), events, { pace: PACES.normal, reduced: false })
+  const landed: Event[] = []
+  let t: number | undefined = 0
+  while (t !== undefined) {
+    landed.push(...story.events.slice(landed.length, landedAt(story.beats, t)))
+    t = nextChangeAt(story.beats, t)
+  }
+  return landed
+}
+
+const foldView = (events: readonly Event[]): ViewState =>
+  events.reduce((state, event) => reduceView(state, { type: 'event', event }), emptyView)
+
+void test('AC-15: a story replay lands every event once in seq order and folds to the live state', () => {
+  for (const events of [refundEvents(), eventsOf('events-expired.jsonl')]) {
+    const landed = landedInStoryOrder(events)
+    assert.deepEqual(
+      landed.map(({ seq }) => seq),
+      events.map(({ seq }) => seq),
+    )
+    assert.deepEqual(foldView(landed), foldView(events))
+  }
 })
 
-void test('AC-30: a replay gives the same final state as the live events, zero tokens', () => {
-  const events = refundEvents()
-  const beats = replaySchedule(events)
-  assert.deepEqual(reduceAll(beats.map(({ event }) => event)), reduceAll(events))
+const failedRun = (): readonly Event[] => [
+  ...refundEvents().slice(0, 45),
+  {
+    type: 'STEP_FINISHED',
+    timestamp: 2,
+    runId: 'r',
+    seq: 46,
+    stepName: 'refund',
+    step: { id: 'refund', path: 'refund', kind: 'tool' },
+    status: 'failed',
+    error: 'payments service unavailable',
+  },
+  {
+    type: 'RUN_FINISHED',
+    timestamp: 3,
+    runId: 'r',
+    seq: 47,
+    outcome: 'failed',
+    stoppedBy: { id: 'refund', path: 'refund', kind: 'tool' },
+  },
+]
+
+void test('AC-25: a stopped or failed run plays every event in order and no caption calls it refunded', () => {
+  for (const events of [eventsOf('events-expired.jsonl'), failedRun()]) {
+    const landed = landedInStoryOrder(events)
+    assert.deepEqual(landed, events)
+    const story = buildStory(refundPlan(), events, { pace: PACES.normal, reduced: false })
+    for (const { caption } of story.beats) assert.doesNotMatch(caption, /refunded|completed/i)
+    assert.match(story.beats.at(-1)?.caption ?? '', /^Stopped at the /)
+  }
 })
 
-void test('FR-48: the schedule rises only on what the reader can see', () => {
-  const beats = replaySchedule(refundEvents().slice(0, 4))
-  assert.deepEqual(
-    beats.map(({ atMs }) => atMs),
-    [0, READING_PACE_MS, 2 * READING_PACE_MS, 2 * READING_PACE_MS],
-  )
+const sourcesUnder = (folder: string): string[] =>
+  readdirSync(folder, { withFileTypes: true, recursive: true })
+    .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
+    .map((entry) => join(entry.parentPath, entry.name))
+
+void test('AC-26: src/state imports nothing from the diagram, components or hooks, and the flat replay is gone', () => {
+  const state = sourcesUnder(join(packageRoot, 'src/state'))
+  for (const file of state) {
+    assert.doesNotMatch(
+      readFileSync(file, 'utf8'),
+      /from '(\.\.\/)+(diagram|components|hooks)\//,
+      file,
+    )
+  }
+  const story = sourcesUnder(join(packageRoot, 'src/state/story'))
+  assert.ok(story.length <= 12, `${String(story.length)} files in state/story`)
+  for (const file of sourcesUnder(join(packageRoot, 'src'))) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /replaySchedule|READING_PACE_MS/, file)
+  }
+  const own = readFileSync(join(packageRoot, 'test/replay.test.ts'), 'utf8')
+  assert.equal(own.match(/import \{ liveCardRun \}/g)?.length, 1)
 })
 
 void test('FR-48: a run holding an approval or a write, or still going, opens live and not as a replay', () => {
@@ -30,12 +100,5 @@ void test('FR-48: a run holding an approval or a write, or still going, opens li
   assert.equal(liveCardRun('parked', 0), true)
   assert.equal(liveCardRun('running', 0), true)
   assert.equal(liveCardRun('completed', 0), false)
-})
-
-void test('FR-48: a run with a pending approval or a live state opens live, a finished one replays', () => {
-  assert.equal(liveCardRun('completed', 1), true)
-  assert.equal(liveCardRun('waiting', 0), true)
-  assert.equal(liveCardRun('parked', 0), true)
-  assert.equal(liveCardRun('running', 0), true)
   assert.equal(liveCardRun('failed', 0), false)
 })
