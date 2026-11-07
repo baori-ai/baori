@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
-import type { Pan } from '../diagram/frame.js'
+import type { Pan } from '../diagram/stage/frame.js'
 
 const ARROW_STEP = 96
 const DRAG_FROM = 4

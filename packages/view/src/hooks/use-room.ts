@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 
-import type { Room } from '../diagram/frame.js'
+import type { Room } from '../diagram/stage/frame.js'
 
 const NOT_MEASURED: Room = { width: 0, height: 0 }
 

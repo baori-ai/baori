@@ -9,7 +9,7 @@ import {
   reinedPan,
   type Frame,
   type Pan,
-} from '../diagram/frame.js'
+} from '../diagram/stage/frame.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
 import { useRoom } from './use-room.js'
 import { useStageMoves, type StageMoves } from './use-stage-moves.js'
