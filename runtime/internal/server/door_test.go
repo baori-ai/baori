@@ -94,3 +94,28 @@ func TestAnUnroutedPathStillAnswersNoRoute(t *testing.T) {
 	}
 	s.expectStatus(http.MethodGet, "/support/refunds", "", http.StatusNotFound)
 }
+
+func TestFR29TheBearerSchemeIsReadWithoutRegardToCase(t *testing.T) {
+	s, _, _ := routedSite(t)
+	for _, scheme := range []string{"bearer", "BEARER", "Bearer"} {
+		got := s.fetchWith(http.MethodGet, "/api/runs", scheme+" "+keys.DevKey)
+		expect(t, scheme, got, http.StatusOK)
+	}
+	expect(t, "another scheme", s.fetchWith(http.MethodGet, "/api/runs", "Basic "+keys.DevKey), http.StatusUnauthorized)
+}
+
+// fetchWith sends a raw Authorization header and gives the status.
+func (s *site) fetchWith(method, path, authorization string) int {
+	s.t.Helper()
+	req, err := http.NewRequestWithContext(context.Background(), method, s.url+path, http.NoBody)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	req.Header.Set("Authorization", authorization)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	closeBody(resp)
+	return resp.StatusCode
+}
