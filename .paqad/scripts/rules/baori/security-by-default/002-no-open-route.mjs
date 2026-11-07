@@ -1,5 +1,5 @@
 // @paqad-rule-script
-// rule_id: RL-2d3b
+// rule_id: RL-7fc7
 // source: docs/instructions/rules/baori/security-by-default.md
 // kind: deterministic
 // scope: changed-files
@@ -12,7 +12,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const ENTRIES = /(^|\/)entries\/[^/]+\.(ts|mts|js|mjs)$/;
-const ALLOWED = /^examples\/acme-shop\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|(^|\/)src\//;
+const ALLOWED = /^examples\/acme-shop\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|^packages\/baori\/src\//;
 const OPEN = [
   ['marks a route .public()', /\.public\(\s*\)/],
   ["gives a group by: 'none'", /\bby\s*:\s*['"`]none['"`]/],
@@ -34,4 +34,4 @@ for (const file of files) {
     }
   });
 }
-process.stdout.write(JSON.stringify({ rule_id: 'RL-2d3b', kind: 'deterministic', findings }));
+process.stdout.write(JSON.stringify({ rule_id: 'RL-7fc7', kind: 'deterministic', findings }));

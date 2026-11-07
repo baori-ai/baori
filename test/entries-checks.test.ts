@@ -9,21 +9,23 @@ const rule = baori('security-by-default/002-no-open-route')
 const open = "entry.http('/status', Status).public()\n"
 const none = "entry.group({ by: 'none' }, () => undefined)\n"
 
-void test('AC-30: the open-route rule fires on .public() and by none outside the example, and is silent in it', () => {
+void test('AC-30: the open-route rule fires on .public() and by none outside the example, test fixtures included, and is silent in the example', () => {
   inTemp((dir) => {
     put(dir, 'entries/agents.ts', open)
     put(dir, 'entries/group.ts', none)
     put(dir, 'examples/acme-shop/entries/agents.ts', open)
     put(dir, 'packages/baori/src/entries/entry.ts', open)
+    put(dir, 'test/__fixtures__/shop/entries/agents.ts', open)
     const findings = judgedIn(dir, rule, [
       'entries/agents.ts',
       'entries/group.ts',
       'examples/acme-shop/entries/agents.ts',
       'packages/baori/src/entries/entry.ts',
+      'test/__fixtures__/shop/entries/agents.ts',
     ])
     assert.deepEqual(
       findings.map((finding) => finding.file),
-      ['entries/agents.ts', 'entries/group.ts'],
+      ['entries/agents.ts', 'entries/group.ts', 'test/__fixtures__/shop/entries/agents.ts'],
     )
   })
 })

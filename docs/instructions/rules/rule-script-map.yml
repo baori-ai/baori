@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-07T11:41:43.262Z
-rule_files_hash: sha256-c816cdb5115ef7bd13c41fb6382de61dadd2f8610cf18ccdb1f8e4ae377b6c41
+generated_at: 2026-11-07T12:14:40.753Z
+rule_files_hash: sha256-8fce82d49217f68a213570b64f78e21dbd051051393dadc8303e94f9399b94d3
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1264,19 +1264,19 @@ rules:
         scope: changed-files
         last_validated_at: 2026-11-03T14:19:33.666Z
         fixtures_passed: true
-  - id: RL-2d3b
+  - id: RL-7fc7
     source: docs/instructions/rules/baori/security-by-default.md
-    text: "A way in is keyed. In `entries/`, MUST NOT mark a route `.public()` or give a group `by: 'none'`: an open route accepts a call with no key. The one open route allowed is the example's `order-status` in `examples/acme-shop`, and test fixtures; anything else gives callers a key with `baori key:create`."
-    text_hash: f3492e6635f6afa034369223d346423ccd057754f3f586114db0b966e2868c5e
+    text: "A way in is keyed. In `entries/`, MUST NOT mark a route `.public()` or give a group `by: 'none'`: an open route accepts a call with no key. The one open route allowed is the example's `order-status` in `examples/acme-shop`; test fixtures are not exempt, and the entry API's own source in `packages/baori/src/` is not an entries file. Anything else gives callers a key with `baori key:create`."
+    text_hash: 5c9557904edb5711d009348f7b88bcfe1874259c53246c0e62b9015ea871f439
     verifiability:
-      kind: deterministic
+      kind: heuristic
     enforced_by: []
     scripts:
       - path: .paqad/scripts/rules/baori/security-by-default/002-no-open-route.mjs
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-07T11:30:00.000Z
+        last_validated_at: 2026-11-07T12:13:27.097Z
         fixtures_passed: true
   - id: RL-5359
     source: docs/instructions/rules/baori/security-by-default.md
