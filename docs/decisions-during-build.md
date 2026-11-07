@@ -728,3 +728,14 @@ Status: accepted.
 - The approve control sends one answer per revision, values and decision. A value the guard refused and not recorded can be changed and sent again; the same answer is not sent twice.
 - The fake payments of `acme-shop` carry a guard-level `unique` on the order, so a second run of the one sample fails at the refund with "already done once for order A-1001". That is the guard's real behaviour and the view states it in marigold; nothing in the view works around it.
 
+## 2026-11-07: The living view after review, by the owner's three answers (change 01M6SA4J054A0YTSTVKN5Q7YD9)
+
+Status: accepted. Packets D-01M6SMH7SRW56QHR8Z9EMJ7BDQ, D-01M6SMH8DATD9ANZY027S5QTPM and D-01M6SMH90WHVF84TQQ9DNHP1XZ. It supersedes, in the entry of 2026-11-06, the line on a second run of the one sample and the line that the approve control keys on revision, values and decision only.
+
+- A second Play: `acme-shop` gains orders A-1003, A-1004 and A-1005 with matching samples, and Play takes one sample per run of the agent. When they run out, the failure line teaches the unique rule and the restart. The rule stays. The sentence comes from the guard, in fakes mode only, so the view composes nothing.
+- The frame: with the panel open a readable scale, 1 to 1.25 by the stage's height, with the active step or the approval centred, gliding by transform; with it closed, the whole drawing fitted. Parts of a long flow sit off the stage by design, and keyboard and pointer reach them. A long flow fitted is small, and fills the stage's width and not its height.
+- A comment: one optional text field on the card, sent with the answer and shown in the record as plain text.
+- An answer's key names its approval, and an answer no guard received can be sent again.
+- A swap refused with a 409 is tried five times for one landing, then the guard's sentence is printed once. The guard no longer reads a dot file as a plan, which matches the CLI.
+- `GET /api/workers` and the swap's answer carry the worker's generation, which is how dev retires a worker.
+- AC-12 is held per file by `packages/view/scripts/coverage-floor.ts`. Node's figure counts lines that hold no code as uncovered, so `run-rows.ts` at 52 percent lines was types and not a gap; the script leaves such lines out.

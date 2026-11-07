@@ -15,7 +15,7 @@ It is the test for every feature: if a step kind, status or setting cannot be se
 | Entry point | `@baori/view/static/*`, the built bundle |
 | Build | `tsc`, then `vite build src --outDir ../static --emptyOutDir --target esnext` |
 | Depends on | `@baori/contract`, and exact pins of `react`, `react-dom` and `@dagrejs/dagre` |
-| Tests | `tsx --test test/*.test.ts`, failing below 95% lines, branches or functions over `src/state`, `src/diagram` and `src/data`. It needs a built bundle and Chromium |
+| Tests | `tsx --test test/*.test.ts`, then `scripts/coverage-floor.ts`, failing when any file under `src/state`, `src/diagram` or `src/data` is below 95% lines, branches or functions. It needs a built bundle and Chromium |
 
 ## Scope in the first slice
 

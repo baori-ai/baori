@@ -5,8 +5,8 @@ The page where a person sees an agent and watches it run. `baori dev` prints its
 ## What a person can do
 
 - See every agent in the project with its module, and read one as a picture. A new `baori build` redraws it without a restart.
-- Press Play to start a run on the agent's sample, on fakes. The badge says what the run can reach: fakes only, no network, no keys.
-- Answer an approval: approve, approve with a change, or decline. The card has no place to write a comment; it shows one that came with an answer from elsewhere. The approver is the fixed `local developer`, which is wording and not a verified person.
+- Press Play to start a run on the agent's next sample, on fakes. Each Play takes the next one, so the demo's four samples refund four different orders. The badge says what the run can reach: fakes only, no network, no keys.
+- Answer an approval: approve, approve with a change, or decline. One optional comment goes with the answer and shows in the record afterwards as plain text. The approver is the fixed `local developer`, which is wording and not a verified person.
 - Say whether a write with an unknown outcome happened, for a run that parked.
 - Read the run list, open a past run and replay it. A replay starts no run.
 - Turn on explain mode, where every box shows its sentence and technical marks are hidden.
@@ -18,7 +18,8 @@ The flow compiles to the plan, plays on fakes, pauses for an approval and contin
 ## Limits
 
 - There is no editing from the screen, no marketplace or agent card export and no live mode.
-- A second Play in one `baori dev` fails. The example's sample refunds order A-1001 and the guard allows that write once per order, so the second run asks for its approval as usual and then fails at the refund with "already done once for order A-1001". The view shows the guard's sentence and does not work around it. Restarting `baori dev` clears it, as runs and that claim live in the guard's memory.
+- The demo has four samples, so four Plays in one `baori dev` each refund a fresh order over 100 EUR. A fifth comes back to order A-1001 and fails at the refund, after its approval: the guard's unique rule allows one refund per order. The failure line says so and says that restarting `baori dev` resets it, since runs and that claim live in the guard's memory. The Approved card then says the run did not finish, so it does not read as a success.
+- With the panel open the picture stays at a readable size and keeps the active step or the approval centred, so parts of a long flow sit off the stage. Dragging, scrolling, the arrow keys and tabbing reach them. With the panel closed the whole picture fits, and on a long flow its text is then small.
 - Runs are gone when `baori dev` stops.
 - The narrowest supported window is 1024px wide.
 
