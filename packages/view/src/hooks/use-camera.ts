@@ -21,6 +21,7 @@ interface Aiming {
   readonly aim: string | undefined
   readonly fitted: boolean
   readonly spotlit?: Spotlit | undefined
+  readonly across?: number
 }
 
 interface Moved {
@@ -37,15 +38,18 @@ export interface Camera {
   readonly moves: StageMoves
 }
 
-const storyFrame = (graph: PlanGraph, room: Room, spotlit: Spotlit): Frame =>
-  spotlit.rect === undefined ? fittedFrame(graph, room) : spotFrame(spotlit.rect, room)
+const storyFrame = (graph: PlanGraph, room: Room, aiming: Aiming & { spotlit: Spotlit }): Frame =>
+  aiming.spotlit.rect === undefined
+    ? fittedFrame(graph, room)
+    : spotFrame(aiming.spotlit.rect, room, aiming.across)
 
 /** The frame: a story's spot; else fitted with the panel closed, or the aim centred and movable. */
 export function useCamera(
   stage: RefObject<HTMLElement | null>,
   graph: PlanGraph,
-  { aim, fitted, spotlit }: Aiming,
+  aiming: Aiming,
 ): Camera {
+  const { aim, fitted, spotlit } = aiming
   const room = useRoom(stage)
   const [held, setHeld] = useState<Moved>({ aim, fitted, pan: NO_PAN })
   const moved = held.aim === aim && held.fitted === fitted ? held : { aim, fitted, pan: NO_PAN }
@@ -61,7 +65,12 @@ export function useCamera(
     },
   })
   if (spotlit !== undefined) {
-    return { frame: storyFrame(graph, room, spotlit), offStage: false, dragging, moves }
+    return {
+      frame: storyFrame(graph, room, { ...aiming, spotlit }),
+      offStage: false,
+      dragging,
+      moves,
+    }
   }
   const frame = fitted
     ? fittedFrame(graph, room)

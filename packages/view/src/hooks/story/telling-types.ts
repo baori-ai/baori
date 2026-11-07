@@ -1,0 +1,41 @@
+import type { Dispatch } from 'react'
+import type { Plan } from '@baori/contract'
+
+import type { Clock } from '../../data/clock.js'
+import type { Spot } from '../../diagram/journey/spot.js'
+import type { ViewAction } from '../../state/reduce-view.js'
+import type { StoryBeat } from '../../state/story/story.js'
+
+/** What a story shows now: the current beat's caption and the step the camera frames. */
+export interface Shown {
+  readonly caption: string
+  readonly spot?: Spot
+}
+
+/** The story as a moving picture reads it: its timed beats and the story clock's t now. */
+export interface Reel {
+  readonly beats: readonly StoryBeat[]
+  readonly now: () => number
+  readonly completed: boolean
+  readonly reduced: boolean
+}
+
+export interface Telling {
+  readonly runId: string
+  readonly clock: Clock
+  readonly dispatch: Dispatch<ViewAction>
+  readonly plan: () => Plan | undefined
+  readonly refresh: () => void
+  readonly onShown: (shown: Shown) => void
+  readonly onToggle: (toggle: () => boolean) => void
+  readonly onReel: (reel: Reel | undefined) => void
+}
+
+export const NOTHING: Shown = { caption: '' }
+
+export const untaken = (): boolean => false
+
+export const urlOf = (runId: string): string => `/api/runs/${encodeURIComponent(runId)}/events`
+
+export const reducedMotion = (): boolean =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches

@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6VXGPHVDNCX69YGC70KTVWR",
+  "category": "spec.change",
+  "title": "How a live run on fakes plays in slice 4",
+  "context": "The frozen slice 4 spec makes a live run on fakes a story at story pace, with the card in the middle of the stage. Building it showed two costs: the view would lag the run by about a minute (the card appears about 38 s after Play, the finish about 80 s), which breaks the milestone test that plays, approves 120 and finishes within 60 s, and the axe walk would read the faded steps as low-contrast text. Option real: a live story keeps pace with the run, each beat as long as it really took with the design's 400 ms floor, so the card on stage shows within seconds; the walk and milestone tests move to the stage card, and the faded steps need a fix for axe. Option later: live runs stay as today (the run holds for the real answer with the card in the side panel) and this slice builds the stage card, hold and stamp for replays; live stories come with the player slice, where Real time lands.",
+  "options": [
+    {
+      "option_key": "real",
+      "label": "Live story in real time now, fix the walk and axe (bigger)",
+      "one_line_preview": "Live story in real time now, fix the walk and axe (bigger)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "later",
+      "label": "Stage card for replays now; live stories with the player slice",
+      "one_line_preview": "Stage card for replays now; live stories with the player slice",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "later",
+  "created_at": "2026-11-07T21:09:31.835Z",
+  "status": "resolved",
+  "change": "01M6VX3804YRNVXTFT4KS8XC5K",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "The only nearby earlier answer, D-01M6VX39CGMMDJ117F4NWM6WMF, settled what a replay card does, not how a live run is paced."
+  },
+  "chosen": "real",
+  "rationale": "The owner chose: a live run on fakes becomes a story now, in real time (each beat as long as it really took, 400 ms floor, 30 s cap), with the real card in the middle of the stage; the walk and milestone tests move to the stage card and the faded steps get an accessibility fix.",
+  "resolved_at": "2026-11-07T21:11:15.173Z",
+  "decision_id": "D-01M6VXGPHVDNCX69YGC70KTVWR",
+  "fingerprint": "sha256:c2630047b5f1a4e0cc0f2ebff68b807f1ad11c2247020debd107a8a90730cb5d",
+  "question": "How a live run on fakes plays in slice 4",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6VX3804YRNVXTFT4KS8XC5K",
+  "ttl_until": "2026-12-07T21:09:31.835Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "real",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T21:11:15.173Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose: a live run on fakes becomes a story now, in real time (each beat as long as it really took, 400 ms floor, 30 s cap), with the real card in the middle of the stage; the walk and milestone tests move to the stage card and the faded steps get an accessibility fix."
+  }
+}

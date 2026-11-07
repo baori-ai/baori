@@ -33,3 +33,19 @@
   stroke: var(--color-accent);
   stroke-width: var(--border-thin);
 }
+
+.dot-ring {
+  fill: none;
+  opacity: 0;
+  stroke: var(--color-attention);
+  stroke-width: var(--border-thin);
+}
+
+.tone-attention .dot-rim,
+.tone-attention .dot-ripple circle {
+  stroke: var(--color-attention);
+}
+
+.tone-attention .dot-water {
+  fill: var(--color-attention);
+}

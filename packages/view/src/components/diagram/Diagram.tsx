@@ -25,6 +25,13 @@ export interface DiagramProps {
 const isTechnicalEdge = ({ kind }: GraphEdge): boolean => kind !== 'flow'
 const isTechnicalNode = ({ kind }: GraphNode): boolean => kind === 'tool' || kind === 'channel'
 
+/** A faded step is context while another speaks: inactive, so it takes no focus or click. */
+const inertWhen =
+  (faded: boolean) =>
+  (element: SVGGElement | null): void => {
+    element?.toggleAttribute('inert', faded)
+  }
+
 export const Diagram = (props: DiagramProps): ReactElement => {
   const { graph, run, live, sentences, journey } = props
   const plain = sentences !== undefined
@@ -55,6 +62,7 @@ export const Diagram = (props: DiagramProps): ReactElement => {
             key={node.id}
             className={`spot-node ${spotClass(node.id, journey.spotlit)}`}
             data-node={node.id}
+            ref={inertWhen(spotClass(node.id, journey.spotlit) === 'is-dim')}
           >
             <NodeOf node={node} drawing={props} />
           </g>

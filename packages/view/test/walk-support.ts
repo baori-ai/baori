@@ -150,3 +150,8 @@ export const tabTo = async (target: Page, id: string): Promise<void> => {
 
 export const play = (target: Page): Promise<void> =>
   target.getByRole('button', { name: 'Play', exact: true }).click()
+
+/** Baori's technical view, remembered before the page loads: the main walk reads that view. */
+export const technicalView = (): void => {
+  localStorage.setItem('baori.view.technical', 'on')
+}

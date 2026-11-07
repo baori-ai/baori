@@ -10,6 +10,7 @@ import { startDev, stopLeftovers, type Dev } from '../../../test/cli-harness.js'
 import { requireFreshBundle } from './bundle-support.js'
 import {
   axeViolations,
+  technicalView,
   liveWord,
   measured,
   openBrowser,
@@ -53,6 +54,7 @@ before(async () => {
     viewport: { width: 1920, height: 1080 },
     deviceScaleFactor: 2,
   })
+  await context.addInitScript(technicalView)
   page = await context.newPage()
   page.on('request', (request) => {
     if (!request.url().startsWith(view)) foreign.push(request.url())
@@ -277,6 +279,7 @@ void test('AC-8: the flow is done once by keyboard alone', async () => {
   const second = startDev({ detached: true })
   await second.serving()
   const keyboard = await browser.newPage({ viewport: { width: 1600, height: 960 } })
+  await keyboard.addInitScript(technicalView)
   try {
     await keyboard.goto(second.value(/View: (\S+)/))
     await keyboard.waitForSelector('[data-empty]')

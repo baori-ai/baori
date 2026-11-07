@@ -23,6 +23,7 @@ const header = (state: ViewState) =>
     onPlay: noop,
     onExplain: noop,
     plan: refundPlan(),
+    technical: { on: false, toggle: noop },
   })
 
 void test('AC-39: the fakes pill shows for a fakes guard and never for a run in live mode', () => {
@@ -30,6 +31,15 @@ void test('AC-39: the fakes pill shows for a fakes guard and never for a run in 
   assert.ok(fakes.includes('fakes only, no network, no keys'))
   const live = header({ ...emptyView, mode: 'fakes', run: { ...emptyView.run, mode: 'live' } })
   assert.ok(!live.includes('fakes only'))
+})
+
+void test('the header has a Technical switch that says whether it is on', () => {
+  const drawn = header(emptyView)
+  assert.match(drawn, /data-switch="technical"/)
+  assert.match(
+    drawn,
+    /aria-pressed="false"[^>]*data-switch="technical"|data-switch="technical"[^>]*aria-pressed="false"/,
+  )
 })
 
 void test('AC-37: a guard reporting allowRemote shows the sindoor line, and with it false none', () => {
@@ -50,6 +60,7 @@ void test('FR-52: the agent name and step counter draw, and a play button only w
     playing: true,
     onPlay: noop,
     onExplain: noop,
+    technical: { on: true, toggle: noop },
   })
   assert.ok(!bare.includes('class="play"'))
   assert.ok(bare.includes('Baori'))

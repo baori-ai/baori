@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
-import type { DotPose, DotTokens } from '../diagram/journey/dot/pose.js'
-import { reelPoses } from '../diagram/journey/dot/reel-poses.js'
+import type { DotTokens } from '../diagram/journey/dot/pose.js'
+import { reelPoses, type ReelPose } from '../diagram/journey/dot/reel-poses.js'
+import type { RingTokens } from '../diagram/journey/dot/ring.js'
 import { dotLegs, type Leg } from '../diagram/journey/dot/routes.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
 import type { Reel } from './story/telling.js'
 
 type Painted = SVGGElement | SVGRectElement
 
-type PartName = 'roots' | 'bodies' | 'waters' | 'ripples'
+type PartName = 'roots' | 'bodies' | 'waters' | 'ripples' | 'rings'
 
 /** Hands a ref callback that keeps one painted part of one dot. */
 export type Hold = (name: PartName, at: number) => (element: Painted | null) => void
@@ -19,6 +20,7 @@ export interface DotParts {
   readonly bodies: (Painted | null)[]
   readonly waters: (Painted | null)[]
   readonly ripples: (Painted | null)[]
+  readonly rings: (Painted | null)[]
 }
 
 const WATER_HEIGHT = 14
@@ -26,7 +28,7 @@ const WATER_HEIGHT = 14
 const tokenOf = (style: CSSStyleDeclaration, name: string): number =>
   Number.parseFloat(style.getPropertyValue(name))
 
-const readTokens = (): DotTokens & { readonly rest: number } => {
+const readTokens = (): DotTokens & { readonly rest: number; readonly ring: RingTokens } => {
   const style = getComputedStyle(document.documentElement)
   const read = (name: string): number => tokenOf(style, name)
   return {
@@ -46,16 +48,29 @@ const readTokens = (): DotTokens & { readonly rest: number } => {
     ripple: read('--duration-ripple'),
     level: read('--duration-level'),
     pour: read('--duration-pour'),
+    ring: {
+      wait: read('--drop-ring-wait'),
+      breathe: read('--duration-wait-breathe'),
+      close: read('--duration-wait-close'),
+    },
   }
 }
 
-const paintOne = (parts: DotParts, at: number, pose: DotPose | undefined): void => {
+const paintRing = (parts: DotParts, at: number, pose: ReelPose): void => {
+  const ring = parts.rings[at]
+  if (ring === null || ring === undefined) return
+  ring.style.opacity = String(pose.ring.opacity)
+  ring.style.transform = `scale(${String(pose.ring.scale)})`
+}
+
+const paintOne = (parts: DotParts, at: number, pose: ReelPose | undefined): void => {
   const root = parts.roots[at]
   if (root === null || root === undefined) return
   root.style.opacity = String(pose?.opacity ?? 0)
   if (pose === undefined) return
   const turn = (pose.heading * 180) / Math.PI
   root.style.transform = `translate(${String(pose.x)}px, ${String(pose.y)}px) scale(${String(pose.scale)})`
+  paintRing(parts, at, pose)
   parts.bodies[at]?.style.setProperty(
     'transform',
     `rotate(${String(turn)}deg) scale(${String(pose.stretchX)}, ${String(pose.stretchY)}) rotate(${String(-turn)}deg)`,
@@ -73,6 +88,15 @@ const paintOne = (parts: DotParts, at: number, pose: DotPose | undefined): void 
 const mostDots = (legs: readonly Leg[]): number =>
   Math.max(1, ...legs.map(({ routes }) => routes.length))
 
+const emptyParts = (): DotParts => ({
+  count: 0,
+  roots: [],
+  bodies: [],
+  waters: [],
+  ripples: [],
+  rings: [],
+})
+
 /** One requestAnimationFrame loop that writes every dot's pose from the story clock. */
 export function useDot(
   graph: PlanGraph,
@@ -84,7 +108,7 @@ export function useDot(
     () => dotLegs(graph, reel.beats, { rest: tokens.rest, completed: reel.completed }),
     [graph, reel, tokens],
   )
-  const parts = useRef<DotParts>({ count: 0, roots: [], bodies: [], waters: [], ripples: [] })
+  const parts = useRef<DotParts>(emptyParts())
   const latest = useRef({ legs, reel, camera })
   latest.current = { legs, reel, camera }
   useEffect(() => {
