@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6T7668HF86BTY26DY0DJCHT](TD-01M6T7668HF86BTY26DY0DJCHT.md) (debt, low): With the panel closed a long flow is a thin band with text near 8px at 1920
 - [TD-01M6SJG2BWZ9C6Q4KECZD6VHH1](TD-01M6SJG2BWZ9C6Q4KECZD6VHH1.md) (gap, low): Runs are lost when baori dev itself restarts
 - [TD-01M6SJG1S7ZTBW9CM0SR2TAK2P](TD-01M6SJG1S7ZTBW9CM0SR2TAK2P.md) (follow-up, low): The living view has no live production mode
 - [TD-01M6SJG16E0Z2QWGPH4KZ53EZG](TD-01M6SJG16E0Z2QWGPH4KZ53EZG.md) (follow-up, low): There is no marketplace export
