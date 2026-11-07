@@ -12,7 +12,6 @@ export interface DiagramProps {
   readonly run: RunState
   readonly live: boolean
   readonly panel?: string | undefined
-  readonly scale: number
   readonly sentences?: Sentences | undefined
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
@@ -22,7 +21,7 @@ const isTechnicalEdge = ({ kind }: GraphEdge): boolean => kind !== 'flow'
 const isTechnicalNode = ({ kind }: GraphNode): boolean => kind === 'tool' || kind === 'channel'
 
 export const Diagram = (props: DiagramProps): ReactElement => {
-  const { graph, run, live, scale, sentences } = props
+  const { graph, run, live, sentences } = props
   const plain = sentences !== undefined
   const edges = plain ? graph.edges.filter((edge) => !isTechnicalEdge(edge)) : graph.edges
   const nodes = plain ? graph.nodes.filter((node) => !isTechnicalNode(node)) : graph.nodes
@@ -31,8 +30,8 @@ export const Diagram = (props: DiagramProps): ReactElement => {
       className={`diagram ${plain ? 'is-explain' : ''}`}
       role="group"
       aria-label="The living diagram of this agent"
-      width={graph.width * scale}
-      height={graph.height * scale}
+      width={graph.width}
+      height={graph.height}
       viewBox={`0 0 ${String(graph.width)} ${String(graph.height)}`}
     >
       {edges.map((edge) => (

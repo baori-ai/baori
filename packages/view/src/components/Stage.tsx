@@ -1,11 +1,13 @@
-import { useEffect, useRef, type ReactElement } from 'react'
+import { useRef, type ReactElement } from 'react'
 
 import type { Sentences } from '../diagram/explain.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
-import { useFit } from '../hooks/use-fit.js'
+import { useCamera } from '../hooks/use-camera.js'
 import type { RunState } from '../state/run-state.js'
 import { activePath } from '../state/selectors.js'
+import { CameraView } from './diagram/CameraView.js'
 import { Diagram } from './diagram/Diagram.js'
+import { StageHint } from './StageHint.js'
 
 export interface StageProps {
   readonly graph: PlanGraph
@@ -17,35 +19,41 @@ export interface StageProps {
   readonly onExpand: (path: string) => void
 }
 
-export const Stage = ({
-  graph,
-  run,
-  live,
-  panel,
-  sentences,
-  onOpen,
-  onExpand,
-}: StageProps): ReactElement => {
+export const Stage = (props: StageProps): ReactElement => {
+  const { graph, run, panel } = props
   const stage = useRef<HTMLElement>(null)
-  const scale = useFit(stage, graph.width)
-  const active = activePath(run)
-  useEffect(() => {
-    if (active === undefined) return
-    const found = stage.current?.querySelector(`[data-step="${CSS.escape(active)}"]`)
-    found?.scrollIntoView({ inline: 'center', block: 'nearest' })
-  }, [active])
+  const aim = activePath(run) ?? panel
+  const { frame, offStage, dragging, moves } = useCamera(stage, graph, {
+    aim,
+    fitted: panel === undefined,
+  })
   return (
-    <section className="stage" ref={stage} aria-label="Diagram">
-      <Diagram
-        graph={graph}
-        run={run}
-        live={live}
-        scale={scale}
-        onOpen={onOpen}
-        onExpand={onExpand}
-        panel={panel}
-        sentences={sentences}
-      />
+    <section
+      className={`stage ${dragging ? 'is-dragging' : ''}`}
+      ref={stage}
+      aria-label="Diagram"
+      tabIndex={0}
+      onFocus={moves.onFocus}
+      onKeyDown={moves.onKeyDown}
+      onWheel={moves.onWheel}
+      onPointerDown={moves.onPointerDown}
+      onPointerMove={moves.onPointerMove}
+      onPointerUp={moves.onPointerUp}
+      onPointerLeave={moves.onPointerLeave}
+      onClickCapture={moves.onClickCapture}
+    >
+      <CameraView frame={frame}>
+        <Diagram
+          graph={graph}
+          run={run}
+          live={props.live}
+          onOpen={props.onOpen}
+          onExpand={props.onExpand}
+          panel={panel}
+          sentences={props.sentences}
+        />
+      </CameraView>
+      {offStage ? <StageHint /> : null}
     </section>
   )
 }

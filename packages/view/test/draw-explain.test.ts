@@ -13,7 +13,7 @@ import { planOfKinds, render } from './draw-support.js'
 import { refundEvents, refundPlan, stepOf } from './events-support.js'
 
 const noop = (): void => undefined
-const props = { live: true, scale: 1, onOpen: noop, onExpand: noop }
+const props = { live: true, onOpen: noop, onExpand: noop }
 const plan = refundPlan()
 
 const visible = (markup: string): string =>

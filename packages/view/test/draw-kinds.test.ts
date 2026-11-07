@@ -14,7 +14,7 @@ import { kindRows, planOfKinds, render } from './draw-support.js'
 import { refundEvents, refundPlan } from './events-support.js'
 
 const noop = (): void => undefined
-const props = { live: true, scale: 1, onOpen: noop, onExpand: noop }
+const props = { live: true, onOpen: noop, onExpand: noop }
 
 void test('AC-44: every plan kind has a row here and a renderer that shows its title and a word', () => {
   assert.deepEqual(kindRows.map(({ kind }) => kind).sort(), Object.keys(kindWords).sort())
