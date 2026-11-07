@@ -197,16 +197,14 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	writeSentence(w, status, ruleOf(err))
 }
 
-// answerRules are the rules an answer can break, each a plain sentence of its own.
-var answerRules = []error{
-	store.ErrRaised, store.ErrNotChangeable, store.ErrNoSuchSlot, store.ErrStaleRevision, store.ErrAlreadyAnswered,
-}
-
 // ruleOf is what a person reads: an answer's broken rule with the engine's prefix and the approval's id taken off, as
 // they say where the error came from and not what to do. Every other error reads as it is.
 func ruleOf(err error) string {
+	rules := []error{
+		store.ErrRaised, store.ErrNotChangeable, store.ErrNoSuchSlot, store.ErrStaleRevision, store.ErrAlreadyAnswered,
+	}
 	text := err.Error()
-	for _, rule := range answerRules {
+	for _, rule := range rules {
 		if at := strings.Index(text, rule.Error()); at >= 0 && errors.Is(err, rule) {
 			return text[at:]
 		}
