@@ -150,6 +150,13 @@ export const drawnPlan = (state: ViewState): Plan | undefined =>
 export const sampleOf = (state: ViewState): unknown[] =>
   state.agent === undefined ? [] : [...(state.plans[state.agent]?.samples ?? [])]
 
+/** The sample of the next Play: one per run this agent has, so each uses a fresh order, then round again. */
+export const nextSample = (state: ViewState): unknown => {
+  const samples = sampleOf(state)
+  const played = state.runs.filter(({ agent }) => agent === state.agent).length
+  return samples[played % samples.length]
+}
+
 export const fakesBadge = (state: ViewState): boolean => (state.run.mode ?? state.mode) === 'fakes'
 
 export const canPlay = (state: ViewState): boolean =>

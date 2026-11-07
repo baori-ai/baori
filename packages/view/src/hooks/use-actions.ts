@@ -2,7 +2,7 @@ import { useCallback, useRef, type Dispatch } from 'react'
 
 import { NO_ANSWER, type Api, type Settlement } from '../data/api.js'
 import { answerKey } from '../state/answer.js'
-import { canPlay, sampleOf, type ViewAction } from '../state/reduce-view.js'
+import { canPlay, nextSample, type ViewAction } from '../state/reduce-view.js'
 import { liveCardRun } from '../state/replay.js'
 import type { RunRow } from '../state/run-rows.js'
 import type { ViewState } from '../state/view-state.js'
@@ -42,7 +42,7 @@ const usePlay = (
   const { api, dispatch, refresh } = edges
   return async () => {
     if (starting.current || !canPlay(state) || state.agent === undefined) return
-    const [sample] = sampleOf(state)
+    const sample = nextSample(state)
     if (sample === undefined) {
       dispatch({ type: 'notice', sentence: noSample(state.agent) })
       return

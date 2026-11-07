@@ -9,6 +9,7 @@ import {
   drawnPlan,
   fakesBadge,
   isEmptyState,
+  nextSample,
   reduceView,
   sampleOf,
   type ViewAction,
@@ -211,4 +212,39 @@ void test('AC-34: explain mode changes no run state, so Play and the hold work t
   const after = reduceView(before, { type: 'explain' })
   assert.equal(after.run, before.run)
   assert.equal(canPlay(after), canPlay(before))
+})
+
+void test('FR-34: Play steps through the samples by the runs this agent has, then comes round', () => {
+  const samples = [{ id: 'first' }, { id: 'second' }]
+  const agents = [{ agent: 'a', digest: 'd1' }]
+  const plan = { digest: 'd1', samples, plan: refundPlan() } as never
+  const at = (count: number) =>
+    fold([
+      { type: 'agents', agents, mode: 'fakes', allowRemote: false },
+      { type: 'plan', agent: 'a', plan },
+      {
+        type: 'rows',
+        runs: Array.from({ length: count }, (_, id) => ({ id: String(id), agent: 'a' })) as never,
+        approvals: [],
+        parked: [],
+      },
+    ])
+  assert.deepEqual(nextSample(at(0)), { id: 'first' })
+  assert.deepEqual(nextSample(at(1)), { id: 'second' })
+  assert.deepEqual(nextSample(at(2)), { id: 'first' })
+  assert.equal(nextSample(emptyView), undefined)
+})
+
+void test("FR-34: runs of another agent do not use up this one's samples", () => {
+  const plan = {
+    digest: 'd1',
+    samples: [{ id: 'first' }, { id: 'second' }],
+    plan: refundPlan(),
+  } as never
+  const state = fold([
+    { type: 'agents', agents: [{ agent: 'a', digest: 'd1' }], mode: 'fakes', allowRemote: false },
+    { type: 'plan', agent: 'a', plan },
+    { type: 'rows', runs: [{ id: 'x', agent: 'b' }] as never, approvals: [], parked: [] },
+  ])
+  assert.deepEqual(nextSample(state), { id: 'first' })
 })
