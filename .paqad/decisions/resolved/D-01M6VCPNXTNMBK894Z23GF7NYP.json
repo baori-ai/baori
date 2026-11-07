@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6VCPNXTNMBK894Z23GF7NYP",
+  "category": "workflow-or-tool",
+  "title": "Close the stale Go runtime change?",
+  "context": "Change 01M6HHH50Q3TT8W2NJMFEKKR7D (Go runtime against a stub worker, 3 Nov, another session) is still active; this session's doc-only edits were pinned to it by the backstop. Reviewing it here would record false evidence.",
+  "options": [
+    {
+      "option_key": "close",
+      "label": "Close it as abandoned",
+      "one_line_preview": "Close it as abandoned",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "owner",
+      "label": "Leave it for its own session",
+      "one_line_preview": "Leave it for its own session",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "close",
+  "created_at": "2026-11-07T16:15:42.011Z",
+  "status": "resolved",
+  "change": "01M6HHH50Q3TT8W2NJMFEKKR7D",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question is about closing a stale change"
+  },
+  "chosen": "close",
+  "rationale": "Owner: its work shipped on main; close it, record no stages",
+  "resolved_at": "2026-11-07T16:19:17.770Z",
+  "decision_id": "D-01M6VCPNXTNMBK894Z23GF7NYP",
+  "fingerprint": "sha256:82bd620e6cff592076b6e3b2c6a10882b2de17ea9b01ef878d1b55d94645d0f7",
+  "question": "Close the stale Go runtime change?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6HHH50Q3TT8W2NJMFEKKR7D",
+  "ttl_until": "2026-11-14T16:15:42.011Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "close",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T16:19:17.770Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: its work shipped on main; close it, record no stages"
+  }
+}

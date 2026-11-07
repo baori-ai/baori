@@ -2,6 +2,8 @@
 
 **State:** built for the first slice: drawing, playing on fakes, the approval, settling, explain mode and the run list. `packages/view` also holds the tokens in `src/tokens.css`, the bundled fonts in `public/fonts/` and the preview page `public/brand.html`, with the record in `docs/brand/baori.md`. No editing from the screen, no marketplace or agent card export, and no live mode yet. What a person can do is on [the business page](../features/view/business.md), how it works on [the technical page](../features/view/technical.md), and the guard routes it uses on [the API page](../features/view/api.md).
 
+**Next:** Play as a journey, the design the owner accepted on 7 November 2026 from a proof of concept: [docs/design/living-view-journey/](../../../design/living-view-journey/README.md). It is built in the order that page gives, beat model and story clock first. None of it is on the screen yet.
+
 ## What it is for
 
 Every agent as a picture people can watch: boxes for steps with their sentences underneath, gates as diamonds, approvals saying who and within how long, data lines coloured by how sensitive the data is, and a play button that sends a request through it. Code draws the screen from the compiled plan, within a second of a save, at zero tokens. AI never draws it.
