@@ -5,6 +5,7 @@ import { findStep } from '../../diagram/plan-steps.js'
 import { conditionOf, titleOf } from '../../diagram/words.js'
 import { AnsweredCard } from './card/AnsweredCard.js'
 import { ApprovalCard } from './card/ApprovalCard.js'
+import { stoppedSentence } from '../../state/selectors.js'
 import type { SidePanelProps } from './SidePanel.js'
 
 export interface ApprovalPartProps {
@@ -28,7 +29,15 @@ export const ApprovalPart = ({ panel }: ApprovalPartProps): ReactElement | null 
   const condition = step === undefined ? undefined : conditionOf(step)
   if (approval.status !== 'pending' || state.replay) {
     const stopped = approval.status === 'expired' && !state.replay
-    return <AnsweredCard approval={approval} stoppedAnswers={stopped} condition={condition} />
+    const ended = approval.status === 'approved' ? stoppedSentence(state.run) : undefined
+    return (
+      <AnsweredCard
+        approval={approval}
+        stoppedAnswers={stopped}
+        condition={condition}
+        runEnded={ended}
+      />
+    )
   }
   return (
     <ApprovalCard
