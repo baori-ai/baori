@@ -1,14 +1,15 @@
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 
 import type { Clock } from '../../../data/clock.js'
 import type { Answering } from '../../../hooks/use-actions.js'
-import { changeOf, fieldText, type Typed } from '../../../state/answer.js'
+import { useAnswerForm } from '../../../hooks/use-answer-form.js'
 import type { PendingRow } from '../../../state/run-rows.js'
 import type { ApprovalState } from '../../../state/run-state.js'
 import { CardButtons } from './CardButtons.js'
 import { CardHead } from './CardHead.js'
 import { CardRefusal } from './CardRefusal.js'
 import { CardValues } from './CardValues.js'
+import { CommentField } from './CommentField.js'
 import { ChangeField } from './ChangeField.js'
 import { Countdown } from './Countdown.js'
 import { Fact } from '../detail/Fact.js'
@@ -26,22 +27,13 @@ export interface ApprovalCardProps {
   readonly onFreshRead: () => void
 }
 
-const startingText = (approval: ApprovalState): Typed =>
-  Object.fromEntries(
-    approval.canChange.map((field) => [field, fieldText(approval.proposed[field])]),
-  )
-
 export const ApprovalCard = (props: ApprovalCardProps): ReactElement => {
   const { approval, pending, condition, willChange, refused, answering, takeFocus, clock } = props
-  const [typed, setTyped] = useState<Typed>(() => startingText(approval))
-  const setField = (field: string) => (value: string) => {
-    setTyped({ ...typed, [field]: value })
-  }
-  const send = (decision: Answering['decision']): void => {
-    if (pending === undefined) return
-    const change = decision === 'approved' ? changeOf(typed, approval.proposed) : {}
-    props.onAnswer({ id: pending.id, revision: pending.revision, decision, change })
-  }
+  const { typed, comment, setField, setComment, send } = useAnswerForm(
+    approval,
+    pending,
+    props.onAnswer,
+  )
   return (
     <section className="card" data-card="approval" aria-label="Approval">
       <CardHead takeFocus={takeFocus} condition={condition} />
@@ -56,6 +48,7 @@ export const ApprovalCard = (props: ApprovalCardProps): ReactElement => {
           onChange={setField(field)}
         />
       ))}
+      <CommentField value={comment} onChange={setComment} />
       {refused === undefined ? null : (
         <CardRefusal refused={refused} onFreshRead={props.onFreshRead} />
       )}

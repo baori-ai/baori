@@ -143,3 +143,45 @@ void test('FR-46: a double press on a parked card sends one settlement and shows
     await done()
   }
 })
+
+void test('AC-54: a comment goes with the answer, and a blank one is not sent', async () => {
+  const { page, guard, done } = await holdOpen(browser)
+  try {
+    await page.fill('#answer-comment', '  The customer called. ')
+    await page.click('.approve')
+    await page.waitForResponse((response) => response.url().endsWith('/apr_1'))
+    const body = guard.posts[0]?.body as { comment?: string }
+    assert.equal(body.comment, 'The customer called.')
+  } finally {
+    await done()
+  }
+  const blank = await holdOpen(browser)
+  try {
+    await blank.page.click('.approve')
+    await blank.page.waitForResponse((response) => response.url().endsWith('/apr_1'))
+    assert.equal('comment' in (blank.guard.posts[0]?.body ?? {}), false)
+  } finally {
+    await blank.done()
+  }
+})
+
+void test('AC-54: a comment shows in the record as inert text', async () => {
+  const hostile = '<img src=x onerror="document.title=1"><b>bold</b>'
+  const { page, guard, done } = await holdOpen(browser)
+  try {
+    guard.push(
+      custom(3, 'approval.answered', {
+        approvalId: 'apr_1',
+        decision: 'approved',
+        by: 'local developer',
+        comment: hostile,
+      }),
+    )
+    await page.waitForSelector('[data-card="answered"]')
+    const card = page.locator('[data-card="answered"]')
+    assert.match((await card.textContent()) ?? '', /<b>bold<\/b>/)
+    assert.equal(await card.locator('img, b').count(), 0)
+  } finally {
+    await done()
+  }
+})

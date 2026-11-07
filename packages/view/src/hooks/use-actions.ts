@@ -12,6 +12,7 @@ export interface Answering {
   readonly revision: number
   readonly decision: 'approved' | 'declined'
   readonly change: Readonly<Record<string, unknown>>
+  readonly comment?: string
 }
 
 export interface Actions {
@@ -66,13 +67,13 @@ const usePlay = (
 const useAnswer = ({ api, dispatch, refresh }: ActionEdges): Actions['answer'] => {
   const sent = useRef(new Set<string>())
   return async (answer) => {
-    const { id, revision, decision, change } = answer
+    const { id, ...parts } = answer
     const key = answerKey(answer)
     if (sent.current.has(key)) return
     sent.current.add(key)
     dispatch({ type: 'answering', answering: true })
     try {
-      await api.answer(id, { decision, revision, change })
+      await api.answer(id, parts)
       dispatch({ type: 'answering', answering: false })
       await refresh()
     } catch (error) {
