@@ -22,7 +22,7 @@ entry.schedule(NightlyReport).daily().at(6).in('Europe/Amsterdam')
 
 - `entry([...ways], Agent)` registers several ways on one line; a way is `http:/path`, `http` or `mcp`. A bare `http` is `/<agent>`, or `/<prefix>/<agent>` in a group.
 - `entry.group({ prefix, by, rateLimit }, body)` shares settings. `by` is `api-key` by default, `api-key:<group>` or `none`. `rateLimit` is a fixed window per key per route: `<count>/sec`, `/min`, `/hour` or `/day`.
-- `.public()` marks the rare open route: no key, from this machine only. The build warns about it, and `baori build --target <name>` stops for any target but `localhost`. A rate limit on a public route stops the build, as there is no key to count.
+- `.public()` marks the rare open route: no key, from this machine only. The build warns about it, and `baori build --target <name>` stops for any target but `localhost`. A rate limit on a public route stops the build, as there is no key to count. A guard started with `--allow-remote` refuses to start while an open route exists, and refuses a reload that brings one in with 422, keeping its previous routes, since a proxy on the same machine makes outside callers look local.
 - `entry.schedule(Agent)` takes `daily`, `weekdays`, `mondays` to `sundays`, `hourly`, `everyMinutes(n)` (n divides 60) and `monthlyOnLastDay`, then `at(hour, minute?)` for a calendar verb, then `in(zone)`; with no zone it is UTC. A scheduled run starts with input `{}`.
 - `webhook` and `chat` are later work: the build stops on them in `entries/`, and a manifest that lists them only warns.
 
