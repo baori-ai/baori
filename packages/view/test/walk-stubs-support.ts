@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 import type { Page } from 'playwright'
 
-import { measured } from './walk-support.js'
+import { measured, personClick } from './walk-support.js'
 
 interface Span {
   readonly left: number
@@ -118,4 +118,25 @@ export const assertHoldStubs = async (page: Page, width: number): Promise<void> 
         .backgroundImage,
   )
   assert.match(fade, /gradient/, `${String(width)}: the cut edge has no fade`)
+}
+
+const OFF_CENTRE = [
+  ['unlessFraudOk', 'Stop unless it looks clean'],
+  ['fourEyes', 'When order total is over 1000'],
+] as const
+
+/** A person's click on each step off centre opens it, and one on the approval brings its card back. */
+export const assertOffCentreClicks = async (page: Page, width: number): Promise<void> => {
+  await page.setViewportSize({ width, height: 1080 })
+  await measured(page, 'largeRefund')
+  for (const [path, title] of OFF_CENTRE) {
+    await personClick(page, path)
+    await page.waitForFunction(
+      (words) => document.querySelector('.panel-title')?.textContent.startsWith(words),
+      title,
+      { timeout: 3000 },
+    )
+    await personClick(page, 'largeRefund')
+    await page.waitForSelector('[data-card="approval"]', { timeout: 3000 })
+  }
 }

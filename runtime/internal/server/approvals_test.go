@@ -80,6 +80,19 @@ func TestEveryLateAnswerAnswersConflictWithTheSentence(t *testing.T) {
 	expect(t, "status", s.engineStatus(runID), store.RunStopped)
 }
 
+func TestARefusedAnswerStatesTheRuleWithNoPrefixOrID(t *testing.T) {
+	s, _ := lateSite(t)
+	s.startRefund()
+	s.engine.Wait()
+	id := s.pendingID()
+	body := `{"decision":"approved","by":"a","revision":1,"change":{"amount":99999}}`
+	answer := s.expectStatus(http.MethodPost, "/api/approvals/"+id, body, http.StatusBadRequest)
+	said := field(t, answer, "error")
+	if !strings.HasPrefix(said, store.ErrRaised.Error()) || strings.Contains(said, id) {
+		t.Errorf("the sentence carries its wrapping: %q", said)
+	}
+}
+
 func TestTheApprovalListCarriesTheDeadline(t *testing.T) {
 	s, clock := lateSite(t)
 	s.startRefund()
