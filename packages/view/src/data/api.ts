@@ -29,6 +29,7 @@ interface Answer {
   readonly decision: 'approved' | 'declined'
   readonly revision: number
   readonly change?: Readonly<Record<string, unknown>>
+  readonly comment?: string
 }
 
 export interface Settlement {

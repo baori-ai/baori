@@ -21,6 +21,7 @@ void test('FR-40: one approval, revision, decision and change is one answer', ()
   assert.notEqual(answerKey(answer), answerKey({ ...answer, id: 'apr_2' }))
   assert.notEqual(answerKey(answer), answerKey({ ...answer, revision: 2 }))
   assert.notEqual(answerKey(answer), answerKey({ ...answer, decision: 'declined' }))
+  assert.notEqual(answerKey(answer), answerKey({ ...answer, comment: 'why' }))
 })
 
 void test('FR-39: a value shows in its field as text', () => {

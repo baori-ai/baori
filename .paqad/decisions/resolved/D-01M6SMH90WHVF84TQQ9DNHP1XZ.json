@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6SMH90WHVF84TQQ9DNHP1XZ",
+  "category": "spec.change",
+  "title": "Comment on the approval card",
+  "context": "The design system lists a comment on the card, the guard accepts one, the frozen spec has no input.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Add one optional comment field, sent with the answer and shown in the record",
+      "one_line_preview": "Add one optional comment field, sent with the answer and shown in the record",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Record as later work",
+      "one_line_preview": "Record as later work",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-06T23:54:04.700Z",
+  "status": "resolved",
+  "change": "01M6SA4J054A0YTSTVKN5Q7YD9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question is about this new view behaviour"
+  },
+  "chosen": "a",
+  "rationale": "Chosen by the owner in the question round after review, 7 November 2026",
+  "resolved_at": "2026-11-06T23:54:13.927Z",
+  "decision_id": "D-01M6SMH90WHVF84TQQ9DNHP1XZ",
+  "fingerprint": "sha256:eb9b7370f4e3831770c4276e12da0aab14c3daeb68a3d84e5089ff8c6eafb5fe",
+  "question": "Comment on the approval card",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6SA4J054A0YTSTVKN5Q7YD9",
+  "ttl_until": "2026-12-06T23:54:04.700Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-06T23:54:13.927Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chosen by the owner in the question round after review, 7 November 2026"
+  }
+}
