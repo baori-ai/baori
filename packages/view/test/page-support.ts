@@ -7,9 +7,9 @@ import { custom, made, refundPlan, stepRef } from './events-support.js'
 
 export const plan: Plan = refundPlan()
 
-export const asked = (seq: number): Event =>
+export const asked = (seq: number, approvalId = 'apr_1'): Event =>
   custom(seq, 'approval.requested', {
-    approvalId: 'apr_1',
+    approvalId,
     step: { ...stepRef('largeRefund', 'approval'), title: 'x' },
     approvers: ['lead'],
     count: 1,
@@ -58,6 +58,9 @@ export const opened = async (
     },
   }
 }
+
+export const answerPosts = (guard: FakeGuard): number =>
+  guard.posts.filter(({ url }) => url.startsWith('/api/approvals')).length
 
 export const startedRuns = (guard: FakeGuard): number =>
   guard.posts.filter(({ url }) => url === '/api/runs').length

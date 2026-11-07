@@ -40,6 +40,7 @@ export interface FakeGuard {
   readonly push: (event: Event) => void
   readonly drop: () => void
   readonly set: (change: Partial<Held['lists']>) => void
+  readonly script: (events: readonly Event[], change: Partial<Held['lists']>) => void
   readonly close: () => Promise<void>
 }
 
@@ -120,6 +121,10 @@ const controlsOf = (held: Held): Omit<FakeGuard, 'url' | 'close'> => ({
     for (const open of held.open) open.destroy()
   },
   set: (change) => {
+    Object.assign(held.lists, change)
+  },
+  script: (events, change) => {
+    held.events.splice(0, held.events.length, ...events)
     Object.assign(held.lists, change)
   },
 })
