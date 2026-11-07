@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:net'
 import { test } from 'node:test'
 
-import { catalogCodes, compileAgent, type CatalogCode } from '../src/index.js'
+import { catalogCodes, compileAgent, entry, type CatalogCode } from '../src/index.js'
 import { AI, resetFakes } from '../src/testing/index.js'
 import { startWorker } from '../src/worker/index.js'
 import { cliCases } from './cli-error-cases.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
 import { Unfaked } from './__fixtures__/worker-shop/app/tools/steps.js'
 import { shopPlan, shopRoot } from './worker-support.js'
+import { Base } from './__fixtures__/shop/base.js'
 
 const wiring = (name: string) => () => compile('flows/wiring.ts', name)
 const rules = (name: string) => () => compile('flows/rules.ts', name)
@@ -17,6 +18,11 @@ const other = (root: string, exportName: string) => () =>
   compileAgent({ root: rootOf(root), agent: root, module: 'flow.ts', exportName })
 
 const layout = (root: string, agent: string) => () => compileAgent({ root: rootOf(root), agent })
+
+const registers = (body: () => unknown) => async () => {
+  await Promise.resolve()
+  body()
+}
 
 const plan = () => shopPlan()
 const started = (extra: object) => async () => {
@@ -90,6 +96,8 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ['unique-field', 'a unique field the mapping does not read', wiring('NoUnique')],
   ['duplicate-key', 'two steps with one key', rules('dupKey')],
   ['reserved-key', 'a step keyed actor', rules('actorKey')],
+  ['entry-later-kind', 'a webhook way in', registers(() => entry(['webhook:zendesk'], Base))],
+  ['entry-bad-way', 'a way in with no slash', registers(() => entry.http('refunds', Base))],
   ['duplicate-id', 'an .as name another line uses', rules('dupId')],
   ['two-waits', 'two waits without a name', rules('twoWaits')],
   ['approval-without-write', 'an approval with no write after it', rules('lonely')],
