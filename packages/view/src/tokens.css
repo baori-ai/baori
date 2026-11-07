@@ -104,11 +104,29 @@
   --duration-travel: 900ms;
   --duration-rest: 2500ms;
   --duration-camera: 900ms;
+  --duration-breath: 1800ms;
+  --duration-settle: 700ms;
+  --duration-land: 260ms;
+  --duration-ripple: 480ms;
+  --duration-level: 240ms;
+  --duration-pour: 420ms;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0, 0, 0.2, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --ease-drop: cubic-bezier(0.45, 0, 0.2, 1);
+
+  --drop-core: 14px;
+  --drop-counter-scale: 0.65;
+  --drop-min-onscreen: 17;
+  --drop-grow-step: 0.04;
+  --drop-grow-max: 1.3;
+  --drop-stretch-max: 0.3;
+  --drop-rest: 21;
+  --drop-twin: 0.8;
+  --drop-inside: 0.75;
+  --drop-breath: 0.05;
+  --drop-slosh: 9;
 
   --shadow-raised: 0 1px 2px light-dark(rgb(16 24 40 / 0.06), rgb(0 0 0 / 0.4)),
     0 4px 16px light-dark(rgb(16 24 40 / 0.06), rgb(0 0 0 / 0.45));
