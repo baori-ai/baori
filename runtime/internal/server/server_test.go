@@ -16,6 +16,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
@@ -34,6 +35,9 @@ type instantClock struct{}
 func (instantClock) Now() time.Time { return time.UnixMilli(1793714400000) }
 
 func (instantClock) Sleep(context.Context, time.Duration) error { return nil }
+
+// devBearer is the Authorization header the dev key travels in, as the view and baori dev send it.
+const devBearer = "Bearer " + keys.DevKey
 
 // site is a running API over the example refund plan, with the stub as its worker.
 type site struct {
@@ -73,7 +77,9 @@ func newSiteWith(t *testing.T, change func(*server.Options)) *site {
 	if err := plans.Reload(); err != nil {
 		t.Fatalf("loading plans: %v", err)
 	}
-	options := server.Options{Engine: s.engine, Store: s.store, Hub: hub, Plans: plans, Logger: logger}
+	options := server.Options{
+		Engine: s.engine, Store: s.store, Hub: hub, Plans: plans, Logger: logger, Entries: refundRoutes(t),
+	}
 	if change != nil {
 		change(&options)
 	}
@@ -131,6 +137,7 @@ func (s *site) do(method, path, body string) (int, string) {
 		s.t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Content-Type", jsonType)
+	req.Header.Set("Authorization", devBearer)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		s.t.Fatalf("%s %s: %v", method, path, err)

@@ -26,6 +26,9 @@ func (s *Server) streamEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
+	if !s.guardRun(w, r, id) {
+		return
+	}
 	wake, cancel := s.options.Hub.Subscribe(id)
 	defer cancel()
 	batch, err := s.options.Store.Events(id, from)

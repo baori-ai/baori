@@ -107,6 +107,7 @@ func parkOne(t *testing.T) (*site, string, string) {
 func settleFromThePage(t *testing.T, s *site, runID, body string) int {
 	t.Helper()
 	r, err := http.NewRequestWithContext(t.Context(), http.MethodPost, s.url+"/api/parked/"+runID, strings.NewReader(body))
+	r.Header.Set("Authorization", devBearer)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}

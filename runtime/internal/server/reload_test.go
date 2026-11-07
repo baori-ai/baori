@@ -48,7 +48,7 @@ func newSwapSite(t *testing.T) *swapSite {
 	}
 	second := workertest.New()
 	s.server = server.New(server.Options{
-		Engine: s.engine, Store: s.store, Hub: hub, Plans: plans, Logger: logger,
+		Entries: refundRoutes(t), Engine: s.engine, Store: s.store, Hub: hub, Plans: plans, Logger: logger,
 		NewWorker: func(string) engine.Worker { return second },
 	})
 	handler := s.server.Handler()
@@ -128,6 +128,7 @@ func TestASwapFromAnotherMachineChangesNothing(t *testing.T) {
 	s := newSwapSite(t)
 	body := strings.NewReader(swapBody(t, newWorker, s.digests()))
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, reloadRoute, body)
+	r.Header.Set("Authorization", devBearer)
 	r.RemoteAddr = "10.0.0.5:6000"
 	r.Host = "127.0.0.1:4317"
 	r.Header.Set("Content-Type", "application/json")

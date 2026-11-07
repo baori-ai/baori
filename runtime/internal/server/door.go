@@ -78,7 +78,5 @@ func (s *Server) front(w http.ResponseWriter, r *http.Request) {
 
 // startThrough is the one checked start every door uses: the route is the entry, the door's verdict the actor.
 func (s *Server) startThrough(route entries.Route, actor events.Actor, req runRequest) (string, error) {
-	req.Entry = route.Kind + " " + route.Address
-	req.Actor = actor
-	return s.startPaired(req)
+	return s.startPaired(startSpec{runRequest: req, entry: route.Kind + " " + route.Address, actor: actor})
 }

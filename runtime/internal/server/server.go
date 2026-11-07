@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
@@ -89,7 +90,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/events", s.deliverEvent)
 	mux.HandleFunc("GET /api/outbox", s.outbox)
 	mux.HandleFunc("/", s.front)
-	return s.protect(refuseLeaving(mux))
+	return s.protect(refuseLeaving(s.locked(mux)))
 }
 
 func (s *Server) noRoute(w http.ResponseWriter, r *http.Request) {
@@ -103,11 +104,12 @@ func (s *Server) agents(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) outbox(w http.ResponseWriter, r *http.Request) {
-	messages, err := s.options.Store.Outbox()
+	all, err := s.options.Store.Outbox()
 	if err != nil {
 		s.writeError(w, r, err)
 		return
 	}
+	messages := slices.DeleteFunc(all, func(m store.Message) bool { return !s.mayRun(callerOf(r), m.RunID) })
 	writeJSON(w, http.StatusOK, map[string]any{"messages": messages})
 }
 
@@ -129,6 +131,12 @@ func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Name == "" {
 		writeSentence(w, http.StatusBadRequest, "an event needs a name")
+		return
+	}
+	if req.RunID == "" && !callerOf(r).full() || req.RunID != "" && !s.guardRun(w, r, req.RunID) {
+		if req.RunID == "" {
+			writeSentence(w, http.StatusForbidden, door.NotForKey)
+		}
 		return
 	}
 	delivered, err := s.options.Engine.Deliver(engine.Delivery{

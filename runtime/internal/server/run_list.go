@@ -39,7 +39,9 @@ func (s *Server) runs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows := make([]RunRow, 0, min(len(runs), runListSize))
-	for _, run := range newestRuns(runs) {
+	for _, run := range newestRuns(slices.DeleteFunc(runs, func(run store.Run) bool {
+		return !s.mayAgent(callerOf(r), run.Agent)
+	})) {
 		stream, err := s.options.Store.Events(run.ID, 0)
 		if err != nil {
 			s.writeError(w, r, err)

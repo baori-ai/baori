@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
@@ -23,7 +24,7 @@ const routedRefund = `{"entries":1,"routes":[` +
 
 // testKeys are the shared keys of the server tests, made at test time so no committed file holds one.
 type testKeys struct {
-	desk, refundOnly, other string
+	desk, refundOnly, other, ops string
 }
 
 func freshKey() string {
@@ -34,12 +35,12 @@ func freshKey() string {
 
 func keysFile(t *testing.T, folder string) (string, testKeys) {
 	t.Helper()
-	made := testKeys{desk: freshKey(), refundOnly: freshKey(), other: freshKey()}
+	made := testKeys{desk: freshKey(), refundOnly: freshKey(), other: freshKey(), ops: freshKey()}
 	line := func(name, value, permission string) string {
 		return `{"name":"` + name + `","hash":"` + keys.Hash(value) + `","permissions":["` + permission + `"]}`
 	}
 	text := `{"keys":[` + line("desk", made.desk, "support:*") + "," + line("refund-only", made.refundOnly, "refund:run") +
-		"," + line("other", made.other, "order-status:run") + `]}`
+		"," + line("other", made.other, "order-status:run") + "," + line("ops", made.ops, "operator") + `]}`
 	path := filepath.Join(folder, "keys.json")
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
@@ -47,8 +48,40 @@ func keysFile(t *testing.T, folder string) (string, testKeys) {
 	return path, made
 }
 
+// testAgents are the other agents the server tests start, each routed on http under /t/.
+func sharedRoutes() string {
+	text := strings.TrimSuffix(routedRefund, "]}")
+	for _, agent := range []string{"broken", "demo", "drift", "looping", "one", otherAgent, "two", "waiting"} {
+		text += `,{"kind":"http","address":"/t/` + agent + `","agent":"` + agent +
+			`","file":"entries/tests.ts","auth":{"kind":"api-key"},"public":false}`
+	}
+	return text + "]}"
+}
+
+// refundRoutes is a source routing the shared fixture, which every site starts with.
+func refundRoutes(t *testing.T) *entries.Source {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "entries.json")
+	if err := os.WriteFile(path, []byte(sharedRoutes()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	source := entries.NewSource(path)
+	table, err := source.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	source.Set(table)
+	return source
+}
+
 // routedSite is a site routing from a copy of the contract's example entries, which a test may break.
 func routedSite(t *testing.T) (*site, *entries.Source, string) {
+	t.Helper()
+	return routedSiteIn(t, false)
+}
+
+// routedSiteIn is routedSite on a guard in live mode or fakes mode.
+func routedSiteIn(t *testing.T, live bool) (*site, *entries.Source, string) {
 	t.Helper()
 	folder := t.TempDir()
 	if err := os.WriteFile(filepath.Join(folder, "entries.json"), []byte(routedRefund), 0o600); err != nil {
@@ -64,7 +97,7 @@ func routedSite(t *testing.T) (*site, *entries.Source, string) {
 	keyPath, made := keysFile(t, folder)
 	s := newSiteWith(t, func(options *server.Options) {
 		options.Entries = source
-		options.Door = &door.Door{Keys: keys.NewStore(keyPath), Limiter: door.NewLimiter()}
+		options.Door = &door.Door{Keys: keys.NewStore(keyPath), Limiter: door.NewLimiter(), Live: live}
 	})
 	s.keys = made
 	return s, source, path
