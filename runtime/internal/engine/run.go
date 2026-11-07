@@ -87,8 +87,20 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		return
 	}
 	r.setStatus(store.RunRunning)
-	top := frame{scope: scope.New(r.run.Input), parent: r.run.RootSpan}
+	top := frame{scope: r.newScope(r.run.Input), parent: r.run.RootSpan}
 	r.finish(ctx, top.scope, r.runSteps(ctx, top, r.top.Steps))
+}
+
+// newScope starts a context with the input and the run's actor, which the guard alone decided and so is trusted.
+func (r *runner) newScope(input any) *scope.Scope {
+	context := scope.New(input)
+	actor := r.run.Actor.OrNone()
+	value := map[string]any{"kind": actor.Kind}
+	if actor.Name != "" {
+		value["name"] = actor.Name
+	}
+	context.Set("actor", value, false)
+	return context
 }
 
 func finalStatus(status string) bool {
