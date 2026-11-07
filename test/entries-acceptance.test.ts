@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
+import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 import {
@@ -143,23 +144,27 @@ void test('AC-5: fraud-check, which has no route, cannot be started from outside
   assert.match(((await answer.json()) as { error: string }).error, /has no http or mcp route/)
 })
 
+const offsetHours = (at: Date): number => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Amsterdam',
+    timeZoneName: 'shortOffset',
+  }).formatToParts(at)
+  const name = parts.find((part) => part.type === 'timeZoneName')?.value ?? ''
+  return Number(/GMT([+-]\d+)/.exec(name)?.[1] ?? 0)
+}
+
+/** The next 06:00 in Amsterdam, with the offset read at that 06:00, so a night that changes the clocks still lands. */
 const nextSix = (): Date => {
   const now = new Date()
-  const amsterdam = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Amsterdam',
-    hour: 'numeric',
-    hour12: false,
-    timeZoneName: 'shortOffset',
-  }).formatToParts(now)
-  const offset = Number(
-    /GMT([+-]\d+)/.exec(amsterdam.find((part) => part.type === 'timeZoneName')?.value ?? '')?.[1] ??
-      0,
-  )
-  const six = new Date(now)
-  six.setUTCHours(6 - offset, 0, 0, 0)
-  if (six <= now) six.setUTCDate(six.getUTCDate() + 1)
-  return six
+  for (let days = 0; ; days += 1) {
+    const day = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days, 6)
+    const guess = new Date(day - offsetHours(new Date(day)) * 3_600_000)
+    const six = new Date(day - offsetHours(guess) * 3_600_000)
+    if (six > now) return six
+  }
 }
+
+const pause = (): Promise<void> => wait(50)
 
 void test('AC-6, AC-7: the test clock at 06:00 starts one nightly report with the schedule as actor', async () => {
   const six = nextSix()
@@ -173,6 +178,7 @@ void test('AC-6, AC-7: the test clock at 06:00 starts one nightly report with th
   const stop = performance.now() + 30_000
   let reports: readonly Row[] = []
   while (reports.length === 0 && performance.now() < stop) {
+    await pause()
     reports = (await runs()).filter((row) => row.agent === 'nightly-report')
   }
   assert.equal(reports.length, 1)
