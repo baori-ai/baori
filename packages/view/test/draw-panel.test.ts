@@ -127,7 +127,10 @@ void test('FR-40: Approve waits for the revision to be read, and there is no nam
   assert.ok(card().includes('disabled'))
   const ready = card({ pending: { id: 'a', runId: 'r', path: 'p', revision: 3 } })
   assert.ok(!ready.includes('disabled'))
-  assert.equal(ready.split('<input').length - 1, 1)
+  assert.deepEqual(
+    [...ready.matchAll(/<input[^>]* id="([^"]+)"/g)].map(([, id]) => id),
+    ['change-amount', 'answer-comment'],
+  )
 })
 
 void test('AC-24: the guard own sentence shows under the field with a fresh read offered', () => {
