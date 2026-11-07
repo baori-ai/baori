@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-06T23:19:02.615Z
-rule_files_hash: sha256-fa943eb920c36efdaaf65f5a7b5c617fc35bad93cd71e22c4e44703034baecf3
+generated_at: 2026-11-07T12:14:40.753Z
+rule_files_hash: sha256-8fce82d49217f68a213570b64f78e21dbd051051393dadc8303e94f9399b94d3
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1263,6 +1263,20 @@ rules:
         runtime: node
         scope: changed-files
         last_validated_at: 2026-11-03T14:19:33.666Z
+        fixtures_passed: true
+  - id: RL-7fc7
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: "A way in is keyed. In `entries/`, MUST NOT mark a route `.public()` or give a group `by: 'none'`: an open route accepts a call with no key. The one open route allowed is the example's `order-status` in `examples/acme-shop`; test fixtures are not exempt, and the entry API's own source in `packages/baori/src/` is not an entries file. Anything else gives callers a key with `baori key:create`."
+    text_hash: 5c9557904edb5711d009348f7b88bcfe1874259c53246c0e62b9015ea871f439
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/security-by-default/002-no-open-route.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-07T12:13:27.097Z
         fixtures_passed: true
   - id: RL-5359
     source: docs/instructions/rules/baori/security-by-default.md
@@ -3045,6 +3059,550 @@ rules:
     verifiability:
       kind: unverifiable
       reason: "Not applicable yet: nothing is published yet."
+    enforced_by: []
+    scripts: []
+  - id: RL-dca9
+    source: docs/instructions/rules/coding/stacks/react/architecture.md
+    text: Module ownership and boundaries are defined per-project in `docs/instructions/rules/module-map.yml`; treat that file as the source of truth for which feature owns which directory, and do not invent a parallel folder taxonomy.
+    text_hash: 0b45d5e40ef1e9693224fd7479b7e15f2ea9a1578df05e058ba4f22c50f17827
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b142
+    source: docs/instructions/rules/coding/stacks/react/architecture.md
+    text: "Keep components pure during render: do not mutate props, state, or module-level variables, perform `fetch`, or read `Date.now()`/`Math.random()` in the component body. Put side effects in event handlers or `useEffect`."
+    text_hash: 7f0727f9283db18e7f8a3c82ff1b4db235d8b55b74f9271f5978071cd8fce84d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7443
+    source: docs/instructions/rules/coding/stacks/react/architecture.md
+    text: Co-locate a feature's components, hooks, and tests; import across features only through each feature's public entry module, never deep-import another feature's internal files.
+    text_hash: b3baf87e22e23598865a219dfc47d607adb7ea6fd186c993eb0f20f4504625d5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-eeb8
+    source: docs/instructions/rules/coding/stacks/react/architecture.md
+    text: Define one canonical module per concern — the API/HTTP client, the router config, and shared UI primitives — and import from it rather than re-instantiating clients or re-declaring route paths per feature.
+    text_hash: 9cbeb2f4a88d9ef5bad33dab8a6eb6e895c33cfb80c1aa00726af963f7644b60
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7c3b
+    source: docs/instructions/rules/coding/stacks/react/architecture.md
+    text: In codebases using React Server Components, only files marked `'use client'` may use hooks (`useState`, `useEffect`), browser APIs, or event handler props; keep data fetching and secrets in server components and pass plain serializable props across the boundary.
+    text_hash: 702e6dd217072a395170bc0f31b9d9c59005ad6e10572e77b5f90dce145abaf8
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ff60
+    source: docs/instructions/rules/coding/stacks/react/capabilities/vite-spa/vite-spa.md
+    text: "Keep app bootstrapping in one entry (`main.tsx`): mount with `createRoot`, and wrap the tree in routers/providers there rather than scattering provider setup across components."
+    text_hash: 64302f178c893509d2653cee9c7158f144771d6c76afc3a1405f06944c7b2a21
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-081e
+    source: docs/instructions/rules/coding/stacks/react/capabilities/vite-spa/vite-spa.md
+    text: Expose browser env vars only via the `VITE_` prefix and read them through `import.meta.env` in one typed config module; unprefixed vars are not bundled and must never hold secrets.
+    text_hash: c2391cabafcea2a28f880d660ebe98ce866a388e46f90b35ce236d8bde88395d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-17bf
+    source: docs/instructions/rules/coding/stacks/react/capabilities/vite-spa/vite-spa.md
+    text: A Vite SPA ships no server — keep all secrets and privileged calls behind a separate backend/API; never embed API keys in the bundle.
+    text_hash: ac82fd323cf4237e49899738ae68af3cc34886be533bf74f54ca4fde66bb3056
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-e3ec
+    source: docs/instructions/rules/coding/stacks/react/capabilities/vite-spa/vite-spa.md
+    text: Code-split routes and heavy dependencies with dynamic `import()` + `React.lazy`/`<Suspense>` so the initial chunk stays small; rely on Vite/Rollup automatic chunking and only configure `manualChunks` for measured wins.
+    text_hash: a0163cf370df74557c7f166687f521500cf78497de6df59e7e7a3aab0ed1e4c5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-681b
+    source: docs/instructions/rules/coding/stacks/react/capabilities/vite-spa/vite-spa.md
+    text: Reference static assets via `import` or the `public/` directory so Vite fingerprints and rewrites their URLs; do not hard-code `/src/...` paths that break in the production build.
+    text_hash: f0cf26d40d636acfe43451030931798c8b02dc9fedb622cb1ceccfe2a4961460
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-5e07
+    source: docs/instructions/rules/coding/stacks/react/capabilities/vite-spa/vite-spa.md
+    text: Configure path aliases once in `vite.config.ts` and mirror them in `tsconfig` `paths`; do not maintain divergent alias sets.
+    text_hash: c0d96a40f7dba6b0e9f31ae1b45f8ca64798eb7893844affe07e8afb4f82420d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7988
+    source: docs/instructions/rules/coding/stacks/react/capabilities/vite-spa/vite-spa.md
+    text: Verify changes against the production build (`vite build` + `vite preview`), not just the dev server, when touching plugins, aliases, or asset handling — dev and prod resolve modules differently.
+    text_hash: 888be04e7cf95c8e660cfe8e6f8d85b889c5b3f665309418cf0d9d012509c8e2
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ad83
+    source: docs/instructions/rules/coding/stacks/react/conventions.md
+    text: Name components in `PascalCase` and hooks `useX`; only functions whose name starts with `use` may call other hooks.
+    text_hash: 1f571be7dfaa39c9d5c3af7f27a7ea2b25a0e5910a19c8126a70fe09fc78d86e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3f9b
+    source: docs/instructions/rules/coding/stacks/react/conventions.md
+    text: Call hooks unconditionally at the top level of a component or custom hook — never inside conditions, loops, `try/catch`, or after an early `return`.
+    text_hash: 11b790a6b25b936533d22da7a8f427f886514df9a246f8660880c78cccf165ae
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-502e
+    source: docs/instructions/rules/coding/stacks/react/conventions.md
+    text: Type component props with an explicit `interface`/`type`; do not use `React.FC` (it is discouraged and implies an unwanted `children` prop). Type children as `ReactNode` when needed.
+    text_hash: 6e9001cecf5d8a298a55b7c3dd5046af1235a4dc26e0194aef1996424da45304
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3d1e
+    source: docs/instructions/rules/coding/stacks/react/conventions.md
+    text: Provide a stable, domain-derived `key` on list items (an entity id), never the array index for lists that can reorder, insert, or delete.
+    text_hash: 01d7bb8657656cb297d70047ea9e7fc1d4a47568efed811224386945050b2ecc
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a01a
+    source: docs/instructions/rules/coding/stacks/react/conventions.md
+    text: Pass `useEffect` a dependency array listing every reactive value it reads; do not disable `react-hooks/exhaustive-deps` to silence a missing dependency — fix the dependency instead.
+    text_hash: 714a894a36bdc5c9e4e684eb6f3085ee02b152c5cf807774272b930b88c1feea
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a409
+    source: docs/instructions/rules/coding/stacks/react/conventions.md
+    text: Prefer derived values computed during render over storing redundant copies in state that must be kept in sync via effects.
+    text_hash: 7423250d30f19715df82d2d2acf3f5ea1b7c464906c6761f24b9abfd53adfbf0
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-6315
+    source: docs/instructions/rules/coding/stacks/react/conventions.md
+    text: "Treat state as immutable: produce new objects/arrays (spread, `map`, `filter`) instead of mutating the existing value before `setState`."
+    text_hash: c007117984a3b2ae3a70a4e245870c0c8ea625cb7670cc21eaf541aebcbaf7d3
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7876
+    source: docs/instructions/rules/coding/stacks/react/documentation.md
+    text: When a change adds, removes, or renames a route, update the route table in the owning module's docs under `docs/modules/<module>/` so the documented route list matches the router config.
+    text_hash: 856856e13b97389ae4770cc4d2e66aac033d188940ec0de753942faa51089dca
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8d96
+    source: docs/instructions/rules/coding/stacks/react/documentation.md
+    text: Document non-obvious component contracts (required providers/context, required props, side effects) in a comment or the module doc, not just in the prop types.
+    text_hash: bdb964a92b4c256220843bdc3b93e79a38323093f197e48899535b1cc09b7166
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-32f1
+    source: docs/instructions/rules/coding/stacks/react/documentation.md
+    text: Keep `README`/setup docs accurate for the commands they name (dev server, build, test); update them when scripts in `package.json` change.
+    text_hash: d4db65bc3a941d6cc61fee5d7d24651c57b4be73709dda83bf44c84d0d4fb993
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-d2fe
+    source: docs/instructions/rules/coding/stacks/react/documentation.md
+    text: Prefer linking to the canonical module doc over duplicating the same explanation across multiple component files.
+    text_hash: da7ade52d25c5ccdec4da5d3fe25d148fa380f0ea5c67b38328dd4ae5db0057a
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a854
+    source: docs/instructions/rules/coding/stacks/react/environment.md
+    text: Read environment values through one typed config module that validates them at startup (e.g. with `zod`), not scattered `import.meta.env`/`process.env` reads across components.
+    text_hash: bf4be75429332b3bf67efdcfa29b899be044d356905343238939fb83d08763a5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-5ca2
+    source: docs/instructions/rules/coding/stacks/react/environment.md
+    text: "Only expose variables intended for the browser: under Vite they must be prefixed `VITE_`; under Next.js they must be prefixed `NEXT_PUBLIC_`. Never reference an unprefixed secret in client code — it will not be defined and risks leaking if mis-prefixed."
+    text_hash: 79346a2c5be2c5b2ca37d6f1a069753cf5828ef2f9e5cf840c878e84b3c4444d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-077f
+    source: docs/instructions/rules/coding/stacks/react/environment.md
+    text: Keep server-only secrets (API keys, DB URLs) out of any module that can be imported by a client component or the browser bundle.
+    text_hash: 3503f27688002ee4294a73ffa56f626f84e18eea9f2d21ae8752f2999f617201
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-207a
+    source: docs/instructions/rules/coding/stacks/react/environment.md
+    text: Fail fast at boot when a required variable is missing, with an error naming the variable, rather than letting `undefined` propagate into requests.
+    text_hash: 00df293149b8049c23abc80d6f2035de365819d0b2a9b616896c3d8b0b5d073e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-d5f6
+    source: docs/instructions/rules/coding/stacks/react/environment.md
+    text: Do not commit `.env*` files containing real secrets; commit a `.env.example` listing the required keys with placeholder values.
+    text_hash: 013c080e7b60343fde11798f60d2625808674d64234e4ee059cf605ef104399f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-1b5c
+    source: docs/instructions/rules/coding/stacks/react/foundation.md
+    text: Use the project's existing router, data-fetching, and state libraries (e.g. React Router/TanStack Router, TanStack Query, Redux Toolkit, Zustand) instead of hand-rolling caching, routing, or global stores.
+    text_hash: 6436b6b55b99cb7df89c404e29940a720919fede23ce9151f0438d8a57d66ea5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3fcd
+    source: docs/instructions/rules/coding/stacks/react/foundation.md
+    text: Reach for `useState`/`useReducer` for local state and Context only for low-frequency shared values (theme, auth user); do not use Context as a high-frequency global store — every consumer re-renders on each change.
+    text_hash: bea9151104fefaf84009ec14d4485e4ac3e3b42bb703b18a8943411de493e929
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-d482
+    source: docs/instructions/rules/coding/stacks/react/foundation.md
+    text: Read external/changing values that are not React state with `useSyncExternalStore` rather than subscribing manually in `useEffect`.
+    text_hash: 8535f6869612c77a0cb41bca51eb457c60880290f94fc5992f3a29b8b2a7f3b6
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-9e72
+    source: docs/instructions/rules/coding/stacks/react/foundation.md
+    text: Manage controlled inputs with React state; do not mix uncontrolled DOM reads (`ref.current.value`) with a controlled `value` prop on the same input.
+    text_hash: 6ed246ce2de2d458a1d4ef3be70ba417184eb1c2987a2c688ad251d3e002b17e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-5322
+    source: docs/instructions/rules/coding/stacks/react/foundation.md
+    text: Prefer composition (passing `children`/render props) over deep prop drilling or premature higher-order-component abstractions.
+    text_hash: 9171f4a8e9f3fd22d1e9f4b3f2c14ac057ae0600edb9d95274ae49e2f8d4cf29
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-dc8a
+    source: docs/instructions/rules/coding/stacks/react/localization.md
+    text: Render user-facing copy through the project's i18n library (`react-i18next`, `react-intl`, `next-intl`, etc.) via translation keys; do not hard-code display strings in JSX.
+    text_hash: 9b8d3c94ce6a6841ce3bba1c0ad114bfe06ab532582bbae4a8fde899c8fd6c3b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-88a1
+    source: docs/instructions/rules/coding/stacks/react/localization.md
+    text: Build plurals and interpolated values with the i18n API's plural/format features, not string concatenation, so grammar stays correct per locale.
+    text_hash: 08b24af584343abdea61a4d16d47291fa83ce1c504b78db0fe314fa0a3f5602a
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-66d9
+    source: docs/instructions/rules/coding/stacks/react/localization.md
+    text: Format dates, numbers, and currency with `Intl.DateTimeFormat`/`Intl.NumberFormat` (or the i18n library's formatter) bound to the active locale, not manual formatting.
+    text_hash: 2d575a36848231a7958442e39f506744f169317b53a4bd0ab0145b9f3668bb71
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-9466
+    source: docs/instructions/rules/coding/stacks/react/localization.md
+    text: In tests, assert on translation keys or test ids rather than translated literals so copy edits do not break tests.
+    text_hash: dfa56e78854ff63dddc75b23eaa80d0bfafe9ec0ac92fdc87676ae01d47c5a45
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-635e
+    source: docs/instructions/rules/coding/stacks/react/localization.md
+    text: Centralize enum-to-label and status-to-copy mapping in one module keyed by translation key, instead of re-deriving labels per component.
+    text_hash: 9b4967e9f9d91f0d6a6544f3c58c50da202933b9e0ea887c4f3a38a2e8c53f54
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-bef4
+    source: docs/instructions/rules/coding/stacks/react/modules.md
+    text: Module ownership and boundaries are defined per-project in `docs/instructions/rules/module-map.yml`. Treat it as the source of truth for which feature owns which paths; do not introduce a new top-level feature folder without a corresponding entry there.
+    text_hash: 8406f37b3d5f1ffaebbfba924c02fb328ed7af49a62b7c7a1c83110632d65c56
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-274e
+    source: docs/instructions/rules/coding/stacks/react/modules.md
+    text: Import another feature only through its declared public entry module; do not deep-import its internal components, hooks, or stores.
+    text_hash: bdf1f20c5ea765465dbaa2aa9c645361ea2484770dcac7ba470fbff20c119d7f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b6ed
+    source: docs/instructions/rules/coding/stacks/react/modules.md
+    text: Keep shared cross-feature code (UI primitives, the API client, utilities) in the shared/common module the map designates, not duplicated inside individual features.
+    text_hash: c6bf597ccf0518c9068b99b131fe5476f6ec9c0230f10d9769746c6116c6b476
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7329
+    source: docs/instructions/rules/coding/stacks/react/performance.md
+    text: Optimize only re-renders you have confirmed are expensive (via the React DevTools Profiler); do not sprinkle `memo`/`useMemo`/`useCallback` speculatively.
+    text_hash: 72b25975737574dd9cfbc5b1895f065d98b85becc71e10bc1345e2d3a6a86987
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-61ce
+    source: docs/instructions/rules/coding/stacks/react/performance.md
+    text: If the project has React Compiler enabled, do not add manual `memo`/`useMemo`/`useCallback` — let the compiler memoize. Without the compiler, wrap a child in `React.memo` only when it re-renders often with unchanged props, and pass it stable callbacks/objects via `useCallback`/`useMemo`.
+    text_hash: 4f6a6029424593a4c8b849dd88295c37df49de08c620ad8f1dce1ac9af4a33a6
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-e1cc
+    source: docs/instructions/rules/coding/stacks/react/performance.md
+    text: Code-split heavy or rarely used routes/components with `React.lazy` + `<Suspense>` (or the framework's route-level lazy loading) instead of shipping everything in the initial bundle.
+    text_hash: 05613494fec1d34316a09bb5f74379fbb7454b354f136552d04d4197804194fb
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a60d
+    source: docs/instructions/rules/coding/stacks/react/performance.md
+    text: Give every `<Suspense>` a meaningful `fallback`, and place boundaries so a slow section does not block unrelated UI.
+    text_hash: b23c2b531a57cc294e5b98303983f444f170167fd0548184374ade5481a3f85b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a12f
+    source: docs/instructions/rules/coding/stacks/react/performance.md
+    text: "Avoid request waterfalls: start independent fetches in parallel (`Promise.all` or parallel queries) rather than awaiting them sequentially; let the data library dedupe and cache."
+    text_hash: 11f47bfa49320bc6f9f54873f9d6e7c69085f06346751aa5605ccf55b559c5d2
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-db9c
+    source: docs/instructions/rules/coding/stacks/react/performance.md
+    text: Virtualize long lists (`@tanstack/react-virtual` or similar) instead of rendering thousands of DOM nodes.
+    text_hash: d93b3f480e79144a5879037af60189ff2168549f0ee1b56c441fddf56ce0d0c1
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-6285
+    source: docs/instructions/rules/coding/stacks/react/performance.md
+    text: Use the `key` prop to reset component state intentionally; avoid changing keys on every render, which forces full remounts.
+    text_hash: 369b00e212bc4b3aa7955373bf4461554745b5118f8b961f38518d06ddcd9ab0
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8fc9
+    source: docs/instructions/rules/coding/stacks/react/security.md
+    text: Do not pass unsanitized or user-controlled HTML to `dangerouslySetInnerHTML`; if you must render HTML, sanitize it first with `DOMPurify`. Prefer rendering text as children (React escapes it).
+    text_hash: 2972c778cd6db62bf112f9c7a2a9bf9811da37e91c4e7aeee9cb92483faa65bf
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ef16
+    source: docs/instructions/rules/coding/stacks/react/security.md
+    text: Never build `href`/`src` from user input without validating the scheme — reject `javascript:` and `data:` URLs to prevent script execution on click.
+    text_hash: c859c73b4d432d6e15b8ff80183c6992593e0bebf0e909a9d68a42ad3e410205
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8d95
+    source: docs/instructions/rules/coding/stacks/react/security.md
+    text: "Treat the client as untrusted: enforce authentication and authorization on the server/API for every mutation; client-side route guards are UX only, not a security boundary."
+    text_hash: 7bc5a1901a10bb89bc630f41e60c3740310eba2217492fc0af179af881600aba
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-5ab2
+    source: docs/instructions/rules/coding/stacks/react/security.md
+    text: Keep secrets and privileged API calls server-side (server components, route handlers, or a backend); anything in client code or a browser-exposed env var is public.
+    text_hash: 21e90f0586e76d915766190daa3285c8237e8ad63daaa3fe8a1e9ac4b2d41bcc
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-0743
+    source: docs/instructions/rules/coding/stacks/react/security.md
+    text: Store auth tokens in `HttpOnly`, `Secure`, `SameSite` cookies rather than `localStorage`, which is readable by any injected script.
+    text_hash: 069e7d69a5116f7f7e82b9c271c009dbed80e9f1e15ad1e4e8c2d9504c19fcc9
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-faf7
+    source: docs/instructions/rules/coding/stacks/react/security.md
+    text: Add `rel="noopener noreferrer"` to any `target="_blank"` link to external origins to prevent reverse-tabnabbing.
+    text_hash: 24bcb816fe72d68175ff60311c34888ee631b25945297626cbf2389d4796da34
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-c31e
+    source: docs/instructions/rules/coding/stacks/react/security.md
+    text: Validate and type all data crossing a trust boundary (API responses, URL params, `postMessage`) with a schema validator before use; do not assume response shapes.
+    text_hash: f3e1928012830c7c9ef4894f9390a9a2dcf36e4c8c33dd11ebae50f64e13b626
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-1d01
+    source: docs/instructions/rules/coding/stacks/react/testing.md
+    text: Write component tests with React Testing Library on Vitest or Jest; render the component and assert on what the user sees and does, not on internal state or implementation details.
+    text_hash: cd6b6d778a01f16509f0743a3e09ce20b40a8e9b8a99e822a4da916a20976034
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ad5c
+    source: docs/instructions/rules/coding/stacks/react/testing.md
+    text: Query by accessible role/label/text (`getByRole`, `getByLabelText`, `findByText`); avoid `container.querySelector` and test-id queries except as a last resort.
+    text_hash: e9f76ee33e69b3cf73787e564cb88f72a830ef6ab90866f15662f0462bf23478
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7891
+    source: docs/instructions/rules/coding/stacks/react/testing.md
+    text: Drive interactions with `@testing-library/user-event` (not raw `fireEvent`) so events match real browser sequences (focus, keydown, input).
+    text_hash: 9d7f16b6333233dd1a675c494a1ba503861b208cb8026cacfb7f463333c7896b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-5f71
+    source: docs/instructions/rules/coding/stacks/react/testing.md
+    text: Await async UI with `findBy*` / `waitFor`; wrap state-updating interactions so no "act(...)" warnings appear — treat those warnings as test failures to fix.
+    text_hash: 8d3033bbcbef30c50f80caa8ba0b392459ceeb789252e6ac8dc1c00af9869d48
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-1250
+    source: docs/instructions/rules/coding/stacks/react/testing.md
+    text: Mock network at the boundary with MSW rather than stubbing `fetch` or the data-library hooks, so tests exercise real request/response handling.
+    text_hash: 5bd600282037135ac3925f4c7a1efd0094f403c0fe165de1899b2136a079bafa
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-9412
+    source: docs/instructions/rules/coding/stacks/react/testing.md
+    text: Cover the meaningful branches of changed behavior — success, loading, empty, and error states — not just the happy path.
+    text_hash: e051b0a4703cb6342f2591b28c17b7faaa66d0b8ed2dab701412a3ee6136c3cc
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-eb09
+    source: docs/instructions/rules/coding/stacks/react/testing.md
+    text: Reserve end-to-end browser tests (Playwright/Cypress) for critical user journeys; do not duplicate unit-level logic there.
+    text_hash: a5ccfa01751fd02d94eb09b4fb87d5dad53a7c5c24a2554cf59fd8bc19b58e23
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-4560
+    source: docs/instructions/rules/coding/stacks/react/ui-safety.md
+    text: Every async/data-driven view must render explicit loading, empty, success, and error states; never leave a blank screen while a request is pending or after it fails.
+    text_hash: 89e29ac4bf7a51cebbba6cb7a4e66b4508131f322ee6ad9b460d9b6dbcadef62
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3205
+    source: docs/instructions/rules/coding/stacks/react/ui-safety.md
+    text: Wrap render-time failures in an error boundary (a class component with `getDerivedStateFromError`/`componentDidCatch`, or your router's `errorElement`) so one broken subtree does not blank the whole app; effect/handler errors must be caught explicitly.
+    text_hash: e2a6ccc9ca4d51a12dccc944c1ced4420655c1d0e13fba1fa1467f048f63b76a
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-23fd
+    source: docs/instructions/rules/coding/stacks/react/ui-safety.md
+    text: Disable submit buttons and guard against duplicate submission while a mutation is in flight; re-enable on success or error.
+    text_hash: ead81e755a6e8fd5a7effa56c355e8037853a7efae73e462b74c9137f205826d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7cb6
+    source: docs/instructions/rules/coding/stacks/react/ui-safety.md
+    text: Require explicit confirmation for destructive or irreversible actions before performing them.
+    text_hash: 7ddd9a00212956c221a396ca3f382e82469f432b583c2190c8ac7ebf89fe65b6
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8dcf
+    source: docs/instructions/rules/coding/stacks/react/ui-safety.md
+    text: "Keep interactive elements accessible: real `<button>`/`<a>` for clicks/navigation (not click-handled `<div>`s), labels associated with inputs, and visible focus states."
+    text_hash: c90b6600a38aaa50c1e129d3a20886550de8dd102b9d8a5dbe4992531d511bfb
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-5188
+    source: docs/instructions/rules/coding/stacks/react/ui-safety.md
+    text: "Preserve valid navigation: after a route change keep a working back path and re-apply route guards; do not strand the user on a protected or 404 route with no way out."
+    text_hash: c2fe5b4f9895e2a9b82386ece90672121c05b6a59e2fc9d54c6facbc7d2c65ff
+    verifiability:
+      kind: heuristic
     enforced_by: []
     scripts: []
   - id: RL-b022

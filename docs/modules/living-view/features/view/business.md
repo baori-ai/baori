@@ -8,7 +8,8 @@ The page where a person sees an agent and watches it run. `baori dev` prints its
 - Press Play to start a run on the agent's next sample, on fakes. Each Play takes the next one, so the demo's four samples refund four different orders. The badge says what the run can reach: fakes only, no network, no keys.
 - Answer an approval: approve, approve with a change, or decline. One optional comment goes with the answer and shows in the record afterwards as plain text. The approver is the fixed `local developer`, which is wording and not a verified person.
 - Say whether a write with an unknown outcome happened, for a run that parked.
-- Read the run list, open a past run and replay it. A replay starts no run.
+- Read the run list, open a past run and replay it. A replay starts no run. Each row says who started the run: dev key, key and its name, the schedule, or no key.
+- On a guard that refuses the dev key, give a key once in the form the page shows. It is kept for the tab only.
 - Turn on explain mode, where every box shows its sentence and technical marks are hidden.
 
 ## What the milestone claims

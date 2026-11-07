@@ -32,6 +32,7 @@ export const heldRow = {
   durationMs: 10,
   spend: null,
   pendingApprovals: 1,
+  actor: { kind: 'dev' },
 }
 
 export interface Opened {

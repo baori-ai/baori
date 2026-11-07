@@ -50,6 +50,7 @@ func refusedRequests() []refusedRequest {
 func post(ctx context.Context, t *testing.T, s *site, path string, shape func(*http.Request)) int {
 	t.Helper()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.url+path, strings.NewReader(`{"name":"x"}`))
+	req.Header.Set("Authorization", devBearer)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
@@ -67,7 +68,7 @@ func post(ctx context.Context, t *testing.T, s *site, path string, shape func(*h
 func TestAPostThatLooksWrongIsRefusedEverywhereAndChangesNothing(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range refusedRequests() {
-		for _, path := range []string{"/api/runs", approvePath + "%s", "/api/parked/any", eventPath, "/api/reload"} {
+		for _, path := range []string{runsPath, approvePath + "%s", "/api/parked/any", eventPath, "/api/reload"} {
 			t.Run(tc.name+" on "+path, func(t *testing.T) {
 				s := newSite(t)
 				runID := s.startRefund()
@@ -89,6 +90,7 @@ func TestARefusalAnswersASentenceInJSON(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newSite(t)
 			r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, eventPath, http.NoBody)
+			r.Header.Set("Authorization", devBearer)
 			r.Host = loopHost
 			r.Header.Set("Content-Type", jsonType)
 			tc.shape(r)
@@ -103,6 +105,7 @@ func TestARefusalAnswersASentenceInJSON(t *testing.T) {
 func TestReadingFromAHostThatIsNotLoopbackIsRefused(t *testing.T) {
 	s := newSite(t)
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/agents", http.NoBody)
+	r.Header.Set("Authorization", devBearer)
 	r.Host = evilHost
 	w := httptest.NewRecorder()
 	s.server.Handler().ServeHTTP(w, r)
@@ -139,6 +142,7 @@ func TestAllowRemoteLetsAnyHostInButKeepsTheOtherChecks(t *testing.T) {
 	}).Handler()
 	request := func() *http.Request {
 		r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/reload", http.NoBody)
+		r.Header.Set("Authorization", devBearer)
 		r.Host = evilHost
 		return r
 	}

@@ -95,7 +95,7 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 
 | Code | Sentence | Cause | Fix |
 | --- | --- | --- | --- |
-| `bad-command` | `baori needs a command. Run baori build, baori dev or baori explain.` or `<word> is not a baori command. Run baori build, baori dev or baori explain.` | No command, or an unknown one | Run a command |
+| `bad-command` | `baori needs a command. Run baori build, baori dev, baori explain, baori entries:list, baori key:create, baori key:list or baori key:revoke.` or `<word> is not a baori command. Run baori build, baori dev, baori explain, baori entries:list, baori key:create, baori key:list or baori key:revoke.` | No command, or an unknown one | Run a command |
 | `bad-flag` | `baori <command> has no flag <flag>. Run <usage>.`, `baori <command> takes no <word>. Run <usage>.`, `<flag> needs a value. Run <usage>.` or `<flag> takes no value. Run <usage>.` | A flag or word the command does not take | Use the usage shown |
 | `bad-port` | `--port takes a port number from 0 to 65535, and <given> is not one. Pass a number, or 0 for a free port.` | A `--port` that is no port number, a host included | Pass a number |
 | `no-agents` | `There is no agent under app/ in <folder>. Add app/agents/<name>/agent.yaml and its class file, then try again.` | `app/` holds no `agent.yaml` | Add an agent |
@@ -109,5 +109,35 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 | `explain-no-plan` | `There is no built plan for <agent>. Run baori build first, then baori explain <agent>.` | `baori explain` with no built plan at all | Run `baori build` |
 | `explain-unknown-agent` | `There is no built plan for <agent>. The built agents are <names>. If it is new, run baori build.` | `baori explain` naming an agent with no plan | Name a built agent, or build it |
 | `explain-bad-plan` | `<file> is not a plan baori explain can read. Run baori build to write it again.` | A plan file that does not parse | Run `baori build` |
+
+
+## Entries and keys
+
+| Code | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| `reserved-key` | `<Class> has the key actor <place>, which every context keeps for who started the run. Give it another key with .as('...').` | A step keyed `actor` | `.as(...)` |
+| `entry-later-kind` | `The way in <way> is not offered yet: webhooks and chat are later work. Use http, http:/path or mcp.` | `webhook` or `chat` in `entries/` | Use http or mcp |
+| `entry-bad-way` | `The way in <way> is not one entry() reads. Write http, http:/path starting with a slash, or mcp.` | An unknown way or a path with no slash | Fix the way |
+| `entry-bad-schedule` | `The schedule <what is wrong>.` | An hour, minute, step or zone out of range, no verb, a calendar verb with no `at()` | What the sentence says |
+| `entry-bad-rate-limit` | `The rate limit '<text>' is not a whole count per sec, min, hour or day. Write it like '60/min'.` | A rate limit in another shape | Write `<count>/<per>` |
+| `entry-bad-group` | `The group's <what is wrong>.` | A bad prefix or `by`, or a nested group | Fix the group |
+| `entry-open-without-public` | `<route> is reached by none but is not marked .public(). ...` | `by: 'none'` with no `.public()` | Mark it or use a key |
+| `entry-public-rate-limit` | `<route> is public and has a rate limit, which counts per key and a public call has none. ...` | A rate limit on a public route | Remove one |
+| `entries-folder-missing` | `<agent> may be reached by <kinds> in <manifest>, but the project has no entries/ folder. ...` | A declared kind with no `entries/` | Add `entries/agents.ts` |
+| `entries-file-failed` | `<file> stopped while the build ran it: <reason>. Fix the file so it only registers ways in.` | An entries file that throws or runs too long | Fix the file |
+| `entry-unknown-agent` | `<file> registers a way into <Class>, which is no agent of this project. ...` | A class that is no agent | Name an agent class |
+| `invalid-entries` | `The compiled entries do not match the entries schema: <problems>. This is a bug in Baori; please report it.` | A compiler bug | Report it |
+| `entry-undeclared-kind` | `<file> routes <agent> by <kind>, but <manifest> does not list <kind> under entry. ...` | A route the manifest does not allow | Add the kind or remove the route |
+| `entry-duplicate-path` | `Two routes claim the http path <path>: one in <file> and one in <file>. ...` | Two routes on one path, a trailing slash included | Change one path |
+| `entry-reserved-path` | `<file> routes the http path <path>, which the guard keeps for itself (/, /api/, /assets/ and /mcp). ...` | A guard path | Pick another path |
+| `entry-schedule-input` | `<file> schedules <agent>, but a scheduled run starts with input {} and <agent> requires <fields>. ...` | A schedule on required input | Make them optional |
+| `entry-open-route-target` | `<file> marks the <kind> route <address> .public(), which only localhost dev accepts, and this build is for <target>. ...` | An open route built for another target | Remove `.public()` |
+| `key-bad-name` | `A key name is lowercase words joined by hyphens, and <name> is not one. ...` | A bad key name | Rename it |
+| `key-reserved` | `DEV_KEY is the built-in dev key: it cannot be made, changed or revoked. Pick another name.` | The name DEV_KEY | Pick another name |
+| `key-taken` | `A key named <name> already exists and still works. ...` | A taken name | Pick another or revoke first |
+| `key-bad-permission` | `<given> is not a permission. A key holds <agent>:run, <group>:* or operator, and never a bare *. ...` | No `--can`, an unknown form or a bare wildcard | Name a permission |
+| `key-bad-expiry` | `--expires takes a whole number of days of 1 or more, written like 30d, and <given> is not one. ...` | `0d`, `30` or `-1d` | Write it like `30d` |
+| `key-unknown` | `There is no key named <name>. Run baori key:list to see the keys.` | Revoking a name with no key | List the keys |
+| `key-file-broken` | `.baori/keys.json cannot be read: <reason>. Fix or remove the file, then make the keys again.` | A broken keys file | Fix or remove it |
 
 An error inside a sub-agent keeps its code and is prefixed with the parent line: `In <Class> <place>: <sentence>`.

@@ -10,6 +10,12 @@ export const shop = join(repo, 'examples/acme-shop')
 const waitLimitMs = 90_000
 const lastLine = '/api/approvals/<approvalId>'
 
+/** The header every call to a dev guard carries: the dev key, which a fakes guard accepts. */
+export const devHeaders: Readonly<Record<string, string>> = { authorization: 'Bearer DEV_KEY' }
+
+/** A GET to a dev guard, with the dev key. */
+export const keyed: RequestInit = { headers: devHeaders }
+
 /** How a process ended. */
 export interface Ended {
   readonly code: number | null
@@ -130,7 +136,7 @@ export async function eventsUntil(
 ): Promise<StreamEvent[]> {
   const stopping = new AbortController()
   const limit = AbortSignal.any([stopping.signal, AbortSignal.timeout(waitLimitMs)])
-  const response = await fetch(url, { signal: limit })
+  const response = await fetch(url, { signal: limit, headers: devHeaders })
   const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader()
   let text = ''
   for (;;) {

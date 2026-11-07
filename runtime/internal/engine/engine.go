@@ -185,6 +185,7 @@ type StartRequest struct {
 	Input    any
 	ThreadID string
 	Entry    string
+	Actor    events.Actor
 }
 
 // Start checks the plan and the input, records the run and starts driving it. It returns the run id at once.
@@ -206,7 +207,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 	r := &runner{e: e, run: run, top: req.Plan, saved: map[string]store.StepResult{}}
 	r.append(events.Event{
 		Type: events.TypeRunStarted, ThreadID: run.ThreadID, Agent: req.Plan.Agent, Version: req.Plan.Version,
-		Mode: run.Mode, Entry: req.Entry, Input: req.Input,
+		Mode: run.Mode, Entry: req.Entry, Actor: &run.Actor, Input: req.Input,
 	}, r.rootTrace())
 	if err := r.failed(); err != nil {
 		return "", err
@@ -225,6 +226,7 @@ func (e *Engine) newRun(req StartRequest, data []byte) store.Run {
 		Status: store.RunRunning, Input: req.Input, Plan: data,
 		TraceID: e.options.IDs.Hex(traceSize), RootSpan: e.options.IDs.Hex(spanSize),
 		Created: e.options.Clock.Now(), Worker: e.options.Workers.Current(),
+		Actor: req.Actor.OrNone(), Entry: req.Entry,
 	}
 }
 

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, mock, test } from 'node:test'
 
 import { landingOf, plansFingerprint, tickerOf, watchLanded } from '../src/cli/dev/landed-plans.js'
+import { builtEntries, waysBlock } from '../src/cli/entries/ways-block.js'
 
 const folder = mkdtempSync(join(tmpdir(), 'baori-landed-'))
 after(() => {
@@ -158,4 +159,19 @@ void test('AC-18: the timer ticks until stopped, and an error reaches the caller
   } finally {
     mock.timers.reset()
   }
+})
+
+void test('AC-27: a change to the ways in alone lands, and the dev block reads them back', () => {
+  const root = mkdtempSync(join(tmpdir(), 'baori-ways-'))
+  const plans = join(root, 'plans')
+  mkdirSync(plans)
+  const before = plansFingerprint(plans)
+  assert.deepEqual(builtEntries(root).routes, [])
+  writeFileSync(join(root, 'entries.json'), '{"entries":1,"routes":[]}')
+  assert.notEqual(plansFingerprint(plans), before)
+  writeFileSync(join(root, 'entries.json'), '{"entries":2}')
+  assert.deepEqual(waysBlock(builtEntries(root)), [
+    'Nothing is reachable from outside: no agent has a route. Add one in entries/, such as entries/agents.ts.',
+  ])
+  rmSync(root, { recursive: true, force: true })
 })

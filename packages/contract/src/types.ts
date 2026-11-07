@@ -534,7 +534,7 @@ export interface AgentManifest {
   risk: 'low' | 'medium' | 'high'
   riskDrivers?: string[]
   /**
-   * Ways in. The routes file registers them; this list is the permission.
+   * Ways in. The files in entries/ register them; this list is the permission. chat and webhook are accepted and only warn until their entry API ships.
    */
   entry?: string[]
   input?: SchemaRef
@@ -786,6 +786,7 @@ export interface RunStarted {
    * The way in that started the run.
    */
   entry?: string
+  actor: Actor
   /**
    * The run input, after validation. Omitted when captureContent is off.
    */
@@ -796,6 +797,16 @@ export interface RunStarted {
    * AG-UI requires it; the runtime generates one when the caller gives none.
    */
   threadId: string
+}
+/**
+ * Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, or the dev key in fakes mode. Never the key itself.
+ */
+export interface Actor {
+  kind: 'api-key' | 'system' | 'none' | 'dev'
+  /**
+   * The key name, or schedule:<agent> for the scheduler.
+   */
+  name?: string
 }
 export interface RunFinished {
   type: 'RUN_FINISHED'
@@ -912,6 +923,125 @@ export interface StateSnapshot {
   snapshot: {
     [k: string]: unknown
   }
+}
+
+/**
+ * Every way into the project's agents, compiled from entries/*.ts by the build. The guard routes, checks keys and fires schedules from this document alone; an agent with no route here cannot be reached from outside.
+ */
+export interface Entries {
+  /**
+   * Entries format version.
+   */
+  entries: 1
+  /**
+   * Every way in, sorted by kind, address and agent.
+   */
+  routes: Route[]
+}
+export interface Route {
+  /**
+   * How a caller or the clock reaches the agent.
+   */
+  kind: 'http' | 'mcp' | 'schedule'
+  /**
+   * Where it is reached: the http path, /mcp, or the schedule in words.
+   */
+  address: string
+  /**
+   * The agent's short name, as in agent.yaml.
+   */
+  agent: string
+  /**
+   * The folder under app/ that holds the agent, when it has one.
+   */
+  module?: string
+  /**
+   * The entries file that registered the route, relative to the project root.
+   */
+  file: string
+  /**
+   * The prefix of the group the route was registered in.
+   */
+  group?: string
+  auth: Auth
+  /**
+   * True when the route was marked .public(): it accepts a call with no key from this machine only.
+   */
+  public: boolean
+  rateLimit?: RateLimit
+  schedule?: Schedule
+}
+export interface Auth {
+  /**
+   * Who may call: a caller with a key, or anyone on this machine for a public route.
+   */
+  kind: 'api-key' | 'none'
+  /**
+   * The group a key's <group>:* permission names, from by: 'api-key:<group>'.
+   */
+  scope?: string
+}
+/**
+ * A fixed window per key per route.
+ */
+export interface RateLimit {
+  count: number
+  per: 'sec' | 'min' | 'hour' | 'day'
+}
+/**
+ * When the clock starts the agent.
+ */
+export interface Schedule {
+  cadence:
+    | 'daily'
+    | 'weekdays'
+    | 'mondays'
+    | 'tuesdays'
+    | 'wednesdays'
+    | 'thursdays'
+    | 'fridays'
+    | 'saturdays'
+    | 'sundays'
+    | 'hourly'
+    | 'everyMinutes'
+    | 'monthlyOnLastDay'
+  /**
+   * For everyMinutes: the minutes between firings, a divisor of 60.
+   */
+  every?: 1 | 2 | 3 | 4 | 5 | 6 | 10 | 12 | 15 | 20 | 30 | 60
+  hour?: number
+  minute?: number
+  /**
+   * An IANA time zone; UTC when the schedule names none.
+   */
+  zone: string
+}
+
+/**
+ * The api keys of a project, kept in .baori/keys.json by baori key:create. Only a SHA-256 hash of each key is kept; the key itself is printed once and never stored.
+ */
+export interface Keys {
+  keys: Key[]
+}
+export interface Key {
+  /**
+   * The name the key travels under in run records, logs and c.actor.
+   */
+  name: string
+  /**
+   * The SHA-256 of the key, as lowercase hex.
+   */
+  hash: string
+  /**
+   * <agent>:run, <group>:* or operator.
+   *
+   * @minItems 1
+   */
+  permissions: [string, ...string[]]
+  /**
+   * When the key stops working. Absent means it never expires.
+   */
+  expires?: string
 }
 
 /**

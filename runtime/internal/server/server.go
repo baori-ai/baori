@@ -11,10 +11,14 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -39,6 +43,12 @@ type Options struct {
 	Samples fs.FS
 	// NewWorker makes the client of a worker a swap names.
 	NewWorker func(address string) engine.Worker
+	// Entries is the routes the guard serves, swapped together with the plans. Nil routes nothing.
+	Entries *entries.Source
+	// Door checks keys and rate limits. Nil holds no named key, and the dev key in fakes mode only.
+	Door *door.Door
+	// Clock is the time the door judges expiry and windows by. Nil reads the system clock.
+	Clock engine.Clock
 }
 
 // Server holds what the handlers need.
@@ -49,6 +59,14 @@ type Server struct {
 
 // New returns a server.
 func New(options Options) *Server {
+	if options.Entries == nil {
+		options.Entries = entries.NewSource("")
+	}
+	if options.Door == nil {
+		options.Door = &door.Door{
+			Keys: keys.NewStore(""), Limiter: door.NewLimiter(), Live: options.Mode == engine.ModeLive,
+		}
+	}
 	return &Server{options: options}
 }
 
@@ -71,8 +89,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/parked/{id}", s.settleParked)
 	mux.HandleFunc("POST /api/events", s.deliverEvent)
 	mux.HandleFunc("GET /api/outbox", s.outbox)
-	mux.HandleFunc("/", s.noRoute)
-	return s.protect(refuseLeaving(mux))
+	mux.HandleFunc("POST /mcp", s.mcpHandler())
+	mux.HandleFunc("/", s.front)
+	return s.protect(refuseLeaving(s.locked(mux)))
 }
 
 func (s *Server) noRoute(w http.ResponseWriter, r *http.Request) {
@@ -86,11 +105,12 @@ func (s *Server) agents(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) outbox(w http.ResponseWriter, r *http.Request) {
-	messages, err := s.options.Store.Outbox()
+	all, err := s.options.Store.Outbox()
 	if err != nil {
 		s.writeError(w, r, err)
 		return
 	}
+	messages := slices.DeleteFunc(all, func(m store.Message) bool { return !s.mayRun(callerOf(r), m.RunID) })
 	writeJSON(w, http.StatusOK, map[string]any{"messages": messages})
 }
 
@@ -112,6 +132,12 @@ func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Name == "" {
 		writeSentence(w, http.StatusBadRequest, "an event needs a name")
+		return
+	}
+	if req.RunID == "" && !callerOf(r).full() || req.RunID != "" && !s.guardRun(w, r, req.RunID) {
+		if req.RunID == "" {
+			writeSentence(w, http.StatusForbidden, door.NotForKey)
+		}
 		return
 	}
 	delivered, err := s.options.Engine.Deliver(engine.Delivery{
@@ -180,6 +206,7 @@ func statusOf(err error) int {
 		{plan.ErrVersion, http.StatusUnprocessableEntity},
 		{plan.ErrInvalid, http.StatusUnprocessableEntity},
 		{ErrDuplicateAgent, http.StatusUnprocessableEntity},
+		{entries.ErrInvalid, http.StatusUnprocessableEntity},
 	}
 	for _, candidate := range statuses {
 		if errors.Is(err, candidate.target) {

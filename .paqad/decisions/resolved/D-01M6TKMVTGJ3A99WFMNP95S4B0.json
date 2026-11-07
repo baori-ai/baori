@@ -1,0 +1,59 @@
+{
+  "id": "D-01M6TKMVTGJ3A99WFMNP95S4B0",
+  "category": "intake.requirement",
+  "title": "A rate limit on a public route: what happens?",
+  "context": "The request's rate limit is per key per route. A .public() route has no key to count, so a group's rateLimit over a public route would do nothing.",
+  "options": [
+    {
+      "option_key": "stop-build",
+      "label": "The build stops with a sentence, so a limit that does nothing is never written.",
+      "one_line_preview": "The build stops with a sentence, so a limit that does nothing is never written.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "per-connection",
+      "label": "Count public routes per connection address instead. Beyond the fixed window per key the request asks for.",
+      "one_line_preview": "Count public routes per connection address instead. Beyond the fixed window per key the request asks for.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "ignore-with-warning",
+      "label": "The build warns and the limit does not apply.",
+      "one_line_preview": "The build warns and the limit does not apply.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "stop-build",
+  "created_at": "2026-11-07T08:57:48.113Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "stop-build",
+  "rationale": "Owner chose stop the build",
+  "resolved_at": "2026-11-07T09:15:56.651Z",
+  "decision_id": "D-01M6TKMVTGJ3A99WFMNP95S4B0",
+  "fingerprint": "sha256:33a4fe2e248810f169a9a56612b3889d0dd1238e3685257c3b0b698b80c4a4fd",
+  "question": "A rate limit on a public route: what happens?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-11-21T08:57:48.113Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "stop-build",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:15:56.651Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose stop the build"
+  }
+}

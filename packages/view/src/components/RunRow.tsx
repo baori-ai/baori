@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 
 import type { RailRow } from '../state/run-rows.js'
+import { actorWords } from '../state/actor.js'
 import { durationText, moneyText } from '../state/selectors.js'
 
 export interface RunRowProps {
@@ -36,6 +37,9 @@ export const RunRow = ({ row, selected, onSelect }: RunRowProps): ReactElement =
       <span className="rail-line rail-facts">
         <span>{durationText(row.durationMs)}</span>
         <span>{moneyText(row.spend, row.currency)}</span>
+      </span>
+      <span className="rail-line rail-actor" title={row.reason}>
+        {actorWords(row.actor)}
       </span>
     </button>
   </li>

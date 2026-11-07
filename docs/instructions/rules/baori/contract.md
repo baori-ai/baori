@@ -1,6 +1,6 @@
 # The contract
 
-Rules for the three schemas and their examples, beyond the constitution's "the contract is the source of truth" (RL-097f) and "a hand-written plan equals the compiled plan" (RL-5511).
+Rules for the five schemas (plan, agent, events, entries and keys) and their examples, beyond the constitution's "the contract is the source of truth" (RL-097f) and "a hand-written plan equals the compiled plan" (RL-5511).
 
 <!-- trigger: packages/contract/**, packages/baori/**, runtime/** -->
 

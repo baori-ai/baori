@@ -1,0 +1,59 @@
+{
+  "id": "D-01M6TKMTB5JTJD1DP7CECVQ3QW",
+  "category": "intake.requirement",
+  "title": "C7: What do the key permissions and the by suffix mean?",
+  "context": "The request says named permissions (agent:run or group:*) and shows by: 'api-key:support', but defines neither the pattern nor the suffix.",
+  "options": [
+    {
+      "option_key": "patterns-either",
+      "label": "Patterns <agent>:run and <group>:*, such as refund:run and support:*. A route in scope support accepts a key holding support:* or that agent's own :run.",
+      "one_line_preview": "Patterns <agent>:run and <group>:*, such as refund:run and support:*. A route in scope support accepts a key holding support:* or that agent's own :run.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "group-only",
+      "label": "Same patterns, but a route with by: 'api-key:support' accepts only support:*. Tighter: a refund:run key is refused on a route in that group.",
+      "one_line_preview": "Same patterns, but a route with by: 'api-key:support' accepts only support:*. Tighter: a refund:run key is refused on a route in that group.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "literal-names",
+      "label": "agent:run and group:* are literal permission names, not patterns: any agent, or any group. Simple, but a key cannot be narrowed to one agent.",
+      "one_line_preview": "agent:run and group:* are literal permission names, not patterns: any agent, or any group. Simple, but a key cannot be narrowed to one agent.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "patterns-either",
+  "created_at": "2026-11-07T08:57:46.597Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "patterns-either",
+  "rationale": "Owner chose agent or group patterns",
+  "resolved_at": "2026-11-07T09:15:55.061Z",
+  "decision_id": "D-01M6TKMTB5JTJD1DP7CECVQ3QW",
+  "fingerprint": "sha256:6c48b2c4ab483666faa972423571fecbafc064587f5f68d965999a026fd07399",
+  "question": "C7: What do the key permissions and the by suffix mean?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-11-21T08:57:46.597Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "patterns-either",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:15:55.061Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose agent or group patterns"
+  }
+}

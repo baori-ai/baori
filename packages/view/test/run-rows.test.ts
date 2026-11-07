@@ -49,3 +49,15 @@ void test('AC-31: a listed run keeps its row when it is also pending or parked',
   assert.equal(rows[0]?.spend, 1)
   assert.equal(rows[1]?.pendingApprovals, 2)
 })
+
+void test('AC-38: a row keeps the actor and the reason the guard gives', () => {
+  const one = row('run_a', {
+    actor: { kind: 'system', name: 'schedule:nightly-report' },
+    reason: 'missed',
+  })
+  const [rail] = railRows([one], [], [])
+  assert.deepEqual(
+    [rail?.actor, rail?.reason],
+    [{ kind: 'system', name: 'schedule:nightly-report' }, 'missed'],
+  )
+})

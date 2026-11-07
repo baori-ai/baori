@@ -12,7 +12,7 @@ schema_version: 1
 host: github          # only github for now
 host_server: ""
 
-title_template: "{type}({scope}): {summary} [{ticket}]"
+title_template: "{ticket}: {summary}"
 body_template: .paqad/templates/pr-body.md
 draft: false
 reviewers: []

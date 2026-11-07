@@ -42,7 +42,7 @@ All four are `private: true`; nothing is published.
 ## Testing
 
 - TypeScript tests use Node's built-in test runner through `tsx --test`, with `node:assert/strict`: `test/*.test.ts` in framework code (the root and `packages/`) and `tests/*/*.test.ts` in an application such as `examples/acme-shop`. There is no Vitest or Jest.
-- Go tests run with `npm run test:go` (`go test -race -cover ./...` from `runtime/`): 597 top-level test functions, counted from the source on 7 November 2026, in 15 packages with tests out of 16, using the standard `testing` package and the stub worker in `internal/worker/workertest`. `test/worker-parity.test.ts` runs the conformance table against the real worker. Events are checked against `events.json` in the Go tests by `schematest.CompileEvents`, which `test/event-check-agreement.test.ts` holds to ajv.
+- Go tests run with `npm run test:go` (`go test -race -cover ./...` from `runtime/`): 658 top-level test functions, counted from the source on 7 November 2026, in 15 packages with tests out of 16, using the standard `testing` package and the stub worker in `internal/worker/workertest`. `test/worker-parity.test.ts` runs the conformance table against the real worker. Events are checked against `events.json` in the Go tests by `schematest.CompileEvents`, which `test/event-check-agreement.test.ts` holds to ajv.
 - `test/guard-acceptance.test.ts` runs the Go tests proving each acceptance criterion of the guard, plus lint and the coverage floor, one TypeScript test per criterion, with the table of proving tests in `test/guard-acceptance-proofs.ts` and its later rows in `test/guard-acceptance-proofs-later.ts`. It exists because paqad's acceptance check does not read `_test.go` files, and can go once it does (decision D-01M6JKVDQH2F6EH6KVRHC3VCWN). `test/guard-load-acceptance.test.ts` does the same for the criteria of change 01M6K6D6H9B7D6HW3JH5ZRXY5A, with its table in `test/guard-load-acceptance-proofs.ts` and the records two of its items read in `test/guard-load-records/`, since that change's ids overlap the earlier ones.
 
 ## Commands
@@ -50,23 +50,25 @@ All four are `private: true`; nothing is published.
 | What | Command | Works today |
 | --- | --- | --- |
 | Install | `npm install` | yes |
-| Test the contract | `npm test --workspace packages/contract` | yes, 71 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
-| Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 7 November 2026: 71 contract, 932 SDK, 287 view, 41 demo and 513 tooling tests with no failures, then the Go tests of the 15 packages that have them |
-| Test the view | `npm test --workspace packages/view` | yes, after `npm run build` and with Chromium installed, 287 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src/state`, `src/diagram` and `src/data` |
-| Test the SDK | `npm test --workspace packages/baori` | yes, 932 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
-| Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests on 7 November 2026 |
-| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 513 tests on 7 November 2026: 511 pass, 2 are skipped, and none fail |
-| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 1844 TAP tests, then the Go tests of the 15 packages with tests, on 7 November 2026. The view's `scripts/run-tests.ts` puts the reporter `NODE_OPTIONS` names in place of its screen reporter, so the whole run prints TAP, the lcov is still written and the per-file floor still runs |
+| Test the contract | `npm test --workspace packages/contract` | yes, 79 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
+| Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 7 November 2026: 79 contract, 1002 SDK, 297 view, 45 demo and 537 tooling tests with no failures, then the Go tests of the 15 packages that have them |
+| Test the view | `npm test --workspace packages/view` | yes, after `npm run build` and with Chromium installed, 297 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src/state`, `src/diagram` and `src/data` |
+| Test the SDK | `npm test --workspace packages/baori` | yes, 1002 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
+| Test the demo | `npm test --workspace examples/acme-shop` | yes, 45 tests on 7 November 2026 |
+| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 537 tests on 7 November 2026, with no failures |
+| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 1982 TAP tests, then the Go tests of the 15 packages with tests, on 7 November 2026. The view's `scripts/run-tests.ts` puts the reporter `NODE_OPTIONS` names in place of its screen reporter, so the whole run prints TAP, the lcov is still written and the per-file floor still runs |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
 | Build | `npm run build` (builds `packages/contract`, `packages/baori`, then `packages/view`) | yes; `acme-shop` is not in it. `npm test` runs no build: a test that reads the view bundle fails with a sentence naming the build when it is missing or stale |
 | Install the walk's browser | `npx playwright install chromium`, once per machine | yes; there is no postinstall download, and `packages/view/test/walk.test.ts` fails naming this command when Chromium is missing |
 | Typecheck | `npm run typecheck` (`tsc -b`) | yes |
 | Build the runtime | `npm run runtime:build` | yes, builds `runtime/bin/baori-guard` from `cmd/guard` |
-| Test the runtime | `npm run test:go` | yes, 597 test functions on 7 November 2026, with the race detector and coverage |
+| Test the runtime | `npm run test:go` | yes, 658 test functions on 7 November 2026, with the race detector and coverage. The guard's `testclock` build tag adds `POST /api/clock`, which moves the scheduler's clock, from this machine and with the dev key only. The entries acceptance test builds the guard with it; the shipped guard has no such route |
 | Run the guard | `cd runtime && go run ./cmd/guard serve` | yes: it needs compiled plans in `.baori/plans` and a worker. `baori dev` starts both for you; run by hand, a program starts the worker with `startWorker` from `baori/worker`. `guard version` prints `baori guard 0.1.0` |
-| Build the plans | `baori build`, from a project's folder (`npm run build --workspace examples/acme-shop` for the demo) | yes, after `npm run build`: writes `.baori/plans/<agent>.json` for each agent |
+| Build the plans | `baori build`, from a project's folder (`npm run build --workspace examples/acme-shop` for the demo) | yes, after `npm run build`: writes `.baori/plans/<agent>.json` for each agent and `.baori/entries.json` from `entries/`. An open route stops it for any target but localhost |
+| List the ways in | `baori entries:list`, from a project's folder, `--json` for tools | yes: the kind, address, agent, module, auth and rate limit of every route. `baori dev` prints the same table at startup, under the view link |
+| Manage keys | `baori key:create <name> --can <perm,...> [--expires <days>d]`, `baori key:list`, `baori key:revoke <name>` | yes: they write `.baori/keys.json`, which holds hashes only. See [keys](../keys/README.md) |
 | Dev server | `baori dev`, from a project's folder (`npm run dev` at the root runs it in the demo) | yes, after `npm run build`, on fakes, with Go installed, on Mac and Linux only, from a clone of this repository. Limits: [the CLI](../../modules/framework/features/cli/business.md#limits), including that a repeated order in one `baori dev` fails at the refund, which the demo's four samples reach on a fifth Play |
-| Check the rules | `npm run rules` | yes, 50 scripts, no findings and every fixture judged right on 7 November 2026; it needs paqad-ai, see below |
+| Check the rules | `npm run rules` | yes, 51 scripts, no findings and every fixture judged right on 7 November 2026; it needs paqad-ai, see below |
 | Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 0 findings |
 | Check formatting | `npm run format:check` (Prettier) | yes, clean |
 | Unused code and dependencies | `npm run knip` | yes, it exits 1 and is no gate: it reports the unresolved `tap` reporter of `test:tap`, and the `paqad-ai` binary the tests call, which no manifest lists |

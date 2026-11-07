@@ -1,4 +1,4 @@
-{"type":"RUN_STARTED","timestamp":1793714400010,"runId":"run_live","seq":1,"agent":"coverage","version":"1.0.0","mode":"live","threadId":"thread-live"}
+{"type":"RUN_STARTED","timestamp":1793714400010,"runId":"run_live","seq":1,"agent":"coverage","version":"1.0.0","mode":"live","actor":{"kind":"system","name":"schedule:refund"},"threadId":"thread-live"}
 {"type":"TEXT_MESSAGE_START","timestamp":1793714400020,"runId":"run_live","seq":2,"messageId":"m1","role":"assistant"}
 {"type":"TEXT_MESSAGE_CONTENT","timestamp":1793714400030,"runId":"run_live","seq":3,"messageId":"m1","delta":"Checking"}
 {"type":"TEXT_MESSAGE_END","timestamp":1793714400040,"runId":"run_live","seq":4,"messageId":"m1"}
@@ -21,6 +21,6 @@
 {"type":"STEP_FINISHED","timestamp":1793714400210,"runId":"run_live","seq":21,"stepName":"charge","step":{"id":"charge","path":"charge","kind":"tool"},"status":"failed"}
 {"type":"STEP_FINISHED","timestamp":1793714400220,"runId":"run_live","seq":22,"stepName":"receipt","step":{"id":"receipt","path":"receipt","kind":"tool"},"status":"unknown"}
 {"type":"RUN_FINISHED","timestamp":1793714400230,"runId":"run_live","seq":23,"outcome":"failed"}
-{"type":"RUN_STARTED","timestamp":1793714400010,"runId":"run_replay","seq":1,"agent":"coverage","version":"1.0.0","mode":"replay","threadId":"thread-replay"}
+{"type":"RUN_STARTED","timestamp":1793714400010,"runId":"run_replay","seq":1,"agent":"coverage","version":"1.0.0","mode":"replay","actor":{"kind":"dev"},"threadId":"thread-replay"}
 {"type":"STEP_FINISHED","timestamp":1793714400020,"runId":"run_replay","seq":2,"stepName":"note","step":{"id":"note","path":"note","kind":"code"},"status":"done"}
 {"type":"RUN_FINISHED","timestamp":1793714400030,"runId":"run_replay","seq":3,"outcome":"completed"}

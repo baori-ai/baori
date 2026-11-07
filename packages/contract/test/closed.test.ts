@@ -17,7 +17,10 @@ const requested = (extra: object): object =>
   })
 
 const events: readonly [string, object][] = [
-  ['RUN_STARTED', { agent: 'a', version: '1.0.0', mode: 'fakes', threadId: 't' }],
+  [
+    'RUN_STARTED',
+    { agent: 'a', version: '1.0.0', mode: 'fakes', actor: { kind: 'dev' }, threadId: 't' },
+  ],
   ['RUN_FINISHED', { outcome: 'completed' }],
   ['RUN_ERROR', { message: 'm' }],
   ['STEP_STARTED', { stepName: 'a', step }],

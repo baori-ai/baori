@@ -2,7 +2,7 @@
 
 The view has no API of its own: no server, no exported function for a program to call. It is a client of the guard. This page says which routes it uses and how. What each route accepts and answers stays on [the guard's API page](../../../guard/features/guard-command/api.md), and that page wins if the two ever differ.
 
-All of it goes through `packages/view/src/data/api.ts` and `packages/view/src/data/sse.ts`, the only files with `fetch` and `EventSource`. The page is served by the guard, so every address is on the same origin.
+All of it goes through `packages/view/src/data/api.ts`, `sse.ts` and `fetch-source.ts`, the only files with `fetch` and `EventSource`. The page is served by the guard, so every address is on the same origin. Every call sends the page's one key as `Authorization: Bearer`, and the event stream is read with `fetch` so it can send it too. The key starts as `DEV_KEY`, which a fakes guard accepts. When the guard refuses it, the page forgets it and asks once for another in the key form, holding it in `sessionStorage` for the tab only, never `localStorage`, a cookie or the URL.
 
 ## What it reads
 
@@ -10,7 +10,7 @@ All of it goes through `packages/view/src/data/api.ts` and `packages/view/src/da
 | --- | --- |
 | `GET /api/agents` | The rail, the mode and `allowRemote`, on the two-second poll |
 | `GET /api/agents/{agent}` | The plan and the samples of one agent, fetched when its digest changes, and read again at Play for its samples alone |
-| `GET /api/runs` | The run list, on the poll. Its count for the agent also picks the next sample |
+| `GET /api/runs` | The run list, on the poll, with each run's actor. Its count for the agent also picks the next sample |
 | `GET /api/runs/{id}` | The run and the plan it started on, when a run is selected |
 | `GET /api/runs/{id}/events` | The one live stream, for the selected run. It closes on `RUN_FINISHED` and `RUN_ERROR`, and when the guard goes it retries from the last seq |
 | `GET /api/approvals` | The pending approvals, with the `revision` an answer has to name |

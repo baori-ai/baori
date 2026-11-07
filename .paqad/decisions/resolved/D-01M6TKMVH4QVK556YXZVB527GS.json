@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6TKMVH4QVK556YXZVB527GS",
+  "category": "intake.requirement",
+  "title": "What input does a fired schedule run get?",
+  "context": "A schedule has no caller, and the request does not say what input its run receives. An agent that requires input fields could never pass.",
+  "options": [
+    {
+      "option_key": "empty-input",
+      "label": "Input is {}, and a schedule on an agent whose input has required fields stops the build.",
+      "one_line_preview": "Input is {}, and a schedule on an agent whose input has required fields stops the build.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "with-input",
+      "label": "Add .with({...}) to entry.schedule, so a schedule can carry fixed input. More API than the request lists.",
+      "one_line_preview": "Add .with({...}) to entry.schedule, so a schedule can carry fixed input. More API than the request lists.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "empty-input",
+  "created_at": "2026-11-07T08:57:47.812Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "empty-input",
+  "rationale": "Owner chose empty input",
+  "resolved_at": "2026-11-07T09:15:56.338Z",
+  "decision_id": "D-01M6TKMVH4QVK556YXZVB527GS",
+  "fingerprint": "sha256:970e0f13846ba810168cfb63904c82337cbda4123b23f4617eb29a870cfe432b",
+  "question": "What input does a fired schedule run get?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-11-21T08:57:47.812Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "empty-input",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:15:56.338Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose empty input"
+  }
+}

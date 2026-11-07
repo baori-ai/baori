@@ -42,6 +42,7 @@ func runShapes() []shape {
 	return []shape{
 		{"run started", events.Event{
 			Type: events.TypeRunStarted, ThreadID: "t", Agent: "a", Version: "1.0.0", Mode: "fakes",
+			Actor: &events.Actor{Kind: events.ActorKey, Name: "desk"},
 		}},
 		{"run finished", events.Event{
 			Type: events.TypeRunFinished, Outcome: events.OutcomeStopped, StoppedBy: step, Cost: cost, Result: map[string]any{},
@@ -120,5 +121,15 @@ func TestATimestampThatIsNotANumberIsRefused(t *testing.T) {
 	var event events.Event
 	if err := json.Unmarshal([]byte(`{"timestamp":"soon"}`), &event); err == nil {
 		t.Errorf("got no error, want one")
+	}
+}
+
+func TestAnEmptyActorReadsAsNone(t *testing.T) {
+	if got := (events.Actor{}).OrNone(); got.Kind != events.ActorNone {
+		t.Errorf("got %+v, want none", got)
+	}
+	key := events.Actor{Kind: events.ActorKey, Name: "desk"}
+	if key.OrNone() != key {
+		t.Error("a set actor changed")
 	}
 }

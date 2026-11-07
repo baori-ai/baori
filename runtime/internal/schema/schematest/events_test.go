@@ -48,7 +48,8 @@ func oneOfEachType() map[string]string {
 	const head = `"timestamp":1,"runId":"r"`
 	const step = `"step":{"id":"a","path":"a","kind":"tool"}`
 	return map[string]string{
-		"RUN_STARTED":          `{"type":"RUN_STARTED",` + head + `,"threadId":"t","agent":"a","version":"1","mode":"fakes"}`,
+		"RUN_STARTED": `{"type":"RUN_STARTED",` + head + `,"threadId":"t","agent":"a","version":"1","mode":"fakes",` +
+			`"actor":{"kind":"dev"}}`,
 		"RUN_FINISHED":         `{"type":"RUN_FINISHED",` + head + `,"outcome":"completed"}`,
 		"RUN_ERROR":            `{"type":"RUN_ERROR",` + head + `,"message":"m"}`,
 		"STEP_STARTED":         `{"type":"STEP_STARTED",` + head + `,"stepName":"a",` + step + `}`,

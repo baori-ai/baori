@@ -26,6 +26,13 @@ Names and slugs from `docs/instructions/rules/module-map.yml`, the sole authorit
 | `living-view` | The living view | `packages/view` | `docs/modules/living-view/` |
 | `acme-shop` | Acme Shop (the demo) | `examples/acme-shop` | `docs/modules/acme-shop/` |
 
+## Instruction pages
+
+| Page | What it covers |
+| --- | --- |
+| `docs/instructions/entries/README.md` | The ways into an agent: `entries/`, groups, schedules, MCP, the actor |
+| `docs/instructions/keys/README.md` | Keys: making, listing, revoking, the dev key and operator |
+
 ## Schemas
 
 | Id | File | Validator |

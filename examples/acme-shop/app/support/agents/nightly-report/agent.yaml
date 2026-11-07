@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+name: nightly-report
+version: 1.0.0
+description: Counts the returned orders every morning before the support team starts.
+status: built
+owner:
+  team: support
+job: Count the returned orders once a day.
+risk: low
+entry: [schedule]

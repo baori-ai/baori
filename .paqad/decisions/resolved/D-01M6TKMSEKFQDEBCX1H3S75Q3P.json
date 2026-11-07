@@ -1,0 +1,59 @@
+{
+  "id": "D-01M6TKMSEKFQDEBCX1H3S75Q3P",
+  "category": "intake.requirement",
+  "title": "C4: What is a build target, and what does a plain baori build mean?",
+  "context": "The request has baori build refuse .public() for any target except localhost dev, but baori build has no target today (flags are --agent and --json) and baori.config.ts has none.",
+  "options": [
+    {
+      "option_key": "flag-default-localhost",
+      "label": "baori build --target <name>, default localhost. A plain build allows an open route; the guard still refuses it from any connection that is not loopback.",
+      "one_line_preview": "baori build --target <name>, default localhost. A plain build allows an open route; the guard still refuses it from any connection that is not loopback.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "flag-required-for-open",
+      "label": "--target as above with no default when entries hold an open route: such a build must say --target localhost. Safer, but the example's plain build needs the flag.",
+      "one_line_preview": "--target as above with no default when entries hold an open route: such a build must say --target localhost. Safer, but the example's plain build needs the flag.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "config-target",
+      "label": "target set in baori.config.ts, default localhost, with no flag.",
+      "one_line_preview": "target set in baori.config.ts, default localhost, with no flag.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "flag-default-localhost",
+  "created_at": "2026-11-07T08:57:45.683Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is close: earlier packets cover plans, approvals, writes, the worker, the view's layout and pull requests. None concerns entries, API keys, schedules or routes, which are new in this change."
+  },
+  "chosen": "flag-default-localhost",
+  "rationale": "Owner chose --target default localhost",
+  "resolved_at": "2026-11-07T09:15:54.146Z",
+  "decision_id": "D-01M6TKMSEKFQDEBCX1H3S75Q3P",
+  "fingerprint": "sha256:2a02d783b417098a4a8dd45e6fa3cf2cfa5a7f8f89cc72102406585f3f11e146",
+  "question": "C4: What is a build target, and what does a plain baori build mean?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-11-21T08:57:45.683Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "flag-default-localhost",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T09:15:54.146Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose --target default localhost"
+  }
+}

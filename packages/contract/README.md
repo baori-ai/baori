@@ -1,6 +1,6 @@
 # @baori/contract
 
-The Baori contract: JSON Schemas for the plan, `agent.yaml` and the event stream, with generated types and validators. Everything in Baori meets here.
+The Baori contract: JSON Schemas for the plan, `agent.yaml`, the event stream and the entries document, with generated types and validators. Everything in Baori meets here.
 
 ## Install
 

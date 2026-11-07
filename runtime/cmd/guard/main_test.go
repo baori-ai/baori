@@ -16,6 +16,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
@@ -45,6 +46,7 @@ func TestBadCommandsAndFlagsAnswerASentence(t *testing.T) {
 		{"no command", nil, "name a command"},
 		{"unknown command", []string{"dance"}, `"dance" is not a command`},
 		{"unknown flag", []string{serveCommand, "--nope"}, "it takes --addr"},
+		{"AC-31 no clock flag", []string{serveCommand, "--clock=2026-11-07T06:00:00Z"}, "it takes --addr"},
 		{"stray argument", []string{serveCommand, "extra"}, "takes no arguments"},
 		{"bad mode", []string{serveCommand, "--mode=replay"}, "--mode is fakes or live"},
 		{"remote address", []string{serveCommand, "--addr=0.0.0.0:4317"}, notLoopback},
@@ -78,14 +80,15 @@ func TestTheViewFlagHandsTheFolderToTheGuard(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	opts.view = parsed.view
-	e, handler, err := wire(context.Background(), serving{options: opts, logger: discard()})
+	e, api, err := wire(context.Background(), serving{options: opts, logger: discard()})
 	if err != nil {
 		t.Fatalf("wire: %v", err)
 	}
 	defer e.Close()
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://127.0.0.1:4317/", http.NoBody)
+	r.Header.Set("Authorization", "Bearer "+keys.DevKey)
 	w := httptest.NewRecorder()
-	handler.ServeHTTP(w, r)
+	api.Handler().ServeHTTP(w, r)
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "<title>x</title>") {
 		t.Errorf("got %d %q, want the page", w.Code, w.Body.String())
 	}
@@ -144,6 +147,7 @@ func listen(t *testing.T) net.Listener {
 func get(ctx context.Context, t *testing.T, url string) string {
 	t.Helper()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
+	req.Header.Set("Authorization", "Bearer "+keys.DevKey)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
@@ -193,17 +197,18 @@ func TestRunServeStopsCleanlyOnAFreePort(t *testing.T) {
 // @obligation AC-19
 func TestOutsideEventsFromAnotherMachineAreRefused(t *testing.T) {
 	ctx := context.Background()
-	e, handler, err := wire(ctx, serving{options: options(t), logger: discard()})
+	e, api, err := wire(ctx, serving{options: options(t), logger: discard()})
 	if err != nil {
 		t.Fatalf("wire: %v", err)
 	}
 	defer e.Close()
 	r := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/events", strings.NewReader(`{"name":"x"}`))
+	r.Header.Set("Authorization", "Bearer "+keys.DevKey)
 	r.RemoteAddr = "10.0.0.5:5000"
 	r.Host = "127.0.0.1:4317"
 	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
-	handler.ServeHTTP(w, r)
+	api.Handler().ServeHTTP(w, r)
 	if w.Code != http.StatusForbidden {
 		t.Errorf("got %d, want 403", w.Code)
 	}
@@ -223,15 +228,16 @@ func TestTheAllowRemoteFlagDecidesWhichHostsAreAnswered(t *testing.T) {
 			ctx := context.Background()
 			opts := options(t)
 			opts.allowRemote = tc.allow
-			e, handler, err := wire(ctx, serving{options: opts, logger: discard()})
+			e, api, err := wire(ctx, serving{options: opts, logger: discard()})
 			if err != nil {
 				t.Fatalf("wire: %v", err)
 			}
 			defer e.Close()
 			r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/agents", http.NoBody)
+			r.Header.Set("Authorization", "Bearer "+keys.DevKey)
 			r.Host = "guard.example:4317"
 			w := httptest.NewRecorder()
-			handler.ServeHTTP(w, r)
+			api.Handler().ServeHTTP(w, r)
 			if w.Code != tc.want {
 				t.Errorf("got %d, want %d", w.Code, tc.want)
 			}
@@ -290,12 +296,12 @@ func TestAGuardStartingOnAMistypedPlanListsTheRefusalAndStartsNoRun(t *testing.T
 	if err := os.WriteFile(filepath.Join(opts.plans, "refund.json"), []byte(broken), 0o600); err != nil {
 		t.Fatalf("writing the plan: %v", err)
 	}
-	e, handler, err := wire(context.Background(), serving{options: opts, logger: slog.New(slog.DiscardHandler)})
+	e, api, err := wire(context.Background(), serving{options: opts, logger: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatalf("wire: %v", err)
 	}
 	defer e.Close()
-	web := httptest.NewServer(handler)
+	web := httptest.NewServer(api.Handler())
 	defer web.Close()
 	if got := get(context.Background(), t, web.URL+"/api/agents"); !strings.Contains(got, `\"wirte\"`) {
 		t.Errorf("got %s, want the refusal listed", got)
@@ -304,6 +310,9 @@ func TestAGuardStartingOnAMistypedPlanListsTheRefusalAndStartsNoRun(t *testing.T
 
 const timedPlan = `{"plan":1,"agent":"timed","version":"1.0.0","steps":[{"id":"ask","kind":"approval",` +
 	`"approvers":["lead"],"via":{"email":true},"within":"1s"}]}`
+
+const timedRoute = `{"entries":1,"routes":[{"kind":"http","address":"/timed","agent":"timed",` +
+	`"file":"entries/agents.ts","auth":{"kind":"api-key"},"public":false}]}`
 
 func TestServeSweepsSoAnUnansweredApprovalStopsItsRun(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -317,7 +326,11 @@ func TestServeSweepsSoAnUnansweredApprovalStopsItsRun(t *testing.T) {
 	listener := listen(t)
 	url := "http://" + listener.Addr().String()
 	var owner sync.WaitGroup
-	opts := serveOptions{plans: dir, worker: worker.URL, mode: "fakes"}
+	routes := filepath.Join(t.TempDir(), "entries.json")
+	if err := os.WriteFile(routes, []byte(timedRoute), 0o600); err != nil {
+		t.Fatalf("writing the routes: %v", err)
+	}
+	opts := serveOptions{plans: dir, entries: routes, worker: worker.URL, mode: "fakes"}
 	owner.Go(func() { _ = serve(ctx, listener, serving{options: opts, logger: discard()}) })
 	defer owner.Wait()
 	defer cancel()
@@ -337,6 +350,7 @@ func TestServeSweepsSoAnUnansweredApprovalStopsItsRun(t *testing.T) {
 func post(ctx context.Context, t *testing.T, url, body string) string {
 	t.Helper()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+keys.DevKey)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
@@ -351,4 +365,26 @@ func post(ctx context.Context, t *testing.T, url, body string) string {
 		t.Fatalf("read: %v", err)
 	}
 	return string(data)
+}
+
+const openRoute = `{"entries":1,"routes":[{"kind":"http","address":"/status","agent":"refund",` +
+	`"file":"entries/agents.ts","auth":{"kind":"none"},"public":true}]}`
+
+func TestFR42AllowRemoteRefusesToStartWithAnOpenRoute(t *testing.T) {
+	opts := options(t)
+	opts.entries = filepath.Join(t.TempDir(), "entries.json")
+	if err := os.WriteFile(opts.entries, []byte(openRoute), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	opts.allowRemote = true
+	if _, _, err := wire(context.Background(), serving{options: opts, logger: discard()}); err == nil ||
+		!strings.Contains(err.Error(), "--allow-remote is refused while entries.json holds an open route") {
+		t.Errorf("got %v, want the refusal", err)
+	}
+	opts.allowRemote = false
+	e, _, err := wire(context.Background(), serving{options: opts, logger: discard()})
+	if err != nil {
+		t.Fatalf("a local guard with an open route: %v", err)
+	}
+	e.Close()
 }

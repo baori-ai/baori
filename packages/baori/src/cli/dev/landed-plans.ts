@@ -1,20 +1,29 @@
-import { readdirSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const everyMs = 500
 const tries = 5
 
-/** The direct .json files of the plans folder by name, time and size, so a file replaced with equal bytes still counts. */
+const stamp = (file: string, name: string): string => {
+  const { mtimeMs, size } = statSync(file)
+  return `${name}:${String(mtimeMs)}:${String(size)}`
+}
+
+/**
+ * The direct .json files of the plans folder by name, time and size, so a file replaced with equal bytes still counts,
+ * and entries.json beside it, so a change to the ways in alone lands too.
+ */
 export function plansFingerprint(folder: string): string {
   try {
-    return readdirSync(folder)
-      .filter((name) => name.endsWith('.json') && !name.startsWith('.'))
-      .sort()
-      .map((name) => {
-        const { mtimeMs, size } = statSync(join(folder, name))
-        return `${name}:${String(mtimeMs)}:${String(size)}`
-      })
-      .join('\n')
+    const entries = join(folder, '..', 'entries.json')
+    const routes = existsSync(entries) ? [stamp(entries, 'entries.json')] : []
+    return [
+      ...routes,
+      ...readdirSync(folder)
+        .filter((name) => name.endsWith('.json') && !name.startsWith('.'))
+        .sort()
+        .map((name) => stamp(join(folder, name), name)),
+    ].join('\n')
   } catch {
     return ''
   }

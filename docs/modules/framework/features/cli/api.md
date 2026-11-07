@@ -21,7 +21,7 @@ Runs the build, starts the worker and the guard, prints the block and streams bo
 | --- | --- |
 | `--port <number>` | Fixes the guard's port on `127.0.0.1`. A port number only, no host. `0`, the default, takes a free one. The worker always takes a free port. |
 
-The block holds, in this order: the view link as its first line, set apart by a blank line; the agents and their modules, the run API address, a command starting a run, the event address with `<runId>`, the approvals address, a command answering an approval, and one line about the living view.
+The block holds, in this order: the view link as its first line, set apart by a blank line; the table of ways in, as `baori entries:list` prints it; the agents and their modules; a line saying the dev key is in use; the run API address, a command starting a run, which carries the dev key as a bearer, the event address with `<runId>`, the approvals address, a command answering an approval, and one line about the living view.
 
 | Exit | When |
 | --- | --- |
@@ -42,3 +42,17 @@ Reads `.baori/plans/<agent>.json`, the plan the guard would load, and prints the
 | --- | --- |
 | 0 | The paragraph printed |
 | 1 | No built plan, naming `baori build` (`explain-no-plan`); an agent with no plan, naming the built ones (`explain-unknown-agent`); a plan file that does not parse, naming it (`explain-bad-plan`) |
+
+## `baori entries:list`
+
+Builds the ways in from `entries/` and prints one row per route: kind, address, agent, module, auth and rate limit. `--json` prints the same rows as JSON for tools. `baori dev` prints this table at startup, under the view link. The rules of `entries/` are on [the entries page](../../../../instructions/entries/README.md).
+
+## `baori key:create`, `baori key:list`, `baori key:revoke`
+
+| Command | Does |
+| --- | --- |
+| `baori key:create <name> --can <perm,...> [--expires <days>d]` | Makes a key, prints it once and keeps only its SHA-256 in `.baori/keys.json` |
+| `baori key:list` | Shows names, permissions and expiry, never a key or a hash. `--json` prints the same as JSON |
+| `baori key:revoke <name>` | Removes the key. The guard refuses it from its next call |
+
+Permissions, the dev key and the refusals are on [the keys page](../../../../instructions/keys/README.md). Each refusal is a sentence of the [error catalog](../../error-catalog.md).

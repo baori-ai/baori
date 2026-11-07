@@ -10,6 +10,8 @@ import { loadProject } from '../../project/load-project.js'
 import { startWorker, type RunningWorker } from '../../worker/index.js'
 import type { Io } from '../io.js'
 import { plansFolder } from '../build/plans-folder.js'
+import { builtEntries, waysBlock } from '../entries/ways-block.js'
+import { devBearer } from './dev-key.js'
 import { projectSamples, writeSamples, type ProjectSamples } from './samples.js'
 
 /** The plans a new worker starts on, and the digests the guard must read for the swap to hold. */
@@ -58,7 +60,7 @@ export function readLandedPlans(root: string): LandedPlans {
 async function swapped(guardUrl: string, worker: string, digests: LandedPlans['digests']) {
   return fetch(`${guardUrl}/api/reload`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...devBearer },
     body: JSON.stringify({ worker, digests }),
   })
 }
@@ -104,6 +106,7 @@ async function offer(
     io.out(
       'Rebuilt: new runs use the new plans, and runs under way keep the worker they started on.',
     )
+    for (const line of waysBlock(builtEntries(root))) io.out(line)
     return 'done'
   }
   await worker.stop()
