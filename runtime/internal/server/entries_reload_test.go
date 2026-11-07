@@ -1,12 +1,16 @@
 package server_test
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/server"
 )
 
@@ -16,6 +20,32 @@ const routedRefund = `{"entries":1,"routes":[` +
 	`"auth":{"kind":"api-key","scope":"support"},"public":false,"rateLimit":{"count":60,"per":"min"}},` +
 	`{"kind":"mcp","address":"/mcp","agent":"refund","file":"entries/agents.ts","group":"support",` +
 	`"auth":{"kind":"api-key","scope":"support"},"public":false}]}`
+
+// testKeys are the shared keys of the server tests, made at test time so no committed file holds one.
+type testKeys struct {
+	desk, refundOnly, other string
+}
+
+func freshKey() string {
+	buffer := make([]byte, 32)
+	_, _ = rand.Read(buffer)
+	return hex.EncodeToString(buffer)
+}
+
+func keysFile(t *testing.T, folder string) (string, testKeys) {
+	t.Helper()
+	made := testKeys{desk: freshKey(), refundOnly: freshKey(), other: freshKey()}
+	line := func(name, value, permission string) string {
+		return `{"name":"` + name + `","hash":"` + keys.Hash(value) + `","permissions":["` + permission + `"]}`
+	}
+	text := `{"keys":[` + line("desk", made.desk, "support:*") + "," + line("refund-only", made.refundOnly, "refund:run") +
+		"," + line("other", made.other, "order-status:run") + `]}`
+	path := filepath.Join(folder, "keys.json")
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path, made
+}
 
 // routedSite is a site routing from a copy of the contract's example entries, which a test may break.
 func routedSite(t *testing.T) (*site, *entries.Source, string) {
@@ -31,7 +61,12 @@ func routedSite(t *testing.T) (*site, *entries.Source, string) {
 		t.Fatal(err)
 	}
 	source.Set(table)
-	s := newSiteWith(t, func(options *server.Options) { options.Entries = source })
+	keyPath, made := keysFile(t, folder)
+	s := newSiteWith(t, func(options *server.Options) {
+		options.Entries = source
+		options.Door = &door.Door{Keys: keys.NewStore(keyPath), Limiter: door.NewLimiter()}
+	})
+	s.keys = made
 	return s, source, path
 }
 
