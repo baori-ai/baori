@@ -112,11 +112,21 @@ void test('FR-33: the fakes badge follows the run mode, else the mode the guard 
   assert.equal(fakesBadge(liveRun), false)
 })
 
-void test('AC-23: Play is off while starting, while the selected run goes, and during a replay', () => {
+void test('AC-23: Play is off while starting and while the selected run goes', () => {
   assert.equal(canPlay(fold(loaded)), true)
   assert.equal(canPlay(reduceView(fold(loaded), { type: 'starting', starting: true })), false)
   assert.equal(canPlay(heldState()), false)
-  assert.equal(canPlay(fold([{ type: 'select', runId: 'r', replay: true }])), false)
+})
+
+void test('FR-48: Play stays on from a replay, moving or ended, since it only leaves it', () => {
+  const replaying = fold([{ type: 'select', runId: 'r', replay: true }])
+  assert.equal(canPlay(replaying), true)
+  const moving = reduceView(replaying, {
+    type: 'event',
+    event: made(1, { type: 'RUN_STARTED', agent: 'a', version: '1', mode: 'fakes', threadId: 't' }),
+  })
+  assert.equal(canPlay(moving), true)
+  assert.equal(canPlay(reduceView(moving, { type: 'starting', starting: true })), false)
 })
 
 void test('FR-53: the empty state is shown once loaded with no run and no sentence', () => {
