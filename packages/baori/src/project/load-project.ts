@@ -7,7 +7,7 @@ import { checkManifest, explain, type AgentManifest } from '@baori/contract'
 
 import { invalidManifest, missingManifest } from '../errors/declarations.js'
 import type { BaoriConfig } from './define-config.js'
-import { classFileOf, manifestFileOf, scanLayout, type AgentHome } from './layout.js'
+import { classFileOf, entryFilesOf, manifestFileOf, scanLayout, type AgentHome } from './layout.js'
 
 /**
  * The project as the compiler sees it. The only way compile code reaches project files and the
@@ -26,6 +26,8 @@ export interface Project {
   readonly moduleOf: (agent: string) => string | undefined
   readonly manifestFile: (agent: string) => string
   readonly classFile: (agent: string) => string
+  /** The files of entries/, root-relative and sorted, or undefined when the folder is missing. */
+  readonly entryFiles: readonly string[] | undefined
 }
 
 function manifestOf(root: string, file: string): AgentManifest {
@@ -67,6 +69,7 @@ export async function loadProject(root: string): Promise<Project> {
     moduleOf: (agent) => homeOf(agent).module,
     manifestFile,
     classFile: (agent) => classFileOf(dir, agent, homeOf(agent)),
+    entryFiles: entryFilesOf(dir),
   }
 }
 

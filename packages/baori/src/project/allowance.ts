@@ -26,7 +26,7 @@ function modulesAbove(start: string): string[] {
 }
 
 /** What loading a project looks for by name, whether it is there or not. */
-const lookedFor = ['app', 'baori.config.ts', 'package.json']
+const lookedFor = ['app', 'entries', 'baori.config.ts', 'package.json']
 
 const holds = (folder: string, inside: string): boolean =>
   inside === folder || inside.startsWith(`${folder}${sep}`)

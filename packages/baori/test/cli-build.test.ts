@@ -141,6 +141,7 @@ void test('AC-21: --json prints one object of the agreed shape', () =>
         { name: 'alpha', module: null, steps: 2, warnings: [], plan: '.baori/plans/alpha.json' },
         { name: 'beta', module: 'support', steps: 1, warnings: [], plan: '.baori/plans/beta.json' },
       ],
+      entryWarnings: [],
     })
   }))
 

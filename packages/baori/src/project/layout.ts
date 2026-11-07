@@ -141,3 +141,13 @@ export function classFileOf(root: string, agent: string, home: AgentHome): strin
 
 /** The root-relative path of an agent's manifest. */
 export const manifestFileOf = (home: AgentHome): string => `${home.dir}/${MANIFEST}`
+
+/** The files in entries/ the build loads, root-relative and sorted; test files are never loaded. */
+export function entryFilesOf(root: string): readonly string[] | undefined {
+  const folder = join(root, 'entries')
+  if (statSync(folder, { throwIfNoEntry: false })?.isDirectory() !== true) return undefined
+  return readdirSync(folder)
+    .filter((name) => name.endsWith('.ts') && !NOT_A_TOOL_FILE.test(name))
+    .sort()
+    .map((name) => `entries/${name}`)
+}

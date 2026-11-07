@@ -77,6 +77,14 @@ export const catalogCodes = [
   'entry-bad-group',
   'entry-open-without-public',
   'entry-public-rate-limit',
+  'entries-folder-missing',
+  'entries-file-failed',
+  'entry-unknown-agent',
+  'invalid-entries',
+  'entry-undeclared-kind',
+  'entry-duplicate-path',
+  'entry-reserved-path',
+  'entry-schedule-input',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

@@ -1,11 +1,14 @@
-import { walkPlan, type Plan } from '@baori/contract'
+import { walkPlan, type Entries, type Plan } from '@baori/contract'
 
 import { compileWithWarnings } from '../../compile/compile-agent.js'
+import { compileEntries, entriesText } from '../../compile/entries/compile-entries.js'
+import { crossCheck } from '../../compile/entries/cross-check.js'
+import { readEntries } from '../../compile/entries/run-entries.js'
 import type { CompileWarning } from '../../compile/unused.js'
 import { noAgents } from '../../errors/cli.js'
 import { loadProject, type Project } from '../../project/load-project.js'
 import { ensureIgnored } from './gitignore.js'
-import { plansFolder, writePlans } from './plans-folder.js'
+import { plansFolder, writeEntriesFile, writePlans } from './plans-folder.js'
 
 /** One agent's line of the summary. */
 export interface BuiltAgent {
@@ -21,6 +24,9 @@ export interface Built {
   readonly project: Project
   readonly agents: readonly BuiltAgent[]
   readonly plans: readonly Plan[]
+  readonly entries: Entries
+  /** What the ways in want a person to see: a declared kind with no route, a kind not offered yet. */
+  readonly entryWarnings: readonly CompileWarning[]
 }
 
 function stepsIn(plan: Plan): number {
@@ -48,11 +54,20 @@ export async function buildProject(root: string, agent?: string): Promise<Built>
   for (const name of targetsOf(project, agent)) {
     compiled.push({ name, ...(await compileWithWarnings({ root, agent: name })) })
   }
+  const entries = compileEntries(project, await readEntries(project))
+  const entryWarnings = crossCheck(
+    project,
+    entries,
+    new Map(compiled.map(({ name, plan }) => [name, plan])),
+  )
   const plans = compiled.map(({ name, plan }) => ({ agent: name, plan }))
   writePlans(project.root, { plans, whole: agent === undefined })
+  writeEntriesFile(project.root, entriesText(entries))
   ensureIgnored(project.root)
   return {
     project,
+    entries,
+    entryWarnings,
     plans: compiled.map(({ plan }) => plan),
     agents: compiled.map(({ name, plan, warnings }) => ({
       name,
