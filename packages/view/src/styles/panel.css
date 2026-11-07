@@ -80,6 +80,10 @@
   font-weight: var(--weight-display-bold);
 }
 
+.card-title:focus-visible {
+  outline: none;
+}
+
 .card-title-done {
   color: var(--color-accent);
 }
