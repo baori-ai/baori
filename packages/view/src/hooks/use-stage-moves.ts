@@ -35,7 +35,13 @@ type DragMoves = Pick<
   'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerLeave' | 'onClickCapture'
 >
 
-const useDrag = (panBy: MoveEdges['panBy']): { moves: DragMoves; dragging: boolean } => {
+interface Drag {
+  readonly moves: DragMoves
+  readonly dragging: boolean
+  readonly isPressed: () => boolean
+}
+
+const useDrag = (panBy: MoveEdges['panBy']): Drag => {
   const [dragging, setDragging] = useState(false)
   const drag = useRef<Pan | undefined>(undefined)
   const dragged = useRef(false)
@@ -65,22 +71,25 @@ const useDrag = (panBy: MoveEdges['panBy']): { moves: DragMoves; dragging: boole
       dragged.current = false
     },
   }
-  return { moves, dragging }
+  return { moves, dragging, isPressed: () => drag.current !== undefined }
 }
 
-/** Keyboard and pointer on the stage: arrows, wheel and drag pan, and focus aims at what it landed on. */
+/**
+ * Keyboard and pointer on the stage: arrows, wheel and drag pan, and focus by keyboard aims at what
+ * it landed on. A press also focuses, but aiming then would move the step from under the release.
+ */
 export function useStageMoves({ panBy, focusOn }: MoveEdges): {
   readonly moves: StageMoves
   readonly dragging: boolean
 } {
-  const { moves, dragging } = useDrag(panBy)
+  const { moves, dragging, isPressed } = useDrag(panBy)
   return {
     dragging,
     moves: {
       ...moves,
       onFocus: ({ target }) => {
         const path = pathOfFocus(target)
-        if (typeof path === 'string') focusOn(path)
+        if (typeof path === 'string' && !isPressed()) focusOn(path)
       },
       onKeyDown: (event) => {
         const by = ARROWS[event.key]
