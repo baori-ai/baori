@@ -9,9 +9,13 @@ import { buildProject, type Built } from './build/build-project.js'
 import { buildGuard, startGuardProcess, type GuardBuild } from './guard-process.js'
 import type { Io } from './io.js'
 import { plansFolder } from './build/plans-folder.js'
-import { startChoiceOf, type StartChoice } from './dev/samples.js'
+import { projectSamples, startChoiceOf, writeSamples, type StartChoice } from './dev/samples.js'
+import { viewBundle } from './dev/view-bundle.js'
+import { landingOf, plansFingerprint, watchLanded } from './dev/landed-plans.js'
+import { nextWorker } from './dev/next-worker.js'
 import { watchSignals, type Signals } from './dev/signals.js'
 import { settleMs, stopInOrder, supervise } from './dev/supervise.js'
+import { retireDone, workerSetOf, type WorkerSet } from './dev/worker-set.js'
 
 /** What baori dev was asked for. */
 export interface DevFlags {
@@ -31,17 +35,27 @@ interface Stage {
   readonly signals: Signals
   readonly binary: string
   readonly start: StartChoice
+  readonly baseline: string
+}
+
+const samplesFolder = (scratch: string): string => join(scratch, 'samples')
+
+function viewPart(): { readonly view?: string } {
+  const view = viewBundle()
+  return view === undefined ? {} : { view }
 }
 
 /** Runs the guard beside a started worker, prints the block and holds both until the end. */
 async function beside(stage: Stage, worker: RunningWorker, built: Built): Promise<number> {
   const { flags, io, signals } = stage
-  const workerPart = { name: 'worker', exited: worker.exited, stop: worker.stop } as const
+  const set = workerSetOf(worker)
   const guard = await startGuardProcess({
     binary: stage.binary,
     port: flags.port,
     plans: join(built.project.root, plansFolder),
     worker: worker.url,
+    samples: samplesFolder(stage.scratch),
+    ...viewPart(),
     signal: signals.abort,
     onLog: (line) => {
       io.out(`guard: ${line}`)
@@ -49,18 +63,59 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
   })
   const guardPart = { name: 'guard', exited: guard.exited, stop: guard.stop } as const
   if (signals.received()) {
-    await stopInOrder(workerPart, guardPart)
+    await stopInOrder(set.part, guardPart)
     return 0
   }
   io.out(bannerOf({ agents: built.agents, guardUrl: guard.url, start: stage.start }))
-  return supervise(workerPart, guardPart, signals)
+  const stopWatching = watchRebuilds(stage, built, { guardUrl: guard.url, set })
+  const part = {
+    ...set.part,
+    stop: async () => {
+      await stopWatching()
+      await set.part.stop()
+    },
+  }
+  return supervise(part, guardPart, signals)
 }
 
-async function serve(stage: Omit<Stage, 'binary' | 'start'>): Promise<number> {
+/** Watches the plans folder while dev runs, and swaps in a new worker when a build lands. */
+function watchRebuilds(
+  stage: Stage,
+  built: Built,
+  live: { readonly guardUrl: string; readonly set: WorkerSet },
+): () => Promise<void> {
+  const { root } = built.project
+  const folder = join(root, plansFolder)
+  const { guardUrl, set } = live
+  return watchLanded(
+    {
+      landed: landingOf(() => plansFingerprint(folder), stage.baseline),
+      onLanded: (lastTry) =>
+        nextWorker(
+          {
+            root,
+            guardUrl,
+            samples: samplesFolder(stage.scratch),
+            io: stage.io,
+            onSwapped: set.add,
+          },
+          lastTry,
+        ),
+      afterTick: () => retireDone(guardUrl, set),
+    },
+    (error) => {
+      stage.io.err(String(error))
+    },
+  )
+}
+
+async function serve(stage: Omit<Stage, 'binary' | 'start' | 'baseline'>): Promise<number> {
   const { io, seams, scratch, signals } = stage
   const built = await buildProject(io.cwd)
+  const baseline = plansFingerprint(join(built.project.root, plansFolder))
   printBuilt(built.agents, io)
   const start = startChoiceOf(built.project)
+  writeSamples(projectSamples(built.project), samplesFolder(scratch))
   if (signals.received()) return 0
   io.out('Building the guard. The first build can take a minute.')
   const binary = await seams.buildGuard({ scratch, signal: signals.abort })
@@ -71,7 +126,7 @@ async function serve(stage: Omit<Stage, 'binary' | 'start'>): Promise<number> {
   const { project, plans } = built
   const worker = await startWorker({ root: project.root, plans, port: 0, onLog })
   try {
-    return await beside({ ...stage, binary, start }, worker, built)
+    return await beside({ ...stage, binary, start, baseline }, worker, built)
   } finally {
     await worker.stop()
   }

@@ -7,3 +7,5 @@ examples/**/.baori/
 *.log
 .DS_Store
 .env
+packages/view/static/
+packages/view/coverage.lcov

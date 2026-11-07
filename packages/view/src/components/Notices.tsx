@@ -1,0 +1,41 @@
+import type { ReactElement } from 'react'
+
+import { stoppedSentence } from '../state/selectors.js'
+import type { ViewState } from '../state/view-state.js'
+import { Notice } from './Notice.js'
+
+export interface NoticesProps {
+  readonly state: ViewState
+}
+
+const NEXT_PLAN = 'A new plan is ready for the next run; this run keeps the plan it started on.'
+const GUARD_GONE =
+  'The guard is not answering, so the last state stays on screen. It comes back by itself.'
+const STREAM_GONE = 'The stream of this run dropped, so the clock stopped. Trying again.'
+const REMOTE = 'Anyone who can reach this page can answer an approval.'
+
+export const Notices = ({ state }: NoticesProps): ReactElement => {
+  const sentence = stoppedSentence(state.run)
+  const unknown = state.run.unknown[0]
+  return (
+    <>
+      {state.allowRemote ? <Notice tone="danger" text={REMOTE} /> : null}
+      {state.replay ? (
+        <Notice tone="info" text="Replay of a stored run: no run starts and no tokens are spent." />
+      ) : null}
+      {state.guardGone ? <Notice tone="attention" text={GUARD_GONE} /> : null}
+      {state.streamGone ? <Notice tone="attention" text={STREAM_GONE} /> : null}
+      {state.nextPlanReady ? <Notice tone="info" text={NEXT_PLAN} /> : null}
+      {state.notice === undefined ? null : <Notice tone="attention" text={state.notice} />}
+      {sentence === undefined ? null : (
+        <Notice tone="attention" text={`${state.run.status}: ${sentence}`} />
+      )}
+      {unknown === undefined ? null : (
+        <Notice
+          tone="attention"
+          text={`This run sent an event this view does not know: ${unknown}.`}
+        />
+      )}
+    </>
+  )
+}

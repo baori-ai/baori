@@ -1,0 +1,6 @@
+{
+  "name": "@baori/view",
+  "devDependencies": {
+    "vite": "^8.0.0"
+  }
+}

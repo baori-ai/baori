@@ -5,5 +5,26 @@
     "body": "The jacket arrived torn.",
     "orderId": "A-1001",
     "customerId": "C-7"
+  },
+  {
+    "id": "T-2",
+    "subject": "Refund for order A-1003",
+    "body": "The boots are the wrong size.",
+    "orderId": "A-1003",
+    "customerId": "C-7"
+  },
+  {
+    "id": "T-3",
+    "subject": "Refund for order A-1004",
+    "body": "The tent came with no poles.",
+    "orderId": "A-1004",
+    "customerId": "C-7"
+  },
+  {
+    "id": "T-4",
+    "subject": "Refund for order A-1005",
+    "body": "The bicycle helmet is cracked.",
+    "orderId": "A-1005",
+    "customerId": "C-7"
   }
 ]

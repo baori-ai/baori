@@ -1,6 +1,6 @@
 # React state
 
-Where run and plan state lives in the living view, and where effects may happen. These rules hold for view code; there is no view code yet, so a green run today proves the scripts work on their fixtures, not that any view follows them.
+Where run and plan state lives in the living view, and where effects may happen. These rules hold for view code.
 
 <!-- trigger: packages/view/** -->
 

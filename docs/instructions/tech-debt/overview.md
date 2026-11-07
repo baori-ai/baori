@@ -1,5 +1,11 @@
 <!-- paqad:tech-debt:start -->
-- [TD-01M6RJ17DPD48JN2CMV5YK6WXZ](TD-01M6RJ17DPD48JN2CMV5YK6WXZ.md) (gap, low): The view coverage floor holds over no tests until the view has some
+- [TD-01M6T8ZZZAHQWCBKE4RA3MHC8K](TD-01M6T8ZZZAHQWCBKE4RA3MHC8K.md) (debt, low): Two root AC-3 golden tests skip since a later commit changed the contract examples
+- [TD-01M6T7668HF86BTY26DY0DJCHT](TD-01M6T7668HF86BTY26DY0DJCHT.md) (debt, low): With the panel closed a long flow is a thin band with text near 8px at 1920
+- [TD-01M6SJG2BWZ9C6Q4KECZD6VHH1](TD-01M6SJG2BWZ9C6Q4KECZD6VHH1.md) (gap, low): Runs are lost when baori dev itself restarts
+- [TD-01M6SJG1S7ZTBW9CM0SR2TAK2P](TD-01M6SJG1S7ZTBW9CM0SR2TAK2P.md) (follow-up, low): The living view has no live production mode
+- [TD-01M6SJG16E0Z2QWGPH4KZ53EZG](TD-01M6SJG16E0Z2QWGPH4KZ53EZG.md) (follow-up, low): There is no marketplace export
+- [TD-01M6SJG0M16421SR1RQQ0S54RE](TD-01M6SJG0M16421SR1RQQ0S54RE.md) (follow-up, low): There is no agent card export
+- [TD-01M6SJG01S34A65MMJ06SDG12B](TD-01M6SJG01S34A65MMJ06SDG12B.md) (gap, low): baori dev does not watch source files
 - [TD-01M6REMJCSJQWJV707ENGW9J4Z](TD-01M6REMJCSJQWJV707ENGW9J4Z.md) (debt, medium): paqad-ai update appends to lefthook's pre-push hook, so a failed job no longer stops the push
 - [TD-01M6PX4RPSVKEXH76XHM8PSRSS](TD-01M6PX4RPSVKEXH76XHM8PSRSS.md) (bug, low): CLI tests may leak baori-* temporary folders in TMPDIR
 - [TD-01M6PX4R54R260BG8MQ1N4SFVZ](TD-01M6PX4R54R260BG8MQ1N4SFVZ.md) (gap, low): The compiler gives no warning for a parallel approval beside an unbound write
@@ -22,7 +28,7 @@
 - [TD-01M6KN4BFY62F0CSWARWZ9W6QZ](TD-01M6KN4BFY62F0CSWARWZ9W6QZ.md) (debt, low): Old AC-n test titles can match a new spec's criteria by substring
 - [TD-01M6KN4B5K3H3MMH6VR4D61WZ5](TD-01M6KN4B5K3H3MMH6VR4D61WZ5.md) (gap, low): Refund streams take inputs and reads from the stub, not the plan
 - [TD-01M6KN4AVTG8Q8BGKGW8X9CY57](TD-01M6KN4AVTG8Q8BGKGW8X9CY57.md) (follow-up, low): The demo's reconcile finds nothing when given a real operation id
-- [TD-01M6KN4AHPY1TVAKYE30KK77HB](TD-01M6KN4AHPY1TVAKYE30KK77HB.md) (debt, medium): npm run knip fails on packages/view and the root test:tap script
+- [TD-01M6KN4AHPY1TVAKYE30KK77HB](TD-01M6KN4AHPY1TVAKYE30KK77HB.md) (debt, medium): npm run knip fails on the root test:tap script and the paqad-ai binary
 - [TD-01M6KMP9J577WF5G86STX2MX7X](TD-01M6KMP9J577WF5G86STX2MX7X.md) (gap, low): Two contract features have no api.md, so the docs gate fails when they are next edited
 - [TD-01M6KEWC2X8RF0X919RQGAJMGJ](TD-01M6KEWC2X8RF0X919RQGAJMGJ.md) (gap, low): No test fails if runParallel stops taking its frame from parallelFrame
 - [TD-01M6KDMVXWBQ2S76T6GC3DQ64Z](TD-01M6KDMVXWBQ2S76T6GC3DQ64Z.md) (gap, low): The guard module has no error catalog, so its refusals are not listed as RL-3335 asks
@@ -55,7 +61,6 @@
 - [TD-01M6JPV7PPXEN7XQWEP5HSQ82A](TD-01M6JPV7PPXEN7XQWEP5HSQ82A.md) (gap, medium): The guard loads a plan where two writes share a bound id, and the other write runs unbound if it names no approval
 - [TD-01M6JMVCJNTQHQ0CX8VCKHEV1T](TD-01M6JMVCJNTQHQ0CX8VCKHEV1T.md) (bug, low): A later approval's lowering is refused against an earlier binding
 - [TD-01M6JMVC1NGV6YNAVK9NDY65P7](TD-01M6JMVC1NGV6YNAVK9NDY65P7.md) (gap, medium): A canChange field with no digits in its proposed value has no limit and later conditions do not see it
-- [TD-01M6JMVBGSJBTDR1P13ZMTMAP9](TD-01M6JMVBGSJBTDR1P13ZMTMAP9.md) (follow-up, low): Decide how the living view reaches the guard across origins
 - [TD-01M6HPC966Q15FREJTJAR7MFRH](TD-01M6HPC966Q15FREJTJAR7MFRH.md) (follow-up, low): Unique refusal says already done for a write that failed
 - [TD-01M6HPC8NNCVAFSVRF8NWQ3WPQ](TD-01M6HPC8NNCVAFSVRF8NWQ3WPQ.md) (gap, low): The secret test cannot fail while the guard reads no secret
 - [TD-01M6HPC85528Z041Z796RKFK3V](TD-01M6HPC85528Z041Z796RKFK3V.md) (gap, medium): A settled write's output does not have the tool's shape

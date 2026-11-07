@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -53,15 +54,28 @@ type IDs interface {
 	Hex(size int) string
 }
 
+// Workers is every worker the guard has started runs on, by generation.
+type Workers = workerset.Set[Worker]
+
+// WorkerStatus is one worker as GET /api/workers shows it.
+type WorkerStatus = workerset.Status
+
+// NewWorkers returns a set holding one worker, generation zero.
+func NewWorkers(address string, first Worker) *Workers {
+	return workerset.New(address, first)
+}
+
 // Options wires an engine.
 type Options struct {
 	Store  store.Store
 	Worker Worker
-	Hub    *events.Hub
-	Mode   string
-	Clock  Clock
-	IDs    IDs
-	Logger *slog.Logger
+	// Workers holds every worker runs started on. Left empty, it holds Worker alone.
+	Workers *Workers
+	Hub     *events.Hub
+	Mode    string
+	Clock   Clock
+	IDs     IDs
+	Logger  *slog.Logger
 }
 
 // Engine runs plans. Each run is driven by a goroutine the engine owns; Close stops them and waits.
@@ -87,6 +101,9 @@ func New(options Options) *Engine {
 
 func withDefaults(options Options) Options {
 	filled := options
+	if filled.Workers == nil {
+		filled.Workers = NewWorkers("", filled.Worker)
+	}
 	if filled.Mode == "" {
 		filled.Mode = ModeFakes
 	}
@@ -207,8 +224,28 @@ func (e *Engine) newRun(req StartRequest, data []byte) store.Run {
 		ID: "run_" + e.options.IDs.Hex(idSize), Agent: req.Plan.Agent, ThreadID: thread, Mode: e.options.Mode,
 		Status: store.RunRunning, Input: req.Input, Plan: data,
 		TraceID: e.options.IDs.Hex(traceSize), RootSpan: e.options.IDs.Hex(spanSize),
-		Created: e.options.Clock.Now(),
+		Created: e.options.Clock.Now(), Worker: e.options.Workers.Current(),
 	}
+}
+
+// Workers lists every worker with its live runs. Running, waiting and parked runs all hold their worker.
+func (e *Engine) Workers() ([]WorkerStatus, error) {
+	runs, err := e.options.Store.Runs("")
+	if err != nil {
+		return nil, fmt.Errorf("listing the runs: %w", err)
+	}
+	live := map[int]int{}
+	for _, run := range runs {
+		if !finalStatus(run.Status) {
+			live[run.Worker]++
+		}
+	}
+	return e.options.Workers.Statuses(live), nil
+}
+
+// AddWorker makes a new worker current for every run started from now on.
+func (e *Engine) AddWorker(address string, worker Worker) int {
+	return e.options.Workers.Add(address, worker)
 }
 
 func (e *Engine) resume(runID string) {

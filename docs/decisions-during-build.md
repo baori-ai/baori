@@ -711,3 +711,44 @@ Also from review, with no departure from the spec's words:
 - R8 holds a read fallback whose whole input is a bare number or a list, naming the field as R7 does.
 - `baori dev` builds the guard only from a folder whose `go.mod` declares `module github.com/baori-ai/baori/runtime`. From a real install the path beside the package lands on the project's own `runtime/`, which INV-5 rules out, so any other `go.mod` there stops with `runtime-missing`.
 - FR-52 listed 14 engine tests to change. One more changed: `TestAResumedGroupKnowsASiblingEndedItBeforeAWriteStarts` had an unbound write beside a waiting approval, so an approval ahead of the group now binds that write.
+
+## 2026-11-06: The living view's dev dependencies (change 01M6SA4J054A0YTSTVKN5Q7YD9)
+
+Status: accepted. The ruling RL-e247 asks for, by the owner's answer Q1 in the spec round: vite, playwright and axe-core, pinned exact, dev dependencies of `packages/view` only. @vitejs/plugin-react, @playwright/test and @axe-core/playwright stay out: Vite compiles TSX itself, the playwright library runs under `node:test` (RL-eff2), and axe-core's own source string is injected.
+
+## 2026-11-06: The living view, as built (change 01M6SA4J054A0YTSTVKN5Q7YD9)
+
+Status: accepted.
+
+- Coverage, by the owner's answer Q2: 95 percent over `src/state`, `src/diagram` and `src/data` only, written into RL-0b2d. `src/components`, `src/hooks` and `src/main.tsx` get render tests and the browser walk with no number.
+- The link heads the ready block, after a blank line, since the address is unknown until the guard serves.
+- The approver is the fixed default `local developer`, shown as wording and never as a verified person. There is no name field.
+- `packages/view/package.json` keeps a `types` field, against the plan's "drop main and types", because RL-c21b requires one on every package. The frozen spec did not ask to drop it.
+- The plan notice reads every half second rather than every second, so a landed set is noticed within the two seconds of FR-14.
+- The approve control sends one answer per revision, values and decision. A value the guard refused and not recorded can be changed and sent again; the same answer is not sent twice.
+- The fake payments of `acme-shop` carry a guard-level `unique` on the order, so a second run of the one sample fails at the refund with "already done once for order A-1001". That is the guard's real behaviour and the view states it in marigold; nothing in the view works around it.
+
+## 2026-11-07: The living view after review, by the owner's three answers (change 01M6SA4J054A0YTSTVKN5Q7YD9)
+
+Status: accepted. Packets D-01M6SMH7SRW56QHR8Z9EMJ7BDQ, D-01M6SMH8DATD9ANZY027S5QTPM and D-01M6SMH90WHVF84TQQ9DNHP1XZ. It supersedes, in the entry of 2026-11-06, the line on a second run of the one sample and the line that the approve control keys on revision, values and decision only.
+
+- A second Play: `acme-shop` gains orders A-1003, A-1004 and A-1005 with matching samples, and Play takes one sample per run of the agent. When they run out, the failure line teaches the unique rule and the restart. The rule stays. The sentence comes from the guard, in fakes mode only, so the view composes nothing.
+- The frame: with the panel open a readable scale, 1 to 1.25 by the stage's height, with the active step or the approval centred, gliding by transform; with it closed, the whole drawing fitted. Parts of a long flow sit off the stage by design, and keyboard and pointer reach them. A long flow fitted is small, and fills the stage's width and not its height.
+- A comment: one optional text field on the card, sent with the answer and shown in the record as plain text.
+- An answer's key names its approval, and an answer no guard received can be sent again.
+- A swap refused with a 409 is tried five times for one landing, then the guard's sentence is printed once. The guard no longer reads a dot file as a plan, which matches the CLI.
+- `GET /api/workers` and the swap's answer carry the worker's generation, which is how dev retires a worker.
+- AC-12 is held per file by `packages/view/scripts/coverage-floor.ts`. Node's figure counts lines that hold no code as uncovered, so `run-rows.ts` at 52 percent lines was types and not a gap; the script leaves such lines out.
+
+## 2026-11-07: The living view after the second review, the builder's defaults (change 01M6SA4J054A0YTSTVKN5Q7YD9)
+
+Status: accepted. AC-51 and AC-55 and FR-67 were amended by the owner in D-01M6TE2KWV93CE06WA0Q4247TX and D-01M6TE2JJRF4FE2781ZVHJ7Q6Q. These two the review left open, and the builder stated them.
+
+- Node's total coverage flags stay in `packages/view`'s test script, because the script of rule RL-0b2d pins them on every package with a `src`. The per-file floor in `scripts/coverage-floor.ts` is the real gate, as the technical page records. The total still counts lines tsx's map loses, so `frame.ts`'s compressed types stay as they are until a rule ruling lets the floor replace the flags.
+- A declined run still takes a sample. Play moves on by the runs of the agent in the rail, which matches FR-63's "one per run", so a declined order comes round only after the others. `GET /api/runs` is bounded at 100, so from the hundredth run the index stops moving and one sample repeats; that stays too.
+
+Two more that came with the fixes:
+
+- The card sends one answer once, with its sentence kept beside it: a value refused with a 4xx shows its own sentence again and posts nothing, until `Read the values again` forgets what was said, and a 5xx or no answer forgets it at once. So AC-24's one answer per revision holds for each set of values, and the button is never silent.
+- Play reads `GET /api/agents/{name}` for its sample. FR-23's "a plan only when its digest changes" governs the poll and layout, and this read touches neither; the plan it also answers is dropped.
+

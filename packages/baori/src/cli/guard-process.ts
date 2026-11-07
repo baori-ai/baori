@@ -32,6 +32,8 @@ export interface GuardStart {
   readonly port: number
   readonly plans: string
   readonly worker: string
+  readonly view?: string
+  readonly samples?: string
   readonly onLog: (line: string) => void
   readonly signal?: AbortSignal
 }
@@ -125,13 +127,19 @@ function stopping(guard: ChildProcess, exited: Promise<ChildExit>): () => Promis
   return () => (stopped ??= stop())
 }
 
+const viewFlags = ({ view, samples }: GuardStart): string[] => [
+  ...(view === undefined ? [] : ['--view', view]),
+  ...(samples === undefined ? [] : ['--samples', samples]),
+]
+
 /**
  * Spawns the binary itself, in its own group, so a terminal's Ctrl+C cannot reach it before the
  * worker has stopped. An exit hook kills it for as long as it runs. It never passes --allow-remote.
  */
 export function startGuardProcess(start: GuardStart): Promise<GuardProcess> {
   const args = ['serve', '--mode', 'fakes', '--addr', `127.0.0.1:${String(start.port)}`]
-  const guard = spawn(start.binary, [...args, '--plans', start.plans, '--worker', start.worker], {
+  const places = ['--plans', start.plans, '--worker', start.worker]
+  const guard = spawn(start.binary, [...args, ...places, ...viewFlags(start)], {
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   })

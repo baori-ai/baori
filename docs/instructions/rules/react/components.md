@@ -1,6 +1,6 @@
 # React components
 
-How a component in the living view is shaped. These rules hold for view code; there is no view code yet, so a green run today proves the scripts work on their fixtures, not that any view follows them.
+How a component in the living view is shaped. These rules hold for view code.
 
 <!-- trigger: packages/view/** -->
 

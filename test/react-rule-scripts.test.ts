@@ -69,8 +69,14 @@ void test('AC-10: the dependency script flags ranges and unlisted packages in ev
       'dev-tailwind',
       'dev-lucide',
       'dev-mui',
+      'dev-vite-caret',
+      'dev-playwright-test',
+      'runtime-axe',
     ),
-    [...inView('today', 'exact', 'none', 'dev-tools'), 'other/packages/baori/package.json'],
+    [
+      ...inView('today', 'exact', 'none', 'dev-tools', 'view-dev-tools'),
+      'other/packages/baori/package.json',
+    ],
   )
 })
 
@@ -132,7 +138,10 @@ void test('AC-10: the build tools the view needs pass, a UI package in devDepend
   const manifest = JSON.parse(read('packages/view/package.json')) as {
     devDependencies: Record<string, string>
   }
-  assert.deepEqual(Object.keys(manifest.devDependencies), ['esbuild'])
+  assert.equal('esbuild' in manifest.devDependencies, false)
+  for (const name of ['vite', 'playwright', 'axe-core', 'typescript']) {
+    assert.ok(name in manifest.devDependencies, name)
+  }
 })
 
 void test('RL-2d58: the import script flags a UI package however it is imported', () => {
@@ -176,11 +185,16 @@ void test('FR-38: FR-39: the scripts pass on the view this change leaves', () =>
   for (const script of SCRIPTS) assert.deepEqual(findingsOf(script, root, viewFiles()), [], script)
 })
 
-void test('NFR-1: the view installs none of the allowed packages and the lists agree', () => {
+void test('NFR-1: the view installs exactly the allowed packages and the lists agree', () => {
   const manifest = JSON.parse(read('packages/view/package.json')) as {
     dependencies: Record<string, string>
   }
-  assert.deepEqual(Object.keys(manifest.dependencies), ['@baori/contract'])
+  assert.deepEqual(Object.keys(manifest.dependencies), [
+    '@baori/contract',
+    '@dagrejs/dagre',
+    'react',
+    'react-dom',
+  ])
   const allowed = /const ALLOWED = \[([^\]]*)\]/.exec(read(`${base}${DEPENDENCY}.mjs`))?.[1] ?? ''
   const rule = read('docs/instructions/rules/react/dependencies.md')
   for (const [, name = ''] of allowed.matchAll(/'([^']+)'/g)) assert.ok(rule.includes(name), name)
@@ -232,9 +246,9 @@ void test('AC-15: a rule that says Enforced by has that script in the map under 
   }
 })
 
-void test('AC-15: axe, bundle size and transform-and-opacity read as not running', () => {
-  assert.match(ruleText('accessibility'), /axe checks\. Not yet running:/)
-  assert.match(ruleText('dependencies'), /300KB gzipped[^\n]*Not yet running:/)
+void test('AC-15: the axe and bundle tests are named, and transform-and-opacity reads as review', () => {
+  assert.match(ruleText('accessibility'), /axe checks\.[^\n]*test\/walk\.test\.ts/)
+  assert.match(ruleText('dependencies'), /300KB gzipped[^\n]*test\/bundle-size\.test\.ts/)
   assert.match(ruleText('motion'), /`opacity` only\. No script checks this/)
 })
 
@@ -252,8 +266,5 @@ void test('FR-33: every React rule is in the map, and axe and bundle size have n
   }
   const later = map.rules.filter((rule) => /axe checks|300KB gzipped/.test(rule.text))
   assert.equal(later.length, 2)
-  for (const rule of later) {
-    assert.deepEqual(rule.scripts, [])
-    assert.match(rule.text, /Not yet running/)
-  }
+  for (const rule of later) assert.deepEqual(rule.scripts, [])
 })

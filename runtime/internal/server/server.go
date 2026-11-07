@@ -7,9 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -29,11 +31,20 @@ type Options struct {
 	Logger *slog.Logger
 	// AllowRemote lets a request through with a Host that is not loopback.
 	AllowRemote bool
+	// View is the built bundle served at GET /, read from disk so test:go needs no build. Nil means it is not built.
+	View fs.FS
+	// Mode is the mode this guard runs in, reported so the view can state a run's reach before any run.
+	Mode string
+	// Samples is the folder of sample inputs a dev guard was given, one <agent>.json each. Nil means none.
+	Samples fs.FS
+	// NewWorker makes the client of a worker a swap names.
+	NewWorker func(address string) engine.Worker
 }
 
 // Server holds what the handlers need.
 type Server struct {
 	options Options
+	pair    swapLock
 }
 
 // New returns a server.
@@ -45,8 +56,12 @@ func New(options Options) *Server {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.page)
+	mux.HandleFunc("GET /assets/", s.asset)
 	mux.HandleFunc("GET /api/agents", s.agents)
+	mux.HandleFunc("GET /api/agents/{agent}", s.agent)
 	mux.HandleFunc("POST /api/reload", s.reload)
+	mux.HandleFunc("GET /api/workers", s.workers)
+	mux.HandleFunc("GET /api/runs", s.runs)
 	mux.HandleFunc("POST /api/runs", s.startRun)
 	mux.HandleFunc("GET /api/runs/{id}", s.readRun)
 	mux.HandleFunc("GET /api/runs/{id}/events", s.streamEvents)
@@ -57,12 +72,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/events", s.deliverEvent)
 	mux.HandleFunc("GET /api/outbox", s.outbox)
 	mux.HandleFunc("/", s.noRoute)
-	return s.protect(mux)
-}
-
-func (s *Server) page(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = io.WriteString(w, "Baori guard. The API is under /api: agents, runs, approvals, parked, events, outbox.\n")
+	return s.protect(refuseLeaving(mux))
 }
 
 func (s *Server) noRoute(w http.ResponseWriter, r *http.Request) {
@@ -70,15 +80,9 @@ func (s *Server) noRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) agents(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"agents": s.options.Plans.Agents()})
-}
-
-func (s *Server) reload(w http.ResponseWriter, r *http.Request) {
-	if err := s.options.Plans.Reload(); err != nil {
-		s.writeError(w, r, err)
-		return
-	}
-	s.agents(w, r)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"agents": s.options.Plans.Agents(), "mode": s.options.Mode, "allowRemote": s.options.AllowRemote,
+	})
 }
 
 func (s *Server) outbox(w http.ResponseWriter, r *http.Request) {
@@ -190,5 +194,20 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	if status == http.StatusInternalServerError {
 		s.options.Logger.Error("a request failed", slog.String("path", r.URL.Path), slog.Any("error", err))
 	}
-	writeSentence(w, status, err.Error())
+	writeSentence(w, status, ruleOf(err))
+}
+
+// ruleOf is what a person reads: an answer's broken rule with the engine's prefix and the approval's id taken off, as
+// they say where the error came from and not what to do. Every other error reads as it is.
+func ruleOf(err error) string {
+	rules := []error{
+		store.ErrRaised, store.ErrNotChangeable, store.ErrNoSuchSlot, store.ErrStaleRevision, store.ErrAlreadyAnswered,
+	}
+	text := err.Error()
+	for _, rule := range rules {
+		if at := strings.Index(text, rule.Error()); at >= 0 && errors.Is(err, rule) {
+			return text[at:]
+		}
+	}
+	return text
 }

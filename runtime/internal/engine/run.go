@@ -54,6 +54,11 @@ type runner struct {
 	failure error
 }
 
+// worker gives the worker this run started on, including after a resume, an answer or a settlement.
+func (r *runner) worker() Worker {
+	return r.e.options.Workers.At(r.run.Worker)
+}
+
 func (e *Engine) load(runID string) (*runner, error) {
 	run, steps, err := e.options.Store.LoadRun(runID)
 	if err != nil {
@@ -153,7 +158,7 @@ func (r *runner) output(ctx context.Context, of outputOf) (any, error) {
 	if len(of.plan.Output) == 0 && len(of.plan.OutputReads) == 0 {
 		return nil, nil
 	}
-	resp, err := r.e.options.Worker.Output(ctx, wire.OutputRequest{
+	resp, err := r.worker().Output(ctx, wire.OutputRequest{
 		Agent: r.top.Agent, Path: of.path, Context: of.scope.Snapshot(),
 	})
 	if err != nil {

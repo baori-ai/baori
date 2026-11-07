@@ -196,6 +196,7 @@ func (w *writer) record(attempt int) string {
 func (w *writer) uniqueKey() (key []string, sentence string, err error) {
 	s := w.a.step
 	names := make([]string, 0, len(s.Unique))
+	fields := make([]string, 0, len(s.Unique))
 	for _, path := range s.Unique {
 		value, found := w.a.frame.scope.Lookup(path)
 		if !found {
@@ -203,8 +204,14 @@ func (w *writer) uniqueKey() (key []string, sentence string, err error) {
 		}
 		key = append(key, path+"="+fmt.Sprint(value))
 		names = append(names, uniqueName(path)+" "+fmt.Sprint(value))
+		fields = append(fields, uniqueName(path))
 	}
-	return key, "already done once for " + strings.Join(names, " and "), nil
+	said := "already done once for " + strings.Join(names, " and ")
+	if w.r.e.options.Mode != ModeFakes {
+		return key, said, nil
+	}
+	teach := "the unique rule on %s allows one for each %s, and restarting baori dev resets it on fakes"
+	return key, said + ": " + fmt.Sprintf(teach, s.Tool, strings.Join(fields, " and ")), nil
 }
 
 func uniqueName(path string) string {

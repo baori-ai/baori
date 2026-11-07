@@ -41,6 +41,7 @@
   },
   "dependencies": {
     "@baori/contract": "*",
+    "@baori/view": "*",
     "@standard-schema/spec": "^1.0.0",
     "yaml": "^2.8.0"
   },

@@ -1,0 +1,153 @@
+import type { Step } from '@baori/contract'
+
+import type { Box, Shape } from './compose.js'
+import { grouped, joined } from './plan-steps.js'
+import type { Point, PlacedNode } from './layout.js'
+import { SIZES } from './sizes.js'
+
+type NodeKind = 'entry' | 'step' | 'lanes' | 'frame' | 'tool' | 'channel' | 'output'
+type EdgeKind = 'flow' | 'tool' | 'notify'
+
+export interface GraphNode extends PlacedNode {
+  readonly kind: NodeKind
+  readonly path: string
+  readonly step?: Step
+  readonly label?: string
+  readonly collapsed?: boolean
+}
+
+export interface GraphEdge {
+  readonly id: string
+  readonly kind: EdgeKind
+  readonly from: string
+  readonly to: string
+  readonly owner: string
+  readonly lock: boolean
+  readonly write?: boolean
+  readonly points: readonly Point[]
+}
+
+export interface GraphStub {
+  readonly id: string
+  readonly kind: EdgeKind
+  readonly from: string
+  readonly label: string
+  readonly word: 'tool' | 'channel'
+  readonly lock: boolean
+  readonly lines: readonly GraphEdge[]
+  readonly points: readonly Point[]
+  readonly end: Point
+  readonly words: Point & Readonly<Record<'width' | 'height', number>>
+}
+
+export interface PlanGraph {
+  readonly nodes: readonly GraphNode[]
+  readonly edges: readonly GraphEdge[]
+  readonly stubs?: readonly GraphStub[]
+  readonly width: number
+  readonly height: number
+}
+
+export const ENTRY = 'entry'
+export const OUTPUT = 'output'
+
+const sizeOf = (step: Step): { width: number; height: number } => {
+  if (step.kind === 'approval') return SIZES.approval
+  if (step.kind === 'gate') return SIZES.gate
+  return step.kind === 'wait' || step.kind === 'waitFor' ? SIZES.small : SIZES.step
+}
+
+const innerOf = (
+  step: Step,
+  expanded: ReadonlySet<string>,
+  path: string,
+): readonly Step[] | undefined =>
+  step.kind === 'agent' && expanded.has(path) ? step.plan.steps : undefined
+
+export const shapeOf = (step: Step, prefix: string, expanded: ReadonlySet<string>): Shape => {
+  const path = joined(prefix, step.id)
+  const lanes = grouped(step)
+  const frame = innerOf(step, expanded, path)
+  if (frame !== undefined) {
+    return {
+      kind: 'chain',
+      id: path,
+      framed: true,
+      children: frame.map((inner) => shapeOf(inner, path, expanded)),
+    }
+  }
+  if (lanes !== undefined) {
+    return {
+      kind: step.kind === 'parallel' ? 'lanes' : 'chain',
+      id: path,
+      framed: true,
+      children: lanes.map((inner) => shapeOf(inner, path, expanded)),
+    }
+  }
+  return { kind: 'leaf', id: path, ...sizeOf(step) }
+}
+
+export interface Known {
+  readonly step: Step
+  readonly collapsed: boolean
+  readonly visible: string
+}
+
+export interface KnownWalk {
+  readonly expanded: ReadonlySet<string>
+  readonly seen: Map<string, Known>
+}
+
+export const walkKnown = (
+  steps: readonly Step[],
+  walk: KnownWalk,
+  place: { readonly prefix: string; readonly visible?: string } = { prefix: '' },
+): void => {
+  for (const step of steps) {
+    const path = joined(place.prefix, step.id)
+    const own = place.visible ?? path
+    const inner = step.kind === 'agent' ? step.plan.steps : grouped(step)
+    const collapsed = step.kind === 'agent' && !walk.expanded.has(path)
+    walk.seen.set(path, { step, collapsed, visible: own })
+    if (step.orUse !== undefined) {
+      walk.seen.set(joined(path, step.orUse.id), {
+        step: step.orUse,
+        collapsed: false,
+        visible: own,
+      })
+    }
+    if (inner !== undefined) {
+      const below = collapsed ? own : place.visible
+      walkKnown(inner, walk, { prefix: path, ...(below === undefined ? {} : { visible: below }) })
+    }
+  }
+}
+
+export const place = (box: Box, known: ReadonlyMap<string, Known>): GraphNode => {
+  const entry = known.get(box.id)
+  const isLanes = box.children.length > 0 && entry?.step.kind !== 'agent'
+  const kind: NodeKind = box.children.length > 0 ? (isLanes ? 'lanes' : 'frame') : 'step'
+  return {
+    id: box.id,
+    path: box.id,
+    kind,
+    x: box.x,
+    y: box.y,
+    width: box.width,
+    height: box.height,
+    ...(entry === undefined ? {} : { step: entry.step, collapsed: entry.collapsed }),
+  }
+}
+
+export const allBoxes = (box: Box): readonly Box[] => [box, ...box.children.flatMap(allBoxes)]
+
+export const innerEdges = (box: Box): GraphEdge[] =>
+  box.edges.map(({ from, to, points }) => ({
+    id: `${from}>${to}`,
+    kind: 'flow',
+    from,
+    to,
+    owner: to,
+    lock: false,
+    points,
+  }))

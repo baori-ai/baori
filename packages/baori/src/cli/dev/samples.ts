@@ -1,4 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { badSamples } from '../../errors/cli.js'
@@ -40,4 +48,33 @@ export function startChoiceOf(project: Project): StartChoice {
     return samples === undefined ? [] : [{ agent, sample: samples[0] }]
   })
   return found[0] ?? { agent: project.agents[0] ?? '' }
+}
+
+/** Every agent's samples, read and checked, so a bad file stops a rebuild before anything changes. */
+export type ProjectSamples = ReadonlyMap<string, readonly unknown[]>
+
+export function projectSamples(project: Project): ProjectSamples {
+  return new Map(
+    project.agents.flatMap((agent) => {
+      const samples = samplesOf(project, agent)
+      return samples === undefined ? [] : [[agent, samples] as const]
+    }),
+  )
+}
+
+/**
+ * Makes <folder> hold exactly these samples, as <agent>.json, for the guard to hand to the view. Each
+ * file lands by rename, so a read at any moment finds a whole file and never a gap.
+ */
+export function writeSamples(samples: ProjectSamples, folder: string): void {
+  mkdirSync(folder, { recursive: true })
+  for (const [agent, held] of samples) {
+    const next = join(folder, `.${agent}.json.next`)
+    writeFileSync(next, JSON.stringify(held))
+    renameSync(next, join(folder, `${agent}.json`))
+  }
+  const kept = new Set([...samples.keys()].map((agent) => `${agent}.json`))
+  for (const name of readdirSync(folder)) {
+    if (!kept.has(name)) rmSync(join(folder, name), { force: true })
+  }
 }

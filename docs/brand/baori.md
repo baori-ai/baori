@@ -33,7 +33,7 @@ Two semantic colors hold their own hexes, in both themes. The owner accepted bot
 | `--color-surface` | #F6F1E7 | #0E1A1F |
 | `--color-muted`   | #535C5C | #A8B2AF |
 
-Status colors are not settled here. They arrive with the view change, under the rule on the design system page that an unknown outcome is never red.
+Status colors are settled on the [design system page](../instructions/design-system/README.md): failed and parked use the attention color, and an unknown outcome is never red.
 
 ## Data classes and the untrusted marker
 
