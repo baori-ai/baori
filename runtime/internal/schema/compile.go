@@ -68,7 +68,8 @@ func newCompiler() *compiler {
 			"required": buildRequired, "properties": buildProperties, "additionalProperties": buildAdditional,
 			"propertyNames": buildPropertyNames, "minProperties": buildMinProperties, "items": buildItems,
 			"uniqueItems": buildUniqueItems, "minItems": buildMinItems, "minLength": buildMinLength,
-			"maxLength": buildMaxLength, "pattern": buildPattern, "minimum": buildMinimum, "oneOf": buildOneOf,
+			"maxLength": buildMaxLength, "pattern": buildPattern, "minimum": buildMinimum,
+			"maximum": buildMaximum, "oneOf": buildOneOf,
 			"anyOf": buildAnyOf, "allOf": buildAllOf, "if": buildIf, "unevaluatedProperties": buildUnevaluated,
 		},
 		skipped: map[string]bool{

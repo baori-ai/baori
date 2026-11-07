@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
@@ -32,6 +33,7 @@ const (
 type serveOptions struct {
 	addr        string
 	plans       string
+	entries     string
 	worker      string
 	mode        string
 	allowRemote bool
@@ -45,6 +47,7 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&options.addr, "addr", "127.0.0.1:4317", "address to listen on")
 	flags.StringVar(&options.plans, "plans", ".baori/plans", "directory of compiled plans")
+	flags.StringVar(&options.entries, "entries", ".baori/entries.json", "the compiled ways in")
 	flags.StringVar(&options.worker, "worker", "http://127.0.0.1:4318", "address of the worker")
 	flags.StringVar(&options.mode, "mode", engine.ModeFakes, "fakes or live")
 	flags.StringVar(&options.view, "view", "", "folder of the built view")
@@ -52,7 +55,7 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
-			"guard serve: %w, it takes --addr, --plans, --worker, --mode, --view, --samples and --allow-remote", err)
+			"guard serve: %w, it takes --addr, --plans, --entries, --worker, --mode, --view, --samples and --allow-remote", err)
 	}
 	if flags.NArg() > 0 {
 		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
@@ -121,12 +124,25 @@ func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) 
 		e.Close()
 		return nil, nil, fmt.Errorf("guard serve: %w", err)
 	}
+	routes := entries.NewSource(s.options.entries)
+	loadEntries(routes, s)
 	api := server.New(server.Options{
-		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
+		Entries: routes,
+		Engine:  e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples),
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 	})
 	return e, api.Handler(), nil
+}
+
+// loadEntries routes from the entries file, or routes nothing and says so in one sentence.
+func loadEntries(routes *entries.Source, s serving) {
+	table, err := routes.Read()
+	if err != nil {
+		s.logger.Warn("nothing is routed, as the entries file cannot be read: run baori build", slog.Any("error", err))
+		return
+	}
+	routes.Set(table)
 }
 
 // viewOf gives the bundle folder, or no view at all with no flag: GET / then says how to build it.

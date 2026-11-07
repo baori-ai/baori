@@ -48,6 +48,12 @@ type site struct {
 
 func newSite(t *testing.T) *site {
 	t.Helper()
+	return newSiteWith(t, nil)
+}
+
+// newSiteWith is newSite with its options changed first, the one place a test gives the guard routes or keys.
+func newSiteWith(t *testing.T, change func(*server.Options)) *site {
+	t.Helper()
 	data, err := fs.ReadFile(os.DirFS("../../../packages/contract/examples/refund"), "plan.json")
 	if err != nil {
 		t.Fatalf("reading the example plan: %v", err)
@@ -66,7 +72,11 @@ func newSite(t *testing.T) *site {
 	if err := plans.Reload(); err != nil {
 		t.Fatalf("loading plans: %v", err)
 	}
-	s.server = server.New(server.Options{Engine: s.engine, Store: s.store, Hub: hub, Plans: plans, Logger: logger})
+	options := server.Options{Engine: s.engine, Store: s.store, Hub: hub, Plans: plans, Logger: logger}
+	if change != nil {
+		change(&options)
+	}
+	s.server = server.New(options)
 	web := httptest.NewServer(s.server.Handler())
 	t.Cleanup(web.Close)
 	s.url = web.URL
