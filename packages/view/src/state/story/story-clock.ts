@@ -94,3 +94,14 @@ export const nextChangeAt = (timeline: readonly Timing[], t: number): number | u
   const later = moments.filter((moment) => moment > t)
   return later.length === 0 ? undefined : Math.min(...later)
 }
+
+/** A story that grows: a new end, and t back to where the new beats begin if it ran past it. */
+export const extendClock = (
+  clock: StoryClock,
+  change: { readonly end: number; readonly back: number },
+  now: number,
+): StoryClock => {
+  const paused = !clock.playing && clock.at < clock.end
+  const at = Math.min(timeAt(clock, now), change.back)
+  return { ...clock, at, anchor: now, end: change.end, playing: !paused && at < change.end }
+}

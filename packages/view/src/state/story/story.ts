@@ -7,7 +7,7 @@ import { captionOf } from './captions.js'
 import { withChapters, type Chapter } from './chapters.js'
 import { stampsOf } from './stamps/stamps.js'
 import type { Stamp } from './stamps/stamp-words.js'
-import { timeBeats, type Timing, type TimingOptions } from './timing.js'
+import { timeBeats, timeBeatsReal, type Timing, type TimingOptions } from './timing.js'
 
 export interface StoryBeat extends Beat, Timing {
   readonly chapter: Chapter
@@ -24,7 +24,15 @@ export interface Story {
 /** A plan and one run's events as a story: beats with their chapter, caption and timing. */
 export const buildStory = (plan: Plan, events: readonly Event[], options: TimingOptions): Story => {
   const sorted = ordered(events)
-  const beats = timeBeats(withChapters(plan, buildBeats(plan, sorted)), options)
+  const chaptered = withChapters(plan, buildBeats(plan, sorted))
+  const beats =
+    options.real === true
+      ? timeBeatsReal(
+          chaptered,
+          sorted.map(({ timestamp }) => timestamp),
+          options,
+        )
+      : timeBeats(chaptered, options)
   return {
     events: sorted,
     completed: sorted.some(

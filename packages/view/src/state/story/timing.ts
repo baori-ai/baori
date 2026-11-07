@@ -23,7 +23,12 @@ export interface Timing {
 export interface TimingOptions {
   readonly pace: Pace
   readonly reduced: boolean
+  /** Real time: each beat lasts as long as it really took, from the events' timestamps. */
+  readonly real?: boolean
 }
+
+export const REAL_FLOOR = 400
+export const REAL_CAP = 30_000
 
 interface Share {
   readonly travel: number
@@ -65,6 +70,27 @@ export const timeBeats = <B extends Beat>(
     const { travel, rest } = partsOf(beat.kind, options)
     const timed = { ...beat, start, travel, duration: travel + rest }
     start += timed.duration
+    return timed
+  })
+}
+
+/** Real time: the gap to the next beat's first event, from 400 ms so the eye can land to 30 s. */
+export const timeBeatsReal = <B extends Beat>(
+  beats: readonly B[],
+  stamps: readonly number[],
+  options: TimingOptions,
+): readonly (B & Timing)[] => {
+  let start = 0
+  return beats.map((beat, at) => {
+    const parts = partsOf(beat.kind, options)
+    const next = beats[at + 1]
+    const gap =
+      next === undefined
+        ? parts.travel + parts.rest
+        : (stamps[next.from] ?? 0) - (stamps[beat.from] ?? 0)
+    const duration = Math.min(REAL_CAP, Math.max(REAL_FLOOR, gap))
+    const timed = { ...beat, start, travel: Math.min(parts.travel, duration / 2), duration }
+    start += duration
     return timed
   })
 }

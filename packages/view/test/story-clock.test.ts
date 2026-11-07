@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import {
   beatAt,
+  extendClock,
   landedAt,
   nextChangeAt,
   pause,
@@ -87,4 +88,27 @@ void test('AC-14: a beat lands exactly at its start plus travel, and the next ch
   assert.equal(nextChangeAt(timeline, 3900), 4800)
   assert.equal(nextChangeAt(timeline, 4800), 7550)
   assert.equal(nextChangeAt(timeline, 7550), undefined)
+})
+
+void test('AC-1: a clock that reached its end plays on when the story grows', () => {
+  const ended = settle(startClock(1000, 0), 1500)
+  assert.equal(ended.playing, false)
+  const grown = extendClock(ended, { end: 3000, back: 1000 }, 2000)
+  assert.equal(grown.playing, true)
+  assert.equal(timeAt(grown, 2500), 1500)
+})
+
+void test('AC-1: a paused clock stays paused at the same time when the story grows', () => {
+  const paused = pause(startClock(1000, 0), 400)
+  const grown = extendClock(paused, { end: 3000, back: 1000 }, 900)
+  assert.equal(grown.playing, false)
+  assert.equal(timeAt(grown, 5000), 400)
+})
+
+void test('AC-1: an open clock that ran past the known beats steps back to where the new ones begin', () => {
+  const open = startClock(Number.POSITIVE_INFINITY, 0)
+  assert.equal(timeAt(open, 9000), 9000)
+  const grown = extendClock(open, { end: 4000, back: 2500 }, 9000)
+  assert.equal(timeAt(grown, 9000), 2500)
+  assert.equal(timeAt(grown, 9500), 3000)
 })
