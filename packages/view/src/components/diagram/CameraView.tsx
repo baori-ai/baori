@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 
-import type { Frame } from '../../diagram/frame.js'
+import type { Frame } from '../../diagram/stage/frame.js'
 
 export interface CameraViewProps {
   readonly frame: Frame

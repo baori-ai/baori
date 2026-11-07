@@ -8,7 +8,7 @@ import {
   NO_PAN,
   nodeOfPath,
   reinedPan,
-} from '../src/diagram/frame.js'
+} from '../src/diagram/stage/frame.js'
 import type { GraphNode } from '../src/diagram/plan-graph.js'
 
 const drawing = { width: 2400, height: 500 }

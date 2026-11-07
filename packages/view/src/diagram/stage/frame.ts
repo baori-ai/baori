@@ -1,4 +1,4 @@
-import type { GraphNode } from './plan-graph.js'
+import type { GraphNode } from '../plan-graph.js'
 
 export type Room = Readonly<Record<'width' | 'height', number>>
 export type Pan = Readonly<Record<'x' | 'y', number>>
