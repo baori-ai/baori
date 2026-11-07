@@ -72,6 +72,7 @@ export const catalogCodes = [
   'explain-bad-plan',
   'entry-later-kind',
   'entry-bad-way',
+  'entry-bad-schedule',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]
