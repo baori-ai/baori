@@ -1,5 +1,6 @@
 // Package scheduler fires the schedule routes of entries.json from a clock it is given, through the guard's one checked
-// start. It reads only that clock: never time.Now, never a real sleep.
+// start. The scheduler reads only that clock. The package also holds the two clocks a guard gives it: SystemClock, the
+// system's time and real waits, and ManualClock, which a test moves and which runs at the system's speed between moves.
 package scheduler
 
 import (
