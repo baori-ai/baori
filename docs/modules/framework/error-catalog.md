@@ -95,7 +95,7 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 
 | Code | Sentence | Cause | Fix |
 | --- | --- | --- | --- |
-| `bad-command` | `baori needs a command. Run baori build, baori dev or baori explain.` or `<word> is not a baori command. Run baori build, baori dev or baori explain.` | No command, or an unknown one | Run a command |
+| `bad-command` | `baori needs a command. Run baori build, baori dev, baori explain, baori entries:list, baori key:create, baori key:list or baori key:revoke.` or `<word> is not a baori command. Run baori build, baori dev, baori explain, baori entries:list, baori key:create, baori key:list or baori key:revoke.` | No command, or an unknown one | Run a command |
 | `bad-flag` | `baori <command> has no flag <flag>. Run <usage>.`, `baori <command> takes no <word>. Run <usage>.`, `<flag> needs a value. Run <usage>.` or `<flag> takes no value. Run <usage>.` | A flag or word the command does not take | Use the usage shown |
 | `bad-port` | `--port takes a port number from 0 to 65535, and <given> is not one. Pass a number, or 0 for a free port.` | A `--port` that is no port number, a host included | Pass a number |
 | `no-agents` | `There is no agent under app/ in <folder>. Add app/agents/<name>/agent.yaml and its class file, then try again.` | `app/` holds no `agent.yaml` | Add an agent |
