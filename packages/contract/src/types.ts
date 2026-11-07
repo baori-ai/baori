@@ -1018,6 +1018,33 @@ export interface Schedule {
 }
 
 /**
+ * The api keys of a project, kept in .baori/keys.json by baori key:create. Only a SHA-256 hash of each key is kept; the key itself is printed once and never stored.
+ */
+export interface Keys {
+  keys: Key[]
+}
+export interface Key {
+  /**
+   * The name the key travels under in run records, logs and c.actor.
+   */
+  name: string
+  /**
+   * The SHA-256 of the key, as lowercase hex.
+   */
+  hash: string
+  /**
+   * <agent>:run, <group>:* or operator.
+   *
+   * @minItems 1
+   */
+  permissions: [string, ...string[]]
+  /**
+   * When the key stops working. Absent means it never expires.
+   */
+  expires?: string
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
