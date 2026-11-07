@@ -752,3 +752,14 @@ Two more that came with the fixes:
 - The card sends one answer once, with its sentence kept beside it: a value refused with a 4xx shows its own sentence again and posts nothing, until `Read the values again` forgets what was said, and a 5xx or no answer forgets it at once. So AC-24's one answer per revision holds for each set of values, and the button is never silent.
 - Play reads `GET /api/agents/{name}` for its sample. FR-23's "a plan only when its digest changes" governs the poll and layout, and this read touches neither; the plan it also answers is dropped.
 
+## 2026-11-07: Entries, by the owner's answers (change 01M6TJ4X618HFMHNTRZMD6V5N6)
+
+- Play and `baori dev` use the built-in dev key `DEV_KEY`, accepted in fakes mode only and refused in live mode; a call with no key is still refused (D-01M6TKMRJBRA899ZXTZMV1EKXA).
+- Keys live hashed in `.baori/keys.json` (D-01M6TKMRVPS5W89C56BFEMCYH9); `baori key:revoke` is in this change.
+- The example builds with exactly one warning, the open `order-status` route (D-01M6TKMS5B0RXM21G3Q5MSZ5XY); `baori build --target` defaults to localhost (D-01M6TKMSEKFQDEBCX1H3S75Q3P).
+- The clock a test drives exists only in a guard built with the Go tag `testclock`, through `baori dev`'s buildGuard seam (D-01M6TKMSQJATB8RSZYY9G4Y4WE). Between moves it runs at the system's speed, so waits inside a run end.
+- `order-status` and `nightly-report` were added; `fraud-check` stays an unrouted sub-agent (D-01M6TKMT1CJBRR9NRAJNCEX8TJ).
+- Permissions are `<agent>:run`, `<group>:*` and, by the spec change D-01M6TN77F5MMXS52BSZBR1HC8M, `operator` (D-01M6TKMTB5JTJD1DP7CECVQ3QW).
+- Schedules: no `in()` is UTC, a calendar verb needs `at()`, `everyMinutes(n)` needs n dividing 60, a fired run has input `{}`; a missed or overlapping time is skipped and shown.
+- As built: the Go schema checker gained `maximum`; the sealed child runner sits in `packages/baori/src/compile/sealed/`; the guard's front door is one file, `runtime/internal/server/door.go`, and the test clock's route sits in `cmd/guard`, to keep each folder at twelve source files.
+
