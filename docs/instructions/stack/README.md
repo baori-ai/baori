@@ -51,7 +51,7 @@ All four are `private: true`; nothing is published.
 | --- | --- | --- |
 | Install | `npm install` | yes |
 | Test the contract | `npm test --workspace packages/contract` | yes, 71 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
-| Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 7 November 2026: 71 contract, 920 SDK, 192 view, 41 demo and 512 tooling tests with no failures, then the Go tests of the 15 packages that have them |
+| Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 7 November 2026: 71 contract, 929 SDK, 250 view, 41 demo and 512 tooling tests with no failures, then the Go tests of the 15 packages that have them |
 | Test the view | `npm test --workspace packages/view` | yes, after `npm run build` and with Chromium installed, 250 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src/state`, `src/diagram` and `src/data` |
 | Test the SDK | `npm test --workspace packages/baori` | yes, 929 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
 | Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests on 7 November 2026 |
