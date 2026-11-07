@@ -1,4 +1,13 @@
-# Which models paqad uses and how deep research goes.
-# Only settings this team changed live here; everything else uses paqad's default.
-# See every setting, its value and where it comes from: paqad-ai config show
+# Which models paqad uses.
+# To change a setting, remove the # in front of it. Settings added later aren't listed here. See .paqad/.config.example or run paqad-ai config show.
+# A setting left commented out uses paqad's default, which can improve in a later version.
+# Inside a group, also remove the # in front of the group name, such as updates:.
 schema_version: 1
+
+# models:
+#   # The model used for routine work.
+#   default: gpt-5
+#   # The model used for heavy reasoning and planning.
+#   reasoning: gpt-5
+#   # The cheap, fast model used for light steps.
+#   fast: gpt-5-mini

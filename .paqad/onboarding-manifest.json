@@ -18,9 +18,11 @@
     ],
     "stack_profile": {
       "frameworks": [
-        "node-library"
+        "react"
       ],
-      "traits": [],
+      "traits": [
+        "vite-spa"
+      ],
       "toolchains": [
         {
           "ecosystem": "node",
@@ -68,7 +70,15 @@
           "lockfile": "packages/view/package-lock.json"
         }
       ],
-      "version_bands": [],
+      "version_bands": [
+        {
+          "name": "react:^19",
+          "package_name": "react",
+          "range": "^19",
+          "locked_version": "19.3.1",
+          "source": "manifest"
+        }
+      ],
       "sources": [
         {
           "file": "package-lock.json",
@@ -99,19 +109,14 @@
           "file": "runtime/go.mod",
           "kind": "manifest",
           "detail": "Used for stack detection and version resolution"
-        },
-        {
-          "file": "interactive-onboarding",
-          "kind": "fallback",
-          "detail": "User-selected fallback stack profile"
         }
       ]
     },
     "commands": {
       "install": "npm install",
       "dev": "npm run dev",
-      "test": "npm test -- --reporter=tap",
-      "test_single": "npm test -- <pattern> --reporter=tap",
+      "test": "npm run test:tap",
+      "test_single": "npx tsx --test --test-reporter=tap <pattern>",
       "lint": "",
       "format": "",
       "migrate": "",
@@ -120,15 +125,9 @@
     "testing": {
       "runner_id": "vitest",
       "detected_by": "script",
-      "recorded_at": "2026-11-03T09:41:04.284Z",
-      "lockfile_hash": "sha256:6d54a97c16e6f56832ebf5fb4c61bedcd91cf6f16a3c84ec893f9bf2c9e7a613",
+      "recorded_at": "2026-11-06T23:20:07.601Z",
+      "lockfile_hash": "sha256:173cdde55054636088e2fe228331433ceb7bb3bc7eef59cea308924a2e951755",
       "parallel": "native"
-    },
-    "strictness": {
-      "full_lane_default": false,
-      "require_adversarial_review": true,
-      "block_on_stale_docs": true,
-      "require_db_review_for_migrations": true
     },
     "compliance_packs": [],
     "features": {
@@ -161,9 +160,6 @@
       "default_model": "gpt-5",
       "reasoning_model": "gpt-5",
       "fast_model": "gpt-5-mini"
-    },
-    "research": {
-      "depth": "standard"
     },
     "intelligence": {
       "rag_enabled": true,
@@ -213,33 +209,27 @@
       "minimum_version": "latest",
       "version_check_interval_hours": 12
     },
-    "escalation": {
-      "destructive_operations": "block",
-      "risky_migrations": "warn",
-      "security_findings": "block",
-      "db_row_threshold": 10000
-    },
     "custom": {
       "classification_dimensions": [],
       "verification_plugins": [],
       "escalation_rules": [],
       "decisions": {
-        "ask_threshold": "strict",
-        "max_screens_per_task": 3,
-        "idle_timeout_minutes": 30
+        "ask_threshold": "strict"
       }
     }
   },
   "detected": {
     "detected_domain": "coding",
-    "detected_stack": "node-library",
+    "detected_stack": "node-cli",
     "detected_capabilities": [],
     "matched_packs": [
       "node-cli",
       "node-library",
-      "node-service"
+      "node-service",
+      "react"
     ],
     "detected_traits": [
+      "eslint",
       "typescript"
     ],
     "recommended_capabilities": [
@@ -253,6 +243,42 @@
     "primary_language": "JavaScript/TypeScript",
     "source": "static",
     "signals": [
+      {
+        "signal": "node-cli detected from package.json manifest fields",
+        "file": "packages/baori/package.json",
+        "implies": "node-cli",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-cli detected from src/cli",
+        "file": "packages/baori/src/cli",
+        "implies": "node-cli",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-cli detected from bin",
+        "file": "packages/baori/bin",
+        "implies": "node-cli",
+        "confidence": "medium"
+      },
+      {
+        "signal": "typescript detected from tsconfig.json",
+        "file": "packages/baori/tsconfig.json",
+        "implies": "typescript",
+        "confidence": "medium"
+      },
+      {
+        "signal": "node-library detected from src/index.ts",
+        "file": "packages/baori/src/index.ts",
+        "implies": "node-library",
+        "confidence": "medium"
+      },
+      {
+        "signal": "typescript detected from tsconfig.json",
+        "file": "packages/baori/tsconfig.json",
+        "implies": "typescript",
+        "confidence": "medium"
+      },
       {
         "signal": "node-library detected from package.json manifest fields",
         "file": "packages/contract/package.json",
@@ -290,41 +316,53 @@
         "confidence": "medium"
       },
       {
-        "signal": "node-library detected from package.json manifest fields",
-        "file": "packages/view/package.json",
-        "implies": "node-library",
+        "signal": "eslint detected from package metadata",
+        "file": "package metadata",
+        "implies": "eslint",
         "confidence": "medium"
       },
       {
-        "signal": "node-library detected from package.json manifest fields",
+        "signal": "react detected from package.json package metadata",
         "file": "packages/view/package.json",
-        "implies": "node-library",
-        "confidence": "medium"
+        "implies": "react",
+        "confidence": "high"
       },
       {
-        "signal": "node-cli detected from package.json manifest fields",
-        "file": "packages/baori/package.json",
+        "signal": "node-cli detected from bin",
+        "file": "runtime/bin",
         "implies": "node-cli",
         "confidence": "medium"
       }
     ],
-    "timestamp": "2026-11-03T10:18:40.912Z",
+    "timestamp": "2026-11-07T08:37:46.928Z",
     "repository": {
       "selected_root": ".",
       "scan_max_depth": 5,
       "ignored_paths": [
+        ".agents",
         ".claude",
         ".codex",
         ".git",
         ".gitignore",
+        ".jscpd.json",
         ".paqad",
+        ".prettierignore",
+        ".prettierrc.json",
         ".worktreeinclude",
         "docs",
         "examples",
         "node_modules",
+        "packages/baori/dist",
+        "packages/baori/src/cli/build",
+        "packages/baori/test/__fixtures__",
         "packages/contract/dist",
         "packages/contract/examples",
-        "packages/view/node_modules"
+        "packages/view/dist",
+        "packages/view/node_modules",
+        "packages/view/static",
+        "runtime/.golangci.yml",
+        "runtime/bin",
+        "test/__fixtures__"
       ],
       "projects": [
         {
@@ -412,18 +450,30 @@
     "selected_root": ".",
     "scan_max_depth": 5,
     "ignored_paths": [
+      ".agents",
       ".claude",
       ".codex",
       ".git",
       ".gitignore",
+      ".jscpd.json",
       ".paqad",
+      ".prettierignore",
+      ".prettierrc.json",
       ".worktreeinclude",
       "docs",
       "examples",
       "node_modules",
+      "packages/baori/dist",
+      "packages/baori/src/cli/build",
+      "packages/baori/test/__fixtures__",
       "packages/contract/dist",
       "packages/contract/examples",
-      "packages/view/node_modules"
+      "packages/view/dist",
+      "packages/view/node_modules",
+      "packages/view/static",
+      "runtime/.golangci.yml",
+      "runtime/bin",
+      "test/__fixtures__"
     ],
     "projects": [
       {
@@ -506,7 +556,7 @@
     ],
     "primary_project_root": "."
   },
-  "generated_at": "2026-11-03T10:18:45.980Z",
+  "generated_at": "2026-11-07T08:37:53.413Z",
   "generated_artifacts": [
     {
       "path": ".claude/.gitignore",
@@ -554,6 +604,10 @@
     },
     {
       "path": ".paqad/configs/git-workflow/commits.yaml",
+      "auto_update": false
+    },
+    {
+      "path": ".paqad/configs/git-workflow/design-sign-off.yaml",
       "auto_update": false
     },
     {
@@ -625,10 +679,6 @@
       "auto_update": false
     },
     {
-      "path": "docs/instructions/rules/coding/architecture.md",
-      "auto_update": false
-    },
-    {
       "path": "docs/instructions/rules/coding/code-quality.md",
       "auto_update": false
     },
@@ -649,15 +699,55 @@
       "auto_update": false
     },
     {
-      "path": "docs/instructions/rules/coding/stacks/_shared/environment.md",
-      "auto_update": false
-    },
-    {
       "path": "docs/instructions/rules/coding/stacks/_shared/git.md",
       "auto_update": false
     },
     {
-      "path": "docs/instructions/rules/coding/stacks/node-library/conventions.md",
+      "path": "docs/instructions/rules/coding/stacks/react/architecture.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/rules/coding/stacks/react/capabilities/vite-spa/vite-spa.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/rules/coding/stacks/react/conventions.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/rules/coding/stacks/react/documentation.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/rules/coding/stacks/react/environment.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/rules/coding/stacks/react/foundation.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/rules/coding/stacks/react/localization.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/rules/coding/stacks/react/modules.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/rules/coding/stacks/react/performance.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/rules/coding/stacks/react/security.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/rules/coding/stacks/react/testing.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/rules/coding/stacks/react/ui-safety.md",
       "auto_update": false
     },
     {
@@ -677,7 +767,27 @@
       "auto_update": false
     },
     {
-      "path": "docs/instructions/tools/node-library/README.md",
+      "path": "docs/instructions/tools/react/README.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/tools/react/code-quality.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/tools/react/package-manager.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/tools/react/playwright.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/tools/react/security-review-checklist.md",
+      "auto_update": false
+    },
+    {
+      "path": "docs/instructions/tools/react/testing.md",
       "auto_update": false
     }
   ],
