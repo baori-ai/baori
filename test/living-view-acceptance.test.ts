@@ -11,11 +11,13 @@ import {
   startDev,
   stopLeftovers,
   type Dev,
+  keyed,
+  devHeaders,
 } from './cli-harness.js'
 import { finished, type StreamEvent } from './worker-harness.js'
 
 const LIMIT_MS = 60_000
-const json = { 'content-type': 'application/json' }
+const json = { 'content-type': 'application/json', ...devHeaders }
 
 let dev: Dev
 let view = ''
@@ -32,7 +34,7 @@ const post = (path: string, body: object): Promise<Response> =>
   fetch(`${view}${path}`, { method: 'POST', headers: json, body: JSON.stringify(body) })
 
 const read = async <T>(path: string): Promise<T> =>
-  (await (await fetch(`${view}${path}`)).json()) as T
+  (await (await fetch(`${view}${path}`, keyed)).json()) as T
 
 const asked = (events: readonly StreamEvent[]): boolean =>
   events.some((event) => event.name === 'approval.requested')
@@ -53,7 +55,7 @@ before(async () => {
   dev = startDev({ npm: true, detached: true })
   await dev.serving()
   view = dev.value(/View: (\S+)\//)
-  const response = await fetch(`${view}/`)
+  const response = await fetch(`${view}/`, keyed)
   page = await response.text()
   pageType = response.headers.get('content-type') ?? ''
   const { samples } = await read<{ samples: unknown[] }>('/api/agents/refund')
@@ -79,13 +81,13 @@ void test('AC-7: the view page and its asset come from the guard, in the first m
   assert.match(pageType, /text\/html/)
   const asset = /src="(\/assets\/[^"]+\.js)"/.exec(page)?.[1]
   assert.ok(asset !== undefined, page)
-  const script = await fetch(`${view}${asset}`)
+  const script = await fetch(`${view}${asset}`, keyed)
   assert.equal(script.status, 200)
   assert.match(script.headers.get('content-type') ?? '', /javascript/)
 })
 
 void test('AC-14: the page says self only and cannot be framed', async () => {
-  const response = await fetch(`${view}/`)
+  const response = await fetch(`${view}/`, keyed)
   assert.match(response.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/)
   assert.equal(response.headers.get('x-frame-options'), 'DENY')
 })

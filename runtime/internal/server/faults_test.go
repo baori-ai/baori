@@ -58,6 +58,9 @@ func TestAStoreFailureAnswers500WithASentence(t *testing.T) {
 		{"outbox", http.MethodGet, "/api/outbox", ""},
 		{"parked", http.MethodGet, "/api/parked", ""},
 		{"events", http.MethodPost, "/api/events", `{"name":"x"}`},
+		{"runs", http.MethodGet, runsPath, ""},
+		{"workers", http.MethodGet, "/api/workers", ""},
+		{"answer", http.MethodPost, "/api/approvals/x", `{"decision":"approved","by":"s","revision":1}`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

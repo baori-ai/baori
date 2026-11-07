@@ -4,10 +4,12 @@ import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
 import { repo, startDev, stopLeftovers, type Dev } from '../../../test/cli-harness.js'
+import { DEV_KEY } from '../src/data/key.js'
 import { startFakeGuard, type FakeGuard } from './fake-guard.js'
 import { asked, heldRow, pendingRow, plan, started } from './page-support.js'
 
-const json = { 'content-type': 'application/json' }
+const keyed = { authorization: `Bearer ${DEV_KEY}` }
+const json = { 'content-type': 'application/json', ...keyed }
 const sample = {
   id: 'T-1',
   subject: 'Refund for order A-1001',
@@ -21,7 +23,7 @@ let fake: FakeGuard
 let real = ''
 
 const read = async <T>(base: string, path: string): Promise<T> =>
-  (await (await fetch(new URL(path, base))).json()) as T
+  (await (await fetch(new URL(path, base), { headers: keyed })).json()) as T
 
 const typeOf = (value: unknown): string => (value === null ? 'null' : typeof value)
 

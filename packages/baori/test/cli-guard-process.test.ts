@@ -138,6 +138,8 @@ void test('the guard is told loopback and fakes, and never --allow-remote', asyn
     binary: file,
     port: 4242,
     plans: '/plans',
+    entries: '/e.json',
+    keys: '/k.json',
     worker: 'http://w',
     onLog: (line) => logs.push(line),
   })
@@ -145,7 +147,7 @@ void test('the guard is told loopback and fakes, and never --allow-remote', asyn
   await until(() => existsSync(seen), 'the arguments')
   assert.equal(
     readFileSync(seen, 'utf8').trim(),
-    'serve --mode fakes --addr 127.0.0.1:4242 --plans /plans --worker http://w',
+    'serve --mode fakes --addr 127.0.0.1:4242 --plans /plans --entries /e.json --keys /k.json --worker http://w',
   )
   await guard.stop()
   await guard.stop()
@@ -158,6 +160,8 @@ void test('a binary that cannot start is a stated stop', async () => {
       binary: join(scratch(), 'nothing-here'),
       port: 0,
       plans: '/p',
+      entries: '/e.json',
+      keys: '/k.json',
       worker: 'http://w',
       onLog: () => undefined,
     }),
@@ -234,6 +238,8 @@ void test('AC-17: the guard is handed the view and the samples folders when they
     binary: file,
     port: 4242,
     plans: '/plans',
+    entries: '/e.json',
+    keys: '/k.json',
     worker: 'http://w',
     view: '/view',
     samples: '/samples',

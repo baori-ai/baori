@@ -3,7 +3,7 @@ import { relative } from 'node:path'
 import { evaluatorStopped } from '../../errors/flow.js'
 import { reasonOf } from './child-failure.js'
 import type { Outcome, Outcomes } from './outcome.js'
-import { besideEvaluate, runSealed } from './sealed-node.js'
+import { besideEvaluate, runSealed } from '../sealed/sealed-node.js'
 
 /** What the child process loads, where it may read, and how long it may take. */
 export interface ChildTarget {

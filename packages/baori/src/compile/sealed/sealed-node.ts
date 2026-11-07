@@ -5,14 +5,14 @@ import { promisify } from 'node:util'
 
 import { readAllowance } from '../../project/allowance.js'
 import { coverageFlags, keepCoverage } from '../../project/coverage.js'
-import { stderrOf } from './child-failure.js'
+import { stderrOf } from '../evaluate/child-failure.js'
 
 const run = promisify(execFile)
 const extension = extname(fileURLToPath(import.meta.url))
 
 /** A file beside this one, in the build's own extension. */
 export const besideEvaluate = (name: string): string =>
-  fileURLToPath(new URL(`./${name}${extension}`, import.meta.url))
+  fileURLToPath(new URL(`../evaluate/${name}${extension}`, import.meta.url))
 
 /** What one sealed child runs: its entry file, the request it reads, and how long it may take. */
 export interface SealedRun {

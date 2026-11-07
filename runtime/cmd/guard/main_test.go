@@ -16,6 +16,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
@@ -84,6 +85,7 @@ func TestTheViewFlagHandsTheFolderToTheGuard(t *testing.T) {
 	}
 	defer e.Close()
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://127.0.0.1:4317/", http.NoBody)
+	r.Header.Set("Authorization", "Bearer "+keys.DevKey)
 	w := httptest.NewRecorder()
 	handler.ServeHTTP(w, r)
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "<title>x</title>") {
@@ -144,6 +146,7 @@ func listen(t *testing.T) net.Listener {
 func get(ctx context.Context, t *testing.T, url string) string {
 	t.Helper()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
+	req.Header.Set("Authorization", "Bearer "+keys.DevKey)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
@@ -199,6 +202,7 @@ func TestOutsideEventsFromAnotherMachineAreRefused(t *testing.T) {
 	}
 	defer e.Close()
 	r := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/events", strings.NewReader(`{"name":"x"}`))
+	r.Header.Set("Authorization", "Bearer "+keys.DevKey)
 	r.RemoteAddr = "10.0.0.5:5000"
 	r.Host = "127.0.0.1:4317"
 	r.Header.Set("Content-Type", "application/json")
@@ -229,6 +233,7 @@ func TestTheAllowRemoteFlagDecidesWhichHostsAreAnswered(t *testing.T) {
 			}
 			defer e.Close()
 			r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/agents", http.NoBody)
+			r.Header.Set("Authorization", "Bearer "+keys.DevKey)
 			r.Host = "guard.example:4317"
 			w := httptest.NewRecorder()
 			handler.ServeHTTP(w, r)
@@ -305,6 +310,9 @@ func TestAGuardStartingOnAMistypedPlanListsTheRefusalAndStartsNoRun(t *testing.T
 const timedPlan = `{"plan":1,"agent":"timed","version":"1.0.0","steps":[{"id":"ask","kind":"approval",` +
 	`"approvers":["lead"],"via":{"email":true},"within":"1s"}]}`
 
+const timedRoute = `{"entries":1,"routes":[{"kind":"http","address":"/timed","agent":"timed",` +
+	`"file":"entries/agents.ts","auth":{"kind":"api-key"},"public":false}]}`
+
 func TestServeSweepsSoAnUnansweredApprovalStopsItsRun(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -317,7 +325,11 @@ func TestServeSweepsSoAnUnansweredApprovalStopsItsRun(t *testing.T) {
 	listener := listen(t)
 	url := "http://" + listener.Addr().String()
 	var owner sync.WaitGroup
-	opts := serveOptions{plans: dir, worker: worker.URL, mode: "fakes"}
+	routes := filepath.Join(t.TempDir(), "entries.json")
+	if err := os.WriteFile(routes, []byte(timedRoute), 0o600); err != nil {
+		t.Fatalf("writing the routes: %v", err)
+	}
+	opts := serveOptions{plans: dir, entries: routes, worker: worker.URL, mode: "fakes"}
 	owner.Go(func() { _ = serve(ctx, listener, serving{options: opts, logger: discard()}) })
 	defer owner.Wait()
 	defer cancel()
@@ -337,6 +349,7 @@ func TestServeSweepsSoAnUnansweredApprovalStopsItsRun(t *testing.T) {
 func post(ctx context.Context, t *testing.T, url, body string) string {
 	t.Helper()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+keys.DevKey)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}

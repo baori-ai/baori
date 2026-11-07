@@ -2,6 +2,7 @@ import type { Plan } from '@baori/contract'
 
 import type { ParkedRow, PendingRow, RunRow } from '../state/run-rows.js'
 import type { AgentRow } from '../state/view-state.js'
+import { bearer, DEV_KEY } from './key.js'
 
 export const NO_ANSWER = 'The guard is not answering. Is baori dev still running?'
 export const LOCAL_DEVELOPER = 'local developer'
@@ -68,9 +69,10 @@ const refusalOf = async (response: Response): Promise<string> => {
   return body.error ?? `The guard answered ${String(response.status)} and gave no sentence.`
 }
 
-export function createApi(transport: Transport): Api {
-  const call = async <T>(url: string, init?: RequestInit): Promise<T> => {
-    const response = await transport(url, init).catch(() => {
+export function createApi(transport: Transport, key = DEV_KEY): Api {
+  const call = async <T>(url: string, init: RequestInit = {}): Promise<T> => {
+    const headers = { ...(init.headers as Record<string, string> | undefined), ...bearer(key) }
+    const response = await transport(url, { ...init, headers }).catch(() => {
       throw new Error(NO_ANSWER)
     })
     if (!response.ok) throw new GuardRefusal(await refusalOf(response), response.status)

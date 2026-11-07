@@ -93,3 +93,15 @@ func TestAC26AMissingOrInvalidFileIsRefusedAndTheSourceRoutesNothing(t *testing.
 		t.Errorf("got %v, %v, want the empty table from no file", empty, err)
 	}
 }
+
+func TestASourceRoutesFromTheTableItIsGiven(t *testing.T) {
+	source := entries.NewSource("")
+	table := &entries.Table{Routes: []entries.Route{{Kind: entries.KindMCP, Agent: "refund"}}}
+	source.Set(table)
+	if source.Table() != table {
+		t.Error("the source does not route from the table it was given")
+	}
+	if _, err := entries.NewSource(t.TempDir()).Read(); !errors.Is(err, entries.ErrInvalid) {
+		t.Errorf("got %v, want ErrInvalid for a folder", err)
+	}
+}

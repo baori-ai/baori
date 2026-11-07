@@ -1,6 +1,8 @@
 import type { Event } from '@baori/contract'
 
 import type { Clock } from './clock.js'
+import { fetchSource } from './fetch-source.js'
+import { DEV_KEY } from './key.js'
 
 export const RETRY_MS = 2000
 
@@ -24,7 +26,7 @@ export interface StreamPlace {
   readonly make?: (url: string) => StreamSource
 }
 
-const realSource = (url: string): StreamSource => new EventSource(url) as unknown as StreamSource
+const realSource = (url: string): StreamSource => fetchSource(url, DEV_KEY)
 const isLast = ({ type }: Event): boolean => type === 'RUN_FINISHED' || type === 'RUN_ERROR'
 
 /**

@@ -2,6 +2,8 @@ package door_test
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -68,5 +70,39 @@ func TestAC25AParallelBurstAdmitsExactlyTheLimit(t *testing.T) {
 	group.Wait()
 	if admitted.Load() != 60 {
 		t.Errorf("admitted %d, want 60", admitted.Load())
+	}
+}
+
+func TestEveryWindowLengthRollsOnItsOwnBoundary(t *testing.T) {
+	cases := map[string]time.Duration{"sec": time.Second, "min": time.Minute, "hour": time.Hour, "day": 24 * time.Hour}
+	for per, span := range cases {
+		limiter := door.NewLimiter()
+		route := refundRoute()
+		route.RateLimit.Per = per
+		route.RateLimit.Count = 1
+		at := moment().Truncate(span)
+		if ok, _ := limiter.Allow("k", route, at); !ok {
+			t.Errorf("%s: the first call was limited", per)
+		}
+		if ok, wait := limiter.Allow("k", route, at); ok || wait != span {
+			t.Errorf("%s: got %v, %v, want a wait of %v", per, ok, wait, span)
+		}
+	}
+}
+
+func TestABrokenKeysFileRefusesEveryNamedKey(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "keys.json")
+	if err := os.WriteFile(path, []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d := &door.Door{Keys: keys.NewStore(path), Limiter: door.NewLimiter()}
+	if got := d.Admit(refundRoute(), door.Call{Bearer: deskKey, Now: moment()}); got.Status != http.StatusUnauthorized {
+		t.Errorf("got %+v, want 401", got)
+	}
+	if (door.Verdict{RetryAfter: 0}).RetrySeconds() != 1 {
+		t.Error("a retry is at least one second")
+	}
+	if door.GroupOf(openRoute()) != "" {
+		t.Error("an open route has a group")
 	}
 }

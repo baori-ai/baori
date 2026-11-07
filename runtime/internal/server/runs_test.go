@@ -141,7 +141,7 @@ func TestOversizedUnknownAndMalformedBodiesAreRefusedEverywhere(t *testing.T) {
 	bodies := map[string]string{
 		"over the limit": huge, "unknown field": `{"nope":1}`, "malformed": `{"by":`, "two values": `{} {}`,
 	}
-	paths := []string{"/api/runs", approvePath + "any", "/api/parked/any", "/api/events"}
+	paths := []string{runsPath, approvePath + "any", "/api/parked/any", "/api/events"}
 	for name, body := range bodies {
 		for _, path := range paths {
 			t.Run(name+" on "+path, func(t *testing.T) {

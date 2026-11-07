@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -128,4 +129,65 @@ func TestAC40AnOperatorKeyOnALiveGuardReloadsReadsAndStarts(t *testing.T) {
 		http.StatusForbidden)
 	expect(t, "the dev key live", s.fetch(http.MethodGet, "/api/runs", keys.DevKey, "").status,
 		http.StatusUnauthorized)
+}
+
+// fromElsewhere sends a request straight to the handler from an address that is not loopback.
+func fromElsewhere(s *site, method, path, key, body string) *httptest.ResponseRecorder {
+	s.t.Helper()
+	r := httptest.NewRequestWithContext(context.Background(), method, path, strings.NewReader(body))
+	r.RemoteAddr = "203.0.113.9:4000"
+	r.Header.Set("Content-Type", jsonType)
+	r.Header.Set("Authorization", "Bearer "+key)
+	w := httptest.NewRecorder()
+	s.server.Handler().ServeHTTP(w, r)
+	return w
+}
+
+func TestANamedKeyCannotReadOrAnswerARunOfAnotherAgent(t *testing.T) {
+	s, _, _ := routedSite(t)
+	runID := s.startRefund()
+	s.engine.Wait()
+	other := s.keys.other
+	expect(t, "read", s.fetch(http.MethodGet, "/api/runs/"+runID, other, "").status, http.StatusForbidden)
+	expect(t, "events", s.fetch(http.MethodGet, "/api/runs/"+runID+"/events", other, "").status, http.StatusForbidden)
+	answer := `{"decision":"approved","by":"sara","revision":1}`
+	expect(t, "answer", s.fetch(http.MethodPost, approvePath+s.pendingID(), other, answer).status, http.StatusForbidden)
+	expect(t, "settle", s.fetch(http.MethodPost, "/api/parked/"+runID, other,
+		`{"operationId":"x","happened":true,"by":"sara"}`).status, http.StatusForbidden)
+	expect(t, "event to a run", s.fetch(http.MethodPost, eventPath, other,
+		`{"name":"x","runId":"`+runID+`"}`).status, http.StatusForbidden)
+	expect(t, "event to every run", s.fetch(http.MethodPost, eventPath, other, `{"name":"x"}`).status,
+		http.StatusForbidden)
+	outbox := s.fetch(http.MethodGet, "/api/outbox", other, "")
+	expect(t, "outbox", outbox.status, http.StatusOK)
+}
+
+func TestFR45ALiveAnswerFromAnotherMachineNeedsOperator(t *testing.T) {
+	s, _, _ := routedSiteIn(t, true)
+	s.fetch(http.MethodPost, runsPath, s.keys.desk, ticketBody())
+	s.engine.Wait()
+	id := s.pendingID()
+	answer := `{"decision":"approved","by":"sara","revision":1}`
+	refused := fromElsewhere(s, http.MethodPost, approvePath+id, s.keys.desk, answer)
+	expect(t, "a named key from elsewhere", refused.Code, http.StatusForbidden)
+	body := `{"operationId":"x","happened":true,"by":"s"}`
+	settle := fromElsewhere(s, http.MethodPost, "/api/parked/x", s.keys.desk, body)
+	expect(t, "a settlement from elsewhere", settle.Code, http.StatusForbidden)
+}
+
+func TestFR48A429CarriesRetryAfterAndTheTimeComesFromTheClock(t *testing.T) {
+	s, source, _ := routedSite(t)
+	table := *source.Table()
+	limited := table.Routes[0]
+	limited.Address = "/limited"
+	limited.RateLimit = &entries.RateLimit{Count: 1, Per: "day"}
+	table.Routes = append(table.Routes, limited)
+	source.Set(&table)
+	expect(t, "first", s.call("/limited", s.keys.desk, ticketInput()).status, http.StatusAccepted)
+	over := s.call("/limited", s.keys.desk, ticketInput())
+	if over.status != http.StatusTooManyRequests || over.header.Get("Retry-After") == "" {
+		t.Errorf("got %d %v, want 429 with Retry-After", over.status, over.header)
+	}
+	clocked := newSiteWith(t, func(options *server.Options) { options.Clock = instantClock{} })
+	expect(t, "a clocked guard", clocked.fetch(http.MethodGet, "/api/runs", keys.DevKey, "").status, http.StatusOK)
 }

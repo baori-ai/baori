@@ -4,3 +4,4 @@ job: A project outside the repository, for the CLI's acceptance tests.
 risk: low
 tools:
   held: read
+entry: [http]

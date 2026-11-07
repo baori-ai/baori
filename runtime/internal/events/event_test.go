@@ -123,3 +123,13 @@ func TestATimestampThatIsNotANumberIsRefused(t *testing.T) {
 		t.Errorf("got no error, want one")
 	}
 }
+
+func TestAnEmptyActorReadsAsNone(t *testing.T) {
+	if got := (events.Actor{}).OrNone(); got.Kind != events.ActorNone {
+		t.Errorf("got %+v, want none", got)
+	}
+	key := events.Actor{Kind: events.ActorKey, Name: "desk"}
+	if key.OrNone() != key {
+		t.Error("a set actor changed")
+	}
+}

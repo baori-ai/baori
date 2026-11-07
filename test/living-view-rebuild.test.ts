@@ -14,10 +14,12 @@ import {
   startDev,
   stopLeftovers,
   type Dev,
+  keyed,
+  devHeaders,
 } from './cli-harness.js'
 import { finished, type StreamEvent } from './worker-harness.js'
 
-const json = { 'content-type': 'application/json' }
+const json = { 'content-type': 'application/json', ...devHeaders }
 const nearby = join(repo, 'test/__fixtures__')
 const copies: string[] = []
 
@@ -60,7 +62,7 @@ const down = async ({ dev }: Up): Promise<void> => {
 }
 
 const read = async <T>({ view }: Up, path: string): Promise<T> =>
-  (await (await fetch(`${view}${path}`)).json()) as T
+  (await (await fetch(`${view}${path}`, keyed)).json()) as T
 
 const digestOf = async (up: Up): Promise<string> => {
   const { agents } = await read<{ agents: { agent: string; digest: string }[] }>(up, '/api/agents')
