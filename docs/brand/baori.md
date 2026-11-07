@@ -133,6 +133,7 @@ The owner accepted the rest of this section and the next three on 6 November 202
 | ripple   | 480ms |
 | level    | 240ms |
 | pour     | 420ms |
+| stamp    | 420ms |
 
 | Easing            | Value                      |
 | ----------------- | -------------------------- |
@@ -140,6 +141,7 @@ The owner accepted the rest of this section and the next three on 6 November 202
 | `--ease-enter`    | cubic-bezier(0, 0, 0.2, 1) |
 | `--ease-exit`     | cubic-bezier(0.4, 0, 1, 1) |
 | `--ease-drop`     | cubic-bezier(0.45, 0, 0.2, 1) |
+| `--ease-land`     | cubic-bezier(0.3, 1.4, 0.5, 1) |
 
 The durations are the owner's. The owner accepted the easings on 6 November 2026, and camera and `--ease-drop` on 7 November 2026: the camera glides from step to step in the time the dot travels, slow in and slow out.
 
@@ -160,6 +162,14 @@ The dot that carries the ticket through a story reads these at runtime, because 
 | `--drop-inside`        | 0.75  | The dot inside a sub-agent                                      |
 | `--drop-breath`        | 0.05  | How much it swells on a breath while it rests                   |
 | `--drop-slosh`         | 9     | Degrees the water leans back at full speed                      |
+| `--drop-ring-wait`     | 2     | The hollow ring around the dot while a person decides           |
+
+While a person decides the ring breathes once every `--duration-wait-breathe` and closes in over `--duration-wait-close` when they approve. A stamp lands on the approval card over `--duration-stamp` with `--ease-land`, a small overshoot.
+
+| Token                     | Value  |
+| ------------------------- | ------ |
+| `--duration-wait-breathe` | 2400ms |
+| `--duration-wait-close`   | 240ms  |
 
 ## Elevation
 

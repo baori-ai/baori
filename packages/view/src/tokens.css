@@ -110,11 +110,15 @@
   --duration-ripple: 480ms;
   --duration-level: 240ms;
   --duration-pour: 420ms;
+  --duration-wait-breathe: 2400ms;
+  --duration-wait-close: 240ms;
+  --duration-stamp: 420ms;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0, 0, 0.2, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --ease-drop: cubic-bezier(0.45, 0, 0.2, 1);
+  --ease-land: cubic-bezier(0.3, 1.4, 0.5, 1);
 
   --drop-core: 14px;
   --drop-counter-scale: 0.65;
@@ -127,6 +131,7 @@
   --drop-inside: 0.75;
   --drop-breath: 0.05;
   --drop-slosh: 9;
+  --drop-ring-wait: 2;
 
   --shadow-raised: 0 1px 2px light-dark(rgb(16 24 40 / 0.06), rgb(0 0 0 / 0.4)),
     0 4px 16px light-dark(rgb(16 24 40 / 0.06), rgb(0 0 0 / 0.45));
