@@ -149,7 +149,7 @@ export const sampleOf = (state: ViewState): unknown[] =>
 export const fakesBadge = (state: ViewState): boolean => (state.run.mode ?? state.mode) === 'fakes'
 
 export const canPlay = (state: ViewState): boolean =>
-  !state.starting && !isLive(state.run.status) && !state.replay
+  !state.starting && (state.replay || !isLive(state.run.status))
 
 export const isEmptyState = (state: ViewState): boolean =>
   state.loaded && state.runs.length === 0 && state.runId === undefined && state.notice === undefined

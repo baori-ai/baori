@@ -6,7 +6,16 @@ import type { Browser, Page } from 'playwright'
 import { requireFreshBundle } from './bundle-support.js'
 import { custom, made } from './events-support.js'
 import type { FakeGuard } from './fake-guard.js'
-import { answerPosts, asked, heldRow, holdOpen, pendingRow, started } from './page-support.js'
+import {
+  answerPosts,
+  asked,
+  heldRow,
+  holdOpen,
+  opened,
+  pendingRow,
+  started,
+  startedRuns,
+} from './page-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -74,6 +83,22 @@ void test('AC-24: Approve works again after the guard gave no answer', async () 
     await page.click('.approve')
     await landed
     assert.equal(answerPosts(guard), 1)
+  } finally {
+    await done()
+  }
+})
+
+void test('FR-48: Play from a replay leaves it and starts one run', async () => {
+  const { page, guard, done } = await opened(browser, {
+    runs: [{ ...heldRow, state: 'completed', pendingApprovals: 0 }],
+    onStart: () => ({ status: 202, body: { runId: 'run_two' } }),
+  })
+  try {
+    await page.click('[data-rail="runs"] button')
+    await page.waitForSelector('text=Replay of a stored run')
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
+    await page.waitForFunction(() => !document.body.textContent.includes('Replay of a stored run'))
+    assert.equal(startedRuns(guard), 1)
   } finally {
     await done()
   }
