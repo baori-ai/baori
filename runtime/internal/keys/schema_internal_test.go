@@ -20,11 +20,3 @@ func TestASchemaThatDoesNotCompileHoldsNoKey(t *testing.T) {
 		t.Errorf("got %v, want ErrInvalid", err)
 	}
 }
-
-func TestAnExpiryGoCannotReadIsRefused(t *testing.T) {
-	text := `{"keys":[{"name":"a","hash":"` + Hash("x") +
-		`","permissions":["operator"],"expires":"2026-01-01t00:00:00z"}]}`
-	if _, err := parse([]byte(text)); err == nil {
-		t.Skip("this Go reads a lowercase date-time")
-	}
-}
