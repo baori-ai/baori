@@ -89,6 +89,30 @@ export const pressAtStage = async (page: Page, by: number): Promise<void> => {
   await page.mouse.up()
 }
 
+const middleOnceStill = async (page: Page, path: string): Promise<{ x: number; y: number }> => {
+  const read = async (): Promise<{ x: number; y: number }> => {
+    const box = await page.locator(`[data-step="${path}"]`).boundingBox()
+    if (box === null) throw new Error(`There is no step ${path} to click.`)
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+  let seen = await read()
+  for (;;) {
+    await page.waitForTimeout(100)
+    const next = await read()
+    if (next.x === seen.x && next.y === seen.y) return next
+    seen = next
+  }
+}
+
+/** A person's click: press at the middle of the step once it stands still, a moment, release there. */
+export const personClick = async (page: Page, path: string): Promise<void> => {
+  const { x, y } = await middleOnceStill(page, path)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.waitForTimeout(90)
+  await page.mouse.up()
+}
+
 const THEMES = ['dark', 'light'] as const
 const WIDTHS = [1920, 1280] as const
 

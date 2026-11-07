@@ -14,6 +14,7 @@ import {
   measured,
   openBrowser,
   outlineOfFocused,
+  personClick,
   pressAtStage,
   play,
   shootFrames,
@@ -126,6 +127,33 @@ void test('AC-55: at the hold with the panel open each step in view shows its lo
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 })
+
+const OFF_CENTRE = [
+  ['unlessFraudOk', 'Stop unless it looks clean'],
+  ['fourEyes', 'When order total is over 1000'],
+] as const
+
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+  void test(`FR-32: with the panel open a plain click on a step off centre opens it, motion ${reducedMotion}`, async () => {
+    await page.emulateMedia({ reducedMotion })
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 1080 })
+      await measured(page, 'largeRefund')
+      for (const [path, title] of OFF_CENTRE) {
+        await personClick(page, path)
+        await page.waitForFunction(
+          (words) => document.querySelector('.panel-title')?.textContent.startsWith(words),
+          title,
+          { timeout: 3000 },
+        )
+        await personClick(page, 'largeRefund')
+        await page.waitForSelector('[data-card="approval"]', { timeout: 3000 })
+      }
+    }
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+  })
+}
 
 void test('FR-56: at 1024 wide with the card open the page does not scroll and the hold stays usable', async () => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
