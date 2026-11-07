@@ -12,7 +12,7 @@ const ENDS = new Set(['RUN_FINISHED', 'RUN_ERROR'])
 /** Tells a live run as a story while its events arrive; a decision holds until the real answer. */
 export const liveRun = (telling: Telling): (() => void) => {
   const reduced = reducedMotion()
-  const told = new Narrator(telling, reduced)
+  const told = new Narrator(telling, { reduced, real: true })
   const events: Event[] = []
   const onEvent = (event: Event): void => {
     events.push(event)

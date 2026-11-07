@@ -79,6 +79,8 @@ export const spotOf = (graph: PlanGraph, spot: Spot, run: RunState): Spotlit => 
 export interface Journey {
   readonly spotlit: Spotlit
   readonly next?: string | undefined
+  /** How the story ends at its finish: the well filled, or stopped empty. */
+  readonly ending?: 'filled' | 'stopped' | undefined
 }
 
 /** A node's place in the spotlight: in it, around it (a frame holding it), or dimmed. */

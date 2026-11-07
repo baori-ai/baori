@@ -8,6 +8,7 @@ import './styles/diagram.css'
 import './styles/journey.css'
 import './styles/dot.css'
 import './styles/approval-stage.css'
+import './styles/ending.css'
 import './styles/shell.css'
 import './styles/panel.css'
 

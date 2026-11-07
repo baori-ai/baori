@@ -31,7 +31,20 @@ export interface StageProps {
 /** Where the step a person decides sits across the stage while the card is beside it. */
 const ASIDE = 0.28
 
+/** Where the last steps and the well sit across the stage while the receipt is beside them. */
+const ENDING_ASIDE = 0.24
+
 const WAITING = new Set(['decision', 'expired'])
+
+const acrossOf = (spot: Spot | undefined): number => {
+  if (spot?.kind === 'finish') return ENDING_ASIDE
+  return spot !== undefined && ON_STAGE.has(spot.kind) ? ASIDE : 0.5
+}
+
+const endingOf = ({ spot, reel }: StageProps): Journey['ending'] => {
+  if (spot?.kind !== 'finish' || reel === undefined) return undefined
+  return reel.completed ? 'filled' : 'stopped'
+}
 
 const drawnGraph = (graph: PlanGraph, story: boolean, open: boolean): PlanGraph => {
   if (story) return journeyGraph(graph)
@@ -53,7 +66,7 @@ const usePicture = (props: StageProps, stage: RefObject<HTMLElement | null>): Pi
   const story = spot !== undefined
   const graph = useMemo(() => drawnGraph(props.graph, story, open), [props.graph, story, open])
   const spotlit = spot === undefined ? undefined : spotOf(graph, spot, run)
-  const across = spot !== undefined && ON_STAGE.has(spot.kind) ? ASIDE : 0.5
+  const across = acrossOf(spot)
   const camera = useCamera(stage, graph, {
     aim: activePath(run) ?? panel,
     fitted: !open,
@@ -63,7 +76,8 @@ const usePicture = (props: StageProps, stage: RefObject<HTMLElement | null>): Pi
   return {
     graph,
     camera,
-    journey: spotlit === undefined ? undefined : { spotlit, next: props.next },
+    journey:
+      spotlit === undefined ? undefined : { spotlit, next: props.next, ending: endingOf(props) },
   }
 }
 

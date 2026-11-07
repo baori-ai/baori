@@ -31,7 +31,7 @@ export class Narrator {
 
   constructor(
     private readonly telling: Telling,
-    private readonly reduced: boolean,
+    private readonly pace: { readonly reduced: boolean; readonly real: boolean },
   ) {
     this.held = startClock(Infinity, telling.clock.now())
     telling.onToggle(() => this.toggle())
@@ -46,12 +46,9 @@ export class Narrator {
     this.count = story.beats.length
     this.story = story
     const now = (): number => this.timeNow()
-    this.telling.onReel({
-      beats: story.beats,
-      now,
-      completed: story.completed,
-      reduced: this.reduced,
-    })
+    const { beats, completed, receipt, ticket } = story
+    const reel = { beats, now, completed, receipt, ticket, ...this.pace }
+    this.telling.onReel(story.took === undefined ? reel : { ...reel, took: story.took })
     this.cancel()
     this.wake()
   }

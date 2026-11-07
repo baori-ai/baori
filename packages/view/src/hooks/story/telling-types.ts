@@ -4,6 +4,7 @@ import type { Plan } from '@baori/contract'
 import type { Clock } from '../../data/clock.js'
 import type { Spot } from '../../diagram/journey/spot.js'
 import type { ViewAction } from '../../state/reduce-view.js'
+import type { Receipt } from '../../state/story/receipt/receipt.js'
 import type { StoryBeat } from '../../state/story/story.js'
 
 /** What a story shows now: the current beat's caption and the step the camera frames. */
@@ -18,6 +19,10 @@ export interface Reel {
   readonly now: () => number
   readonly completed: boolean
   readonly reduced: boolean
+  readonly real: boolean
+  readonly receipt: Receipt
+  readonly ticket: string
+  readonly took?: number
 }
 
 export interface Telling {
