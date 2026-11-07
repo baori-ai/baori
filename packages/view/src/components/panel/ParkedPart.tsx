@@ -15,6 +15,7 @@ export const ParkedPart = ({ panel }: ParkedPartProps): ReactElement | null => {
     <ParkedCard
       parked={parked}
       refused={state.settleRefused}
+      settling={state.settling}
       onSettle={(happened) => {
         void actions.settle({ runId: parked.runId, operationId: parked.operationId, happened })
       }}

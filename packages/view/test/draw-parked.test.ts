@@ -55,6 +55,13 @@ void test('AC-32: a refused or repeated settlement shows the guard sentence', ()
   assert.ok(markup.includes('already has its answer'))
 })
 
+void test('FR-47: both buttons are off while a settlement is in flight, and live again after', () => {
+  const buttons = (settling: boolean): number =>
+    render(ParkedCard, { parked, settling, onSettle: noop }).split('disabled=""').length - 1
+  assert.equal(buttons(true), 2)
+  assert.equal(buttons(false), 0)
+})
+
 void test('AC-32: one press sends one settlement with its operation id and the fixed name', async () => {
   const sent: string[] = []
   const api = createApi((url, init) => {
