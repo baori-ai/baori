@@ -10,7 +10,7 @@ import { loadProject } from '../../project/load-project.js'
 import { startWorker, type RunningWorker } from '../../worker/index.js'
 import type { Io } from '../io.js'
 import { plansFolder } from '../build/plans-folder.js'
-import { writeSamples } from './samples.js'
+import { projectSamples, writeSamples, type ProjectSamples } from './samples.js'
 
 /** The plans a new worker starts on, and the digests the guard must read for the swap to hold. */
 export interface LandedPlans {
@@ -71,7 +71,7 @@ const refusalOf = async (answer: Response): Promise<string> =>
 
 async function offer(
   stage: NextWorkerStage,
-  landed: LandedPlans,
+  landed: LandedPlans & { readonly samples: ProjectSamples },
   lastTry: boolean,
 ): Promise<'done' | 'again'> {
   const { io, root, guardUrl } = stage
@@ -89,6 +89,7 @@ async function offer(
   if (answer.ok) {
     const { generation } = (await answer.json()) as { generation: number }
     stage.onSwapped(worker, generation)
+    writeSamples(landed.samples, stage.samples)
     io.out(
       'Rebuilt: new runs use the new plans, and runs under way keep the worker they started on.',
     )
@@ -110,8 +111,8 @@ export async function nextWorker(
 ): Promise<'done' | 'again'> {
   try {
     const landed = readLandedPlans(stage.root)
-    writeSamples(await loadProject(stage.root), stage.samples)
-    return await offer(stage, landed, lastTry)
+    const samples = projectSamples(await loadProject(stage.root))
+    return await offer(stage, { ...landed, samples }, lastTry)
   } catch (error) {
     const kept =
       error instanceof BuildError && error.code === 'rebuild-kept'

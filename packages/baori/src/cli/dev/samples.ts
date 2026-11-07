@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { badSamples } from '../../errors/cli.js'
@@ -42,11 +42,23 @@ export function startChoiceOf(project: Project): StartChoice {
   return found[0] ?? { agent: project.agents[0] ?? '' }
 }
 
-/** Writes every agent's samples to <folder>/<agent>.json, for the guard to hand to the view. */
-export function writeSamples(project: Project, folder: string): void {
+/** Every agent's samples, read and checked, so a bad file stops a rebuild before anything changes. */
+export type ProjectSamples = ReadonlyMap<string, readonly unknown[]>
+
+export function projectSamples(project: Project): ProjectSamples {
+  return new Map(
+    project.agents.flatMap((agent) => {
+      const samples = samplesOf(project, agent)
+      return samples === undefined ? [] : [[agent, samples] as const]
+    }),
+  )
+}
+
+/** Makes <folder> hold exactly these samples, as <agent>.json, for the guard to hand to the view. */
+export function writeSamples(samples: ProjectSamples, folder: string): void {
   mkdirSync(folder, { recursive: true })
-  for (const agent of project.agents) {
-    const samples = samplesOf(project, agent)
-    if (samples !== undefined) writeFileSync(join(folder, `${agent}.json`), JSON.stringify(samples))
+  for (const name of readdirSync(folder)) rmSync(join(folder, name), { force: true })
+  for (const [agent, held] of samples) {
+    writeFileSync(join(folder, `${agent}.json`), JSON.stringify(held))
   }
 }

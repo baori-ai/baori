@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -196,4 +196,32 @@ void test('AC-20: a guard that cannot be reached stops the new worker', async ()
   assert.equal(await nextWorker(gone), 'done')
   assert.equal(worker.stopped(), 1)
   assert.equal(heard.err.length, 1)
+})
+
+const withSamples = (): { root: string; folder: string } => {
+  const root = projectWith({ 'refund.json': example })
+  mkdirSync(join(root, 'app/agents/one'), { recursive: true })
+  writeFileSync(join(root, 'app/agents/one/agent.yaml'), 'name: one\n')
+  writeFileSync(join(root, 'app/agents/one/samples.json'), '[{"id":"new"}]')
+  const folder = join(root, 'samples')
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(join(folder, 'one.json'), '[{"id":"old"}]')
+  writeFileSync(join(folder, 'gone.json'), '[{"id":"removed"}]')
+  return { root, folder }
+}
+
+void test('FR-20: a rebuild the guard refuses leaves the samples Play sends as they were', async () => {
+  const { root, folder } = withSamples()
+  const { stage } = await stageOf(root, fakeWorker(), { status: 400, sentence: 'no' })
+  assert.equal(await nextWorker(stage), 'done')
+  assert.equal(readFileSync(join(folder, 'one.json'), 'utf8'), '[{"id":"old"}]')
+  assert.ok(existsSync(join(folder, 'gone.json')))
+})
+
+void test('FR-11: an accepted swap writes the samples and clears one no longer in the project', async () => {
+  const { root, folder } = withSamples()
+  const { stage } = await stageOf(root, fakeWorker(), { status: 200, body: { generation: 1 } })
+  assert.equal(await nextWorker(stage), 'done')
+  assert.equal(readFileSync(join(folder, 'one.json'), 'utf8'), '[{"id":"new"}]')
+  assert.ok(!existsSync(join(folder, 'gone.json')))
 })

@@ -9,7 +9,7 @@ import { buildProject, type Built } from './build/build-project.js'
 import { buildGuard, startGuardProcess, type GuardBuild } from './guard-process.js'
 import type { Io } from './io.js'
 import { plansFolder } from './build/plans-folder.js'
-import { startChoiceOf, writeSamples, type StartChoice } from './dev/samples.js'
+import { projectSamples, startChoiceOf, writeSamples, type StartChoice } from './dev/samples.js'
 import { viewBundle } from './dev/view-bundle.js'
 import { landingOf, plansFingerprint, watchLanded } from './dev/landed-plans.js'
 import { nextWorker } from './dev/next-worker.js'
@@ -115,7 +115,7 @@ async function serve(stage: Omit<Stage, 'binary' | 'start' | 'baseline'>): Promi
   const baseline = plansFingerprint(join(built.project.root, plansFolder))
   printBuilt(built.agents, io)
   const start = startChoiceOf(built.project)
-  writeSamples(built.project, samplesFolder(scratch))
+  writeSamples(projectSamples(built.project), samplesFolder(scratch))
   if (signals.received()) return 0
   io.out('Building the guard. The first build can take a minute.')
   const binary = await seams.buildGuard({ scratch, signal: signals.abort })
