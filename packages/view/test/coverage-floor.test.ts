@@ -60,14 +60,14 @@ void test('AC-12: lines that hold only types or nothing are not counted against 
   )
 })
 
-void test('AC-12: a comment and the signature line above an arrow body are not counted', () => {
+void test('AC-12: a comment and an arrow that spans lines are not counted, as the functions figure holds it', () => {
   const source = [
     '/** A comment. */',
     'export const f = (a: string): string =>',
     '  a.trim()',
     'export const g = (a: string): string => a',
   ].join('\n')
-  assert.deepEqual([...erasedLines(source)], [1, 2])
+  assert.deepEqual([...erasedLines(source)], [1, 2, 3])
 })
 
 void test('AC-12: an executed line beside a type still counts when no run reached it', () => {

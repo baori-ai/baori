@@ -63,8 +63,9 @@ const arrowOf = (node: ts.Statement): ts.ArrowFunction | undefined => {
 
 /**
  * The lines Node reports as uncovered that hold no code a run could reach: types, comments, blanks,
- * and the signature lines of an arrow that spans lines, which tsx's source map leaves out. An arrow
- * no run called still counts against the file through the functions figure.
+ * and the lines of an arrow that spans lines up to its block, or all of them for an expression, which
+ * tsx's source map loses. An arrow no run called still counts through the functions figure, and a
+ * side no run took through the branches figure.
  */
 export function erasedLines(source: string): ReadonlySet<number> {
   const file = ts.createSourceFile('file.ts', source, ts.ScriptTarget.ESNext, true)
@@ -80,8 +81,7 @@ export function erasedLines(source: string): ReadonlySet<number> {
     if (isErased(node)) mark(start, lineOf(node.getEnd()))
     const arrow = arrowOf(node)
     if (arrow !== undefined && lineOf(arrow.getEnd()) > start) {
-      const bodyLine = lineOf(arrow.body.getStart())
-      mark(start, ts.isBlock(arrow.body) ? bodyLine : bodyLine - 1)
+      mark(start, lineOf(ts.isBlock(arrow.body) ? arrow.body.getStart() : arrow.getEnd()))
     }
   }
   source.split('\n').forEach((text, at) => {
