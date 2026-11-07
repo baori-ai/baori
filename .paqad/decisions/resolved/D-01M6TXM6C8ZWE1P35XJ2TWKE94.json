@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6TXM6C8ZWE1P35XJ2TWKE94",
+  "category": "spec.change",
+  "title": "The open-route rule's scope departs from frozen FR-84 and AC-30",
+  "context": "FR-84 says .public() or by none in entries/ is a finding outside the example and test fixtures. The built script 002-no-open-route.mjs skips the example, its own __fixtures__ and any path under any src/ folder. The repo's rule-fixture-scope test lets a rule script skip only its own fixtures, so skipping test fixtures conflicts with an existing repo rule. The doc line still says test fixtures are allowed.",
+  "options": [
+    {
+      "option_key": "narrow",
+      "label": "Re-freeze FR-84 and AC-30 to what the repo allows: skip the example and the rule's own fixtures only, narrow src/ to packages/baori/src/, fix the doc line",
+      "one_line_preview": "Re-freeze FR-84 and AC-30 to what the repo allows: skip the example and the rule's own fixtures only, narrow src/ to packages/baori/src/, fix the doc line",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "script-to-spec",
+      "label": "Change the script back to FR-84: also skip test fixtures, which means changing the rule-fixture-scope test to allow it, and narrow src/ to packages/baori/src/",
+      "one_line_preview": "Change the script back to FR-84: also skip test fixtures, which means changing the rule-fixture-scope test to allow it, and narrow src/ to packages/baori/src/",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "narrow",
+  "created_at": "2026-11-07T11:52:11.912Z",
+  "status": "resolved",
+  "change": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question covers the open-route rule's scope."
+  },
+  "chosen": "narrow",
+  "rationale": "Owner chose to re-freeze FR-84 and AC-30 to the narrow scope",
+  "resolved_at": "2026-11-07T12:06:35.031Z",
+  "decision_id": "D-01M6TXM6C8ZWE1P35XJ2TWKE94",
+  "fingerprint": "sha256:c942a23fabc53cd89105f315814f9b8160b06ea67d984a0610a94269f5d2e96f",
+  "question": "The open-route rule's scope departs from frozen FR-84 and AC-30",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6TJ4X618HFMHNTRZMD6V5N6",
+  "ttl_until": "2026-12-07T11:52:11.912Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "narrow",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T12:06:35.031Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to re-freeze FR-84 and AC-30 to the narrow scope"
+  }
+}
