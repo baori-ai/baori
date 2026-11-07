@@ -124,6 +124,42 @@ void test('AC-9: explain mode passes axe in both themes', async () => {
   await page.getByRole('button', { name: 'Explain', exact: true }).click()
 })
 
+const playAndApprove = async (amount: string): Promise<void> => {
+  await play(page)
+  await page.waitForSelector('.approve:not([disabled])')
+  assert.equal(await page.locator('[data-card="approval"]').count(), 1)
+  await page.fill('#change-amount', amount)
+  await page.getByRole('button', { name: 'Approve', exact: true }).click()
+  await page.waitForSelector('[data-card="answered"]')
+}
+
+for (const [order, proposed, amount] of [
+  ['A-1003', '150', '120'],
+  ['A-1004', '180', '120'],
+  ['A-1005', '220', '120'],
+] as const) {
+  void test(`AC-48: another Play refunds a fresh order, ${order}, and the same answer lands`, async () => {
+    await playAndApprove(amount)
+    await liveWord(page, 'The run finished.')
+    assert.equal(await page.locator('[data-proposed="amount"]').textContent(), proposed)
+    assert.equal(await page.locator('[data-approved="amount"]').textContent(), amount)
+  })
+}
+
+void test('AC-49: when the samples run out the failure line teaches the rule and the restart', async () => {
+  await playAndApprove('120')
+  await liveWord(page, 'The run failed.')
+  const line = (await page.textContent('.notice')) ?? ''
+  assert.match(line, /already done once for order A-1001/)
+  assert.match(line, /unique rule on issue-refund/)
+  assert.match(line, /restarting baori dev resets it/)
+  assert.equal(await page.locator('.card-title-done').count(), 0)
+  assert.equal(await page.locator('[data-run-ended]').count(), 1)
+  const intoWrite = page.locator('[data-edge="refund>tool:issue-refund"]')
+  assert.equal(await intoWrite.getAttribute('data-line'), 'dashed')
+  await stage('5-failed')
+})
+
 void test('AC-14: the walk loaded nothing from another host', () => {
   assert.deepEqual(foreign, [])
 })

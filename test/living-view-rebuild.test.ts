@@ -47,13 +47,8 @@ interface Up {
   readonly view: string
 }
 
-const SECOND_ORDER = "{ id: 'A-1003', total: 150, currency: 'EUR', status: 'delivered' },"
-
 const up = async (): Promise<Up> => {
   const root = copyOfShop()
-  edit(root, 'app/fakes/shop.ts', (text) =>
-    text.replace('const orders: readonly Order[] = [', (found) => `${found}\n  ${SECOND_ORDER}`),
-  )
   const dev = startDev({ cwd: root, detached: true })
   await dev.serving()
   return { dev, root, view: dev.value(/View: (\S+)\//) }

@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6SMH7SRW56QHR8Z9EMJ7BDQ",
+  "category": "spec.change",
+  "title": "Second Play in one baori dev",
+  "context": "A second Play fails at the write on the guard's unique rule, after a green Approved card.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "More samples and fake orders over 100, plus a teaching sentence in the failure line",
+      "one_line_preview": "More samples and fake orders over 100, plus a teaching sentence in the failure line",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Only teach it",
+      "one_line_preview": "Only teach it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-06T23:54:03.448Z",
+  "status": "resolved",
+  "change": "01M6SA4J054A0YTSTVKN5Q7YD9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question is about this new view behaviour"
+  },
+  "chosen": "a",
+  "rationale": "Chosen by the owner in the question round after review, 7 November 2026",
+  "resolved_at": "2026-11-06T23:54:12.190Z",
+  "decision_id": "D-01M6SMH7SRW56QHR8Z9EMJ7BDQ",
+  "fingerprint": "sha256:55aed40d961ee836f9f5b4391bafb79939b3689d9d163c919b168c8e306b526f",
+  "question": "Second Play in one baori dev",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6SA4J054A0YTSTVKN5Q7YD9",
+  "ttl_until": "2026-12-06T23:54:03.448Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-06T23:54:12.190Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chosen by the owner in the question round after review, 7 November 2026"
+  }
+}

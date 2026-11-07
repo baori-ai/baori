@@ -4,6 +4,9 @@ import type { Order } from '../schemas/Order.js'
 const orders: readonly Order[] = [
   { id: 'A-1001', total: 140, currency: 'EUR', status: 'delivered' },
   { id: 'A-1002', total: 40, currency: 'EUR', status: 'shipped' },
+  { id: 'A-1003', total: 150, currency: 'EUR', status: 'delivered' },
+  { id: 'A-1004', total: 180, currency: 'EUR', status: 'delivered' },
+  { id: 'A-1005', total: 220, currency: 'EUR', status: 'delivered' },
 ]
 
 const customers: readonly Customer[] = [
