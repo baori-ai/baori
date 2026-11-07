@@ -29,6 +29,8 @@ type brokenStore struct {
 
 func (brokenStore) PendingApprovals() ([]store.Approval, error) { return nil, errBroken }
 
+func (brokenStore) Approval(string) (store.Approval, error) { return store.Approval{}, errBroken }
+
 func (brokenStore) Outbox() ([]store.Message, error) { return nil, errBroken }
 
 func (brokenStore) Runs(string) ([]store.Run, error) { return nil, errBroken }

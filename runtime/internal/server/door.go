@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -16,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/mcp"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // bearerOf reads the key from the Authorization header, the only place a key is taken from. The scheme is matched
@@ -189,17 +191,15 @@ func (s *Server) startByKey(w http.ResponseWriter, r *http.Request, req runReque
 	return "", false
 }
 
-func (s *Server) agentOfApproval(id string) (string, error) {
-	pending, err := s.options.Store.PendingApprovals()
+func (s *Server) runOfApproval(id string) (string, error) {
+	approval, err := s.options.Store.Approval(id)
+	if errors.Is(err, store.ErrNotFound) {
+		return "", nil
+	}
 	if err != nil {
-		return "", fmt.Errorf("listing the pending approvals: %w", err)
+		return "", fmt.Errorf("reading the approval: %w", err)
 	}
-	for _, approval := range pending {
-		if approval.ID == id {
-			return approval.RunID, nil
-		}
-	}
-	return "", nil
+	return approval.RunID, nil
 }
 
 // guardVersion is what the MCP server says it is.
