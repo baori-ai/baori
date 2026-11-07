@@ -238,3 +238,14 @@ void test('FR-3: the doc names both data classes outside the palette and the two
   assert.match(doc, /`internal` and `personal` use water and marigold/)
   assert.doesNotMatch(doc, /the one data class color outside the palette/)
 })
+
+void test('AC-11: --duration-travel and --duration-rest sit in tokens.css and the brand doc, and no other story token', () => {
+  assert.equal(tokens.get('--duration-travel'), '900ms')
+  assert.equal(tokens.get('--duration-rest'), '2500ms')
+  assert.match(doc, /^\| travel +\| 900ms +\|/m)
+  assert.match(doc, /^\| rest +\| 2500ms +\|/m)
+  assert.deepEqual(docDrift(doc, css), [])
+  for (const name of ['--duration-camera', '--duration-stamp', '--duration-fill', '--drop-core']) {
+    assert.equal(tokens.get(name), undefined, name)
+  }
+})

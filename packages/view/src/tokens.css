@@ -98,6 +98,8 @@
   --duration-fast: 120ms;
   --duration-normal: 240ms;
   --duration-slow: 480ms;
+  --duration-travel: 900ms;
+  --duration-rest: 2500ms;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0, 0, 0.2, 1);

@@ -8,10 +8,10 @@ Baori is an npm workspaces monorepo with two languages. TypeScript is what devel
 
 ## Languages and toolchains
 
-| Area | Language | Version required | Where it is declared |
-| --- | --- | --- | --- |
-| SDK, contract, view, demo | TypeScript 5.9, ES modules | Node 25 or later | root `package.json` `engines.node`, `tsconfig.base.json` |
-| Runtime (the guard) | Go | Go 1.26 or later, standard library only | `runtime/go.mod` |
+| Area                      | Language                   | Version required                        | Where it is declared                                     |
+| ------------------------- | -------------------------- | --------------------------------------- | -------------------------------------------------------- |
+| SDK, contract, view, demo | TypeScript 5.9, ES modules | Node 25 or later                        | root `package.json` `engines.node`, `tsconfig.base.json` |
+| Runtime (the guard)       | Go                         | Go 1.26 or later, standard library only | `runtime/go.mod`                                         |
 
 TypeScript compiler settings (`tsconfig.base.json`): target `ES2022`, `module` and `moduleResolution` `NodeNext`, `strict`, `verbatimModuleSyntax`, `isolatedModules`, `composite` project references from the root `tsconfig.json`. A project and the demo extend `baori/tsconfig.starter.json` instead: the same strict flags without `noImplicitOverride`, and no `composite`.
 
@@ -19,25 +19,25 @@ TypeScript compiler settings (`tsconfig.base.json`): target `ES2022`, `module` a
 
 npm workspaces, one lockfile: `package-lock.json` at the root. Workspaces, in the order the root `package.json` lists them:
 
-| Workspace | npm name | State |
-| --- | --- | --- |
-| `packages/contract` | `@baori/contract` | Built: schemas, generated types, validators, tests |
-| `packages/baori` | `baori` | Built: step classes, flow builder, compiler, the worker, the fakes, the CLI (`baori build`, `baori dev`), tests |
-| `packages/view` | `@baori/view` | Built: the Vite and React view, its tests, `src/tokens.css`, `public/brand.html` and the bundled fonts |
-| `examples/acme-shop` | `acme-shop` | Source: the refund and fraud-check agents, tests |
+| Workspace            | npm name          | State                                                                                                           |
+| -------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| `packages/contract`  | `@baori/contract` | Built: schemas, generated types, validators, tests                                                              |
+| `packages/baori`     | `baori`           | Built: step classes, flow builder, compiler, the worker, the fakes, the CLI (`baori build`, `baori dev`), tests |
+| `packages/view`      | `@baori/view`     | Built: the Vite and React view, its tests, `src/tokens.css`, `public/brand.html` and the bundled fonts          |
+| `examples/acme-shop` | `acme-shop`       | Source: the refund and fraud-check agents, tests                                                                |
 
 All four are `private: true`; nothing is published.
 
 ## Dependencies
 
-| Package | Runtime dependencies | Dev dependencies |
-| --- | --- | --- |
-| root | none | `typescript`, `tsx`, `@types/node`, `yaml` |
-| `@baori/contract` | `ajv` (JSON Schema 2020-12), `ajv-formats` | `json-schema-to-typescript`, `yaml` |
-| `baori` | `@baori/contract`, `@baori/view`, `@standard-schema/spec`, `yaml`; `zod` 4 as an optional peer | `zod` |
-| `@baori/view` | `@baori/contract`, `react`, `react-dom`, `@dagrejs/dagre` | `vite`, `playwright`, `axe-core`, `typescript`, `tsx`, `@types/node`, `@types/react`, `@types/react-dom` |
-| `acme-shop` | `baori`, `zod` | none |
-| `runtime` (Go) | none (rule RL-cc7d keeps it that way until the DBOS spike) | none |
+| Package           | Runtime dependencies                                                                           | Dev dependencies                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| root              | none                                                                                           | `typescript`, `tsx`, `@types/node`, `yaml`                                                               |
+| `@baori/contract` | `ajv` (JSON Schema 2020-12), `ajv-formats`                                                     | `json-schema-to-typescript`, `yaml`                                                                      |
+| `baori`           | `@baori/contract`, `@baori/view`, `@standard-schema/spec`, `yaml`; `zod` 4 as an optional peer | `zod`                                                                                                    |
+| `@baori/view`     | `@baori/contract`, `react`, `react-dom`, `@dagrejs/dagre`                                      | `vite`, `playwright`, `axe-core`, `typescript`, `tsx`, `@types/node`, `@types/react`, `@types/react-dom` |
+| `acme-shop`       | `baori`, `zod`                                                                                 | none                                                                                                     |
+| `runtime` (Go)    | none (rule RL-cc7d keeps it that way until the DBOS spike)                                     | none                                                                                                     |
 
 ## Testing
 
@@ -47,34 +47,34 @@ All four are `private: true`; nothing is published.
 
 ## Commands
 
-| What | Command | Works today |
-| --- | --- | --- |
-| Install | `npm install` | yes |
-| Test the contract | `npm test --workspace packages/contract` | yes, 79 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
-| Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 7 November 2026: 79 contract, 1002 SDK, 297 view, 45 demo and 537 tooling tests with no failures, then the Go tests of the 15 packages that have them |
-| Test the view | `npm test --workspace packages/view` | yes, after `npm run build` and with Chromium installed, 297 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src/state`, `src/diagram` and `src/data` |
-| Test the SDK | `npm test --workspace packages/baori` | yes, 1002 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
-| Test the demo | `npm test --workspace examples/acme-shop` | yes, 45 tests on 7 November 2026 |
-| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 537 tests on 7 November 2026, with no failures |
-| Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 1982 TAP tests, then the Go tests of the 15 packages with tests, on 7 November 2026. The view's `scripts/run-tests.ts` puts the reporter `NODE_OPTIONS` names in place of its screen reporter, so the whole run prints TAP, the lcov is still written and the per-file floor still runs |
-| Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
-| Build | `npm run build` (builds `packages/contract`, `packages/baori`, then `packages/view`) | yes; `acme-shop` is not in it. `npm test` runs no build: a test that reads the view bundle fails with a sentence naming the build when it is missing or stale |
-| Install the walk's browser | `npx playwright install chromium`, once per machine | yes; there is no postinstall download, and `packages/view/test/walk.test.ts` fails naming this command when Chromium is missing |
-| Typecheck | `npm run typecheck` (`tsc -b`) | yes |
-| Build the runtime | `npm run runtime:build` | yes, builds `runtime/bin/baori-guard` from `cmd/guard` |
-| Test the runtime | `npm run test:go` | yes, 658 test functions on 7 November 2026, with the race detector and coverage. The guard's `testclock` build tag adds `POST /api/clock`, which moves the scheduler's clock, from this machine and with the dev key only. The entries acceptance test builds the guard with it; the shipped guard has no such route |
-| Run the guard | `cd runtime && go run ./cmd/guard serve` | yes: it needs compiled plans in `.baori/plans` and a worker. `baori dev` starts both for you; run by hand, a program starts the worker with `startWorker` from `baori/worker`. `guard version` prints `baori guard 0.1.0` |
-| Build the plans | `baori build`, from a project's folder (`npm run build --workspace examples/acme-shop` for the demo) | yes, after `npm run build`: writes `.baori/plans/<agent>.json` for each agent and `.baori/entries.json` from `entries/`. An open route stops it for any target but localhost |
-| List the ways in | `baori entries:list`, from a project's folder, `--json` for tools | yes: the kind, address, agent, module, auth and rate limit of every route. `baori dev` prints the same table at startup, under the view link |
-| Manage keys | `baori key:create <name> --can <perm,...> [--expires <days>d]`, `baori key:list`, `baori key:revoke <name>` | yes: they write `.baori/keys.json`, which holds hashes only. See [keys](../keys/README.md) |
-| Dev server | `baori dev`, from a project's folder (`npm run dev` at the root runs it in the demo) | yes, after `npm run build`, on fakes, with Go installed, on Mac and Linux only, from a clone of this repository. Limits: [the CLI](../../modules/framework/features/cli/business.md#limits), including that a repeated order in one `baori dev` fails at the refund, which the demo's four samples reach on a fifth Play |
-| Check the rules | `npm run rules` | yes, 51 scripts, no findings and every fixture judged right on 7 November 2026; it needs paqad-ai, see below |
-| Lint TypeScript | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked) | yes, 0 findings |
-| Check formatting | `npm run format:check` (Prettier) | yes, clean |
-| Unused code and dependencies | `npm run knip` | yes, it exits 1 and is no gate: it reports the unresolved `tap` reporter of `test:tap`, and the `paqad-ai` binary the tests call, which no manifest lists |
-| Duplicated code | `npm run duplicates` (jscpd) | yes, 0 clones |
-| Lint Go | `npm run lint:go` (`golangci-lint`, `runtime/.golangci.yml`) | yes, 0 issues on 5 November 2026 at 5ba5116 |
-| Vulnerability scan | `npm run vulncheck` (`govulncheck`, `osv-scanner`) | yes, one medium advisory in a dev dependency |
+| What                         | Command                                                                                                     | Works today                                                                                                                                                                                                                                                                                                              |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Install                      | `npm install`                                                                                               | yes                                                                                                                                                                                                                                                                                                                      |
+| Test the contract            | `npm test --workspace packages/contract`                                                                    | yes, 79 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src`                                                                                                                                                                                                                            |
+| Test everything              | `npm test`                                                                                                  | yes, after `npm run build`, it passes end to end on 7 November 2026: 79 contract, 1002 SDK, 347 view, 45 demo and 540 tooling tests with no failures, then the Go tests of the 15 packages that have them                                                                                                                |
+| Test the view                | `npm test --workspace packages/view`                                                                        | yes, after `npm run build` and with Chromium installed, 347 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src/state`, `src/diagram` and `src/data`                                                                                                                                    |
+| Test the SDK                 | `npm test --workspace packages/baori`                                                                       | yes, 1002 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src`                                                                                                                                                                                                                          |
+| Test the demo                | `npm test --workspace examples/acme-shop`                                                                   | yes, 45 tests on 7 November 2026                                                                                                                                                                                                                                                                                         |
+| Test the tooling setup       | `npm run test:tooling` (`test/*.test.ts`)                                                                   | yes, after `npm run build`, 540 tests (538 pass, 2 skipped) on 7 November 2026, with no failures                                                                                                                                                                                                                         |
+| Test everything as TAP       | `npm run test:tap` (what paqad's checks run)                                                                | yes, 2013 TAP tests, then the Go tests of the 15 packages with tests, on 7 November 2026. The view's `scripts/run-tests.ts` puts the reporter `NODE_OPTIONS` names in place of its screen reporter, so the whole run prints TAP, the lcov is still written and the per-file floor still runs                             |
+| Regenerate contract types    | `npm run generate --workspace packages/contract`                                                            | yes                                                                                                                                                                                                                                                                                                                      |
+| Build                        | `npm run build` (builds `packages/contract`, `packages/baori`, then `packages/view`)                        | yes; `acme-shop` is not in it. `npm test` runs no build: a test that reads the view bundle fails with a sentence naming the build when it is missing or stale                                                                                                                                                            |
+| Install the walk's browser   | `npx playwright install chromium`, once per machine                                                         | yes; there is no postinstall download, and `packages/view/test/walk.test.ts` fails naming this command when Chromium is missing                                                                                                                                                                                          |
+| Typecheck                    | `npm run typecheck` (`tsc -b`)                                                                              | yes                                                                                                                                                                                                                                                                                                                      |
+| Build the runtime            | `npm run runtime:build`                                                                                     | yes, builds `runtime/bin/baori-guard` from `cmd/guard`                                                                                                                                                                                                                                                                   |
+| Test the runtime             | `npm run test:go`                                                                                           | yes, 658 test functions on 7 November 2026, with the race detector and coverage. The guard's `testclock` build tag adds `POST /api/clock`, which moves the scheduler's clock, from this machine and with the dev key only. The entries acceptance test builds the guard with it; the shipped guard has no such route     |
+| Run the guard                | `cd runtime && go run ./cmd/guard serve`                                                                    | yes: it needs compiled plans in `.baori/plans` and a worker. `baori dev` starts both for you; run by hand, a program starts the worker with `startWorker` from `baori/worker`. `guard version` prints `baori guard 0.1.0`                                                                                                |
+| Build the plans              | `baori build`, from a project's folder (`npm run build --workspace examples/acme-shop` for the demo)        | yes, after `npm run build`: writes `.baori/plans/<agent>.json` for each agent and `.baori/entries.json` from `entries/`. An open route stops it for any target but localhost                                                                                                                                             |
+| List the ways in             | `baori entries:list`, from a project's folder, `--json` for tools                                           | yes: the kind, address, agent, module, auth and rate limit of every route. `baori dev` prints the same table at startup, under the view link                                                                                                                                                                             |
+| Manage keys                  | `baori key:create <name> --can <perm,...> [--expires <days>d]`, `baori key:list`, `baori key:revoke <name>` | yes: they write `.baori/keys.json`, which holds hashes only. See [keys](../keys/README.md)                                                                                                                                                                                                                               |
+| Dev server                   | `baori dev`, from a project's folder (`npm run dev` at the root runs it in the demo)                        | yes, after `npm run build`, on fakes, with Go installed, on Mac and Linux only, from a clone of this repository. Limits: [the CLI](../../modules/framework/features/cli/business.md#limits), including that a repeated order in one `baori dev` fails at the refund, which the demo's four samples reach on a fifth Play |
+| Check the rules              | `npm run rules`                                                                                             | yes, 51 scripts, no findings and every fixture judged right on 7 November 2026; it needs paqad-ai, see below                                                                                                                                                                                                             |
+| Lint TypeScript              | `npm run lint` (ESLint, `typescript-eslint` strict-type-checked)                                            | yes, 0 findings                                                                                                                                                                                                                                                                                                          |
+| Check formatting             | `npm run format:check` (Prettier)                                                                           | yes, clean                                                                                                                                                                                                                                                                                                               |
+| Unused code and dependencies | `npm run knip`                                                                                              | yes, it exits 1 and is no gate: it reports the unresolved `tap` reporter of `test:tap`, and the `paqad-ai` binary the tests call, which no manifest lists                                                                                                                                                                |
+| Duplicated code              | `npm run duplicates` (jscpd)                                                                                | yes, 0 clones                                                                                                                                                                                                                                                                                                            |
+| Lint Go                      | `npm run lint:go` (`golangci-lint`, `runtime/.golangci.yml`)                                                | yes, 0 issues on 5 November 2026 at 5ba5116                                                                                                                                                                                                                                                                              |
+| Vulnerability scan           | `npm run vulncheck` (`govulncheck`, `osv-scanner`)                                                          | yes, one medium advisory in a dev dependency                                                                                                                                                                                                                                                                             |
 
 ## The rules check
 
@@ -88,12 +88,12 @@ A lefthook pre-push job runs it. A second job runs `paqad-ai git-workflow check-
 
 Gaps the owner accepted, and one to watch:
 
-| Gap | What it means |
-| --- | --- |
-| A fresh clone | Uncovered until hooks are installed, by `npm install` or `npx lefthook install` |
-| `--no-verify` | Skips the job |
-| A laptop without paqad | Cannot push, because `npm run rules` exits non-zero there |
-| No server check | There is no `.github` folder, so the pre-push job is the only automatic stop, beside the pre-commit prettier, eslint, gofumpt and `pre-push-hook-intact` jobs |
+| Gap                                            | What it means                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A fresh clone                                  | Uncovered until hooks are installed, by `npm install` or `npx lefthook install`                                                                                                                                                                                                                                                                             |
+| `--no-verify`                                  | Skips the job                                                                                                                                                                                                                                                                                                                                               |
+| A laptop without paqad                         | Cannot push, because `npm run rules` exits non-zero there                                                                                                                                                                                                                                                                                                   |
+| No server check                                | There is no `.github` folder, so the pre-push job is the only automatic stop, beside the pre-commit prettier, eslint, gofumpt and `pre-push-hook-intact` jobs                                                                                                                                                                                               |
 | `paqad-ai update` after lefthook owns the hook | Tracked in [TD-01M6REMJCSJQWJV707ENGW9J4Z](../tech-debt/TD-01M6REMJCSJQWJV707ENGW9J4Z.md): paqad's installer does not see its check in lefthook's file and appends its block to it, and that block's exit status then replaces lefthook's, so a failed job no longer stops the push. Delete the two appended lines from `.git/hooks/pre-push` to restore it |
 
 ## Lint and format tooling

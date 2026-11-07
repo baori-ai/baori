@@ -100,6 +100,8 @@ The owner accepted the rest of this section and the next three on 6 November 202
 | fast     | 120ms |
 | normal   | 240ms |
 | slow     | 480ms |
+| travel   | 900ms |
+| rest     | 2500ms |
 
 | Easing            | Value                      |
 | ----------------- | -------------------------- |

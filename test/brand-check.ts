@@ -4,7 +4,7 @@ const OFF_ORIGIN =
   /https?:|\bsrc=|\bsrcset\s*=|<script|@import|javascript:|["'=]\s*\/\/|url\(\s*['"]?\/\//i
 const DOC_TOKEN_ROW = /^\| `(--[a-z0-9-]+)` +\| ([^|]+?) +\|/gm
 const DOC_COLOR_ROW = /^\| (well|sandstone|water|marigold|sindoor) +\| (#[0-9A-Fa-f]{6}) +\|/gm
-const DOC_DURATION_ROW = /^\| (fast|normal|slow) +\| (\d+ms) +\|/gm
+const DOC_DURATION_ROW = /^\| ([a-z]+) +\| (\d+ms) +\|/gm
 const DOC_THEME_ROW =
   /^\| `(?:--color-)?((?:surface|muted|public|internal|personal|secret))` +\| ([^|]+?) +\| ([^|]+?) +\|/gm
 const RECORDED = /^--(?:duration|ease|text|space|radius)-/

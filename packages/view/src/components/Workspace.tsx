@@ -3,7 +3,6 @@ import type { ReactElement } from 'react'
 import { realClock } from '../data/clock.js'
 import type { AppModel } from '../hooks/use-app.js'
 import { canPlay, isEmptyState } from '../state/reduce-view.js'
-import { announcement } from '../state/selectors.js'
 import { EmptyState } from './EmptyState.js'
 import { Header } from './Header.js'
 import { Notices } from './Notices.js'
@@ -14,7 +13,7 @@ export interface WorkspaceProps {
 }
 
 export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
-  const { state, dispatch, plan, graph, play, sentences } = model
+  const { state, dispatch, plan, graph, play, sentences, caption } = model
   const empty = isEmptyState(state)
   return (
     <main className="main">
@@ -31,9 +30,6 @@ export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
       />
       {empty ? <EmptyState onPlay={play} /> : null}
       <Notices state={state} />
-      <p className="sr-only" aria-live="polite" data-live="yes">
-        {announcement(state.run)}
-      </p>
       {graph === undefined ? null : (
         <Stage
           graph={graph}
@@ -49,6 +45,9 @@ export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
           sentences={sentences}
         />
       )}
+      <p className="caption" aria-live="polite" data-caption="yes">
+        {caption}
+      </p>
     </main>
   )
 }
