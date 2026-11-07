@@ -12,7 +12,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const ENTRIES = /(^|\/)entries\/[^/]+\.(ts|mts|js|mjs)$/;
-const ALLOWED = /^examples\/acme-shop\/|(^|\/)(__fixtures__|test|tests|src)\//;
+const ALLOWED = /^examples\/acme-shop\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|(^|\/)src\//;
 const OPEN = [
   ['marks a route .public()', /\.public\(\s*\)/],
   ["gives a group by: 'none'", /\bby\s*:\s*['"`]none['"`]/],
