@@ -218,3 +218,13 @@ void test('AC-5: a sub-agent that finds fraud says the plan verdict the other wa
     'Back out of the fraud check: it does not look clean (risk score 0.9).',
   ])
 })
+
+void test('a risk score is said to two decimals, never with the float noise of a sum', () => {
+  const events = [
+    started(),
+    begin(2, 'fraud', 'agent'),
+    custom(3, 'agent.finished', { step: stepRef('fraud') }),
+    end(4, 'fraud', { output: { ok: true, score: 0.28250000000000003 } }),
+  ]
+  assert.match(said(events).at(-1)?.[1] ?? '', /\(risk score 0\.28\)\.$/)
+})
