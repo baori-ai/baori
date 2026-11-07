@@ -47,6 +47,7 @@ type Event struct {
 	Version string `json:"version,omitempty"`
 	Mode    string `json:"mode,omitempty"`
 	Entry   string `json:"entry,omitempty"`
+	Actor   *Actor `json:"actor,omitempty"`
 
 	Message string `json:"message,omitempty"`
 	Code    string `json:"code,omitempty"`
@@ -54,6 +55,29 @@ type Event struct {
 	Name  string         `json:"name,omitempty"`
 	Value map[string]any `json:"value,omitempty"`
 	By    string         `json:"by,omitempty"`
+}
+
+// The kinds of actor that can start a run.
+const (
+	ActorKey    = "api-key"
+	ActorSystem = "system"
+	ActorNone   = "none"
+	ActorDev    = "dev"
+)
+
+// Actor is who started a run, decided by the guard alone: a named key, the scheduler, no key, or the dev key. It
+// never holds the key itself.
+type Actor struct {
+	Kind string `json:"kind"`
+	Name string `json:"name,omitempty"`
+}
+
+// OrNone gives the actor, or kind none when it is empty.
+func (a Actor) OrNone() Actor {
+	if a.Kind == "" {
+		return Actor{Kind: ActorNone}
+	}
+	return a
 }
 
 // Trace is the W3C trace context of an event.

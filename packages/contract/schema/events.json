@@ -157,6 +157,7 @@
         "agent",
         "version",
         "mode",
+        "actor",
         "threadId"
       ],
       "properties": {
@@ -180,6 +181,9 @@
         "entry": {
           "type": "string",
           "description": "The way in that started the run."
+        },
+        "actor": {
+          "$ref": "#/$defs/actor"
         },
         "input": {
           "description": "The run input, after validation. Omitted when captureContent is off."
@@ -999,6 +1003,30 @@
         },
         "attempt": {
           "type": "integer"
+        }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "description": "Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, or the dev key in fakes mode. Never the key itself.",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "api-key",
+            "system",
+            "none",
+            "dev"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The key name, or schedule:<agent> for the scheduler."
         }
       }
     }

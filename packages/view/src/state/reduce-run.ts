@@ -51,6 +51,7 @@ const handlers: HandlerTable = {
     agent: event.agent,
     version: event.version,
     mode: event.mode,
+    ...('actor' in event ? { actor: event.actor } : {}),
     status: 'running',
     startedAt: event.timestamp,
     ...('input' in event ? { input: event.input } : {}),

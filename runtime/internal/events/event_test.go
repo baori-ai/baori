@@ -42,6 +42,7 @@ func runShapes() []shape {
 	return []shape{
 		{"run started", events.Event{
 			Type: events.TypeRunStarted, ThreadID: "t", Agent: "a", Version: "1.0.0", Mode: "fakes",
+			Actor: &events.Actor{Kind: events.ActorKey, Name: "desk"},
 		}},
 		{"run finished", events.Event{
 			Type: events.TypeRunFinished, Outcome: events.OutcomeStopped, StoppedBy: step, Cost: cost, Result: map[string]any{},

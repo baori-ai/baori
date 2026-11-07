@@ -786,6 +786,7 @@ export interface RunStarted {
    * The way in that started the run.
    */
   entry?: string
+  actor: Actor
   /**
    * The run input, after validation. Omitted when captureContent is off.
    */
@@ -796,6 +797,16 @@ export interface RunStarted {
    * AG-UI requires it; the runtime generates one when the caller gives none.
    */
   threadId: string
+}
+/**
+ * Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, or the dev key in fakes mode. Never the key itself.
+ */
+export interface Actor {
+  kind: 'api-key' | 'system' | 'none' | 'dev'
+  /**
+   * The key name, or schedule:<agent> for the scheduler.
+   */
+  name?: string
 }
 export interface RunFinished {
   type: 'RUN_FINISHED'
