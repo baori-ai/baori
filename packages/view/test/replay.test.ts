@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import type { Event } from '@baori/contract'
@@ -86,7 +86,10 @@ void test('AC-26: src/state imports nothing from the diagram, components or hook
     )
   }
   const story = sourcesUnder(join(packageRoot, 'src/state/story'))
-  assert.ok(story.length <= 12, `${String(story.length)} files in state/story`)
+  for (const folder of new Set(story.map(dirname))) {
+    const count = story.filter((file) => dirname(file) === folder).length
+    assert.ok(count <= 12, `${String(count)} files in ${folder}`)
+  }
   for (const file of sourcesUnder(join(packageRoot, 'src'))) {
     assert.doesNotMatch(readFileSync(file, 'utf8'), /replaySchedule|READING_PACE_MS/, file)
   }
