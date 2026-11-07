@@ -19,7 +19,7 @@ export interface StageMoves {
   readonly onPointerMove: (event: PointerEvent) => void
   readonly onPointerUp: () => void
   readonly onPointerLeave: () => void
-  readonly onClickCapture: (event: { stopPropagation: () => void }) => void
+  readonly onClickCapture: (event: { readonly detail: number; stopPropagation: () => void }) => void
 }
 
 interface MoveEdges {
@@ -67,7 +67,7 @@ const useDrag = (panBy: MoveEdges['panBy']): Drag => {
     onPointerUp: endDrag,
     onPointerLeave: endDrag,
     onClickCapture: (event) => {
-      if (dragged.current) event.stopPropagation()
+      if (dragged.current && event.detail !== 0) event.stopPropagation()
       dragged.current = false
     },
   }
