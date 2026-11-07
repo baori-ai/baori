@@ -41,6 +41,12 @@ void test('AC-18: a new set lands only once two reads agree', () => {
   assert.equal(landed(), false)
 })
 
+void test('FR-14: a baseline handed in stands, so a set that landed since it was read lands', () => {
+  const landed = landingOf(() => 'after', 'before')
+  assert.equal(landed(), false)
+  assert.equal(landed(), true)
+})
+
 void test('AC-18: a set going back before it settles lands nothing', () => {
   let current = 'a'
   const landed = landingOf(() => current)

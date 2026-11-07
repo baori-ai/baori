@@ -35,6 +35,7 @@ interface Stage {
   readonly signals: Signals
   readonly binary: string
   readonly start: StartChoice
+  readonly baseline: string
 }
 
 const samplesFolder = (scratch: string): string => join(scratch, 'samples')
@@ -88,7 +89,7 @@ function watchRebuilds(
   const { guardUrl, set } = live
   return watchLanded(
     {
-      landed: landingOf(() => plansFingerprint(folder)),
+      landed: landingOf(() => plansFingerprint(folder), stage.baseline),
       onLanded: (lastTry) =>
         nextWorker(
           {
@@ -108,9 +109,10 @@ function watchRebuilds(
   )
 }
 
-async function serve(stage: Omit<Stage, 'binary' | 'start'>): Promise<number> {
+async function serve(stage: Omit<Stage, 'binary' | 'start' | 'baseline'>): Promise<number> {
   const { io, seams, scratch, signals } = stage
   const built = await buildProject(io.cwd)
+  const baseline = plansFingerprint(join(built.project.root, plansFolder))
   printBuilt(built.agents, io)
   const start = startChoiceOf(built.project)
   writeSamples(built.project, samplesFolder(scratch))
@@ -124,7 +126,7 @@ async function serve(stage: Omit<Stage, 'binary' | 'start'>): Promise<number> {
   const { project, plans } = built
   const worker = await startWorker({ root: project.root, plans, port: 0, onLog })
   try {
-    return await beside({ ...stage, binary, start }, worker, built)
+    return await beside({ ...stage, binary, start, baseline }, worker, built)
   } finally {
     await worker.stop()
   }

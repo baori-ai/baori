@@ -21,8 +21,8 @@ export function plansFingerprint(folder: string): string {
 }
 
 /** Says when a new set has landed: only once two reads agree, so a whole-project build is one set. */
-export function landingOf(read: () => string): () => boolean {
-  let settled = read()
+export function landingOf(read: () => string, baseline: string = read()): () => boolean {
+  let settled = baseline
   let seen: string | undefined
   return () => {
     const now = read()
