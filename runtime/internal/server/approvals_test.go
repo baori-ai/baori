@@ -50,7 +50,9 @@ func lateSite(t *testing.T) (*site, *movedClock) {
 	if err := plans.Reload(); err != nil {
 		t.Fatalf("loading plans: %v", err)
 	}
-	s.server = server.New(server.Options{Engine: s.engine, Store: s.store, Hub: hub, Plans: plans, Logger: logger})
+	s.server = server.New(server.Options{
+		Entries: refundRoutes(t), Engine: s.engine, Store: s.store, Hub: hub, Plans: plans, Logger: logger,
+	})
 	web := httptest.NewServer(s.server.Handler())
 	t.Cleanup(web.Close)
 	s.url = web.URL

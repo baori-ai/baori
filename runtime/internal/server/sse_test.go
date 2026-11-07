@@ -86,6 +86,7 @@ func TestLastEventIDContinuesAfterThatEvent(t *testing.T) {
 	s := newSite(t)
 	runID := finishedRun(s)
 	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, s.url+eventsURL(runID, ""), http.NoBody)
+	req.Header.Set("Authorization", devBearer)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
@@ -114,6 +115,7 @@ func TestABadLastEventIDIsRefused(t *testing.T) {
 	s := newSite(t)
 	runID := finishedRun(s)
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, eventsURL(runID, ""), http.NoBody)
+	r.Header.Set("Authorization", devBearer)
 	r.Header.Set("Last-Event-ID", "abc")
 	r.Host = loopHost
 	w := httptest.NewRecorder()
@@ -132,6 +134,7 @@ func openStream(t *testing.T, s *site, runID, query string) (*bufio.Scanner, fun
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.url+eventsURL(runID, query), http.NoBody)
+	req.Header.Set("Authorization", devBearer)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
@@ -219,6 +222,7 @@ func TestAWriterThatCannotStreamEndsTheStreamEarly(t *testing.T) {
 	s := newSite(t)
 	runID := finishedRun(s)
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, eventsURL(runID, ""), http.NoBody)
+	r.Header.Set("Authorization", devBearer)
 	r.Host = loopHost
 	w := struct{ http.ResponseWriter }{httptest.NewRecorder()}
 	s.server.Handler().ServeHTTP(w, r)

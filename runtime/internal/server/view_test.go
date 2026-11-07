@@ -30,8 +30,10 @@ func viewFiles() fstest.MapFS {
 func viewServe(view fs.FS, host, target string) *httptest.ResponseRecorder {
 	api := server.New(server.Options{View: view})
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://"+hostLocal+"/", http.NoBody)
+	r.Header.Set("Authorization", devBearer)
 	r.URL.Path = ""
 	parsed := httptest.NewRequestWithContext(context.Background(), http.MethodGet, target, http.NoBody)
+	parsed.Header.Set("Authorization", devBearer)
 	r.URL = parsed.URL
 	r.RequestURI = target
 	r.Host = host

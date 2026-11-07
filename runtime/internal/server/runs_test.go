@@ -159,6 +159,7 @@ const eventPath = "/api/events"
 func eventRequest(t *testing.T, remote, body string, headers map[string]string) *http.Request {
 	t.Helper()
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, eventPath, strings.NewReader(body))
+	r.Header.Set("Authorization", devBearer)
 	r.RemoteAddr = remote
 	r.Host = loopHost
 	r.Header.Set("Content-Type", jsonType)

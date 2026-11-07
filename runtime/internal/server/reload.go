@@ -131,7 +131,7 @@ func (s *Server) workers(w http.ResponseWriter, r *http.Request) {
 }
 
 // startPaired starts a run on the plan and the worker that belong together right now.
-func (s *Server) startPaired(req runRequest) (string, error) {
+func (s *Server) startPaired(req startSpec) (string, error) {
 	s.pair.mu.RLock()
 	defer s.pair.mu.RUnlock()
 	p, err := s.options.Plans.Lookup(req.Agent)
@@ -141,9 +141,9 @@ func (s *Server) startPaired(req runRequest) (string, error) {
 	return s.startOn(p, req)
 }
 
-func (s *Server) startOn(p *plan.Plan, req runRequest) (string, error) {
+func (s *Server) startOn(p *plan.Plan, req startSpec) (string, error) {
 	runID, err := s.options.Engine.Start(engine.StartRequest{
-		Plan: p, Input: req.Input, ThreadID: req.ThreadID, Entry: req.Entry, Actor: req.Actor,
+		Plan: p, Input: req.Input, ThreadID: req.ThreadID, Entry: req.entry, Actor: req.actor,
 	})
 	if err != nil {
 		return "", fmt.Errorf("starting a run of %s: %w", req.Agent, err)
