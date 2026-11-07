@@ -6,23 +6,36 @@ export interface OutputButtonProps {
   readonly done: boolean
   readonly onOpen: (path: string) => void
   readonly plain?: boolean
+  readonly ending?: 'filled' | 'stopped' | undefined
 }
 
-const wordOf = (done: boolean, plain: boolean): string => {
+const wordOf = ({ done, plain = false, ending }: OutputButtonProps): string => {
+  if (ending === 'stopped') return 'Stopped'
   if (plain) return 'Result'
   return done ? 'done' : 'not yet'
 }
 
-export const OutputButton = ({ done, onOpen, plain = false }: OutputButtonProps): ReactElement => (
+const classOf = ({ done, plain = false, ending }: OutputButtonProps): string =>
+  ['end', 'end-output', done ? 'is-done' : '', plain ? 'well' : '', ending ? `is-${ending}` : '']
+    .filter(Boolean)
+    .join(' ')
+
+export const OutputButton = (props: OutputButtonProps): ReactElement => (
   <button
     type="button"
-    className={`end end-output ${done ? 'is-done' : ''}`}
+    className={classOf(props)}
     data-step={OUTPUT}
+    data-well={props.plain === true ? (props.ending ?? 'waiting') : undefined}
     onClick={() => {
-      onOpen(OUTPUT)
+      props.onOpen(OUTPUT)
     }}
   >
-    <span className="end-word">{wordOf(done, plain)}</span>
-    <span className="end-label">{plain ? 'What changed' : 'output'}</span>
+    {props.plain === true ? (
+      <span className="well-ring" aria-hidden="true">
+        <span className="well-water" />
+      </span>
+    ) : null}
+    <span className="end-word">{wordOf(props)}</span>
+    <span className="end-label">{props.plain === true ? 'What changed' : 'output'}</span>
   </button>
 )

@@ -9,6 +9,8 @@ import { Header } from './Header.js'
 import { Notices } from './Notices.js'
 import { Stage } from './Stage.js'
 import { StageApproval } from './story/StageApproval.js'
+import { StoryHud } from './story/StoryHud.js'
+import { StoryReceipt } from './story/StoryReceipt.js'
 
 export interface WorkspaceProps {
   readonly model: AppModel
@@ -29,6 +31,23 @@ const expander =
 const nextOf = ({ spot, plan, state }: AppModel): string | undefined =>
   spot === undefined || plan === undefined ? undefined : nextPath(plan, state.run)
 
+/** What a story adds over the stage: the ticket and the honest pill, the card, the receipt. */
+const overlaysOf = (model: AppModel): ReactNode => {
+  const { spot, reel, technical, state } = model
+  if (technical.on || spot === undefined || reel === undefined) return null
+  return (
+    <>
+      <StoryHud reel={reel} run={state.run} />
+      <StageApproval model={model} />
+      {spot.kind === 'finish' ? (
+        <div className="stage-card stage-receipt">
+          <StoryReceipt receipt={reel.receipt} ticket={reel.ticket} />
+        </div>
+      ) : null}
+    </>
+  )
+}
+
 const stageOf = (model: AppModel): ReactNode => {
   const { state, dispatch, graph, sentences, spot } = model
   if (graph === undefined) return null
@@ -46,7 +65,7 @@ const stageOf = (model: AppModel): ReactNode => {
         next={nextOf(model)}
         reel={model.reel}
       />
-      {model.technical.on ? null : <StageApproval model={model} />}
+      {overlaysOf(model)}
     </div>
   )
 }

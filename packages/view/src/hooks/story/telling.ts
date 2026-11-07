@@ -26,7 +26,7 @@ export const replayRun = (telling: Telling): (() => void) => {
         return
       }
       const reduced = reducedMotion()
-      told = new Narrator(telling, reduced)
+      told = new Narrator(telling, { reduced, real: false })
       told.grow(buildStory(plan, events, { pace: PACES.normal, reduced }), false)
     })
     .catch((error: unknown) => {

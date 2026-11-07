@@ -1,0 +1,31 @@
+import type { ReactElement } from 'react'
+
+import type { Reel } from '../../hooks/use-story.js'
+
+export interface StoryTicketProps {
+  readonly reel: Reel
+}
+
+export const StoryTicket = ({ reel }: StoryTicketProps): ReactElement => {
+  const t = reel.now()
+  const landed = reel.beats.filter(({ start, travel }) => start + travel <= t)
+  const stamps = landed.flatMap(({ stamps: held }) => held)
+  return (
+    <section className="story-ticket" aria-label="The ticket">
+      <p className="story-ticket-name">{reel.ticket}</p>
+      {stamps.length === 0 ? null : (
+        <ul className="story-stamps">
+          {stamps.map(({ text, tone }, at) => (
+            <li
+              key={`${String(at)}-${text}`}
+              className={`story-stamp tone-${tone}`}
+              data-ticket-stamp={text}
+            >
+              {text}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

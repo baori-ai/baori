@@ -8,6 +8,7 @@ export interface EndPointProps {
   readonly done: boolean
   readonly onOpen: (path: string) => void
   readonly plain?: boolean
+  readonly ending?: 'filled' | 'stopped' | undefined
 }
 
 const WORDS: Readonly<Record<string, string>> = {
@@ -20,10 +21,16 @@ const PLAIN: Readonly<Record<string, readonly [string, string]>> = {
   entry: ['Start', 'A ticket arrives'],
 }
 
-export const EndPoint = ({ node, done, onOpen, plain = false }: EndPointProps): ReactElement => (
+export const EndPoint = ({
+  node,
+  done,
+  onOpen,
+  plain = false,
+  ending,
+}: EndPointProps): ReactElement => (
   <foreignObject x={node.x} y={node.y} width={node.width} height={node.height}>
     {node.kind === 'output' ? (
-      <OutputButton done={done} onOpen={onOpen} plain={plain} />
+      <OutputButton done={done} onOpen={onOpen} plain={plain} ending={ending} />
     ) : (
       <div className={`end end-${node.kind}`}>
         <span className="end-word">{plain ? PLAIN[node.kind]?.[0] : WORDS[node.kind]}</span>

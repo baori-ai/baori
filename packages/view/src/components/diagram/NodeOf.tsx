@@ -50,7 +50,15 @@ export const NodeOf = ({ node, drawing }: NodeOfProps): ReactElement => {
   const { run, panel, onOpen, onExpand, sentences, journey } = drawing
   const plain = journey !== undefined
   if (isEnd(node)) {
-    return <EndPoint node={node} done={run.hasOutput} onOpen={onOpen} plain={plain} />
+    return (
+      <EndPoint
+        node={node}
+        done={run.hasOutput}
+        onOpen={onOpen}
+        plain={plain}
+        ending={journey?.ending}
+      />
+    )
   }
   if (node.kind === 'lanes' || node.kind === 'frame') return groupOf(node, drawing)
   const state = run.steps[node.path]
