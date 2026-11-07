@@ -32,6 +32,7 @@ function projectWith(plans: Record<string, string>): string {
 function guardAnswering(
   status: number,
   sentence?: string,
+  accepted: object = {},
 ): Promise<{ url: string; seen: unknown[] }> {
   const seen: unknown[] = []
   const server = createServer((request, response) => {
@@ -40,7 +41,7 @@ function guardAnswering(
     request.on('end', () => {
       seen.push(JSON.parse(body))
       response.writeHead(status, { 'content-type': 'application/json' })
-      response.end(JSON.stringify(sentence === undefined ? {} : { error: sentence }))
+      response.end(JSON.stringify(sentence === undefined ? accepted : { error: sentence }))
     })
   })
   servers.push(server)
@@ -92,22 +93,27 @@ void test('AC-20: a plan that is no plan, bad JSON or no file at all stops the s
 const stageOf = async (
   root: string,
   worker: RunningWorker,
-  answer: { status: number; sentence?: string },
+  answer: { status: number; sentence?: string; body?: object },
 ) => {
-  const guard = await guardAnswering(answer.status, answer.sentence)
+  const guard = await guardAnswering(answer.status, answer.sentence, answer.body)
   const heard: Heard = { out: [], err: [] }
   const taken: RunningWorker[] = []
+  const generations: number[] = []
   return {
     guard,
     heard,
     taken,
+    generations,
     stage: {
       root,
       guardUrl: guard.url,
       samples: join(root, 'samples'),
       io: ioOf(root, heard),
       start: () => Promise.resolve(worker),
-      onSwapped: (running: RunningWorker) => taken.push(running),
+      onSwapped: (running: RunningWorker, generation: number) => {
+        taken.push(running)
+        generations.push(generation)
+      },
     },
   }
 }
@@ -115,9 +121,13 @@ const stageOf = async (
 void test('AC-18: an accepted swap names the worker and digests, and keeps the worker', async () => {
   const worker = fakeWorker()
   const root = projectWith({ 'refund.json': example })
-  const { guard, heard, taken, stage } = await stageOf(root, worker, { status: 200 })
+  const { guard, heard, taken, generations, stage } = await stageOf(root, worker, {
+    status: 200,
+    body: { generation: 3 },
+  })
   assert.equal(await nextWorker(stage), 'done')
   assert.deepEqual(taken, [worker])
+  assert.deepEqual(generations, [3])
   assert.equal(worker.stopped(), 0)
   const body = guard.seen[0] as { worker: string; digests: Record<string, string> }
   assert.equal(body.worker, worker.url)

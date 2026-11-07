@@ -74,9 +74,9 @@ func (s *Server) swap(w http.ResponseWriter, r *http.Request, req reloadRequest)
 	}
 	s.pair.mu.Lock()
 	s.options.Plans.replace(entries)
-	s.options.Engine.AddWorker(req.Worker, s.options.NewWorker(req.Worker))
+	generation := s.options.Engine.AddWorker(req.Worker, s.options.NewWorker(req.Worker))
 	s.pair.mu.Unlock()
-	s.agents(w, r)
+	writeJSON(w, http.StatusOK, map[string]any{"generation": generation})
 }
 
 // swapRefusal names a plan file the guard itself refuses, since no later try can clear that one.
