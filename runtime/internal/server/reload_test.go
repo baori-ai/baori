@@ -201,3 +201,9 @@ func TestADotFileInThePlansFolderIsNotAPlan(t *testing.T) {
 	s.files[".copy.json"] = &fstest.MapFile{Data: refundBytes(t)}
 	s.expectStatus(http.MethodPost, reloadRoute, swapBody(t, newWorker, digests), http.StatusOK)
 }
+
+func TestAReloadBodyOverTheLimitIsAnsweredInASentence(t *testing.T) {
+	s := newSwapSite(t)
+	text := s.expectStatus(http.MethodPost, reloadRoute, strings.Repeat(" ", 1<<25), http.StatusBadRequest)
+	expect(t, "the sentence", strings.Contains(text, "the request body is over"), true)
+}
