@@ -43,15 +43,16 @@ const usePlay = (
   const { api, dispatch, refresh } = edges
   return async () => {
     if (starting.current || !canPlay(state) || state.agent === undefined) return
-    const sample = nextSample(state)
-    if (sample === undefined) {
-      dispatch({ type: 'notice', sentence: noSample(state.agent) })
-      return
-    }
     starting.current = true
     dispatch({ type: 'starting', starting: true })
     dispatch({ type: 'notice' })
     try {
+      const { samples } = await api.agent(state.agent)
+      const sample = nextSample(state, samples)
+      if (sample === undefined) {
+        dispatch({ type: 'notice', sentence: noSample(state.agent) })
+        return
+      }
       const id = await api.start(state.agent, sample)
       await select({ id, state: 'running', pendingApprovals: 0 })
       await refresh()

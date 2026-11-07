@@ -26,6 +26,7 @@ interface Held {
     runs: readonly object[]
     approvals: readonly object[]
     parked: readonly object[]
+    samples: readonly unknown[]
   }
   readonly events: Event[]
   readonly posts: { readonly url: string; readonly body: object }[]
@@ -90,7 +91,7 @@ const answerOf = ({ options, lists }: Held, pathname: string): object => {
       agent: plan.agent,
       digest: 'd1',
       plan,
-      samples: options.samples ?? [{ id: 'sample' }],
+      samples: lists.samples,
     },
     '/api/runs': { runs: lists.runs },
     '/api/approvals': { approvals: lists.approvals },
@@ -137,6 +138,7 @@ export function startFakeGuard(options: FakeOptions): Promise<FakeGuard> {
       runs: options.runs ?? [],
       approvals: options.approvals ?? [],
       parked: options.parked ?? [],
+      samples: options.samples ?? [{ id: 'sample' }],
     },
     events: [...(options.events ?? [])],
     posts: [],

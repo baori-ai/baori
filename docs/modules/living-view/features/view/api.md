@@ -9,7 +9,7 @@ All of it goes through `packages/view/src/data/api.ts` and `packages/view/src/da
 | Route | The view uses it for |
 | --- | --- |
 | `GET /api/agents` | The rail, the mode and `allowRemote`, on the two-second poll |
-| `GET /api/agents/{agent}` | The plan and the samples of one agent, fetched only when its digest changes |
+| `GET /api/agents/{agent}` | The plan and the samples of one agent, fetched when its digest changes, and read again at Play for its samples alone |
 | `GET /api/runs` | The run list, on the poll. Its count for the agent also picks the next sample |
 | `GET /api/runs/{id}` | The run and the plan it started on, when a run is selected |
 | `GET /api/runs/{id}/events` | The one live stream, for the selected run. It closes on `RUN_FINISHED` and `RUN_ERROR`, and when the guard goes it retries from the last seq |

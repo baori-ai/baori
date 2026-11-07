@@ -147,12 +147,11 @@ export const reduceView = (state: ViewState, action: ViewAction): ViewState =>
 export const drawnPlan = (state: ViewState): Plan | undefined =>
   state.runPlan ?? (state.agent === undefined ? undefined : state.plans[state.agent]?.plan)
 
-export const sampleOf = (state: ViewState): unknown[] =>
-  state.agent === undefined ? [] : [...(state.plans[state.agent]?.samples ?? [])]
-
-/** The sample of the next Play: one per run this agent has, so each uses a fresh order, then round again. */
-export const nextSample = (state: ViewState): unknown => {
-  const samples = sampleOf(state)
+/**
+ * The sample of the next Play: one per run this agent has, so each uses a fresh order, then round
+ * again. A declined run counts as a run, so it uses up its turn too.
+ */
+export const nextSample = (state: ViewState, samples: readonly unknown[]): unknown => {
   const played = state.runs.filter(({ agent }) => agent === state.agent).length
   return samples[played % samples.length]
 }

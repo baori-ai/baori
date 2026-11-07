@@ -148,6 +148,22 @@ void test('AC-20: a 409 stops the new worker and asks the next tick to try again
   assert.deepEqual(heard.err, [])
 })
 
+void test('FR-20: samples that cannot be written after a landed swap say so, and never did not land', async () => {
+  const worker = fakeWorker()
+  const root = projectWith({ 'refund.json': example })
+  const { heard, generations, stage } = await stageOf(root, worker, {
+    status: 200,
+    body: { generation: 3 },
+  })
+  const blocked = join(root, 'a-file')
+  writeFileSync(blocked, '')
+  assert.equal(await nextWorker({ ...stage, samples: blocked }, true), 'done')
+  assert.deepEqual(generations, [3])
+  assert.equal(heard.err.length, 1)
+  assert.match(heard.err[0] ?? '', /landed.*samples could not be written/)
+  assert.doesNotMatch(heard.err[0] ?? '', /did not land/)
+})
+
 void test('FR-20: the last 409 says the guard sentence once and waits for the next landing', async () => {
   const worker = fakeWorker()
   const root = projectWith({ 'refund.json': example })

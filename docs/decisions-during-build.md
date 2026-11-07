@@ -739,3 +739,16 @@ Status: accepted. Packets D-01M6SMH7SRW56QHR8Z9EMJ7BDQ, D-01M6SMH8DATD9ANZY027S5
 - A swap refused with a 409 is tried five times for one landing, then the guard's sentence is printed once. The guard no longer reads a dot file as a plan, which matches the CLI.
 - `GET /api/workers` and the swap's answer carry the worker's generation, which is how dev retires a worker.
 - AC-12 is held per file by `packages/view/scripts/coverage-floor.ts`. Node's figure counts lines that hold no code as uncovered, so `run-rows.ts` at 52 percent lines was types and not a gap; the script leaves such lines out.
+
+## 2026-11-07: The living view after the second review, the builder's defaults (change 01M6SA4J054A0YTSTVKN5Q7YD9)
+
+Status: accepted. AC-51 and AC-55 and FR-67 were amended by the owner in D-01M6TE2KWV93CE06WA0Q4247TX and D-01M6TE2JJRF4FE2781ZVHJ7Q6Q. These two the review left open, and the builder stated them.
+
+- Node's total coverage flags stay in `packages/view`'s test script, because the script of rule RL-0b2d pins them on every package with a `src`. The per-file floor in `scripts/coverage-floor.ts` is the real gate, as the technical page records. The total still counts lines tsx's map loses, so `frame.ts`'s compressed types stay as they are until a rule ruling lets the floor replace the flags.
+- A declined run still takes a sample. Play moves on by the runs of the agent in the rail, which matches FR-63's "one per run", so a declined order comes round only after the others. `GET /api/runs` is bounded at 100, so from the hundredth run the index stops moving and one sample repeats; that stays too.
+
+Two more that came with the fixes:
+
+- The card sends one answer once, with its sentence kept beside it: a value refused with a 4xx shows its own sentence again and posts nothing, until `Read the values again` forgets what was said, and a 5xx or no answer forgets it at once. So AC-24's one answer per revision holds for each set of values, and the button is never silent.
+- Play reads `GET /api/agents/{name}` for its sample. FR-23's "a plan only when its digest changes" governs the poll and layout, and this read touches neither; the plan it also answers is dropped.
+

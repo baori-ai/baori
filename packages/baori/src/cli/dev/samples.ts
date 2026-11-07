@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { badSamples } from '../../errors/cli.js'
@@ -54,11 +62,19 @@ export function projectSamples(project: Project): ProjectSamples {
   )
 }
 
-/** Makes <folder> hold exactly these samples, as <agent>.json, for the guard to hand to the view. */
+/**
+ * Makes <folder> hold exactly these samples, as <agent>.json, for the guard to hand to the view. Each
+ * file lands by rename, so a read at any moment finds a whole file and never a gap.
+ */
 export function writeSamples(samples: ProjectSamples, folder: string): void {
   mkdirSync(folder, { recursive: true })
-  for (const name of readdirSync(folder)) rmSync(join(folder, name), { force: true })
   for (const [agent, held] of samples) {
-    writeFileSync(join(folder, `${agent}.json`), JSON.stringify(held))
+    const next = join(folder, `.${agent}.json.next`)
+    writeFileSync(next, JSON.stringify(held))
+    renameSync(next, join(folder, `${agent}.json`))
+  }
+  const kept = new Set([...samples.keys()].map((agent) => `${agent}.json`))
+  for (const name of readdirSync(folder)) {
+    if (!kept.has(name)) rmSync(join(folder, name), { force: true })
   }
 }
