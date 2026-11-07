@@ -127,6 +127,12 @@ The owner accepted the rest of this section and the next three on 6 November 202
 | travel   | 900ms |
 | rest     | 2500ms |
 | camera   | 900ms |
+| breath   | 1800ms |
+| settle   | 700ms |
+| land     | 260ms |
+| ripple   | 480ms |
+| level    | 240ms |
+| pour     | 420ms |
 
 | Easing            | Value                      |
 | ----------------- | -------------------------- |
@@ -136,6 +142,24 @@ The owner accepted the rest of this section and the next three on 6 November 202
 | `--ease-drop`     | cubic-bezier(0.45, 0, 0.2, 1) |
 
 The durations are the owner's. The owner accepted the easings on 6 November 2026, and camera and `--ease-drop` on 7 November 2026: the camera glides from step to step in the time the dot travels, slow in and slow out.
+
+## The Filling Dot
+
+The dot that carries the ticket through a story reads these at runtime, because the story clock drives it. The owner accepted them on 7 November 2026 with [the journey design](../design/living-view-journey/tokens.md). The durations above from breath to pour are the dot's too.
+
+| Token                  | Value | What it is for                                                  |
+| ---------------------- | ----- | --------------------------------------------------------------- |
+| `--drop-core`          | 14px  | The dot at camera scale 1                                       |
+| `--drop-counter-scale` | 0.65  | It scales by camera to the minus 0.65, so it stays small        |
+| `--drop-min-onscreen`  | 17    | Its box never shows under 17 px                                 |
+| `--drop-grow-step`     | 0.04  | It grows a little with every stamp the ticket gathers           |
+| `--drop-grow-max`      | 1.3   | Up to 1.3 times                                                 |
+| `--drop-stretch-max`   | 0.3   | Stretch along its heading at full speed                         |
+| `--drop-rest`          | 21    | It rests this far before a step, on the line                    |
+| `--drop-twin`          | 0.8   | Each twin at a split                                            |
+| `--drop-inside`        | 0.75  | The dot inside a sub-agent                                      |
+| `--drop-breath`        | 0.05  | How much it swells on a breath while it rests                   |
+| `--drop-slosh`         | 9     | Degrees the water leans back at full speed                      |
 
 ## Elevation
 
