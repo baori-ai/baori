@@ -46,6 +46,7 @@ func TestBadCommandsAndFlagsAnswerASentence(t *testing.T) {
 		{"no command", nil, "name a command"},
 		{"unknown command", []string{"dance"}, `"dance" is not a command`},
 		{"unknown flag", []string{serveCommand, "--nope"}, "it takes --addr"},
+		{"AC-31 no clock flag", []string{serveCommand, "--clock=2026-11-07T06:00:00Z"}, "it takes --addr"},
 		{"stray argument", []string{serveCommand, "extra"}, "takes no arguments"},
 		{"bad mode", []string{serveCommand, "--mode=replay"}, "--mode is fakes or live"},
 		{"remote address", []string{serveCommand, "--addr=0.0.0.0:4317"}, notLoopback},

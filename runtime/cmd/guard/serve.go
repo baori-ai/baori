@@ -184,7 +184,7 @@ func checkWorker(ctx context.Context, client *worker.Client, s serving) {
 // serve answers until the context ends, then shuts down gracefully: requests finish, streams end, runs stop.
 func serve(ctx context.Context, listener net.Listener, s serving) error {
 	if s.clock == nil {
-		s.clock = scheduler.SystemClock{}
+		s.clock = guardClock()
 	}
 	e, api, err := wire(ctx, s)
 	if err != nil {

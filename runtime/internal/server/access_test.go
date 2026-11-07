@@ -191,3 +191,11 @@ func TestFR48A429CarriesRetryAfterAndTheTimeComesFromTheClock(t *testing.T) {
 	clocked := newSiteWith(t, func(options *server.Options) { options.Clock = instantClock{} })
 	expect(t, "a clocked guard", clocked.fetch(http.MethodGet, "/api/runs", keys.DevKey, "").status, http.StatusOK)
 }
+
+func TestAC31AShippedGuardHasNoClockRoute(t *testing.T) {
+	s, _, _ := routedSite(t)
+	got := s.fetch(http.MethodPost, "/api/clock", keys.DevKey, `{"now":"2026-11-07T06:00:00Z"}`)
+	if got.status != http.StatusNotFound || !strings.Contains(got.body, "there is no POST /api/clock") {
+		t.Errorf("got %d %s, want noRoute", got.status, got.body)
+	}
+}

@@ -249,3 +249,12 @@ void test('AC-17: the guard is handed the view and the samples folders when they
   assert.match(readFileSync(seen, 'utf8'), /--view \/view --samples \/samples/)
   await guard.stop()
 })
+
+void test('AC-6: the buildGuard seam passes the testclock tag to go, and only when asked', async () => {
+  const folder = scratch()
+  const seen = join(folder, 'seen')
+  const restore = fakeGo(`echo "$@" > "${seen}"`)
+  const binary = await buildGuard({ scratch: folder, tags: ['testclock'] })
+  restore()
+  assert.equal(readFileSync(seen, 'utf8').trim(), `build -tags testclock -o ${binary} ./cmd/guard`)
+})
