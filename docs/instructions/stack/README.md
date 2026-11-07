@@ -52,8 +52,8 @@ All four are `private: true`; nothing is published.
 | Install | `npm install` | yes |
 | Test the contract | `npm test --workspace packages/contract` | yes, 71 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
 | Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 7 November 2026: 71 contract, 920 SDK, 192 view, 41 demo and 512 tooling tests with no failures, then the Go tests of the 15 packages that have them |
-| Test the view | `npm test --workspace packages/view` | yes, after `npm run build` and with Chromium installed, 192 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src/state`, `src/diagram` and `src/data` |
-| Test the SDK | `npm test --workspace packages/baori` | yes, 920 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
+| Test the view | `npm test --workspace packages/view` | yes, after `npm run build` and with Chromium installed, 250 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src/state`, `src/diagram` and `src/data` |
+| Test the SDK | `npm test --workspace packages/baori` | yes, 929 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
 | Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests on 7 November 2026 |
 | Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 512 tests on 7 November 2026: 510 pass, 2 are skipped, and none fail |
 | Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 1736 TAP tests, then the Go tests of the 15 packages with tests, on 7 November 2026 |
@@ -62,7 +62,7 @@ All four are `private: true`; nothing is published.
 | Install the walk's browser | `npx playwright install chromium`, once per machine | yes; there is no postinstall download, and `packages/view/test/walk.test.ts` fails naming this command when Chromium is missing |
 | Typecheck | `npm run typecheck` (`tsc -b`) | yes |
 | Build the runtime | `npm run runtime:build` | yes, builds `runtime/bin/baori-guard` from `cmd/guard` |
-| Test the runtime | `npm run test:go` | yes, 592 test functions, with the race detector and coverage |
+| Test the runtime | `npm run test:go` | yes, 596 test functions, with the race detector and coverage |
 | Run the guard | `cd runtime && go run ./cmd/guard serve` | yes: it needs compiled plans in `.baori/plans` and a worker. `baori dev` starts both for you; run by hand, a program starts the worker with `startWorker` from `baori/worker`. `guard version` prints `baori guard 0.1.0` |
 | Build the plans | `baori build`, from a project's folder (`npm run build --workspace examples/acme-shop` for the demo) | yes, after `npm run build`: writes `.baori/plans/<agent>.json` for each agent |
 | Dev server | `baori dev`, from a project's folder (`npm run dev` at the root runs it in the demo) | yes, after `npm run build`, on fakes, with Go installed, on Mac and Linux only, from a clone of this repository. Limits: [the CLI](../../modules/framework/features/cli/business.md#limits), including that a repeated order in one `baori dev` fails at the refund, which the demo's four samples reach on a fifth Play |
