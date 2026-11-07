@@ -12,6 +12,7 @@ import { activePath } from '../state/selectors.js'
 import { CameraView } from './diagram/CameraView.js'
 import { Diagram } from './diagram/Diagram.js'
 import { FillingDot } from './diagram/journey/FillingDot.js'
+import { ON_STAGE } from './story/StageApproval.js'
 import { StageHint } from './diagram/StageHint.js'
 
 export interface StageProps {
@@ -26,6 +27,11 @@ export interface StageProps {
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
 }
+
+/** Where the step a person decides sits across the stage while the card is beside it. */
+const ASIDE = 0.28
+
+const WAITING = new Set(['decision', 'expired'])
 
 const drawnGraph = (graph: PlanGraph, story: boolean, open: boolean): PlanGraph => {
   if (story) return journeyGraph(graph)
@@ -47,7 +53,13 @@ const usePicture = (props: StageProps, stage: RefObject<HTMLElement | null>): Pi
   const story = spot !== undefined
   const graph = useMemo(() => drawnGraph(props.graph, story, open), [props.graph, story, open])
   const spotlit = spot === undefined ? undefined : spotOf(graph, spot, run)
-  const camera = useCamera(stage, graph, { aim: activePath(run) ?? panel, fitted: !open, spotlit })
+  const across = spot !== undefined && ON_STAGE.has(spot.kind) ? ASIDE : 0.5
+  const camera = useCamera(stage, graph, {
+    aim: activePath(run) ?? panel,
+    fitted: !open,
+    spotlit,
+    across,
+  })
   return {
     graph,
     camera,
@@ -64,7 +76,12 @@ const stageClass = ({ journey, camera }: Picture): string =>
 
 const dotOf = (props: StageProps, { graph, journey, camera }: Picture): ReactNode =>
   journey === undefined || props.reel === undefined ? null : (
-    <FillingDot graph={graph} reel={props.reel} camera={camera.frame.scale} />
+    <FillingDot
+      graph={graph}
+      reel={props.reel}
+      camera={camera.frame.scale}
+      tone={WAITING.has(props.spot?.kind ?? '') ? 'attention' : 'water'}
+    />
   )
 
 export const Stage = (props: StageProps): ReactElement => {

@@ -18,7 +18,8 @@ import { useGuard } from './use-guard.js'
 import { useKey } from './use-key.js'
 import { useKeys, type SpaceKeys } from './use-keys.js'
 import { useRun } from './use-run.js'
-import { useStory, type Reel, type StoryModel } from './use-story.js'
+import { useTechnical, type Technical } from './story/use-technical.js'
+import { toldLive, useStory, type Reel, type StoryModel } from './use-story.js'
 
 const api = guardApi()
 
@@ -35,6 +36,7 @@ export interface AppModel {
   readonly caption: string
   readonly spot: Spot | undefined
   readonly reel: Reel | undefined
+  readonly technical: Technical
 }
 
 /** On page load a run that is still live opens by itself, so a reload rebuilds the same screen. */
@@ -52,13 +54,13 @@ const useResume = (
   }, [rows, runId, select])
 }
 
-/** Choosing the run that is replaying again plays its story again from the start. */
-const withRestart = (actions: Actions, state: ViewState, restart: () => void): Actions => ({
+/** Choosing the run in play again: a replay starts over, a live story carries on as it is. */
+const withRestart = (actions: Actions, state: ViewState, story: StoryModel): Actions => ({
   ...actions,
   select: (row) => {
-    if (row.id !== state.runId || !state.replay) return actions.select(row)
-    restart()
-    return Promise.resolve()
+    if (row.id !== state.runId) return actions.select(row)
+    if (state.replay) story.restart()
+    return state.replay || story.reel !== undefined ? Promise.resolve() : actions.select(row)
   },
 })
 
@@ -88,29 +90,41 @@ const useGraph = (
 const useRows = ({ runs, approvals, parked }: ViewState): readonly RailRow[] =>
   useMemo(() => railRows(runs, approvals, parked), [runs, approvals, parked])
 
+const useSentences = (explain: boolean, plan: Plan | undefined): Sentences | undefined =>
+  useMemo(() => (explain && plan !== undefined ? sentencesOf(plan) : undefined), [explain, plan])
+
+/** The run as told: a live stream, or a story for a replay and for a live run on fakes. */
+const useTold = (
+  state: ViewState,
+  refresh: () => Promise<void>,
+  dispatch: Dispatch<ViewAction>,
+): { readonly technical: Technical; readonly story: StoryModel } => {
+  const technical = useTechnical()
+  const live = toldLive(state) && !technical.on
+  const { runId, replay } = state
+  useRun(
+    { replay: replay || live, ...(runId === undefined ? {} : { runId }) },
+    { clock: realClock, refresh },
+    dispatch,
+  )
+  return { technical, story: useStory(state, { clock: realClock, refresh, live }, dispatch) }
+}
+
 export function useApp(): AppModel {
   const [state, dispatch] = useReducer(reduceView, emptyView)
   const refresh = useGuard(api, realClock, dispatch)
   const { runId, replay } = state
-  useRun(
-    { replay, ...(runId === undefined ? {} : { runId }) },
-    { clock: realClock, refresh },
-    dispatch,
-  )
-  const story = useStory(state, realClock, dispatch)
-  const actions = withRestart(useActions(state, { api, refresh, dispatch }), state, story.restart)
+  const { technical, story } = useTold(state, refresh, dispatch)
+  const actions = withRestart(useActions(state, { api, refresh, dispatch }), state, story)
   const play = (): void => {
     void actions.play()
   }
   useKeys(state.panel, spaceOf(replay, story, play), dispatch)
   const plan = drawnPlan(state)
-  const graph = useGraph(plan, state.expanded, story.spot !== undefined)
+  const graph = useGraph(plan, state.expanded, story.spot !== undefined && !technical.on)
   const rows = useRows(state)
   useResume(rows, runId, actions.select)
-  const sentences = useMemo(
-    () => (state.explain && plan !== undefined ? sentencesOf(plan) : undefined),
-    [state.explain, plan],
-  )
+  const sentences = useSentences(state.explain, plan)
   const key = useKey(refresh)
   return {
     state,
@@ -125,5 +139,6 @@ export function useApp(): AppModel {
     caption: story.caption,
     spot: story.spot,
     reel: story.reel,
+    technical,
   }
 }

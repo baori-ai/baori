@@ -780,3 +780,10 @@ Status: accepted by the owner, all twelve, before the build. The design is [docs
 - **A neutral light palette in place of sandstone:** near-white cool greys, white cards, amber `#B45309` for attention; the dark theme does not change. Values in [tokens.md](design/living-view-journey/tokens.md). They land in `tokens.css` and the brand doc together, with the contrast pairs measured again.
 - **The Filling Dot** carries the ticket: a small round glass dot that fills with each fact gathered, breathes at rest, sloshes as it moves and pours into the well, with a colour and a shape for every state.
 - **No animation library:** CSS transitions and keyframes for state changes, one `requestAnimationFrame` clock writing `transform` for the dot and the playhead, transform and opacity only.
+
+## 2026-11-07: The approval in the middle of the stage, for replays and live runs
+
+Status: accepted by the owner, during slice 4 of the journey build.
+
+- **A replay shows only the recorded answer** (D-01M6VX39CGMMDJ117F4NWM6WMF). A replay in the real view has only its own stored run, so there is nothing to pick between. The card in the middle of the stage shows what the approver saw and a bar counting down the hold, then the recorded answer lands with its stamp. A replay never sends an answer and never shows events that did not happen.
+- **A live run on fakes is a story told in real time** (D-01M6VXGPHVDNCX69YGC70KTVWR). Each beat lasts as long as it really took, from 400 ms so the eye can land to 30 s, so the view keeps pace with the run. Its decision beat holds until the real answer, with the real card in the middle of the stage. A live run off fakes keeps the technical drawing and the side panel until captions mask by data class. The Technical switch in the header goes back to the technical drawing for any run, and is remembered in the browser. Faded steps are inert while a story plays.

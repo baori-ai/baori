@@ -46,7 +46,7 @@ const openPage = async (
   options: Partial<FakeOptions>,
   onClock: boolean,
 ): Promise<Opened> => {
-  const guard = await startFakeGuard({ plan, ...options })
+  const guard = await startFakeGuard({ plan, mode: 'live', ...options })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(10_000)
   if (onClock) await page.clock.install()

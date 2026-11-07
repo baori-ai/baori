@@ -9,13 +9,14 @@ export interface FillingDotProps {
   readonly graph: PlanGraph
   readonly reel: Reel
   readonly camera: number
+  readonly tone: string
 }
 
-export const FillingDot = ({ graph, reel, camera }: FillingDotProps): ReactElement => {
+export const FillingDot = ({ graph, reel, camera, tone }: FillingDotProps): ReactElement => {
   const parts = useDot(graph, reel, camera)
   const id = useId()
   return (
-    <g className="dot-layer" aria-hidden="true" data-dots={parts.count}>
+    <g className={`dot-layer tone-${tone}`} aria-hidden="true" data-dots={parts.count}>
       {Array.from({ length: parts.count }, (_, at) => (
         <g key={at}>
           <g className="dot-ripple" ref={parts.hold('ripples', at)}>

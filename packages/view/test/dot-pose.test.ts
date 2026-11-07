@@ -29,6 +29,8 @@ const TOKENS: DotTokens = {
   pour: 420,
 }
 
+const REEL_TOKENS = { ...TOKENS, ring: { wait: 2, breathe: 2400, close: 240 } }
+
 const line = {
   routes: [
     [
@@ -178,7 +180,7 @@ const atBeat = (index: number, after: number) => {
     camera: 1,
     reduced: false,
     completed: true,
-    tokens: TOKENS,
+    tokens: REEL_TOKENS,
   })
 }
 
@@ -213,7 +215,7 @@ void test('a stopped run leaves room in the dot, and its finish does not pour', 
     camera: 1,
     reduced: true,
     completed: false,
-    tokens: TOKENS,
+    tokens: REEL_TOKENS,
   })
   assert.ok((stopped[0]?.level ?? 1) < 1)
   assert.equal(stopped[0]?.opacity, 1)

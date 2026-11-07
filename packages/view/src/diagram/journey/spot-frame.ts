@@ -13,8 +13,8 @@ const HEIGHT_USED = 0.86
 export const spotCap = (width: number): number =>
   Math.max(1, Math.min(LARGEST, (PER_WIDTH * width) / BASE_WIDTH))
 
-/** The spot centred on the stage, as large as it fits with room around it, up to the cap. */
-export const spotFrame = (rect: Rect, room: Room): Frame => {
+/** The spot on the stage, centred or a share across it, as large as it fits, up to the cap. */
+export const spotFrame = (rect: Rect, room: Room, across = 0.5): Frame => {
   if (room.width === 0 || room.height === 0) return { scale: 1, ...NO_PAN }
   const scale = Math.min(
     spotCap(room.width),
@@ -23,7 +23,7 @@ export const spotFrame = (rect: Rect, room: Room): Frame => {
   )
   return {
     scale,
-    x: room.width / 2 - (rect.x + rect.width / 2) * scale,
+    x: room.width * across - (rect.x + rect.width / 2) * scale,
     y: room.height / 2 - (rect.y + rect.height / 2) * scale,
   }
 }

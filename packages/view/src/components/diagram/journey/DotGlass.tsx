@@ -10,6 +10,7 @@ export interface DotGlassProps {
 
 export const DotGlass = ({ hold, at, clip }: DotGlassProps): ReactElement => (
   <g className="dot" data-dot={at} ref={hold('roots', at)}>
+    <circle className="dot-ring" r="7" ref={hold('rings', at)} />
     <g ref={hold('bodies', at)}>
       <circle className="dot-shadow" cy="1.5" r="6.5" />
       <circle className="dot-glass" r="7" />
