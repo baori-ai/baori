@@ -28,13 +28,26 @@ func TestAManualClockWakesASleeperOnlyWhenMovedPastTheWait(t *testing.T) {
 		if err := <-woke; err != nil {
 			t.Fatal(err)
 		}
-		if !clock.Now().Equal(start.Add(time.Minute)) {
+		if clock.Now().Before(start.Add(time.Minute)) {
 			t.Errorf("got %v", clock.Now())
 		}
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 		if err := clock.Sleep(ctx, time.Hour); !errors.Is(err, context.Canceled) {
 			t.Errorf("got %v, want cancelled", err)
+		}
+	})
+}
+
+func TestAManualClockRunsOnBetweenMoves(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Date(2026, 11, 7, 5, 59, 0, 0, time.UTC)
+		clock := scheduler.NewManualClock(start)
+		if err := clock.Sleep(context.Background(), time.Second); err != nil {
+			t.Fatal(err)
+		}
+		if got := clock.Now().Sub(start); got < time.Second {
+			t.Errorf("the clock moved %v, want a second", got)
 		}
 	})
 }
