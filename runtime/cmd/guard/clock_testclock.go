@@ -4,8 +4,10 @@ package main
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/keys"
@@ -26,12 +28,23 @@ func loopback(r *http.Request) bool {
 	return err == nil && address.Addr().Unmap().IsLoopback()
 }
 
-// withTestRoutes adds POST /api/clock in front of the API, from this machine and with the dev key only.
+// localHost says the Host a request names is this machine, as the API's own check asks.
+func localHost(host string) bool {
+	name, _, err := net.SplitHostPort(host)
+	if err != nil {
+		name = strings.Trim(host, "[]")
+	}
+	address, err := netip.ParseAddr(name)
+	return name == "localhost" || (err == nil && address.Unmap().IsLoopback())
+}
+
+// withTestRoutes adds POST /api/clock in front of the API, from this machine, to a loopback Host and with the dev
+// key only; anything else goes on to the API and its own checks.
 func withTestRoutes(clock scheduler.Clock, api http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		moving, ok := clock.(settable)
 		keyed := r.Header.Get("Authorization") == "Bearer "+keys.DevKey
-		if r.Method != http.MethodPost || r.URL.Path != "/api/clock" || !ok || !loopback(r) || !keyed {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/clock" || !ok || !loopback(r) || !localHost(r.Host) || !keyed {
 			api.ServeHTTP(w, r)
 			return
 		}
