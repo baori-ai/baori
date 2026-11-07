@@ -763,3 +763,20 @@ Two more that came with the fixes:
 - Schedules: no `in()` is UTC, a calendar verb needs `at()`, `everyMinutes(n)` needs n dividing 60, a fired run has input `{}`; a missed or overlapping time is skipped and shown.
 - As built: the Go schema checker gained `maximum`; the sealed child runner sits in `packages/baori/src/compile/sealed/`; the guard's front door is one file, `runtime/internal/server/door.go`, and the test clock's route sits in `cmd/guard`, to keep each folder at twelve source files.
 
+
+## 2026-11-07: The living view as a journey, from the proof of concept
+
+Status: accepted by the owner, all twelve, before the build. The design is [docs/design/living-view-journey/](design/living-view-journey/README.md); the proof of concept is outside this repository, at `/Users/haider.lasani/Desktop/projects/baori/baori-ux-poc`. The explain-back and board tests with people have not run; they run on the real build.
+
+- **Story time on Play, real time as a switch.** Play runs in story time, about 85 s for the refund run at normal pace. Real time plays each beat as long as it really took, with a 400 ms floor and a 30 s cap the screen names. "Played at story speed" and the real duration are always on screen.
+- **Pace: 900 ms travel, 2.5 s rest, 9 s decision hold** at normal pace, with slow and fast settings and half and double speed on top.
+- **The camera frames one step, large:** the current step and a hint of its neighbours fill the stage, capped at 1.5 times per 1280 px of width, and the rest fades to a third. Wide shots only for the title and the credits.
+- **One long row, with the stepwell as a switch,** laid out by hand, a column per step, in place of dagre for this view.
+- **The approval rises in the middle of the stage;** a side panel stays as a switch.
+- **A replay's answers pick between recordings;** an approval with another amount rewrites the recorded one through the rest of the run, and says so. A live run holds until the real answer.
+- **Plain words by default** ("AI · quick model", "Looks up", "Changes data", "A person decides", "Not needed", "Next" on the one next step); Baori's technical words as a switch.
+- **One caption line under the stage;** a card beside the step as a switch.
+- **Real values in captions on fakes;** a live run masks by the plan's `dataClass` (a `personal` value becomes its kind, a `secret` value is never shown).
+- **A neutral light palette in place of sandstone:** near-white cool greys, white cards, amber `#B45309` for attention; the dark theme does not change. Values in [tokens.md](design/living-view-journey/tokens.md). They land in `tokens.css` and the brand doc together, with the contrast pairs measured again.
+- **The Filling Dot** carries the ticket: a small round glass dot that fills with each fact gathered, breathes at rest, sloshes as it moves and pours into the well, with a colour and a shape for every state.
+- **No animation library:** CSS transitions and keyframes for state changes, one `requestAnimationFrame` clock writing `transform` for the dot and the playhead, transform and opacity only.
