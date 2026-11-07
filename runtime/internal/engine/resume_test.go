@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
@@ -176,6 +177,19 @@ func TestARunWhoseOutputCannotBeAskedFails(t *testing.T) {
 func TestAWriteWithAKeyFromTheInputNamesItInTheSentence(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
+		step := `{"id":"x","kind":"tool","tool":"t","access":"write","unique":["input.orderId"]}`
+		input := map[string]any{orderKey: "7"}
+		b.runToRest(planOf(t, step), input)
+		second := b.runToRest(planOf(t, step), input)
+		expect(t, "sentence", b.stepResult(second, stepX).Error, "already done once for orderId 7: "+
+			"the unique rule on t allows one for each orderId, and restarting baori dev resets it on fakes")
+	})
+}
+
+func TestInLiveModeTheUniqueSentenceTeachesNoRestart(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		t := b.t
+		b.engine = b.newEngine(engine.ModeLive)
 		step := `{"id":"x","kind":"tool","tool":"t","access":"write","unique":["input.orderId"]}`
 		input := map[string]any{orderKey: "7"}
 		b.runToRest(planOf(t, step), input)
