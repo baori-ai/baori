@@ -50,7 +50,12 @@ func TestAC19MCPRefusesAWrongKeyWithTheHTTPSentenceAndChecksTheCall(t *testing.T
 		t.Errorf("got %d %s, want the run id", started.status, started.body)
 	}
 	unknown := `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"fraud-check","arguments":{}}}`
-	expect(t, "an unrouted tool", s.call(mcpPath, s.keys.desk, unknown).status, http.StatusNotFound)
+	unrouted := s.call(mcpPath, s.keys.desk, unknown)
+	forbidden := s.call(mcpPath, s.keys.other, callTool(ticketInput()))
+	if unrouted.status != http.StatusForbidden || unrouted.body != forbidden.body {
+		t.Errorf("got %d %q, want the refusal %q", unrouted.status, unrouted.body, forbidden.body)
+	}
+	expect(t, "an unrouted tool with no key", s.call(mcpPath, "", unknown).status, http.StatusUnauthorized)
 	expect(t, "a call with no key", s.call(mcpPath, "", callTool("{}")).status, http.StatusUnauthorized)
 }
 
