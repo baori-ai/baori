@@ -23,6 +23,7 @@ export interface GraphEdge {
   readonly to: string
   readonly owner: string
   readonly lock: boolean
+  readonly write?: boolean
   readonly points: readonly Point[]
 }
 

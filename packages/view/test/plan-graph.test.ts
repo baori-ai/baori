@@ -151,3 +151,11 @@ void test('FR-32: a step is found by its path, inside a group, a sub-agent or as
   assert.equal(findStep(plan.steps, 'nope'), undefined)
   assert.equal(findStep(plan.steps, 'type.nope'), undefined)
 })
+
+void test('FR-29: only the line into a write is marked as one', () => {
+  const graph = planGraph(refundPlan())
+  const lines = graph.edges.filter(({ kind }) => kind === 'tool')
+  const written = lines.filter(({ write }) => write === true).map(({ to }) => to)
+  assert.ok(written.includes('tool:issue-refund'))
+  assert.ok(!written.includes('tool:lookup-order'))
+})
