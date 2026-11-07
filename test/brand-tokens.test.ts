@@ -244,7 +244,7 @@ void test('AC-11: --duration-travel and --duration-rest sit in tokens.css and th
   assert.match(doc, /^\| travel +\| 900ms +\|/m)
   assert.match(doc, /^\| rest +\| 2500ms +\|/m)
   assert.deepEqual(docDrift(doc, css), [])
-  for (const name of ['--duration-stamp', '--duration-fill', '--drop-ring-wait']) {
+  for (const name of ['--duration-fill', '--drop-ring-untrusted']) {
     assert.equal(tokens.get(name), undefined, name)
   }
 })
@@ -278,5 +278,14 @@ void test('AC-10: the Filling Dot tokens sit in tokens.css and the brand doc', (
   }
   for (const [name, value] of Object.entries(dot)) assert.equal(tokens.get(name), value, name)
   assert.match(doc, /^\| `--drop-slosh` +\| 9 +\|/m)
+  assert.deepEqual(docDrift(doc, css), [])
+})
+
+void test('AC-10: the waiting ring, the stamp and the landing easing sit in tokens.css and the brand doc', () => {
+  assert.equal(tokens.get('--drop-ring-wait'), '2')
+  assert.equal(tokens.get('--duration-wait-breathe'), '2400ms')
+  assert.equal(tokens.get('--duration-wait-close'), '240ms')
+  assert.equal(tokens.get('--duration-stamp'), '420ms')
+  assert.equal(tokens.get('--ease-land'), 'cubic-bezier(0.3, 1.4, 0.5, 1)')
   assert.deepEqual(docDrift(doc, css), [])
 })
