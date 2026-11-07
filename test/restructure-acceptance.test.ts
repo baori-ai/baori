@@ -126,6 +126,7 @@ void test('AC-22: nothing of the old layout is left in the example', () => {
     'README.md',
     'app',
     'baori.config.ts',
+    'entries',
     'package.json',
     'tests',
     'tsconfig.json',
