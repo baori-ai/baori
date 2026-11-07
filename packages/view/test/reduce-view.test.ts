@@ -13,6 +13,7 @@ import {
   reduceView,
   type ViewAction,
 } from '../src/state/reduce-view.js'
+import { emptyRun } from '../src/state/run-state.js'
 import { emptyView, type ViewState } from '../src/state/view-state.js'
 import { made, refundEvents, refundPlan } from './events-support.js'
 
@@ -194,6 +195,15 @@ void test('FR-36: selecting the run already selected keeps its state, so its one
   assert.equal(reduceView(finished, select), finished)
   const before = heldState()
   assert.equal(reduceView(before, select).run, before.run)
+})
+
+void test('choosing the run watched live once it has finished opens it again as a replay', () => {
+  const again = reduceView(heldState(), { ...select, replay: true })
+  assert.equal(again.runId, 'run')
+  assert.equal(again.replay, true)
+  assert.deepEqual(again.run, emptyRun)
+  const replaying = reduceView(again, { ...select, replay: true })
+  assert.equal(replaying, again)
 })
 
 void test('FR-44: selecting the rail entry of a held or parked run reopens its card with focus', () => {

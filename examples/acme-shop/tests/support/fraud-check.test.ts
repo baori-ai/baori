@@ -9,3 +9,10 @@ void test('AC-10: an id with no refund history counts zero and an order of 140 s
   assert.deepEqual([count, total], [0, 0])
   assert.equal(new ScoreRisk().run({ count, total, amount: 140 }).ok, true)
 })
+
+void test('says one refund in the singular and more refunds in the plural', () => {
+  const reasonOf = (count: number): string =>
+    new ScoreRisk().run({ count, total: 0, amount: 140 }).reason
+  assert.equal(reasonOf(1), '1 refund in the last 90 days')
+  assert.equal(reasonOf(3), '3 refunds in the last 90 days')
+})

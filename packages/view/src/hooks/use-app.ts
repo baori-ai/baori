@@ -14,7 +14,7 @@ import { emptyView, type ViewState } from '../state/view-state.js'
 import { useActions, type Actions } from './use-actions.js'
 import { useGuard } from './use-guard.js'
 import { useKey } from './use-key.js'
-import { useKeys } from './use-keys.js'
+import { useKeys, type SpaceKeys } from './use-keys.js'
 import { useRun } from './use-run.js'
 import { useStory, type StoryModel } from './use-story.js'
 
@@ -59,9 +59,12 @@ const withRestart = (actions: Actions, state: ViewState, restart: () => void): A
 })
 
 /** Space pauses a story in play; once the story has ended it plays, as it did before stories. */
-const spaceOf = (replay: boolean, story: StoryModel, play: () => void) => (): void => {
-  if (!replay || !story.toggle()) play()
-}
+const spaceOf = (replay: boolean, story: StoryModel, play: () => void): SpaceKeys => ({
+  play: () => {
+    if (!replay || !story.toggle()) play()
+  },
+  toggle: () => replay && story.toggle(),
+})
 
 const useGraph = (plan: Plan | undefined, open: readonly string[]): PlanGraph | undefined => {
   const expanded = useMemo(() => new Set(open), [open])

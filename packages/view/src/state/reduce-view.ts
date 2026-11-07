@@ -103,7 +103,7 @@ const table: Table = {
     agentChosen: true,
   }),
   select: (state, { runId, plan, replay }) =>
-    state.runId === runId
+    state.runId === runId && (state.replay || !replay)
       ? reopened(state)
       : {
           ...leaveRun(state),
