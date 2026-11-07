@@ -20,6 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
+	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/worker"
@@ -112,16 +113,19 @@ func runServe(ctx context.Context, args []string) error {
 type serving struct {
 	options serveOptions
 	logger  *slog.Logger
+	// clock is the time the engine, the door and the scheduler read. Nil is the system clock.
+	clock scheduler.Clock
 }
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
-func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) {
+func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error) {
 	client := worker.New(s.options.worker)
 	checkWorker(ctx, client, s)
 	memoryStore := memory.New()
 	hub := events.NewHub()
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
+		Clock:  s.clock,
 		Logger: s.logger,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
@@ -132,7 +136,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) 
 	routes := entries.NewSource(s.options.entries)
 	loadEntries(routes, s)
 	api := server.New(server.Options{
-		Entries: routes,
+		Entries: routes, Clock: s.clock,
 		Door: &door.Door{
 			Keys: keys.NewStore(s.options.keys), Limiter: door.NewLimiter(), Live: s.options.mode == engine.ModeLive,
 		},
@@ -140,7 +144,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, http.Handler, error) 
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples),
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 	})
-	return e, api.Handler(), nil
+	return e, api, nil
 }
 
 // loadEntries routes from the entries file, or routes nothing and says so in one sentence.
@@ -179,14 +183,17 @@ func checkWorker(ctx context.Context, client *worker.Client, s serving) {
 
 // serve answers until the context ends, then shuts down gracefully: requests finish, streams end, runs stop.
 func serve(ctx context.Context, listener net.Listener, s serving) error {
-	e, handler, err := wire(ctx, s)
+	if s.clock == nil {
+		s.clock = scheduler.SystemClock{}
+	}
+	e, api, err := wire(ctx, s)
 	if err != nil {
 		_ = listener.Close()
 		return err
 	}
 	defer e.Close()
 	web := &http.Server{
-		Handler:           handler,
+		Handler:           api.Handler(),
 		ReadHeaderTimeout: headerTimeout,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
@@ -197,6 +204,7 @@ func serve(ctx context.Context, listener net.Listener, s serving) error {
 	watching, stopWatching := context.WithCancel(ctx)
 	defer stopWatching()
 	owner.Go(func() { e.WatchExpiry(watching) })
+	owner.Go(func() { scheduler.New(s.clock, api.Scheduled()).Run(watching) })
 	s.logger.Info("the guard is serving",
 		slog.String("addr", listener.Addr().String()), slog.String("mode", s.options.mode))
 	select {

@@ -79,7 +79,7 @@ func TestTheViewFlagHandsTheFolderToTheGuard(t *testing.T) {
 		t.Fatalf("parse: %v", err)
 	}
 	opts.view = parsed.view
-	e, handler, err := wire(context.Background(), serving{options: opts, logger: discard()})
+	e, api, err := wire(context.Background(), serving{options: opts, logger: discard()})
 	if err != nil {
 		t.Fatalf("wire: %v", err)
 	}
@@ -87,7 +87,7 @@ func TestTheViewFlagHandsTheFolderToTheGuard(t *testing.T) {
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://127.0.0.1:4317/", http.NoBody)
 	r.Header.Set("Authorization", "Bearer "+keys.DevKey)
 	w := httptest.NewRecorder()
-	handler.ServeHTTP(w, r)
+	api.Handler().ServeHTTP(w, r)
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "<title>x</title>") {
 		t.Errorf("got %d %q, want the page", w.Code, w.Body.String())
 	}
@@ -196,7 +196,7 @@ func TestRunServeStopsCleanlyOnAFreePort(t *testing.T) {
 // @obligation AC-19
 func TestOutsideEventsFromAnotherMachineAreRefused(t *testing.T) {
 	ctx := context.Background()
-	e, handler, err := wire(ctx, serving{options: options(t), logger: discard()})
+	e, api, err := wire(ctx, serving{options: options(t), logger: discard()})
 	if err != nil {
 		t.Fatalf("wire: %v", err)
 	}
@@ -207,7 +207,7 @@ func TestOutsideEventsFromAnotherMachineAreRefused(t *testing.T) {
 	r.Host = "127.0.0.1:4317"
 	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
-	handler.ServeHTTP(w, r)
+	api.Handler().ServeHTTP(w, r)
 	if w.Code != http.StatusForbidden {
 		t.Errorf("got %d, want 403", w.Code)
 	}
@@ -227,7 +227,7 @@ func TestTheAllowRemoteFlagDecidesWhichHostsAreAnswered(t *testing.T) {
 			ctx := context.Background()
 			opts := options(t)
 			opts.allowRemote = tc.allow
-			e, handler, err := wire(ctx, serving{options: opts, logger: discard()})
+			e, api, err := wire(ctx, serving{options: opts, logger: discard()})
 			if err != nil {
 				t.Fatalf("wire: %v", err)
 			}
@@ -236,7 +236,7 @@ func TestTheAllowRemoteFlagDecidesWhichHostsAreAnswered(t *testing.T) {
 			r.Header.Set("Authorization", "Bearer "+keys.DevKey)
 			r.Host = "guard.example:4317"
 			w := httptest.NewRecorder()
-			handler.ServeHTTP(w, r)
+			api.Handler().ServeHTTP(w, r)
 			if w.Code != tc.want {
 				t.Errorf("got %d, want %d", w.Code, tc.want)
 			}
@@ -295,12 +295,12 @@ func TestAGuardStartingOnAMistypedPlanListsTheRefusalAndStartsNoRun(t *testing.T
 	if err := os.WriteFile(filepath.Join(opts.plans, "refund.json"), []byte(broken), 0o600); err != nil {
 		t.Fatalf("writing the plan: %v", err)
 	}
-	e, handler, err := wire(context.Background(), serving{options: opts, logger: slog.New(slog.DiscardHandler)})
+	e, api, err := wire(context.Background(), serving{options: opts, logger: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatalf("wire: %v", err)
 	}
 	defer e.Close()
-	web := httptest.NewServer(handler)
+	web := httptest.NewServer(api.Handler())
 	defer web.Close()
 	if got := get(context.Background(), t, web.URL+"/api/agents"); !strings.Contains(got, `\"wirte\"`) {
 		t.Errorf("got %s, want the refusal listed", got)

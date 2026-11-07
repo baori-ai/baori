@@ -104,7 +104,8 @@ func (r *runner) newScope(input any) *scope.Scope {
 }
 
 func finalStatus(status string) bool {
-	return status == store.RunCompleted || status == store.RunStopped || status == store.RunFailed
+	return status == store.RunCompleted || status == store.RunStopped || status == store.RunFailed ||
+		status == store.RunSkipped
 }
 
 func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow {
