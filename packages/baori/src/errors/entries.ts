@@ -110,3 +110,13 @@ export function scheduleInput(agent: string, file: string, fields: readonly stri
     `${file} schedules ${agent}, but a scheduled run starts with input {} and ${agent} requires ${fields.join(', ')}. Make those fields optional, or route it another way.`,
   )
 }
+
+export function openRouteTarget(
+  { kind, address, file }: { kind: string; address: string; file: string },
+  target: string,
+): BuildError {
+  return new BuildError(
+    'entry-open-route-target',
+    `${file} marks the ${kind} route ${address} .public(), which only localhost dev accepts, and this build is for ${target}. Remove .public() and give callers a key.`,
+  )
+}

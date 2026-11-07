@@ -1,6 +1,7 @@
 import { entry, type CatalogCode } from '../src/index.js'
 import { checkedEntries } from '../src/compile/entries/compile-entries.js'
 import { crossCheck } from '../src/compile/entries/cross-check.js'
+import { openRouteWarnings } from '../src/compile/entries/open-routes.js'
 import { readEntries } from '../src/compile/entries/run-entries.js'
 import { accessOf } from '../src/entries/group.js'
 import { loadProject } from '../src/project/load-project.js'
@@ -105,5 +106,15 @@ export const entryCases: readonly (readonly [CatalogCode, string, () => Promise<
       type: 'object',
       required: ['note'],
     }),
+  ],
+  [
+    'entry-open-route-target',
+    'an open route built for production',
+    registers(() =>
+      openRouteWarnings(
+        { entries: 1, routes: [{ ...http, address: '/a', public: true }] },
+        'production',
+      ),
+    ),
   ],
 ]

@@ -5,20 +5,26 @@ import { badFlag, badPort } from '../errors/cli.js'
 type Choices = NonNullable<Parameters<typeof parseArgs>[0]>['options']
 
 const usages = {
-  build: 'baori build [--agent <name>] [--json]',
+  build: 'baori build [--agent <name>] [--json] [--target <name>]',
   dev: 'baori dev [--port <number>]',
   explain: 'baori explain <agent>',
 } as const
 
 type Command = Exclude<keyof typeof usages, 'explain'>
 
-const buildFlags = { agent: { type: 'string' }, json: { type: 'boolean' } } as const
+const buildFlags = {
+  agent: { type: 'string' },
+  json: { type: 'boolean' },
+  target: { type: 'string' },
+} as const
 const devFlags = { port: { type: 'string' } } as const
 
 /** What baori build was asked for. */
 export interface BuildFlags {
   readonly agent?: string
   readonly json: boolean
+  /** Where the build is for; localhost unless named. An open route stops any other. */
+  readonly target: string
 }
 
 type Token = NonNullable<ReturnType<typeof parseArgs>['tokens']>[number]
@@ -45,7 +51,8 @@ function checked(args: readonly string[], options: Choices, command: Command) {
 export function buildFlagsOf(args: readonly string[]): BuildFlags {
   const values = checked(args, buildFlags, 'build')
   const json = values.json === true
-  return typeof values.agent === 'string' ? { agent: values.agent, json } : { json }
+  const target = typeof values.target === 'string' ? values.target : 'localhost'
+  return typeof values.agent === 'string' ? { agent: values.agent, json, target } : { json, target }
 }
 
 /** The guard's port from the command line: a number only, 0 for a free one. */

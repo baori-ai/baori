@@ -25,8 +25,8 @@ export function printBuilt(
 }
 
 /** baori build: one line per agent, or the summary as one JSON object with --json. */
-export async function buildCommand({ agent, json }: BuildFlags, io: Io): Promise<number> {
-  const built = await buildProject(io.cwd, agent)
+export async function buildCommand({ agent, json, target }: BuildFlags, io: Io): Promise<number> {
+  const built = await buildProject(io.cwd, agent, target)
   if (json) io.out(JSON.stringify({ agents: built.agents, entryWarnings: built.entryWarnings }))
   else printBuilt(built.agents, io, built.entryWarnings)
   return 0
