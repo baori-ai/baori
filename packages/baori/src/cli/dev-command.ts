@@ -8,7 +8,7 @@ import { printBuilt } from './build-command.js'
 import { buildProject, type Built } from './build/build-project.js'
 import { buildGuard, startGuardProcess, type GuardBuild } from './guard-process.js'
 import type { Io } from './io.js'
-import { entriesFile, keysFile, plansFolder } from './build/plans-folder.js'
+import { guardFiles, plansFolder } from './build/plans-folder.js'
 import { projectSamples, startChoiceOf, writeSamples, type StartChoice } from './dev/samples.js'
 import { viewBundle } from './dev/view-bundle.js'
 import { landingOf, plansFingerprint, watchLanded } from './dev/landed-plans.js'
@@ -53,8 +53,7 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
     binary: stage.binary,
     port: flags.port,
     plans: join(built.project.root, plansFolder),
-    entries: join(built.project.root, entriesFile),
-    keys: join(built.project.root, keysFile),
+    ...guardFiles(built.project.root),
     worker: worker.url,
     samples: samplesFolder(stage.scratch),
     ...viewPart(),
@@ -68,7 +67,14 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
     await stopInOrder(set.part, guardPart)
     return 0
   }
-  io.out(bannerOf({ agents: built.agents, guardUrl: guard.url, start: stage.start }))
+  io.out(
+    bannerOf({
+      agents: built.agents,
+      guardUrl: guard.url,
+      start: stage.start,
+      entries: built.entries,
+    }),
+  )
   const stopWatching = watchRebuilds(stage, built, { guardUrl: guard.url, set })
   const part = {
     ...set.part,

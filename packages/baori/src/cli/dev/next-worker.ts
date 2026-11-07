@@ -10,6 +10,7 @@ import { loadProject } from '../../project/load-project.js'
 import { startWorker, type RunningWorker } from '../../worker/index.js'
 import type { Io } from '../io.js'
 import { plansFolder } from '../build/plans-folder.js'
+import { builtEntries, waysBlock } from '../entries/ways-block.js'
 import { devBearer } from './dev-key.js'
 import { projectSamples, writeSamples, type ProjectSamples } from './samples.js'
 
@@ -105,6 +106,7 @@ async function offer(
     io.out(
       'Rebuilt: new runs use the new plans, and runs under way keep the worker they started on.',
     )
+    for (const line of waysBlock(builtEntries(root))) io.out(line)
     return 'done'
   }
   await worker.stop()
