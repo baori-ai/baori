@@ -46,8 +46,21 @@ func (s *Server) reload(w http.ResponseWriter, r *http.Request) {
 	s.swap(w, r, req)
 }
 
+// reloadPlans rereads the plans and the routes together. An entries file the guard cannot route from refuses the
+// reload and keeps the plans and routes it had, so routes never point at a plan set from another build.
 func (s *Server) reloadPlans(w http.ResponseWriter, r *http.Request) {
-	if err := s.options.Plans.Reload(); err != nil {
+	table, err := s.options.Entries.Read()
+	if err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	s.pair.mu.Lock()
+	err = s.options.Plans.Reload()
+	if err == nil {
+		s.options.Entries.Set(table)
+	}
+	s.pair.mu.Unlock()
+	if err != nil {
 		s.writeError(w, r, err)
 		return
 	}
@@ -72,8 +85,14 @@ func (s *Server) swap(w http.ResponseWriter, r *http.Request, req reloadRequest)
 		writeSentence(w, http.StatusConflict, swapRefusal(entries))
 		return
 	}
+	table, err := s.options.Entries.Read()
+	if err != nil {
+		s.writeError(w, r, err)
+		return
+	}
 	s.pair.mu.Lock()
 	s.options.Plans.replace(entries)
+	s.options.Entries.Set(table)
 	generation := s.options.Engine.AddWorker(req.Worker, s.options.NewWorker(req.Worker))
 	s.pair.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"generation": generation})

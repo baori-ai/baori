@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/entries.json",
+  "title": "Baori entries",
+  "description": "Every way into the project's agents, compiled from entries/*.ts by the build. The guard routes, checks keys and fires schedules from this document alone; an agent with no route here cannot be reached from outside.",
+  "type": "object",
+  "required": ["entries", "routes"],
+  "additionalProperties": false,
+  "properties": {
+    "entries": {
+      "const": 1,
+      "description": "Entries format version."
+    },
+    "routes": {
+      "type": "array",
+      "description": "Every way in, sorted by kind, address and agent.",
+      "items": {
+        "$ref": "#/$defs/route"
+      }
+    }
+  },
+  "$defs": {
+    "route": {
+      "type": "object",
+      "required": ["kind", "address", "agent", "file", "auth", "public"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["http", "mcp", "schedule"],
+          "description": "How a caller or the clock reaches the agent."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where it is reached: the http path, /mcp, or the schedule in words."
+        },
+        "agent": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64,
+          "description": "The agent's short name, as in agent.yaml."
+        },
+        "module": {
+          "type": "string",
+          "description": "The folder under app/ that holds the agent, when it has one."
+        },
+        "file": {
+          "type": "string",
+          "pattern": "^entries/[^/]+$",
+          "description": "The entries file that registered the route, relative to the project root."
+        },
+        "group": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "The prefix of the group the route was registered in."
+        },
+        "auth": {
+          "$ref": "#/$defs/auth"
+        },
+        "public": {
+          "type": "boolean",
+          "description": "True when the route was marked .public(): it accepts a call with no key from this machine only."
+        },
+        "rateLimit": {
+          "$ref": "#/$defs/rateLimit"
+        },
+        "schedule": {
+          "$ref": "#/$defs/schedule"
+        }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["api-key", "none"],
+          "description": "Who may call: a caller with a key, or anyone on this machine for a public route."
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "The group a key's <group>:* permission names, from by: 'api-key:<group>'."
+        }
+      }
+    },
+    "rateLimit": {
+      "type": "object",
+      "required": ["count", "per"],
+      "additionalProperties": false,
+      "description": "A fixed window per key per route.",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "per": {
+          "type": "string",
+          "enum": ["sec", "min", "hour", "day"]
+        }
+      }
+    },
+    "schedule": {
+      "type": "object",
+      "required": ["cadence", "zone"],
+      "additionalProperties": false,
+      "description": "When the clock starts the agent.",
+      "properties": {
+        "cadence": {
+          "type": "string",
+          "enum": [
+            "daily",
+            "weekdays",
+            "mondays",
+            "tuesdays",
+            "wednesdays",
+            "thursdays",
+            "fridays",
+            "saturdays",
+            "sundays",
+            "hourly",
+            "everyMinutes",
+            "monthlyOnLastDay"
+          ]
+        },
+        "every": {
+          "type": "integer",
+          "enum": [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60],
+          "description": "For everyMinutes: the minutes between firings, a divisor of 60."
+        },
+        "hour": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        },
+        "minute": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 59
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 1,
+          "description": "An IANA time zone; UTC when the schedule names none."
+        }
+      }
+    }
+  }
+}

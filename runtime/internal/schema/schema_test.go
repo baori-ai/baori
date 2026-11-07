@@ -40,6 +40,7 @@ const keywordCases = `[
 {"name":"maxLength","schema":{"maxLength":1},"pass":"a","fail":"ab"},
 {"name":"pattern","schema":{"pattern":"^a$"},"pass":"a","fail":"b"},
 {"name":"minimum","schema":{"minimum":1},"pass":1,"fail":0},
+{"name":"maximum","schema":{"maximum":1},"pass":1,"fail":2},
 {"name":"oneOf","schema":{"oneOf":[{"type":"string"},{"minLength":1}]},"pass":"","fail":"a"},
 {"name":"anyOf","schema":{"anyOf":[{"type":"string"},{"type":"number"}]},"pass":1,"fail":true},
 {"name":"allOf","schema":{"allOf":[{"type":"string"},{"minLength":1}]},"pass":"a","fail":""},

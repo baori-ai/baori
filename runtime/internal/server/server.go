@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -39,6 +40,8 @@ type Options struct {
 	Samples fs.FS
 	// NewWorker makes the client of a worker a swap names.
 	NewWorker func(address string) engine.Worker
+	// Entries is the routes the guard serves, swapped together with the plans. Nil routes nothing.
+	Entries *entries.Source
 }
 
 // Server holds what the handlers need.
@@ -49,6 +52,9 @@ type Server struct {
 
 // New returns a server.
 func New(options Options) *Server {
+	if options.Entries == nil {
+		options.Entries = entries.NewSource("")
+	}
 	return &Server{options: options}
 }
 
@@ -180,6 +186,7 @@ func statusOf(err error) int {
 		{plan.ErrVersion, http.StatusUnprocessableEntity},
 		{plan.ErrInvalid, http.StatusUnprocessableEntity},
 		{ErrDuplicateAgent, http.StatusUnprocessableEntity},
+		{entries.ErrInvalid, http.StatusUnprocessableEntity},
 	}
 	for _, candidate := range statuses {
 		if errors.Is(err, candidate.target) {

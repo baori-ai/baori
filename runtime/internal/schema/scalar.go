@@ -128,6 +128,20 @@ func buildMinimum(_ *compiler, _ source, value any) (check, error) {
 	}, nil
 }
 
+func buildMaximum(_ *compiler, _ source, value any) (check, error) {
+	limit, ok := value.(float64)
+	if !ok {
+		return nil, fmt.Errorf("must be a number")
+	}
+	return func(got any, at string) []Problem {
+		number, ok := got.(float64)
+		if ok && number > limit {
+			return []Problem{{Pointer: at, Message: fmt.Sprintf("must be at most %v", limit), Value: quoted(number)}}
+		}
+		return nil
+	}, nil
+}
+
 func buildItems(c *compiler, s source, _ any) (check, error) {
 	n, err := c.at(s.doc, s.under("items"))
 	if err != nil {
