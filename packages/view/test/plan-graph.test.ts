@@ -6,6 +6,7 @@ import type { Plan, Step } from '@baori/contract'
 import { ENTRY, OUTPUT, type GraphNode } from '../src/diagram/plan-graph.js'
 import { findStep, stepTotal } from '../src/diagram/plan-steps.js'
 import { planGraph } from '../src/diagram/plan-picture.js'
+import { GAPS } from '../src/diagram/sizes.js'
 import { refundPlan } from './events-support.js'
 
 const plan = refundPlan()
@@ -158,4 +159,36 @@ void test('FR-29: only the line into a write is marked as one', () => {
   const written = lines.filter(({ write }) => write === true).map(({ to }) => to)
   assert.ok(written.includes('tool:issue-refund'))
   assert.ok(!written.includes('tool:lookup-order'))
+})
+
+const insideOf = (x: number, box: GraphNode): boolean => x > box.x && x < box.x + box.width
+
+void test('AC-53: no line into a tool runs behind a step it does not leave from', () => {
+  const graph = planGraph(refundPlan())
+  const standing = graph.nodes.filter(({ kind }) => kind === 'step' || kind === 'lanes')
+  for (const edge of graph.edges.filter(({ kind }) => kind !== 'flow')) {
+    edge.points.slice(1, -1).forEach((point, at) => {
+      const next = edge.points[at + 2]
+      if (next?.x !== point.x) return
+      const low = Math.min(point.y, next.y)
+      const high = Math.max(point.y, next.y)
+      for (const box of standing) {
+        if (box.id === edge.from || edge.from.startsWith(`${box.id}.`)) continue
+        const crosses = insideOf(point.x, box) && low < box.y + box.height && high > box.y
+        assert.equal(crosses, false, `${edge.id} runs behind ${box.id}`)
+      }
+    })
+  }
+})
+
+void test('AC-53: the parallel block keeps its gap to the step after it', () => {
+  const graph = planGraph(refundPlan())
+  const lanes = graph.nodes.find(({ kind }) => kind === 'lanes')
+  assert.ok(lanes !== undefined)
+  const after = graph.nodes
+    .filter(({ kind, x }) => kind === 'step' && x > lanes.x + lanes.width / 2)
+    .filter(({ id }) => !id.startsWith(`${lanes.id}.`))
+    .sort((a, b) => a.x - b.x)[0]
+  assert.ok(after !== undefined)
+  assert.ok(after.x - (lanes.x + lanes.width) >= GAPS.rank)
 })

@@ -3,7 +3,7 @@ import type { Step } from '@baori/contract'
 import type { Box, Shape } from './compose.js'
 import { grouped, joined } from './plan-steps.js'
 import type { Point, PlacedNode } from './layout.js'
-import { GAPS, SIZES } from './sizes.js'
+import { SIZES } from './sizes.js'
 
 type NodeKind = 'entry' | 'step' | 'lanes' | 'frame' | 'tool' | 'channel' | 'output'
 type EdgeKind = 'flow' | 'tool' | 'notify'
@@ -58,6 +58,7 @@ export const shapeOf = (step: Step, prefix: string, expanded: ReadonlySet<string
     return {
       kind: 'chain',
       id: path,
+      framed: true,
       children: frame.map((inner) => shapeOf(inner, path, expanded)),
     }
   }
@@ -65,6 +66,7 @@ export const shapeOf = (step: Step, prefix: string, expanded: ReadonlySet<string
     return {
       kind: step.kind === 'parallel' ? 'lanes' : 'chain',
       id: path,
+      framed: true,
       children: lanes.map((inner) => shapeOf(inner, path, expanded)),
     }
   }
@@ -104,29 +106,6 @@ export const walkKnown = (
       const below = collapsed ? own : place.visible
       walkKnown(inner, walk, { prefix: path, ...(below === undefined ? {} : { visible: below }) })
     }
-  }
-}
-
-const framed = (known: Known | undefined): boolean =>
-  known !== undefined && (known.step.kind === 'agent' || grouped(known.step) !== undefined)
-
-export const padded = (box: Box, known: ReadonlyMap<string, Known>): Box => {
-  const children = box.children.map((child) => padded(child, known))
-  if (children.length === 0 && box.edges.length === 0) return box
-  const isGroup = framed(known.get(box.id))
-  const pad = isGroup ? GAPS.frame : 0
-  const head = isGroup ? GAPS.label : 0
-  const width = Math.max(box.width, ...children.map((child) => child.x + child.width))
-  const height = Math.max(box.height, ...children.map((child) => child.y + child.height))
-  return {
-    ...box,
-    width: width + pad * 2,
-    height: height + pad * 2 + head,
-    children: children.map((child) => ({ ...child, x: child.x + pad, y: child.y + pad + head })),
-    edges: box.edges.map((edge) => ({
-      ...edge,
-      points: edge.points.map(({ x, y }) => ({ x: x + pad, y: y + pad + head })),
-    })),
   }
 }
 
