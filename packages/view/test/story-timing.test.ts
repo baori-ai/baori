@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { buildStory } from '../src/state/story/story.js'
-import { PACES, timeBeats, totalOf } from '../src/state/story/timing.js'
+import { PACES, timeBeats, timeBeatsReal, totalOf } from '../src/state/story/timing.js'
 import { eventsOf, refundEvents, refundPlan } from './events-support.js'
 import { APPROVED, boardRows, EXPIRED } from './story-support.js'
 import { tokenValue } from './tokens-support.js'
@@ -69,4 +69,31 @@ void test('AC-9: the story length is the end of its last beat, and nothing is ze
     { pace: PACES.fast, reduced: false },
   )
   assert.equal(totalOf(timeline), 600 + 1800 + 600 + 3600)
+})
+
+void test('in real time each beat lasts its real gap, from 400 ms to 30 s, and travels at most half', () => {
+  const beats = [
+    { kind: 'enter', focus: 'entry', from: 0, to: 1 },
+    { kind: 'step', focus: 'a', from: 1, to: 2 },
+    { kind: 'step', focus: 'b', from: 2, to: 3 },
+    { kind: 'finish', focus: 'end', from: 3, to: 4 },
+  ] as const
+  const timed = timeBeatsReal(beats, [0, 50, 2000, 90_000], { pace: PACES.normal, reduced: false })
+  assert.deepEqual(
+    timed.map(({ start, duration }) => [start, duration]),
+    [
+      [0, 400],
+      [400, 1950],
+      [2350, 30_000],
+      [32_350, 900 + 6000],
+    ],
+  )
+  assert.equal(timed[0]?.travel, 200)
+  assert.equal(timeBeatsReal(beats, [], { pace: PACES.normal, reduced: true })[1]?.travel, 0)
+})
+
+void test('a story told in real time takes its timing from the events', () => {
+  const events = refundEvents()
+  const real = buildStory(refundPlan(), events, { pace: PACES.normal, reduced: false, real: true })
+  assert.ok(real.beats.every(({ duration }) => duration >= 400 && duration <= 30_000))
 })
