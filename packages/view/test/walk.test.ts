@@ -8,7 +8,19 @@ import type { Browser, BrowserContext, Page } from 'playwright'
 
 import { startDev, stopLeftovers, type Dev } from '../../../test/cli-harness.js'
 import { requireFreshBundle } from './bundle-support.js'
-import { axeViolations, liveWord, measured, openBrowser, pressAtStage } from './walk-support.js'
+import {
+  axeViolations,
+  liveWord,
+  measured,
+  openBrowser,
+  outlineOfFocused,
+  pressAtStage,
+  play,
+  shootFrames,
+  focusedText,
+  tabTo,
+} from './walk-support.js'
+import { assertHoldStubs, stubsOnStage } from './walk-stubs-support.js'
 
 const shots = process.env.BAORI_WALK_SHOTS ?? join(tmpdir(), 'baori-walk-shots')
 const THEMES = ['dark', 'light'] as const
@@ -29,9 +41,6 @@ const stage = async (name: string): Promise<void> => {
     assert.deepEqual(await axeViolations(page), [], `${colorScheme} ${name}`)
   }
 }
-
-const play = (target: Page): Promise<void> =>
-  target.getByRole('button', { name: 'Play', exact: true }).click()
 
 before(async () => {
   requireFreshBundle()
@@ -85,28 +94,14 @@ void test('AC-9: the hold passes axe in both themes', async () => {
   await stage('2-hold')
 })
 
-const WIDTHS = [1920, 1280] as const
+void test('AC-55: the view moving focus to the card heading draws no focus box', async () => {
+  await page.locator('[data-step="largeRefund"]').focus()
+  await page.keyboard.press('Enter')
+  assert.equal(await page.evaluate(() => document.activeElement?.className), 'card-title')
+  assert.equal(await outlineOfFocused(page), 'none')
+})
 
-const frames = async (name: string, path: string): Promise<void> => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 1080 })
-    for (const panel of ['open', 'closed'] as const) {
-      if (panel === 'closed') await page.keyboard.press('Escape')
-      await measured(page, path)
-      for (const colorScheme of THEMES) {
-        await page.emulateMedia({ colorScheme })
-        await page.screenshot({
-          path: join(shots, `${colorScheme}-${name}-${String(width)}-${panel}.png`),
-        })
-      }
-    }
-    await page.locator(`[data-step="${path}"]`).click({ force: true })
-    await page.waitForSelector('.panel')
-  }
-  await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })
-}
+const WIDTHS = [1920, 1280] as const
 
 void test('AC-51: with the panel open the hold is centred at a readable size and uses the height', async () => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -116,8 +111,18 @@ void test('AC-51: with the panel open the hold is centred at a readable size and
     const seen = await measured(page, 'largeRefund')
     assert.ok(Math.abs(seen.aimMiddleX - seen.stageMiddleX) < 2, `${String(width)}: not centred`)
     assert.ok(seen.scale >= 1, `${String(width)}: below readable`)
-    assert.ok(seen.drawnHeight / seen.stageHeight > 0.5, `${String(width)}: a thin band`)
+    assert.ok(
+      seen.drawnHeight / seen.stageHeight > 0.5,
+      `${String(width)}: a thin band, ${String(seen.drawnHeight)} of ${String(seen.stageHeight)}`,
+    )
   }
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+})
+
+void test('AC-55: at the hold with the panel open each step in view shows its lock and tool name', async () => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const width of WIDTHS) await assertHoldStubs(page, width)
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 })
@@ -162,6 +167,8 @@ void test('AC-50: with the panel closed the whole drawing fits inside its paddin
     await page.waitForFunction(() => document.querySelector('.panel') === null)
     const seen = await measured(page, 'output')
     assert.ok(seen.drawingInside, `${String(width)}: the drawing is cut`)
+    assert.ok((await page.locator('.end-tool').count()) > 0, 'AC-55: tools left the right edge')
+    assert.equal((await stubsOnStage(page)).length, 0, 'AC-55: a stub with the panel closed')
   }
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.locator('[data-step="largeRefund"]').click({ force: true })
@@ -170,7 +177,7 @@ void test('AC-50: with the panel closed the whole drawing fits inside its paddin
 })
 
 void test('AC-47: the hold is shot in both themes, at both widths, panel open and closed', async () => {
-  await frames('hold', 'largeRefund')
+  await shootFrames(page, shots, 'hold')
   await page.waitForSelector('[data-card="approval"]')
 })
 
@@ -198,7 +205,7 @@ void test('AC-9: the finish passes axe in both themes', async () => {
 })
 
 void test('AC-47: the finish is shot in both themes, at both widths, panel open and closed', async () => {
-  await frames('finish', 'largeRefund')
+  await shootFrames(page, shots, 'finish')
 })
 
 void test('AC-9: explain mode passes axe in both themes', async () => {
@@ -260,6 +267,8 @@ void test('AC-8: the flow is done once by keyboard alone', async () => {
     await keyboard.waitForFunction(
       () => document.querySelector<HTMLButtonElement>('.approve')?.disabled === false,
     )
+    await keyboard.keyboard.press('Tab')
+    assert.equal(await outlineOfFocused(keyboard), 'solid', 'AC-55: keyboard focus is hidden')
     await tabTo(keyboard, 'change-amount')
     await keyboard.keyboard.press('ControlOrMeta+a')
     await keyboard.keyboard.type('110')
@@ -284,17 +293,6 @@ void test('AC-8: the flow is done once by keyboard alone', async () => {
     await second.ended
   }
 })
-
-const focusedText = (target: Page): Promise<string | null | undefined> =>
-  target.evaluate(() => document.activeElement?.textContent)
-
-const tabTo = async (target: Page, id: string): Promise<void> => {
-  for (let at = 0; at < 80; at += 1) {
-    await target.keyboard.press('Tab')
-    if ((await target.evaluate(() => document.activeElement?.id)) === id) return
-  }
-  throw new Error(`Tab never reached ${id}`)
-}
 
 void test('AC-38: with no Chromium the walk fails with one sentence naming the install, and nothing skips', async () => {
   await assert.rejects(openBrowser({ executablePath: '/nonexistent/chromium' }), {
