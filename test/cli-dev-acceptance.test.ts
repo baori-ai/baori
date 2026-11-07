@@ -53,7 +53,7 @@ void test('AC-17: with guard and worker lines filtered, the view link heads the 
   const at = lines.findIndex((line) => line.startsWith('View: '))
   assert.equal(lines[at], `View: ${api.replace(/\/api\/runs$/, '')}/`)
   assert.equal(lines[at - 1], '')
-  assert.equal(lines[at + 1], 'Agents:')
+  assert.equal(lines[at + 1], 'Ways in:')
   assert.equal(lines.filter((line) => line.includes('arrives in the next step')).length, 0)
 })
 
