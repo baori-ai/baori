@@ -1,25 +1,18 @@
-import { lstatSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { plansFolderLink } from '../../errors/cli.js'
+import { writeWhole } from './write-whole.js'
 
 /** The plans folder, relative to the project root. */
 export const plansFolder = '.baori/plans'
 
 const fileOf = (agent: string): string => `${agent}.json`
 
-function realFolder(root: string, relative: string): void {
+export function realFolder(root: string, relative: string): void {
   const stat = lstatSync(join(root, relative), { throwIfNoEntry: false })
   if (stat?.isSymbolicLink() === true) throw plansFolderLink(relative)
   if (stat === undefined) mkdirSync(join(root, relative))
-}
-
-/** One plan of the folder, written whole: the rename replaces a link in its place and never follows it. */
-function writePlan(folder: string, agent: string, text: string): void {
-  const held = join(folder, `.${fileOf(agent)}.${String(process.pid)}.tmp`)
-  rmSync(held, { force: true })
-  writeFileSync(held, text, { flag: 'wx' })
-  renameSync(held, join(folder, fileOf(agent)))
 }
 
 function removeStale(folder: string, kept: ReadonlySet<string>): void {
@@ -38,11 +31,20 @@ export interface PlanWrite {
   readonly whole: boolean
 }
 
+/** The entries document, beside the plans folder. */
+export const entriesFile = '.baori/entries.json'
+
+/** Writes .baori/entries.json whole, never through a symbolic link. */
+export function writeEntriesFile(root: string, text: string): void {
+  realFolder(root, '.baori')
+  writeWhole(join(root, entriesFile), text)
+}
+
 /** Writes direct .json files of the plans folder only, and never through a symbolic link. */
 export function writePlans(root: string, { plans, whole }: PlanWrite): void {
   realFolder(root, '.baori')
   realFolder(root, plansFolder)
   const folder = join(root, plansFolder)
-  for (const { agent, plan } of plans) writePlan(folder, agent, planText(plan))
+  for (const { agent, plan } of plans) writeWhole(join(folder, fileOf(agent)), planText(plan))
   if (whole) removeStale(folder, new Set(plans.map(({ agent }) => fileOf(agent))))
 }

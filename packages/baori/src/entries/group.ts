@@ -41,13 +41,13 @@ export interface Access {
   readonly rateLimit?: RateLimit
 }
 
-function authOf(route: Recorded, by: string): Auth {
+function authOf(route: Pick<Recorded, 'open'>, by: string): Auth {
   if (route.open) return { kind: 'none' }
   return by.startsWith('api-key:') ? { kind: 'api-key', scope: by.slice(8) } : { kind: 'api-key' }
 }
 
 /** Settles who may call a route, refusing an open route without .public() or with a rate limit. */
-export function accessOf(route: Recorded, where: string): Access {
+export function accessOf(route: Pick<Recorded, 'group' | 'open'>, where: string): Access {
   const by = route.group?.by ?? 'api-key'
   if (by === 'none' && !route.open) throw openWithoutPublic(where)
   const text = route.group?.rateLimit

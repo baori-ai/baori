@@ -1,0 +1,5 @@
+name: beta
+version: 1.0.0
+job: Run on a schedule for the entries tests.
+risk: low
+entry: [schedule]

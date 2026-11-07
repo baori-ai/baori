@@ -1,0 +1,5 @@
+name: alpha
+version: 1.0.0
+job: Answer on http and mcp for the entries tests.
+risk: low
+entry: [http, mcp]
