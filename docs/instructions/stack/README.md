@@ -51,11 +51,11 @@ All four are `private: true`; nothing is published.
 | --- | --- | --- |
 | Install | `npm install` | yes |
 | Test the contract | `npm test --workspace packages/contract` | yes, 71 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
-| Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 7 November 2026: 71 contract, 929 SDK, 250 view, 41 demo and 512 tooling tests with no failures, then the Go tests of the 15 packages that have them |
-| Test the view | `npm test --workspace packages/view` | yes, after `npm run build` and with Chromium installed, 250 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src/state`, `src/diagram` and `src/data` |
+| Test everything | `npm test` | yes, after `npm run build`, it passes end to end on 7 November 2026: 71 contract, 929 SDK, 265 view, 41 demo and 513 tooling tests with no failures, then the Go tests of the 15 packages that have them |
+| Test the view | `npm test --workspace packages/view` | yes, after `npm run build` and with Chromium installed, 265 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src/state`, `src/diagram` and `src/data` |
 | Test the SDK | `npm test --workspace packages/baori` | yes, 929 tests on 7 November 2026, with a 95% line, branch and function coverage gate on `src` |
 | Test the demo | `npm test --workspace examples/acme-shop` | yes, 41 tests on 7 November 2026 |
-| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 512 tests on 7 November 2026: 510 pass, 2 are skipped, and none fail |
+| Test the tooling setup | `npm run test:tooling` (`test/*.test.ts`) | yes, after `npm run build`, 513 tests on 7 November 2026: 511 pass, 2 are skipped, and none fail |
 | Test everything as TAP | `npm run test:tap` (what paqad's checks run) | yes, 1736 TAP tests, then the Go tests of the 15 packages with tests, on 7 November 2026 |
 | Regenerate contract types | `npm run generate --workspace packages/contract` | yes |
 | Build | `npm run build` (builds `packages/contract`, `packages/baori`, then `packages/view`) | yes; `acme-shop` is not in it. `npm test` runs no build: a test that reads the view bundle fails with a sentence naming the build when it is missing or stale |
