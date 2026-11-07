@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react'
 
 export interface KeyFormProps {
-  readonly sentence?: string
+  readonly sentence: string | undefined
   readonly onGive: (key: string) => void
 }
 
