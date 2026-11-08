@@ -1,6 +1,6 @@
 # New tokens
 
-Additions to the brand, accepted on 7 November 2026, in the shape of the tables in [the brand doc](../../brand/baori.md). `test/brand-tokens.test.ts` holds `packages/view/src/tokens.css` and the brand doc equal, so each value lands in both, in the same change, when the build first uses it. Landed so far: `--duration-travel` and `--duration-rest` with slice 1; `--duration-camera`, `--ease-drop`, the elevation and surface tokens and the neutral light palette with slice 2; the Filling Dot's sizes and its durations from breath to pour with slice 3. the waiting ring, the stamp and `--ease-land` with slice 4. `--duration-fill` with slice 5. The untrusted ring waits for the danger slice. In the proof of concept they sit at the bottom of its `src/tokens.css` under "Proposals".
+Additions to the brand, accepted on 7 November 2026, in the shape of the tables in [the brand doc](../../brand/baori.md). `test/brand-tokens.test.ts` holds `packages/view/src/tokens.css` and the brand doc equal, so each value lands in both, in the same change, when the build first uses it. Landed so far: `--duration-travel` and `--duration-rest` with slice 1; `--duration-camera`, `--ease-drop`, the elevation and surface tokens and the neutral light palette with slice 2; the Filling Dot's sizes and its durations from breath to pour with slice 3. the waiting ring, the stamp and `--ease-land` with slice 4. `--duration-fill` with slice 5. `--duration-idle` and `--color-letterbox` with slice 7, below. The untrusted ring waits for the danger slice. In the proof of concept they sit at the bottom of its `src/tokens.css` under "Proposals".
 
 ## Durations
 
@@ -57,6 +57,15 @@ The proof of concept's `src/ui/FillingDrop.tsx` reads these at runtime, because 
 | `--color-stage` | `#F1F4F4` | `#08100F` | The stage behind the journey, a shade deeper than the page |
 
 The stage is one step deeper than the page and the boxes one step lighter, so the journey stands up without new colours. The light shadows use a cool ink (`rgb(16 24 40)` at 6% and 14%) in place of well.
+
+## The player
+
+Two tokens the design names in words, "letterboxed on black" and "fading out after two seconds without the mouse", landed with slice 7.
+
+| Token | Value | What it is for |
+| --- | --- | --- |
+| `--color-letterbox` | `#000000` in both themes | Around the 16:9 stage in presenter mode |
+| `--duration-idle` | 2000ms | No mouse or key for this long in presenter mode, and the player bar fades |
 
 ## The neutral light palette
 
