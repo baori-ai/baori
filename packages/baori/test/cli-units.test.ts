@@ -146,7 +146,7 @@ const badLines: readonly [string, readonly string[], RegExp][] = [
   [
     'no command',
     [],
-    /^baori needs a command\. Run baori build, baori dev, baori explain, baori entries:list, baori key:create, baori key:list or baori key:revoke\.$/,
+    /^baori needs a command\. Run baori build, baori dev, baori explain, baori story, baori entries:list, baori key:create, baori key:list or baori key:revoke\.$/,
   ],
   ['an unknown command', ['ship'], /^ship is not a baori command\./],
   ['an unknown flag on build', ['build', '--nope'], /^baori build has no flag --nope\./],
