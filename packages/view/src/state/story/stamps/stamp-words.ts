@@ -17,6 +17,9 @@ const ARTICLE = /^(a|an|the) /i
 
 export const stamp = (text: string, tone: StampTone): Stamp => ({ text, tone })
 
+/** The stamp a step gets when it read text the ticket brought in. */
+export const UNTRUSTED_STAMP = 'untrusted text'
+
 /** A verb in the past tense: "queue" is "queued", "refund" is "refunded". */
 export const past = (verb: string): string => (verb.endsWith('e') ? `${verb}d` : `${verb}ed`)
 
@@ -25,7 +28,7 @@ export const aiStamps = (state: StepState | undefined): readonly Stamp[] => {
   const output = state?.output
   if (typeof output !== 'string') return []
   if (output.length >= SHORT_ANSWER) return [stamp('reply written', 'water')]
-  const untrusted = state?.untrusted === true ? [stamp('untrusted text', 'danger')] : []
+  const untrusted = state?.untrusted === true ? [stamp(UNTRUSTED_STAMP, 'danger')] : []
   return [stamp(output, 'water'), ...untrusted]
 }
 
