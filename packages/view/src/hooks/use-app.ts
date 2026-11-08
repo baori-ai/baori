@@ -18,6 +18,7 @@ import { useGuard } from './use-guard.js'
 import { useKey } from './use-key.js'
 import { useKeys, type SpaceKeys } from './use-keys.js'
 import type { Presenter } from './story/use-presenter.js'
+import type { SaveStory } from './story/use-save-story.js'
 import type { Technical } from './story/use-technical.js'
 import { useTold } from './story/use-told.js'
 import type { Reel, StoryModel } from './use-story.js'
@@ -40,21 +41,20 @@ export interface AppModel {
   readonly story: StoryModel
   readonly technical: Technical
   readonly presenter: Presenter
+  readonly save: SaveStory | undefined
 }
 
-/** On page load a run that is still live opens by itself, so a reload rebuilds the same screen. */
-const useResume = (
-  rows: readonly RailRow[],
-  runId: string | undefined,
-  select: Actions['select'],
-): void => {
+/** On page load a live run opens by itself, so a reload rebuilds the screen; a story file opens its run. */
+const useResume = (state: ViewState, rows: readonly RailRow[], select: Actions['select']): void => {
   const resumed = useRef(false)
+  const { runId, mode } = state
   useEffect(() => {
     if (resumed.current || rows.length === 0) return
     resumed.current = true
     const live = rows.find((row) => liveCardRun(row.state, row.pendingApprovals))
-    if (live !== undefined && runId === undefined) void select(live)
-  }, [rows, runId, select])
+    const opened = live ?? (mode === 'story' ? rows[0] : undefined)
+    if (opened !== undefined && runId === undefined) void select(opened)
+  }, [rows, runId, mode, select])
 }
 
 /** Choosing the run in play again: a replay starts over, a live story carries on as it is. */
@@ -103,8 +103,8 @@ const useSentences = (explain: boolean, plan: Plan | undefined): Sentences | und
 export function useApp(): AppModel {
   const [state, dispatch] = useReducer(reduceView, emptyView)
   const refresh = useGuard(api, realClock, dispatch)
-  const { runId, replay } = state
-  const { technical, story, presenter } = useTold(state, refresh, dispatch)
+  const { replay } = state
+  const { technical, story, presenter, save } = useTold(state, refresh, dispatch)
   const actions = withRestart(useActions(state, { api, refresh, dispatch }), state, story)
   const play = (): void => {
     void actions.play()
@@ -113,7 +113,7 @@ export function useApp(): AppModel {
   const plan = drawnPlan(state)
   const graph = useGraph(plan, state.expanded, story.spot !== undefined && !technical.on)
   const rows = useRows(state)
-  useResume(rows, runId, actions.select)
+  useResume(state, rows, actions.select)
   const sentences = useSentences(state.explain, plan)
   const key = useKey(refresh)
   return {
@@ -132,5 +132,6 @@ export function useApp(): AppModel {
     story,
     technical,
     presenter,
+    save,
   }
 }

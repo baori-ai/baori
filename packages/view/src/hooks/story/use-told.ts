@@ -7,12 +7,14 @@ import { useRun } from '../use-run.js'
 import { toldLive, useStory, type StoryModel } from '../use-story.js'
 import { usePlayerKeys } from './use-player-keys.js'
 import { usePresenter, type Presenter } from './use-presenter.js'
+import { useSaveStory, type SaveStory } from './use-save-story.js'
 import { useTechnical, type Technical } from './use-technical.js'
 
 export interface Told {
   readonly technical: Technical
   readonly story: StoryModel
   readonly presenter: Presenter
+  readonly save: SaveStory | undefined
 }
 
 /** The run as told: a live stream, or a story with its player and presenter mode. */
@@ -37,5 +39,5 @@ export function useTold(
       ? undefined
       : { reel: story.reel, player: story.player, presenter: presenter.toggle },
   )
-  return { technical, story, presenter }
+  return { technical, story, presenter, save: useSaveStory(state, dispatch) }
 }
