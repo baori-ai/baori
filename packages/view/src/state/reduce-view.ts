@@ -1,6 +1,6 @@
 import type { Event, Plan } from '@baori/contract'
 
-import { reduceRun } from './reduce-run.js'
+import { reduceAll, reduceRun } from './reduce-run.js'
 import { emptyRun, isLive } from './run-state.js'
 import { pendingApproval } from './selectors.js'
 import type { ParkedRow, PendingRow, RunRow } from './run-rows.js'
@@ -29,6 +29,7 @@ export type ViewAction =
     }
   | { readonly type: 'deselect' }
   | { readonly type: 'event'; readonly event: Event }
+  | { readonly type: 'rewind'; readonly events: readonly Event[] }
   | { readonly type: 'panel'; readonly path?: string; readonly focus?: boolean }
   | { readonly type: 'explain' }
   | { readonly type: 'expand'; readonly path: string }
@@ -113,6 +114,7 @@ const table: Table = {
         },
   deselect: (state) => leaveRun(state),
   event: (state, { event }) => ({ ...state, run: reduceRun(state.run, event) }),
+  rewind: (state, { events }) => ({ ...state, run: reduceAll(events) }),
   panel: (state, { path, focus }) =>
     path === undefined
       ? { ...omit(state, ['panel']), panelFocus: false }

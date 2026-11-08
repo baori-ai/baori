@@ -52,6 +52,12 @@ export const withSpeed = (clock: StoryClock, speed: Speed, now: number): StoryCl
   speed,
 })
 
+/** Moves story time to t within the story, keeping play, and stops at the end. */
+export const seekTo = (clock: StoryClock, t: number, now: number): StoryClock => {
+  const at = Math.min(clock.end, Math.max(0, t))
+  return { ...clock, at, anchor: now, playing: clock.playing && at < clock.end }
+}
+
 /** At or past the end the clock stops playing and holds the last moment. */
 export const settle = (clock: StoryClock, now: number): StoryClock =>
   clock.playing && timeAt(clock, now) >= clock.end ? pause(clock, now) : clock
