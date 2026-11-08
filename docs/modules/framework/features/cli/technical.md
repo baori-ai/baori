@@ -8,7 +8,7 @@ Imports point one way: `cli/` calls `project/`, `compile/` and `worker/`, and no
 
 A full build compiles every agent in sorted order first and writes only when all pass, so one failure leaves `.baori/plans` as it was. Each plan is written to a temporary name and renamed, which replaces a link in its place and never follows it, and a plans folder that is itself a link is refused. A full build removes a stale plan, since the guard loads every `.json` in that folder; `--agent` does not. The same sources give the same bytes, and no absolute path enters a plan.
 
-Declared-but-unused warnings come from `compileWithWarnings`, beside `compileAgent`: a tool, step or agent in `agent.yaml` that the plan never uses. A tool used only inside an inlined sub-agent counts as used. Driver discovery, `readsPartial` and the output-growth note are not built: [TD-01M6PS24814ETGHPAQYT41T2W4](../../../../instructions/tech-debt/TD-01M6PS24814ETGHPAQYT41T2W4.md).
+Declared-but-unused warnings come from `compileWithWarnings`, beside `compileAgent`: a tool, step or agent in `agent.yaml` that the plan never uses. A tool used only inside an inlined sub-agent counts as used. The compiled root plan carries its agent's promise in `manifest`; an inlined sub-agent's plan never carries one, and `owner.alerts` is never copied. Driver discovery, `readsPartial` and the output-growth note are not built: [TD-01M6PS24814ETGHPAQYT41T2W4](../../../../instructions/tech-debt/TD-01M6PS24814ETGHPAQYT41T2W4.md).
 
 Building a project runs its code in the calling process with the person's whole environment ([TD-01M6P8HK8NS9AJ1KWYABX375E9](../../../../instructions/tech-debt/TD-01M6P8HK8NS9AJ1KWYABX375E9.md)). Sealing that is a separate change.
 

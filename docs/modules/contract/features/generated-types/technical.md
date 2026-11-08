@@ -12,7 +12,7 @@
 
 ## Exported types
 
-`Plan`, `Step`, `DataClass`, `Risk`, `Envelope`, `Budget`, `Money`, `FailureAction`, `Retry`, `AgentManifest`, `Event` are re-exported from `src/index.ts`.
+`Plan`, `PlanManifest`, `Step`, `DataClass`, `Risk`, `Envelope`, `Budget`, `Money`, `FailureAction`, `Retry`, `AgentManifest`, `Event` are re-exported from `src/index.ts`.
 
 ## When you change a schema
 

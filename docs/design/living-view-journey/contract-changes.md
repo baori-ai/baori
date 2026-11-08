@@ -4,6 +4,8 @@ What the real view would need that the plan or the events do not carry today, fo
 
 ## 1. The plan should carry the agent's promise (needed)
 
+**Done** in slice 6: the optional `manifest` block in `plan.json`, type `PlanManifest`.
+
 **What:** `job`, `owner` (`team`, `person`), `success`, `never`, and `riskDrivers` from `agent.yaml`.
 
 **Why:** the title card and the credits are where the builder stands in the spotlight, and the "what it must never do" list is the slide a board asks for. Today the compiled plan carries `title`, `module`, `risk` and `budget` only, so the view, which may read only the plan and the events (RL-a6a7), cannot show them. The proof of concept reads `agent.yaml` directly and says so.
