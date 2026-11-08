@@ -4,6 +4,10 @@
 
 Imports point one way: `cli/` calls `project/`, `compile/` and `worker/`, and none of those imports `cli/`.
 
+## Story
+
+`src/cli/story/` holds `baori story`. `story-read.ts` reads, with the dev key, `/api/agents` (refusing a guard not on fakes), `/api/runs` (refusing an unknown run, or one still running, waiting, parked or with a pending approval), `/api/runs/{id}` for the plan and the run's stored events, read frame by frame until its last event, since the guard keeps the stream open. `story-command.ts` takes the view's template from `@baori/view/static/assets/story.html` through `viewBundle`, fills its slot with the run as the view's Save the story does, every `<` escaped, and writes `{agent}-story-{run}.html` in the working folder or `--out`. `baori dev` picks its port at random and records it nowhere, so the command takes the View link it printed.
+
 ## Build
 
 A full build compiles every agent in sorted order first and writes only when all pass, so one failure leaves `.baori/plans` as it was. Each plan is written to a temporary name and renamed, which replaces a link in its place and never follows it, and a plans folder that is itself a link is refused. A full build removes a stale plan, since the guard loads every `.json` in that folder; `--agent` does not. The same sources give the same bytes, and no absolute path enters a plan.

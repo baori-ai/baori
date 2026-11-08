@@ -817,3 +817,12 @@ Status: chosen during slice 8 of the journey build from the accepted design and 
 - **The Untrusted word sits in a chip on the surface colour,** not on the raised step face, where sindoor in the dark theme measures 4.11 to 1.
 - **A failure that ends the run shows the stopped dot,** as in the proof of concept: stopped wins over failed, and the untrusted ring goes once the run has stopped.
 - **The fallback line takes the kind line's place** and the title keeps one line in the smaller size, so the step face keeps its height.
+
+## 2026-11-08: The story file, by the owner's answers (change 01M6WNF2CGZ46V7D5KJZ22MAG0)
+
+Status: accepted by the owner, during slice 9 of the journey build.
+
+- **Both a button and a command make the story file** (D-01M6WNF3PJHHGX6BGN73WYC1KA). Save the story on a finished replay builds it in the page and downloads it; `baori story <run> --url <View link>` writes it from a running `baori dev`. Both fill one template the view build writes, `static/assets/story.html`, so there is one format: the player, the plan and one run, as the design's note 5 asks.
+- **A repo script records the media, and nothing binary is committed** (D-01M6WNFANTRJDM8RTDFVS5HDJ8). `npm run story:media` in `packages/view` writes the refund story file and records its posters, video and trailer into the git-ignored `packages/view/share/`.
+- **Only runs on fakes are saved,** by the build's own default: the file holds the run's events as they are, and a live run may hold personal data. Masking by data class, as live captions do, could open this to live runs later.
+- **The command takes the View link,** since `baori dev` picks its port at random and records it nowhere.
