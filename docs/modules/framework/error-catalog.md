@@ -95,7 +95,7 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 
 | Code | Sentence | Cause | Fix |
 | --- | --- | --- | --- |
-| `bad-command` | `baori needs a command. Run baori build, baori dev, baori explain, baori entries:list, baori key:create, baori key:list or baori key:revoke.` or `<word> is not a baori command. Run baori build, baori dev, baori explain, baori entries:list, baori key:create, baori key:list or baori key:revoke.` | No command, or an unknown one | Run a command |
+| `bad-command` | `baori needs a command. Run baori build, baori dev, baori explain, baori story, baori entries:list, baori key:create, baori key:list or baori key:revoke.` or `<word> is not a baori command. Run baori build, baori dev, baori explain, baori story, baori entries:list, baori key:create, baori key:list or baori key:revoke.` | No command, or an unknown one | Run a command |
 | `bad-flag` | `baori <command> has no flag <flag>. Run <usage>.`, `baori <command> takes no <word>. Run <usage>.`, `<flag> needs a value. Run <usage>.` or `<flag> takes no value. Run <usage>.` | A flag or word the command does not take | Use the usage shown |
 | `bad-port` | `--port takes a port number from 0 to 65535, and <given> is not one. Pass a number, or 0 for a free port.` | A `--port` that is no port number, a host included | Pass a number |
 | `no-agents` | `There is no agent under app/ in <folder>. Add app/agents/<name>/agent.yaml and its class file, then try again.` | `app/` holds no `agent.yaml` | Add an agent |
@@ -109,6 +109,11 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 | `explain-no-plan` | `There is no built plan for <agent>. Run baori build first, then baori explain <agent>.` | `baori explain` with no built plan at all | Run `baori build` |
 | `explain-unknown-agent` | `There is no built plan for <agent>. The built agents are <names>. If it is new, run baori build.` | `baori explain` naming an agent with no plan | Name a built agent, or build it |
 | `explain-bad-plan` | `<file> is not a plan baori explain can read. Run baori build to write it again.` | A plan file that does not parse | Run `baori build` |
+| `story-no-guard` | `Nothing answers at <url>. Start baori dev, then pass the View link it prints to --url.` | `baori story` with no guard at the address, or one that refuses the read | Start `baori dev`, pass its link |
+| `story-not-fakes` | `This guard runs in <mode> mode. A story file holds a run's data as it is, so baori story saves only runs on fakes.` | A guard not on fakes | Save a run on fakes |
+| `story-unknown-run` | `The guard has no run <run>. Runs live in its memory, so name one from this baori dev's run list.` | A run id the guard does not have | Name a run from the list |
+| `story-run-open` | `Run <run> is <state>, not ended. Save its story once it has finished.` | A run still running, waiting, parked or with a pending approval | Wait for it to end |
+| `story-no-template` | `The living view is not built, so there is no story template. Run npm run build, then baori story again.` | No `static/assets/story.html` in the view | Run `npm run build` |
 
 
 ## Entries and keys

@@ -43,6 +43,15 @@ Reads `.baori/plans/<agent>.json`, the plan the guard would load, and prints the
 | 0 | The paragraph printed |
 | 1 | No built plan, naming `baori build` (`explain-no-plan`); an agent with no plan, naming the built ones (`explain-unknown-agent`); a plan file that does not parse, naming it (`explain-bad-plan`) |
 
+## `baori story <run> --url <View link> [--out <file>]`
+
+Saves one finished run on fakes as a story file: the living view's player, the run's plan and its events in one HTML file that opens offline with a double-click. `--url` is the View link `baori dev` printed. It writes `<agent>-story-<run>.html` in the working folder, or `--out`, and prints the file, its size in KB and that it opens offline.
+
+| Exit | When |
+| --- | --- |
+| 0 | The file written |
+| 1 | No run or no `--url`, two runs or an unknown flag (`bad-flag`); nothing answers at the address (`story-no-guard`); a guard not on fakes (`story-not-fakes`); a run the guard does not have (`story-unknown-run`); a run not ended (`story-run-open`); a view with no story template (`story-no-template`) |
+
 ## `baori entries:list`
 
 Builds the ways in from `entries/` and prints one row per route: kind, address, agent, module, auth and rate limit. `--json` prints the same rows as JSON for tools. `baori dev` prints this table at startup, under the view link. The rules of `entries/` are on [the entries page](../../../../instructions/entries/README.md).
