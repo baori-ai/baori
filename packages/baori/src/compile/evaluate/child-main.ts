@@ -1,20 +1,40 @@
+import { relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { moduleFailed, notAnAgent } from '../../errors/declarations.js'
+import { loadProject } from '../../project/load-project.js'
 import { Agent } from '../../steps/Agent.js'
+import { buildPlan } from '../build-plan.js'
+import { serializePlan } from '../emit/serialize.js'
 import { evaluate } from './evaluate.js'
 import type { Outcome, Problem } from './outcome.js'
 import { problemOf } from './purity.js'
 import { agentSlots, type Slot } from './slots.js'
 
-/** What the parent asks the child to evaluate. */
+/** What the parent asks the child to build: the project, the agent's file, export and name. */
 export interface ChildRequest {
+  readonly root: string
   readonly file: string
   readonly name: string
+  readonly agent: string
 }
+
+const SEALED_REFUSALS = new Set(['ERR_ACCESS_DENIED', 'ERR_UNKNOWN_BUILTIN_MODULE'])
 
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 
-/** A flow that cannot be built gives no slots; the parent builds it again and says why. */
+const codeOf = (error: unknown): unknown =>
+  typeof error === 'object' && error !== null ? Reflect.get(error, 'code') : undefined
+
+const sealedRefusal = (error: unknown): boolean => SEALED_REFUSALS.has(String(codeOf(error)))
+
+function problemAnswer(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  const code = codeOf(error)
+  return JSON.stringify({ problem: typeof code === 'string' ? { code, message } : { message } })
+}
+
+/** A flow that cannot be built gives no slots; buildPlan builds it again and says why. */
 function slotsOf(agent: Agent): Slot[] {
   try {
     return agentSlots(agent)
@@ -23,8 +43,8 @@ function slotsOf(agent: Agent): Slot[] {
   }
 }
 
-async function evaluateAll(agent: Agent): Promise<Record<string, Outcome>> {
-  const outcomes: Record<string, Outcome> = {}
+async function evaluateAll(agent: Agent): Promise<Map<string, Outcome>> {
+  const outcomes = new Map<string, Outcome>()
   const late: Problem[] = []
   const catchLate = (error: unknown): void => {
     late.push(problemOf(error))
@@ -36,18 +56,43 @@ async function evaluateAll(agent: Agent): Promise<Record<string, Outcome>> {
     const outcome = evaluate(slot.fn)
     await settle()
     const [problem] = late
-    outcomes[slot.ref] = problem === undefined ? outcome : { problem }
+    outcomes.set(slot.ref, problem === undefined ? outcome : { problem })
   }
   process.off('uncaughtException', catchLate)
   process.off('unhandledRejection', catchLate)
   return outcomes
 }
 
-/** The child's work: load the agent, evaluate every slot, return the outcomes as JSON. */
-export async function runChild(request: ChildRequest): Promise<string> {
-  const loaded = (await import(pathToFileURL(request.file).href)) as Record<string, unknown>
-  const cls = loaded[request.name]
+async function loadAgent(request: ChildRequest): Promise<Agent> {
+  const shown = relative(request.root, request.file)
+  const loaded: unknown = await import(pathToFileURL(request.file).href).catch((error: unknown) => {
+    throw sealedRefusal(error) ? error : moduleFailed(shown)
+  })
+  const cls: unknown = Reflect.get(loaded as object, request.name)
   const agent: unknown = typeof cls === 'function' ? Reflect.construct(cls, []) : undefined
-  if (!(agent instanceof Agent)) return JSON.stringify({})
-  return JSON.stringify(await evaluateAll(agent))
+  if (!(agent instanceof Agent)) throw notAnAgent(request.name, shown)
+  return agent
+}
+
+/**
+ * The child's work, under the permission model: load the project and the agent, evaluate every
+ * slot, build and serialize the plan, and answer it as one JSON line. The calling process never
+ * imports the agent file. A sealed refusal while importing it stops the child.
+ */
+export async function runChild(request: ChildRequest): Promise<string> {
+  const project = await loadProject(request.root)
+  const manifest = project.manifest(request.agent)
+  const agent = await loadAgent(request).catch((error: unknown) => error)
+  if (!(agent instanceof Agent)) {
+    if (sealedRefusal(agent)) throw agent
+    return problemAnswer(agent)
+  }
+  const outcomes = await evaluateAll(agent)
+  const cls = agent.constructor.name
+  const unit = { name: request.agent, cls, manifest, project, outcomes, prefix: '', sub: false }
+  try {
+    return `${JSON.stringify({ plan: serializePlan(buildPlan(unit, agent)) })}\n`
+  } catch (error) {
+    return problemAnswer(error)
+  }
 }

@@ -1,3 +1,3 @@
-/** The files the sqlite-routes flow would make outside the project, by which process made them. */
-export const madeBySealedChild = '/tmp/baori-sqlite-routes-child.db'
-export const madeByCallingProcess = '/tmp/baori-sqlite-routes-parent.db'
+/** The files the sqlite-routes flow tries to make outside the project at its top level. */
+export const madeBySqlite = '/tmp/baori-sqlite-routes.db'
+export const madeByWrite = '/tmp/baori-sqlite-routes-write.txt'
