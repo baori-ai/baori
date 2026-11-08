@@ -1,3 +1,5 @@
+import type { AgentManifest } from '@baori/contract'
+
 import { BuildError } from '../errors/BuildError.js'
 import { insideSubAgent } from '../errors/flow.js'
 import { kebabCase, sentenceCase } from '../names.js'
@@ -23,6 +25,23 @@ function walk(unit: Unit, lines: readonly Line[], start: Scope): { steps: Fields
   return { steps, scope }
 }
 
+function present(fields: Fields): Fields | undefined {
+  const kept = Object.entries(fields).filter(([, value]) => value !== undefined)
+  return kept.length === 0 ? undefined : Object.fromEntries(kept)
+}
+
+/** The agent's promise, word for word from agent.yaml; owner.alerts never reaches the plan. */
+function promiseOf(manifest: AgentManifest): Fields | undefined {
+  const { job, owner, success, never, riskDrivers } = manifest
+  return present({
+    job,
+    owner: present({ team: owner?.team, person: owner?.person }),
+    success,
+    never,
+    riskDrivers,
+  })
+}
+
 /** Builds the plan fields of one agent; the serializer puts the keys in order. */
 export function buildPlan(unit: Unit, agent: Agent): Fields {
   const record = agent.flow().record()
@@ -41,6 +60,7 @@ export function buildPlan(unit: Unit, agent: Agent): Fields {
     version: unit.manifest.version,
     title: sentenceCase(unit.cls),
     risk: unit.manifest.risk,
+    manifest: top ? promiseOf(unit.manifest) : undefined,
     input,
     output,
     outputReads: outputReadsOf(unit, record, end),

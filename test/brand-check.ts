@@ -4,9 +4,9 @@ const OFF_ORIGIN =
   /https?:|\bsrc=|\bsrcset\s*=|<script|@import|javascript:|["'=]\s*\/\/|url\(\s*['"]?\/\//i
 const DOC_TOKEN_ROW = /^\| `(--[a-z0-9-]+)` +\| ([^|]+?) +\|/gm
 const DOC_COLOR_ROW = /^\| (well|sandstone|water|marigold|sindoor) +\| (#[0-9A-Fa-f]{6}) +\|/gm
-const DOC_DURATION_ROW = /^\| (fast|normal|slow) +\| (\d+ms) +\|/gm
+const DOC_DURATION_ROW = /^\| ([a-z]+) +\| (\d+ms) +\|/gm
 const DOC_THEME_ROW =
-  /^\| `(?:--color-)?((?:surface|muted|public|internal|personal|secret))` +\| ([^|]+?) +\| ([^|]+?) +\|/gm
+  /^\| `(?:--color-)?((?:background|surface-raised|surface|stage|line|muted|attention|public|internal|personal|secret))` +\| ([^|]+?) +\| ([^|]+?) +\|/gm
 const RECORDED = /^--(?:duration|ease|text|space|radius)-/
 
 export type Theme = 'light' | 'dark'
@@ -40,8 +40,10 @@ export const resolve = (tokens: Map<string, string>, name: string, theme: Theme)
   return target === undefined ? chosen.trim() : resolve(tokens, target, theme)
 }
 
+const SEMANTIC = ['background', 'surface-raised', 'surface', 'stage', 'line', 'muted', 'attention']
+
 const tokenFor = (name: string): string =>
-  ['surface', 'muted'].includes(name) ? `--color-${name}` : `--color-data-${name}`
+  SEMANTIC.includes(name) ? `--color-${name}` : `--color-data-${name}`
 
 const themeDrift = (doc: string, tokens: Map<string, string>): string[] =>
   [...doc.matchAll(DOC_THEME_ROW)].flatMap(([, name = '', light = '', dark = '']) => {

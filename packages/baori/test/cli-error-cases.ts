@@ -13,6 +13,11 @@ import {
   explainNoPlan,
   explainUnknownAgent,
   rebuildKept,
+  storyNoGuard,
+  storyNoTemplate,
+  storyNotFakes,
+  storyRunOpen,
+  storyUnknownRun,
 } from '../src/errors/cli.js'
 
 const raising = (raise: () => unknown) => async (): Promise<void> => {
@@ -38,6 +43,11 @@ export const cliCases: readonly [CatalogCode, string, () => Promise<unknown>][] 
   ['dev-part-died', 'a process that stops on its own', refusing(devPartDied('guard', 'code 1'))],
   ['rebuild-kept', 'a rebuild that does not land', refusing(rebuildKept('no valid plan'))],
   ['explain-no-plan', 'explain with no built plan', refusing(explainNoPlan('refund'))],
+  ['story-no-guard', 'story with no guard at the url', refusing(storyNoGuard('http://x'))],
+  ['story-not-fakes', 'story from a live guard', refusing(storyNotFakes('live'))],
+  ['story-unknown-run', 'story of a run the guard lacks', refusing(storyUnknownRun('run_2'))],
+  ['story-run-open', 'story of a run still going', refusing(storyRunOpen('run_1', 'running'))],
+  ['story-no-template', 'story with no built view', refusing(storyNoTemplate())],
   [
     'explain-unknown-agent',
     'explain naming no built agent',

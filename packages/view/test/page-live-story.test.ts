@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+
+import type { Browser, Page } from 'playwright'
+
+import { buildStory } from '../src/state/story/story.js'
+import { PACES } from '../src/state/story/timing.js'
+import { requireFreshBundle } from './bundle-support.js'
+import { custom, made, stepRef } from './events-support.js'
+import { answerPosts, asked, clocked, heldRow, pendingRow, plan, started } from './page-support.js'
+import { captionIs } from './story-page-support.js'
+import { openBrowser } from './walk-support.js'
+
+let browser: Browser
+
+before(async () => {
+  requireFreshBundle()
+  browser = await openBrowser()
+})
+
+after(async () => {
+  await browser.close()
+})
+
+const begun = made(2, {
+  type: 'STEP_STARTED',
+  stepName: 'largeRefund',
+  step: stepRef('largeRefund', 'approval'),
+})
+const held = [started(), begun, asked(3)]
+const answered = [
+  custom(4, 'approval.answered', {
+    approvalId: 'apr_1',
+    decision: 'approved',
+    by: 'local developer',
+  }),
+  made(5, {
+    type: 'STEP_FINISHED',
+    stepName: 'largeRefund',
+    step: stepRef('largeRefund', 'approval'),
+    status: 'done',
+  }),
+  made(6, { type: 'RUN_FINISHED', outcome: 'completed', durationMs: 3000 }),
+]
+
+const openHeld = (mode: string): ReturnType<typeof clocked> =>
+  clocked(browser, { mode, runs: [heldRow], approvals: [pendingRow], events: held })
+
+const toTheHold = async (page: Page): Promise<void> => {
+  await page.click('[data-run="run_fake"]')
+  await page.clock.runFor(3000)
+  await page.waitForSelector('.stage-card .approve:not([disabled])')
+}
+
+void test('AC-5: a live story on fakes holds the card on the stage until the real answer', async () => {
+  const { page, done } = await openHeld('fakes')
+  try {
+    await toTheHold(page)
+    await page.clock.runFor(60_000)
+    assert.equal(await page.locator('.stage-card .approve').count(), 1)
+    assert.equal(await page.locator('.stage-card .decline').count(), 1)
+    assert.equal(await page.locator('.panel').count(), 0)
+    assert.equal(await page.getAttribute('[data-step="wait"]', 'data-status'), 'idle')
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-6: answering on the stage card sends one answer, and the story plays on to its finish', async () => {
+  const { page, guard, done } = await openHeld('fakes')
+  try {
+    await toTheHold(page)
+    await page.click('.stage-card .approve')
+    await page.waitForFunction(
+      () => document.querySelector('.stage-card .approve') === null || true,
+    )
+    await page.clock.runFor(1000)
+    assert.equal(answerPosts(guard), 1)
+    for (const event of answered) guard.push(event)
+    const story = buildStory(plan, [...held, ...answered], {
+      pace: PACES.normal,
+      reduced: false,
+      real: true,
+    })
+    await page.clock.runFor(60_000)
+    await captionIs(page, story.beats.at(-1)?.caption ?? '')
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-7: a live run off fakes opens the side panel on the hold and tells no story', async () => {
+  const { page, done } = await openHeld('live')
+  try {
+    await page.click('[data-run="run_fake"]')
+    await page.waitForSelector('.panel [data-card="approval"]')
+    assert.doesNotMatch((await page.getAttribute('.stage', 'class')) ?? '', /is-journey/)
+    assert.equal(await page.locator('.stage-card').count(), 0)
+  } finally {
+    await done()
+  }
+})

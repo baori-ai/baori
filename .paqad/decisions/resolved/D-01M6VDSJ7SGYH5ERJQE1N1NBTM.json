@@ -1,0 +1,59 @@
+{
+  "id": "D-01M6VDSJ7SGYH5ERJQE1N1NBTM",
+  "category": "ux-pattern",
+  "title": "Pausing a replay before the player arrives in slice 7",
+  "context": "After slice 1 a refund replay advances by itself for about 80 s and stops only when the viewer leaves it. The player (pause, scrub, speed, skip) is slice 7. WCAG 2.2.2 expects a way to pause moving content over 5 s.",
+  "options": [
+    {
+      "option_key": "ship",
+      "label": "Ship as designed",
+      "one_line_preview": "Ship as designed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "space",
+      "label": "Add the Space key to pause now",
+      "one_line_preview": "Add the Space key to pause now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fast",
+      "label": "Space to pause, and replays start at the fast pace until the player ships",
+      "one_line_preview": "Space to pause, and replays start at the fast pace until the player ships",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "space",
+  "created_at": "2026-11-07T16:34:45.113Z",
+  "status": "resolved",
+  "change": "01M6VD4WXSBD8J5ED8NKF3ZKK4",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question is about pausing a replay or story pacing"
+  },
+  "chosen": "space",
+  "rationale": "Owner: Space toggles pause and play during a replay in slice 1; the full player stays in slice 7",
+  "resolved_at": "2026-11-07T16:35:52.087Z",
+  "decision_id": "D-01M6VDSJ7SGYH5ERJQE1N1NBTM",
+  "fingerprint": "sha256:800f14609477578d933f671bdc79aacd6986f5d349fe8452a97eae0ecb8cecab",
+  "question": "Pausing a replay before the player arrives in slice 7",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6VD4WXSBD8J5ED8NKF3ZKK4",
+  "ttl_until": "2026-12-07T16:34:45.113Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "space",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T16:35:52.087Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: Space toggles pause and play during a replay in slice 1; the full player stays in slice 7"
+  }
+}

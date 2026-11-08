@@ -248,6 +248,7 @@ export type AgentStep = Common & {
     outputReads?: Reads
     budget?: Budget
     risk?: Risk
+    manifest?: PlanManifest
     steps: Steps
     onFailed?: FailureAction1
     /**
@@ -313,6 +314,7 @@ export interface Plan {
   outputReads?: Reads
   budget?: Budget
   risk?: Risk
+  manifest?: PlanManifest
   steps: Steps
   onFailed?: FailureAction1
   /**
@@ -353,6 +355,22 @@ export interface Envelope {
 export interface Money {
   amount: number
   currency: string
+}
+/**
+ * The agent's promise, copied from agent.yaml by the compiler. Set on the top-level plan only; an inlined sub-agent plan carries none.
+ */
+export interface PlanManifest {
+  /**
+   * One sentence: what the agent does.
+   */
+  job: string
+  owner?: {
+    team?: string
+    person?: string
+  }
+  success?: string[]
+  never?: string[]
+  riskDrivers?: string[]
 }
 export interface Common {
   id: StepId

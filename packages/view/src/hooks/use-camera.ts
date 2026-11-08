@@ -9,10 +9,20 @@ import {
   reinedPan,
   type Frame,
   type Pan,
+  type Room,
 } from '../diagram/stage/frame.js'
+import type { Spotlit } from '../diagram/journey/spot.js'
+import { spotFrame } from '../diagram/journey/spot-frame.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
 import { useRoom } from './use-room.js'
 import { useStageMoves, type StageMoves } from './use-stage-moves.js'
+
+interface Aiming {
+  readonly aim: string | undefined
+  readonly fitted: boolean
+  readonly spotlit?: Spotlit | undefined
+  readonly across?: number
+}
 
 interface Moved {
   readonly aim: string | undefined
@@ -28,12 +38,18 @@ export interface Camera {
   readonly moves: StageMoves
 }
 
-/** The stage's frame: fitted with the panel closed; with it open, the aim centred, and movable by hand. */
+const storyFrame = (graph: PlanGraph, room: Room, aiming: Aiming & { spotlit: Spotlit }): Frame =>
+  aiming.spotlit.rect === undefined
+    ? fittedFrame(graph, room)
+    : spotFrame(aiming.spotlit.rect, room, aiming.across)
+
+/** The frame: a story's spot; else fitted with the panel closed, or the aim centred and movable. */
 export function useCamera(
   stage: RefObject<HTMLElement | null>,
   graph: PlanGraph,
-  { aim, fitted }: { readonly aim: string | undefined; readonly fitted: boolean },
+  aiming: Aiming,
 ): Camera {
+  const { aim, fitted, spotlit } = aiming
   const room = useRoom(stage)
   const [held, setHeld] = useState<Moved>({ aim, fitted, pan: NO_PAN })
   const moved = held.aim === aim && held.fitted === fitted ? held : { aim, fitted, pan: NO_PAN }
@@ -41,12 +57,21 @@ export function useCamera(
   const { moves, dragging } = useStageMoves({
     panBy: (by) => {
       const wanted = { x: moved.pan.x + by.x, y: moved.pan.y + by.y }
-      if (!fitted) setHeld({ ...moved, pan: reinedPan(graph, room, { aim: node, pan: wanted }) })
+      if (fitted || spotlit !== undefined) return
+      setHeld({ ...moved, pan: reinedPan(graph, room, { aim: node, pan: wanted }) })
     },
     focusOn: (focus) => {
       setHeld({ aim, fitted, focus, pan: NO_PAN })
     },
   })
+  if (spotlit !== undefined) {
+    return {
+      frame: storyFrame(graph, room, { ...aiming, spotlit }),
+      offStage: false,
+      dragging,
+      moves,
+    }
+  }
   const frame = fitted
     ? fittedFrame(graph, room)
     : followFrame(graph, room, { aim: node, pan: moved.pan })

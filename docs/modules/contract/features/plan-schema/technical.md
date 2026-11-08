@@ -4,7 +4,9 @@
 
 ## Top level
 
-Required: `plan`, `agent`, `version`, `steps`. Also: `namespace`, `module`, `title`, `input`, `output`, `outputReads`, `risk`, `budget`, `onFailed`, `metadata`.
+Required: `plan`, `agent`, `version`, `steps`. Also: `namespace`, `module`, `title`, `input`, `output`, `outputReads`, `risk`, `budget`, `onFailed`, `metadata`, `manifest`.
+
+`manifest` is optional: the agent's promise, copied verbatim from `agent.yaml` by the compiler, `{ job, owner: { team, person }, success: string[], never: string[], riskDrivers: string[] }`. Its type is `PlanManifest`. The view reads it for the title card and the credits.
 
 ## Steps
 

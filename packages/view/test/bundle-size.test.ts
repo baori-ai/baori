@@ -87,3 +87,27 @@ void test('AC-36: no ajv reaches the bundle', () => {
     assert.doesNotMatch(readFileSync(join(assets, name), 'utf8'), /strictTypes|ajv-formats|Ajv/)
   }
 })
+
+const FRAME_FILES = [
+  'src/state/story/frame/frames.ts',
+  'src/state/story/frame/frame-captions.ts',
+  'src/components/story/TitleCard.tsx',
+  'src/components/story/CreditsCard.tsx',
+  'src/components/story/FrameList.tsx',
+  'src/components/story/StageFrame.tsx',
+] as const
+
+const codeLines = (file: string): number =>
+  readFileSync(join(packageRoot, file), 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '' && !/^\s*(\/\/|\/\*\*?|\*)/.test(line)).length
+
+void test('AC-39: with the title and credits cards the bundle stays under 300KB and every frame file in its limits', () => {
+  const size = gzippedSize(requireFreshBundle())
+  assert.ok(size < BUDGET_BYTES, `the bundle is ${String(size)} bytes gzipped`)
+  for (const file of FRAME_FILES) assert.ok(codeLines(file) <= 150, file)
+  for (const folder of ['src/state/story/frame', 'src/components/story', 'src/state/story']) {
+    const sources = readdirSync(join(packageRoot, folder)).filter((name) => /\.tsx?$/.test(name))
+    assert.ok(sources.length <= 12, `${folder} holds ${String(sources.length)} files`)
+  }
+})

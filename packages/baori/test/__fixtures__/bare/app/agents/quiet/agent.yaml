@@ -1,0 +1,9 @@
+name: quiet
+version: 1.0.0
+job: Say little.
+owner:
+  alerts: { slack: '#quiet' }
+never: []
+risk: low
+tools:
+  find-order: read

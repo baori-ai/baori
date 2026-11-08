@@ -5,6 +5,9 @@
   "version": "1.0.0",
   "title": "Solo",
   "risk": "low",
+  "manifest": {
+    "job": "A fixture agent for the layout tests."
+  },
   "input": {
     "type": "object",
     "properties": {

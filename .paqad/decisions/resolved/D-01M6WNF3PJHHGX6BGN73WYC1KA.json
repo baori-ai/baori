@@ -1,0 +1,59 @@
+{
+  "id": "D-01M6WNF3PJHHGX6BGN73WYC1KA",
+  "category": "ux-pattern",
+  "title": "How does a builder get the story file of a run?",
+  "context": "Slice 9 builds the story file: the player, the plan and one run in one offline HTML file that opens with a double-click (journey design, contract-changes note 5). The design does not say how a builder makes one. A new surface needs a decision in the project log (RL-1c9b).",
+  "options": [
+    {
+      "option_key": "view",
+      "label": "A Save the story button on a finished replay: the page builds the file in the browser and downloads it",
+      "one_line_preview": "A Save the story button on a finished replay: the page builds the file in the browser and downloads it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "cli",
+      "label": "A command, baori story <run>, writes the file from a running baori dev",
+      "one_line_preview": "A command, baori story <run>, writes the file from a running baori dev",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "both",
+      "label": "Both the button and the command",
+      "one_line_preview": "Both the button and the command",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "view",
+  "created_at": "2026-11-08T04:08:05.586Z",
+  "status": "resolved",
+  "change": "01M6WNF2CGZ46V7D5KJZ22MAG0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier answer is about sharing a story or recording media; the earlier ux-pattern answers are about the credits, the title card and the approval card."
+  },
+  "chosen": "both",
+  "rationale": "The owner chose both: a Save the story button on a finished replay, and baori story <run> from a running baori dev, sharing one file format.",
+  "resolved_at": "2026-11-08T05:56:42.384Z",
+  "decision_id": "D-01M6WNF3PJHHGX6BGN73WYC1KA",
+  "fingerprint": "sha256:992abe30bad325c04a3ee1bf42a078c7447c8d085ff2765250ade52c6163b846",
+  "question": "How does a builder get the story file of a run?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6WNF2CGZ46V7D5KJZ22MAG0",
+  "ttl_until": "2026-12-08T04:08:05.586Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "both",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-08T05:56:42.384Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose both: a Save the story button on a finished replay, and baori story <run> from a running baori dev, sharing one file format."
+  }
+}

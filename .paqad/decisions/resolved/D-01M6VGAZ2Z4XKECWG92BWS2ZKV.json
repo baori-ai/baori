@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6VGAZ2Z4XKECWG92BWS2ZKV",
+  "category": "finding.triage",
+  "title": "Three AC-34 worker tests fail on main itself",
+  "context": "test/worker-acceptance.test.ts compares the refund stream files with the merge base on main, stripping the actor from the working copy only. Since main already carries the actor, the three AC-34 tests fail on main too; this slice does not touch those files. paqad checks stay red until it is settled.",
+  "options": [
+    {
+      "option_key": "fix",
+      "label": "Fix the test in this branch as its own small commit (strip the actor on both sides)",
+      "one_line_preview": "Fix the test in this branch as its own small commit (strip the actor on both sides)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "debt",
+      "label": "Record it as tech debt and accept red checks for this slice",
+      "one_line_preview": "Record it as tech debt and accept red checks for this slice",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fix",
+  "created_at": "2026-11-07T17:19:12.479Z",
+  "status": "resolved",
+  "change": "01M6VD4WXSBD8J5ED8NKF3ZKK4",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "The earlier answer is about paqad not reading Go tests, not a stale comparison against main"
+  },
+  "chosen": "fix",
+  "rationale": "Owner: fix the AC-34 comparison in this branch as its own small commit",
+  "resolved_at": "2026-11-07T17:20:10.115Z",
+  "decision_id": "D-01M6VGAZ2Z4XKECWG92BWS2ZKV",
+  "fingerprint": "sha256:997bd677469fd052d5df529e4430158f2c2f4ebbf7fd62c99ddfb661b12c7967",
+  "question": "Three AC-34 worker tests fail on main itself",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6VD4WXSBD8J5ED8NKF3ZKK4",
+  "ttl_until": "2026-12-07T17:19:12.479Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fix",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T17:20:10.115Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: fix the AC-34 comparison in this branch as its own small commit"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "id": "D-01M6VX39CGMMDJ117F4NWM6WMF",
+  "category": "ux-pattern",
+  "title": "What a viewer can do at the approval card in a replay",
+  "context": "Slice 4 puts the approval card in the middle of the stage. A live run holds until the real answer arrives, with Approve, Approve with a change and Decline on the card. The design says a replay's answers pick between recordings, but in the real view a replay has only the one stored run, so another answer has no recording to play. Option A keeps replays honest: the card shows what the approver saw and a countdown, and the recorded answer lands when the hold runs out. Option B adds one what-if: approving with another amount rewrites that amount through the rest of the story and says so on screen. Option C synthesizes the declined and expired endings too, labelled as a what-if, not a recording.",
+  "options": [
+    {
+      "option_key": "recorded",
+      "label": "Replay shows the recorded answer only (A)",
+      "one_line_preview": "Replay shows the recorded answer only (A)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "amount",
+      "label": "Replay can also approve another amount, said on screen (B)",
+      "one_line_preview": "Replay can also approve another amount, said on screen (B)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "whatif",
+      "label": "Replay can approve, decline or let it expire, synthesized and labelled (C)",
+      "one_line_preview": "Replay can approve, decline or let it expire, synthesized and labelled (C)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "recorded",
+  "created_at": "2026-11-07T21:02:12.368Z",
+  "status": "resolved",
+  "change": "01M6VX3804YRNVXTFT4KS8XC5K",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier answer is about answering an approval during a replay; the closest, D-01M6VDSJ7SGYH5ERJQE1N1NBTM, is about pausing a replay with Space."
+  },
+  "chosen": "recorded",
+  "rationale": "The owner chose: a replay shows only the recorded answer; the card shows what the approver saw and a countdown, and the recorded answer lands when the hold runs out. Live runs keep the real buttons.",
+  "resolved_at": "2026-11-07T21:03:35.106Z",
+  "decision_id": "D-01M6VX39CGMMDJ117F4NWM6WMF",
+  "fingerprint": "sha256:7f7f58aa7d9507ad3054ebf64ccb95a7e8ac2f8774a7da02948fd2459e12854d",
+  "question": "What a viewer can do at the approval card in a replay",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6VX3804YRNVXTFT4KS8XC5K",
+  "ttl_until": "2026-12-07T21:02:12.368Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "recorded",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-07T21:03:35.106Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose: a replay shows only the recorded answer; the card shows what the approver saw and a countdown, and the recorded answer lands when the hold runs out. Live runs keep the real buttons."
+  }
+}

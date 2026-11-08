@@ -122,7 +122,7 @@ void test('AC-26: escape closes the panel, returns focus to the node, keeps it p
 void test('AC-26: hold, answer, finish and failure reach a polite region, with no per second announcement', async () => {
   const { page, guard, done } = await holdOpen(browser)
   try {
-    assert.equal(await page.locator('[aria-live="polite"]').count(), 1)
+    assert.equal(await page.locator('[aria-live="polite"]:not([data-caption])').count(), 1)
     await liveWord(page, 'The run is holding at the approval.')
     assert.equal(await page.locator('[aria-live="polite"] [data-countdown]').count(), 0)
     guard.push(

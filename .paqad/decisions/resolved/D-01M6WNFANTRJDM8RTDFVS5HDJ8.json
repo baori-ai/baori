@@ -1,0 +1,59 @@
+{
+  "id": "D-01M6WNFANTRJDM8RTDFVS5HDJ8",
+  "category": "workflow-or-tool",
+  "title": "Where do the story's poster, video and trailer come from, and where do they live?",
+  "context": "The design records a poster in both themes, an 89 s video in presenter mode and a 23 s trailer from the story file. The requirements say the guided tour is recorded by code and becomes the website video. The MP4 and WebM files are several megabytes each.",
+  "options": [
+    {
+      "option_key": "script",
+      "label": "A repo script records them from the refund story file with Playwright into a git-ignored folder; nothing binary is committed",
+      "one_line_preview": "A repo script records them from the refund story file with Playwright into a git-ignored folder; nothing binary is committed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "commit",
+      "label": "The same script, and the files are committed under docs/design/living-view-journey/share/",
+      "one_line_preview": "The same script, and the files are committed under docs/design/living-view-journey/share/",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "product",
+      "label": "A Record button in the view, so every builder can make them for their own runs",
+      "one_line_preview": "A Record button in the view, so every builder can make them for their own runs",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "script",
+  "created_at": "2026-11-08T04:08:12.730Z",
+  "status": "resolved",
+  "change": "01M6WNF2CGZ46V7D5KJZ22MAG0",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier answer is about sharing a story or recording media; the earlier ux-pattern answers are about the credits, the title card and the approval card."
+  },
+  "chosen": "script",
+  "rationale": "The owner chose a repo script that records the poster, video and trailer from the refund story file into a git-ignored folder; nothing binary is committed.",
+  "resolved_at": "2026-11-08T05:56:42.911Z",
+  "decision_id": "D-01M6WNFANTRJDM8RTDFVS5HDJ8",
+  "fingerprint": "sha256:ef0402900062f4cd5fc113825d1bf6f04c9136c356debc4e861ef40b1dae80fd",
+  "question": "Where do the story's poster, video and trailer come from, and where do they live?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6WNF2CGZ46V7D5KJZ22MAG0",
+  "ttl_until": "2026-11-15T04:08:12.730Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "script",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-08T05:56:42.911Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose a repo script that records the poster, video and trailer from the refund story file into a git-ignored folder; nothing binary is committed."
+  }
+}

@@ -763,3 +763,66 @@ Two more that came with the fixes:
 - Schedules: no `in()` is UTC, a calendar verb needs `at()`, `everyMinutes(n)` needs n dividing 60, a fired run has input `{}`; a missed or overlapping time is skipped and shown.
 - As built: the Go schema checker gained `maximum`; the sealed child runner sits in `packages/baori/src/compile/sealed/`; the guard's front door is one file, `runtime/internal/server/door.go`, and the test clock's route sits in `cmd/guard`, to keep each folder at twelve source files.
 
+
+## 2026-11-07: The living view as a journey, from the proof of concept
+
+Status: accepted by the owner, all twelve, before the build. The design is [docs/design/living-view-journey/](design/living-view-journey/README.md); the proof of concept is outside this repository, at `/Users/haider.lasani/Desktop/projects/baori/baori-ux-poc`. The explain-back and board tests with people have not run; they run on the real build.
+
+- **Story time on Play, real time as a switch.** Play runs in story time, about 85 s for the refund run at normal pace. Real time plays each beat as long as it really took, with a 400 ms floor and a 30 s cap the screen names. "Played at story speed" and the real duration are always on screen.
+- **Pace: 900 ms travel, 2.5 s rest, 9 s decision hold** at normal pace, with slow and fast settings and half and double speed on top.
+- **The camera frames one step, large:** the current step and a hint of its neighbours fill the stage, capped at 1.5 times per 1280 px of width, and the rest fades to a third. Wide shots only for the title and the credits.
+- **One long row, with the stepwell as a switch,** laid out by hand, a column per step, in place of dagre for this view.
+- **The approval rises in the middle of the stage;** a side panel stays as a switch.
+- **A replay's answers pick between recordings;** an approval with another amount rewrites the recorded one through the rest of the run, and says so. A live run holds until the real answer.
+- **Plain words by default** ("AI · quick model", "Looks up", "Changes data", "A person decides", "Not needed", "Next" on the one next step); Baori's technical words as a switch.
+- **One caption line under the stage;** a card beside the step as a switch.
+- **Real values in captions on fakes;** a live run masks by the plan's `dataClass` (a `personal` value becomes its kind, a `secret` value is never shown).
+- **A neutral light palette in place of sandstone:** near-white cool greys, white cards, amber `#B45309` for attention; the dark theme does not change. Values in [tokens.md](design/living-view-journey/tokens.md). They land in `tokens.css` and the brand doc together, with the contrast pairs measured again.
+- **The Filling Dot** carries the ticket: a small round glass dot that fills with each fact gathered, breathes at rest, sloshes as it moves and pours into the well, with a colour and a shape for every state.
+- **No animation library:** CSS transitions and keyframes for state changes, one `requestAnimationFrame` clock writing `transform` for the dot and the playhead, transform and opacity only.
+
+## 2026-11-07: The approval in the middle of the stage, for replays and live runs
+
+Status: accepted by the owner, during slice 4 of the journey build.
+
+- **A replay shows only the recorded answer** (D-01M6VX39CGMMDJ117F4NWM6WMF). A replay in the real view has only its own stored run, so there is nothing to pick between. The card in the middle of the stage shows what the approver saw and a bar counting down the hold, then the recorded answer lands with its stamp. A replay never sends an answer and never shows events that did not happen.
+- **A live run on fakes is a story told in real time** (D-01M6VXGPHVDNCX69YGC70KTVWR). Each beat lasts as long as it really took, from 400 ms so the eye can land to 30 s, so the view keeps pace with the run. Its decision beat holds until the real answer, with the real card in the middle of the stage. A live run off fakes keeps the technical drawing and the side panel until captions mask by data class. The Technical switch in the header goes back to the technical drawing for any run, and is remembered in the browser. Faded steps are inert while a story plays.
+
+## 2026-11-08: The title card and the credits, by the owner's answers (change 01M6VZSNGQ1QQ4PQ47ZKRK8MEY)
+
+Status: accepted by the owner, during slice 6 of the journey build.
+
+- **A replay waits on the title card** (D-01M6W04BFM0GZY4BVCE1CJ4AJ6). A replay opens paused on its title, with the agent's promise, and Play the story or Space starts it. A live run plays through its title.
+- **Watch again plays at once** (D-01M6W5ZSQB6VRRKJ9Q7D13CNWE). It does not stop on the title card a second time.
+- **Space after the end keeps starting a new run** (D-01M6W5ZT9RE0CCWMM9G0RXP4J5). The credits do not change what Space does after a story ends.
+- **The credits line leaves out only the missing part** (D-01M6W5ZTV74KA697TWTE3WRPG1). When the manifest has no team or no person, the credits name what it has and drop only the missing part.
+
+## 2026-11-08: The player, from the design's defaults (change 01M6WJ5HA4XBV7BAQQZ6YTNWEY)
+
+Status: chosen during slice 7 of the journey build from the accepted design; no question needed the owner.
+
+- **The player bar is for replays.** A live story plays in real time and waits for the real answer, so it has no timeline to scrub and no speed to change. Space still pauses it and F still presents it.
+- **Moving back on the timeline takes the run back.** The view rebuilds the run from the events landed by that moment, so the steps, the ticket and the receipt show what had happened then.
+- **Speed and Real time are remembered per browser,** under `baori.view.player`, beside the Technical switch. Pace has no control yet and stays normal.
+- **Real time switched mid-story keeps the moment:** the same beat, at the same share of it, paused or playing as it was.
+- **The pill names the speed:** "Played at half story speed" or "double", and "Played at half real time" or "double", always with the real run's time in story speed.
+- **Presenter mode asks for full screen and keeps its layout when that is refused,** and the player bar floats over the caption until it fades, as in the proof of concept. At 1920 by 1080 a step title measures about 36 px type on a 46 px line, with the camera at 2.19 times, under its 2.25 cap; the design's "about 44 px" was not reached by changing the camera, which stays as accepted.
+
+## 2026-11-08: Danger and failure, from the design's defaults (change 01M6WMG4FS8HDSECSQ687NQQV7)
+
+Status: chosen during slice 8 of the journey build from the accepted design and the proof of concept; no question needed the owner.
+
+- **The storyboard's recordings join the view's tests.** The seven streams written by hand in the proof of concept are copied byte for byte into `packages/view/test/recordings/`; the story model already gave every row of their tables, so no caption changed, and a test now holds all nine tables.
+- **The dot carries the untrusted mark down the chain;** the lines stay as they are, as the build order names only the dashed dot.
+- **The Untrusted word sits in a chip on the surface colour,** not on the raised step face, where sindoor in the dark theme measures 4.11 to 1.
+- **A failure that ends the run shows the stopped dot,** as in the proof of concept: stopped wins over failed, and the untrusted ring goes once the run has stopped.
+- **The fallback line takes the kind line's place** and the title keeps one line in the smaller size, so the step face keeps its height.
+
+## 2026-11-08: The story file, by the owner's answers (change 01M6WNF2CGZ46V7D5KJZ22MAG0)
+
+Status: accepted by the owner, during slice 9 of the journey build.
+
+- **Both a button and a command make the story file** (D-01M6WNF3PJHHGX6BGN73WYC1KA). Save the story on a finished replay builds it in the page and downloads it; `baori story <run> --url <View link>` writes it from a running `baori dev`. Both fill one template the view build writes, `static/assets/story.html`, so there is one format: the player, the plan and one run, as the design's note 5 asks.
+- **A repo script records the media, and nothing binary is committed** (D-01M6WNFANTRJDM8RTDFVS5HDJ8). `npm run story:media` in `packages/view` writes the refund story file and records its posters, video and trailer into the git-ignored `packages/view/share/`.
+- **Only runs on fakes are saved,** by the build's own default: the file holds the run's events as they are, and a live run may hold personal data. Masking by data class, as live captions do, could open this to live runs later.
+- **The command takes the View link,** since `baori dev` picks its port at random and records it nowhere.

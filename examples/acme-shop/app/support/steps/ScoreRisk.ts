@@ -15,6 +15,7 @@ export class ScoreRisk extends CodeStep {
 
   run({ count, total, amount }: Facts): Verdict {
     const score = Math.min(1, count * 0.2 + (total + amount) / 2000)
-    return { ok: score < 0.7, score, reason: `${String(count)} refunds in the last 90 days` }
+    const refunds = count === 1 ? 'refund' : 'refunds'
+    return { ok: score < 0.7, score, reason: `${String(count)} ${refunds} in the last 90 days` }
   }
 }
