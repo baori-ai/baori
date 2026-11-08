@@ -41,13 +41,15 @@ export interface Opened {
   readonly done: () => Promise<void>
 }
 
-export const opened = async (
+const openPage = async (
   browser: Browser,
-  options: Partial<FakeOptions> = {},
+  options: Partial<FakeOptions>,
+  onClock: boolean,
 ): Promise<Opened> => {
-  const guard = await startFakeGuard({ plan, ...options })
+  const guard = await startFakeGuard({ plan, mode: 'live', ...options })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(10_000)
+  if (onClock) await page.clock.install()
   await page.goto(guard.url)
   await page.waitForSelector('.diagram')
   return {
@@ -58,6 +60,19 @@ export const opened = async (
       await guard.close()
     },
   }
+}
+
+export const opened = (browser: Browser, options: Partial<FakeOptions> = {}): Promise<Opened> =>
+  openPage(browser, options, false)
+
+/** The page on Playwright's clock, paused once the drawing is up, so a story runs only on runFor. */
+export const clocked = async (
+  browser: Browser,
+  options: Partial<FakeOptions> = {},
+): Promise<Opened> => {
+  const open = await openPage(browser, options, true)
+  await open.page.clock.pauseAt(Date.now() + 60_000)
+  return open
 }
 
 export const answerPosts = (guard: FakeGuard): number =>

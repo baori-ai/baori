@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util'
 
 import { badFlag, badPort } from '../errors/cli.js'
+import type { StoryFlags } from './story/story-command.js'
 
 type Choices = NonNullable<Parameters<typeof parseArgs>[0]>['options']
 
@@ -71,4 +72,20 @@ export function explainAgentOf(args: readonly string[]): string {
     throw badFlag('baori explain takes one agent name', usages.explain)
   }
   return agent
+}
+
+const storyUsage = 'baori story <run> --url <the View link baori dev printed> [--out <file>]'
+
+/** The run and the guard baori story reads, and where it writes. */
+export function storyFlagsOf(args: readonly string[]): StoryFlags {
+  const options = { url: { type: 'string' }, out: { type: 'string' } } as const
+  const parsed = parseArgs({ args: [...args], options, allowPositionals: true, strict: false })
+  const [run, ...more] = parsed.positionals
+  const unknown = Object.keys(parsed.values).find((name) => !(name in options))
+  if (unknown !== undefined) throw badFlag(`baori story has no flag --${unknown}`, storyUsage)
+  if (run === undefined) throw badFlag("baori story needs the run's id", storyUsage)
+  if (more.length > 0) throw badFlag(`baori story takes one run, not ${more.join(' ')}`, storyUsage)
+  const { url, out } = parsed.values
+  if (typeof url !== 'string') throw badFlag('baori story needs --url', storyUsage)
+  return typeof out === 'string' ? { run, url, out } : { run, url }
 }

@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6W5ZT9RE0CCWMM9G0RXP4J5",
+  "category": "ux-pattern",
+  "title": "What does Space do while the credits show after a replay?",
+  "context": "Today, outside a replay, Space on the run row starts a new run on a demo sample; during a replay it pauses and plays the story (D-01M6VDSJ7SGYH5ERJQE1N1NBTM). At the credits the story has ended, so Space falls through to starting a new run. In a room, someone pressing Space at the end could start a run and use up a demo sample when they meant to watch again.",
+  "options": [
+    {
+      "option_key": "keep",
+      "label": "Keep today's rule: Space starts a new run on a demo sample; only Watch again replays the story",
+      "one_line_preview": "Keep today's rule: Space starts a new run on a demo sample; only Watch again replays the story",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "watch",
+      "label": "While the credits show, Space does what Watch again does",
+      "one_line_preview": "While the credits show, Space does what Watch again does",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "keep",
+  "created_at": "2026-11-07T23:37:35.801Z",
+  "status": "resolved",
+  "change": "01M6VZSNGQ1QQ4PQ47ZKRK8MEY",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "D-01M6VDSJ7SGYH5ERJQE1N1NBTM made Space pause and play a replay while it moves; it says nothing about Space once the story has ended on the credits, where today it starts a new run."
+  },
+  "chosen": "keep",
+  "rationale": "The owner chose: once a replay has ended, Space keeps today's rule and starts a new run on the next demo sample.",
+  "resolved_at": "2026-11-08T00:09:03.683Z",
+  "decision_id": "D-01M6W5ZT9RE0CCWMM9G0RXP4J5",
+  "fingerprint": "sha256:8b89b89d842ea50dcb54a8b39a4839400e20169ac9fbf993eb6534cbb005ea81",
+  "question": "What does Space do while the credits show after a replay?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6VZSNGQ1QQ4PQ47ZKRK8MEY",
+  "ttl_until": "2026-12-07T23:37:35.801Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "keep",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-08T00:09:03.683Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose: once a replay has ended, Space keeps today's rule and starts a new run on the next demo sample."
+  }
+}

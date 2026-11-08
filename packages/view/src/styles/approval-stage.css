@@ -1,0 +1,132 @@
+.stage-wrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  position: relative;
+}
+
+.stage-scrim {
+  animation: stage-fade var(--duration-camera) var(--ease-standard);
+  background: var(--color-stage);
+  inset: 0;
+  opacity: 0.3;
+  pointer-events: none;
+  position: absolute;
+}
+
+.stage-card {
+  animation: card-rise var(--duration-camera) var(--ease-land);
+  block-size: fit-content;
+  inline-size: min(34rem, 56%);
+  inset-block: 0;
+  inset-inline-end: var(--space-6);
+  margin-block: auto;
+  max-block-size: 92%;
+  position: absolute;
+}
+
+.stage-card > .card {
+  background: var(--color-surface-raised);
+  border: var(--border-thick) solid var(--color-attention);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lifted);
+  max-block-size: 100%;
+  overflow: auto;
+  padding: var(--space-5);
+}
+
+.card-eyebrow {
+  color: var(--color-attention);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-ui-strong);
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.stage-replay-card .card-title {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  margin-block: var(--space-2) var(--space-4);
+}
+
+.hold {
+  margin-block-start: var(--space-4);
+}
+
+.hold-track {
+  background: var(--color-line);
+  block-size: var(--space-1);
+  border-radius: var(--radius-full);
+  display: block;
+  overflow: hidden;
+}
+
+.hold-bar {
+  background: var(--color-attention);
+  block-size: 100%;
+  display: block;
+  transform-origin: left center;
+}
+
+.hold-line {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  margin-block: var(--space-2) 0;
+}
+
+.card-stamp {
+  animation: stamp-land var(--duration-stamp) var(--ease-land);
+  background: var(--color-surface-raised);
+  border: var(--border-thick) solid var(--color-attention);
+  border-radius: var(--radius-md);
+  color: var(--color-attention);
+  display: flex;
+  flex-direction: column;
+  inset-block-end: calc(var(--space-5) * -1);
+  inset-inline-end: calc(var(--space-4) * -1);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  position: absolute;
+  text-align: center;
+  transform: rotate(-6deg);
+}
+
+.card-stamp-head {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display-bold);
+  text-transform: uppercase;
+}
+
+.card-stamp-rest {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-ui-medium);
+}
+
+@keyframes stage-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-6));
+  }
+}
+
+@keyframes stamp-land {
+  from {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-card,
+  .card-stamp {
+    animation-name: stage-fade;
+  }
+}

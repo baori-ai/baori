@@ -55,6 +55,10 @@
     "risk": {
       "$ref": "#/$defs/risk"
     },
+    "manifest": {
+      "$ref": "#/$defs/manifest",
+      "description": "The agent's promise, copied from agent.yaml by the compiler. Set on the top-level plan only; an inlined sub-agent plan carries none."
+    },
     "steps": {
       "$ref": "#/$defs/steps",
       "description": "The steps, in order. The top level is a sequence."
@@ -246,6 +250,51 @@
         },
         "month": {
           "$ref": "#/$defs/envelope"
+        }
+      }
+    },
+    "manifest": {
+      "title": "PlanManifest",
+      "type": "object",
+      "required": [
+        "job"
+      ],
+      "additionalProperties": false,
+      "description": "What the agent promises, word for word from agent.yaml: its job, its owner, what success looks like, what it must never do and what drives its risk.",
+      "properties": {
+        "job": {
+          "type": "string",
+          "description": "One sentence: what the agent does."
+        },
+        "owner": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "team": {
+              "type": "string"
+            },
+            "person": {
+              "type": "string"
+            }
+          }
+        },
+        "success": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "never": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "riskDrivers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },

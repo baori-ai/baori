@@ -178,6 +178,18 @@
   color: var(--color-danger);
 }
 
+.caption {
+  color: var(--color-text);
+  font-size: var(--text-base);
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  text-align: center;
+}
+
+.caption:empty {
+  padding: 0;
+}
+
 .empty {
   align-items: center;
   display: flex;

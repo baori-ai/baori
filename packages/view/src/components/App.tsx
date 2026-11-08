@@ -9,9 +9,12 @@ import { Workspace } from './Workspace.js'
 
 export const App = (): ReactElement => {
   const model = useApp()
-  const { state, dispatch, actions, plan, rows } = model
+  const { state, dispatch, actions, plan, rows, presenter } = model
   return (
-    <div className="app">
+    <div
+      className={presenter.on ? 'app is-presenting' : 'app'}
+      data-idle={presenter.on && presenter.idle ? 'yes' : undefined}
+    >
       {model.key.asking ? <KeyForm sentence={model.key.sentence} onGive={model.key.give} /> : null}
       <Rail
         agents={state.agents}

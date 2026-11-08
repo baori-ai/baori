@@ -1,0 +1,181 @@
+.stage.is-journey {
+  background: var(--color-stage);
+  cursor: default;
+}
+
+.stage.is-journey .camera {
+  transition: transform var(--duration-camera) var(--ease-drop);
+}
+
+.is-journey foreignObject {
+  overflow: visible;
+}
+
+.spot-node {
+  transition: opacity var(--duration-camera) var(--ease-standard);
+}
+
+.spot-node.is-dim {
+  opacity: 0.33;
+}
+
+.is-journey .line {
+  stroke: var(--color-line);
+}
+
+.is-journey .line-solid .line,
+.is-journey .line-flowing .line {
+  stroke: var(--color-accent);
+}
+
+.is-journey .node {
+  background: var(--color-surface-raised);
+  border-color: var(--color-line);
+  box-shadow: var(--shadow-raised);
+  gap: var(--space-1);
+  transition: transform var(--duration-camera) var(--ease-drop);
+}
+
+.is-journey .node:hover {
+  transform: none;
+}
+
+.is-journey .spot-node.is-spot .node {
+  box-shadow: var(--shadow-lifted);
+  transform: scale(1.04);
+}
+
+.is-journey .node-gate,
+.is-journey .spot-node.is-spot .node-gate {
+  background: none;
+  box-shadow: none;
+}
+
+.is-journey .node-diamond polygon {
+  fill: var(--color-surface-raised);
+  stroke: var(--color-line);
+}
+
+.journey-kind {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-ui-strong);
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
+}
+
+.journey-title {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  flex: none;
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-display-medium);
+  -webkit-line-clamp: 2;
+  line-height: var(--leading-tight);
+  overflow: hidden;
+}
+
+.journey-question {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-display-medium);
+  line-height: var(--leading-tight);
+}
+
+.journey-else,
+.journey-name {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}
+
+.journey-name {
+  color: var(--color-text);
+  font-weight: var(--weight-ui-strong);
+}
+
+.journey-chip {
+  align-self: flex-start;
+}
+
+.journey-chips {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  margin-block-start: auto;
+  min-inline-size: 0;
+}
+
+.journey-chips .node-status {
+  margin-block-start: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.journey-untrusted {
+  background: var(--color-surface);
+  border: var(--border-thin) var(--mark-untrusted-border) var(--color-untrusted);
+  border-radius: var(--radius-full);
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+  flex: none;
+  font-weight: var(--weight-ui-strong);
+  padding: 0 var(--space-1);
+}
+
+.journey-fallback {
+  -webkit-box-orient: vertical;
+  color: var(--color-attention);
+  display: -webkit-box;
+  flex: none;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-ui-strong);
+  -webkit-line-clamp: 2;
+  line-height: var(--leading-tight);
+  overflow: hidden;
+}
+
+.journey-title.is-short {
+  font-size: var(--text-sm);
+  -webkit-line-clamp: 1;
+}
+
+.is-journey .is-untrusted.node {
+  border-color: var(--color-untrusted);
+  border-style: var(--mark-untrusted-border);
+}
+
+.is-journey .is-untrusted .node-diamond polygon {
+  stroke: var(--color-untrusted);
+  stroke-dasharray: 6 4;
+}
+
+.node-gate .journey-chip {
+  align-self: center;
+}
+
+.journey-chip.is-next {
+  color: var(--color-accent);
+}
+
+.is-journey .lanes-label,
+.is-journey .frame-label {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.is-journey .end {
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage.is-journey .camera,
+  .spot-node,
+  .is-journey .node {
+    transition: none;
+  }
+}

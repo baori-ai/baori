@@ -1,54 +1,115 @@
-import type { ReactElement } from 'react'
+import type { Dispatch, ReactElement, ReactNode } from 'react'
 
 import { realClock } from '../data/clock.js'
+import { nextPath } from '../diagram/journey/next-step.js'
 import type { AppModel } from '../hooks/use-app.js'
-import { canPlay, isEmptyState } from '../state/reduce-view.js'
-import { announcement } from '../state/selectors.js'
+import { canPlay, isEmptyState, type ViewAction } from '../state/reduce-view.js'
 import { EmptyState } from './EmptyState.js'
 import { Header } from './Header.js'
 import { Notices } from './Notices.js'
+import { PlayerBar } from './player/PlayerBar.js'
 import { Stage } from './Stage.js'
+import { StageApproval } from './story/StageApproval.js'
+import { FRAMES, StageFrame } from './story/StageFrame.js'
+import { StoryHud } from './story/StoryHud.js'
+import { StoryReceipt } from './story/StoryReceipt.js'
 
 export interface WorkspaceProps {
   readonly model: AppModel
 }
 
+const opener =
+  (dispatch: Dispatch<ViewAction>) =>
+  (path: string): void => {
+    dispatch({ type: 'panel', path, focus: true })
+  }
+
+const expander =
+  (dispatch: Dispatch<ViewAction>) =>
+  (path: string): void => {
+    dispatch({ type: 'expand', path })
+  }
+
+const nextOf = ({ spot, plan, state }: AppModel): string | undefined =>
+  spot === undefined || plan === undefined ? undefined : nextPath(plan, state.run)
+
+/** What a story adds over the stage: the ticket and the honest pill, the card, the receipt. */
+const overlaysOf = (model: AppModel): ReactNode => {
+  const { spot, reel, technical, state } = model
+  if (technical.on || spot === undefined || reel === undefined) return null
+  if (FRAMES.has(spot.kind)) return <StageFrame model={model} />
+  return (
+    <>
+      <StoryHud reel={reel} run={state.run} speed={model.story.speed ?? 1} />
+      <StageApproval model={model} />
+      {spot.kind === 'finish' ? (
+        <div className="stage-card stage-receipt">
+          <StoryReceipt receipt={reel.receipt} ticket={reel.ticket} />
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+/** A replay told in the plain view has the player; a live story and the technical view do not. */
+const playerOf = ({ story, technical, presenter, save }: AppModel): ReactNode =>
+  technical.on || story.reel === undefined || story.player === undefined ? null : (
+    <PlayerBar
+      reel={story.reel}
+      player={story.player}
+      shown={story}
+      presenter={presenter}
+      save={save}
+    />
+  )
+
+const stageOf = (model: AppModel): ReactNode => {
+  const { state, dispatch, graph, sentences, spot } = model
+  if (graph === undefined) return null
+  return (
+    <div className="stage-wrap">
+      <Stage
+        graph={graph}
+        run={state.run}
+        live={!state.streamGone && !state.guardGone}
+        onOpen={opener(dispatch)}
+        onExpand={expander(dispatch)}
+        panel={state.panel}
+        sentences={sentences}
+        spot={model.technical.on ? undefined : spot}
+        next={nextOf(model)}
+        reel={model.reel}
+      />
+      {overlaysOf(model)}
+    </div>
+  )
+}
+
 export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
-  const { state, dispatch, plan, graph, play, sentences } = model
+  const { state, dispatch, plan, play, caption } = model
   const empty = isEmptyState(state)
   return (
     <main className="main">
       <Header
         state={state}
         clock={realClock}
-        showPlay={!empty}
+        showPlay={!empty && state.mode !== 'story'}
         playing={canPlay(state)}
         onPlay={play}
         onExplain={() => {
           dispatch({ type: 'explain' })
         }}
+        technical={model.technical}
         plan={plan}
       />
+      {model.presenter.on ? <h1 className="sr-only">{plan?.title ?? 'Baori'}</h1> : null}
       {empty ? <EmptyState onPlay={play} /> : null}
       <Notices state={state} />
-      <p className="sr-only" aria-live="polite" data-live="yes">
-        {announcement(state.run)}
+      {stageOf(model)}
+      <p className="caption" aria-live="polite" data-caption="yes">
+        {caption}
       </p>
-      {graph === undefined ? null : (
-        <Stage
-          graph={graph}
-          run={state.run}
-          live={!state.streamGone && !state.guardGone}
-          onOpen={(path) => {
-            dispatch({ type: 'panel', path, focus: true })
-          }}
-          onExpand={(path) => {
-            dispatch({ type: 'expand', path })
-          }}
-          panel={state.panel}
-          sentences={sentences}
-        />
-      )}
+      {playerOf(model)}
     </main>
   )
 }

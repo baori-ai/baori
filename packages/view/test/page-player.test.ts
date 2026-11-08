@@ -1,0 +1,211 @@
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+
+import type { Browser, Page } from 'playwright'
+
+import { decisionAt } from '../src/state/story/player/segments.js'
+import { buildStory } from '../src/state/story/story.js'
+import { PACES, totalOf } from '../src/state/story/timing.js'
+import { requireFreshBundle } from './bundle-support.js'
+import { refundEvents } from './events-support.js'
+import { clocked, heldRow, opened, plan } from './page-support.js'
+import { captionIs, captionOf, onTitle, settled } from './story-page-support.js'
+import { openBrowser } from './walk-support.js'
+
+let browser: Browser
+
+before(async () => {
+  requireFreshBundle()
+  browser = await openBrowser()
+})
+
+after(async () => {
+  await browser.close()
+})
+
+const story = buildStory(plan, refundEvents(), { pace: PACES.normal, reduced: false })
+const captions = story.beats.map(({ caption }) => caption)
+const TITLE = captions[0] ?? ''
+const DECISION = decisionAt(story.beats)
+const FINISH = story.beats.findIndex(({ kind }) => kind === 'finish')
+const CLASSIFY = story.beats.findIndex(({ focus }) => focus === 'type')
+const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
+
+const openReplay = async (): Promise<Awaited<ReturnType<typeof clocked>>> => {
+  const open = await clocked(browser, { runs: [finishedRow], events: refundEvents() })
+  await onTitle(open.page, 'run_done', TITLE)
+  await open.page.evaluate(() => {
+    ;(document.activeElement as HTMLElement | null)?.blur()
+  })
+  return open
+}
+
+const scrubTo = async (page: Page, index: number, past = 0): Promise<void> => {
+  const beat = story.beats[index]
+  await page
+    .locator('.scrub')
+    .fill(String(Math.round((beat?.start ?? 0) + (beat?.travel ?? 0) + past)))
+  await captionIs(page, captions[index] ?? '')
+}
+
+const stamps = (page: Page): Promise<string[]> =>
+  page.locator('[data-ticket-stamp]').evaluateAll((all) => all.map((one) => one.textContent))
+
+void test('AC-8: a replay has the player: its chapters, a tick per beat, the decision and its time', async () => {
+  const { page, done } = await openReplay()
+  try {
+    assert.equal(await page.locator('.player .tick').count(), story.beats.length)
+    assert.equal(await page.locator('.player .tick.is-decision').count(), 1)
+    const names = await page.locator('.segment-name').allTextContents()
+    assert.deepEqual(names.slice(0, 2), ['Title', 'Understand'])
+    assert.equal(await page.textContent('.player-time'), '0:00 / 1:25')
+    assert.equal(
+      await page.locator('.scrub').getAttribute('aria-valuetext'),
+      `Title · beat 1 of ${String(story.beats.length)}`,
+    )
+    await page.getByRole('button', { name: 'Technical', exact: true }).click()
+    assert.equal(await page.locator('.player').count(), 0)
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-9: the arrows step beat by beat to settled moments and the story stays paused', async () => {
+  const { page, done } = await openReplay()
+  try {
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowLeft')
+    await captionIs(page, captions[1] ?? '')
+    await page.clock.runFor(totalOf(story.beats))
+    await settled(page)
+    assert.equal(await captionOf(page), captions[1])
+    assert.equal(
+      await page
+        .locator('.player')
+        .getByRole('button', { name: 'Play story', exact: true })
+        .count(),
+      1,
+    )
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-10: D skips to the decision and Home goes back to the waiting title', async () => {
+  const { page, done } = await openReplay()
+  try {
+    await page.keyboard.press('d')
+    await captionIs(page, captions[DECISION] ?? '')
+    await page.waitForSelector('.hold')
+    await page.keyboard.press('Home')
+    await captionIs(page, TITLE)
+    await page.waitForSelector('[data-card="title"] .frame-button')
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-11: scrubbing back takes the run back to that moment, and forward brings it again', async () => {
+  const { page, done } = await openReplay()
+  try {
+    await scrubTo(page, FINISH, 200)
+    await page.waitForSelector('[data-card="receipt"]')
+    const all = await stamps(page)
+    await scrubTo(page, CLASSIFY, 200)
+    await page.waitForSelector('[data-card="receipt"]', { state: 'detached' })
+    assert.ok((await stamps(page)).length < all.length)
+    assert.equal(await page.locator('[data-step="refund"]').getAttribute('data-status'), 'idle')
+    await scrubTo(page, FINISH, 200)
+    await page.waitForSelector('[data-card="receipt"]')
+    assert.deepEqual(await stamps(page), all)
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-12: double speed plays a beat in half the time and says so on the pill', async () => {
+  const { page, done } = await openReplay()
+  try {
+    await page.getByRole('button', { name: 'Double speed', exact: true }).click()
+    assert.equal(
+      await page.getByRole('button', { name: 'Double speed' }).getAttribute('aria-pressed'),
+      'true',
+    )
+    await scrubTo(page, 2)
+    assert.match(
+      (await page.textContent('[data-speed]')) ?? '',
+      /^Played at double story speed · the real run took 63 seconds$/,
+    )
+    const from = story.beats[2]
+    const next = story.beats[3]
+    await page.locator('.player').getByRole('button', { name: 'Play story', exact: true }).click()
+    await page.clock.runFor(
+      ((next?.start ?? 0) - (from?.start ?? 0) - (from?.travel ?? 0)) / 2 + 20,
+    )
+    await captionIs(page, captions[3] ?? '')
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-13: Real time keeps the beat and stays paused, and speed and Real time are remembered', async () => {
+  const { page, done } = await opened(browser, { runs: [finishedRow], events: refundEvents() })
+  try {
+    await onTitle(page, 'run_done', TITLE)
+    await page.getByRole('button', { name: 'Next beat', exact: true }).click()
+    await page.getByRole('button', { name: 'Next beat', exact: true }).click()
+    await captionIs(page, captions[2] ?? '')
+    await page.getByRole('button', { name: 'Real time', exact: true }).click()
+    await page.getByRole('button', { name: 'Half speed', exact: true }).click()
+    await captionIs(page, captions[2] ?? '')
+    assert.equal(await page.textContent('[data-speed]'), 'Played at half real time')
+    await page.reload()
+    await onTitle(page, 'run_done', TITLE)
+    assert.equal(
+      await page.getByRole('button', { name: 'Real time' }).getAttribute('aria-pressed'),
+      'true',
+    )
+    assert.equal(
+      await page.getByRole('button', { name: 'Half speed' }).getAttribute('aria-pressed'),
+      'true',
+    )
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-9: the player keys work with focus still on the run row chosen from the list', async () => {
+  const { page, done } = await clocked(browser, { runs: [finishedRow], events: refundEvents() })
+  try {
+    await onTitle(page, 'run_done', TITLE)
+    await page.keyboard.press('ArrowRight')
+    await captionIs(page, captions[1] ?? '')
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.getAttribute('data-run')),
+      'run_done',
+    )
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-15: in a field or with a modifier held the player keys do nothing', async () => {
+  const { page, done } = await openReplay()
+  try {
+    await page.keyboard.press('Meta+d')
+    await page.keyboard.press('Control+f')
+    await page.evaluate(() => {
+      const field = document.createElement('input')
+      field.id = 'typing'
+      document.body.append(field)
+      field.focus()
+    })
+    for (const key of ['d', 'f', 'ArrowRight', 'Home']) await page.keyboard.press(key)
+    await settled(page)
+    assert.equal(await captionOf(page), TITLE)
+    assert.equal(await page.locator('.app.is-presenting').count(), 0)
+  } finally {
+    await done()
+  }
+})

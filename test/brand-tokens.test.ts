@@ -54,8 +54,10 @@ void test('AC-13: a data class or semantic hex that differs from the doc is repo
   for (const [from, to] of [
     ['light-dark(#6B46A8, #B79CF0)', 'light-dark(#6B46A9, #B79CF0)'],
     ['light-dark(#5F5A50, #B8B0A2)', 'light-dark(#5F5A50, #B8B0A3)'],
-    ['--color-surface: light-dark(#F6F1E7', '--color-surface: light-dark(#F6F1E8'],
-    ['--color-muted: light-dark(#535C5C, #A8B2AF)', '--color-muted: light-dark(#535C5C, #A8B2B0)'],
+    ['--color-surface: light-dark(#FFFFFF', '--color-surface: light-dark(#FFFFFE'],
+    ['--color-muted: light-dark(#55606A, #A8B2AF)', '--color-muted: light-dark(#55606A, #A8B2B0)'],
+    ['--color-stage: light-dark(#F1F4F4', '--color-stage: light-dark(#F1F4F5'],
+    ['--color-attention: light-dark(#B45309', '--color-attention: light-dark(#B4530A'],
   ] as const) {
     assert.equal(docDrift(doc, css.replace(from, to)).length, 1, from)
   }
@@ -78,10 +80,7 @@ void test('AC-13: a duration changed with its doc row removed is still reported'
 
 void test('AC-13: a token with a hex or a scale value and no doc row is reported', () => {
   assert.equal(docDrift(doc.replace('| `--space-1` | 0.25rem |\n', ''), css).length, 1)
-  assert.equal(
-    docDrift(doc.replace('| `--color-surface` | #F6F1E7 | #0E1A1F |\n', ''), css).length,
-    1,
-  )
+  assert.equal(docDrift(doc.replace(/^\| `--color-surface` .*\n/m, ''), css).length, 1)
 })
 
 void test('FR-1: the three owner durations are unchanged', () => {
@@ -134,7 +133,7 @@ void test('AC-14: every semantic text pair reaches 4.5 to 1 in both themes', () 
 
 void test('AC-14: a semantic text pair below 4.5 to 1 is reported', () => {
   const changed = css.replace(
-    '--color-muted: light-dark(#535C5C',
+    '--color-muted: light-dark(#55606A',
     '--color-muted: light-dark(#A8B2AF',
   )
   assert.deepEqual(lowContrastPairs(changed), [
@@ -237,4 +236,64 @@ void test('FR-3: the doc names both data classes outside the palette and the two
   assert.match(doc, /`secret` is a purple with no palette hue/)
   assert.match(doc, /`internal` and `personal` use water and marigold/)
   assert.doesNotMatch(doc, /the one data class color outside the palette/)
+})
+
+void test('AC-11: --duration-travel, --duration-rest and the untrusted ring sit in tokens.css and the brand doc', () => {
+  assert.equal(tokens.get('--duration-travel'), '900ms')
+  assert.equal(tokens.get('--duration-rest'), '2500ms')
+  assert.match(doc, /^\| travel +\| 900ms +\|/m)
+  assert.match(doc, /^\| rest +\| 2500ms +\|/m)
+  assert.deepEqual(docDrift(doc, css), [])
+  assert.equal(tokens.get('--drop-ring-untrusted'), '2.2')
+  assert.match(doc, /^\| `--drop-ring-untrusted` +\| 2\.2 +\|/m)
+})
+
+void test('the camera and the journey surfaces sit in tokens.css and the brand doc', () => {
+  assert.equal(tokens.get('--duration-camera'), '900ms')
+  assert.equal(tokens.get('--ease-drop'), 'cubic-bezier(0.45, 0, 0.2, 1)')
+  assert.match(doc, /^\| camera +\| 900ms +\|/m)
+  for (const [name, light, dark] of [
+    ['--color-background', '#F7F9F9', FIVE.well],
+    ['--color-surface-raised', '#FFFFFF', '#13232A'],
+    ['--color-stage', '#F1F4F4', '#08100F'],
+    ['--color-line', '#DCE2E3', '#27383F'],
+    ['--color-attention', '#B45309', FIVE.marigold],
+  ] as const) {
+    assert.equal(resolve(tokens, name, 'light'), light, name)
+    assert.equal(resolve(tokens, name, 'dark'), dark, name)
+  }
+  assert.match(tokens.get('--shadow-raised') ?? '', /^0 1px 2px light-dark/)
+  assert.match(tokens.get('--shadow-lifted') ?? '', /^0 2px 4px light-dark/)
+})
+
+void test('AC-10: the Filling Dot tokens sit in tokens.css and the brand doc', () => {
+  const dot = {
+    '--drop-core': '14px',
+    '--drop-counter-scale': '0.65',
+    '--drop-min-onscreen': '17',
+    '--drop-rest': '21',
+    '--duration-breath': '1800ms',
+    '--duration-pour': '420ms',
+  }
+  for (const [name, value] of Object.entries(dot)) assert.equal(tokens.get(name), value, name)
+  assert.match(doc, /^\| `--drop-slosh` +\| 9 +\|/m)
+  assert.deepEqual(docDrift(doc, css), [])
+})
+
+void test('AC-10: the waiting ring, the stamp and the landing easing sit in tokens.css and the brand doc', () => {
+  assert.equal(tokens.get('--drop-ring-wait'), '2')
+  assert.equal(tokens.get('--duration-wait-breathe'), '2400ms')
+  assert.equal(tokens.get('--duration-wait-close'), '240ms')
+  assert.equal(tokens.get('--duration-stamp'), '420ms')
+  assert.equal(tokens.get('--duration-fill'), '2400ms')
+  assert.equal(tokens.get('--ease-land'), 'cubic-bezier(0.3, 1.4, 0.5, 1)')
+  assert.deepEqual(docDrift(doc, css), [])
+})
+
+void test('presenter mode: --duration-idle and --color-letterbox sit in tokens.css and the brand doc', () => {
+  assert.equal(tokens.get('--duration-idle'), '2000ms')
+  assert.equal(tokens.get('--color-letterbox'), '#000000')
+  assert.match(doc, /^\| `--duration-idle` +\| 2000ms +\|/m)
+  assert.match(doc, /^\| `--color-letterbox` +\| #000000 +\|/m)
+  assert.deepEqual(docDrift(doc, css), [])
 })

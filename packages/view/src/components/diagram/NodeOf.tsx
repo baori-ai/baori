@@ -15,25 +15,54 @@ export interface NodeOfProps {
 const isEnd = ({ kind }: GraphNode): boolean =>
   kind !== 'step' && kind !== 'lanes' && kind !== 'frame'
 
-export const NodeOf = ({ node, drawing }: NodeOfProps): ReactElement => {
-  const { run, panel, onOpen, onExpand, sentences } = drawing
-  if (isEnd(node)) return <EndPoint node={node} done={run.hasOutput} onOpen={onOpen} />
+const groupOf = (node: GraphNode, drawing: DiagramProps): ReactElement => {
+  const { run, onOpen, onExpand, sentences, journey } = drawing
+  const plain = journey !== undefined
+  const next = journey?.next === node.path
   const state = run.steps[node.path]
   const sentence = sentences?.get(node.path)
   if (node.kind === 'lanes') {
-    return <LaneBlock node={node} onOpen={onOpen} state={state} sentence={sentence} />
-  }
-  if (node.kind === 'frame') {
     return (
-      <SubAgentFrame
+      <LaneBlock
         node={node}
         onOpen={onOpen}
-        onExpand={onExpand}
         state={state}
         sentence={sentence}
+        plain={plain}
+        next={next}
       />
     )
   }
+  return (
+    <SubAgentFrame
+      node={node}
+      onOpen={onOpen}
+      onExpand={onExpand}
+      state={state}
+      sentence={sentence}
+      plain={plain}
+      next={next}
+    />
+  )
+}
+
+export const NodeOf = ({ node, drawing }: NodeOfProps): ReactElement => {
+  const { run, panel, onOpen, onExpand, sentences, journey } = drawing
+  const plain = journey !== undefined
+  if (isEnd(node)) {
+    return (
+      <EndPoint
+        node={node}
+        done={run.hasOutput}
+        onOpen={onOpen}
+        plain={plain}
+        ending={journey?.ending}
+      />
+    )
+  }
+  if (node.kind === 'lanes' || node.kind === 'frame') return groupOf(node, drawing)
+  const state = run.steps[node.path]
+  const sentence = sentences?.get(node.path)
   return (
     <StepNode
       node={node}
@@ -42,7 +71,9 @@ export const NodeOf = ({ node, drawing }: NodeOfProps): ReactElement => {
       onOpen={onOpen}
       state={state}
       sentence={sentence}
-      onExpand={node.collapsed === true ? onExpand : undefined}
+      onExpand={node.collapsed === true && !plain ? onExpand : undefined}
+      plain={plain}
+      next={journey?.next === node.path}
     />
   )
 }

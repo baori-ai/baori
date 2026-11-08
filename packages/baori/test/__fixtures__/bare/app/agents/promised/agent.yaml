@@ -1,0 +1,13 @@
+name: promised
+version: 1.0.0
+job: Keep every promise it makes.
+owner:
+  team: support
+  person: sara@example.com
+  alerts: { slack: '#support' }
+success: [An order is found., The answer is kept.]
+never: [Find an order twice.]
+risk: low
+riskDrivers: [reads orders]
+tools:
+  find-order: read

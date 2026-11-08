@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { pathToFileURL } from 'node:url'
+
+import type { Browser, Page } from 'playwright'
+
+import { readStory, STORY_SLOT } from '../src/data/story-file.js'
+import { buildStory } from '../src/state/story/story.js'
+import { PACES } from '../src/state/story/timing.js'
+import { packageRoot, requireFreshBundle } from './bundle-support.js'
+import { refundEvents } from './events-support.js'
+import { heldRow, opened, pendingRow, plan, started, asked } from './page-support.js'
+import { captionIs, onTitle, playButton, playStory } from './story-page-support.js'
+import { axeViolations, openBrowser } from './walk-support.js'
+
+let browser: Browser
+let folder: string
+
+before(async () => {
+  requireFreshBundle()
+  browser = await openBrowser()
+  folder = mkdtempSync(join(tmpdir(), 'baori-story-'))
+})
+
+after(async () => {
+  await browser.close()
+  rmSync(folder, { recursive: true, force: true })
+})
+
+const story = buildStory(plan, refundEvents(), { pace: PACES.normal, reduced: false })
+const TITLE = story.beats[0]?.caption ?? ''
+const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
+const saveButton = (page: Page) => page.getByRole('button', { name: 'Save the story', exact: true })
+
+const savedStory = async (): Promise<string> => {
+  const { page, done } = await opened(browser, {
+    mode: 'fakes',
+    runs: [finishedRow],
+    events: refundEvents(),
+  })
+  try {
+    await onTitle(page, 'run_done', TITLE)
+    const [download] = await Promise.all([page.waitForEvent('download'), saveButton(page).click()])
+    assert.equal(download.suggestedFilename(), 'refund-story-run_done.html')
+    const path = join(folder, download.suggestedFilename())
+    await download.saveAs(path)
+    return path
+  } finally {
+    await done()
+  }
+}
+
+void test('AC-4: the template holds the slot, the code, the styles and the fonts, and loads nothing', () => {
+  const template = readFileSync(join(packageRoot, 'static', 'assets', 'story.html'), 'utf8')
+  assert.ok(template.includes(STORY_SLOT))
+  assert.match(template, /<script type="module">/)
+  assert.match(template, /url\(data:font\/woff2;base64,/)
+  assert.doesNotMatch(template, /(?:src|href)="\/assets\/|url\(\/assets\//)
+})
+
+void test('AC-5: a saved story opens offline on its title and plays, with no Play and no Save', async () => {
+  const path = await savedStory()
+  const context = await browser.newContext()
+  const asked: string[] = []
+  await context.route('**/*', async (route) => {
+    const url = route.request().url()
+    if (url.startsWith('file:')) {
+      await route.continue()
+      return
+    }
+    asked.push(url)
+    await route.abort()
+  })
+  const page = await context.newPage()
+  try {
+    await page.goto(pathToFileURL(path).href)
+    await captionIs(page, TITLE)
+    await page.waitForSelector('[data-card="title"]')
+    const slot = await page.evaluate(() => document.getElementById('baori-story')?.textContent)
+    assert.equal(readStory(slot)?.events.length, refundEvents().length)
+    assert.equal(await page.title(), 'Refund: the story of one run')
+    assert.equal(await page.locator('.header .play').count(), 0)
+    assert.equal(await saveButton(page).count(), 0)
+    assert.equal(await page.locator('.player').count(), 1)
+    await page.waitForFunction(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('.stage-frame, .stage-frame *')).every(
+        (one) => one.getAnimations().every((animation) => animation.playState === 'finished'),
+      ),
+    )
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      assert.deepEqual(await axeViolations(page), [], colorScheme)
+    }
+    await playButton(page).click()
+    await page.waitForSelector('[data-card="title"] .frame-button', { state: 'detached' })
+    await captionIs(page, story.beats[1]?.caption ?? '')
+    assert.deepEqual(asked, [])
+  } finally {
+    await context.close()
+  }
+})
+
+void test('AC-6: a live story and a replay off fakes have no Save the story', async () => {
+  const live = await opened(browser, {
+    mode: 'fakes',
+    runs: [heldRow],
+    approvals: [pendingRow],
+    events: [started(), asked(3)],
+  })
+  try {
+    await live.page.click('[data-run="run_fake"]')
+    await live.page.waitForSelector('.stage-card')
+    assert.equal(await saveButton(live.page).count(), 0)
+  } finally {
+    await live.done()
+  }
+  const real = await opened(browser, { mode: 'live', runs: [finishedRow], events: refundEvents() })
+  try {
+    await onTitle(real.page, 'run_done', TITLE)
+    assert.equal(await real.page.locator('.player').count(), 1)
+    assert.equal(await saveButton(real.page).count(), 0)
+  } finally {
+    await real.done()
+  }
+})
+
+void test('AC-5: Play the story in the saved file starts no run', async () => {
+  const path = await savedStory()
+  const page = await browser.newPage()
+  try {
+    await page.goto(pathToFileURL(path).href)
+    await captionIs(page, TITLE)
+    await playStory(page)
+    assert.equal(
+      await page.evaluate(async () => (await fetch('/api/runs', { method: 'POST' })).status),
+      403,
+    )
+  } finally {
+    await page.close()
+  }
+})

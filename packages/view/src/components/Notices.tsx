@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import { stoppedSentence } from '../state/selectors.js'
+import { announcement, stoppedSentence } from '../state/selectors.js'
 import type { ViewState } from '../state/view-state.js'
 import { Notice } from './Notice.js'
 
@@ -14,6 +14,7 @@ const GUARD_GONE =
 const STREAM_GONE = 'The stream of this run dropped, so the clock stopped. Trying again.'
 const REMOTE = 'Anyone who can reach this page can answer an approval.'
 
+/** The notices, and the run-state announcement, which stays quiet while a replay's caption speaks. */
 export const Notices = ({ state }: NoticesProps): ReactElement => {
   const sentence = stoppedSentence(state.run)
   const unknown = state.run.unknown[0]
@@ -36,6 +37,9 @@ export const Notices = ({ state }: NoticesProps): ReactElement => {
           text={`This run sent an event this view does not know: ${unknown}.`}
         />
       )}
+      <p className="sr-only" aria-live="polite" data-live="yes">
+        {state.replay ? '' : announcement(state.run)}
+      </p>
     </>
   )
 }

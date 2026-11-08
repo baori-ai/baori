@@ -6,6 +6,7 @@ import { fakesBadge } from '../state/reduce-view.js'
 import type { ViewState } from '../state/view-state.js'
 import { FakesBadge } from './FakesBadge.js'
 import { Meters } from './Meters.js'
+import type { Technical } from '../hooks/story/use-technical.js'
 
 export interface HeaderProps {
   readonly state: ViewState
@@ -15,10 +16,11 @@ export interface HeaderProps {
   readonly playing: boolean
   readonly onPlay: () => void
   readonly onExplain: () => void
+  readonly technical: Technical
 }
 
 export const Header = (props: HeaderProps): ReactElement => {
-  const { state, plan, clock, showPlay, playing, onPlay, onExplain } = props
+  const { state, plan, clock, showPlay, playing, onPlay, onExplain, technical } = props
   return (
     <header className="header">
       <div>
@@ -29,6 +31,15 @@ export const Header = (props: HeaderProps): ReactElement => {
       <span className="header-gap" />
       <button type="button" className="quiet" aria-pressed={state.explain} onClick={onExplain}>
         Explain
+      </button>
+      <button
+        type="button"
+        className="quiet"
+        aria-pressed={technical.on}
+        data-switch="technical"
+        onClick={technical.toggle}
+      >
+        Technical
       </button>
       <Meters state={state} clock={clock} plan={plan} />
       {showPlay ? (
