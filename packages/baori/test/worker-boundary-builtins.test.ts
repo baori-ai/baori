@@ -90,3 +90,11 @@ void test('inspector.open is denied by Node on a worker started without coverage
   assert.equal(answer.error.retryable, false)
   assert.match(answer.error.message, /TriesIt was denied \(ERR_ACCESS_DENIED\)/)
 })
+
+void test('AC-4: a tool opening node:sqlite outside scratch by any route is refused and makes no file', async () => {
+  for (const what of ['sqliteImported', 'sqliteRequired', 'sqliteBuiltin']) {
+    const failure = stated(await tries(what, join(outside, `${what}.db`)))
+    assert.match(failure.message, /^TriesIt threw: /)
+  }
+  assert.deepEqual(readdirSync(outside), [])
+})
