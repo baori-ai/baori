@@ -787,3 +787,12 @@ Status: accepted by the owner, during slice 4 of the journey build.
 
 - **A replay shows only the recorded answer** (D-01M6VX39CGMMDJ117F4NWM6WMF). A replay in the real view has only its own stored run, so there is nothing to pick between. The card in the middle of the stage shows what the approver saw and a bar counting down the hold, then the recorded answer lands with its stamp. A replay never sends an answer and never shows events that did not happen.
 - **A live run on fakes is a story told in real time** (D-01M6VXGPHVDNCX69YGC70KTVWR). Each beat lasts as long as it really took, from 400 ms so the eye can land to 30 s, so the view keeps pace with the run. Its decision beat holds until the real answer, with the real card in the middle of the stage. A live run off fakes keeps the technical drawing and the side panel until captions mask by data class. The Technical switch in the header goes back to the technical drawing for any run, and is remembered in the browser. Faded steps are inert while a story plays.
+
+## 2026-11-08: The title card and the credits, by the owner's answers (change 01M6VZSNGQ1QQ4PQ47ZKRK8MEY)
+
+Status: accepted by the owner, during slice 6 of the journey build.
+
+- **A replay waits on the title card** (D-01M6W04BFM0GZY4BVCE1CJ4AJ6). A replay opens paused on its title, with the agent's promise, and Play the story or Space starts it. A live run plays through its title.
+- **Watch again plays at once** (D-01M6W5ZSQB6VRRKJ9Q7D13CNWE). It does not stop on the title card a second time.
+- **Space after the end keeps starting a new run** (D-01M6W5ZT9RE0CCWMM9G0RXP4J5). The credits do not change what Space does after a story ends.
+- **The credits line leaves out only the missing part** (D-01M6W5ZTV74KA697TWTE3WRPG1). When the manifest has no team or no person, the credits name what it has and drop only the missing part.
