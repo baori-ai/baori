@@ -3,6 +3,7 @@ import type { Plan, Step } from '@baori/contract'
 import { parentPath, stepAt } from '../plan-lookup.js'
 
 export type BeatKind =
+  | 'title'
   | 'enter'
   | 'step'
   | 'gate'
@@ -19,6 +20,7 @@ export type BeatKind =
   | 'fallback'
   | 'notify'
   | 'finish'
+  | 'credits'
 
 export interface Beat {
   readonly kind: BeatKind

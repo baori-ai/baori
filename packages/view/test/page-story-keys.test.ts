@@ -25,7 +25,7 @@ after(async () => {
 const story = buildStory(plan, refundEvents(), { pace: PACES.normal, reduced: false })
 const TOTAL = totalOf(story.beats)
 const captions = story.beats.map(({ caption }) => caption)
-const ENTER = captions[0] ?? ''
+const TITLE = captions[0] ?? ''
 const FINISH = captions.at(-1) ?? ''
 const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
 
@@ -37,7 +37,7 @@ const onTheRow = (page: Page): Promise<boolean> =>
 
 const fromTheRow = async (page: Page): Promise<void> => {
   await page.click('[data-run="run_done"]')
-  await captionIs(page, ENTER)
+  await captionIs(page, TITLE)
   assert.equal(await onTheRow(page), true)
 }
 
@@ -45,6 +45,7 @@ void test('Space on the run row pauses the story and the run is read only once',
   const { page, guard, done } = await openReplay()
   try {
     await fromTheRow(page)
+    await page.keyboard.press('Space')
     await page.clock.runFor(story.beats[2]?.start ?? 0)
     await captionIs(page, captions[2] ?? '')
     const streams = guard.streams.length
@@ -63,9 +64,10 @@ void test('Space on the run row again plays the story on to its finish and start
   try {
     await fromTheRow(page)
     await page.keyboard.press('Space')
+    await page.keyboard.press('Space')
     await page.clock.runFor(TOTAL)
     await settled(page)
-    assert.equal(await captionOf(page), ENTER)
+    assert.equal(await captionOf(page), TITLE)
     await page.keyboard.press('Space')
     await page.clock.runFor(TOTAL)
     await captionIs(page, FINISH)
@@ -79,11 +81,12 @@ void test('Space on the run row after the story has ended presses the row and pl
   const { page, guard, done } = await openReplay()
   try {
     await fromTheRow(page)
+    await page.keyboard.press('Space')
     await page.clock.runFor(TOTAL)
     await captionIs(page, FINISH)
     const streams = guard.streams.length
     await page.keyboard.press('Space')
-    await captionIs(page, ENTER)
+    await captionIs(page, TITLE)
     assert.equal(guard.streams.length, streams + 1)
     assert.equal(startedRuns(guard), 0)
   } finally {

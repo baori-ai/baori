@@ -9,7 +9,7 @@ import { captionOf } from '../src/state/story/captions.js'
 import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
 import { made, stepRef } from './events-support.js'
-import { begin, custom, end, finished, planOf, started } from './story-support.js'
+import { begin, custom, end, finished, planOf, started, unframed } from './story-support.js'
 
 const sub = {
   plan: 1,
@@ -55,7 +55,9 @@ const plan = planOf(
 )
 
 const captions = (events: readonly Event[]): readonly string[] =>
-  buildStory(plan, events, { pace: PACES.fast, reduced: true }).beats.map(({ caption }) => caption)
+  unframed(buildStory(plan, events, { pace: PACES.fast, reduced: true }).beats).map(
+    ({ caption }) => caption,
+  )
 
 const one = (events: readonly Event[]): string => captions([started(1, {}), ...events]).at(-1) ?? ''
 

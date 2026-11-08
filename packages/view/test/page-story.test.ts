@@ -8,7 +8,14 @@ import { PACES, totalOf } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { made, refundEvents, stepRef } from './events-support.js'
 import { asked, clocked, heldRow, pendingRow, plan, started, startedRuns } from './page-support.js'
-import { captionIs, captionOf, settled, statusIs, statusOf } from './story-page-support.js'
+import {
+  captionIs,
+  captionOf,
+  playStory,
+  settled,
+  statusIs,
+  statusOf,
+} from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -25,13 +32,14 @@ after(async () => {
 const story = buildStory(plan, refundEvents(), { pace: PACES.normal, reduced: false })
 const TOTAL = totalOf(story.beats)
 const captions = story.beats.map(({ caption }) => caption)
-const ENTER = captions[0] ?? ''
+const TITLE = captions[0] ?? ''
 const FINISH = captions.at(-1) ?? ''
 const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
 
 const replaying = async (page: Page): Promise<void> => {
   await page.click('[data-run="run_done"]')
-  await captionIs(page, ENTER)
+  await captionIs(page, TITLE)
+  await playStory(page)
   await page.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
   })
@@ -125,8 +133,9 @@ void test('AC-18: choosing another finished run mid-replay leaves no timer or ca
     await captionIs(page, captions[5] ?? '')
     const streams = guard.streams.length
     await page.click('[data-run="run_other"]')
-    await captionIs(page, ENTER)
+    await captionIs(page, TITLE)
     assert.equal(guard.streams.length, streams + 1)
+    await playStory(page)
     await page.evaluate(() => {
       ;(document.activeElement as HTMLElement | null)?.blur()
     })
@@ -156,11 +165,11 @@ void test('AC-19: choosing the same run again restarts the story at its start wi
     await captionIs(page, captions[5] ?? '')
     const streams = guard.streams.length
     await page.click('[data-run="run_done"]')
-    await captionIs(page, ENTER)
+    await captionIs(page, TITLE)
     assert.equal(guard.streams.length, streams + 1)
     await page.clock.runFor(1000)
     await settled(page)
-    assert.equal(await captionOf(page), ENTER)
+    assert.equal(await captionOf(page), TITLE)
     await page.clock.runFor(TOTAL)
     await captionIs(page, FINISH)
   } finally {
@@ -199,8 +208,10 @@ void test('AC-20: Space on a replay that has ended is not taken by the story, so
     await settled(page)
     assert.equal(startedRuns(guard), 0)
     await Promise.all([
-      page.waitForRequest(
-        (request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/runs',
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/api/runs',
       ),
       page.keyboard.press('Space'),
     ])

@@ -15,13 +15,17 @@ import { NOTHING, untaken, type Shown, type Telling } from './telling-types.js'
 
 const idle = (): void => undefined
 
-const shownAt = (story: Story, t: number): Shown => {
+const shownAt = (story: Story, t: number, playing: boolean): Shown => {
   const beat = story.beats[beatAt(story.beats, t)]
   if (beat === undefined) return NOTHING
-  return { caption: beat.caption, spot: { kind: beat.kind, focus: beat.focus } }
+  const shown = { caption: beat.caption, spot: { kind: beat.kind, focus: beat.focus } }
+  return beat.kind === 'title' && !playing ? { ...shown, waiting: true } : shown
 }
 
-/** One story clock on the clock seam: one timer at a time, each event landed once and in order. */
+/**
+ * One story clock on the clock seam: one timer at a time, each event landed once and in order.
+ * A replay waits paused on its title until it is played; a live story plays straight through.
+ */
 export class Narrator {
   private held: StoryClock
   private story: Story | undefined
@@ -33,7 +37,9 @@ export class Narrator {
     private readonly telling: Telling,
     private readonly pace: { readonly reduced: boolean; readonly real: boolean },
   ) {
-    this.held = startClock(Infinity, telling.clock.now())
+    const now = telling.clock.now()
+    const start = startClock(Infinity, now)
+    this.held = pace.real ? start : toggle(start, now)
     telling.onToggle(() => this.toggle())
   }
 
@@ -46,8 +52,8 @@ export class Narrator {
     this.count = story.beats.length
     this.story = story
     const now = (): number => this.timeNow()
-    const { beats, completed, receipt, ticket } = story
-    const reel = { beats, now, completed, receipt, ticket, ...this.pace }
+    const { beats, completed, receipt, ticket, frame } = story
+    const reel = { beats, now, completed, receipt, ticket, frame, ...this.pace }
     this.telling.onReel(story.took === undefined ? reel : { ...reel, took: story.took })
     this.cancel()
     this.wake()
@@ -75,7 +81,7 @@ export class Narrator {
       telling.dispatch({ type: 'event', event })
     }
     this.landed = Math.max(this.landed, reached)
-    telling.onShown(shownAt(story, t))
+    telling.onShown(shownAt(story, t, this.held.playing))
     const next = this.held.playing ? nextChangeAt(story.beats, t) : undefined
     const wait = next === undefined ? undefined : Math.ceil((next - t) / this.held.speed)
     this.cancel =

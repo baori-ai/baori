@@ -40,15 +40,17 @@ const shapeOf = (heading: string, events: Parameters<typeof buildStory>[1]) => {
   return { got, want }
 }
 
-void test('AC-1: the refund recording gives the beats, focus, chapters and captions of the storyboard', () => {
+void test('AC-1: AC-13: the refund recording gives the 19 beats, focus, chapters and captions of the storyboard', () => {
   const { got, want } = shapeOf(APPROVED, refundEvents())
-  assert.equal(want.length, 17)
+  assert.equal(want.length, 19)
+  assert.equal(got[0]?.kind, 'title')
+  assert.equal(got.at(-1)?.kind, 'credits')
   assert.deepEqual(got, want)
 })
 
-void test('AC-2: the time-runs-out recording gives the beats, focus, chapters and captions of the storyboard', () => {
+void test('AC-2: AC-14: the time-runs-out recording gives the 14 beats, focus, chapters and captions of the storyboard', () => {
   const { got, want } = shapeOf(EXPIRED, eventsOf('events-expired.jsonl'))
-  assert.equal(want.length, 12)
+  assert.equal(want.length, 14)
   assert.deepEqual(got, want)
 })
 

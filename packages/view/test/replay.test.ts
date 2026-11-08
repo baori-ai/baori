@@ -67,7 +67,8 @@ void test('AC-25: a stopped or failed run plays every event in order and no capt
     assert.deepEqual(landed, events)
     const story = buildStory(refundPlan(), events, { pace: PACES.normal, reduced: false })
     for (const { caption } of story.beats) assert.doesNotMatch(caption, /refunded|completed/i)
-    assert.match(story.beats.at(-1)?.caption ?? '', /^Stopped at the /)
+    assert.match(story.beats.at(-2)?.caption ?? '', /^Stopped at the /)
+    assert.equal(story.beats.at(-1)?.kind, 'credits')
   }
 })
 

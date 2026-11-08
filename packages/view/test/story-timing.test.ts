@@ -7,21 +7,22 @@ import { eventsOf, refundEvents, refundPlan } from './events-support.js'
 import { APPROVED, boardRows, EXPIRED } from './story-support.js'
 import { tokenValue } from './tokens-support.js'
 
-const TITLE_MS = 6500
-
 const recordings = [
-  { heading: APPROVED, events: refundEvents() },
-  { heading: EXPIRED, events: eventsOf('events-expired.jsonl') },
+  { heading: APPROVED, events: refundEvents(), total: 84.6 },
+  { heading: EXPIRED, events: eventsOf('events-expired.jsonl'), total: 66.8 },
 ] as const
 
-void test('AC-3: each refund beat starts at its storyboard start minus the title', () => {
-  for (const { heading, events } of recordings) {
+void test('AC-3: AC-15: each refund beat starts at its storyboard start and the story ends at the table total', () => {
+  for (const { heading, events, total } of recordings) {
     const story = buildStory(refundPlan(), events, { pace: PACES.normal, reduced: false })
     assert.deepEqual(
-      story.beats.map(({ start }) => ((start + TITLE_MS) / 1000).toFixed(1)),
+      story.beats.map(({ start }) => (start / 1000).toFixed(1)),
       boardRows(heading).map(({ start }) => start),
       heading,
     )
+    assert.equal((totalOf(story.beats) / 1000).toFixed(1), total.toFixed(1), heading)
+    assert.equal(story.beats[0]?.duration, 6500)
+    assert.equal(story.beats.at(-1)?.duration, 7500)
   }
 })
 

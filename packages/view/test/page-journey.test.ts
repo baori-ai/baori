@@ -8,7 +8,7 @@ import { PACES } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { made, refundEvents, stepRef } from './events-support.js'
 import { clocked, heldRow, plan, started } from './page-support.js'
-import { captionIs } from './story-page-support.js'
+import { captionIs, playStory } from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -24,8 +24,8 @@ after(async () => {
 
 const story = buildStory(plan, refundEvents(), { pace: PACES.normal, reduced: true })
 const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
-const TYPE = 1
-const GATE = 2
+const TYPE = 2
+const GATE = 3
 
 const openReplay = async (size: { width: number; height: number }): ReturnType<typeof clocked> => {
   const opened = await clocked(browser, { runs: [finishedRow], events: refundEvents() })
@@ -37,6 +37,7 @@ const openReplay = async (size: { width: number; height: number }): ReturnType<t
 const replayTo = async (page: Page, index: number): Promise<void> => {
   await page.click('[data-run="run_done"]')
   await captionIs(page, story.beats[0]?.caption ?? '')
+  await playStory(page)
   await page.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
   })

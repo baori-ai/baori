@@ -9,6 +9,7 @@ import { Header } from './Header.js'
 import { Notices } from './Notices.js'
 import { Stage } from './Stage.js'
 import { StageApproval } from './story/StageApproval.js'
+import { FRAMES, StageFrame } from './story/StageFrame.js'
 import { StoryHud } from './story/StoryHud.js'
 import { StoryReceipt } from './story/StoryReceipt.js'
 
@@ -35,6 +36,7 @@ const nextOf = ({ spot, plan, state }: AppModel): string | undefined =>
 const overlaysOf = (model: AppModel): ReactNode => {
   const { spot, reel, technical, state } = model
   if (technical.on || spot === undefined || reel === undefined) return null
+  if (FRAMES.has(spot.kind)) return <StageFrame model={model} />
   return (
     <>
       <StoryHud reel={reel} run={state.run} />

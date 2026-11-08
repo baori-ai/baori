@@ -10,7 +10,7 @@ import { PACES } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { refundEvents } from './events-support.js'
 import { asked, clocked, heldRow, pendingRow, plan, started } from './page-support.js'
-import { captionIs } from './story-page-support.js'
+import { captionIs, playStory } from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -27,8 +27,8 @@ after(async () => {
 const story = buildStory(plan, refundEvents(), { pace: PACES.normal, reduced: true })
 const graph = journeyGraph(planGraph(plan, new Set(['fraud'])))
 const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
-const TYPE = 1
-const LOOKUPS = 3
+const TYPE = 2
+const LOOKUPS = 4
 
 const openReplay = async (): ReturnType<typeof clocked> => {
   const opened = await clocked(browser, { runs: [finishedRow], events: refundEvents() })
@@ -40,6 +40,7 @@ const openReplay = async (): ReturnType<typeof clocked> => {
 const replayTo = async (page: Page, index: number): Promise<void> => {
   await page.click('[data-run="run_done"]')
   await captionIs(page, story.beats[0]?.caption ?? '')
+  await playStory(page)
   const beat = story.beats[index]
   await page.clock.runFor((beat?.start ?? 0) + 100)
   await captionIs(page, beat?.caption ?? '')

@@ -33,14 +33,13 @@ const rowOf = (line: string): BoardRow => {
   }
 }
 
-/** The rows of one storyboard table from enter to finish: the title and credits wait for slice 6. */
+/** The rows of one storyboard table, from the title to the credits. */
 export const boardRows = (heading: string): readonly BoardRow[] => {
   const section = board().split(`## ${heading}`)[1]?.split('\n## ')[0] ?? ''
   return section
     .split('\n')
     .filter((line) => /^\| \d+ \|/.test(line))
     .map(rowOf)
-    .filter(({ kind }) => kind !== 'title' && kind !== 'credits')
 }
 
 export const APPROVED = 'Approved with a change'
@@ -80,3 +79,11 @@ export const planOf = (...steps: Step[]): Plan => ({
   ...refundPlan(),
   steps: steps as Plan['steps'],
 })
+
+/** A story's beats without its title and credits: the beats the events open. */
+export const unframed = <B extends { readonly kind: string }>(beats: readonly B[]): readonly B[] =>
+  beats.filter(({ kind }) => kind !== 'title' && kind !== 'credits')
+
+/** A plan without some of its top-level keys, as a plan compiled before them reads. */
+export const without = (plan: Plan, ...keys: readonly string[]): Plan =>
+  Object.fromEntries(Object.entries(plan).filter(([key]) => !keys.includes(key))) as unknown as Plan
