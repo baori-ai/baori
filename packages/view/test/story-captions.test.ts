@@ -6,11 +6,11 @@ import type { Event } from '@baori/contract'
 import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
 import { refundPlan, stepRef } from './events-support.js'
-import { again, begin, custom, end, finished, started } from './story-support.js'
+import { again, begin, custom, end, finished, started, unframed } from './story-support.js'
 
 const said = (events: readonly Event[]): readonly (readonly [string, string])[] =>
-  buildStory(refundPlan(), events, { pace: PACES.normal, reduced: false })
-    .beats.slice(1)
+  unframed(buildStory(refundPlan(), events, { pace: PACES.normal, reduced: false }).beats)
+    .slice(1)
     .map(({ kind, caption }) => [kind, caption] as const)
 
 const order = [

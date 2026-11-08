@@ -67,7 +67,11 @@ const reply = ({ beats, run }: ReceiptInput): string => {
 }
 
 const headlineOf = ({ beats, completed }: ReceiptInput): string => {
-  const said = beats.at(-1)?.caption.split('. ')[0]?.replace(/\.$/, '')
+  const said = beats
+    .filter(({ kind }) => kind !== 'credits')
+    .at(-1)
+    ?.caption.split('. ')[0]
+    ?.replace(/\.$/, '')
   return completed && said !== undefined ? said : 'Nothing changed'
 }
 

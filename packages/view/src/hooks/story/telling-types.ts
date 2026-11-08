@@ -4,6 +4,7 @@ import type { Plan } from '@baori/contract'
 import type { Clock } from '../../data/clock.js'
 import type { Spot } from '../../diagram/journey/spot.js'
 import type { ViewAction } from '../../state/reduce-view.js'
+import type { Frame } from '../../state/story/frame/frames.js'
 import type { Receipt } from '../../state/story/receipt/receipt.js'
 import type { StoryBeat } from '../../state/story/story.js'
 
@@ -11,6 +12,8 @@ import type { StoryBeat } from '../../state/story/story.js'
 export interface Shown {
   readonly caption: string
   readonly spot?: Spot
+  /** A replay paused on its title, waiting for Play the story. */
+  readonly waiting?: boolean
 }
 
 /** The story as a moving picture reads it: its timed beats and the story clock's t now. */
@@ -22,6 +25,7 @@ export interface Reel {
   readonly real: boolean
   readonly receipt: Receipt
   readonly ticket: string
+  readonly frame: Frame
   readonly took?: number
 }
 

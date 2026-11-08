@@ -86,9 +86,30 @@ void test('AC-3: a completed finish ends in the middle of the output, and an ans
 void test('AC-3: a stopped finish keeps the dot where it last rested', () => {
   const expired = beatsOf('events-expired.jsonl')
   const stopped = dotLegs(graph, expired, { rest: 21, completed: false })
-  const finish = stopped.at(-1)
+  const finish = stopped.at(-2)
   assert.equal(finish?.travels, false)
-  assert.deepEqual(finish.routes, [stopped.at(-3)?.routes[0]?.slice(-1)])
+  assert.deepEqual(finish.routes, [stopped.at(-4)?.routes[0]?.slice(-1)])
+})
+
+void test('AC-35: the title has no dot, the poured dot stays gone on the credits, a stopped one stays put', () => {
+  const none = { routes: [], travels: false, twinsBefore: false, twinsAfter: false }
+  assert.equal(beats[0]?.kind, 'title')
+  assert.deepEqual(legs[0], none)
+  assert.equal(beats.at(-2)?.kind, 'finish')
+  assert.equal(legs.at(-2)?.travels, true)
+  assert.equal(beats.at(-1)?.kind, 'credits')
+  assert.deepEqual(legs.at(-1), none)
+  const expired = beatsOf('events-expired.jsonl')
+  const stopped = dotLegs(graph, expired, { rest: 21, completed: false })
+  const credits = stopped.at(-1)
+  assert.equal(expired.at(-1)?.kind, 'credits')
+  assert.equal(credits?.travels, false)
+  const rested = stopped
+    .filter(({ travels }) => travels)
+    .at(-1)
+    ?.routes[0]?.at(-1)
+  assert.ok(rested !== undefined)
+  assert.deepEqual(credits.routes, [[rested]])
 })
 
 void test('a beat before the entry, or on a step with no node, keeps the dot still', () => {
@@ -96,7 +117,7 @@ void test('a beat before the entry, or on a step with no node, keeps the dot sti
   assert.deepEqual(lost, [{ routes: [], travels: false, twinsBefore: false, twinsAfter: false }])
   const after = dotLegs(
     graph,
-    [beats[0] ?? { kind: 'enter', focus: 'entry' }, { kind: 'step', focus: 'nowhere' }],
+    [beats[1] ?? { kind: 'enter', focus: 'entry' }, { kind: 'step', focus: 'nowhere' }],
     {
       rest: 21,
       completed: true,
@@ -129,13 +150,14 @@ void test('a drawing with no entry or output still gives legs, from the origin a
     nodes: graph.nodes.filter(({ id }) => id !== 'entry' && id !== 'output'),
   }
   const bareLegs = dotLegs(bare, beats, { rest: 21, completed: true })
-  assert.deepEqual(bareLegs[0]?.routes, [
+  assert.deepEqual(bareLegs[1]?.routes, [
     [
       { x: 0, y: -220 },
       { x: 0, y: 0 },
     ],
   ])
-  assert.equal(bareLegs.at(-1)?.travels, false)
+  assert.equal(bareLegs.at(-2)?.travels, false)
+  assert.deepEqual(bareLegs.at(-1)?.routes, [])
 })
 
 void test("a branch with no line of its own takes its group's line, and an inner step takes none", () => {

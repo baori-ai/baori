@@ -5,6 +5,7 @@ import type { Beat } from './beat-kind.js'
 import { buildBeats, ordered } from './beats.js'
 import { captionOf } from './captions.js'
 import { withChapters, type Chapter } from './chapters.js'
+import { frameOf, framed, type Frame } from './frame/frames.js'
 import { stampsOf } from './stamps/stamps.js'
 import type { Stamp } from './stamps/stamp-words.js'
 import { receiptOf, ticketName, type Receipt } from './receipt/receipt.js'
@@ -22,11 +23,12 @@ export interface Story {
   readonly completed: boolean
   readonly receipt: Receipt
   readonly ticket: string
+  readonly frame: Frame
   readonly took?: number
 }
 
 const timed = (plan: Plan, sorted: readonly Event[], options: TimingOptions) => {
-  const chaptered = withChapters(plan, buildBeats(plan, sorted))
+  const chaptered = withChapters(plan, framed(buildBeats(plan, sorted), sorted))
   if (options.real !== true) return timeBeats(chaptered, options)
   return timeBeatsReal(
     chaptered,
@@ -51,6 +53,7 @@ export const buildStory = (plan: Plan, events: readonly Event[], options: Timing
   const run = reduceAll(sorted)
   const completed = completedIn(sorted)
   const receipt = receiptOf({ plan, events: sorted, beats, run, completed })
-  const told = { events: sorted, completed, beats, receipt, ticket: ticketName(run.input) }
+  const ticket = ticketName(run.input)
+  const told = { events: sorted, completed, beats, receipt, ticket, frame: frameOf(plan) }
   return run.durationMs === undefined ? told : { ...told, took: run.durationMs }
 }

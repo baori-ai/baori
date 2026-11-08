@@ -8,7 +8,7 @@ import { PACES } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { eventsOf, refundEvents } from './events-support.js'
 import { clocked, heldRow, plan } from './page-support.js'
-import { captionIs } from './story-page-support.js'
+import { captionIs, playStory } from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -34,6 +34,7 @@ const replayTo = async (
   assert.ok(beat !== undefined, kind)
   await page.click('[data-run="run_done"]')
   await captionIs(page, story.beats[0]?.caption ?? '')
+  await playStory(page)
   await page.clock.runFor(beat.start + beat.travel + 2000)
   await captionIs(page, beat.caption)
 }

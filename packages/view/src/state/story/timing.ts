@@ -36,6 +36,7 @@ interface Share {
 }
 
 const SHARES: Readonly<Record<BeatKind, Share>> = {
+  title: { travel: 0, rest: 2.6 },
   enter: { travel: 1, rest: 1.2 },
   step: { travel: 1, rest: 1.1 },
   gate: { travel: 1, rest: 0.9 },
@@ -52,6 +53,7 @@ const SHARES: Readonly<Record<BeatKind, Share>> = {
   fallback: { travel: 0.6, rest: 1.6 },
   notify: { travel: 1, rest: 1.1 },
   finish: { travel: 1, rest: 2.4 },
+  credits: { travel: 0, rest: 3 },
 }
 
 const partsOf = (kind: BeatKind, { pace, reduced }: TimingOptions): Share => {
@@ -74,7 +76,14 @@ export const timeBeats = <B extends Beat>(
   })
 }
 
-/** Real time: the gap to the next beat's first event, from 400 ms so the eye can land to 30 s. */
+const FRAMES: ReadonlySet<BeatKind> = new Set(['title', 'credits'])
+
+const ownTime = (beat: Beat, next: Beat): boolean => FRAMES.has(beat.kind) || FRAMES.has(next.kind)
+
+/**
+ * Real time: the gap to the next beat's first event, from 400 ms so the eye can land to 30 s.
+ * A frame, and the beat before one, keep their own story time: no event marks where they end.
+ */
 export const timeBeatsReal = <B extends Beat>(
   beats: readonly B[],
   stamps: readonly number[],
@@ -85,7 +94,7 @@ export const timeBeatsReal = <B extends Beat>(
     const parts = partsOf(beat.kind, options)
     const next = beats[at + 1]
     const gap =
-      next === undefined
+      next === undefined || ownTime(beat, next)
         ? parts.travel + parts.rest
         : (stamps[next.from] ?? 0) - (stamps[beat.from] ?? 0)
     const duration = Math.min(REAL_CAP, Math.max(REAL_FLOOR, gap))

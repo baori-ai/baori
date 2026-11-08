@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6W5ZSQB6VRRKJ9Q7D13CNWE",
+  "category": "ux-pattern",
+  "title": "What does Watch again do on the credits after a replay?",
+  "context": "Slice 6 adds a credits card with a Watch again button. A replay now opens paused on the title card (D-01M6W04BFM0GZY4BVCE1CJ4AJ6). The proof of concept plays the story again at once from the title card; the alternative treats it like a fresh replay and waits on the title for Play the story.",
+  "options": [
+    {
+      "option_key": "now",
+      "label": "Play the story again straight away from the title card, as the proof of concept",
+      "one_line_preview": "Play the story again straight away from the title card, as the proof of concept",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "wait",
+      "label": "Go back to the title card and wait there until Play the story is pressed",
+      "one_line_preview": "Go back to the title card and wait there until Play the story is pressed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "now",
+  "created_at": "2026-11-07T23:37:35.211Z",
+  "status": "resolved",
+  "change": "01M6VZSNGQ1QQ4PQ47ZKRK8MEY",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "D-01M6W04BFM0GZY4BVCE1CJ4AJ6 decided how a replay opens, not what Watch again does once it has been watched; its reason (the proof of concept opens paused) does not settle whether a second viewing should wait again."
+  },
+  "chosen": "now",
+  "rationale": "The owner chose: Watch again plays the story again at once from the title card, as in the proof of concept.",
+  "resolved_at": "2026-11-08T00:09:03.127Z",
+  "decision_id": "D-01M6W5ZSQB6VRRKJ9Q7D13CNWE",
+  "fingerprint": "sha256:0d49780c5d7873dd570d8c7ac4806f6f37f5ea24077b5836d52f06c02219cb25",
+  "question": "What does Watch again do on the credits after a replay?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6VZSNGQ1QQ4PQ47ZKRK8MEY",
+  "ttl_until": "2026-12-07T23:37:35.211Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "now",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-08T00:09:03.127Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose: Watch again plays the story again at once from the title card, as in the proof of concept."
+  }
+}

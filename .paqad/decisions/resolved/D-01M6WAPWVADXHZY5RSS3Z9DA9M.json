@@ -1,0 +1,52 @@
+{
+  "id": "D-01M6WAPWVADXHZY5RSS3Z9DA9M",
+  "category": "spec.change",
+  "title": "The dot on the credits after a completed run",
+  "context": "The frozen slice 6 spec (FR-14, AC-35) keeps the dot resting at the well on the credits beat, so after a completed run the dot that just poured itself into the well comes back full on the credits. The design says the dot pours itself into the well and is gone. Review deferred it as TD-01M6WAH4FMG0SCAJ15JR5PB5WV because the fix needs AC-35 reworded. Option fix: reword AC-35 so the dot stays poured (gone) on the credits after a completed run, and still rests at its last place after a stopped one; a small change and test now. Option debt: keep the spec as frozen and leave the tech-debt note.",
+  "options": [
+    {
+      "option_key": "fix",
+      "label": "Reword AC-35 and fix it now: the poured dot stays gone on the credits",
+      "one_line_preview": "Reword AC-35 and fix it now: the poured dot stays gone on the credits",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "debt",
+      "label": "Keep as frozen; leave the tech-debt note",
+      "one_line_preview": "Keep as frozen; leave the tech-debt note",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fix",
+  "created_at": "2026-11-08T01:00:06.378Z",
+  "status": "resolved",
+  "change": "01M6VZSNGQ1QQ4PQ47ZKRK8MEY",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier answer is about the dot on the credits; the slice 6 answers covered the title card, Watch again, Space after the end and the credits line."
+  },
+  "chosen": "fix",
+  "rationale": "The owner chose: reword AC-35 so that after a completed run the poured dot stays gone on the credits; after a stopped run it still rests where it stopped. Fix it now with its test.",
+  "resolved_at": "2026-11-08T02:50:45.468Z",
+  "decision_id": "D-01M6WAPWVADXHZY5RSS3Z9DA9M",
+  "fingerprint": "sha256:8e4ad2d4f1d4c93036959eaffdd7744eefca9e822a0d8f53e85b8fbee99513cb",
+  "question": "The dot on the credits after a completed run",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6VZSNGQ1QQ4PQ47ZKRK8MEY",
+  "ttl_until": "2026-12-08T01:00:06.378Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fix",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-08T02:50:45.468Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose: reword AC-35 so that after a completed run the poured dot stays gone on the credits; after a stopped run it still rests where it stopped. Fix it now with its test."
+  }
+}

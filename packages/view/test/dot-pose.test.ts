@@ -9,7 +9,7 @@ import { journeyGraph } from '../src/diagram/journey/journey-graph.js'
 import { planGraph } from '../src/diagram/plan-picture.js'
 import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
-import { refundEvents, refundPlan } from './events-support.js'
+import { eventsOf, refundEvents, refundPlan } from './events-support.js'
 
 const TOKENS: DotTokens = {
   counter: 0.65,
@@ -185,12 +185,12 @@ const atBeat = (index: number, after: number) => {
 }
 
 void test('AC-6: through the refund story the level rises with the stamps and is full at the end', () => {
-  const levels = story.beats.map((_, index) => atBeat(index, 400)[0]?.level ?? 0)
+  const levels = story.beats.slice(1, -1).map((_, index) => atBeat(index + 1, 400)[0]?.level ?? 0)
   assert.equal(levels[0], 0.2)
   assert.ok(levels.every((level, at) => at === 0 || level >= (levels[at - 1] ?? 0)))
   assert.equal(levels.at(-2), 1)
   assert.deepEqual(
-    atBeat(story.beats.length - 1, 600).map(({ opacity }) => opacity),
+    atBeat(story.beats.length - 2, 600).map(({ opacity }) => opacity),
     [0],
   )
   assert.deepEqual(
@@ -207,16 +207,49 @@ void test('AC-6: through the refund story the level rises with the stamps and is
   )
 })
 
-void test('a stopped run leaves room in the dot, and its finish does not pour', () => {
-  const stopped = reelPoses({
-    beats: story.beats,
-    legs,
-    t: story.beats.at(-1)?.start ?? 0,
+const expired = buildStory(refundPlan(), eventsOf('events-expired.jsonl'), {
+  pace: PACES.normal,
+  reduced: false,
+})
+const stoppedLegs = dotLegs(graph, expired.beats, { rest: 21, completed: false })
+const stoppedAt = (t: number, reduced: boolean) =>
+  reelPoses({
+    beats: expired.beats,
+    legs: stoppedLegs,
+    t,
     camera: 1,
-    reduced: true,
+    reduced,
     completed: false,
     tokens: REEL_TOKENS,
   })
+
+void test('a stopped run leaves room in the dot, and its finish does not pour', () => {
+  const stopped = stoppedAt(expired.beats.at(-1)?.start ?? 0, true)
   assert.ok((stopped[0]?.level ?? 1) < 1)
   assert.equal(stopped[0]?.opacity, 1)
+})
+
+void test('AC-35: on the credits the poured dot of a completed run stays gone, with no pose to paint', () => {
+  const credits = story.beats.length - 1
+  assert.equal(story.beats[credits]?.kind, 'credits')
+  for (const after of [0, 100, 2000]) {
+    assert.deepEqual(atBeat(credits, after), [])
+  }
+})
+
+void test('AC-35: on the credits the dot of a stopped run rests still where it last rested', () => {
+  assert.equal(expired.beats.at(-1)?.kind, 'credits')
+  const rested = stoppedLegs
+    .filter(({ travels }) => travels)
+    .at(-1)
+    ?.routes[0]?.at(-1)
+  assert.ok(rested !== undefined)
+  const start = expired.beats.at(-1)?.start ?? 0
+  for (const after of [100, 2000]) {
+    const poses = stoppedAt(start + after, false)
+    assert.deepEqual(
+      poses.map(({ x, y, opacity }) => [x, y, opacity]),
+      [[rested.x, rested.y, 1]],
+    )
+  }
 })

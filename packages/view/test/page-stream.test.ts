@@ -16,6 +16,7 @@ import {
   started,
   startedRuns,
 } from './page-support.js'
+import { playStory } from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -136,6 +137,7 @@ void test('AC-30: a finished run replays with no new run, labelled, with final s
     await page.click('[data-run="run_done"]')
     await page.waitForSelector('text=Replay of a stored run')
     await page.waitForSelector('[data-caption]:not(:empty)')
+    await playStory(page)
     await page.clock.runFor(30_000)
     await page.waitForSelector('[data-step="type"][data-status="done"]')
     assert.equal(startedRuns(guard), 0)

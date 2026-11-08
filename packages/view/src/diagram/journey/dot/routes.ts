@@ -40,7 +40,7 @@ interface Resting {
 }
 
 const FALL = 220
-const STILL = new Set(['answer', 'expired', 'fallback'])
+const STILL = new Set(['title', 'answer', 'expired', 'fallback', 'credits'])
 
 const parentOf = (graph: PlanGraph, node: GraphNode): GraphNode | undefined => {
   const cut = node.path.lastIndexOf('.')
@@ -124,14 +124,14 @@ const stillLeg = (restings: readonly Resting[]): Leg => ({
   twinsAfter: restings.length > 1,
 })
 
-/** Every beat's leg of the dot, along the drawing's own lines, in order. */
+/** Every beat's leg of the dot, along the drawing's own lines, in order; a poured dot rests nowhere. */
 export const dotLegs = (
   graph: PlanGraph,
   beats: readonly LegBeat[],
   options: LegOptions,
 ): readonly Leg[] => {
   let restings: readonly Resting[] = []
-  return beats.map((beat) => {
+  const legOf = (beat: LegBeat): Leg => {
     if (beat.kind === 'enter') {
       const entered = entryLeg(graph)
       restings = entered.restings
@@ -146,5 +146,10 @@ export const dotLegs = (
       node: target.node,
     }))
     return { routes, travels: true, twinsBefore, twinsAfter: restings.length > 1 }
+  }
+  return beats.map((beat) => {
+    const leg = legOf(beat)
+    if (beat.kind === 'finish' && options.completed) restings = []
+    return leg
   })
 }

@@ -36,6 +36,7 @@ export interface AppModel {
   readonly caption: string
   readonly spot: Spot | undefined
   readonly reel: Reel | undefined
+  readonly story: StoryModel
   readonly technical: Technical
 }
 
@@ -139,6 +140,7 @@ export function useApp(): AppModel {
     caption: story.caption,
     spot: story.spot,
     reel: story.reel,
+    story,
     technical,
   }
 }

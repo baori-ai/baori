@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import type { Event } from '@baori/contract'
 
+import { costWords, toldWords, waitedFor } from '../src/state/story/receipt/receipt-rows.js'
 import { ticketName } from '../src/state/story/receipt/receipt.js'
 import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
@@ -55,4 +56,21 @@ void test('the ticket is named from its id and subject, or plainly when the inpu
   assert.equal(ticketName({ id: '7' }), 'Ticket 7')
   assert.equal(ticketName({ subject: 'Hello' }), 'The ticket · Hello')
   assert.equal(ticketName(undefined), 'The ticket')
+})
+
+void test('AC-39: the receipt rows fall back to plain words when the events say little', () => {
+  const told = (value: object): Event =>
+    ({
+      type: 'CUSTOM',
+      name: 'notify.sent',
+      value: { step: { kind: 'notify' }, ...value },
+    }) as Event
+  assert.deepEqual(
+    toldWords([told({ channel: '#ops' }), told({}), told({ to: 'a', preview: 'Hi' })]),
+    ['#ops', 'the channel', 'a: “Hi”'],
+  )
+  assert.equal(costWords({ money: { amount: 2 } }, undefined), '2')
+  const asked = { type: 'CUSTOM', name: 'approval.requested', timestamp: 5 }
+  const events = [{ ...asked, value: { approvalId: 'a' } }, { type: 'RUN_FINISHED' }] as Event[]
+  assert.equal(waitedFor(events), -5)
 })

@@ -82,7 +82,7 @@ export const parallel: Template = (context, beat) => {
   return `${titleAt(context, beat.focus)}, at the same time: ${said.join('; ')}.`
 }
 
-const innerPlan = (
+export const innerPlan = (
   step: Step | undefined,
 ): { readonly title: string; readonly steps: readonly Step[] } =>
   step?.kind === 'agent'
