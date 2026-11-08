@@ -4,8 +4,8 @@ const guards = ['optional', 'condition', 'after'] as const
 /** The key order of each kind, as packages/contract/examples/refund/plan.json writes it. */
 export const keyOrders: Readonly<Record<string, readonly string[]>> = {
   root: [
-    ...['plan', 'agent', 'namespace', 'module', 'version', 'title', 'risk', 'input', 'output'],
-    ...['outputReads', 'budget', 'steps', 'onFailed'],
+    ...['plan', 'agent', 'namespace', 'module', 'version', 'title', 'risk', 'manifest'],
+    ...['input', 'output', 'outputReads', 'budget', 'steps', 'onFailed'],
   ],
   tool: [
     ...[...head, 'tool', 'service', 'access', 'risk', 'hosts', 'secrets', ...guards, 'reads'],

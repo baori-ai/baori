@@ -95,3 +95,20 @@ void test('a plan with an undeclared field is refused with a readable problem', 
   assert.equal(result.ok, false)
   assert.match(explain(result.problems), /steps\/0/)
 })
+
+void test('AC-9: the refund plan carries the agent.yaml promise at the top only, right after risk', () => {
+  const plan = readJson('plan.json') as Plan
+  const manifest = readManifest() as Plan['manifest'] & { owner: Record<string, unknown> }
+  assert.deepEqual(plan.manifest, {
+    job: manifest.job,
+    owner: { team: manifest.owner.team, person: manifest.owner.person },
+    success: manifest.success,
+    never: manifest.never,
+    riskDrivers: manifest.riskDrivers,
+  })
+  const keys = Object.keys(plan)
+  assert.equal(keys[keys.indexOf('risk') + 1], 'manifest')
+  walkPlan(plan, (step) => {
+    if (step.kind === 'agent') assert.equal(step.plan.manifest, undefined, step.id)
+  })
+})

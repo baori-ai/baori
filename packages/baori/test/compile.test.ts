@@ -198,3 +198,48 @@ void test('AC-12: an approval whose condition reads nothing compiles with a labe
 void test('AC-12: an approval with an empty label reads its condition', async () => {
   assert.equal(await leadTitle('EmptyLabel'), 'When order total is over 5, lead approves')
 })
+
+const promised = (agent: string): Promise<Plan> =>
+  compileAgent({ root: rootOf('bare'), agent, module: 'flow.ts', exportName: 'Bare' })
+
+void test('AC-5: the compiled plan carries the agent.yaml promise word for word, after risk', async () => {
+  const plan = await promised('promised')
+  assert.deepEqual(plan.manifest, {
+    job: 'Keep every promise it makes.',
+    owner: { team: 'support', person: 'sara@example.com' },
+    success: ['An order is found.', 'The answer is kept.'],
+    never: ['Find an order twice.'],
+    riskDrivers: ['reads orders'],
+  })
+  assert.deepEqual(Object.keys(plan.manifest ?? {}), [
+    'job',
+    'owner',
+    'success',
+    'never',
+    'riskDrivers',
+  ])
+  const keys = Object.keys(plan)
+  assert.equal(keys[keys.indexOf('risk') + 1], 'manifest')
+  assert.ok(!text(plan).includes('#support'))
+})
+
+void test('AC-6: only the top-level plan has a manifest, never an inlined sub-agent plan', async () => {
+  const plan = await compile('flows/happy.ts', 'Happy')
+  assert.ok('manifest' in plan)
+  const helped = stepOf(plan, 'helped')
+  assert.ok(helped?.kind === 'agent')
+  assert.ok(!('manifest' in helped.plan))
+})
+
+void test('AC-7: a job alone gives { job }, alerts alone give no owner, an empty never stays', async () => {
+  assert.deepEqual((await compile('flows/happy.ts', 'Happy')).manifest, {
+    job: 'Exercise the compiler.',
+  })
+  assert.deepEqual((await promised('quiet')).manifest, { job: 'Say little.', never: [] })
+})
+
+void test('AC-8: a success that is not a list stops with the invalid manifest sentence', async () => {
+  const message = await refuses(promised('vague'), 'invalid-manifest')
+  assert.match(message, /^app\/agents\/vague\/agent\.yaml is not/)
+  assert.match(message, /\/success must be array/)
+})
