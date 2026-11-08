@@ -1,6 +1,6 @@
 # The living view as a journey
 
-Status: the accepted design for Play, from 7 November 2026. Slices 1 to 7, the beat model with the story clock, the camera with the spotlight, the Filling Dot, the approval in the middle of the stage, the ending, the promise with the title card and the credits, and the player with presenter mode, are built in `packages/view`; the rest is not yet. The decisions are in [the decisions log](../../decisions-during-build.md) under 7 November 2026, "The living view as a journey". The [design system page](../../instructions/design-system/README.md) points here for Play.
+Status: the accepted design for Play, from 7 November 2026. Slices 1 to 8, the beat model with the story clock, the camera with the spotlight, the Filling Dot, the approval in the middle of the stage, the ending, the promise with the title card and the credits, the player with presenter mode, and danger and failure, are built in `packages/view`; the rest is not yet. The decisions are in [the decisions log](../../decisions-during-build.md) under 7 November 2026, "The living view as a journey". The [design system page](../../instructions/design-system/README.md) points here for Play.
 
 ## The goal
 

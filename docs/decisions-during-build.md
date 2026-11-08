@@ -807,3 +807,13 @@ Status: chosen during slice 7 of the journey build from the accepted design; no 
 - **Real time switched mid-story keeps the moment:** the same beat, at the same share of it, paused or playing as it was.
 - **The pill names the speed:** "Played at half story speed" or "double", and "Played at half real time" or "double", always with the real run's time in story speed.
 - **Presenter mode asks for full screen and keeps its layout when that is refused,** and the player bar floats over the caption until it fades, as in the proof of concept. At 1920 by 1080 a step title measures about 36 px type on a 46 px line, with the camera at 2.19 times, under its 2.25 cap; the design's "about 44 px" was not reached by changing the camera, which stays as accepted.
+
+## 2026-11-08: Danger and failure, from the design's defaults (change 01M6WMG4FS8HDSECSQ687NQQV7)
+
+Status: chosen during slice 8 of the journey build from the accepted design and the proof of concept; no question needed the owner.
+
+- **The storyboard's recordings join the view's tests.** The seven streams written by hand in the proof of concept are copied byte for byte into `packages/view/test/recordings/`; the story model already gave every row of their tables, so no caption changed, and a test now holds all nine tables.
+- **The dot carries the untrusted mark down the chain;** the lines stay as they are, as the build order names only the dashed dot.
+- **The Untrusted word sits in a chip on the surface colour,** not on the raised step face, where sindoor in the dark theme measures 4.11 to 1.
+- **A failure that ends the run shows the stopped dot,** as in the proof of concept: stopped wins over failed, and the untrusted ring goes once the run has stopped.
+- **The fallback line takes the kind line's place** and the title keeps one line in the smaller size, so the step face keeps its height.
