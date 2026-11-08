@@ -796,3 +796,14 @@ Status: accepted by the owner, during slice 6 of the journey build.
 - **Watch again plays at once** (D-01M6W5ZSQB6VRRKJ9Q7D13CNWE). It does not stop on the title card a second time.
 - **Space after the end keeps starting a new run** (D-01M6W5ZT9RE0CCWMM9G0RXP4J5). The credits do not change what Space does after a story ends.
 - **The credits line leaves out only the missing part** (D-01M6W5ZTV74KA697TWTE3WRPG1). When the manifest has no team or no person, the credits name what it has and drop only the missing part.
+
+## 2026-11-08: The player, from the design's defaults (change 01M6WJ5HA4XBV7BAQQZ6YTNWEY)
+
+Status: chosen during slice 7 of the journey build from the accepted design; no question needed the owner.
+
+- **The player bar is for replays.** A live story plays in real time and waits for the real answer, so it has no timeline to scrub and no speed to change. Space still pauses it and F still presents it.
+- **Moving back on the timeline takes the run back.** The view rebuilds the run from the events landed by that moment, so the steps, the ticket and the receipt show what had happened then.
+- **Speed and Real time are remembered per browser,** under `baori.view.player`, beside the Technical switch. Pace has no control yet and stays normal.
+- **Real time switched mid-story keeps the moment:** the same beat, at the same share of it, paused or playing as it was.
+- **The pill names the speed:** "Played at half story speed" or "double", and "Played at half real time" or "double", always with the real run's time in story speed.
+- **Presenter mode asks for full screen and keeps its layout when that is refused,** and the player bar floats over the caption until it fades, as in the proof of concept. At 1920 by 1080 a step title measures about 36 px type on a 46 px line, with the camera at 2.19 times, under its 2.25 cap; the design's "about 44 px" was not reached by changing the camera, which stays as accepted.
