@@ -6,6 +6,26 @@
   "version": "1.0.0",
   "title": "Refund",
   "risk": "medium",
+  "manifest": {
+    "job": "Decide whether a ticket is a refund request, check it, and issue the refund with a reply.",
+    "owner": {
+      "team": "support",
+      "person": "sara@acme.example"
+    },
+    "success": [
+      "A clear refund request for a delivered order is refunded and answered without a person.",
+      "A refund over 100 EUR waits for the support lead.",
+      "A refund over 1000 EUR waits for two people."
+    ],
+    "never": [
+      "Refund an order that is not marked delivered.",
+      "Send customer data to any address not listed here."
+    ],
+    "riskDrivers": [
+      "moves money",
+      "reads personal data"
+    ]
+  },
   "input": {
     "type": "object",
     "properties": {

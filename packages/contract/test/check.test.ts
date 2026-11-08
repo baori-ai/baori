@@ -213,3 +213,37 @@ for (const [name, check] of refused) {
     assert.equal(asked(check), false)
   })
 }
+
+const promised = (manifest?: unknown): boolean =>
+  checkPlan({ plan: 1, agent: 'demo', version: '1.0.0', steps: [code('only')], manifest }).ok
+
+const fullPromise = {
+  job: 'Refund a delivered order.',
+  owner: { team: 'support', person: 'sara@acme.example' },
+  success: ['A clear request is refunded.'],
+  never: ['Refund an order that is not delivered.'],
+  riskDrivers: ['moves money'],
+}
+
+void test('AC-1: a full manifest, only a job, an owner with no team and no manifest are accepted', () => {
+  assert.equal(promised(fullPromise), true)
+  assert.equal(promised({ job: 'Refund a delivered order.' }), true)
+  assert.equal(promised({ job: 'Refund.', owner: { person: 'sara@acme.example' } }), true)
+  assert.equal(promised(), true)
+})
+
+const brokenPromises: readonly [string, unknown][] = [
+  ['an unknown key', { ...fullPromise, users: ['support'] }],
+  ['an owner with an unknown key', { ...fullPromise, owner: { team: 'support', desk: 'a' } }],
+  ['an owner with alerts', { ...fullPromise, owner: { alerts: { slack: '#support' } } }],
+  ['a success that is not a list', { ...fullPromise, success: 'x' }],
+  ['a never with a number', { ...fullPromise, never: [7] }],
+  ['riskDrivers that are not a list', { ...fullPromise, riskDrivers: 'moves money' }],
+  ['no job', { owner: { team: 'support' } }],
+]
+
+for (const [name, manifest] of brokenPromises) {
+  void test(`AC-2: a manifest with ${name} is refused`, () => {
+    assert.equal(promised(manifest), false)
+  })
+}

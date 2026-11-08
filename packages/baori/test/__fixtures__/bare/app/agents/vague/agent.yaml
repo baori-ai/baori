@@ -1,0 +1,7 @@
+name: vague
+version: 1.0.0
+job: Promise loosely.
+success: x
+risk: low
+tools:
+  find-order: read

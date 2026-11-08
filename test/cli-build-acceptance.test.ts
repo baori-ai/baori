@@ -144,7 +144,7 @@ const pins: readonly [string, string][] = [
   ],
   [
     'packages/contract/examples/refund/plan.json',
-    'eb98094f9ca3e6d7afddfcfa6024af66b8286b668d564718dd788b43e59b15fe',
+    '868a0fc31ac6a9a598e5f53b1aa704a2a3d80a5a4564f14c6089fc2107b1169e',
   ],
 ]
 
@@ -165,6 +165,23 @@ void test('AC-31: the refund stream and plan are byte-unchanged, and the stream 
     assert.equal(made, hash, file)
   }
   assertEngineTestPasses('TestEveryRefundRunStaysIdenticalEventForEvent')
+})
+
+void test('AC-5: AC-9: the compiled refund promise is the golden block byte for byte, at the top only', () => {
+  assert.equal(baori(shop, 'build').status, 0)
+  const compiled = JSON.parse(planIn(shop, 'refund')) as Record<string, unknown>
+  const golden = JSON.parse(
+    readFileSync(join(repo, 'packages/contract/examples/refund/plan.json'), 'utf8'),
+  ) as Record<string, unknown>
+  const block = (plan: Record<string, unknown>): string => JSON.stringify(plan.manifest, null, 2)
+  assert.equal(block(compiled), block(golden))
+  const keys = Object.keys(compiled)
+  assert.equal(keys[keys.indexOf('risk') + 1], 'manifest')
+  assert.ok(!block(compiled).includes('alerts'))
+  assert.ok(!block(compiled).includes('#support-ai'))
+  const steps = compiled.steps as { id: string; plan?: Record<string, unknown> }[]
+  const fraud = steps.find((step) => step.id === 'fraud')?.plan
+  assert.ok(fraud !== undefined && !('manifest' in fraud))
 })
 
 void test('AC-30: each text form in a skip write asks when unseen and stands when seen', () => {

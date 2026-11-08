@@ -37,11 +37,16 @@ void test('the inlined fraud check equals the one compiled alone', async () => {
   const alone = await compileShop('fraud-check')
   const inline = refund.steps.find((step) => step.kind === 'agent')
   assert.ok(inline?.kind === 'agent')
-  const { namespace, module, budget, onFailed, ...rest } = alone
+  const { namespace, module, budget, onFailed, manifest, ...rest } = alone
   assert.deepEqual([namespace, budget, onFailed], ['com.acme', undefined, undefined])
   assert.equal(module, 'support')
+  assert.deepEqual(manifest, {
+    job: "Score how likely a refund is to be fraud, from the customer's recent refunds.",
+    owner: { team: 'support' },
+  })
   assert.equal(inline.plan.module, undefined)
   assert.ok(!('module' in inline.plan))
+  assert.ok(!('manifest' in inline.plan))
   assert.equal(JSON.stringify(inline.plan), JSON.stringify(rest))
 })
 
