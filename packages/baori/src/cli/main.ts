@@ -10,13 +10,15 @@ import { keyListCommand } from './key-list-command.js'
 import { keyRevokeCommand } from './key-revoke-command.js'
 import { createFlagsOf, keyNameOf, keyUsages } from './keys/key-flags.js'
 import type { Io } from './io.js'
-import { buildFlagsOf, devPortOf, explainAgentOf } from './parse-flags.js'
+import { buildFlagsOf, devPortOf, explainAgentOf, storyFlagsOf } from './parse-flags.js'
+import { storyCommand } from './story/story-command.js'
 
 async function dispatch(args: readonly string[], io: Io): Promise<number> {
   const [command, ...rest] = args
   if (command === 'build') return buildCommand(buildFlagsOf(rest), io)
   if (command === 'dev') return devCommand({ port: devPortOf(rest) }, io)
   if (command === 'explain') return explainCommand(explainAgentOf(rest), io)
+  if (command === 'story') return storyCommand(storyFlagsOf(rest), io)
   if (command === 'entries:list') return entriesListCommand({ json: rest.includes('--json') }, io)
   if (command === 'key:create') return keyCreateCommand(createFlagsOf(rest), io)
   if (command === 'key:list') return keyListCommand({ json: rest.includes('--json') }, io)
