@@ -147,7 +147,7 @@ void test('FR-46: a double press on a parked card sends one settlement and shows
   }
 })
 
-void test('AC-54: a comment goes with the answer, and a blank one is not sent', async () => {
+void test('AC-54, AC-5: a comment goes with the answer and a blank one is not sent, even when the guard answers before the click returns', async () => {
   const { page, guard, done } = await holdOpen(browser)
   try {
     await page.fill('#answer-comment', '  The customer called. ')
