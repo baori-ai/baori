@@ -17,9 +17,10 @@ import { useActions, type Actions } from './use-actions.js'
 import { useGuard } from './use-guard.js'
 import { useKey } from './use-key.js'
 import { useKeys, type SpaceKeys } from './use-keys.js'
-import { useRun } from './use-run.js'
-import { useTechnical, type Technical } from './story/use-technical.js'
-import { toldLive, useStory, type Reel, type StoryModel } from './use-story.js'
+import type { Presenter } from './story/use-presenter.js'
+import type { Technical } from './story/use-technical.js'
+import { useTold } from './story/use-told.js'
+import type { Reel, StoryModel } from './use-story.js'
 
 const api = guardApi()
 
@@ -38,6 +39,7 @@ export interface AppModel {
   readonly reel: Reel | undefined
   readonly story: StoryModel
   readonly technical: Technical
+  readonly presenter: Presenter
 }
 
 /** On page load a run that is still live opens by itself, so a reload rebuilds the same screen. */
@@ -66,11 +68,15 @@ const withRestart = (actions: Actions, state: ViewState, story: StoryModel): Act
 })
 
 /** Space pauses a story in play; once the story has ended it plays, as it did before stories. */
-const spaceOf = (replay: boolean, story: StoryModel, play: () => void): SpaceKeys => ({
+const spaceOf = (
+  { replay, story, presenter }: { replay: boolean; story: StoryModel; presenter: Presenter },
+  play: () => void,
+): SpaceKeys => ({
   play: () => {
     if (!replay || !story.toggle()) play()
   },
   toggle: () => replay && story.toggle(),
+  leave: presenter.leave,
 })
 
 const useGraph = (
@@ -94,33 +100,16 @@ const useRows = ({ runs, approvals, parked }: ViewState): readonly RailRow[] =>
 const useSentences = (explain: boolean, plan: Plan | undefined): Sentences | undefined =>
   useMemo(() => (explain && plan !== undefined ? sentencesOf(plan) : undefined), [explain, plan])
 
-/** The run as told: a live stream, or a story for a replay and for a live run on fakes. */
-const useTold = (
-  state: ViewState,
-  refresh: () => Promise<void>,
-  dispatch: Dispatch<ViewAction>,
-): { readonly technical: Technical; readonly story: StoryModel } => {
-  const technical = useTechnical()
-  const live = toldLive(state) && !technical.on
-  const { runId, replay } = state
-  useRun(
-    { replay: replay || live, ...(runId === undefined ? {} : { runId }) },
-    { clock: realClock, refresh },
-    dispatch,
-  )
-  return { technical, story: useStory(state, { clock: realClock, refresh, live }, dispatch) }
-}
-
 export function useApp(): AppModel {
   const [state, dispatch] = useReducer(reduceView, emptyView)
   const refresh = useGuard(api, realClock, dispatch)
   const { runId, replay } = state
-  const { technical, story } = useTold(state, refresh, dispatch)
+  const { technical, story, presenter } = useTold(state, refresh, dispatch)
   const actions = withRestart(useActions(state, { api, refresh, dispatch }), state, story)
   const play = (): void => {
     void actions.play()
   }
-  useKeys(state.panel, spaceOf(replay, story, play), dispatch)
+  useKeys(state.panel, spaceOf({ replay, story, presenter }, play), dispatch)
   const plan = drawnPlan(state)
   const graph = useGraph(plan, state.expanded, story.spot !== undefined && !technical.on)
   const rows = useRows(state)
@@ -142,5 +131,6 @@ export function useApp(): AppModel {
     reel: story.reel,
     story,
     technical,
+    presenter,
   }
 }

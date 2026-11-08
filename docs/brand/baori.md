@@ -172,6 +172,15 @@ While a person decides the ring breathes once every `--duration-wait-breathe` an
 | `--duration-wait-breathe` | 2400ms |
 | `--duration-wait-close`   | 240ms  |
 
+## Presenter mode
+
+In presenter mode a story fills the screen at 16:9, centred on black, and its player bar fades out after `--duration-idle` with no mouse or key. The owner accepted both with [the journey design](../design/living-view-journey/README.md#presenter-mode) on 7 November 2026: "16:9 letterboxed on black", the bar "fading out after two seconds without the mouse".
+
+| Token               | Value   |
+| ------------------- | ------- |
+| `--color-letterbox` | #000000 |
+| `--duration-idle`   | 2000ms  |
+
 ## Elevation
 
 | Shadow | Light                                   | Dark                 | What it is for             |

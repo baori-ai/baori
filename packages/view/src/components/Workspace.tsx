@@ -7,6 +7,7 @@ import { canPlay, isEmptyState, type ViewAction } from '../state/reduce-view.js'
 import { EmptyState } from './EmptyState.js'
 import { Header } from './Header.js'
 import { Notices } from './Notices.js'
+import { PlayerBar } from './player/PlayerBar.js'
 import { Stage } from './Stage.js'
 import { StageApproval } from './story/StageApproval.js'
 import { FRAMES, StageFrame } from './story/StageFrame.js'
@@ -39,7 +40,7 @@ const overlaysOf = (model: AppModel): ReactNode => {
   if (FRAMES.has(spot.kind)) return <StageFrame model={model} />
   return (
     <>
-      <StoryHud reel={reel} run={state.run} />
+      <StoryHud reel={reel} run={state.run} speed={model.story.speed ?? 1} />
       <StageApproval model={model} />
       {spot.kind === 'finish' ? (
         <div className="stage-card stage-receipt">
@@ -49,6 +50,12 @@ const overlaysOf = (model: AppModel): ReactNode => {
     </>
   )
 }
+
+/** A replay told in the plain view has the player; a live story and the technical view do not. */
+const playerOf = ({ story, technical, presenter }: AppModel): ReactNode =>
+  technical.on || story.reel === undefined || story.player === undefined ? null : (
+    <PlayerBar reel={story.reel} player={story.player} shown={story} presenter={presenter} />
+  )
 
 const stageOf = (model: AppModel): ReactNode => {
   const { state, dispatch, graph, sentences, spot } = model
@@ -89,12 +96,14 @@ export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
         technical={model.technical}
         plan={plan}
       />
+      {model.presenter.on ? <h1 className="sr-only">{plan?.title ?? 'Baori'}</h1> : null}
       {empty ? <EmptyState onPlay={play} /> : null}
       <Notices state={state} />
       {stageOf(model)}
       <p className="caption" aria-live="polite" data-caption="yes">
         {caption}
       </p>
+      {playerOf(model)}
     </main>
   )
 }
