@@ -1,6 +1,7 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6XEVV1GKR7JRBWZDPWQ1RBT](TD-01M6XEVV1GKR7JRBWZDPWQ1RBT.md) (gap, medium): A hostile agent file can forge the compile child's one-line answer, plan or catalog-coded problem
+- [TD-01M6X6KSWN8EQBKC2SEVZ1ACME](TD-01M6X6KSWN8EQBKC2SEVZ1ACME.md) (gap, medium): baori.config.ts is imported in the calling process, unsealed
 - [TD-01M6X5XEZYAD08VERY0FTEV4XQ](TD-01M6X5XEZYAD08VERY0FTEV4XQ.md) (follow-up, low): The journey drawing's start says A ticket arrives for every agent
-- [TD-01M6VGYD2PF9PAX6C2SG6FW440](TD-01M6VGYD2PF9PAX6C2SG6FW440.md) (bug, low): AC-54 page test races its approve click against waitForResponse
 - [TD-01M6TWBSY4YGEJG4XGJFJ6G73G](TD-01M6TWBSY4YGEJG4XGJFJ6G73G.md) (follow-up, low): Schedule catch-up for times missed while the guard was down
 - [TD-01M6TWBSBBABJ0QAFQNSQB430F](TD-01M6TWBSBBABJ0QAFQNSQB430F.md) (follow-up, medium): Output returned on the entry point that started a run
 - [TD-01M6TWBRREN9H611NFYQA64GR5](TD-01M6TWBRREN9H611NFYQA64GR5.md) (follow-up, high): Protection against a repeated call on a way in
@@ -24,7 +25,6 @@
 - [TD-01M6PF7TXA70K3MSDMH9YJNR6V](TD-01M6PF7TXA70K3MSDMH9YJNR6V.md) (gap, low): checkEvent lets root keys named after Object.prototype members through the closed events schema
 - [TD-01M6P9JTH1PJMK2AH1DFVQAV56](TD-01M6P9JTH1PJMK2AH1DFVQAV56.md) (debt, low): custom.value takes any field on ten event names the guard writes with fixed keys, and by passes on every CUSTOM event
 - [TD-01M6P9JT3SZVSCS6E8EPN00PDK](TD-01M6P9JT3SZVSCS6E8EPN00PDK.md) (gap, medium): A sealed tool still reaches its process's read window through process.nextTick, the channel Pipe and signals
-- [TD-01M6P8HK8NS9AJ1KWYABX375E9](TD-01M6P8HK8NS9AJ1KWYABX375E9.md) (gap, medium): compileAgent loads the agent file in the calling process, unsealed, so its top-level code can write outside the project
 - [TD-01M6P5CSQK8Y172HVAK5TNR3E7](TD-01M6P5CSQK8Y172HVAK5TNR3E7.md) (gap, medium): A run whose drive holds its lock misses FR-44's one second, and a late answer to it blocks on the lock
 - [TD-01M6NW5GDS2G52W9ZHA0SA4KZM](TD-01M6NW5GDS2G52W9ZHA0SA4KZM.md) (gap, medium): A sealed tool can forge a reply to another pending call through the IPC file descriptor
 - [TD-01M6NTKT6T0PN4SD5H3MPKFKV9](TD-01M6NTKT6T0PN4SD5H3MPKFKV9.md) (debt, low): The refund example stream differs from the real stream by named tolerances

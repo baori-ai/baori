@@ -37,3 +37,13 @@ It is the same class as TD-01M6NW5GDS2G52W9ZHA0SA4KZM, the forged reply through 
 ## Follow-up
 
 The owner accepted this as a named limit, with no code change (D-01M6P9QH9QVBRS6638PZ18JTXE), and `packages/baori/api.md` states it: a tool in the sealed child can hook `process.nextTick`, hear a later `/execute` whole, and see `process.channel` and `process.disconnect` during the read, and `process.kill(process.ppid, 0)` works. Tools share a process with the code answering them, so this is no wall against hostile code. AC-11 holds for code that looks, not code that hooks. The sandbox step before live mode must not rely on any of this.
+
+## Why it stays open after the hardening sweep (8 November 2026)
+
+The sweep before live money found no fix to build now that is not the sandbox step:
+
+- Hearing a later `/execute` through a hooked `process.nextTick`, and seeing the channel during the read, end only when no later call runs in the tool's process. That is one sealed child per call, which breaks fake systems that keep state across calls in the one child (see TD-01M6NW5GDS2G52W9ZHA0SA4KZM).
+- `process.kill` is not gated by Node's permission model at all, on any flag Node 25 has; only an operating system boundary (another user, a container) stops a signal.
+- RL-a00e puts the sandbox after the milestone.
+
+A half fix is not shipped: the limit stays stated in `packages/baori/api.md`, and nothing describes the worker as sealed against these routes.

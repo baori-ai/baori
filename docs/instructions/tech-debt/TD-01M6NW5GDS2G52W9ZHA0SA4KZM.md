@@ -32,3 +32,13 @@ The child's own Node needs the descriptor, so it cannot be closed from inside. R
 ## Follow-up
 
 State the limit in `packages/baori/api.md` beside the symbolic link limit. The sandbox step, before live mode, must not treat a worker's answer as isolated from the tools that ran beside it.
+
+## Why it stays open after the hardening sweep (8 November 2026)
+
+The sweep before live money looked for a fix it could build now and found none that is not the sandbox step:
+
+- The fix is that no other call shares the process a tool runs in: one sealed child per call, used once. Fake systems keep their state in the one long-lived sealed child (`applyFakes` in `packages/baori/src/worker/sealed/child-main.ts`), so a lookup and the write after it read and change the same fake. A child per call breaks every fake that remembers a call, which the fakes rule (RL-dd28) needs.
+- A reply cannot carry a secret, since a tool reads the same descriptor, and serializing calls does not help, since a tool's timer outlives its call and can answer the next one.
+- RL-a00e puts the sandbox after the milestone.
+
+The limit stays stated in `packages/baori/api.md`. Nothing describes the worker as sealed against this route. The sandbox step must give each call its own process, or keep fake state outside the process that runs tools.
