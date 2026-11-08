@@ -9,15 +9,34 @@ import { JourneyGate } from './JourneyGate.js'
 export interface JourneyFaceProps {
   readonly step: Step
   readonly status: PlainStatus
+  /** The step read text the ticket brought in, which no step may obey. */
+  readonly untrusted?: boolean
+  /** The title of the fallback that took over when this step failed. */
+  readonly fallback?: string | undefined
 }
 
-export const JourneyFace = ({ step, status }: JourneyFaceProps): ReactElement => {
+/** A step's face: its kind, or the fallback that took over in its place, its title and status. */
+export const JourneyFace = ({
+  step,
+  status,
+  untrusted,
+  fallback,
+}: JourneyFaceProps): ReactElement => {
   if (step.kind === 'gate') return <JourneyGate step={step} status={status} />
   return (
     <>
-      <span className="journey-kind">{plainKind(step)}</span>
-      <span className="journey-title">{titleOf(step)}</span>
-      <JourneyChip status={status} />
+      {fallback === undefined ? (
+        <span className="journey-kind">{plainKind(step)}</span>
+      ) : (
+        <span className="journey-fallback">Fallback: {fallback}</span>
+      )}
+      <span className={fallback === undefined ? 'journey-title' : 'journey-title is-short'}>
+        {titleOf(step)}
+      </span>
+      <span className="journey-chips">
+        <JourneyChip status={status} />
+        {untrusted === true ? <span className="journey-untrusted">Untrusted</span> : null}
+      </span>
     </>
   )
 }

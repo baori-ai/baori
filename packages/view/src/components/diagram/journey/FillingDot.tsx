@@ -16,7 +16,12 @@ export const FillingDot = ({ graph, reel, camera, tone }: FillingDotProps): Reac
   const parts = useDot(graph, reel, camera)
   const id = useId()
   return (
-    <g className={`dot-layer tone-${tone}`} aria-hidden="true" data-dots={parts.count}>
+    <g
+      className={`dot-layer tone-${tone}`}
+      aria-hidden="true"
+      data-dots={parts.count}
+      ref={parts.hold('layers', 0)}
+    >
       {Array.from({ length: parts.count }, (_, at) => (
         <g key={at}>
           <g className="dot-ripple" ref={parts.hold('ripples', at)}>

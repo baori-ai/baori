@@ -20,6 +20,24 @@ export interface StepNodeProps {
   readonly next?: boolean
 }
 
+const fallbackOf = (step: Step): string | undefined =>
+  step.orUse === undefined ? undefined : titleOf(step.orUse)
+
+const faceOf = (props: StepNodeProps, step: Step, status: StatusWord): ReactElement => {
+  const { state } = props
+  if (props.plain !== true) {
+    return <StepFace step={step} status={status} state={state} sentence={props.sentence} />
+  }
+  return (
+    <JourneyFace
+      step={step}
+      status={props.next === true ? 'next' : status}
+      untrusted={state?.untrusted === true}
+      fallback={state?.fallback === undefined ? undefined : fallbackOf(step)}
+    />
+  )
+}
+
 const SHAPES: Readonly<Record<string, string>> = { gate: 'node-gate', approval: 'node-approval' }
 
 const classesOf = (step: Step, status: StatusWord, props: StepNodeProps): string =>
@@ -50,11 +68,7 @@ export const StepNode = (props: StepNodeProps): ReactElement | null => {
             onOpen(node.path)
           }}
         >
-          {props.plain === true ? (
-            <JourneyFace step={step} status={props.next === true ? 'next' : status} />
-          ) : (
-            <StepFace step={step} status={status} state={state} sentence={sentence} />
-          )}
+          {faceOf(props, step, status)}
         </button>
         {onExpand === undefined ? null : (
           <ExpandButton path={node.path} name={title} open={false} onExpand={onExpand} />

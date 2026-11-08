@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
+import { dotMarks, type DotMarks } from '../diagram/journey/dot/marks.js'
 import type { DotTokens } from '../diagram/journey/dot/pose.js'
 import { reelPoses, type ReelPose } from '../diagram/journey/dot/reel-poses.js'
 import type { RingTokens } from '../diagram/journey/dot/ring.js'
@@ -9,7 +10,7 @@ import type { Reel } from './story/telling.js'
 
 type Painted = SVGGElement | SVGRectElement
 
-type PartName = 'roots' | 'bodies' | 'waters' | 'ripples' | 'rings'
+type PartName = 'roots' | 'bodies' | 'waters' | 'ripples' | 'rings' | 'layers'
 
 /** Hands a ref callback that keeps one painted part of one dot. */
 export type Hold = (name: PartName, at: number) => (element: Painted | null) => void
@@ -21,6 +22,7 @@ export interface DotParts {
   readonly waters: (Painted | null)[]
   readonly ripples: (Painted | null)[]
   readonly rings: (Painted | null)[]
+  readonly layers: (Painted | null)[]
 }
 
 const WATER_HEIGHT = 14
@@ -85,6 +87,19 @@ const paintOne = (parts: DotParts, at: number, pose: ReelPose | undefined): void
   ripple.style.transform = `translate(${String(pose.x)}px, ${String(pose.y)}px) scale(${String(pose.ripple.scale)})`
 }
 
+const mark = (layer: Painted, name: string, value: string | undefined): void => {
+  if ((layer.getAttribute(name) ?? undefined) === value) return
+  if (value === undefined) layer.removeAttribute(name)
+  else layer.setAttribute(name, value)
+}
+
+/** The dots' marks on their layer, written only when they change. */
+const paintMarks = (layer: Painted | null | undefined, marks: DotMarks): void => {
+  if (layer === null || layer === undefined) return
+  mark(layer, 'data-mark', marks.mark === 'none' ? undefined : marks.mark)
+  mark(layer, 'data-untrusted', marks.untrusted ? 'yes' : undefined)
+}
+
 const mostDots = (legs: readonly Leg[]): number =>
   Math.max(1, ...legs.map(({ routes }) => routes.length))
 
@@ -95,6 +110,7 @@ const emptyParts = (): DotParts => ({
   waters: [],
   ripples: [],
   rings: [],
+  layers: [],
 })
 
 /** One requestAnimationFrame loop that writes every dot's pose from the story clock. */
@@ -120,6 +136,7 @@ export function useDot(
       parts.current.roots.forEach((_, at) => {
         paintOne(parts.current, at, poses[at])
       })
+      paintMarks(parts.current.layers[0], dotMarks(playing.beats, moment.t, playing.completed))
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)

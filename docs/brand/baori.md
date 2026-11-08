@@ -164,6 +164,7 @@ The dot that carries the ticket through a story reads these at runtime, because 
 | `--drop-breath`        | 0.05  | How much it swells on a breath while it rests                   |
 | `--drop-slosh`         | 9     | Degrees the water leans back at full speed                      |
 | `--drop-ring-wait`     | 2     | The hollow ring around the dot while a person decides           |
+| `--drop-ring-untrusted` | 2.2  | The still dashed sindoor ring once untrusted text has landed     |
 
 While a person decides the ring breathes once every `--duration-wait-breathe` and closes in over `--duration-wait-close` when they approve. A stamp lands on the approval card over `--duration-stamp` with `--ease-land`, a small overshoot. At the end of a completed run the well fills from the bottom over `--duration-fill`.
 
