@@ -79,6 +79,11 @@ void test('AC-4: a beat with no length carries its start, and beats the other ti
   ]
   const short = [{ start: 0, travel: 0, duration: 300 }]
   assert.equal(retimeAt(long, short, 150), 150)
+  const gap = [
+    { start: 0, travel: 0, duration: 0 },
+    { start: 50, travel: 0, duration: 100 },
+  ]
+  assert.equal(retimeAt(gap, long, 10), 0)
 })
 
 void test('AC-5: the remembered settings fall back for anything missing or out of range', () => {
