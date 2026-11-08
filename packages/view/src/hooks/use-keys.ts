@@ -11,6 +11,8 @@ export interface SpaceKeys {
   readonly play: () => void
   /** Pauses or plays the story; false when no story is open or it has ended. */
   readonly toggle: () => boolean
+  /** Leaves presenter mode; false when it was not on. */
+  readonly leave: () => boolean
 }
 
 interface Held {
@@ -43,13 +45,13 @@ const onSpace = (event: KeyboardEvent, keys: SpaceKeys): boolean => {
 }
 
 const onEscape = (held: Held, dispatch: Dispatch<ViewAction>): void => {
-  if (held.panel === undefined) return
+  if (held.keys.leave() || held.panel === undefined) return
   const path = held.panel
   dispatch({ type: 'panel' })
   focusStep(path)
 }
 
-/** Space plays, or pauses a story, and escape closes the panel and returns to its node. */
+/** Space plays, or pauses a story; escape leaves presenter mode, else closes the panel. */
 export function useKeys(
   panel: string | undefined,
   keys: SpaceKeys,

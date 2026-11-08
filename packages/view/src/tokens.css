@@ -40,6 +40,7 @@
   --color-surface-raised: light-dark(#FFFFFF, #13232A);
   --color-stage: light-dark(#F1F4F4, #08100F);
   --color-line: light-dark(#DCE2E3, #27383F);
+  --color-letterbox: #000000;
   --color-text: light-dark(var(--color-well), var(--color-sandstone));
   --color-muted: light-dark(#55606A, #A8B2AF);
   --color-accent: light-dark(var(--color-water-deep), var(--color-water));
@@ -114,6 +115,7 @@
   --duration-wait-close: 240ms;
   --duration-stamp: 420ms;
   --duration-fill: 2400ms;
+  --duration-idle: 2000ms;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0, 0, 0.2, 1);

@@ -1,12 +1,12 @@
 import type { Event } from '@baori/contract'
 
 import { readStored } from '../../data/sse.js'
-import { buildStory } from '../../state/story/story.js'
+import { buildStory, type Story } from '../../state/story/story.js'
 import { PACES } from '../../state/story/timing.js'
 import { Narrator } from './narrator.js'
 import { reducedMotion, urlOf, type Telling } from './telling-types.js'
 
-export type { Reel, Shown, Telling } from './telling-types.js'
+export type { Player, Reel, Shown, Telling } from './telling-types.js'
 export { NOTHING, untaken } from './telling-types.js'
 
 const dispatchAll = (telling: Telling, events: readonly Event[]): void => {
@@ -26,8 +26,18 @@ export const replayRun = (telling: Telling): (() => void) => {
         return
       }
       const reduced = reducedMotion()
-      told = new Narrator(telling, { reduced, real: false })
-      told.grow(buildStory(plan, events, { pace: PACES.normal, reduced }), false)
+      const { real, speed } = telling.settings()
+      const timed = (on: boolean): Story =>
+        buildStory(plan, events, { pace: PACES.normal, reduced, real: on })
+      const narrator = new Narrator(telling, { reduced, real, waits: true, speed })
+      narrator.grow(timed(real), false)
+      telling.onPlayer({
+        ...narrator.controls(),
+        real: (on) => {
+          narrator.retell(timed(on), on)
+        },
+      })
+      told = narrator
     })
     .catch((error: unknown) => {
       if (!left) telling.dispatch({ type: 'notice', sentence: (error as Error).message })

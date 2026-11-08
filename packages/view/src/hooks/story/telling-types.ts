@@ -5,6 +5,8 @@ import type { Clock } from '../../data/clock.js'
 import type { Spot } from '../../diagram/journey/spot.js'
 import type { ViewAction } from '../../state/reduce-view.js'
 import type { Frame } from '../../state/story/frame/frames.js'
+import type { PlayerSettings } from '../../state/story/player/settings.js'
+import type { Speed } from '../../state/story/story-clock.js'
 import type { Receipt } from '../../state/story/receipt/receipt.js'
 import type { StoryBeat } from '../../state/story/story.js'
 
@@ -14,6 +16,20 @@ export interface Shown {
   readonly spot?: Spot
   /** A replay paused on its title, waiting for Play the story. */
   readonly waiting?: boolean
+  readonly playing?: boolean
+  readonly speed?: number
+  /** The current beat's place in the story. */
+  readonly index?: number
+}
+
+/** A replay's controls: every move lands on the story clock, and Real time retells the story. */
+export interface Player {
+  readonly toggle: () => boolean
+  readonly seek: (t: number) => void
+  readonly step: (by: number) => void
+  readonly to: (index: number) => void
+  readonly speed: (speed: Speed) => void
+  readonly real: (on: boolean) => void
 }
 
 /** The story as a moving picture reads it: its timed beats and the story clock's t now. */
@@ -38,6 +54,8 @@ export interface Telling {
   readonly onShown: (shown: Shown) => void
   readonly onToggle: (toggle: () => boolean) => void
   readonly onReel: (reel: Reel | undefined) => void
+  readonly onPlayer: (player: Player | undefined) => void
+  readonly settings: () => PlayerSettings
 }
 
 export const NOTHING: Shown = { caption: '' }

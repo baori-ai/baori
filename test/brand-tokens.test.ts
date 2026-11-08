@@ -290,3 +290,11 @@ void test('AC-10: the waiting ring, the stamp and the landing easing sit in toke
   assert.equal(tokens.get('--ease-land'), 'cubic-bezier(0.3, 1.4, 0.5, 1)')
   assert.deepEqual(docDrift(doc, css), [])
 })
+
+void test('presenter mode: --duration-idle and --color-letterbox sit in tokens.css and the brand doc', () => {
+  assert.equal(tokens.get('--duration-idle'), '2000ms')
+  assert.equal(tokens.get('--color-letterbox'), '#000000')
+  assert.match(doc, /^\| `--duration-idle` +\| 2000ms +\|/m)
+  assert.match(doc, /^\| `--color-letterbox` +\| #000000 +\|/m)
+  assert.deepEqual(docDrift(doc, css), [])
+})
