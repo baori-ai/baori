@@ -3,6 +3,8 @@ import { cutNear, lowerFirst, moneyWords, quoted } from './words.js'
 export interface SummaryHints {
   readonly currency?: string
   readonly okSaid?: string
+  readonly counted?: string
+  readonly named?: string
 }
 
 type Fields = Readonly<Record<string, unknown>>
@@ -19,10 +21,14 @@ const moneyOf = (fields: Fields, hints: SummaryHints): string | undefined => {
   return typeof fields.amount === 'number' ? moneyWords(fields.amount, hints.currency) : undefined
 }
 
-const countOf = (fields: Fields): string | undefined =>
-  typeof fields.count === 'number'
-    ? `${String(fields.count)} recent refund${fields.count === 1 ? '' : 's'}`
-    : undefined
+const countOf = (fields: Fields, hints: SummaryHints): string | undefined => {
+  if (typeof fields.count !== 'number') return undefined
+  const what = hints.counted
+  if (what === undefined) return `count ${String(fields.count)}`
+  return `${String(fields.count)} ${fields.count === 1 ? what.replace(/s$/, '') : what}`
+}
+
+const named = (hints: SummaryHints, fallback: string): string => hints.named ?? fallback
 
 const okOf = (fields: Fields, hints: SummaryHints, before: number): string | undefined => {
   if (typeof fields.ok !== 'boolean' || 'reason' in fields || before > 0) return undefined
@@ -36,11 +42,11 @@ const partsOf = (fields: Fields, hints: SummaryHints): readonly string[] => {
   const reason = text(fields, 'reason')
   const parts = [
     text(fields, 'name'),
-    id !== undefined && 'total' in fields ? `order ${id}` : undefined,
+    id !== undefined && 'total' in fields ? `${named(hints, 'id')} ${id}` : undefined,
     moneyOf(fields, hints),
     text(fields, 'status'),
-    since === undefined ? undefined : `customer since ${since.slice(0, 4)}`,
-    countOf(fields),
+    since === undefined ? undefined : `${named(hints, '')} since ${since.slice(0, 4)}`.trim(),
+    countOf(fields, hints),
     reason === undefined ? undefined : lowerFirst(reason),
   ].filter((part) => part !== undefined)
   const reference = text(fields, 'reference')
