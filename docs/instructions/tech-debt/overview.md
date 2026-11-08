@@ -1,5 +1,5 @@
 <!-- paqad:tech-debt:start -->
-- [TD-01M6VGZA84KKRPSKYWJNKF3QAJ](TD-01M6VGZA84KKRPSKYWJNKF3QAJ.md) (follow-up, low): Replay captions use refund words for every agent
+- [TD-01M6X5XEZYAD08VERY0FTEV4XQ](TD-01M6X5XEZYAD08VERY0FTEV4XQ.md) (follow-up, low): The journey drawing's start says A ticket arrives for every agent
 - [TD-01M6VGYD2PF9PAX6C2SG6FW440](TD-01M6VGYD2PF9PAX6C2SG6FW440.md) (bug, low): AC-54 page test races its approve click against waitForResponse
 - [TD-01M6TWBSY4YGEJG4XGJFJ6G73G](TD-01M6TWBSY4YGEJG4XGJFJ6G73G.md) (follow-up, low): Schedule catch-up for times missed while the guard was down
 - [TD-01M6TWBSBBABJ0QAFQNSQB430F](TD-01M6TWBSBBABJ0QAFQNSQB430F.md) (follow-up, medium): Output returned on the entry point that started a run

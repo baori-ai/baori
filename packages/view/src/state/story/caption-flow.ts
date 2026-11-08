@@ -8,6 +8,7 @@ import {
   cleanTitle,
   customIn,
   hintsFor,
+  nounOf,
   numberOf,
   okSaid,
   planStep,
@@ -19,27 +20,31 @@ import {
 import { summarise } from './summary.js'
 import { capitalise, cutNear, durationWords, lowerFirst, quoted, roleWords } from './words.js'
 
-const UNTRUSTED = ' The ticket’s own words are marked untrusted from here on.'
+const article = (noun: string): string => (/^[aeiou]/i.test(noun) ? `an ${noun}` : `a ${noun}`)
 
 const only = (parts: readonly (string | undefined)[]): string =>
   parts.filter((part) => part !== undefined && part !== '').join('')
 
-export const enter: Template = ({ run }) => {
+export const enter: Template = ({ run, plan }) => {
+  const noun = nounOf(plan)
   const subject = textOf(run.input, 'subject')
   const body = textOf(run.input, 'body')
   return only([
-    `A ticket arrives: ${subject === undefined ? 'a ticket' : quoted(subject)}.`,
+    `${capitalise(article(noun))} arrives: ${subject === undefined ? article(noun) : quoted(subject)}.`,
     body === undefined ? undefined : ` It says: ${quoted(cutNear(body, 80))}`,
   ])
 }
 
-const aiAnswer = (title: string, state: StepState | undefined): string => {
+const untrustedLine = (noun: string): string =>
+  ` The ${noun}’s own words are marked untrusted from here on.`
+
+const aiAnswer = (title: string, state: StepState | undefined, noun: string): string => {
   const output = state?.output
   if (typeof output !== 'string' || output.length >= 24)
     return `${title}: AI writes ${summarise(output)}`
   return only([
     `${title}: AI reads it and answers ${quoted(output)}.`,
-    state?.untrusted === true ? UNTRUSTED : '',
+    state?.untrusted === true ? untrustedLine(noun) : '',
   ])
 }
 
@@ -47,7 +52,7 @@ export const step: Template = (context, beat) => {
   const planned = planStep(context, beat.focus)
   const state = stepState(context, beat.focus)
   const title = titleAt(context, beat.focus)
-  if (planned?.kind === 'ai') return aiAnswer(title, state)
+  if (planned?.kind === 'ai') return aiAnswer(title, state, nounOf(context.plan))
   if (state?.status === 'failed') return `${title} failed: ${state.error ?? 'no reason given'}.`
   const said = summarise(state?.output, hintsFor(context, planned))
   return `${title}: ${said === '' ? 'done' : said}.`

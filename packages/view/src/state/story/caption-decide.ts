@@ -8,8 +8,11 @@ import { moneyText } from '../selectors.js'
 import {
   currencyOf,
   customIn,
+  namedRead,
+  nothingMoved,
   numberOf,
   planStep,
+  runNameOf,
   textOf,
   valuesIn,
   type CaptionContext,
@@ -76,10 +79,9 @@ export const decision: Template = (context, beat) => {
   const check = approval?.condition?.check
   const span = within === '' ? '' : `, within ${within}`
   if (check === undefined) return `${capitalise(people)} must say yes${span}.`
-  const what = check.read.replace(/^.*\./, '')
   const value = valueText(readValue(context.run, check.read))
   const op = OPS[check.op] ?? check.op
-  return `The order ${what} is ${value}, ${op} ${valueText(check.value)}, so ${people} must say yes${count > 1 ? ', both of them' : ''}${span}.`
+  return `The ${namedRead(check.read)} is ${value}, ${op} ${valueText(check.value)}, so ${people} must say yes${count > 1 ? ', both of them' : ''}${span}.`
 }
 
 const answerLine = (context: CaptionContext, beat: Beat, value: Value): string => {
@@ -87,7 +89,7 @@ const answerLine = (context: CaptionContext, beat: Beat, value: Value): string =
   const comment = textOf(value, 'comment')
   const said = comment === undefined ? '' : ` ${quoted(comment)}`
   if (textOf(value, 'decision') === 'declined')
-    return `${who} declined.${said} The refund stops here.`
+    return `${who} declined.${said} The ${runNameOf(context.plan)} stops here.`
   const changed = numberOf(value.change, 'amount')
   const currency = currencyOf(context.run)
   const proposed = context.run.approvals[beat.focus]?.proposed.amount
@@ -108,7 +110,7 @@ export const answer: Template = (context, beat) =>
 
 export const expired: Template = (context, beat) => {
   const within = durationWords(approvalAt(context, beat.focus)?.within)
-  return `Nobody answered ${within === '' ? 'in time' : `within ${within}`}, so the run stops safely. No money moved.`
+  return `Nobody answered ${within === '' ? 'in time' : `within ${within}`}, so the run stops safely. ${nothingMoved(context)}`
 }
 
 export const skipped: Template = (context, beat) => {
