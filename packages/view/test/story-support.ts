@@ -87,3 +87,7 @@ export const unframed = <B extends { readonly kind: string }>(beats: readonly B[
 /** A plan without some of its top-level keys, as a plan compiled before them reads. */
 export const without = (plan: Plan, ...keys: readonly string[]): Plan =>
   Object.fromEntries(Object.entries(plan).filter(([key]) => !keys.includes(key))) as unknown as Plan
+
+/** A table's length at story speed, from its heading line. */
+export const boardTotal = (heading: string): string =>
+  /· ([\d.]+) s at story speed/.exec(board().split(`## ${heading}`)[1] ?? '')?.[1] ?? ''
