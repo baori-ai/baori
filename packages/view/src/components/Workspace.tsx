@@ -52,9 +52,15 @@ const overlaysOf = (model: AppModel): ReactNode => {
 }
 
 /** A replay told in the plain view has the player; a live story and the technical view do not. */
-const playerOf = ({ story, technical, presenter }: AppModel): ReactNode =>
+const playerOf = ({ story, technical, presenter, save }: AppModel): ReactNode =>
   technical.on || story.reel === undefined || story.player === undefined ? null : (
-    <PlayerBar reel={story.reel} player={story.player} shown={story} presenter={presenter} />
+    <PlayerBar
+      reel={story.reel}
+      player={story.player}
+      shown={story}
+      presenter={presenter}
+      save={save}
+    />
   )
 
 const stageOf = (model: AppModel): ReactNode => {
@@ -87,7 +93,7 @@ export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
       <Header
         state={state}
         clock={realClock}
-        showPlay={!empty}
+        showPlay={!empty && state.mode !== 'story'}
         playing={canPlay(state)}
         onPlay={play}
         onExplain={() => {

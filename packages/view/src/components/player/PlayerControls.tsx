@@ -1,10 +1,12 @@
 import type { ReactElement } from 'react'
 
 import type { Presenter } from '../../hooks/story/use-presenter.js'
+import type { SaveStory as Saving } from '../../hooks/story/use-save-story.js'
 import type { PlayerModel } from '../../hooks/use-story.js'
 import { Icon } from './Icon.js'
 import { PlayerSpeeds } from './PlayerSpeeds.js'
 import { PlayerSteps } from './PlayerSteps.js'
+import { SaveStory } from './SaveStory.js'
 
 export interface PlayerControlsProps {
   readonly player: PlayerModel
@@ -12,6 +14,7 @@ export interface PlayerControlsProps {
   /** The decision's beat, or -1 when nobody is asked. */
   readonly decision: number
   readonly presenter: Presenter
+  readonly save?: Saving | undefined
 }
 
 export const PlayerControls = (props: PlayerControlsProps): ReactElement => {
@@ -50,6 +53,7 @@ export const PlayerControls = (props: PlayerControlsProps): ReactElement => {
         <Icon name="present" />
         Presenter mode
       </button>
+      {props.save === undefined ? null : <SaveStory save={props.save} />}
     </div>
   )
 }
