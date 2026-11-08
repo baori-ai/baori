@@ -3,7 +3,7 @@ id: "TD-01M6VGYD2PF9PAX6C2SG6FW440"
 title: "AC-54 page test races its approve click against waitForResponse"
 kind: "bug"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "packages/view/test/page-two-plays.test.ts"
 found_in:
@@ -15,7 +15,7 @@ session: "e19d0f0b-fd33-423d-8500-563b2b7cf18a"
 created_at: "2026-11-07T17:29:49.366Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed on main before this sweep (commit 17a0ab4): both AC-54 clicks in packages/view/test/page-two-plays.test.ts run inside Promise.all with their waitForResponse, so the wait is listening before the click. The file's other bare clicks wait on page state, not on a response. No product code was involved."
 ---
 
 ## What
