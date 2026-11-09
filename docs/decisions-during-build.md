@@ -866,3 +866,14 @@ Status: accepted by the owner in chat, with the chair's rulings on the rest.
 - **The process environment wins over `.env`; hosts match exactly, normalised at compile; a connections block left in `baori.config.ts` is a hard build error; both connection forms or a duplicate name stops the build naming both; `.env.example` is regenerated whole, keys sorted, a shared key once, and an unchanged file is not rewritten.** Chair rulings, by the simplest reading.
 - **A .env stops the build only when it exists and the project's own .gitignore does not list it,** since a folder with no .env has no secret to commit.
 - **doctor reads the compiled file and the plans and never evaluates config/,** so it asks for `baori build` first.
+
+## 2026-11-09: The first model driver, Anthropic (change 01M70PCCY2KF097TDM0WPT5N0G, issue #20)
+
+Status: accepted by the owner.
+
+- **The model call is Go code inside the guard** (D-01M70Q3DFD1JP6FJYJWFMDCRX3). The key is read from the connection's env at guard start and held only in memory; the worker, its sealed child and the config child never receive it, and the worker has no model route.
+- **The package is `@baori/model-anthropic`, metadata only:** the connection setting, pinned model ids, the pinned API version and default prices.
+- **At the run budget the run fails with a stated sentence and `budget.stopped`** (D-01M70Q44GK9GZF7YK2J2WEBTS6); a zero-token fallback may still run.
+- **The budget is checked before each attempt; one answer may go over and counts in full; a timed-out call counts its most possible cost as an estimate** (D-01M70Q45628E06HMPNNVEBG1JK).
+- **Live model checks apply to a project with `config/models.ts`.** A project without it builds as before and runs on fakes only.
+- Later work: other providers, streaming tokens into the view, prompt caching, the local-model driver, parking a run at its budget for a person, cost reservation before a call, and the month, steps and time envelopes.
