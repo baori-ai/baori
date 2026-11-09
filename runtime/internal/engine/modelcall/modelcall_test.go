@@ -115,7 +115,7 @@ func TestAC7ACallPastItsLimitCountsItsMostPossibleCostAsAnEstimate(t *testing.T)
 	for _, value := range attempts {
 		cost := value["cost"].(*events.Cost)
 		if value["outcome"] != models.OutcomeTimeout || value["estimate"] != true || cost.TokensOut != 100 ||
-			cost.TokensIn == 0 {
+			cost.TokensIn <= models.ToolOverhead {
 			t.Fatalf("attempt %v %+v", value, cost)
 		}
 	}

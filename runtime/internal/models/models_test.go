@@ -80,10 +80,10 @@ func TestACostIsTheTokensAtTheEntrysPrice(t *testing.T) {
 		t.Fatalf("cost %+v %+v", cost, cost.Money)
 	}
 	most := models.MostTokensIn(models.Request{Prompt: "abc", Input: map[string]any{"a": 1}, Schema: []byte("{}")})
-	if most != 3+7+2 {
+	if most != models.ToolOverhead+3+7+2 {
 		t.Fatalf("most tokens in %d", most)
 	}
-	if models.MostTokensIn(models.Request{Input: func() {}}) != 0 {
-		t.Fatal("an input that does not encode counts nothing")
+	if models.MostTokensIn(models.Request{Input: func() {}}) != models.ToolOverhead {
+		t.Fatal("an input that does not encode counts only the tool call's overhead")
 	}
 }
