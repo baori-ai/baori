@@ -54,4 +54,6 @@ const (
 	NameWriteSent         = "write.sent"
 	NameWriteReconciled   = "write.reconciled"
 	NameRunParked         = "run.parked"
+	NameModelAttempt      = "model.attempt"
+	NameBudgetStopped     = "budget.stopped"
 )
