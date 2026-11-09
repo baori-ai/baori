@@ -10,7 +10,6 @@ const debt = (id: string): string => read(`docs/instructions/tech-debt/TD-${id}.
 const SEALED = 'docs/design/first-slice-v3.md'
 const STOPS = ['optional step', '`orUse`', 'catches its own denial']
 const OPEN_ENTRIES = {
-  '01M6NTKRAX4XFX7TXPFBR7B7H4': '`remindAfter` and `escalateAfter`',
   '01M6NTKT6T0PN4SD5H3MPKFKV9': 'before the living view work',
 }
 const CLOSING_WORDS = [
@@ -34,6 +33,11 @@ const CLOSED_ROUTES = [
 const LIVE_DENIAL_PROOFS = [
   'TestAC1InLiveModeADeniedWriteParksWithNoFallback',
   'TestAC2OnFakesADeniedWriteOpensItsFallback',
+]
+const NUDGE_PROOFS = [
+  'TestAC1TheRefundsReminderAndEscalationReachPeopleOnceBeforeItStops',
+  'TestAC2AnApprovalAnsweredBeforeItsReminderIsNeverNudged',
+  'TestAC3ARunWhoseDriveIsBusyIsRemindedWithoutTheSweepWaiting',
 ]
 const MISDECLARED_READ = 'TestOpenRouteAPlainStepMisdeclaredAsAReadRuns'
 
@@ -91,6 +95,15 @@ void test('the live-mode denial entry is closed with the test proving each mode'
   for (const name of LIVE_DENIAL_PROOFS) assert.ok(denial.includes(name), name)
   assert.ok(
     !read('docs/instructions/tech-debt/overview.md').includes('TD-01M6NTKSJW36BR4AV170CM391A'),
+  )
+})
+
+void test('the reminders entry is closed with the tests proving each reminder and escalation', () => {
+  const nudges = debt('01M6NTKRAX4XFX7TXPFBR7B7H4')
+  assert.match(nudges, /^status: "closed"$/m)
+  for (const name of NUDGE_PROOFS) assert.ok(nudges.includes(name), name)
+  assert.ok(
+    !read('docs/instructions/tech-debt/overview.md').includes('TD-01M6NTKRAX4XFX7TXPFBR7B7H4'),
   )
 })
 
