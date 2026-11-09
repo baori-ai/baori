@@ -268,10 +268,12 @@ func (r *runner) expiredUnder(ctx context.Context, child at, approval store.Appr
 	return r.runStep(ctx, child)
 }
 
-// noteExpiry writes the one approval.expired of an approval and saves it on its step, for the drive to stop on.
+// noteExpiry writes the one approval.expired of an approval and saves it on its step, for the drive to stop on. A
+// step the run does not hold fails the run, as writeExpiry does.
 func (r *runner) noteExpiry(approval store.Approval) {
 	saved, found := r.result(approval.Path)
 	if !found {
+		r.fail(fmt.Errorf("run %s has no step at %s: %w", approval.RunID, approval.Path, store.ErrNotFound))
 		return
 	}
 	a := r.atPath(approval.Path, saved)
