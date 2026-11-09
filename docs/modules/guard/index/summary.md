@@ -30,7 +30,7 @@ The program that runs an agent's compiled plan, which developers install and nev
 
 ## Not built yet
 
-`each` steps (a plan with one is refused), `ai` steps in live mode (refused, there is no model adapter), DBOS and crash recovery, the sandbox, budget enforcement, and approval expiry, reminders and escalation. The list with reasons is in `docs/decisions-during-build.md`.
+`each` steps (a plan with one is refused), `ai` steps in live mode (refused, there is no model adapter), DBOS and crash recovery, the sandbox and budget enforcement. Approval expiry, reminders and escalation are built. The list with reasons is in `docs/decisions-during-build.md`.
 
 ## Rules that govern it
 

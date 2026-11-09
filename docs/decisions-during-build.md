@@ -847,3 +847,10 @@ Status: accepted by the owner in chat, for TD-01M6PS23KMSZ2X5NFE6V9VJV53.
 Status: accepted by the owner in chat, for TD-01M6NTKSJW36BR4AV170CM391A.
 
 - **Every stated failure from a write is no usable answer in live mode** (D-01M6ZG8MD50Q3PWAVC1TGY0092). The worker has no mode and its words are untrusted, so the guard does not tell a denial from any other stated failure: the operation is unknown and the run parks with no fallback. Fakes keep D-1 of the worker change, so a denial still opens the fallback there. An input the tool's schema refuses parks a live run too, the narrower outcome.
+
+## 2026-11-09: Reminders and escalation reach people (change 01M6ZGW5SP7XX01WPTVYTR2DFK)
+
+Status: chosen during the hardening sweep by the simplest reading (RL-a00e), for TD-01M6NTKRAX4XFX7TXPFBR7B7H4.
+
+- **Escalation tells and does not empower.** `escalateTo` is named in an `approval.escalated` event and a message on the approval's own channels, and does not become an approver: a default never widens who may approve (RL-b6bf). Letting the escalated person answer would be a plan change.
+- **One reminder and one escalation per approval,** each due once from creation, as `within` is, and neither is shortened on fakes, so the demo's 4 hour and 1 day timings are real time.
