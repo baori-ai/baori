@@ -4,7 +4,7 @@ A new model provider is two pieces: a Go adapter in the guard, and a metadata np
 
 ## The Go adapter
 
-A package under `runtime/internal/models/<driver>/`, standard library only, that satisfies `models.Caller`:
+A package under `runtime/internal/models/<driver>/`, standard library only, that satisfies `models.Caller`. That folder is the only place a model API host may be named (RL-8808):
 
 ```go
 type Caller interface {
@@ -34,10 +34,17 @@ type Caller interface {
     "host": "api.anthropic.com",
     "version": "2023-06-01",
     "models": {
-      "claude-haiku-4-5-20251001": { "maxTokens": 1024, "price": { "in": 1, "out": 5, "currency": "USD" } }
+      "claude-haiku-4-5-20251001": {
+        "maxTokens": 1024,
+        "price": { "in": 1, "out": 5, "currency": "USD" }
+      }
     }
   }
 }
 ```
 
 The build and `baori doctor` read it from the project's dependencies without running anything, so the connection shows green or grey like any other, and `config/models.ts` can only name the ids it declares.
+
+## Later work
+
+Anthropic is the only driver so far. The next ones are filed: [an OpenAI driver](https://github.com/baori-ai/baori/issues/21) and [a local-model driver](https://github.com/baori-ai/baori/issues/22).
