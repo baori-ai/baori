@@ -833,3 +833,11 @@ Status: accepted, from the owner's brief for the hardening sweep, which asked fo
 
 - **The busy-run limit is fixed, and the locking stays.** This supersedes the limit accepted in D-01M6P4GA0EW37TJKP79TZ045RN and keeps its ruling on the locking. The sweep and a late answer set the expiry in the store first and never wait on a run's lock. A drive that holds the lock stops the run itself: the child of its parallel group paused for a person takes the expired approval, writes `approval.expired` and runs again from its saved results. When neither the lock nor such a child is free, the engine tries again each second.
 - **An answer that is not late still waits on a busy run's lock.** The TD named only expiry and late answers, so nothing else changed.
+
+## 2026-11-09: No write leaves behind a skipped approval (change 01M6ZF2X4J0QWKDXHYKVDCWEK8)
+
+Status: accepted by the owner in chat, for TD-01M6PS23KMSZ2X5NFE6V9VJV53.
+
+- **In live mode a false never skips asking, and a skip clears only the write it binds** (D-01M6ZF33EQJEYSTNWR43H4FD3N). A guard reading data cannot tell a lying tool result or a wrong value already in the data from a true one, so where real money moves a person is asked. In both modes any other write after a skipped approval is refused whatever it holds, and a write fallback is refused when every approval binding its origin was skipped. This supersedes D-01M6NWBRXCV9K2H0AZXRXXMNTZ on a fallback's own field under the line, and the carrying of the lower-check and group routes in D-01M6PVBZ3XWC30JN2YYAXFGQ1J.
+- **A failed approval keeps the line rule,** since the TD named routes after a false only.
+- **A step declared as a read that writes stays open,** in TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB: a guard check cannot tell it from a real read.
