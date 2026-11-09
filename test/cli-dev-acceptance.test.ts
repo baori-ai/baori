@@ -156,7 +156,13 @@ void test('AC-27: Acme Shop reaches the living view with the doctor table as inf
   const head = lines.indexOf(
     'Connections, for information only: this runs on fakes, so a grey row stops nothing.',
   )
-  assert.ok(head >= 0 && head < lines.findIndex((line) => line.startsWith('View: ')))
-  assert.ok(String(lines[head + 1]).includes(' carrier (http, not granted): '))
+  const view = lines.findIndex((line) => line.startsWith('View: '))
+  assert.ok(head >= 0 && head < view)
+  const table = lines.slice(head + 1, view)
+  assert.ok(String(table[0]).includes(' anthropic (anthropic, granted): '), table.join('\n'))
+  assert.ok(
+    table.some((line) => line.includes(' carrier (http, not granted): ')),
+    table.join('\n'),
+  )
   assert.ok(lines.includes('● green  shop (fakes, granted): ready'))
 })
