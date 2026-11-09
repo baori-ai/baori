@@ -40,12 +40,19 @@ void test('AC-18: process.env or env() in a tool is a finding, and env() inside 
   )
 })
 
-void test("AC-19: this.connection('shop') passes, and a tool importing app/fakes/shop.ts is a finding", () => {
+void test("AC-19: this.connection('shop') passes, and any import or re-export of app/fakes/ is a finding", () => {
   assert.deepEqual(findings(FAKES, 'pass'), [])
   const failed = findings(FAKES, 'fail')
   assert.deepEqual(
     failed.map(({ file }) => file),
-    ['app/support/tools/LookupOrder.ts', 'app/tools/Lazy.ts'],
+    [
+      'app/support/tools/LookupOrder.ts',
+      'app/tools/Lazy.ts',
+      'app/tools/MultiLine.ts',
+      'app/tools/Reexport.ts',
+      'app/tools/SideEffect.ts',
+      'app/tools/StarExport.ts',
+    ],
   )
   assert.match(failed[0]?.message ?? '', /imports \.\.\/\.\.\/fakes\/shop\.js from app\/fakes\//)
 })
