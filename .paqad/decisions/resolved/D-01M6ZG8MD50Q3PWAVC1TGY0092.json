@@ -1,0 +1,59 @@
+{
+  "id": "D-01M6ZG8MD50Q3PWAVC1TGY0092",
+  "category": "architecture-path",
+  "title": "How live mode reads a write's stated failure (TD-01M6NTKSJW36BR4AV170CM391A)",
+  "context": "A denial answers a stated failure on fakes, which opens the fallback; in live mode a denied write's other effects cannot be assumed absent. The worker has no mode and its words are untrusted.",
+  "options": [
+    {
+      "option_key": "any",
+      "label": "In live mode every stated failure from a write is read as no usable answer",
+      "one_line_preview": "In live mode every stated failure from a write is read as no usable answer",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "denied",
+      "label": "Only denials, marked by a new wire field",
+      "one_line_preview": "Only denials, marked by a new wire field",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "open",
+      "label": "Leave the TD open",
+      "one_line_preview": "Leave the TD open",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "any",
+  "created_at": "2026-11-09T06:34:53.733Z",
+  "status": "resolved",
+  "change": "01M6ZG8KGHEKXB4RNYGND3SQW6",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "A new question about live mode; the owner answered it in chat."
+  },
+  "chosen": "any",
+  "rationale": "The owner chose in chat: in live mode every stated failure from a write is read as no usable answer; fakes keep FR-25.",
+  "resolved_at": "2026-11-09T06:34:54.647Z",
+  "decision_id": "D-01M6ZG8MD50Q3PWAVC1TGY0092",
+  "fingerprint": "sha256:5d009846a6b6c442035e629794e3be3ef24189521667ec9566e855e91efa85fe",
+  "question": "How live mode reads a write's stated failure (TD-01M6NTKSJW36BR4AV170CM391A)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6ZG8KGHEKXB4RNYGND3SQW6",
+  "ttl_until": "2027-02-07T06:34:53.733Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "any",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-09T06:34:54.647Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose in chat: in live mode every stated failure from a write is read as no usable answer; fakes keep FR-25."
+  }
+}
