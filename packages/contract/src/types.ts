@@ -1084,7 +1084,9 @@ export interface Key {
  * A plain setting value.
  */
 export type Plain =
-  | (string | number | boolean)
+  | string
+  | number
+  | boolean
   | Plain[]
   | {
       [k: string]: Plain
