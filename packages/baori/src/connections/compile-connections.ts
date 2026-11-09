@@ -7,6 +7,7 @@ import type { ConnectionSpec } from './define-connections.js'
 import { driverOf } from './drivers.js'
 import { isEnvRead } from './env.js'
 import { hostsOf, type Owner } from './hosts.js'
+import { plainSettings } from './secrets.js'
 
 /** One connection as a config file declared it. */
 export interface Declared extends Owner {
@@ -69,6 +70,14 @@ function compileOne(declared: Declared): Connection {
   const { driver: name, hosts, ...settings } = declared.spec
   const driver = driverOf(declared.file, declared.connection, name)
   checkSettings(declared, driver.accepts)
+  const secret = plainSettings(settings, '').find(driver.secret)
+  if (secret !== undefined)
+    throw badSetting(
+      declared.file,
+      declared.connection,
+      `gives the secret setting ${secret} as a plain value. Read it with env('<KEY>') so the ` +
+        'value stays out of every compiled file',
+    )
   const { plain, env } = splitMap(settings, '')
   const compiled = { driver: driver.name, settings: plain as Record<string, Plain>, env }
   if (!driver.hosts) return compiled
