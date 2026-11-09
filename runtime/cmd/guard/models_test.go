@@ -1,0 +1,88 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/connections"
+)
+
+const (
+	sentinelKey = "sk-ant-SENTINEL-guard"
+	keyName     = "ANTHROPIC_API_KEY"
+	modelsText  = `{"format":1,"models":{"cheap":[{"driver":"anthropic","connection":"anthropic",` +
+		`"model":"claude-haiku-4-5","maxTokens":512,"price":{"in":1,"out":5,"currency":"EUR"}}]},"prompts":{}}`
+)
+
+func modelsServing(t *testing.T, env map[string]string, flags ...string) serving {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "models.json")
+	if err := os.WriteFile(file, []byte(modelsText), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := parseServe(append([]string{"--models=" + file}, flags...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return serving{options: parsed, logger: discard(), env: func(key string) string { return env[key] }}
+}
+
+func anthropicTable(driver string) *connections.Table {
+	return &connections.Table{Format: 1, Connections: map[string]connections.Connection{
+		"anthropic": {Driver: driver, Env: []connections.EnvKey{{Setting: "key", Key: keyName}}},
+	}}
+}
+
+func TestAC18WithoutModelsLiveTheGuardCallsNoModel(t *testing.T) {
+	s := modelsServing(t, map[string]string{keyName: sentinelKey})
+	live, err := liveModels(s, anthropicTable("anthropic"))
+	if err != nil || live != nil {
+		t.Fatalf("a guard without --models-live must hold no models, got %v %v", live, err)
+	}
+}
+
+func TestFR8TheGuardReadsTheKeyOnceAtStartFromItsOwnEnvironment(t *testing.T) {
+	s := modelsServing(t, map[string]string{keyName: sentinelKey}, "--models-live")
+	live, err := liveModels(s, anthropicTable("anthropic"))
+	if err != nil || live == nil || live.Callers["anthropic"] == nil || len(live.Table.Entries("cheap")) != 1 {
+		t.Fatalf("live models %+v, %v", live, err)
+	}
+}
+
+func TestAC16AMissingKeyOrAWrongConnectionStopsTheGuardNamingIt(t *testing.T) {
+	cases := map[string]struct {
+		env   map[string]string
+		table *connections.Table
+		want  string
+	}{
+		"no key":       {map[string]string{}, anthropicTable("anthropic"), "needs ANTHROPIC_API_KEY"},
+		"undeclared":   {map[string]string{}, &connections.Table{}, "does not declare"},
+		"no table":     {map[string]string{}, nil, "does not declare"},
+		"other driver": {map[string]string{keyName: sentinelKey}, anthropicTable("http"), "driver http"},
+	}
+	for name, c := range cases {
+		_, err := liveModels(modelsServing(t, c.env, "--models-live"), c.table)
+		if err == nil || !strings.Contains(err.Error(), c.want) || strings.Contains(err.Error(), sentinelKey) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	keyless := anthropicTable("anthropic")
+	keyless.Connections["anthropic"] = connections.Connection{Driver: "anthropic"}
+	if _, err := liveModels(modelsServing(t, nil, "--models-live"), keyless); err == nil ||
+		!strings.Contains(err.Error(), "env()") {
+		t.Errorf("a connection with no key setting: %v", err)
+	}
+	s := modelsServing(t, nil, "--models-live")
+	s.options.models = filepath.Join(t.TempDir(), "missing.json")
+	if _, err := liveModels(s, anthropicTable("anthropic")); err == nil {
+		t.Error("a missing models file must stop the guard")
+	}
+}
+
+func TestAC15TheGuardsTransportReadsNoProxy(t *testing.T) {
+	if directTransport().Proxy != nil || osEnv("BAORI_NO_SUCH_KEY") != "" {
+		t.Fatal("the model transport must not read a proxy from the environment")
+	}
+}
