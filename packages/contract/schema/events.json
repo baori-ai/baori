@@ -484,6 +484,7 @@
             "gate.stopped",
             "cost.updated",
             "budget.stopped",
+            "model.attempt",
             "data.flow",
             "guard.blocked",
             "notify.sent",
@@ -571,6 +572,22 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/costUpdated"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "model.attempt"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/modelAttempt"
               }
             }
           }
@@ -866,6 +883,67 @@
         },
         "budget": {
           "$ref": "plan.json#/$defs/envelope"
+        }
+      }
+    },
+    "modelAttempt": {
+      "type": "object",
+      "required": [
+        "step",
+        "model",
+        "modelId",
+        "attempt",
+        "outcome",
+        "cost",
+        "estimate"
+      ],
+      "additionalProperties": false,
+      "description": "One call the guard made to a model for an AI step. It never holds the key, the provider error body or the answer.",
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "model": {
+          "type": "string",
+          "description": "The model name from agent.yaml, such as cheap."
+        },
+        "modelId": {
+          "type": "string",
+          "description": "The pinned provider model id, as driver:id."
+        },
+        "connection": {
+          "type": "string"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The number of this call among every call of the step."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "answered",
+            "invalid",
+            "transient",
+            "timeout",
+            "refused"
+          ],
+          "description": "How the call ended."
+        },
+        "cost": {
+          "$ref": "#/$defs/cost"
+        },
+        "estimate": {
+          "type": "boolean",
+          "description": "True when the cost is the most the call could have cost, as for a call cut at its time limit."
+        },
+        "requestId": {
+          "type": "string",
+          "description": "The provider request id, when the provider gave one."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why the call did not answer, in one sentence with no provider body."
         }
       }
     },
