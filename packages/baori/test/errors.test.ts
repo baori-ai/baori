@@ -6,6 +6,7 @@ import { catalogCodes, compileAgent, type CatalogCode } from '../src/index.js'
 import { AI, resetFakes } from '../src/testing/index.js'
 import { startWorker } from '../src/worker/index.js'
 import { cliCases } from './cli-error-cases.js'
+import { configCases } from './config-error-cases.js'
 import { entryCases } from './entry-error-cases.js'
 import { keyCases } from './key-error-cases.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
@@ -152,6 +153,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...cliCases,
   ...entryCases,
   ...keyCases,
+  ...configCases,
 ]
 
 const acs: Partial<Record<CatalogCode, string>> = {
@@ -161,6 +163,7 @@ const acs: Partial<Record<CatalogCode, string>> = {
   'approval-without-write': ' (AC-6)',
   'invalid-plan': ' (AC-9)',
   'connection-tool': ' (AC-18)',
+  'connection-unknown-driver': ' (AC-16)',
   'missing-property': ' (AC-7)',
   'unknown-key': ' (AC-7)',
   'duplicate-id': ' (AC-7)',

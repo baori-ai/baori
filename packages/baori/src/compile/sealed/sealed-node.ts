@@ -20,6 +20,8 @@ export interface SealedRun {
   readonly entry: string
   readonly request: unknown
   readonly limitMs: number
+  /** The folders it may read, when narrower than the project, the framework and the packages. */
+  readonly allowance?: readonly string[]
 }
 
 /**
@@ -31,7 +33,7 @@ export async function runSealed(sealed: SealedRun): Promise<string> {
     '--permission',
     '--no-experimental-sqlite',
     ...coverageFlags(besideEvaluate('coverage-hook')),
-    ...readAllowance(sealed.root).map((dir) => `--allow-fs-read=${dir}`),
+    ...(sealed.allowance ?? readAllowance(sealed.root)).map((dir) => `--allow-fs-read=${dir}`),
     '--import',
     besideEvaluate('resolve-hook'),
     sealed.entry,
