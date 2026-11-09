@@ -9,7 +9,8 @@ import { readEntries } from '../../compile/entries/run-entries.js'
 import type { CompileWarning } from '../../compile/unused.js'
 import { noAgents } from '../../errors/cli.js'
 import { loadProject, type Project } from '../../project/load-project.js'
-import { ensureIgnored } from './gitignore.js'
+import { writeConfigFiles } from './config-files.js'
+import { checkEnvIgnored, ensureIgnored } from './gitignore.js'
 import { plansFolder, writeEntriesFile, writePlans } from './plans-folder.js'
 
 /** One agent's line of the summary. */
@@ -55,6 +56,7 @@ export async function buildProject(
   agent?: string,
   target = localTarget,
 ): Promise<Built> {
+  checkEnvIgnored(root)
   const config = await runConfig(root)
   const project = await loadProject(root, config.connections)
   const compiled = []
@@ -71,6 +73,7 @@ export async function buildProject(
   const plans = compiled.map(({ name, plan }) => ({ agent: name, plan }))
   writePlans(project.root, { plans, whole: agent === undefined })
   writeEntriesFile(project.root, entriesText(entries))
+  writeConfigFiles(project.root, config)
   ensureIgnored(project.root)
   return {
     project,

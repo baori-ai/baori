@@ -1,4 +1,5 @@
 import { env, type CatalogCode } from '../src/index.js'
+import { checkEnvIgnored } from '../src/cli/build/gitignore.js'
 import { runConfig } from '../src/compile/config/run-config.js'
 import { connectionsFile, within } from './config-support.js'
 
@@ -73,5 +74,14 @@ export const configCases: readonly Case[] = [
     'connection-misplaced',
     'defineConnections outside the connections file',
     config({ 'config/app.ts': connectionsFile(`{ shop: { driver: 'fakes' } }`) }),
+  ],
+  [
+    'env-not-ignored',
+    'a .env the .gitignore does not list (AC-22)',
+    (): Promise<void> =>
+      within({ '.env': '', '.gitignore': '.baori/\n' }, async (root) => {
+        await Promise.resolve()
+        checkEnvIgnored(root)
+      }),
   ],
 ]
