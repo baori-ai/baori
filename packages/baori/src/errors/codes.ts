@@ -111,6 +111,7 @@ export const catalogCodes = [
   'connection-file-shape',
   'connection-misplaced',
   'connections-in-config',
+  'env-not-ignored',
   'connection-not-granted',
   'connection-undeclared',
   'connection-call',

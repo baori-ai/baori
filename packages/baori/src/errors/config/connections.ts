@@ -103,3 +103,11 @@ export function connectionsInConfig(): BuildError {
       'namespace in baori.config.ts.',
   )
 }
+
+export function envNotIgnored(): BuildError {
+  return new BuildError(
+    'env-not-ignored',
+    'The project .env is not ignored by git, so a secret in it could be committed. Add .env to ' +
+      '.gitignore and build again.',
+  )
+}
