@@ -11,6 +11,7 @@
     "packages/*/src",
     "packages/*/test",
     "packages/*/scripts",
+    "packages/model-anthropic/index.d.ts",
     "examples/*/**/*.ts"
   ],
   "exclude": ["**/dist", "**/node_modules", "test/__fixtures__/tmp-*"]
