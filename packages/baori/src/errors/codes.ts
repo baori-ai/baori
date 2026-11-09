@@ -118,6 +118,13 @@ export const catalogCodes = [
   'connection-undeclared',
   'connection-call',
   'connection-unreachable',
+  'model-unanswered',
+  'model-unknown-driver',
+  'model-undeclared-id',
+  'model-connection',
+  'model-currency',
+  'prompt-missing',
+  'models-outside-file',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

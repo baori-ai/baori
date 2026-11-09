@@ -18,6 +18,13 @@ export type { Unit } from './flow/durations.js'
 export { compileAgent, type CompileOptions } from './compile/compile-agent.js'
 export { defineConfig, type BaoriConfig } from './project/define-config.js'
 export {
+  defineModels,
+  type ModelEntry,
+  type ModelPrice,
+  type ModelSpec,
+  type ModelSpecs,
+} from './models/define-models.js'
+export {
   defineConnections,
   type ConnectionName,
   type ConnectionNames,

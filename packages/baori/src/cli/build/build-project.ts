@@ -1,6 +1,9 @@
-import { walkPlan, type Entries, type Plan } from '@baori/contract'
+import { dirname, resolve } from 'node:path'
+
+import { walkPlan, type Entries, type Models, type Plan } from '@baori/contract'
 
 import { compileWithWarnings } from '../../compile/compile-agent.js'
+import type { ConfigCompiled } from '../../compile/config/child-main.js'
 import { runConfig } from '../../compile/config/run-config.js'
 import { compileEntries, entriesText } from '../../compile/entries/compile-entries.js'
 import { crossCheck } from '../../compile/entries/cross-check.js'
@@ -9,7 +12,9 @@ import { readEntries } from '../../compile/entries/run-entries.js'
 import type { CompileWarning } from '../../compile/unused.js'
 import { noAgents } from '../../errors/cli.js'
 import { loadProject, type Project } from '../../project/load-project.js'
-import { writeConfigFiles } from './config-files.js'
+import { modelDrivers } from '../../models/registry.js'
+import { compileModels } from '../../models/compile-models.js'
+import { writeConfigFiles, writeModelsFile } from './config-files.js'
 import { checkEnvIgnored, ensureIgnored } from './gitignore.js'
 import { plansFolder, writeEntriesFile, writePlans } from './plans-folder.js'
 
@@ -50,6 +55,25 @@ function targetsOf(project: Project, agent: string | undefined): readonly string
   return [agent]
 }
 
+/** The compiled models when the project has config/models.ts, read beside each agent's module folder. */
+function modelsOf(
+  project: Project,
+  config: ConfigCompiled,
+  plans: readonly { agent: string; plan: Plan }[],
+): Models | undefined {
+  if (config.models === undefined) return undefined
+  const { root } = project
+  return compileModels({
+    specs: config.models,
+    drivers: modelDrivers(root),
+    connections: config.connections,
+    agents: plans.map((one) => ({
+      ...one,
+      folder: resolve(dirname(resolve(root, project.manifestFile(one.agent))), '..', '..'),
+    })),
+  })
+}
+
 /** Compiles every target first and writes only when all pass, so one failure leaves the folder as it was. */
 export async function buildProject(
   root: string,
@@ -71,9 +95,11 @@ export async function buildProject(
     ...openRouteWarnings(entries, target),
   ]
   const plans = compiled.map(({ name, plan }) => ({ agent: name, plan }))
+  const models = modelsOf(project, config, plans)
   writePlans(project.root, { plans, whole: agent === undefined })
   writeEntriesFile(project.root, entriesText(entries))
   writeConfigFiles(project.root, config)
+  if (models !== undefined) writeModelsFile(project.root, models)
   ensureIgnored(project.root)
   return {
     project,

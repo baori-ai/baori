@@ -28,7 +28,8 @@
   },
   "connections": [
     "shop:read",
-    "payments:write"
+    "payments:write",
+    "anthropic:read"
   ],
   "input": {
     "type": "object",
@@ -659,6 +660,7 @@
       "title": "Draft the reply, or use the template reply",
       "step": "draft-refund-reply",
       "model": "strong",
+      "prompt": "prompts/draft-refund-reply.md",
       "skill": "writing-refund-replies@1.0.0",
       "reads": [
         "customer.name",

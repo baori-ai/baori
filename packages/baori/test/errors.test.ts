@@ -8,6 +8,7 @@ import { startWorker } from '../src/worker/index.js'
 import { cliCases } from './cli-error-cases.js'
 import { configCases } from './config-error-cases.js'
 import { grantCases } from './grant-error-cases.js'
+import { modelCases } from './model-error-cases.js'
 import { entryCases } from './entry-error-cases.js'
 import { keyCases } from './key-error-cases.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
@@ -155,6 +156,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...keyCases,
   ...configCases,
   ...grantCases,
+  ...modelCases,
 ]
 
 const acs: Partial<Record<CatalogCode, string>> = {
