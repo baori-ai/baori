@@ -18,6 +18,8 @@ The package also serves the files themselves: `@baori/contract/schema/plan.json`
 
 ## Behaviour
 
+- A plan may carry `connections`, the grants copied from `agent.yaml`, as `name:read` or `name:write`. An inlined sub-agent plan carries its own agent's grants. A tool step may name its `connection`; the step's access is the connection's access, and the guard refuses the step when the plan does not grant that connection at that access.
+
 - `checkPlan` never throws on bad input; it returns every problem at once. [The validation API](../validation/api.md) describes `Checked`, `Problem`, `WalkOptions` and `explain`.
 - Unknown fields are refused, so a typo such as `modle` fails validation. Only the `metadata` maps take free fields.
 - The contract only describes and checks a plan. The compiler in `baori` produces it.
