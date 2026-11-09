@@ -19,6 +19,11 @@ const Format = 1
 // perMillion is how many tokens a price is stated for.
 const perMillion = 1e6
 
+// ToolOverhead bounds the input tokens a forced tool call adds beyond the request's own text: the provider's tool-use
+// system prompt (a few hundred tokens at Anthropic), the tool's name and description, and the fixed text the adapter
+// wraps the input and a retry's quote in.
+const ToolOverhead = 1024
+
 // Price is what a million tokens in and out cost, in the agent's budget currency.
 type Price struct {
 	In       float64 `json:"in"`
@@ -110,11 +115,12 @@ func (e Entry) Cost(tokensIn, tokensOut int) *events.Cost {
 }
 
 // MostTokensIn is the most input tokens a request can take: no token is shorter than one byte, so the bytes of the
-// prompt, the input, the schema and the quote bound it.
+// prompt, the input, the schema and the quote bound the request's own text, and ToolOverhead bounds what the forced
+// tool call adds to it.
 func MostTokensIn(req Request) int {
 	input, err := json.Marshal(req.Input)
 	if err != nil {
 		input = nil
 	}
-	return len(req.Prompt) + len(input) + len(req.Schema) + len(req.Quote)
+	return ToolOverhead + len(req.Prompt) + len(input) + len(req.Schema) + len(req.Quote)
 }
