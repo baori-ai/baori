@@ -17,3 +17,12 @@ export { Flow } from './flow/Flow.js'
 export type { Unit } from './flow/durations.js'
 export { compileAgent, type CompileOptions } from './compile/compile-agent.js'
 export { defineConfig, type BaoriConfig, type Connection } from './project/define-config.js'
+export {
+  defineConnections,
+  type ConfigKeys,
+  type ConnectionName,
+  type ConnectionNames,
+  type ConnectionSpec,
+  type Setting,
+} from './connections/define-connections.js'
+export { env, type EnvRead } from './connections/env.js'

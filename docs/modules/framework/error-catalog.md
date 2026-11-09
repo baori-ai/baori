@@ -145,4 +145,22 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 | `key-unknown` | `There is no key named <name>. Run baori key:list to see the keys.` | Revoking a name with no key | List the keys |
 | `key-file-broken` | `.baori/keys.json cannot be read: <reason>. Fix or remove the file, then make the keys again.` | A broken keys file | Fix or remove it |
 
+## Config and connections
+
+| Code | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| `env-outside-config` | `env('<KEY>') is read outside config/. Read the key in config/connections.ts and reach the system through this.connection() in the tool.` | env() called anywhere but a file of config/ loaded by the build | Move the read into config/ |
+| `env-bad-key` | `The env key '<key>' is not upper case with digits and underscores. Name it like PAYMENTS_KEY.` | A key such as `key` or `2FA` | Rename the key |
+| `config-file-failed` | `Loading <file> failed: <reason>` | A file of config/ threw, or the sealed child stopped | Fix the file |
+| `connection-bad-name` | `<file> names a connection '<name>'. Name it in kebab-case, starting with a letter, like shop.` | A name with capitals, spaces or a leading digit | Rename it |
+| `connection-unknown-driver` | `Connection <name> in <file> uses the driver '<driver>', which Baori does not know. A driver is the package @baori/<driver>; the built-in drivers are http and fakes.` | A driver name with no registry entry. The name is only text: nothing is installed or imported | Use http or fakes |
+| `connection-bad-setting` | `Connection <name> in <file> has the setting <setting>, but the driver <driver> takes <settings>.` | A setting the driver does not accept, or hosts read through env() | Remove or rename it |
+| `connection-no-hosts` | `Connection <name> in <file> uses the http driver but states no hosts. Add hosts: ['api.example.com'], the only hosts it may reach.` | An http connection with no hosts or an empty list | State the hosts |
+| `connection-bad-host` | `Connection <name> in <file> lists the host '<host>'. Write a plain host name like api.example.com, with no scheme, path or wildcard.` | A host with a scheme, a path or a wildcard. Case, a trailing dot and a default port are normalised | Write the plain name |
+| `connection-tools-list` | `Connection <name> in <file> lists tools, which a connection no longer does. Remove tools and add static readonly connection = '<name>' to the tool <tools>.` | The old per-connection tools list | Declare the connection on the tool |
+| `connections-both-forms` | `Both config/connections.ts and config/connections/ exist. Keep one: move every connection into the file, or one connection per file into the folder.` | Both forms at once | Keep one form |
+| `connection-duplicate` | `Connection <name> is declared in both <file> and <file>. Keep one of them.` | Two files of config/connections/ naming one connection | Keep one |
+| `connection-file-shape` | `<file> declares <n> connections. A file in config/connections/ declares exactly one, with one defineConnections call.` | A folder file with zero or two connections | One connection per file |
+| `connection-misplaced` | `<file> calls defineConnections. Connections are declared in config/connections.ts or config/connections/ only; move the call there.` | defineConnections in another config file | Move the call |
+
 An error inside a sub-agent keeps its code and is prefixed with the parent line: `In <Class> <place>: <sentence>`.

@@ -98,6 +98,19 @@ export const catalogCodes = [
   'key-bad-expiry',
   'key-unknown',
   'key-file-broken',
+  'env-outside-config',
+  'env-bad-key',
+  'config-file-failed',
+  'connection-bad-name',
+  'connection-unknown-driver',
+  'connection-bad-setting',
+  'connection-no-hosts',
+  'connection-bad-host',
+  'connection-tools-list',
+  'connections-both-forms',
+  'connection-duplicate',
+  'connection-file-shape',
+  'connection-misplaced',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

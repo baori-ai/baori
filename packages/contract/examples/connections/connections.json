@@ -4,11 +4,20 @@
     "carrier": {
       "driver": "http",
       "settings": {
-        "hosts": ["api.carrier.example"],
-        "retry": { "tries": 2 }
+        "headers": {
+          "region": "eu"
+        }
       },
-      "env": [{ "setting": "token", "key": "CARRIER_TOKEN", "fallback": false }],
-      "hosts": ["api.carrier.example"]
+      "env": [
+        {
+          "setting": "token",
+          "key": "CARRIER_TOKEN",
+          "fallback": false
+        }
+      ],
+      "hosts": [
+        "api.carrier.example"
+      ]
     },
     "payments": {
       "driver": "fakes",

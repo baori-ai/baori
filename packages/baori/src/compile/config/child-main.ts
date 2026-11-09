@@ -1,0 +1,128 @@
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+import type { Connections } from '@baori/contract'
+
+import {
+  badConnectionName,
+  connectionFileShape,
+  connectionsOutsideFile,
+  duplicateConnection,
+} from '../../errors/config/connections.js'
+import { compileConnections, type Declared } from '../../connections/compile-connections.js'
+import { takeConnections } from '../../connections/define-connections.js'
+import { openConfig, takeReads } from '../../connections/env.js'
+
+/** What the parent asks: the project and the files of config/ in order. */
+export interface ConfigRequest {
+  readonly root: string
+  readonly files: readonly string[]
+}
+
+/** An env key and who reads it: connection names, or the config file for a key read elsewhere. */
+export interface KeyOwners {
+  readonly key: string
+  readonly owners: readonly string[]
+}
+
+/** The compiled config: the connections file and every env key named in config/. */
+export interface ConfigCompiled {
+  readonly connections: Connections
+  readonly keys: readonly KeyOwners[]
+}
+
+/** Why the child stopped: the file, and the catalog code when the framework raised it. */
+export interface ConfigProblem {
+  readonly file: string
+  readonly code?: string
+  readonly message: string
+}
+
+/** The child's answer: the compiled config, or the first problem. */
+export type ConfigAnswer =
+  { readonly compiled: ConfigCompiled } | { readonly problem: ConfigProblem }
+
+const NAME = /^[a-z][a-z0-9-]*$/u
+const FOLDER = 'config/connections/'
+
+const holdsConnections = (file: string): boolean =>
+  file === 'config/connections.ts' || file.startsWith(FOLDER)
+
+interface Loaded {
+  readonly declared: Declared[]
+  readonly others: readonly [string, string][]
+}
+
+async function loadOne(root: string, file: string): Promise<Loaded> {
+  await import(pathToFileURL(join(root, file)).href)
+  const calls = takeConnections()
+  const reads = takeReads().map(({ key }): [string, string] => [key, file])
+  if (!holdsConnections(file)) {
+    if (calls.length > 0) throw connectionsOutsideFile(file)
+    return { declared: [], others: reads }
+  }
+  const entries = calls.flatMap((call) => Object.entries(call))
+  if (file.startsWith(FOLDER) && entries.length !== 1) {
+    throw connectionFileShape(file, entries.length)
+  }
+  const declared = entries.map(([connection, spec]) => ({ file, connection, spec }))
+  return { declared, others: [] }
+}
+
+function checkNames(declared: readonly Declared[]): void {
+  const seen = new Map<string, string>()
+  for (const { file, connection } of declared) {
+    if (!NAME.test(connection)) throw badConnectionName(file, connection)
+    const first = seen.get(connection)
+    if (first !== undefined) throw duplicateConnection(connection, [first, file])
+    seen.set(connection, file)
+  }
+}
+
+function keysOf(connections: Connections, others: readonly [string, string][]): KeyOwners[] {
+  const owners = new Map<string, Set<string>>()
+  const own = (key: string, owner: string): void => {
+    owners.set(key, (owners.get(key) ?? new Set()).add(owner))
+  }
+  for (const [name, connection] of Object.entries(connections.connections)) {
+    connection.env.forEach(({ key }) => {
+      own(key, name)
+    })
+  }
+  others.forEach(([key, file]) => {
+    own(key, file)
+  })
+  return [...owners.keys()]
+    .sort()
+    .map((key) => ({ key, owners: [...(owners.get(key) ?? [])].sort() }))
+}
+
+function problemOf(file: string, error: unknown): ConfigProblem {
+  const message = error instanceof Error ? error.message : String(error)
+  const code: unknown =
+    typeof error === 'object' && error !== null ? Reflect.get(error, 'code') : undefined
+  return typeof code === 'string' ? { file, code, message } : { file, message }
+}
+
+/** The child's work: open env(), load every config file in order, compile, give JSON. */
+export async function runConfigChild(request: ConfigRequest): Promise<string> {
+  openConfig()
+  const declared: Declared[] = []
+  const others: [string, string][] = []
+  let file = 'config/'
+  try {
+    for (file of request.files) {
+      const loaded = await loadOne(request.root, file)
+      declared.push(...loaded.declared)
+      others.push(...loaded.others)
+    }
+    file = 'config/'
+    checkNames(declared)
+    const connections = compileConnections(declared)
+    const answer: ConfigAnswer = { compiled: { connections, keys: keysOf(connections, others) } }
+    return JSON.stringify(answer)
+  } catch (error) {
+    const answer: ConfigAnswer = { problem: problemOf(file, error) }
+    return JSON.stringify(answer)
+  }
+}
