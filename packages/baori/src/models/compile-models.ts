@@ -1,0 +1,97 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import {
+  modelsFormat,
+  walkPlan,
+  type Connections,
+  type Model,
+  type Models,
+  type Plan,
+} from '@baori/contract'
+
+import {
+  modelConnection,
+  modelCurrency,
+  modelUnanswered,
+  modelUndeclaredId,
+  modelUnknownDriver,
+  promptMissing,
+} from '../errors/config/models.js'
+import type { ModelEntry, ModelSpecs } from './define-models.js'
+import type { ModelDriver } from './registry.js'
+
+/** One built agent: its plan and the module folder its prompt files are read from. */
+export interface PlannedAgent {
+  readonly agent: string
+  readonly plan: Plan
+  readonly folder: string
+}
+
+/** What compiling the models reads: config/models.ts, the installed drivers, the connections and the plans. */
+export interface ModelsInput {
+  readonly specs: ModelSpecs
+  readonly drivers: readonly ModelDriver[]
+  readonly connections: Connections
+  readonly agents: readonly PlannedAgent[]
+}
+
+const specOf = (entry: ModelEntry): Exclude<ModelEntry, string> =>
+  typeof entry === 'string' ? { model: entry } : entry
+
+function modelOf(input: ModelsInput, name: string, entry: ModelEntry): Model {
+  const spec = specOf(entry)
+  const [driverName = '', id = ''] = spec.model.split(/:(.*)/su)
+  const driver = input.drivers.find((one) => one.driver === driverName)
+  if (driver === undefined) throw modelUnknownDriver(name, spec.model)
+  const declared = driver.models[id]
+  if (declared === undefined) throw modelUndeclaredId(name, spec.model, Object.keys(driver.models))
+  const connection = spec.connection ?? driver.driver
+  if (input.connections.connections[connection]?.driver !== driver.driver)
+    throw modelConnection(name, connection, driver.driver)
+  return {
+    driver: driver.driver,
+    connection,
+    model: id,
+    maxTokens: spec.maxTokens ?? declared.maxTokens,
+    price: { ...(spec.price ?? declared.price) },
+  }
+}
+
+function checkAgent(one: PlannedAgent, models: Models): [string, string][] {
+  const prompts: [string, string][] = []
+  const budget = one.plan.budget?.run?.money?.currency
+  walkPlan(one.plan, (step, path) => {
+    if (step.kind !== 'ai') return
+    const listed = models.models[step.model]
+    if (listed === undefined) throw modelUnanswered(one.agent, path, step.model)
+    const clash = listed.find((model) => budget !== undefined && model.price.currency !== budget)
+    if (clash !== undefined && budget !== undefined)
+      throw modelCurrency({
+        agent: one.agent,
+        name: step.model,
+        model: `${clash.driver}:${clash.model}`,
+        price: clash.price.currency,
+        budget,
+      })
+    if (step.prompt === undefined) return
+    const file = join(one.folder, step.prompt)
+    if (!existsSync(file)) throw promptMissing(one.agent, path, step.prompt)
+    prompts.push([step.step, readFileSync(file, 'utf8')])
+  })
+  return prompts
+}
+
+/** Compiles config/models.ts to the file the guard reads, checking every name, driver, id, price and prompt. */
+export function compileModels(input: ModelsInput): Models {
+  const names = Object.keys(input.specs).sort()
+  const models: Models = {
+    format: modelsFormat,
+    models: Object.fromEntries(
+      names.map((name) => [name, (input.specs[name] ?? []).map((e) => modelOf(input, name, e))]),
+    ) as Models['models'],
+    prompts: {},
+  }
+  const prompts = input.agents.flatMap((one) => checkAgent(one, models))
+  return { ...models, prompts: Object.fromEntries(prompts.sort(([a], [b]) => (a < b ? -1 : 1))) }
+}
