@@ -38,7 +38,7 @@ With `config/models.ts` present, each of these stops the build with a sentence t
 - Before every attempt it checks the step's agent grants the model's connection and the run is under its budget.
 - It calls the one host the adapter fixes, at a pinned API version, as a forced tool call whose input schema is the step's output schema, and checks the answer against that schema before it enters the run.
 - A schema-invalid answer is asked again once, quoting only the schema error. A transient failure (429, 500, 502, 503, 529, a reset, a timeout) is tried again once after its retry-after, capped at 30 seconds. A refusal (400, 401, 403, 404, 413) moves to the next model. When the list is spent the step takes its fallback.
-- Every attempt is a `model.attempt` event with its cost. A call cut at its time limit counts its most possible cost, marked as an estimate.
+- Every attempt is a `model.attempt` event with its cost. A call cut at its time limit counts its most possible cost, marked as an estimate: one input token per byte of the prompt, input, schema and quote, plus a fixed 1024 tokens for what the forced tool call adds, and the model's full `maxTokens` of output.
 
 ## Budgets
 
