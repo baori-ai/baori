@@ -21,6 +21,7 @@
       "entry": [
         "src/compile/evaluate/child-entry.ts",
         "src/compile/entries/child-entry.ts",
+        "src/compile/config/child-entry.ts",
         "src/compile/evaluate/resolve-hook.ts",
         "src/compile/evaluate/coverage-hook.ts",
         "src/worker/sealed/child-entry.ts",
@@ -55,6 +56,7 @@
         "app/*/agents/*/*.ts",
         "app/fakes/*.ts",
         "baori.config.ts",
+        "config/**/*.ts",
         "tests/*/*.test.ts",
         "tests/*/fixtures/*.ts"
       ],

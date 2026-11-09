@@ -198,6 +198,7 @@ void test('AC-29: the example entries in knip.json are those FR-28 requires', ()
     'app/*/agents/*/*.ts',
     'app/fakes/*.ts',
     'baori.config.ts',
+    'config/**/*.ts',
     'tests/*/*.test.ts',
     'tests/*/fixtures/*.ts',
   ])
