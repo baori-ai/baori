@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { cpSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -7,7 +8,9 @@ import { fileURLToPath } from 'node:url'
 import { doctorCommand } from '../src/cli/doctor/doctor-command.js'
 import { envExampleHeader } from '../src/connections/env-example.js'
 import { main } from '../src/cli/main.js'
+import type { Environment } from '../src/config.js'
 import { copyOf, gitRepo, keep } from './cli-support.js'
+import { connectionsFile } from './config-support.js'
 
 const fixtures = fileURLToPath(new URL('./__fixtures__/', import.meta.url))
 const FALLBACK = 'sentinel-fallback-value'
@@ -42,6 +45,32 @@ async function built(root: string): Promise<void> {
   const io = keep(root)
   assert.equal(await main(['build'], io), 0, io.errors.join('\n'))
 }
+
+interface Carrier {
+  readonly name: string
+  readonly state: string
+  readonly missing: readonly string[]
+}
+
+async function carrierOf(root: string, environment: Environment): Promise<Carrier | undefined> {
+  const io = keep(root)
+  await doctorCommand({ json: true, fakes: false }, io, environment)
+  const report = JSON.parse(io.lines[0] ?? '') as { connections: Carrier[] }
+  return report.connections.find(({ name }) => name === 'carrier')
+}
+
+const mainFile = new URL('../src/cli/main.ts', import.meta.url).href
+const buildScript =
+  `const { main } = await import(${JSON.stringify(mainFile)})\n` +
+  'const io = { cwd: process.cwd(), out: () => {}, err: (line) => process.stderr.write(line) }\n' +
+  "process.exit(await main(['build'], io))\n"
+
+/** Builds in a fresh process, as the next baori build does, so no module of the last one is cached. */
+const buildInChild = (root: string) =>
+  spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', buildScript], {
+    cwd: root,
+    encoding: 'utf8',
+  })
 
 const outputs = (root: string): string[] =>
   ['.env.example', '.baori/connections.json', '.baori/config.d.ts'].map((file) => read(root, file))
@@ -121,12 +150,7 @@ void test('AC-25: a new env read shows in .env.example under its connection, and
   inShop('config-shop', async (root) => {
     await built(root)
     assert.match(read(root, '.env.example'), /\n# carrier\nCARRIER_TOKEN=\n/)
-    const carrier = async (): Promise<unknown> => {
-      const io = keep(root)
-      await doctorCommand({ json: true, fakes: false }, io, {})
-      const report = JSON.parse(io.lines[0] ?? '') as { connections: { name: string }[] }
-      return report.connections.find(({ name }) => name === 'carrier')
-    }
+    const carrier = (): Promise<Carrier | undefined> => carrierOf(root, {})
     assert.deepEqual(await carrier(), {
       name: 'carrier',
       driver: 'http',
@@ -136,5 +160,46 @@ void test('AC-25: a new env read shows in .env.example under its connection, and
       fix: 'Set CARRIER_AUTH in .env or the environment, then run baori doctor again.',
     })
     writeFileSync(join(root, '.env'), 'CARRIER_AUTH=set-now\n')
-    assert.equal(((await carrier()) as { state: string }).state, 'green')
+    assert.equal((await carrier())?.state, 'green')
+  }))
+
+void test('AC-3: for a key config/ reads, the process environment wins over .env at doctor', () =>
+  inShop('config-shop', async (root) => {
+    await built(root)
+    writeFileSync(join(root, '.env'), 'CARRIER_AUTH=from-file\n')
+    const fromFile = await carrierOf(root, {})
+    assert.equal(fromFile?.state, 'green')
+    const emptied = await carrierOf(root, { CARRIER_AUTH: '' })
+    assert.deepEqual(emptied?.missing, ['CARRIER_AUTH not set'])
+    writeFileSync(join(root, '.env'), '')
+    const fromProcess = await carrierOf(root, { CARRIER_AUTH: 'from-process' })
+    assert.equal(fromProcess?.state, 'green')
+  }))
+
+void test('AC-17: a connections block in baori.config.ts stops the build, and after the move it passes', () =>
+  inShop(undefined, async (root) => {
+    const block = `{ shop: { driver: 'fakes' } }`
+    writeFileSync(
+      join(root, 'baori.config.ts'),
+      `export const config = { namespace: 'com.acme', connections: ${block} }\n`,
+    )
+    const io = keep(root)
+    assert.equal(await main(['build'], io), 1)
+    assert.deepEqual(io.errors, [
+      'baori.config.ts still holds a connections block, which now lives in its own file. Move ' +
+        'each connection into config/connections.ts with defineConnections, and keep only the ' +
+        'namespace in baori.config.ts.',
+    ])
+    writeFileSync(
+      join(root, 'baori.config.ts'),
+      "export const config = { namespace: 'com.acme' }\n",
+    )
+    mkdirSync(join(root, 'config'))
+    writeFileSync(
+      join(root, 'config/connections.ts'),
+      connectionsFile(block).replace('BAORI', '../../../../src/index.js'),
+    )
+    const next = buildInChild(root)
+    assert.equal(next.status, 0, next.stderr)
+    assert.match(read(root, '.baori/connections.json'), /"shop"/)
   }))
