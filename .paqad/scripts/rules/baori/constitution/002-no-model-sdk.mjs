@@ -5,7 +5,7 @@
 // scope: changed-files
 // runtime: node
 // per_file: true
-// false_positive_surface: "Host names in comments and test files are not checked, nor in Go files directly inside runtime/internal/models/<driver>/, the guard's model adapters; a string that only looks like an import inside a template literal could match."
+// false_positive_surface: "Host names in comments and test files are not checked (a package.json is checked whole, as it has no comments), nor in Go files directly inside runtime/internal/models/<driver>/, the guard's model adapters; a string that only looks like an import inside a template literal could match."
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -44,6 +44,10 @@ for (const file of files) {
         add(file, at + 1 || 1, `${file} lists the model SDK "${name}" in ${key}. Fix: remove it; ${WHY}.`);
       }
     }
+    lines.forEach((line, i) => {
+      const h = HOST.exec(line);
+      if (h) add(file, i + 1, `${file} names the model API host ${h[1]}. Fix: remove it; ${WHY}.`);
+    });
     continue;
   }
   let inBlock = false;
