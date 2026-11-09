@@ -1,0 +1,66 @@
+{
+  "id": "D-01M6ZF33EQJEYSTNWR43H4FD3N",
+  "category": "architecture-path",
+  "title": "How to close the routes around an approval's false (TD-01M6PS23KMSZ2X5NFE6V9VJV53)",
+  "context": "Nine routes let a write out after an approval's false with nobody asked. A lying tool, a wrong value in the data and a misdeclared read cannot be told apart by a guard reading data; six routes can be refused.",
+  "options": [
+    {
+      "option_key": "both",
+      "label": "In live mode a false never skips asking, and the six code-visible routes are refused in both modes",
+      "one_line_preview": "In live mode a false never skips asking, and the six code-visible routes are refused in both modes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "live",
+      "label": "Only: in live mode a false never skips asking",
+      "one_line_preview": "Only: in live mode a false never skips asking",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "six",
+      "label": "Only: refuse the six code-visible routes",
+      "one_line_preview": "Only: refuse the six code-visible routes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "open",
+      "label": "Leave the TD open",
+      "one_line_preview": "Leave the TD open",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "both",
+  "created_at": "2026-11-09T06:14:23.959Z",
+  "status": "resolved",
+  "change": "01M6ZF2X4J0QWKDXHYKVDCWEK8",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "The earlier routes answers (D-01M6PVBZ3XWC30JN2YYAXFGQ1J, D-01M6NWBRXCV9K2H0AZXRXXMNTZ) carried these routes to this TD; the owner answered this new question directly in chat."
+  },
+  "chosen": "both",
+  "rationale": "The owner chose Both in chat: in live mode a false never skips asking, the six code-visible routes are refused in both modes, the misdeclared read stays open with its reason.",
+  "resolved_at": "2026-11-09T06:14:30.371Z",
+  "decision_id": "D-01M6ZF33EQJEYSTNWR43H4FD3N",
+  "fingerprint": "sha256:c99023a1fddc18820000f5a8e38f59fdfd4ef669156409bc74cb6f459c2a5cea",
+  "question": "How to close the routes around an approval's false (TD-01M6PS23KMSZ2X5NFE6V9VJV53)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M6ZF2X4J0QWKDXHYKVDCWEK8",
+  "ttl_until": "2027-02-07T06:14:23.959Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "both",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-09T06:14:30.371Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose Both in chat: in live mode a false never skips asking, the six code-visible routes are refused in both modes, the misdeclared read stays open with its reason."
+  }
+}

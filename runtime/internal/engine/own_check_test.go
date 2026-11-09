@@ -72,7 +72,7 @@ func TestTheGuardsOwnCheckDecidesWhetherAFalseSkips(t *testing.T) {
 		{"exactly 100 under >=", map[string]any{totalKey: 100.0}, checkOf(">=", 100), asks},
 		{"exactly 1000 under > 1000", map[string]any{totalKey: 1000.0}, checkOf(">", 1000), skips},
 		{"a little above", map[string]any{totalKey: 100.01}, checkOf(">", 100), asks},
-		{"held as text", map[string]any{totalKey: "40"}, checkOf(">", 100), asks},
+		{heldAsText, map[string]any{totalKey: "40"}, checkOf(">", 100), asks},
 		{"null", map[string]any{totalKey: nil}, checkOf(">", 100), asks},
 		{"absent at the last segment", map[string]any{"elsewhere": 1.0}, checkOf(">", 100), asks},
 		{"absent at the first segment", "plain text", checkOf(">", 100), asks},

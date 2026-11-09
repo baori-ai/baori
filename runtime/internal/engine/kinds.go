@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/schema"
@@ -265,4 +266,34 @@ func (r *runner) tellChannels(a at, via map[string]any, text string) []any {
 		sent = append(sent, channel)
 	}
 	return sent
+}
+
+// heldToTheLineOfASkip holds a read fallback's whole input to the line of each upper check that cleared a skip of the
+// write it falls back from. Nobody answered that skip, so a field of the fallback's own has only the line to answer
+// to. A fallback under an approval a person answered is left to what the person approved.
+func (w *writer) heldToTheLineOfASkip(origin string) error {
+	for _, path := range w.r.approvalsBinding(origin) {
+		approval, _ := w.r.result(path)
+		judged := check.SkippedCheck(w.r.stepAt(path))
+		if approval.Binding == nil || !approval.Binding.Skipped || judged == nil {
+			continue
+		}
+		if field, value, crossed := check.CrossesLine(judged, w.a.input); crossed {
+			return fmt.Errorf("the approval at %s was skipped, and the fallback's %s is %s, which crosses %s%s",
+				path, check.FieldWords(field), check.ValueWords(value), check.LineMarker, check.Words(judged))
+		}
+	}
+	return nil
+}
+
+// readHeldToASkip holds a read step under a write's path to the line of a skip of that write, as a write fallback is
+// held. A fallback under an approval a person answered is left to what the person approved.
+func (r *runner) readHeldToASkip(a at) (store.StepResult, bool) {
+	w := &writer{r: r, a: a}
+	for origin := parentPath(a.path); origin != ""; origin = parentPath(origin) {
+		if err := w.heldToTheLineOfASkip(origin); err != nil {
+			return w.refuse(events.NameApprovalRefused, err.Error(), 1), true
+		}
+	}
+	return store.StepResult{}, false
 }
