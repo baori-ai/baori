@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -83,6 +84,9 @@ type Options struct {
 	// Models makes AI steps call their models. Nil answers every AI step with its fake.
 	Models *Models
 }
+
+// Models is what a guard with live models calls; see modelcall.Models.
+type Models = modelcall.Models
 
 // Engine runs plans. Each run is driven by a goroutine the engine owns; Close stops them and waits.
 type Engine struct {

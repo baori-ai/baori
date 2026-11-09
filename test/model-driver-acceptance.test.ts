@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-/** Each automated criterion of issue #20, with the file and test name that proves it. */
+/** Each automated criterion of the Anthropic model driver, with the file and test name that proves it. */
 const proofs: Record<string, [string, string][]> = {
-  'AC-1': [['test/model-driver-acceptance.test.ts', 'every criterion of issue #20']],
+  'AC-1': [
+    ['test/model-driver-acceptance.test.ts', 'every criterion of the Anthropic model driver'],
+  ],
   'AC-2': [
     [
       'runtime/internal/engine/model_leak_test.go',
@@ -14,17 +16,33 @@ const proofs: Record<string, [string, string][]> = {
     ['packages/baori/test/models-compile.test.ts', 'compiles to a valid models file'],
   ],
   'AC-3': [['packages/baori/test/cli-dev-live.test.ts', 'AC-3: dev --live hands the key']],
-  'AC-4': [['runtime/internal/engine/budget_test.go', 'TestAC4SpendEqualToTheBudget']],
+  'AC-4': [
+    ['runtime/internal/engine/budget_test.go', 'TestAC4SpendEqualToTheBudget'],
+    ['runtime/internal/engine/modelcall/budget_test.go', 'TestAC4ATokenBudgetIsReached'],
+  ],
   'AC-5': [['runtime/internal/engine/budget_test.go', 'TestAC5RunSpendIsTheSum']],
   'AC-6': [['runtime/internal/engine/budget_test.go', 'TestAC6OneAnswerMayCrossTheBudget']],
-  'AC-7': [['runtime/internal/engine/model_test.go', 'TestAC7ACallPastItsLimit']],
+  'AC-7': [['runtime/internal/engine/modelcall/modelcall_test.go', 'TestAC7ACallPastItsLimit']],
   'AC-8': [['runtime/internal/engine/budget_test.go', 'TestAC8AFallbackThatSpendsNoTokens']],
-  'AC-9': [['runtime/internal/engine/model_test.go', 'TestAC9WhenTheFirstModelStaysTransient']],
-  'AC-10': [['runtime/internal/engine/model_test.go', 'TestAC10ASchemaInvalidAnswer']],
-  'AC-11': [['runtime/internal/engine/model_test.go', 'TestAC11ARefusalIsNeverRetried']],
-  'AC-12': [['runtime/internal/engine/model_test.go', 'TestAC12A429WaitsItsCappedRetryAfter']],
+  'AC-9': [
+    [
+      'runtime/internal/engine/modelcall/modelcall_test.go',
+      'TestAC9WhenTheFirstModelStaysTransient',
+    ],
+  ],
+  'AC-10': [
+    ['runtime/internal/engine/modelcall/modelcall_test.go', 'TestAC10ASchemaInvalidAnswer'],
+  ],
+  'AC-11': [
+    ['runtime/internal/engine/modelcall/modelcall_test.go', 'TestAC11ARefusalIsNeverRetried'],
+  ],
+  'AC-12': [
+    ['runtime/internal/engine/modelcall/modelcall_test.go', 'TestAC12A429WaitsItsCappedRetryAfter'],
+  ],
   'AC-13': [['packages/baori/test/model-error-cases.ts', 'AC-13: a manifest model name']],
-  'AC-14': [['runtime/internal/engine/model_test.go', 'TestAC14AnUngrantedModelConnection']],
+  'AC-14': [
+    ['runtime/internal/engine/modelcall/modelcall_test.go', 'TestAC14AnUngrantedModelConnection'],
+  ],
   'AC-15': [
     ['runtime/internal/models/anthropic/client_test.go', 'TestAC15AnAnsweredCall'],
     ['runtime/internal/models/models_test.go', 'AC-15 host'],
@@ -46,7 +64,7 @@ const proofs: Record<string, [string, string][]> = {
   'AC-19': [['examples/acme-shop/tests/support/models.test.ts', 'AC-19']],
 }
 
-void test('every criterion of issue #20 names a test that exists', () => {
+void test('every criterion of the Anthropic model driver names a test that exists', () => {
   for (const [criterion, list] of Object.entries(proofs)) {
     for (const [file, name] of list) {
       assert.ok(readFileSync(file, 'utf8').includes(name), `${criterion}: ${file} has no ${name}`)

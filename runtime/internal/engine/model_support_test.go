@@ -36,16 +36,6 @@ func (s *scripted) Call(ctx context.Context, req models.Request) models.Answer {
 	return list[0]
 }
 
-func (s *scripted) models() []string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	called := []string{}
-	for _, req := range s.calls {
-		called = append(called, req.Model)
-	}
-	return called
-}
-
 func eur(in, out float64) models.Price {
 	return models.Price{In: in, Out: out, Currency: fakeEUR}
 }
@@ -70,6 +60,14 @@ func (b *bench) useModels(caller *scripted) {
 		Logger: slog.New(slog.DiscardHandler),
 		Models: &engine.Models{Table: liveTable(), Callers: map[string]models.Caller{anthropic: caller}},
 	})
+}
+
+func runLive(b *bench, caller *scripted, text string) string {
+	b.t.Helper()
+	b.useModels(caller)
+	runID := b.runToRest(decodePlan(b.t, text), map[string]any{})
+	b.expectValidStream(runID)
+	return runID
 }
 
 func answered(output map[string]any, in int) models.Answer {
