@@ -15,7 +15,7 @@ session: "74e24991-53bc-43c7-9fba-c152607fac47"
 created_at: "2026-11-05T15:09:15.146Z"
 reopened_at: null
 issue: null
-closed_reason: "The sealed child runs with --no-experimental-sqlite; require, import and process.getBuiltinModule cannot reach node:sqlite on the real worker and no file appears outside scratch. D-01M6P4G9CZ1G50KNDT2VQ55T9P."
+closed_reason: "Already closed in code: the sealed worker child runs with --no-experimental-sqlite (packages/baori/src/worker/child-flags.ts), as the compile child does. test/worker-boundary-links.test.ts AC-10 runs DatabaseSync on a path outside scratch through import, require and process.getBuiltinModule, on a read and on a write: each is refused and no file exists afterwards. ATTACH and VACUUM INTO go through the same module and are gone with it."
 ---
 
 ## What

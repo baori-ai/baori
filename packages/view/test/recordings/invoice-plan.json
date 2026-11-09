@@ -1,0 +1,103 @@
+{
+  "plan": 1,
+  "agent": "invoice-review",
+  "namespace": "com.northwind",
+  "module": "accounts",
+  "version": "1.0.0",
+  "title": "Invoice review",
+  "risk": "medium",
+  "manifest": {
+    "job": "Decide whether an invoice is complete and file it for payment with a note.",
+    "owner": { "team": "accounts", "person": "lena@northwind.example" },
+    "success": ["A complete invoice under 500 EUR is filed without a person."],
+    "never": ["File an invoice from a supplier that is not on the list."],
+    "riskDrivers": ["reads supplier data"]
+  },
+  "input": {
+    "type": "object",
+    "properties": {
+      "id": { "type": "string" },
+      "subject": { "type": "string" },
+      "body": { "type": "string" }
+    },
+    "required": ["id", "subject", "body"],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": { "filed": { "type": "boolean" } },
+    "required": ["filed"],
+    "additionalProperties": false
+  },
+  "steps": [
+    {
+      "id": "kind",
+      "kind": "ai",
+      "title": "Read the invoice",
+      "output": { "type": "string" }
+    },
+    {
+      "id": "invoice",
+      "kind": "tool",
+      "tool": "get-invoice",
+      "title": "Look up the invoice",
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "total": { "type": "number" },
+          "currency": { "type": "string" },
+          "status": { "type": "string" }
+        }
+      }
+    },
+    {
+      "id": "supplier",
+      "kind": "tool",
+      "tool": "get-supplier",
+      "title": "Look up the supplier",
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "since": { "type": "string" }
+        }
+      }
+    },
+    {
+      "id": "earlier",
+      "kind": "tool",
+      "tool": "count-invoices",
+      "title": "Count earlier invoices",
+      "output": {
+        "type": "object",
+        "properties": { "count": { "type": "number" } }
+      }
+    },
+    {
+      "id": "largeInvoice",
+      "kind": "approval",
+      "title": "When invoice total is over 500, the finance lead approves within 1 day",
+      "approvers": ["finance-lead"],
+      "within": "1d",
+      "via": {},
+      "condition": {
+        "reads": ["invoice.total"],
+        "label": "when invoice total is over 500",
+        "check": { "read": "invoice.total", "op": ">", "value": 500 }
+      }
+    },
+    {
+      "id": "file",
+      "kind": "tool",
+      "tool": "file-invoice",
+      "access": "write",
+      "title": "File the invoice",
+      "output": {
+        "type": "object",
+        "properties": { "ok": { "type": "boolean" }, "reference": { "type": "string" } }
+      }
+    }
+  ]
+}

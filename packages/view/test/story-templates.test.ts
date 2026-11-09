@@ -136,11 +136,11 @@ void test('AC-5: decisions read their check, their people and their count from t
   )
   assert.equal(
     captions([started(1, { amount: 'y' }), begin(2, 'big', 'approval'), asked(3, 'big')]).at(-1),
-    'The order amount is y, === x, so ops must say yes, within 1 day.',
+    'The amount is y, === x, so ops must say yes, within 1 day.',
   )
   assert.equal(
     one([begin(2, 'gone', 'approval'), asked(3, 'gone')]),
-    'The order total is undefined, over 1, so ops must say yes.',
+    'The nowhere total is undefined, over 1, so ops must say yes.',
   )
 })
 

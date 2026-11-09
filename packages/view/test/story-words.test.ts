@@ -89,6 +89,12 @@ void test('AC-8: money groups en-GB and real durations read in words', () => {
   assert.equal(realDuration(undefined), 'an unknown time')
 })
 
+void test('AC-8: with no plan words a summary names its fields plainly', () => {
+  assert.equal(summarise({ name: 'Nadia', since: '2023-04-02' }), 'Nadia, since 2023')
+  assert.equal(summarise({ count: 2 }), 'count 2')
+  assert.equal(summarise({ id: 'A7', total: 5 }), 'id A7')
+})
+
 void test('AC-8: a long text is cut near the limit at a word boundary with an ellipsis', () => {
   assert.equal(cutNear('short', 10), 'short')
   assert.equal(cutNear('one two three four', 10), 'one two…')
@@ -96,8 +102,12 @@ void test('AC-8: a long text is cut near the limit at a word boundary with an el
 })
 
 void test('AC-8: summaries read fields by name', () => {
-  assert.equal(summarise({ name: 'Nadia', since: '2023-04-02' }), 'Nadia, customer since 2023')
-  assert.equal(summarise({ count: 1 }), '1 recent refund')
+  assert.equal(
+    summarise({ name: 'Nadia', since: '2023-04-02' }, { named: 'customer' }),
+    'Nadia, customer since 2023',
+  )
+  assert.equal(summarise({ count: 1 }, { counted: 'recent refunds' }), '1 recent refund')
+  assert.equal(summarise({ count: 3 }, { counted: 'recent refunds' }), '3 recent refunds')
   assert.equal(summarise({ ok: true }, { okSaid: 'it looks clean' }), 'it looks clean')
   assert.equal(summarise({ ok: false }, { okSaid: 'it looks clean' }), 'not: it looks clean')
   assert.equal(summarise({ ok: true }), 'ok')

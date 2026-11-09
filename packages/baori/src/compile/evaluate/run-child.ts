@@ -1,9 +1,10 @@
 import { relative } from 'node:path'
 
+import { BuildError } from '../../errors/BuildError.js'
+import { catalogCodes, type CatalogCode } from '../../errors/codes.js'
 import { evaluatorStopped } from '../../errors/flow.js'
-import { reasonOf } from './child-failure.js'
-import type { Outcome, Outcomes } from './outcome.js'
 import { besideEvaluate, runSealed } from '../sealed/sealed-node.js'
+import { reasonOf } from './child-failure.js'
 
 /** What the child process loads, where it may read, and how long it may take. */
 export interface ChildTarget {
@@ -14,18 +15,57 @@ export interface ChildTarget {
   readonly limitMs: number
 }
 
-/** Evaluates every mapping of an agent in a sealed child node process. */
-export async function evaluateInChild(target: ChildTarget): Promise<Outcomes> {
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor'])
+
+const isCatalog = (code: unknown): code is CatalogCode =>
+  (catalogCodes as readonly unknown[]).includes(code)
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function parsedOnce(stdout: string): unknown {
+  const lines = stdout.split('\n').filter((line) => line !== '')
+  if (lines.length !== 1) return undefined
   try {
-    const stdout = await runSealed({
+    return JSON.parse(lines[0] ?? '', (key, value: unknown) =>
+      UNSAFE_KEYS.has(key) ? undefined : value,
+    )
+  } catch {
+    return undefined
+  }
+}
+
+function answerOf(stdout: string, subject: string): unknown {
+  const answer = parsedOnce(stdout)
+  const keys = isObject(answer) ? Object.keys(answer) : []
+  if (!isObject(answer) || keys.length !== 1) {
+    throw evaluatorStopped(subject, 'it did not answer one plan or one problem')
+  }
+  if ('plan' in answer && isObject(answer.plan)) return answer.plan
+  const problem = answer.problem
+  if (!isObject(problem) || typeof problem.message !== 'string') {
+    throw evaluatorStopped(subject, 'it did not answer one plan or one problem')
+  }
+  if (isCatalog(problem.code)) throw new BuildError(problem.code, problem.message)
+  throw new Error(problem.message)
+}
+
+/**
+ * Builds an agent's plan in a sealed child node process, which alone imports the agent file. The
+ * child's stdout is read as untrusted: exactly one JSON value holding a plan or a problem.
+ */
+export async function buildInChild(target: ChildTarget): Promise<unknown> {
+  const subject = `${target.agent} in ${relative(target.root, target.file)}`
+  let stdout: string
+  try {
+    stdout = await runSealed({
       root: target.root,
       entry: besideEvaluate('child-entry'),
-      request: { file: target.file, name: target.name },
+      request: { root: target.root, file: target.file, name: target.name, agent: target.agent },
       limitMs: target.limitMs,
     })
-    return new Map(Object.entries(JSON.parse(stdout) as Record<string, Outcome>))
   } catch (error) {
-    const subject = `${target.agent} in ${relative(target.root, target.file)}`
     throw evaluatorStopped(subject, reasonOf(error, target.root))
   }
+  return answerOf(stdout, subject)
 }

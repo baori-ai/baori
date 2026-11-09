@@ -3,6 +3,7 @@ import type { Event, Plan } from '@baori/contract'
 import { reduceAll } from '../reduce-run.js'
 import type { Beat } from './beat-kind.js'
 import { buildBeats, ordered } from './beats.js'
+import { nounOf } from './caption-context.js'
 import { captionOf } from './captions.js'
 import { withChapters, type Chapter } from './chapters.js'
 import { frameOf, framed, type Frame } from './frame/frames.js'
@@ -53,7 +54,7 @@ export const buildStory = (plan: Plan, events: readonly Event[], options: Timing
   const run = reduceAll(sorted)
   const completed = completedIn(sorted)
   const receipt = receiptOf({ plan, events: sorted, beats, run, completed })
-  const ticket = ticketName(run.input)
+  const ticket = ticketName(run.input, nounOf(plan))
   const told = { events: sorted, completed, beats, receipt, ticket, frame: frameOf(plan) }
   return run.durationMs === undefined ? told : { ...told, took: run.durationMs }
 }

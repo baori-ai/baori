@@ -1,8 +1,8 @@
 import { Session } from 'node:inspector'
 
 const marker = 'BAORI_COVERAGE '
-const own = /\/(compile\/evaluate\/(child-entry|resolve-hook)|worker\/sealed\/.+)\.(ts|js)$/
-const isOwn = (script: { readonly url: string }): boolean => own.test(script.url)
+const source = new URL('../../', import.meta.url).href
+const isOwn = (script: { readonly url: string }): boolean => script.url.startsWith(source)
 const session = new Session()
 session.connect()
 session.post('Profiler.enable')

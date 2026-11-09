@@ -53,9 +53,9 @@ void test('AC-3: a run with no person, no cost and no write says so plainly', ()
 })
 
 void test('the ticket is named from its id and subject, or plainly when the input has neither', () => {
-  assert.equal(ticketName({ id: '7' }), 'Ticket 7')
-  assert.equal(ticketName({ subject: 'Hello' }), 'The ticket · Hello')
-  assert.equal(ticketName(undefined), 'The ticket')
+  assert.equal(ticketName({ id: '7' }, 'ticket'), 'Ticket 7')
+  assert.equal(ticketName({ subject: 'Hello' }, 'ticket'), 'The ticket · Hello')
+  assert.equal(ticketName(undefined, 'ticket'), 'The ticket')
 })
 
 void test('AC-39: the receipt rows fall back to plain words when the events say little', () => {

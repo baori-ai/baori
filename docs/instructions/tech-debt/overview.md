@@ -1,6 +1,8 @@
 <!-- paqad:tech-debt:start -->
-- [TD-01M6VGZA84KKRPSKYWJNKF3QAJ](TD-01M6VGZA84KKRPSKYWJNKF3QAJ.md) (follow-up, low): Replay captions use refund words for every agent
-- [TD-01M6VGYD2PF9PAX6C2SG6FW440](TD-01M6VGYD2PF9PAX6C2SG6FW440.md) (bug, low): AC-54 page test races its approve click against waitForResponse
+- [TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB](TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB.md) (gap, medium): A step declared as a read that writes still runs after a skipped approval
+- [TD-01M6XEVV1GKR7JRBWZDPWQ1RBT](TD-01M6XEVV1GKR7JRBWZDPWQ1RBT.md) (gap, medium): A hostile agent file can forge the compile child's one-line answer, plan or catalog-coded problem
+- [TD-01M6X6KSWN8EQBKC2SEVZ1ACME](TD-01M6X6KSWN8EQBKC2SEVZ1ACME.md) (gap, medium): baori.config.ts is imported in the calling process, unsealed
+- [TD-01M6X5XEZYAD08VERY0FTEV4XQ](TD-01M6X5XEZYAD08VERY0FTEV4XQ.md) (follow-up, low): The journey drawing's start says A ticket arrives for every agent
 - [TD-01M6TWBSY4YGEJG4XGJFJ6G73G](TD-01M6TWBSY4YGEJG4XGJFJ6G73G.md) (follow-up, low): Schedule catch-up for times missed while the guard was down
 - [TD-01M6TWBSBBABJ0QAFQNSQB430F](TD-01M6TWBSBBABJ0QAFQNSQB430F.md) (follow-up, medium): Output returned on the entry point that started a run
 - [TD-01M6TWBRREN9H611NFYQA64GR5](TD-01M6TWBRREN9H611NFYQA64GR5.md) (follow-up, high): Protection against a repeated call on a way in
@@ -20,16 +22,11 @@
 - [TD-01M6PX4R54R260BG8MQ1N4SFVZ](TD-01M6PX4R54R260BG8MQ1N4SFVZ.md) (gap, low): The compiler gives no warning for a parallel approval beside an unbound write
 - [TD-01M6PV79ENG93J52MKK1DERKV2](TD-01M6PV79ENG93J52MKK1DERKV2.md) (gap, low): baori dev outlives a parent that dies without a signal reaching it
 - [TD-01M6PS24814ETGHPAQYT41T2W4](TD-01M6PS24814ETGHPAQYT41T2W4.md) (follow-up, low): baori build has no driver discovery, readsPartial or output-growth note
-- [TD-01M6PS23KMSZ2X5NFE6V9VJV53](TD-01M6PS23KMSZ2X5NFE6V9VJV53.md) (gap, medium): Routes around an approval's false that stay open, to settle before live money
 - [TD-01M6PF7TXA70K3MSDMH9YJNR6V](TD-01M6PF7TXA70K3MSDMH9YJNR6V.md) (gap, low): checkEvent lets root keys named after Object.prototype members through the closed events schema
 - [TD-01M6P9JTH1PJMK2AH1DFVQAV56](TD-01M6P9JTH1PJMK2AH1DFVQAV56.md) (debt, low): custom.value takes any field on ten event names the guard writes with fixed keys, and by passes on every CUSTOM event
 - [TD-01M6P9JT3SZVSCS6E8EPN00PDK](TD-01M6P9JT3SZVSCS6E8EPN00PDK.md) (gap, medium): A sealed tool still reaches its process's read window through process.nextTick, the channel Pipe and signals
-- [TD-01M6P8HK8NS9AJ1KWYABX375E9](TD-01M6P8HK8NS9AJ1KWYABX375E9.md) (gap, medium): compileAgent loads the agent file in the calling process, unsealed, so its top-level code can write outside the project
-- [TD-01M6P5CSQK8Y172HVAK5TNR3E7](TD-01M6P5CSQK8Y172HVAK5TNR3E7.md) (gap, medium): A run whose drive holds its lock misses FR-44's one second, and a late answer to it blocks on the lock
 - [TD-01M6NW5GDS2G52W9ZHA0SA4KZM](TD-01M6NW5GDS2G52W9ZHA0SA4KZM.md) (gap, medium): A sealed tool can forge a reply to another pending call through the IPC file descriptor
 - [TD-01M6NTKT6T0PN4SD5H3MPKFKV9](TD-01M6NTKT6T0PN4SD5H3MPKFKV9.md) (debt, low): The refund example stream differs from the real stream by named tolerances
-- [TD-01M6NTKSJW36BR4AV170CM391A](TD-01M6NTKSJW36BR4AV170CM391A.md) (follow-up, medium): A denied write answers a stated failure on fakes, and this must not carry into live mode
-- [TD-01M6NTKRAX4XFX7TXPFBR7B7H4](TD-01M6NTKRAX4XFX7TXPFBR7B7H4.md) (gap, medium): remindAfter and escalateAfter are unread, and the run now stops at the deadline with nobody reminded
 - [TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA](TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA.md) (debt, low): The text read of a tool file keeps known limits
 - [TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J](TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J.md) (gap, low): A bare truthy read says is set where a set value can still fail the condition
 - [TD-01M6KW9Z2B22AKVPWW6HA7WVM0](TD-01M6KW9Z2B22AKVPWW6HA7WVM0.md) (gap, low): A closing clause on one group entry reads as covering the whole group

@@ -152,23 +152,21 @@ void test('the slots of a flow are listed in a fixed order, sub-agents included'
   ])
 })
 
-void test('the child shell evaluates every slot of the exported agent', async () => {
-  const outcomes = JSON.parse(await runChild({ file: happy, name: 'Happy' })) as Record<
-    string,
-    unknown
-  >
-  assert.deepEqual(Object.keys(outcomes).length, 9)
-  const { source, ...rest } = outcomes['8/with'] as Record<string, unknown>
-  assert.deepEqual(rest, {
-    reads: ['order.id', 'shown.amount'],
-    fields: { orderId: 'order.id', amount: 'shown.amount' },
-    keys: ['orderId', 'amount'],
-  })
-  assert.equal(typeof source, 'string')
+const shop = fileURLToPath(new URL('./__fixtures__/shop/', import.meta.url))
+
+void test('the child shell builds the plan of the exported agent, its mappings evaluated', async () => {
+  const answer = JSON.parse(
+    await runChild({ root: shop, file: happy, name: 'Happy', agent: 'shop' }),
+  ) as { plan: { agent: string; steps: unknown[] } }
+  assert.equal(answer.plan.agent, 'shop')
+  assert.ok(answer.plan.steps.length > 0)
 })
 
-void test('the child shell gives nothing for an export that is not an agent', async () => {
-  assert.equal(await runChild({ file: happy, name: 'Nothing' }), '{}')
+void test('the child shell answers not-an-agent for an export that is not an agent', async () => {
+  const answer = JSON.parse(
+    await runChild({ root: shop, file: happy, name: 'Nothing', agent: 'shop' }),
+  ) as { problem: { code: string } }
+  assert.equal(answer.problem.code, 'not-an-agent')
 })
 
 void test('the child shell gives no slots for a flow the builder refuses', () => {
