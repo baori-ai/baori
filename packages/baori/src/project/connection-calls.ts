@@ -1,7 +1,7 @@
 import { readCode } from './code-text.js'
 
 const CALL = /\bthis\s*\.\s*connection\s*(?:<[^()]*>)?\s*\(([^)]*)\)/gu
-const LITERAL = /\bthis\s*\.\s*connection\s*(?:<[^()]*>)?\s*\(\s*(['"])([^'"\\]*)\1\s*\)/gu
+const LITERAL = /^(['"])([^'"\\]*)\1$/u
 
 /** The this.connection() calls of a tool file: the names given as literals, and whether any was not one. */
 export interface ConnectionCalls {
@@ -15,11 +15,10 @@ export interface ConnectionCalls {
  */
 export function connectionCalls(source: string): ConnectionCalls {
   const { code, certain } = readCode(source)
-  const inCode = [...code.matchAll(CALL)].map((match) => match[1]?.trim())
-  const names = [...source.matchAll(LITERAL)].map((match) => match[2] ?? '')
-  const literal = inCode.every((argument) => argument === '0')
+  const inCode = [...code.matchAll(CALL)].map((match) => match[1]?.trim() ?? '')
+  const names = inCode.flatMap((argument) => LITERAL.exec(argument)?.[2] ?? [])
   return {
     names: [...new Set(names)].sort(),
-    unread: !certain || !literal || names.length !== inCode.length,
+    unread: !certain || names.length !== inCode.length,
   }
 }
