@@ -4,7 +4,7 @@ The metadata of Baori's Anthropic model driver. It holds no logic: the guard mak
 
 - The connection it needs: driver `anthropic`, with its key read through `env('ANTHROPIC_API_KEY')`.
 - The pinned model ids it answers, never a `-latest` alias.
-- The pinned Messages API version, `2023-06-01`, and the one host, `api.anthropic.com`.
+- The pinned Messages API version, `2023-06-01`. The host it calls is fixed in the guard's adapter, not here.
 - A default price per million tokens for each model, in USD.
 
 `baori build` reads the `baori` block of this package's `package.json`, without running anything in it. The package's one module gives the same block as data.
@@ -23,7 +23,7 @@ npm install
 import { driver } from '@baori/model-anthropic'
 
 const haiku = driver.models['claude-haiku-4-5-20251001']
-console.log(driver.host, haiku?.price)
+console.log(driver.version, haiku?.price)
 ```
 
 ## Docs

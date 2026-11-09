@@ -4,13 +4,12 @@ export interface DriverModel {
   readonly price: { readonly in: number; readonly out: number; readonly currency: string }
 }
 
-/** A model driver's metadata: the connection it needs, its one host, its API version and its pinned models. */
+/** A model driver's metadata: the connection it needs, its API version and its pinned models. */
 export interface DriverMetadata {
   readonly driver: string
   readonly kind: 'model'
   readonly key: string
   readonly env: string
-  readonly host: string
   readonly version: string
   readonly models: Readonly<Record<string, DriverModel>>
 }
