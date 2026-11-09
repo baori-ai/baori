@@ -68,6 +68,7 @@ const events = await one('events.json', 'Event')
 const entries = await one('entries.json', 'Entries')
 const keys = await one('keys.json', 'Keys')
 const connections = await one('connections.json', 'Connections')
+const models = await one('models.json', 'Models')
 
 const seen = new Set<string>()
 function dedupe(src: string): string {
@@ -97,6 +98,8 @@ writeFileSync(
     dedupe(keys) +
     '\n' +
     dedupe(connections) +
+    '\n' +
+    dedupe(models) +
     '\n' +
     customEvents(),
 )
