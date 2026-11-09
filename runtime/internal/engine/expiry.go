@@ -339,8 +339,11 @@ func (r *runner) noteHanded(h handed) {
 }
 
 // noteNudge writes approval.reminded or approval.escalated and tells the approval's channels. Escalation names
-// escalateTo and makes nobody an approver.
+// escalateTo and makes nobody an approver. An approval answered while its nudge waited for the lock gets none.
 func (r *runner) noteNudge(a at, h handed) {
+	if current, err := r.e.options.Store.Approval(h.approval.ID); err != nil || current.Status != store.ApprovalPending {
+		return
+	}
 	name, words := events.NameApprovalReminded, "Reminder: "
 	value := map[string]any{keyApproval: h.approval.ID, keyStep: ref(a), "waitingFor": waitingFor(h.approval)}
 	if h.nudge == store.NudgeEscalate {

@@ -111,3 +111,21 @@ func TestAC3ARunWhoseDriveIsBusyIsRemindedWithoutTheSweepWaiting(t *testing.T) {
 		expect(t, "the busy run stops at its deadline", b.status(busy), store.RunStopped)
 	})
 }
+
+func TestANudgeThatWaitedForTheLockIsDroppedOnceTheApprovalIsAnswered(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		runID := b.runToRest(planOf(b.t, nudgedAsk), nil)
+		pass(remindLength)
+		release := b.engine.HoldRun(runID)
+		if err := b.engine.ExpireDue(); err != nil {
+			b.t.Fatalf("sweeping: %v", err)
+		}
+		answer := store.Answer{By: "a", Slot: leadSlot, Decision: store.ApprovalApproved, Revision: 1, At: time.Now()}
+		if _, err := b.store.AnswerApproval(pendingApproval(b).ID, answer); err != nil {
+			b.t.Fatalf("answering: %v", err)
+		}
+		release()
+		b.engine.Wait()
+		expectNudges(b, runID, 0, 0)
+	})
+}
