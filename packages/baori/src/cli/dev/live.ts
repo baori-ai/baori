@@ -4,7 +4,12 @@ import { parseEnv } from 'node:util'
 
 import { checkModels, type Models, type Plan } from '@baori/contract'
 
-import { commandEnvironment, type Environment } from '../../config.js'
+import {
+  commandEnvironment,
+  dropFromEnvironment,
+  environmentWith,
+  type Environment,
+} from '../../config.js'
 import type { Io } from '../io.js'
 import { devLiveGrey, devLiveNoModels } from '../../errors/config/live.js'
 import { modelsFile } from '../build/config-files.js'
@@ -93,7 +98,7 @@ function connectionKeys(root: string, names: readonly string[]): string[] {
 /** Checks the model connections, prints what is live and takes the keys out of this process. */
 export function goLive(root: string, plans: readonly Plan[], io: Io): LiveStart {
   const live = liveStart(root, plans, commandEnvironment())
-  for (const key of Object.keys(live.keys)) Reflect.deleteProperty(process.env, key)
+  dropFromEnvironment(Object.keys(live.keys))
   for (const line of live.lines) io.out(line)
   return live
 }
@@ -104,5 +109,5 @@ export function liveSpawn(live: LiveStart | undefined): {
   readonly options: { readonly env?: NodeJS.ProcessEnv }
 } {
   if (live === undefined) return { flags: [], options: {} }
-  return { flags: live.flags, options: { env: { ...process.env, ...live.keys } } }
+  return { flags: live.flags, options: { env: environmentWith(live.keys) } }
 }

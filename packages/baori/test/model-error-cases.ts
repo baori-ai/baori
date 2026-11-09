@@ -1,10 +1,10 @@
-import type { CatalogCode } from '../src/index.js'
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { liveStart } from '../src/cli/dev/live.js'
+import type { CatalogCode } from '../src/index.js'
 import { runConfig } from '../src/compile/config/run-config.js'
 import { compileWith, modelConnections, refundPlan, shopSpecs } from './model-support.js'
 import { within } from './config-support.js'
