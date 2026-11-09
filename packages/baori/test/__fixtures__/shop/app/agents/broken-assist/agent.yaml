@@ -2,5 +2,7 @@ name: broken-assist
 version: 1.0.0
 job: Help the shop agent.
 risk: low
+connections: [shop:read]
+
 tools:
   find-order: read

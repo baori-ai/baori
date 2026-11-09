@@ -15,7 +15,7 @@ npm run build
 
 ## Example
 
-The project's `tsconfig.json` extends `baori/tsconfig.starter.json`. The refund agent's flow is in `app/support/agents/refund/Refund.ts`; its permissions are in `app/support/agents/refund/agent.yaml` and the project's connections in `baori.config.ts`. Compile it:
+The project's `tsconfig.json` extends `baori/tsconfig.starter.json`. The refund agent's flow is in `app/support/agents/refund/Refund.ts`; its permissions are in `app/support/agents/refund/agent.yaml` and the project's connections in `config/connections.ts`. `npx baori doctor` shows each connection green or grey. Compile it:
 
 ```ts
 import { compileAgent } from 'baori'

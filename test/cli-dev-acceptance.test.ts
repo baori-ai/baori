@@ -150,3 +150,13 @@ void test('AC-11: a SIGINT to the group through npm exits 0 with no crash senten
   assert.ok(recorded.every(isGone), String(recorded))
   assert.ok(!held.lines().some((line) => line.includes('stopped on its own')))
 })
+
+void test('AC-27: Acme Shop reaches the living view with the doctor table as information only', () => {
+  const lines = dev.lines().filter((line) => !prefix.test(line))
+  const head = lines.indexOf(
+    'Connections, for information only: this runs on fakes, so a grey row stops nothing.',
+  )
+  assert.ok(head >= 0 && head < lines.findIndex((line) => line.startsWith('View: ')))
+  assert.ok(String(lines[head + 1]).includes(' carrier (http, not granted): '))
+  assert.ok(lines.includes('● green  shop (fakes, granted): ready'))
+})

@@ -1,0 +1,55 @@
+import { extname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { connectionsFormat } from '@baori/contract'
+
+import { BuildError } from '../../errors/BuildError.js'
+import { catalogCodes, type CatalogCode } from '../../errors/codes.js'
+import { configFileFailed } from '../../errors/config/connections.js'
+import { sealedReadAllowance } from '../../project/allowance.js'
+import { configFilesOf } from '../../project/config-files.js'
+import { reasonOf } from '../evaluate/child-failure.js'
+import { runSealed } from '../sealed/sealed-node.js'
+import type { ConfigAnswer, ConfigCompiled } from './child-main.js'
+
+const childEntry = fileURLToPath(
+  new URL(`./child-entry${extname(fileURLToPath(import.meta.url))}`, import.meta.url),
+)
+
+/** The config of a project with no config/ folder: no connection and no key. */
+export const emptyConfig: ConfigCompiled = {
+  connections: { format: connectionsFormat, connections: {} },
+  keys: [],
+}
+
+const isCode = (code: string | undefined): code is CatalogCode =>
+  (catalogCodes as readonly string[]).includes(code ?? '')
+
+async function answerOf(
+  root: string,
+  files: readonly string[],
+  limitMs: number,
+): Promise<ConfigAnswer> {
+  const request = { root, files }
+  try {
+    const allowance = sealedReadAllowance(root)
+    const stdout = await runSealed({ root, entry: childEntry, request, limitMs, allowance })
+    return JSON.parse(stdout) as ConfigAnswer
+  } catch (error) {
+    throw configFileFailed(files.join(', '), reasonOf(error, root))
+  }
+}
+
+/**
+ * Loads every file of config/ once in the sealed child, which sees no environment and cannot read
+ * .env, and gives the compiled connections and env key names, or stops naming the file.
+ */
+export async function runConfig(root: string, limitMs = 10_000): Promise<ConfigCompiled> {
+  const files = configFilesOf(root)
+  if (files.length === 0) return emptyConfig
+  const answer = await answerOf(root, files, limitMs)
+  if ('compiled' in answer) return answer.compiled
+  const { file, code, message } = answer.problem
+  if (isCode(code)) throw new BuildError(code, message)
+  throw configFileFailed(file, message.split('\n')[0] ?? message)
+}

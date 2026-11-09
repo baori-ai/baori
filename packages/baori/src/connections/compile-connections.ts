@@ -1,0 +1,97 @@
+import type { Connection, Connections, EnvKey, Plain } from '@baori/contract'
+
+import { connectionsFormat } from '@baori/contract'
+
+import { badSetting, toolsList } from '../errors/config/connections.js'
+import type { ConnectionSpec } from './define-connections.js'
+import { driverOf } from './drivers.js'
+import { isEnvRead } from './env.js'
+import { hostsOf, type Owner } from './hosts.js'
+import { plainSettings } from './secrets.js'
+
+/** One connection as a config file declared it. */
+export interface Declared extends Owner {
+  readonly spec: ConnectionSpec
+}
+
+interface Split {
+  readonly plain: Plain | undefined
+  readonly env: EnvKey[]
+}
+
+const byName = <T>(entries: [string, T][]): [string, T][] =>
+  entries.sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
+
+function split(value: unknown, setting: string): Split {
+  if (isEnvRead(value))
+    return { plain: undefined, env: [{ setting, key: value.key, fallback: value.fallback }] }
+  if (Array.isArray(value)) {
+    const parts = value.map((item: unknown, at) => split(item, `${setting}.${String(at)}`))
+    return {
+      plain: parts.flatMap((part) => (part.plain === undefined ? [] : [part.plain])),
+      env: parts.flatMap((part) => part.env),
+    }
+  }
+  if (typeof value === 'object' && value !== null)
+    return splitMap(value as Record<string, unknown>, `${setting}.`)
+  return { plain: value as Plain, env: [] }
+}
+
+function splitMap(map: Record<string, unknown>, prefix: string): Split {
+  const plain: Record<string, Plain> = {}
+  const env: EnvKey[] = []
+  for (const [name, value] of byName(Object.entries(map))) {
+    const part = split(value, `${prefix}${name}`)
+    if (part.plain !== undefined) plain[name] = part.plain
+    env.push(...part.env)
+  }
+  return { plain, env }
+}
+
+function checkSettings(declared: Declared, accepts: readonly string[]): void {
+  const { file, connection, spec } = declared
+  if ('tools' in spec)
+    throw toolsList(
+      file,
+      connection,
+      Array.isArray(spec.tools) ? spec.tools.join(', ') : 'using it',
+    )
+  const unknown = Object.keys(spec).find((name) => name !== 'driver' && !accepts.includes(name))
+  if (unknown === undefined) return
+  const taken = accepts.length === 0 ? 'takes no settings' : `takes ${accepts.join(', ')}`
+  throw badSetting(
+    file,
+    connection,
+    `has the setting ${unknown}, but the driver ${spec.driver} ${taken}`,
+  )
+}
+
+function compileOne(declared: Declared): Connection {
+  const { driver: name, hosts, ...settings } = declared.spec
+  const driver = driverOf(declared.file, declared.connection, name)
+  checkSettings(declared, driver.accepts)
+  const secret = plainSettings(settings, '').find(driver.secret)
+  if (secret !== undefined)
+    throw badSetting(
+      declared.file,
+      declared.connection,
+      `gives the secret setting ${secret} as a plain value. Read it with env('<KEY>') so the ` +
+        'value stays out of every compiled file',
+    )
+  const { plain, env } = splitMap(settings, '')
+  const compiled = { driver: driver.name, settings: plain as Record<string, Plain>, env }
+  if (!driver.hosts) return compiled
+  if (isEnvRead(hosts))
+    throw badSetting(
+      declared.file,
+      declared.connection,
+      'reads hosts through env(); state them plainly',
+    )
+  return { ...compiled, hosts: hostsOf(declared, hosts) }
+}
+
+/** Compiles connections to the file the guard and doctor read: names, drivers, plain settings, key names and hosts. */
+export function compileConnections(declared: readonly Declared[]): Connections {
+  const entries = declared.map((one): [string, Connection] => [one.connection, compileOne(one)])
+  return { format: connectionsFormat, connections: Object.fromEntries(byName(entries)) }
+}

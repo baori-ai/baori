@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-07T12:14:40.753Z
-rule_files_hash: sha256-8fce82d49217f68a213570b64f78e21dbd051051393dadc8303e94f9399b94d3
+generated_at: 2026-11-09T16:42:48.782Z
+rule_files_hash: sha256-2af5725af26d0b7c45f65e33251cab76299565bdc074460058b00559cf213f66
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -557,6 +557,20 @@ rules:
         runtime: node
         scope: changed-files
         last_validated_at: 2026-11-04T20:44:27.290Z
+        fixtures_passed: true
+  - id: RL-0d75
+    source: docs/instructions/rules/baori/code-shape.md
+    text: A file under an `app/**/tools/` folder makes no value import from `app/fakes/`; it reaches a fake through `this.connection('<name>')`. A type-only import passes, and test fixtures are exempt.
+    text_hash: 13528e0edaa289e1dfff822c16469a63b6d814cf7d5641330c54a180b2d97610
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/code-shape/006-no-direct-fake-import.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-09T16:02:34.243Z
         fixtures_passed: true
   - id: RL-8808
     source: docs/instructions/rules/baori/constitution.md
@@ -1355,6 +1369,20 @@ rules:
       kind: heuristic
     enforced_by: []
     scripts: []
+  - id: RL-9d1e
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: In an application, `process.env` and `env()` appear only in the files of `config/`; a tool reaches an outside system through `this.connection()`, and the build keeps key names, never values. Test fixtures are exempt, and `packages/` is left to RL-030b.
+    text_hash: e6447dd53bd58c56556f4fb728efd12289d26458009ed7d9dc28fc46c9142eb5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/security-by-default/003-env-outside-config.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-09T16:02:33.610Z
+        fixtures_passed: true
   - id: RL-0b2d
     source: docs/instructions/rules/baori/testing.md
     text: Coverage is at least 95% for lines, branches and functions in every package. TypeScript runs `node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**'` (Node 22.8 or later); Go runs `go test -race -covermode=atomic -coverprofile` and the gate fails when `go tool cover -func` reports a package below 95%. Generated files, examples, scripts and Go `main()` functions are excluded. By the owner's ruling, `packages/view` gates `src/state`, `src/diagram` and `src/data` only and leaves out `src/components`, `src/hooks` and `src/main.tsx`, which get render tests and the browser walk with no number. The floor never goes down.

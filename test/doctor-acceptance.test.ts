@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+
+import { bin, shop } from './cli-harness.js'
+
+const environment = { PATH: process.env.PATH ?? '' }
+
+const doctor = (cwd: string) =>
+  spawnSync(process.execPath, [bin, 'doctor'], { cwd, encoding: 'utf8', env: environment })
+
+void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a set key turns its row green', () => {
+  const build = spawnSync(process.execPath, [bin, 'build'], { cwd: shop, encoding: 'utf8' })
+  assert.equal(build.status, 0, build.stderr)
+  const root = mkdtempSync(join(tmpdir(), 'baori-acme-doctor-'))
+  try {
+    cpSync(join(shop, '.baori'), join(root, '.baori'), { recursive: true })
+    writeFileSync(join(root, '.env'), '')
+    const grey = doctor(root)
+    assert.equal(grey.status, 0, grey.stderr)
+    const rows = grey.stdout.trim().split('\n')
+    assert.deepEqual(rows, [
+      'Connections, judged for live mode:',
+      '○ grey  carrier (http, not granted): CARRIER_TOKEN not set',
+      '  Fix: Set CARRIER_TOKEN in .env or the environment, then run baori doctor again.',
+      '● green  payments (fakes, granted): ready',
+      '● green  shop (fakes, granted): ready',
+    ])
+    writeFileSync(join(root, '.env'), 'CARRIER_TOKEN=set-for-the-test\n')
+    const green = doctor(root)
+    assert.equal(green.status, 0, green.stderr)
+    assert.deepEqual(green.stdout.trim().split('\n'), [
+      rows[0],
+      '● green  carrier (http, not granted): ready',
+      ...rows.slice(3),
+    ])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+void test('AC-26: Acme Shop builds with no compile warning, only its deliberate public route noted', () => {
+  const run = spawnSync(process.execPath, [bin, 'build', '--json'], { cwd: shop, encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stderr)
+  const built = JSON.parse(run.stdout) as {
+    agents: { name: string; warnings: unknown[] }[]
+    entryWarnings: { file: string }[]
+  }
+  assert.deepEqual(
+    built.agents.map(({ name, warnings }) => [name, warnings.length]),
+    [
+      ['fraud-check', 0],
+      ['nightly-report', 0],
+      ['order-status', 0],
+      ['refund', 0],
+    ],
+  )
+  assert.deepEqual(
+    built.entryWarnings.map(({ file }) => file),
+    ['entries/agents.ts'],
+  )
+})

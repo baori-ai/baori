@@ -285,3 +285,24 @@ void test('dev stops on a build error before anything starts', async () => {
   assert.ok(ended instanceof BuildError)
   assert.equal(dev.scratch(), '')
 })
+
+void test('AC-15: on fakes with a key unset, dev prints the doctor table as information and keeps running', async () => {
+  const config =
+    "import { defineConnections, env } from '../../../../src/index.js'\n\n" +
+    'export const c = defineConnections({\n' +
+    "  probe: { driver: 'http', hosts: ['api.probe.example'], token: env('DOCTOR_PROBE_KEY') },\n" +
+    '})\n'
+  const dev = startDev('serves', (root) => {
+    mkdirSync(join(root, 'config'))
+    writeFileSync(join(root, 'config/connections.ts'), config)
+  })
+  await until(() => hasLine(dev.io, lastBlockLine), 'the block')
+  const lines = dev.io.lines
+  const head = lines.indexOf(
+    'Connections, for information only: this runs on fakes, so a grey row stops nothing.',
+  )
+  assert.ok(head >= 0 && head < lines.indexOf('Agents:'), lines.join('\n'))
+  assert.equal(lines[head + 1], '○ grey  probe (http, not granted): DOCTOR_PROBE_KEY not set')
+  stopSignal('SIGINT')
+  assert.equal(await dev.ended, 0)
+})

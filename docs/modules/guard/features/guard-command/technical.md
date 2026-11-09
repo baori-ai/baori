@@ -18,6 +18,7 @@
 | `--plans` | `.baori/plans` | Directory of compiled plans; a missing directory stops the start |
 | `--worker` | `http://127.0.0.1:4318` | Address of the worker |
 | `--mode` | `fakes` | `fakes` or `live` |
+| `--connections` | `.baori/connections.json` | The compiled connections. In live mode a tool step reaches only its own connection's hosts by exact name, and with no readable file a tool step on a connection is refused; the sentences are in the [error catalog](../../error-catalog.md). Fakes mode reaches no host |
 | `--allow-remote` | off | Allow a non-loopback `--addr`; without it, such an address is refused. Reported by `GET /api/agents` as `allowRemote` |
 | `--view` | none | Folder of the built view, read from disk per request with no `go:embed`, so `npm run test:go` needs no build |
 | `--samples` | none | Dev-only folder of `<agent>.json` sample lists for a loaded agent name; samples never enter `plan.metadata` |

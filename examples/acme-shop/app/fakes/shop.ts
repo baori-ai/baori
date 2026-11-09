@@ -30,3 +30,6 @@ export const shop = {
     return { count: own.length, total: own.reduce((sum, refund) => sum + refund.amount, 0) }
   },
 }
+
+/** The shop system as a tool reaches it through this.connection(). */
+export type Shop = typeof shop

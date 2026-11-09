@@ -6,6 +6,7 @@ import { startWorker, type RunningWorker } from '../worker/index.js'
 import { bannerOf } from './dev/banner.js'
 import { printBuilt } from './build-command.js'
 import { buildProject, type Built } from './build/build-project.js'
+import { printDoctor } from './doctor/doctor-command.js'
 import { buildGuard, startGuardProcess, type GuardBuild } from './guard-process.js'
 import type { Io } from './io.js'
 import { guardFiles, plansFolder } from './build/plans-folder.js'
@@ -67,14 +68,8 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
     await stopInOrder(set.part, guardPart)
     return 0
   }
-  io.out(
-    bannerOf({
-      agents: built.agents,
-      guardUrl: guard.url,
-      start: stage.start,
-      entries: built.entries,
-    }),
-  )
+  const { agents, entries } = built
+  io.out(bannerOf({ agents, guardUrl: guard.url, start: stage.start, entries }))
   const stopWatching = watchRebuilds(stage, built, { guardUrl: guard.url, set })
   const part = {
     ...set.part,
@@ -122,6 +117,7 @@ async function serve(stage: Omit<Stage, 'binary' | 'start' | 'baseline'>): Promi
   const built = await buildProject(io.cwd)
   const baseline = plansFingerprint(join(built.project.root, plansFolder))
   printBuilt(built.agents, io)
+  printDoctor(io, built.project.root)
   const start = startChoiceOf(built.project)
   writeSamples(projectSamples(built.project), samplesFolder(scratch))
   if (signals.received()) return 0

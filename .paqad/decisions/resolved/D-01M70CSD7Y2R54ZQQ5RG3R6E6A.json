@@ -1,0 +1,52 @@
+{
+  "id": "D-01M70CSD7Y2R54ZQQ5RG3R6E6A",
+  "category": "intake.requirement",
+  "title": "Does a write grant on a connection also allow reading?",
+  "context": "Owner question from the spec round for #18 (security-auditor, integration-architect). Build cross-check and Go guard must use one rule.",
+  "options": [
+    {
+      "option_key": "separate",
+      "label": "Separate grants (Recommended)",
+      "one_line_preview": "Separate grants (Recommended)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "write-covers-read",
+      "label": "Write also allows read",
+      "one_line_preview": "Write also allows read",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "separate",
+  "created_at": "2026-11-09T14:53:23.582Z",
+  "status": "resolved",
+  "change": "01M70B75B8TAMCY9ZFP9G8VYVM",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet covers connection grant access levels; the titles concern routes, replays and the connections.json contents."
+  },
+  "chosen": "separate",
+  "rationale": "Owner picked \"Separate grants (Recommended)\": shop:read and shop:write are granted separately; a read tool needs a read grant even when write is granted.",
+  "resolved_at": "2026-11-09T14:53:31.682Z",
+  "decision_id": "D-01M70CSD7Y2R54ZQQ5RG3R6E6A",
+  "fingerprint": "sha256:8647da19ea331675277459c64eeb2973a4087e206a1bb5ea4e7742f54c8499ea",
+  "question": "Does a write grant on a connection also allow reading?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M70B75B8TAMCY9ZFP9G8VYVM",
+  "ttl_until": "2026-11-23T14:53:23.582Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "separate",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-09T14:53:31.682Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked \"Separate grants (Recommended)\": shop:read and shop:write are granted separately; a read tool needs a read grant even when write is granted."
+  }
+}

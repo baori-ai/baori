@@ -7,5 +7,7 @@ owner:
   team: support
 job: Score how likely a refund is to be fraud, from the customer's recent refunds.
 risk: low
+connections: [shop:read]
+
 tools:
   recent-refunds: read

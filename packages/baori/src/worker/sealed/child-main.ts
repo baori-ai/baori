@@ -11,6 +11,7 @@ import { applyFakes } from '../../testing/registry.js'
 import type { CallMessage, StartMessage, StartingMessage } from '../messages.js'
 import { answerCall, type PathIndexes } from './answers/index.js'
 import { captureChannel, type SealedChannel } from './channel.js'
+import { loadFakes, useFakes } from './connections.js'
 import { messageOf } from './failures.js'
 import { buildIndex } from './path-index.js'
 import { refuseCopies } from './refuse-copies.js'
@@ -32,7 +33,7 @@ async function loadAgents(root: string, plans: readonly Plan[]): Promise<PathInd
   const project = await loadProject(root)
   const loaded: { plan: Plan; agent: Agent }[] = []
   for (const plan of plans) loaded.push({ plan, agent: await loadAgent(project, plan) })
-  for (const fake of project.fakeFiles) await loadModule(join(project.root, fake))
+  useFakes(await loadFakes(project))
   return new Map(loaded.map(({ plan, agent }) => [plan.agent, buildIndex(plan, agent)]))
 }
 

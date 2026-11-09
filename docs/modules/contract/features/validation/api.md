@@ -9,13 +9,15 @@ The public validation surface of `@baori/contract`. Every name here is exported 
 | `checkPlan` | function | `(value: unknown) => Checked<Plan>` | Validates a compiled plan against `plan.json` |
 | `checkManifest` | function | `(value: unknown) => Checked<AgentManifest>` | Validates a parsed `agent.yaml` against `agent.json` |
 | `checkEvent` | function | `(value: unknown) => Checked<Event>` | Validates one event against `events.json` |
+| `checkConnections` | function | `(value: unknown) => Checked<Connections>` | Validates `.baori/connections.json` against `connections.json` |
+| `connectionsFormat` | value | `1` | The connections format version the build writes and the guard reads |
 | `explain` | function | `(problems: Problem[]) => string` | One line per problem: `<path> <message>` |
 | `walkPlan` | function | `(plan: Plan, visit: (step: Step, path: string, depth: number) => void, options?: WalkOptions) => void` | Visits every step top to bottom with its dotted path |
 | `WalkOptions` | type | `{ prefix?: string; depth?: number }` | Where a walk starts: the dotted path above the plan and the depth of its top steps |
 | `Problem` | type | `{ path: string; message: string }` | One failure; `path` is the JSON pointer of the failing value, `/` for the root |
 | `Checked<T>` | type | `{ ok: true; value: T } \| { ok: false; problems: Problem[] }` | The result of every `check*` function |
-| `schemas` | value | `{ plan, agent, events }` | The raw schemas, for editors, docs and other languages |
-| `schemaIds` | value | `{ plan, agent, events }` | The three `https://baori.ai/schema/*.json` ids |
+| `schemas` | value | `{ plan, agent, events, entries, keys, connections }` | The raw schemas, for editors, docs and other languages |
+| `schemaIds` | value | `{ plan, agent, events, entries, keys, connections }` | The `https://baori.ai/schema/*.json` ids |
 
 The types `Plan`, `Step`, `AgentManifest` and `Event` are generated from the schemas and exported with them, along with `DataClass`, `Risk`, `Envelope`, `Budget`, `Money`, `FailureAction` and `Retry`.
 

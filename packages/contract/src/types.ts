@@ -10,6 +10,14 @@ export type Reads = string[]
 export type Duration = string
 export type Risk = 'low' | 'medium' | 'high'
 /**
+ * A connection and the access granted on it, as name:read or name:write. Read and write are separate grants: write does not cover read.
+ */
+export type ConnectionGrant = string
+/**
+ * The connections the agent may use and at which access, copied from agent.yaml by the compiler. An inlined sub-agent plan carries its own agent's grants. The guard refuses a tool step whose connection is not granted here at the step's access.
+ */
+export type ConnectionGrants = ConnectionGrant[]
+/**
  * The steps, in order. The top level is a sequence.
  *
  * @minItems 1
@@ -42,6 +50,10 @@ export type ToolStep = Common & {
    */
   service?: string
   access: 'read' | 'write'
+  /**
+   * The connection the tool declares; its access is the step's access.
+   */
+  connection?: string
   /**
    * Hosts the guard lets this tool reach.
    */
@@ -249,6 +261,7 @@ export type AgentStep = Common & {
     budget?: Budget
     risk?: Risk
     manifest?: PlanManifest
+    connections?: ConnectionGrants
     steps: Steps
     onFailed?: FailureAction1
     /**
@@ -315,6 +328,7 @@ export interface Plan {
   budget?: Budget
   risk?: Risk
   manifest?: PlanManifest
+  connections?: ConnectionGrants
   steps: Steps
   onFailed?: FailureAction1
   /**
@@ -511,6 +525,9 @@ export interface FailureAction1 {
 }
 
 export type SchemaRef = string | Schema
+/**
+ * The connections from config/connections.ts this agent's tools may use, each as name:read or name:write. Read and write are separate grants. A tool whose connection is not granted at its access fails the build; a grant no tool uses warns.
+ */
 export type SecretName = string
 
 /**
@@ -557,6 +574,7 @@ export interface AgentManifest {
   entry?: string[]
   input?: SchemaRef
   output?: SchemaRef
+  connections?: ConnectionGrants
   /**
    * Each tool the agent may call. A tool used in code but missing here fails the build. A tool from a package carries one prefix: jira/search.
    */
@@ -1060,6 +1078,68 @@ export interface Key {
    * When the key stops working. Absent means it never expires.
    */
   expires?: string
+}
+
+/**
+ * A plain setting value.
+ */
+export type Plain =
+  | string
+  | number
+  | boolean
+  | Plain[]
+  | {
+      [k: string]: Plain
+    }
+
+/**
+ * Every connection of the project, compiled from config/connections.ts by the build. It holds the driver, the plain settings, the names of the env keys and the hosts of each connection, never a value read through env() and never an env() fallback. The guard and baori doctor read this document alone.
+ */
+export interface Connections {
+  /**
+   * Connections format version.
+   */
+  format: 1
+  /**
+   * Each connection by name, sorted.
+   */
+  connections: {
+    [k: string]: Connection
+  }
+}
+/**
+ * One named, configured instance of a driver.
+ */
+export interface Connection {
+  /**
+   * The driver, the package @baori/<driver> once drivers ship as packages.
+   */
+  driver: string
+  /**
+   * The plain settings, every value read through env() left out.
+   */
+  settings: {
+    [k: string]: Plain
+  }
+  /**
+   * The env keys the connection reads, sorted by setting.
+   */
+  env: EnvKey[]
+  /**
+   * The only hosts an http connection may reach, normalised and matched by exact name.
+   */
+  hosts?: string[]
+}
+/**
+ * One setting read from the environment: where it sits, the key name and whether env() gave a fallback. The fallback value itself is never written.
+ */
+export interface EnvKey {
+  /**
+   * The dotted path of the setting, such as token or auth.token.
+   */
+  setting: string
+  key: string
+  fallback: boolean
 }
 
 /**

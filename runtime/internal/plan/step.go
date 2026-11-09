@@ -44,6 +44,7 @@ type Step struct {
 	Tool        string       `json:"tool,omitempty"`
 	Service     string       `json:"service,omitempty"`
 	Access      string       `json:"access,omitempty"`
+	Connection  string       `json:"connection,omitempty"`
 	Hosts       []string     `json:"hosts,omitempty"`
 	Secrets     []string     `json:"secrets,omitempty"`
 	Connect     *Retry       `json:"connect,omitempty"`

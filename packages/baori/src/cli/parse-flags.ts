@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util'
 
 import { badFlag, badPort } from '../errors/cli.js'
+import type { DoctorFlags } from './doctor/doctor-command.js'
 import type { StoryFlags } from './story/story-command.js'
 
 type Choices = NonNullable<Parameters<typeof parseArgs>[0]>['options']
@@ -8,6 +9,7 @@ type Choices = NonNullable<Parameters<typeof parseArgs>[0]>['options']
 const usages = {
   build: 'baori build [--agent <name>] [--json] [--target <name>]',
   dev: 'baori dev [--port <number>]',
+  doctor: 'baori doctor [--json] [--fakes]',
   explain: 'baori explain <agent>',
 } as const
 
@@ -19,6 +21,7 @@ const buildFlags = {
   target: { type: 'string' },
 } as const
 const devFlags = { port: { type: 'string' } } as const
+const doctorFlags = { json: { type: 'boolean' }, fakes: { type: 'boolean' } } as const
 
 /** What baori build was asked for. */
 export interface BuildFlags {
@@ -54,6 +57,12 @@ export function buildFlagsOf(args: readonly string[]): BuildFlags {
   const json = values.json === true
   const target = typeof values.target === 'string' ? values.target : 'localhost'
   return typeof values.agent === 'string' ? { agent: values.agent, json, target } : { json, target }
+}
+
+/** The two switches baori doctor takes. */
+export function doctorFlagsOf(args: readonly string[]): DoctorFlags {
+  const values = checked(args, doctorFlags, 'doctor')
+  return { json: values.json === true, fakes: values.fakes === true }
 }
 
 /** The guard's port from the command line: a number only, 0 for a free one. */

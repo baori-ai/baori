@@ -106,6 +106,10 @@
     "output": {
       "$ref": "#/$defs/schemaRef"
     },
+    "connections": {
+      "$ref": "plan.json#/$defs/connectionGrants",
+      "description": "The connections from config/connections.ts this agent's tools may use, each as name:read or name:write. Read and write are separate grants. A tool whose connection is not granted at its access fails the build; a grant no tool uses warns."
+    },
     "tools": {
       "type": "object",
       "description": "Each tool the agent may call. A tool used in code but missing here fails the build. A tool from a package carries one prefix: jira/search.",

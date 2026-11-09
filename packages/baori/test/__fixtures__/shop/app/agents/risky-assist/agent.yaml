@@ -2,5 +2,7 @@ name: risky-assist
 version: 1.0.0
 job: Help with more risk than the parent.
 risk: high
+connections: [shop:read]
+
 tools:
   find-order: read
