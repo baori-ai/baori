@@ -47,3 +47,12 @@ Only the run money and run token envelopes are enforced. Once spend reaches the 
 ## Smoke test
 
 `test/live-smoke.test.ts` spends real tokens only with `ANTHROPIC_API_KEY` set and `BAORI_LIVE_SMOKE=1`. It then runs acme-shop's refund agent end to end under `baori dev --live`: the build, the guard with `--models-live` and the refund flow up to its approval. It asserts that `model.attempt` events carry usage and cost, that the cost events total under five cents and that the run waits at the approval. Without both settings it starts nothing, spends nothing and says so in a test diagnostic; a test in the same file proves that gate. Build first with `npm run build`, then run `ANTHROPIC_API_KEY=... BAORI_LIVE_SMOKE=1 npx tsx --test test/live-smoke.test.ts`.
+
+## Later work
+
+- [Streaming tokens into the view](https://github.com/baori-ai/baori/issues/23).
+- [Prompt caching](https://github.com/baori-ai/baori/issues/24).
+- [Reserving a call's worst-case cost before it is sent](https://github.com/baori-ai/baori/issues/25), so no answer crosses the budget.
+- [Parking a run at its budget for a person](https://github.com/baori-ai/baori/issues/26) instead of failing it.
+- [The month, steps and time budget envelopes](https://github.com/baori-ai/baori/issues/27).
+- More providers: [OpenAI](https://github.com/baori-ai/baori/issues/21) and [a local model](https://github.com/baori-ai/baori/issues/22); see [Writing a model driver](../drivers/README.md).
