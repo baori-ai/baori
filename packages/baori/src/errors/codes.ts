@@ -125,6 +125,8 @@ export const catalogCodes = [
   'model-currency',
   'prompt-missing',
   'models-outside-file',
+  'dev-live-grey',
+  'dev-live-no-models',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

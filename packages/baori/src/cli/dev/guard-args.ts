@@ -1,0 +1,18 @@
+import type { GuardStart } from '../guard-process.js'
+
+/** The guard's command line: always fakes mode on 127.0.0.1, then the files, the view and any live flags. */
+export function guardArgs(start: GuardStart, live: readonly string[]): string[] {
+  const { view, samples } = start
+  return [
+    'serve',
+    '--mode',
+    'fakes',
+    '--addr',
+    `127.0.0.1:${String(start.port)}`,
+    ...['--plans', start.plans, '--entries', start.entries, '--keys', start.keys],
+    ...['--connections', start.connections, '--worker', start.worker],
+    ...(view === undefined ? [] : ['--view', view]),
+    ...(samples === undefined ? [] : ['--samples', samples]),
+    ...live,
+  ]
+}

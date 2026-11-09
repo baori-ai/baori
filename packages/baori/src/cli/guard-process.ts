@@ -8,6 +8,8 @@ import { goMissing, guardStopped, runtimeMissing } from '../errors/cli.js'
 import type { ChildExit } from '../worker/index.js'
 import type { GuardFiles } from './build/plans-folder.js'
 import { splitLines } from '../worker/line-splitter.js'
+import { guardArgs } from './dev/guard-args.js'
+import { liveSpawn, type LiveStart } from './dev/live.js'
 
 const killAfterMs = 5_000
 const runtime = fileURLToPath(new URL('../../../../runtime', import.meta.url))
@@ -39,6 +41,7 @@ export interface GuardStart extends GuardFiles {
   readonly samples?: string
   readonly onLog: (line: string) => void
   readonly signal?: AbortSignal
+  readonly live?: LiveStart
 }
 
 /** A child that never started has no pid, and a kill of 0 would reach this process's own group. */
@@ -131,22 +134,16 @@ function stopping(guard: ChildProcess, exited: Promise<ChildExit>): () => Promis
   return () => (stopped ??= stop())
 }
 
-const viewFlags = ({ view, samples }: GuardStart): string[] => [
-  ...(view === undefined ? [] : ['--view', view]),
-  ...(samples === undefined ? [] : ['--samples', samples]),
-]
-
 /**
  * Spawns the binary itself, in its own group, so a terminal's Ctrl+C cannot reach it before the
  * worker has stopped. An exit hook kills it for as long as it runs. It never passes --allow-remote.
  */
 export function startGuardProcess(start: GuardStart): Promise<GuardProcess> {
-  const args = ['serve', '--mode', 'fakes', '--addr', `127.0.0.1:${String(start.port)}`]
-  const places = ['--plans', start.plans, '--entries', start.entries, '--keys', start.keys]
-  const worker = ['--connections', start.connections, '--worker', start.worker]
-  const guard = spawn(start.binary, [...args, ...places, ...worker, ...viewFlags(start)], {
+  const live = liveSpawn(start.live)
+  const guard = spawn(start.binary, guardArgs(start, live.flags), {
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
+    ...live.options,
   })
   const exited = exitOf(guard)
   const stop = stopping(guard, exited)
