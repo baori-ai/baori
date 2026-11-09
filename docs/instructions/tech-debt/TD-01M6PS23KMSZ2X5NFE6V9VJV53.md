@@ -3,7 +3,7 @@ id: "TD-01M6PS23KMSZ2X5NFE6V9VJV53"
 title: "Routes around an approval's false that stay open, to settle before live money"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/skip_hold.go"
   - "runtime/internal/engine/skip_open_routes_test.go"
@@ -16,7 +16,7 @@ session: "4190822f-71a1-48f8-a070-73b2810f16b5"
 created_at: "2026-11-05T21:15:27.192Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by the owner's ruling D-01M6ZF33EQJEYSTNWR43H4FD3N. In live mode a false never skips asking, so the lying tool result and the wrong value in the data reach a person (TestAC1ALyingToolResultAsksAPersonInLiveMode, TestAC2AWrongValueAlreadyInTheDataAsksAPersonInLiveMode); on fakes they still clear a skip by design (TestOnFakesALyingToolResultStillClearsASkip). In both modes a skip clears only the write it binds: a second write under the line, held as text, or after a lower or strict check is refused (TestAC3ASecondWriteAfterASkipIsRefusedWhateverItHolds), a later write after a group false skipped its approval is refused (TestAC4ALaterWriteAfterAGroupFalseSkippedItsApprovalIsRefused), and a fallback's own field under the line or held as text is refused when every approval binding its origin was skipped (TestAC5AFallbacksOwnFieldAfterASkipIsRefusedWhateverItHolds). The plain step misdeclared as a read stays open and moved to TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB."
 ---
 
 ## What

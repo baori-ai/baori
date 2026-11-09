@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB](TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB.md) (gap, medium): A step declared as a read that writes still runs after a skipped approval
 - [TD-01M6XEVV1GKR7JRBWZDPWQ1RBT](TD-01M6XEVV1GKR7JRBWZDPWQ1RBT.md) (gap, medium): A hostile agent file can forge the compile child's one-line answer, plan or catalog-coded problem
 - [TD-01M6X6KSWN8EQBKC2SEVZ1ACME](TD-01M6X6KSWN8EQBKC2SEVZ1ACME.md) (gap, medium): baori.config.ts is imported in the calling process, unsealed
 - [TD-01M6X5XEZYAD08VERY0FTEV4XQ](TD-01M6X5XEZYAD08VERY0FTEV4XQ.md) (follow-up, low): The journey drawing's start says A ticket arrives for every agent
@@ -21,7 +22,6 @@
 - [TD-01M6PX4R54R260BG8MQ1N4SFVZ](TD-01M6PX4R54R260BG8MQ1N4SFVZ.md) (gap, low): The compiler gives no warning for a parallel approval beside an unbound write
 - [TD-01M6PV79ENG93J52MKK1DERKV2](TD-01M6PV79ENG93J52MKK1DERKV2.md) (gap, low): baori dev outlives a parent that dies without a signal reaching it
 - [TD-01M6PS24814ETGHPAQYT41T2W4](TD-01M6PS24814ETGHPAQYT41T2W4.md) (follow-up, low): baori build has no driver discovery, readsPartial or output-growth note
-- [TD-01M6PS23KMSZ2X5NFE6V9VJV53](TD-01M6PS23KMSZ2X5NFE6V9VJV53.md) (gap, medium): Routes around an approval's false that stay open, to settle before live money
 - [TD-01M6PF7TXA70K3MSDMH9YJNR6V](TD-01M6PF7TXA70K3MSDMH9YJNR6V.md) (gap, low): checkEvent lets root keys named after Object.prototype members through the closed events schema
 - [TD-01M6P9JTH1PJMK2AH1DFVQAV56](TD-01M6P9JTH1PJMK2AH1DFVQAV56.md) (debt, low): custom.value takes any field on ten event names the guard writes with fixed keys, and by passes on every CUSTOM event
 - [TD-01M6P9JT3SZVSCS6E8EPN00PDK](TD-01M6P9JT3SZVSCS6E8EPN00PDK.md) (gap, medium): A sealed tool still reaches its process's read window through process.nextTick, the channel Pipe and signals
