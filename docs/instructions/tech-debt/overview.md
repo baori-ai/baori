@@ -27,7 +27,6 @@
 - [TD-01M6P9JT3SZVSCS6E8EPN00PDK](TD-01M6P9JT3SZVSCS6E8EPN00PDK.md) (gap, medium): A sealed tool still reaches its process's read window through process.nextTick, the channel Pipe and signals
 - [TD-01M6NW5GDS2G52W9ZHA0SA4KZM](TD-01M6NW5GDS2G52W9ZHA0SA4KZM.md) (gap, medium): A sealed tool can forge a reply to another pending call through the IPC file descriptor
 - [TD-01M6NTKT6T0PN4SD5H3MPKFKV9](TD-01M6NTKT6T0PN4SD5H3MPKFKV9.md) (debt, low): The refund example stream differs from the real stream by named tolerances
-- [TD-01M6NTKSJW36BR4AV170CM391A](TD-01M6NTKSJW36BR4AV170CM391A.md) (follow-up, medium): A denied write answers a stated failure on fakes, and this must not carry into live mode
 - [TD-01M6NTKRAX4XFX7TXPFBR7B7H4](TD-01M6NTKRAX4XFX7TXPFBR7B7H4.md) (gap, medium): remindAfter and escalateAfter are unread, and the run now stops at the deadline with nobody reminded
 - [TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA](TD-01M6N4BJ77C6ZY3KD0Q6M6FMTA.md) (debt, low): The text read of a tool file keeps known limits
 - [TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J](TD-01M6KW9ZJ7KRAGY1AZ2Z82D54J.md) (gap, low): A bare truthy read says is set where a set value can still fail the condition
