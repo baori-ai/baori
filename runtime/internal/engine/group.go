@@ -22,6 +22,7 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 	steps := a.step.Steps
 	f := r.parallelFrame(a)
 	outcomes := make([]flow, len(steps))
+	work := newSiblings(len(steps))
 	var children sync.WaitGroup
 	for i := range steps {
 		children.Go(func() {
@@ -30,7 +31,8 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 			if holdsGateOrFallback(s) {
 				childContext = ctx
 			}
-			outcomes[i] = r.runStep(childContext, at{step: s, path: plan.Join(a.path, s.ID), key: s.ID, frame: f})
+			child := at{step: s, path: plan.Join(a.path, s.ID), key: s.ID, frame: f}
+			outcomes[i] = r.untilSiblingsEnd(childContext, child, r.runStep(childContext, child), work)
 			if outcomes[i].kind == flowFail || outcomes[i].kind == flowStop {
 				f.fence.raise(s.ID)
 				cancel()
