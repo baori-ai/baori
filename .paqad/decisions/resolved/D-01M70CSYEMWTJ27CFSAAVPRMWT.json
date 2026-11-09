@@ -1,0 +1,52 @@
+{
+  "id": "D-01M70CSYEMWTJ27CFSAAVPRMWT",
+  "category": "intake.requirement",
+  "title": "How does a tool state its connection and access?",
+  "context": "Owner question from the spec round for #18 (application-architect, solution-architect). The cross-check and guard need each tool's connection and access before it runs.",
+  "options": [
+    {
+      "option_key": "declared",
+      "label": "Declared up front (Recommended)",
+      "one_line_preview": "Declared up front (Recommended)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "inferred",
+      "label": "Inferred from the tool's code, with override",
+      "one_line_preview": "Inferred from the tool's code, with override",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "declared",
+  "created_at": "2026-11-09T14:53:41.204Z",
+  "status": "resolved",
+  "change": "01M70B75B8TAMCY9ZFP9G8VYVM",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet covers tool connection declaration or doctor strictness; earlier titles concern routes, replays and connections.json contents."
+  },
+  "chosen": "declared",
+  "rationale": "Owner picked \"Declared up front (Recommended)\": the tool declares its connection and access up front (e.g. a static field), and the build checks its this.connection() calls match.",
+  "resolved_at": "2026-11-09T14:53:43.096Z",
+  "decision_id": "D-01M70CSYEMWTJ27CFSAAVPRMWT",
+  "fingerprint": "sha256:589be6f65137bb8e3679ca1aaf7e6feda8810a1311bd0b2f038cad7babb9e617",
+  "question": "How does a tool state its connection and access?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M70B75B8TAMCY9ZFP9G8VYVM",
+  "ttl_until": "2026-11-23T14:53:41.204Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "declared",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-09T14:53:43.096Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked \"Declared up front (Recommended)\": the tool declares its connection and access up front (e.g. a static field), and the build checks its this.connection() calls match."
+  }
+}
