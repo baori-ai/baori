@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -48,4 +48,40 @@ void test("AC-19: this.connection('shop') passes, and a tool importing app/fakes
     ['app/support/tools/LookupOrder.ts', 'app/tools/Lazy.ts'],
   )
   assert.match(failed[0]?.message ?? '', /imports \.\.\/\.\.\/fakes\/shop\.js from app\/fakes\//)
+})
+
+const BASE = '255d8446a9724c4aaaf652d57f7f9fe3cb308ffa'
+const lines = (text: string): string[] => text.split('\n').filter((line) => line !== '')
+const git = (...args: string[]): string[] =>
+  lines(execFileSync('git', args, { cwd: root, encoding: 'utf8' })).filter((file) =>
+    existsSync(join(root, file)),
+  )
+
+function treeFindings(script: string, files: readonly string[]): Finding[] {
+  const input = JSON.stringify({ projectRoot: root, files })
+  const out = execFileSync(process.execPath, [join(root, `${script}.mjs`)], { input })
+  return (JSON.parse(out.toString()) as { findings: Finding[] }).findings
+}
+
+void test('AC-29: both new scripts are registered and find nothing in the tracked tree', () => {
+  const map = readFileSync(join(root, 'docs/instructions/rules/rule-script-map.yml'), 'utf8')
+  const tracked = git('ls-files')
+  for (const script of [ENV, FAKES]) {
+    assert.ok(map.includes(`path: ${script}.mjs`), script)
+    assert.deepEqual(treeFindings(script, tracked), [])
+  }
+})
+
+void test('AC-30: no file this change touches has an em dash, a code comment or an oversized folder', () => {
+  const changed = git('diff', '--name-only', BASE)
+  assert.ok(changed.includes('packages/baori/src/connections/health.ts'))
+  const checks = [
+    'constitution/001-no-em-dash',
+    'code-shape/001-no-code-comments-ts',
+    'code-shape/002-no-code-comments-go',
+    'code-shape/003-directory-size',
+  ]
+  for (const check of checks) {
+    assert.deepEqual(treeFindings(`.paqad/scripts/rules/baori/${check}`, changed), [], check)
+  }
 })
