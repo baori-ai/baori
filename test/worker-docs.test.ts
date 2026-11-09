@@ -11,7 +11,6 @@ const SEALED = 'docs/design/first-slice-v3.md'
 const STOPS = ['optional step', '`orUse`', 'catches its own denial']
 const OPEN_ENTRIES = {
   '01M6NTKRAX4XFX7TXPFBR7B7H4': '`remindAfter` and `escalateAfter`',
-  '01M6NTKSJW36BR4AV170CM391A': 'Before live mode',
   '01M6NTKT6T0PN4SD5H3MPKFKV9': 'before the living view work',
 }
 const CLOSING_WORDS = [
@@ -31,6 +30,10 @@ const CLOSED_ROUTES = [
   'TestAC3ASecondWriteAfterASkipIsRefusedWhateverItHolds',
   'TestAC4ALaterWriteAfterAGroupFalseSkippedItsApprovalIsRefused',
   'TestAC5AFallbacksOwnFieldAfterASkipIsRefusedWhateverItHolds',
+]
+const LIVE_DENIAL_PROOFS = [
+  'TestAC1InLiveModeADeniedWriteParksWithNoFallback',
+  'TestAC2OnFakesADeniedWriteOpensItsFallback',
 ]
 const MISDECLARED_READ = 'TestOpenRouteAPlainStepMisdeclaredAsAReadRuns'
 
@@ -80,6 +83,15 @@ void test('AC-46: both entries are closed with their limits named, and the new e
     assert.ok(entry.includes(words), `${id}: ${words}`)
   }
   assert.ok(debt('01M6H4M6S7V5E6KKTX2KXD9AEE').includes('`>=`, `<`, `<=`, `===` and `!==`'))
+})
+
+void test('the live-mode denial entry is closed with the test proving each mode', () => {
+  const denial = debt('01M6NTKSJW36BR4AV170CM391A')
+  assert.match(denial, /^status: "closed"$/m)
+  for (const name of LIVE_DENIAL_PROOFS) assert.ok(denial.includes(name), name)
+  assert.ok(
+    !read('docs/instructions/tech-debt/overview.md').includes('TD-01M6NTKSJW36BR4AV170CM391A'),
+  )
 })
 
 void test('AC-46: the docs state N-1, N-2 and the promise words of FR-39', () => {

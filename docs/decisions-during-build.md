@@ -841,3 +841,9 @@ Status: accepted by the owner in chat, for TD-01M6PS23KMSZ2X5NFE6V9VJV53.
 - **In live mode a false never skips asking, and a skip clears only the write it binds** (D-01M6ZF33EQJEYSTNWR43H4FD3N). A guard reading data cannot tell a lying tool result or a wrong value already in the data from a true one, so where real money moves a person is asked. In both modes any other write after a skipped approval is refused whatever it holds, and a write fallback is refused when every approval binding its origin was skipped. This supersedes D-01M6NWBRXCV9K2H0AZXRXXMNTZ on a fallback's own field under the line, and the carrying of the lower-check and group routes in D-01M6PVBZ3XWC30JN2YYAXFGQ1J.
 - **A failed approval keeps the line rule,** since the TD named routes after a false only.
 - **A step declared as a read that writes stays open,** in TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB: a guard check cannot tell it from a real read.
+
+## 2026-11-09: Live mode trusts no stated failure from a write (change 01M6ZG8KGHEKXB4RNYGND3SQW6)
+
+Status: accepted by the owner in chat, for TD-01M6NTKSJW36BR4AV170CM391A.
+
+- **Every stated failure from a write is no usable answer in live mode** (D-01M6ZG8MD50Q3PWAVC1TGY0092). The worker has no mode and its words are untrusted, so the guard does not tell a denial from any other stated failure: the operation is unknown and the run parks with no fallback. Fakes keep D-1 of the worker change, so a denial still opens the fallback there. An input the tool's schema refuses parks a live run too, the narrower outcome.
