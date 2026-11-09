@@ -210,9 +210,8 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 		ID: "apr_" + r.e.options.IDs.Hex(idSize), RunID: r.run.ID, Path: a.path, Approvers: a.step.Approvers,
 		Count: max(a.step.Count, 1), CanChange: a.step.CanChange, Status: store.ApprovalPending, Shows: shown,
 	}
-	if !a.step.Within.IsZero() {
-		approval.ExpiresAt = r.e.options.Clock.Now().Add(a.step.Within.Value).UTC()
-	}
+	approval.ExpiresAt, approval.RemindAt = r.dueAfter(a.step.Within), r.dueAfter(a.step.RemindAfter)
+	approval.EscalateAt = r.dueAfter(a.step.EscalateAfter)
 	if binding != nil {
 		approval.Binds = binding.Path
 		approval.OperationID = binding.OperationID
