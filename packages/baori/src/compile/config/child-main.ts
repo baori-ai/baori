@@ -32,7 +32,7 @@ export interface ConfigCompiled {
 }
 
 /** Why the child stopped: the file, and the catalog code when the framework raised it. */
-export interface ConfigProblem {
+interface ConfigProblem {
   readonly file: string
   readonly code?: string
   readonly message: string

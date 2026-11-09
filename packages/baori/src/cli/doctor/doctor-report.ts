@@ -10,10 +10,10 @@ import { connectionsFile } from '../build/config-files.js'
 import { plansFolder } from '../build/plans-folder.js'
 
 /** The version of the doctor's JSON shape, raised when the shape changes. */
-export const doctorFormat = 1
+const doctorFormat = 1
 
 /** What doctor judges: live readiness by default, or fakes, which only reports. */
-export type DoctorMode = 'live' | 'fakes'
+type DoctorMode = 'live' | 'fakes'
 
 /** The doctor's answer, the same for its table, its JSON and baori dev. */
 export interface DoctorReport {

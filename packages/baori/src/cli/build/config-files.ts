@@ -11,10 +11,10 @@ import { writeWhole } from './write-whole.js'
 export const connectionsFile = '.baori/connections.json'
 
 /** The editor's types for connection names and env keys, beside the plans folder. */
-export const configTypesFile = '.baori/config.d.ts'
+const configTypesFile = '.baori/config.d.ts'
 
 /** The empty env keys a person copies to .env, at the project root and committed. */
-export const envExampleFile = '.env.example'
+const envExampleFile = '.env.example'
 
 function textOf(file: string): string | undefined {
   try {

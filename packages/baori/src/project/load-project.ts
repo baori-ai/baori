@@ -43,7 +43,7 @@ export interface Project {
 }
 
 /** The connections of a project with no config/. */
-export const noConnections: Connections = { format: connectionsFormat, connections: {} }
+const noConnections: Connections = { format: connectionsFormat, connections: {} }
 
 function manifestOf(root: string, file: string): AgentManifest {
   const checked = checkManifest(parse(readFileSync(join(root, file), 'utf8')))
