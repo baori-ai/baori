@@ -14,7 +14,10 @@ const haiku = {
 
 export const models = defineModels({
   cheap: [haiku],
-  strong: [{ model: 'anthropic:claude-sonnet-4-5-20250929', price: { in: 2.8, out: 14, currency: 'EUR' } }, haiku],
+  strong: [
+    { model: 'anthropic:claude-sonnet-4-5-20250929', price: { in: 2.8, out: 14, currency: 'EUR' } },
+    haiku,
+  ],
 })
 ```
 
@@ -43,4 +46,4 @@ Only the run money and run token envelopes are enforced. Once spend reaches the 
 
 ## Smoke test
 
-`go test ./internal/models/anthropic/ -run TestAC20` spends real tokens only with `ANTHROPIC_API_KEY` set and `BAORI_LIVE_SMOKE=1`.
+`test/live-smoke.test.ts` spends real tokens only with `ANTHROPIC_API_KEY` set and `BAORI_LIVE_SMOKE=1`. It then runs acme-shop's refund agent end to end under `baori dev --live`: the build, the guard with `--models-live` and the refund flow up to its approval. It asserts that `model.attempt` events carry usage and cost, that the cost events total under five cents and that the run waits at the approval. Without both settings it starts nothing, spends nothing and says so in a test diagnostic; a test in the same file proves that gate. Build first with `npm run build`, then run `ANTHROPIC_API_KEY=... BAORI_LIVE_SMOKE=1 npx tsx --test test/live-smoke.test.ts`.
