@@ -41,3 +41,25 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+void test('AC-26: Acme Shop builds with no compile warning, only its deliberate public route noted', () => {
+  const run = spawnSync(process.execPath, [bin, 'build', '--json'], { cwd: shop, encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stderr)
+  const built = JSON.parse(run.stdout) as {
+    agents: { name: string; warnings: unknown[] }[]
+    entryWarnings: { file: string }[]
+  }
+  assert.deepEqual(
+    built.agents.map(({ name, warnings }) => [name, warnings.length]),
+    [
+      ['fraud-check', 0],
+      ['nightly-report', 0],
+      ['order-status', 0],
+      ['refund', 0],
+    ],
+  )
+  assert.deepEqual(
+    built.entryWarnings.map(({ file }) => file),
+    ['entries/agents.ts'],
+  )
+})
