@@ -1,6 +1,0 @@
-name: stray
-version: 1.0.0
-job: Show a connection that lists a tool no class defines.
-risk: low
-tools:
-  find-order: read
