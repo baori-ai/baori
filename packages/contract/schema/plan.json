@@ -59,6 +59,10 @@
       "$ref": "#/$defs/manifest",
       "description": "The agent's promise, copied from agent.yaml by the compiler. Set on the top-level plan only; an inlined sub-agent plan carries none."
     },
+    "connections": {
+      "$ref": "#/$defs/connectionGrants",
+      "description": "The connections the agent may use and at which access, copied from agent.yaml by the compiler. An inlined sub-agent plan carries its own agent's grants. The guard refuses a tool step whose connection is not granted here at the step's access."
+    },
     "steps": {
       "$ref": "#/$defs/steps",
       "description": "The steps, in order. The top level is a sequence."
@@ -83,6 +87,24 @@
       "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?$",
       "maxLength": 96,
       "description": "A tool name; one package prefix allowed, for example jira/search."
+    },
+    "connectionName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "A connection name from config/connections.ts."
+    },
+    "connectionGrant": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*:(read|write)$",
+      "description": "A connection and the access granted on it, as name:read or name:write. Read and write are separate grants: write does not cover read."
+    },
+    "connectionGrants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/connectionGrant"
+      },
+      "uniqueItems": true,
+      "description": "The connections granted, each with its access."
     },
     "stepId": {
       "type": "string",
@@ -500,6 +522,10 @@
             "read",
             "write"
           ]
+        },
+        "connection": {
+          "$ref": "#/$defs/connectionName",
+          "description": "The connection the tool declares; its access is the step's access."
         },
         "hosts": {
           "type": "array",
