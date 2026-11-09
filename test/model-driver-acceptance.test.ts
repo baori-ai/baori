@@ -62,6 +62,7 @@ const proofs: Record<string, [string, string][]> = {
     ['runtime/cmd/guard/models_test.go', 'TestAC18WithoutModelsLiveTheGuardCallsNoModel'],
   ],
   'AC-19': [['examples/acme-shop/tests/support/models.test.ts', 'AC-19']],
+  'AC-20': [['test/live-smoke.test.ts', 'AC-20: the live smoke is off by default']],
 }
 
 void test('every criterion of the Anthropic model driver names a test that exists', () => {
