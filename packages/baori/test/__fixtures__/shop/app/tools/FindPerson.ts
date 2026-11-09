@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { Tool } from '../../../../../src/index.js'
 
 export class FindPerson extends Tool {
+  static override readonly connection = 'shop'
   override readonly key = 'person'
   override readonly tries = 4
   override readonly backoff = [2]

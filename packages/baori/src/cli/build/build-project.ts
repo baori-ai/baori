@@ -1,6 +1,7 @@
 import { walkPlan, type Entries, type Plan } from '@baori/contract'
 
 import { compileWithWarnings } from '../../compile/compile-agent.js'
+import { runConfig } from '../../compile/config/run-config.js'
 import { compileEntries, entriesText } from '../../compile/entries/compile-entries.js'
 import { crossCheck } from '../../compile/entries/cross-check.js'
 import { localTarget, openRouteWarnings } from '../../compile/entries/open-routes.js'
@@ -54,10 +55,12 @@ export async function buildProject(
   agent?: string,
   target = localTarget,
 ): Promise<Built> {
-  const project = await loadProject(root)
+  const config = await runConfig(root)
+  const project = await loadProject(root, config.connections)
   const compiled = []
   for (const name of targetsOf(project, agent)) {
-    compiled.push({ name, ...(await compileWithWarnings({ root, agent: name })) })
+    const options = { root, agent: name, connections: config.connections }
+    compiled.push({ name, ...(await compileWithWarnings(options)) })
   }
   const entries = compileEntries(project, await readEntries(project))
   const byAgent = new Map(compiled.map(({ name, plan }) => [name, plan]))

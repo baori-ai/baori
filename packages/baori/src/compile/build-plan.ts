@@ -61,6 +61,7 @@ export function buildPlan(unit: Unit, agent: Agent): Fields {
     title: sentenceCase(unit.cls),
     risk: unit.manifest.risk,
     manifest: top ? promiseOf(unit.manifest) : undefined,
+    connections: unit.manifest.connections,
     input,
     output,
     outputReads: outputReadsOf(unit, record, end),

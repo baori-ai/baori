@@ -1,6 +1,8 @@
 import { relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import type { Connections } from '@baori/contract'
+
 import { moduleFailed, notAnAgent } from '../../errors/declarations.js'
 import { loadProject } from '../../project/load-project.js'
 import { Agent } from '../../steps/Agent.js'
@@ -17,6 +19,7 @@ export interface ChildRequest {
   readonly file: string
   readonly name: string
   readonly agent: string
+  readonly connections: Connections
 }
 
 const SEALED_REFUSALS = new Set(['ERR_ACCESS_DENIED', 'ERR_UNKNOWN_BUILTIN_MODULE'])
@@ -80,7 +83,7 @@ async function loadAgent(request: ChildRequest): Promise<Agent> {
  * imports the agent file. A sealed refusal while importing it stops the child.
  */
 export async function runChild(request: ChildRequest): Promise<string> {
-  const project = await loadProject(request.root)
+  const project = await loadProject(request.root, request.connections)
   const manifest = project.manifest(request.agent)
   const agent = await loadAgent(request).catch((error: unknown) => error)
   if (!(agent instanceof Agent)) {

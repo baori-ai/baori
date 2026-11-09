@@ -94,3 +94,12 @@ export function connectionsOutsideFile(file: string): BuildError {
 export function configFileFailed(file: string, reason: string): BuildError {
   return new BuildError('config-file-failed', `Loading ${file} failed: ${reason}`)
 }
+
+export function connectionsInConfig(): BuildError {
+  return new BuildError(
+    'connections-in-config',
+    'baori.config.ts still holds a connections block, which now lives in its own file. Move ' +
+      `each connection into ${CONNECTIONS_FILE} with defineConnections, and keep only the ` +
+      'namespace in baori.config.ts.',
+  )
+}

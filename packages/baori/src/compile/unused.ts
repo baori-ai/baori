@@ -1,4 +1,4 @@
-import { walkPlan, type Plan } from '@baori/contract'
+import { walkPlan, type Plan, type Step } from '@baori/contract'
 
 import type { Project } from '../project/load-project.js'
 
@@ -27,11 +27,34 @@ function declaredIn(project: Project, agent: string, section: Section): readonly
   return Object.keys(manifest[section] ?? {})
 }
 
+/** The grants the agent's own tool steps use; a sub-agent runs on its own grants. */
+function grantsUsed(steps: readonly Step[], used = new Set<string>()): Set<string> {
+  for (const step of steps) {
+    if (step.kind === 'tool' && step.connection !== undefined) {
+      used.add(`${step.connection}:${step.access}`)
+    }
+    if ('steps' in step && Array.isArray(step.steps)) grantsUsed(step.steps, used)
+    if (step.orUse !== undefined) grantsUsed([step.orUse], used)
+  }
+  return used
+}
+
+function unusedGrants(project: Project, agent: string, plan: Plan): CompileWarning[] {
+  const used = grantsUsed(plan.steps)
+  const file = project.manifestFile(agent)
+  return (project.manifest(agent).connections ?? [])
+    .filter((grant) => !used.has(grant))
+    .map((grant) => ({
+      file,
+      message: `${file} grants ${grant} under connections:, and no tool of the ${agent} plan uses it. Use it from a tool, or remove it.`,
+    }))
+}
+
 /** What agent.yaml declares and the plan never uses, an inlined sub-agent's steps counted as used. */
 export function unusedDeclarations(project: Project, agent: string, plan: Plan): CompileWarning[] {
   const uses = usesOf(plan)
   const file = project.manifestFile(agent)
-  return sections.flatMap((section) =>
+  const declared = sections.flatMap((section) =>
     declaredIn(project, agent, section)
       .filter((name) => !uses[section].has(name))
       .map((name) => ({
@@ -39,4 +62,5 @@ export function unusedDeclarations(project: Project, agent: string, plan: Plan):
         message: `${file} declares ${name} under ${section}:, and the ${agent} plan never uses it. Use it in the flow, or remove it.`,
       })),
   )
+  return [...declared, ...unusedGrants(project, agent, plan)]
 }

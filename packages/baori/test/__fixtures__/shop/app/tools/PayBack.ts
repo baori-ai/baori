@@ -5,6 +5,7 @@ import { Tool } from '../../../../../src/index.js'
 export const Payment = z.object({ ok: z.boolean(), amount: z.number() })
 
 export class PayBack extends Tool {
+  static override readonly connection = 'pay'
   override readonly key = 'payment'
   override readonly access = 'write'
   override readonly input = z.object({ orderId: z.string(), amount: z.number() })

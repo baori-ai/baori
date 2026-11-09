@@ -1,9 +1,10 @@
 import { Tool, type In, type Operation } from 'baori'
 
 import { RefundOutcome, RefundRequest } from '../schemas/RefundOutcome.js'
-import { payments } from '../../fakes/payments.js'
+import type { Payments } from '../../fakes/payments.js'
 
 export class IssueRefund extends Tool {
+  static readonly connection = 'payments'
   readonly key = 'refund'
   readonly title = 'Issue the refund'
   readonly access = 'write'
@@ -12,10 +13,10 @@ export class IssueRefund extends Tool {
   readonly output = RefundOutcome
 
   run({ orderId, amount }: In<this>): RefundOutcome {
-    return payments.refund(orderId, amount)
+    return this.connection<Payments>('payments').refund(orderId, amount)
   }
 
   reconcile(op: Operation): RefundOutcome | undefined {
-    return payments.find(op.id)
+    return this.connection<Payments>('payments').find(op.id)
   }
 }

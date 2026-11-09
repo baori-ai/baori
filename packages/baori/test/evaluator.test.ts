@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
 import { runChild } from '../src/compile/evaluate/child-main.js'
+import { runConfig } from '../src/compile/config/run-config.js'
 import { evaluate } from '../src/compile/evaluate/evaluate.js'
 import { record } from '../src/compile/evaluate/proxy.js'
 import { problemOf } from '../src/compile/evaluate/purity.js'
@@ -153,10 +154,11 @@ void test('the slots of a flow are listed in a fixed order, sub-agents included'
 })
 
 const shop = fileURLToPath(new URL('./__fixtures__/shop/', import.meta.url))
+const { connections } = await runConfig(shop)
 
 void test('the child shell builds the plan of the exported agent, its mappings evaluated', async () => {
   const answer = JSON.parse(
-    await runChild({ root: shop, file: happy, name: 'Happy', agent: 'shop' }),
+    await runChild({ root: shop, file: happy, name: 'Happy', agent: 'shop', connections }),
   ) as { plan: { agent: string; steps: unknown[] } }
   assert.equal(answer.plan.agent, 'shop')
   assert.ok(answer.plan.steps.length > 0)
@@ -164,7 +166,7 @@ void test('the child shell builds the plan of the exported agent, its mappings e
 
 void test('the child shell answers not-an-agent for an export that is not an agent', async () => {
   const answer = JSON.parse(
-    await runChild({ root: shop, file: happy, name: 'Nothing', agent: 'shop' }),
+    await runChild({ root: shop, file: happy, name: 'Nothing', agent: 'shop', connections }),
   ) as { problem: { code: string } }
   assert.equal(answer.problem.code, 'not-an-agent')
 })

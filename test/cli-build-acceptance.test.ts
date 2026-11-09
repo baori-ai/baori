@@ -38,6 +38,7 @@ void test('AC-18: plans land in .baori/plans, and two builds and a copy elsewher
   rmSync(join(elsewhere.root, 'app'), { recursive: true })
   cpSync(join(shop, 'app'), join(elsewhere.root, 'app'), { recursive: true })
   cpSync(join(shop, 'baori.config.ts'), join(elsewhere.root, 'baori.config.ts'))
+  cpSync(join(shop, 'config'), join(elsewhere.root, 'config'), { recursive: true })
   cpSync(join(shop, 'entries'), join(elsewhere.root, 'entries'), { recursive: true })
   const run = spawnSync(process.execPath, [elsewhere.bin, 'build'], {
     cwd: elsewhere.root,
@@ -144,7 +145,7 @@ const pins: readonly [string, string][] = [
   ],
   [
     'packages/contract/examples/refund/plan.json',
-    '868a0fc31ac6a9a598e5f53b1aa704a2a3d80a5a4564f14c6089fc2107b1169e',
+    '3458b4142c04d9450bd012c268495f3bd4374064ae006e2130f8efd12a084886',
   ],
 ]
 
