@@ -19,6 +19,9 @@ export interface HeaderProps {
   readonly technical: Technical
 }
 
+/** Whether the guard calls real models: the badge then gives the live statement. */
+export const liveModels = (state: ViewState): boolean => state.models === 'live'
+
 export const Header = (props: HeaderProps): ReactElement => {
   const { state, plan, clock, showPlay, playing, onPlay, onExplain, technical } = props
   return (
@@ -27,7 +30,7 @@ export const Header = (props: HeaderProps): ReactElement => {
         <h1 className="title">{plan?.title ?? state.agent ?? 'Baori'}</h1>
         {plan?.module === undefined ? null : <span className="header-module">{plan.module}</span>}
       </div>
-      {fakesBadge(state) ? <FakesBadge /> : null}
+      {fakesBadge(state) || liveModels(state) ? <FakesBadge live={liveModels(state)} /> : null}
       <span className="header-gap" />
       <button type="button" className="quiet" aria-pressed={state.explain} onClick={onExplain}>
         Explain
