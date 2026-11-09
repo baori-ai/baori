@@ -1,0 +1,113 @@
+package engine_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+const (
+	remindLength = 4 * time.Hour
+	oneDay       = 24 * time.Hour
+	nudgedAsk    = `{"id":"approval","kind":"approval","approvers":["` + leadSlot + `"],"via":{"email":true},` +
+		`"remindAfter":"4h","escalateAfter":"1d","escalateTo":["support-manager"],"within":"2d"}`
+	busyNudged  = `{"id":"group","kind":"parallel","steps":[` + nudgedAsk + `,{"id":"coolOff","kind":"wait","for":"7d"}]}`
+	reminderTo  = "Reminder: "
+	escalatedTo = "Escalated to support-manager: "
+)
+
+func nudgesOf(b *bench, runID string) (int, int) {
+	b.t.Helper()
+	found := b.events(runID)
+	return len(named(found, events.NameApprovalReminded)), len(named(found, events.NameApprovalEscalated))
+}
+
+func outboxStarting(b *bench, words string) int {
+	b.t.Helper()
+	messages, err := b.store.Outbox()
+	if err != nil {
+		b.t.Fatalf("reading the outbox: %v", err)
+	}
+	count := 0
+	for _, message := range messages {
+		if strings.HasPrefix(message.Text, words) {
+			count++
+		}
+	}
+	return count
+}
+
+func expectNudges(b *bench, runID string, reminded, escalated int) {
+	b.t.Helper()
+	gotReminded, gotEscalated := nudgesOf(b, runID)
+	expect(b.t, "approval.reminded", gotReminded, reminded)
+	expect(b.t, "approval.escalated", gotEscalated, escalated)
+	expect(b.t, "reminders sent", outboxStarting(b, reminderTo), reminded)
+	expect(b.t, "escalations sent", outboxStarting(b, escalatedTo), escalated)
+}
+
+func TestAC1TheRefundsReminderAndEscalationReachPeopleOnceBeforeItStops(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		runID := b.runToRest(planOf(b.t, nudgedAsk), nil)
+		pass(remindLength - time.Second)
+		b.sweep()
+		expectNudges(b, runID, 0, 0)
+		pass(time.Second)
+		b.sweep()
+		b.sweep()
+		expectNudges(b, runID, 1, 0)
+		pass(oneDay - remindLength)
+		b.sweep()
+		expectNudges(b, runID, 1, 1)
+		escalated := named(b.events(runID), events.NameApprovalEscalated)[0]
+		expect(b.t, "escalated to", fmt.Sprint(escalated.Value["escalateTo"]), "[support-manager]")
+		expect(b.t, "status", b.status(runID), store.RunWaiting)
+		pass(oneDay)
+		b.sweep()
+		expectNudges(b, runID, 1, 1)
+		expect(b.t, "status", b.status(runID), store.RunStopped)
+		b.expectValidStream(runID)
+	})
+}
+
+func TestAC2AnApprovalAnsweredBeforeItsReminderIsNeverNudged(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		runID := b.runToRest(planOf(b.t, nudgedAsk), nil)
+		pass(time.Hour)
+		b.answer(pendingApproval(b).ID, approveWith(nil))
+		pass(twoDays)
+		b.sweep()
+		expectNudges(b, runID, 0, 0)
+		expect(b.t, "status", b.status(runID), store.RunCompleted)
+	})
+}
+
+func TestAC3ARunWhoseDriveIsBusyIsRemindedWithoutTheSweepWaiting(t *testing.T) {
+	inLiveBubble(t, func(b *bench) {
+		t := b.t
+		busy := b.start(planOf(t, busyNudged), nil)
+		synctest.Wait()
+		pass(remindLength)
+		swept := returnsWhileHeld(func() {
+			if err := b.engine.ExpireDue(); err != nil {
+				t.Errorf("sweeping: %v", err)
+			}
+		})
+		if !swept {
+			t.Fatal("the sweep waited on the busy run's lock")
+		}
+		synctest.Wait()
+		expectNudges(b, busy, 1, 0)
+		expect(t, "still waiting for a person", len(named(b.events(busy), events.NameApprovalExpired)), 0)
+		pass(twoDays)
+		b.engine.Wait()
+		b.sweep()
+		expectNudges(b, busy, 1, 1)
+		expect(t, "the busy run stops at its deadline", b.status(busy), store.RunStopped)
+	})
+}

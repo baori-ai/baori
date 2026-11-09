@@ -19,6 +19,7 @@ const (
 	keyExpiresAt  = "expiresAt"
 	expirySweep   = time.Second
 	deadlineShape = "2 January 2006 15:04 UTC"
+	handedRoom    = 3
 )
 
 // deadlineWords says the deadline in an approval's channel message, or nothing when it has none.
@@ -27,6 +28,14 @@ func deadlineWords(approval store.Approval) string {
 		return ""
 	}
 	return " (answer by " + approval.ExpiresAt.UTC().Format(deadlineShape) + ")"
+}
+
+// dueAfter is when a duration of an approval comes due, set once at creation, or zero when the plan gives none.
+func (r *runner) dueAfter(d plan.Duration) time.Time {
+	if d.IsZero() {
+		return time.Time{}
+	}
+	return r.e.options.Clock.Now().Add(d.Value).UTC()
 }
 
 // WatchExpiry sweeps once a second through the clock until the context ends. It is not one of the runs the engine owns,
@@ -40,7 +49,8 @@ func (e *Engine) WatchExpiry(ctx context.Context) {
 	}
 }
 
-// ExpireDue stops every run whose approval is past its deadline.
+// ExpireDue tells people of every reminder and escalation that has come due, then stops every run whose approval is
+// past its deadline.
 func (e *Engine) ExpireDue() error {
 	pending, err := e.options.Store.PendingApprovals()
 	if err != nil {
@@ -49,7 +59,7 @@ func (e *Engine) ExpireDue() error {
 	now := e.options.Clock.Now()
 	found := []error{}
 	for _, approval := range pending {
-		found = append(found, e.expire(approval.ID, now))
+		found = append(found, e.nudge(approval.ID, now), e.expire(approval.ID, now))
 	}
 	return errors.Join(found...)
 }
@@ -65,6 +75,13 @@ func (e *Engine) refuseLate(approvalID string, at time.Time, refusal error) erro
 	return refusal
 }
 
+// handed is what the store has settled for a run's drive to write: an expiry when nudge is empty, otherwise the
+// reminder or the escalation it names.
+type handed struct {
+	approval store.Approval
+	nudge    string
+}
+
 // expire sets an approval past its deadline in the store, whose compare-and-set lets one caller win, then has the run
 // stop without waiting on its lock (FR-44).
 func (e *Engine) expire(approvalID string, at time.Time) error {
@@ -75,78 +92,99 @@ func (e *Engine) expire(approvalID string, at time.Time) error {
 	if !moved {
 		return nil
 	}
-	if took, err := e.writeIfFree(approval); took {
+	return e.settle(handed{approval: approval})
+}
+
+// nudge marks a pending approval's reminder and escalation that are due, each once in the store, then tells people of
+// them without waiting on the run's lock.
+func (e *Engine) nudge(approvalID string, at time.Time) error {
+	approval, marked, err := e.options.Store.NudgeApproval(approvalID, at)
+	if err != nil {
+		return fmt.Errorf("nudging an approval: %w", err)
+	}
+	found := []error{}
+	for _, kind := range marked {
+		found = append(found, e.settle(handed{approval: approval, nudge: kind}))
+	}
+	return errors.Join(found...)
+}
+
+// settle writes what the store settled under a free lock, hands it to the busy drive, or retries it each second.
+func (e *Engine) settle(h handed) error {
+	if took, err := e.writeIfFree(h); took {
 		return err
 	}
-	if !e.handOff(approval) {
-		e.spawn(func(ctx context.Context) { e.retryExpiry(ctx, approval) })
+	if !e.handOff(h) {
+		e.spawn(func(ctx context.Context) { e.retrySettle(ctx, h) })
 	}
 	return nil
 }
 
-// writeIfFree writes the expiry and resumes the run when its lock is free, and says whether it was.
-func (e *Engine) writeIfFree(approval store.Approval) (bool, error) {
-	lock := e.runLock(approval.RunID)
+// writeIfFree writes it when the run's lock is free, resuming the run after an expiry, and says whether it was free.
+func (e *Engine) writeIfFree(h handed) (bool, error) {
+	lock := e.runLock(h.approval.RunID)
 	if !lock.TryLock() {
 		return false, nil
 	}
-	err := e.writeExpiry(approval)
+	err := e.writeHanded(h)
 	lock.Unlock()
-	if err == nil {
-		e.resume(approval.RunID)
+	if err == nil && h.nudge == "" {
+		e.resume(h.approval.RunID)
 	}
 	return true, err
 }
 
-// retryExpiry tries each sweep second for an expiry neither a free lock nor a listening drive took, as in the moment a
-// child of a parallel group pauses. On shutdown the drive lets go of the lock, and the expiry is written then.
-func (e *Engine) retryExpiry(ctx context.Context, approval store.Approval) {
+// retrySettle tries each sweep second for what neither a free lock nor a listening drive took, as in the moment a
+// child of a parallel group pauses. On shutdown the drive lets go of the lock, and it is written then.
+func (e *Engine) retrySettle(ctx context.Context, h handed) {
 	for e.options.Clock.Sleep(ctx, expirySweep) == nil {
-		if took, err := e.writeIfFree(approval); took {
-			e.logExpiry(approval, err)
+		if took, err := e.writeIfFree(h); took {
+			e.logSettle(h, err)
 			return
 		}
-		if e.handOff(approval) {
+		if e.handOff(h) {
 			return
 		}
 	}
-	unlock := e.lockRun(approval.RunID)
-	err := e.writeExpiry(approval)
+	unlock := e.lockRun(h.approval.RunID)
+	err := e.writeHanded(h)
 	unlock()
-	e.logExpiry(approval, err)
+	e.logSettle(h, err)
 }
 
-func (e *Engine) logExpiry(approval store.Approval, err error) {
+func (e *Engine) logSettle(h handed, err error) {
 	if err != nil {
-		e.options.Logger.Error("an expiry could not be written",
-			slog.String("runId", approval.RunID), slog.String("approvalId", approval.ID), slog.Any("error", err))
+		e.options.Logger.Error("an expiry or a nudge could not be written", slog.String("runId", h.approval.RunID),
+			slog.String("approvalId", h.approval.ID), slog.String("nudge", h.nudge), slog.Any("error", err))
 	}
 }
 
-func (e *Engine) writeExpiry(approval store.Approval) error {
-	r, err := e.load(approval.RunID)
+func (e *Engine) writeHanded(h handed) error {
+	r, err := e.load(h.approval.RunID)
 	if err != nil {
 		return err
 	}
 	if finalStatus(r.run.Status) {
 		return nil
 	}
-	saved, found := r.result(approval.Path)
-	if !found {
-		return fmt.Errorf("run %s has no step at %s: %w", approval.RunID, approval.Path, store.ErrNotFound)
-	}
-	a := r.atPath(approval.Path, saved)
-	r.custom(a, events.NameApprovalExpired, expiredValue(a, approval))
-	saved.Answered = &approval
-	r.save(approval.Path, saved)
+	r.noteHanded(h)
 	return r.failed()
 }
 
 func expiredValue(a at, approval store.Approval) map[string]any {
 	answered := make([]any, 0, len(approval.Answers))
-	took := []string{}
 	for _, answer := range approval.Answers {
 		answered = append(answered, answer.By)
+	}
+	return map[string]any{
+		keyApproval: approval.ID, keyStep: ref(a), keyExpiresAt: approval.ExpiresAt.UnixMilli(),
+		keyReason: expiryReason(a), "answeredBy": answered, "waitingFor": waitingFor(approval),
+	}
+}
+
+func waitingFor(approval store.Approval) []any {
+	took := []string{}
+	for _, answer := range approval.Answers {
 		took = append(took, answer.Slot)
 	}
 	waiting := []any{}
@@ -155,10 +193,7 @@ func expiredValue(a at, approval store.Approval) map[string]any {
 			waiting = append(waiting, slot)
 		}
 	}
-	return map[string]any{
-		keyApproval: approval.ID, keyStep: ref(a), keyExpiresAt: approval.ExpiresAt.UnixMilli(),
-		keyReason: expiryReason(a), "answeredBy": answered, "waitingFor": waiting,
-	}
+	return waiting
 }
 
 func expiryReason(a at) string {
@@ -177,12 +212,12 @@ func (r *runner) timedOut(a at) store.StepResult {
 	return r.stoppedAt(a, reason)
 }
 
-// listener is a paused child of a parallel group whose siblings still hold the run's drive. An approval under it that
-// expires meanwhile is handed to it, so the drive that holds the lock stops the run itself.
+// listener is a paused child of a parallel group whose siblings still hold the run's drive. An expiry or a nudge of an
+// approval under it is handed to it, so the drive that holds the lock writes it itself.
 type listener struct {
 	runID  string
 	prefix string
-	expiry chan store.Approval
+	handed chan handed
 }
 
 func (l *listener) holds(approval store.Approval) bool {
@@ -190,7 +225,7 @@ func (l *listener) holds(approval store.Approval) bool {
 }
 
 func (e *Engine) listen(runID, prefix string) *listener {
-	l := &listener{runID: runID, prefix: prefix, expiry: make(chan store.Approval, 1)}
+	l := &listener{runID: runID, prefix: prefix, handed: make(chan handed, handedRoom)}
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.listeners[l] = struct{}{}
@@ -203,16 +238,16 @@ func (e *Engine) unlisten(l *listener) {
 	delete(e.listeners, l)
 }
 
-// handOff gives an expired approval to the busy drive of its run, and says whether one took it.
-func (e *Engine) handOff(approval store.Approval) bool {
+// handOff gives what the store settled to the busy drive of its run, and says whether one took it.
+func (e *Engine) handOff(h handed) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	for l := range e.listeners {
-		if !l.holds(approval) {
+		if !l.holds(h.approval) {
 			continue
 		}
 		select {
-		case l.expiry <- approval:
+		case l.handed <- h:
 			return true
 		default:
 		}
@@ -238,8 +273,9 @@ func (s *siblings) done() {
 	}
 }
 
-// untilSiblingsEnd keeps a child paused for a person listening while its siblings work. An expiry handed to it is
-// written here, under the drive's own lock, and the child runs again from its saved results, which stops it.
+// untilSiblingsEnd keeps a child paused for a person listening while its siblings work. What is handed to it is
+// written here, under the drive's own lock: a nudge and it listens on, an expiry and the child runs again from its
+// saved results, which stops it.
 func (r *runner) untilSiblingsEnd(ctx context.Context, child at, outcome flow, work *siblings) flow {
 	if outcome.kind != flowPause || outcome.status != store.RunWaiting {
 		work.done()
@@ -247,37 +283,71 @@ func (r *runner) untilSiblingsEnd(ctx context.Context, child at, outcome flow, w
 	}
 	l := r.e.listen(r.run.ID, child.path)
 	work.done()
-	select {
-	case approval := <-l.expiry:
+	for {
+		select {
+		case h := <-l.handed:
+			if h.nudge == "" {
+				r.e.unlisten(l)
+				return r.expiredUnder(ctx, child, h)
+			}
+			r.noteHanded(h)
+			continue
+		case <-work.ended:
+		case <-ctx.Done():
+		}
 		r.e.unlisten(l)
-		return r.expiredUnder(ctx, child, approval)
-	case <-work.ended:
-	case <-ctx.Done():
-	}
-	r.e.unlisten(l)
-	select {
-	case approval := <-l.expiry:
-		return r.expiredUnder(ctx, child, approval)
-	default:
-		return outcome
+		return r.drained(ctx, child, outcome, l)
 	}
 }
 
-func (r *runner) expiredUnder(ctx context.Context, child at, approval store.Approval) flow {
-	r.noteExpiry(approval)
+// drained writes what was handed to a child as it stopped listening.
+func (r *runner) drained(ctx context.Context, child at, outcome flow, l *listener) flow {
+	for {
+		select {
+		case h := <-l.handed:
+			if h.nudge == "" {
+				return r.expiredUnder(ctx, child, h)
+			}
+			r.noteHanded(h)
+		default:
+			return outcome
+		}
+	}
+}
+
+func (r *runner) expiredUnder(ctx context.Context, child at, h handed) flow {
+	r.noteHanded(h)
 	return r.runStep(ctx, child)
 }
 
-// noteExpiry writes the one approval.expired of an approval and saves it on its step, for the drive to stop on. A
-// step the run does not hold fails the run, as writeExpiry does.
-func (r *runner) noteExpiry(approval store.Approval) {
-	saved, found := r.result(approval.Path)
+// noteHanded writes the one event of what the store settled. An expiry is saved on its step for the drive to stop on; a
+// reminder or an escalation tells the approval's own channels. A step the run does not hold fails the run.
+func (r *runner) noteHanded(h handed) {
+	saved, found := r.result(h.approval.Path)
 	if !found {
-		r.fail(fmt.Errorf("run %s has no step at %s: %w", approval.RunID, approval.Path, store.ErrNotFound))
+		r.fail(fmt.Errorf("run %s has no step at %s: %w", h.approval.RunID, h.approval.Path, store.ErrNotFound))
 		return
 	}
-	a := r.atPath(approval.Path, saved)
-	r.custom(a, events.NameApprovalExpired, expiredValue(a, approval))
-	saved.Answered = &approval
-	r.save(approval.Path, saved)
+	a := r.atPath(h.approval.Path, saved)
+	if h.nudge != "" {
+		r.noteNudge(a, h)
+		return
+	}
+	r.custom(a, events.NameApprovalExpired, expiredValue(a, h.approval))
+	saved.Answered = &h.approval
+	r.save(h.approval.Path, saved)
+}
+
+// noteNudge writes approval.reminded or approval.escalated and tells the approval's channels. Escalation names
+// escalateTo and makes nobody an approver.
+func (r *runner) noteNudge(a at, h handed) {
+	name, words := events.NameApprovalReminded, "Reminder: "
+	value := map[string]any{keyApproval: h.approval.ID, keyStep: ref(a), "waitingFor": waitingFor(h.approval)}
+	if h.nudge == store.NudgeEscalate {
+		escalateTo := append([]string{}, a.step.EscalateTo...)
+		name, words = events.NameApprovalEscalated, "Escalated to "+strings.Join(escalateTo, ", ")+": "
+		value["escalateTo"] = escalateTo
+	}
+	r.custom(a, name, value)
+	r.tellChannels(a, a.step.Via, words+approvalText(a)+deadlineWords(h.approval))
 }

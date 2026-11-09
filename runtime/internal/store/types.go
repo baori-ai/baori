@@ -43,6 +43,12 @@ const (
 	ApprovalExpired  = "expired"
 )
 
+// The nudges a pending approval gets when they come due, each once.
+const (
+	NudgeRemind   = "remind"
+	NudgeEscalate = "escalate"
+)
+
 // Run is one execution of a plan, pinned to the plan and the worker generation it started on.
 type Run struct {
 	ID       string          `json:"id"`
@@ -118,7 +124,8 @@ type Outcome struct {
 // FailedSteps says why a false was not trusted (FR-52). It is for the person reading the request only: it sits outside
 // Shows, Proposed and the digest, and nothing of it reaches the output or the worker. FalseNotTrusted says the same of
 // the check in the plan, in one sentence. ExpiresAt is when the time to answer runs out, set once at creation: no
-// answer at or after it counts and a reopen never moves it. An approval with no deadline has it zero.
+// answer at or after it counts and a reopen never moves it. An approval with no deadline has it zero. RemindAt and
+// EscalateAt are set the same way from remindAfter and escalateAfter, and Reminded and Escalated say each was sent.
 type Approval struct {
 	ID          string         `json:"id"`
 	RunID       string         `json:"runId"`
@@ -138,6 +145,10 @@ type Approval struct {
 	Reopened    []string       `json:"reopened,omitempty"`
 	FailedSteps []FailedStep   `json:"failedSteps,omitempty"`
 	ExpiresAt   time.Time      `json:"expiresAt,omitzero"`
+	RemindAt    time.Time      `json:"remindAt,omitzero"`
+	EscalateAt  time.Time      `json:"escalateAt,omitzero"`
+	Reminded    bool           `json:"reminded,omitempty"`
+	Escalated   bool           `json:"escalated,omitempty"`
 	// FalseNotTrusted is the reason the guard asked though the worker's condition answered false.
 	FalseNotTrusted string `json:"falseNotTrusted,omitempty"`
 }
