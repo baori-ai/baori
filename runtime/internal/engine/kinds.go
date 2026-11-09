@@ -16,7 +16,7 @@ import (
 
 func kindTable() map[string]kind {
 	return map[string]kind{
-		plan.KindTool:     {mapped: true, leaf: (*runner).runTool},
+		plan.KindTool:     {mapped: true, leaf: (*runner).runGrantedTool},
 		plan.KindCode:     {mapped: true, leaf: (*runner).runCode},
 		plan.KindAI:       {mapped: true, leaf: (*runner).runAI},
 		plan.KindGate:     {ownCondition: true, leaf: (*runner).runGate},

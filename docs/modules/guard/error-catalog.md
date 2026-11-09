@@ -15,3 +15,12 @@ Every refusal the front door answers, with its status, sentence, cause and fix. 
 `guard serve --allow-remote` refuses to start while `.baori/entries.json` holds an open route: `guard serve: --allow-remote is refused while entries.json holds an open route, since a proxy on this machine makes outside callers look local; remove .public() and build again`. A 409 for an approval already answered reaches only a key that may see its run; any other key gets the 403 above. The `Bearer` scheme is read in any letter case.
 
 At start, a missing or broken `.baori/entries.json` routes nothing and logs one sentence: `nothing is routed, as the entries file cannot be read: run baori build`.
+
+## Connection refusals at execute
+
+A tool step that names a connection runs only when its own plan grants that connection at the step's access. Read and write are separate grants, so `payments:write` does not cover a read on `payments`. A sub-agent runs on its own grants, never its parent's. The refusal comes before any call to the worker, so no tool runs; the step fails with the sentence below, which the `STEP_FINISHED` event carries, and the run fails through the usual path.
+
+| Sentence | Cause | Fix |
+| --- | --- | --- |
+| `the connection is not granted: <agent> runs tool <tool> on connection <name>, but its plan grants no connections. Add connections: [<name>:<access>] to agent.yaml and build again` | The plan has no `connections` block | Grant the connection in `agent.yaml` |
+| `the connection is not granted: <agent> runs tool <tool> on connection <name> with <access> access, which agent.yaml does not grant. Add <name>:<access> under connections and build again` | The connection is not granted, or only at the other access | Add the grant at the tool's access |
