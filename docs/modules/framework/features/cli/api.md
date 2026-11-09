@@ -20,6 +20,7 @@ Runs the build, starts the worker and the guard, prints the block and streams bo
 | Flag | Does |
 | --- | --- |
 | `--port <number>` | Fixes the guard's port on `127.0.0.1`. A port number only, no host. `0`, the default, takes a free one. The worker always takes a free port. |
+| `--live` | Calls real models, tools staying on fakes. Stops before starting anything when a granted model connection is grey, naming it and its env key; prints each live model per name in fallback order and each run budget. Only the guard gets the key. See [models](../../../../instructions/models/README.md) |
 
 The block holds, in this order: the view link as its first line, set apart by a blank line; the table of ways in, as `baori entries:list` prints it; the agents and their modules; a line saying the dev key is in use; the run API address, a command starting a run, which carries the dev key as a bearer, the event address with `<runId>`, the approvals address, a command answering an approval, and one line about the living view.
 
