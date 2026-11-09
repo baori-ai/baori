@@ -58,7 +58,7 @@ Read and write are separate grants: `payments:write` does not cover a tool that 
 | `.baori/config.d.ts` | The connection names and env keys, so `this.connection()` is typed in the editor | No |
 | `.env.example` | Every env key `config/` names, sorted, once, with an empty value under the names that read it. Hand-written lines are dropped, and an unchanged file is not rewritten | Yes |
 
-Values come from the process environment and `.env`; the process environment wins when both set a key. A `.env` that the project's `.gitignore` does not list stops the build.
+Values come from the process environment and `.env`; the process environment wins when both set a key. A `.env` that git does not ignore stops the build. Inside a git repo git decides, through `git check-ignore`; outside one the `.gitignore` patterns are read with the last match winning, so a later `!.env` counts. A secret setting must come through `env()`: the http `token`, and any header whose name contains auth, cookie, token, secret, key, password or signature. A plain value there stops the build, naming the connection, the file and the setting, never the value.
 
 ## baori doctor
 
