@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-09T16:42:48.782Z
-rule_files_hash: sha256-2af5725af26d0b7c45f65e33251cab76299565bdc074460058b00559cf213f66
+generated_at: 2026-11-09T20:09:53.182Z
+rule_files_hash: sha256-a6e7f3a4e8e81ec8385a621e34ae6a251a79f693023a4bf2dc1c00bb7b16c0b7
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -574,8 +574,8 @@ rules:
         fixtures_passed: true
   - id: RL-8808
     source: docs/instructions/rules/baori/constitution.md
-    text: "More code, less AI. If code can do it, code does it. The framework itself never calls a model: nothing under `packages/` or `runtime/` imports a model provider SDK or sends a request to a model API. Model calls belong to the guard's adapters, which arrive in step 6 of the first slice and nowhere else."
-    text_hash: 948581829e8444676a72f5740ee40f160f1773806adb6d7c7c6aa386cc58d7a3
+    text: "More code, less AI. If code can do it, code does it. The framework itself never calls a model: nothing under `packages/` or `runtime/` imports a model provider SDK or sends a request to a model API. Model calls belong to the guard's adapters and nowhere else: a model API host may be named only in Go code directly inside `runtime/internal/models/<driver>/`, one folder per driver, and no model provider SDK is imported there either."
+    text_hash: 6fcceb6b63629e98ebd553e6892a79f5153dce0f39c55a20dadf80575245a929
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -584,7 +584,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:20:17.429Z
+        last_validated_at: 2026-11-09T20:09:58.017Z
         fixtures_passed: true
   - id: RL-1c9b
     source: docs/instructions/rules/baori/constitution.md
