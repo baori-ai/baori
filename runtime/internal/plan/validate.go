@@ -16,6 +16,11 @@ import (
 //go:embed plan.schema.json
 var contractSchema []byte
 
+// ContractSchema is the embedded copy of the plan schema, for a document whose $ref reaches into it.
+func ContractSchema() []byte {
+	return contractSchema
+}
+
 // ErrInvalid marks a plan file that breaks the contract's plan schema.
 var ErrInvalid = errors.New("the plan does not match the contract")
 
