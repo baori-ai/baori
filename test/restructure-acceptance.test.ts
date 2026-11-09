@@ -122,6 +122,7 @@ void test('AC-22: nothing of the old layout is left in the example', () => {
     .filter((file) => file.startsWith('examples/acme-shop/'))
     .map((file) => file.split('/')[2] ?? '')
   assert.deepEqual([...new Set(top)].sort(), [
+    '.env.example',
     '.gitignore',
     'README.md',
     'app',
