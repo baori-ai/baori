@@ -11,9 +11,10 @@ import { buildGuard, startGuardProcess, type GuardBuild } from './guard-process.
 import type { Io } from './io.js'
 import { guardFiles, plansFolder } from './build/plans-folder.js'
 import { projectSamples, startChoiceOf, writeSamples, type StartChoice } from './dev/samples.js'
-import { viewBundle } from './dev/view-bundle.js'
+import { viewPart } from './dev/view-bundle.js'
 import { landingOf, plansFingerprint, watchLanded } from './dev/landed-plans.js'
 import { nextWorker } from './dev/next-worker.js'
+import { goLive, type LiveStart } from './dev/live.js'
 import { watchSignals, type Signals } from './dev/signals.js'
 import { settleMs, stopInOrder, supervise } from './dev/supervise.js'
 import { retireDone, workerSetOf, type WorkerSet } from './dev/worker-set.js'
@@ -21,6 +22,7 @@ import { retireDone, workerSetOf, type WorkerSet } from './dev/worker-set.js'
 /** What baori dev was asked for. */
 export interface DevFlags {
   readonly port: number
+  readonly live?: boolean
 }
 
 /** The one boundary a test replaces: how the guard's binary is made. */
@@ -37,14 +39,10 @@ interface Stage {
   readonly binary: string
   readonly start: StartChoice
   readonly baseline: string
+  readonly live?: LiveStart
 }
 
 const samplesFolder = (scratch: string): string => join(scratch, 'samples')
-
-function viewPart(): { readonly view?: string } {
-  const view = viewBundle()
-  return view === undefined ? {} : { view }
-}
 
 /** Runs the guard beside a started worker, prints the block and holds both until the end. */
 async function beside(stage: Stage, worker: RunningWorker, built: Built): Promise<number> {
@@ -58,6 +56,7 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
     worker: worker.url,
     samples: samplesFolder(stage.scratch),
     ...viewPart(),
+    ...(stage.live && { live: stage.live }),
     signal: signals.abort,
     onLog: (line) => {
       io.out(`guard: ${line}`)
@@ -118,6 +117,7 @@ async function serve(stage: Omit<Stage, 'binary' | 'start' | 'baseline'>): Promi
   const baseline = plansFingerprint(join(built.project.root, plansFolder))
   printBuilt(built.agents, io)
   printDoctor(io, built.project.root)
+  const live = stage.flags.live === true ? goLive(built.project.root, built.plans, io) : undefined
   const start = startChoiceOf(built.project)
   writeSamples(projectSamples(built.project), samplesFolder(scratch))
   if (signals.received()) return 0
@@ -130,7 +130,7 @@ async function serve(stage: Omit<Stage, 'binary' | 'start' | 'baseline'>): Promi
   const { project, plans } = built
   const worker = await startWorker({ root: project.root, plans, port: 0, onLog })
   try {
-    return await beside({ ...stage, binary, start, baseline }, worker, built)
+    return await beside({ ...stage, binary, start, baseline, ...(live && { live }) }, worker, built)
   } finally {
     await worker.stop()
   }

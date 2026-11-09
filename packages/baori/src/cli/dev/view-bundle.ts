@@ -11,3 +11,9 @@ export function viewBundle(
     return undefined
   }
 }
+
+/** The --view part of the guard start: the bundle folder, or nothing when it is not built. */
+export function viewPart(): { readonly view?: string } {
+  const view = viewBundle()
+  return view === undefined ? {} : { view }
+}

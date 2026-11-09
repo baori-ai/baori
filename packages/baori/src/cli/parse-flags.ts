@@ -8,7 +8,7 @@ type Choices = NonNullable<Parameters<typeof parseArgs>[0]>['options']
 
 const usages = {
   build: 'baori build [--agent <name>] [--json] [--target <name>]',
-  dev: 'baori dev [--port <number>]',
+  dev: 'baori dev [--port <number>] [--live]',
   doctor: 'baori doctor [--json] [--fakes]',
   explain: 'baori explain <agent>',
 } as const
@@ -20,7 +20,7 @@ const buildFlags = {
   json: { type: 'boolean' },
   target: { type: 'string' },
 } as const
-const devFlags = { port: { type: 'string' } } as const
+const devFlags = { port: { type: 'string' }, live: { type: 'boolean' } } as const
 const doctorFlags = { json: { type: 'boolean' }, fakes: { type: 'boolean' } } as const
 
 /** What baori build was asked for. */
@@ -72,6 +72,11 @@ export function devPortOf(args: readonly string[]): number {
   const port = Number(given)
   if (!/^\d+$/.test(given) || port > 65535) throw badPort(given)
   return port
+}
+
+/** Whether baori dev was asked to make models live. */
+export function devLiveOf(args: readonly string[]): boolean {
+  return checked(args, devFlags, 'dev').live === true
 }
 
 /** The one agent name baori explain takes, and no flag. */

@@ -1,6 +1,12 @@
 import type { CatalogCode } from '../src/index.js'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { liveStart } from '../src/cli/dev/live.js'
 import { runConfig } from '../src/compile/config/run-config.js'
-import { compileWith, refundPlan, shopSpecs } from './model-support.js'
+import { compileWith, modelConnections, refundPlan, shopSpecs } from './model-support.js'
 import { within } from './config-support.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
@@ -11,6 +17,21 @@ const later =
     await Promise.resolve()
     return run()
   }
+
+const contract = fileURLToPath(new URL('../../contract/examples/', import.meta.url))
+
+function liveIn(models: boolean): void {
+  const root = mkdtempSync(join(tmpdir(), 'baori-live-case-'))
+  try {
+    mkdirSync(join(root, '.baori', 'plans'), { recursive: true })
+    if (models) cpSync(join(contract, 'models', 'models.json'), join(root, '.baori', 'models.json'))
+    cpSync(join(contract, 'refund', 'plan.json'), join(root, '.baori', 'plans', 'refund.json'))
+    writeFileSync(join(root, '.baori', 'connections.json'), JSON.stringify(modelConnections))
+    liveStart(root, [refundPlan()], {})
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+}
 
 export const modelCases: readonly Case[] = [
   [
@@ -59,5 +80,19 @@ export const modelCases: readonly Case[] = [
         },
         (root) => runConfig(root),
       ),
+  ],
+  [
+    'dev-live-grey',
+    'AC-16: dev --live with a grey model connection',
+    later(() => {
+      liveIn(true)
+    }),
+  ],
+  [
+    'dev-live-no-models',
+    'dev --live with no models file',
+    later(() => {
+      liveIn(false)
+    }),
   ],
 ]
