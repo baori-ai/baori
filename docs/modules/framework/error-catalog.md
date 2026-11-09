@@ -167,5 +167,7 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 | `connection-unreachable` | `this.connection('<name>') has no fake in app/fakes/<name>.ts, and this worker runs on fakes, so it reaches nothing. Add app/fakes/<name>.ts exporting <name>` or `this.connection('<name>') is called outside a running tool, so it reaches nothing.` | A tool on fakes reaching a connection with no fake file, or a call outside the worker. Nothing is sent anywhere | Add the fake |
 | `connections-in-config` | `baori.config.ts still holds a connections block, which now lives in its own file. Move each connection into config/connections.ts with defineConnections, and keep only the namespace in baori.config.ts.` | The old connections block in baori.config.ts. There is no warning period and no automatic move | Move it to config/connections.ts |
 | `env-not-ignored` | `The project .env is not ignored by git, so a secret in it could be committed. Add .env to .gitignore and build again.` | A .env the project's .gitignore does not list | Add .env to .gitignore |
+| `doctor-no-build` | `There is no .baori/connections.json yet. Run baori build, then baori doctor.` | baori doctor before any build | Run `baori build` |
+| `doctor-bad-file` | `<file> is not a file baori doctor can read. Run baori build to write it again.` | A connections file or plan that is not valid JSON or does not match the contract | Run `baori build` |
 
 An error inside a sub-agent keeps its code and is prefixed with the parent line: `In <Class> <place>: <sentence>`.

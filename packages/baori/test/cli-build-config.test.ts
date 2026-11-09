@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { doctorCommand } from '../src/cli/doctor/doctor-command.js'
 import { envExampleHeader } from '../src/connections/env-example.js'
 import { main } from '../src/cli/main.js'
 import { copyOf, keep } from './cli-support.js'
@@ -113,4 +114,26 @@ void test('AC-31: config.d.ts declares shop, payments and their keys and holds n
     assert.ok(types.includes('"CARRIER_AUTH": "carrier" | "config/app.ts"'))
     assert.ok(types.includes("declare module 'baori'"))
     assert.doesNotMatch(types, /sentinel/)
+  }))
+
+void test('AC-25: a new env read shows in .env.example under its connection, and setting it turns doctor green', () =>
+  inShop('config-shop', async (root) => {
+    await built(root)
+    assert.match(read(root, '.env.example'), /\n# carrier\nCARRIER_TOKEN=\n/)
+    const carrier = async (): Promise<unknown> => {
+      const io = keep(root)
+      await doctorCommand({ json: true, fakes: false }, io, {})
+      const report = JSON.parse(io.lines[0] ?? '') as { connections: { name: string }[] }
+      return report.connections.find(({ name }) => name === 'carrier')
+    }
+    assert.deepEqual(await carrier(), {
+      name: 'carrier',
+      driver: 'http',
+      state: 'grey',
+      granted: false,
+      missing: ['CARRIER_AUTH not set'],
+      fix: 'Set CARRIER_AUTH in .env or the environment, then run baori doctor again.',
+    })
+    writeFileSync(join(root, '.env'), 'CARRIER_AUTH=set-now\n')
+    assert.equal(((await carrier()) as { state: string }).state, 'green')
   }))
