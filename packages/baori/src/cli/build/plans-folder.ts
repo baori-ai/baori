@@ -37,11 +37,19 @@ export const entriesFile = '.baori/entries.json'
 /** The hashed keys, beside the plans folder. */
 export const keysFile = '.baori/keys.json'
 
-/** The files of a project the guard reads beside the plans: the ways in and the keys. */
-export const guardFiles = (root: string): { readonly entries: string; readonly keys: string } => ({
+/** The files of a project the guard reads beside the plans: the ways in, the keys and the connections. */
+export const guardFiles = (root: string): GuardFiles => ({
   entries: join(root, entriesFile),
   keys: join(root, keysFile),
+  connections: join(root, '.baori/connections.json'),
 })
+
+/** Where the guard reads the ways in, the keys and the connections. */
+export interface GuardFiles {
+  readonly entries: string
+  readonly keys: string
+  readonly connections: string
+}
 
 /** Writes .baori/entries.json whole, never through a symbolic link. */
 export function writeEntriesFile(root: string, text: string): void {

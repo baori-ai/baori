@@ -24,3 +24,14 @@ A tool step that names a connection runs only when its own plan grants that conn
 | --- | --- | --- |
 | `the connection is not granted: <agent> runs tool <tool> on connection <name>, but its plan grants no connections. Add connections: [<name>:<access>] to agent.yaml and build again` | The plan has no `connections` block | Grant the connection in `agent.yaml` |
 | `the connection is not granted: <agent> runs tool <tool> on connection <name> with <access> access, which agent.yaml does not grant. Add <name>:<access> under connections and build again` | The connection is not granted, or only at the other access | Add the grant at the tool's access |
+
+## Hosts in live mode
+
+In live mode, after the grant, every host a tool step names must be one of its connection's own compiled hosts in `.baori/connections.json`, by exact name. The same check guards every request and redirect a live connection sends. Fakes mode never reaches a host.
+
+| Sentence | Cause | Fix |
+| --- | --- | --- |
+| `tool <tool>: the host is refused: connection <name> may reach only <hosts>, not <host>. Add the host to its hosts in config/connections.ts and build again` | A host outside the connection's hosts, a subdomain, another connection's host or a redirect target | List the host on the connection |
+| `tool <tool>: the host is refused: connection <name> may not reach the address <ip>, only the host names it lists` | An IP literal | Name the host |
+| `tool <tool>: the host is refused: connection <name> lists no hosts, so it reaches nothing, not even <host>` | A connection with no hosts | Use an http connection with hosts |
+| `no connections file: tool <tool> runs on connection <name>, but the guard was started with no connections file. Run baori build and start the guard with --connections` | `--connections` names no readable file | Run `baori build` |
