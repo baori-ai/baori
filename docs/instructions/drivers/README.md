@@ -31,7 +31,6 @@ type Caller interface {
     "kind": "model",
     "key": "key",
     "env": "ANTHROPIC_API_KEY",
-    "host": "api.anthropic.com",
     "version": "2023-06-01",
     "models": {
       "claude-haiku-4-5-20251001": {
