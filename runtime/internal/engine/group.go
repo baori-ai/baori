@@ -281,5 +281,10 @@ func (r *runner) runGrantedTool(ctx context.Context, a at) store.StepResult {
 	if err := grant.Refusal(r.planAround(a.path), a.step); err != nil {
 		return failureOf(err, 0)
 	}
+	if r.e.options.Mode == ModeLive {
+		if err := grant.HostRefusal(r.e.options.Connections, a.step); err != nil {
+			return failureOf(err, 0)
+		}
+	}
 	return r.runTool(ctx, a)
 }

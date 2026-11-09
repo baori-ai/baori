@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { goTempEnvironment } from '../config.js'
 import { goMissing, guardStopped, runtimeMissing } from '../errors/cli.js'
 import type { ChildExit } from '../worker/index.js'
+import type { GuardFiles } from './build/plans-folder.js'
 import { splitLines } from '../worker/line-splitter.js'
 
 const killAfterMs = 5_000
@@ -29,14 +30,10 @@ export interface GuardProcess {
 }
 
 /** How to start one, on a port of 127.0.0.1 and in fakes mode only. */
-export interface GuardStart {
+export interface GuardStart extends GuardFiles {
   readonly binary: string
   readonly port: number
   readonly plans: string
-  /** The compiled ways in, read beside the plans. */
-  readonly entries: string
-  /** The hashed keys baori key:create writes. */
-  readonly keys: string
   readonly worker: string
   readonly view?: string
   readonly samples?: string
@@ -146,7 +143,7 @@ const viewFlags = ({ view, samples }: GuardStart): string[] => [
 export function startGuardProcess(start: GuardStart): Promise<GuardProcess> {
   const args = ['serve', '--mode', 'fakes', '--addr', `127.0.0.1:${String(start.port)}`]
   const places = ['--plans', start.plans, '--entries', start.entries, '--keys', start.keys]
-  const worker = ['--worker', start.worker]
+  const worker = ['--connections', start.connections, '--worker', start.worker]
   const guard = spawn(start.binary, [...args, ...places, ...worker, ...viewFlags(start)], {
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],

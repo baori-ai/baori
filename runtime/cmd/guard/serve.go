@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -38,6 +39,7 @@ type serveOptions struct {
 	plans       string
 	entries     string
 	keys        string
+	connections string
 	worker      string
 	mode        string
 	allowRemote bool
@@ -53,6 +55,7 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.StringVar(&options.plans, "plans", ".baori/plans", "directory of compiled plans")
 	flags.StringVar(&options.entries, "entries", ".baori/entries.json", "the compiled ways in")
 	flags.StringVar(&options.keys, "keys", ".baori/keys.json", "the hashed api keys")
+	flags.StringVar(&options.connections, "connections", ".baori/connections.json", "the compiled connections")
 	flags.StringVar(&options.worker, "worker", "http://127.0.0.1:4318", "address of the worker")
 	flags.StringVar(&options.mode, "mode", engine.ModeFakes, "fakes or live")
 	flags.StringVar(&options.view, "view", "", "folder of the built view")
@@ -60,7 +63,7 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
-			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --worker, --mode, --view, --samples "+
+			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --connections, --worker, --mode, --view, --samples "+
 				"and --allow-remote", err)
 	}
 	if flags.NArg() > 0 {
@@ -125,8 +128,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	hub := events.NewHub()
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
-		Clock:  s.clock,
-		Logger: s.logger,
+		Clock: s.clock, Logger: s.logger, Connections: loadConnections(s),
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	if err := plans.Reload(); err != nil {
@@ -150,6 +152,17 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 	})
 	return e, api, nil
+}
+
+// loadConnections reads the compiled connections, or holds none and says so: a live tool step then reaches nothing.
+func loadConnections(s serving) *connections.Table {
+	table, err := connections.Load(s.options.connections)
+	if err != nil && s.options.mode == engine.ModeLive {
+		s.logger.Warn("no connection reaches any host, as the connections file cannot be read: run baori build",
+			slog.Any("error", err))
+		return nil
+	}
+	return table
 }
 
 // loadEntries routes from the entries file, or routes nothing and says so in one sentence.
