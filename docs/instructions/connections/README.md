@@ -1,0 +1,104 @@
+# Connections and config: how a tool reaches a system
+
+A driver is code that knows how to talk to a kind of system. A connection is one named, configured instance of a driver, with the names of the keys it needs. A usage names a connection: today the only usage is a tool, which declares the one connection it reaches. Connections are the only layer that holds credentials, and the build never writes a credential down, only the names of the env keys a connection reads.
+
+## Declaring connections
+
+Every outside system is declared once, in `config/connections.ts`:
+
+```ts
+import { defineConnections, env } from 'baori'
+
+export const connections = defineConnections({
+  shop: { driver: 'fakes' },
+  payments: { driver: 'fakes' },
+  carrier: {
+    driver: 'http',
+    hosts: ['api.carrier.example'],
+    token: env('CARRIER_TOKEN'),
+  },
+})
+```
+
+- A connection name is kebab-case. Its `driver` is one Baori knows: `http` (which needs `hosts`) or `fakes` today. Any other name stops the build naming the package it would be, `@baori/<driver>`; nothing is installed or imported.
+- `env('KEY')` and `env('KEY', fallback)` read a key, and work only in the files of `config/`. At build they give a marker naming the key. `process.env` or `env()` anywhere else in an application is a rule finding.
+- Hosts are plain host names. The build lowers their case and drops a trailing dot and a default port; the guard then matches them exactly, with no wildcard.
+
+The one-file rule: a project declares its connections in `config/connections.ts` or, when the file grows, in `config/connections/` with one connection per file. Both at once, or two files naming the same connection, stops the build naming both places.
+
+## A tool on a connection
+
+```ts
+import { Tool, type In } from 'baori'
+
+import type { Shop } from '../../fakes/shop.js'
+
+export class LookupOrder extends Tool {
+  static readonly connection = 'shop'
+
+  run({ id }: In<this>) {
+    return this.connection<Shop>('shop').order(id)
+  }
+}
+```
+
+The tool declares its connection once, and every `this.connection('<name>')` in its file must name that connection as a string literal. On fakes, `this.connection('shop')` is the export `shop` of `app/fakes/shop.ts`; a tool never imports a fake directly. The agent grants the connection in `agent.yaml` at the tool's access:
+
+```yaml
+connections: [shop:read, payments:write]
+```
+
+Read and write are separate grants: `payments:write` does not cover a tool that reads `payments`. A tool whose connection is not granted at its access stops the build naming the agent, the tool, the connection, the access and the file; a grant no tool uses is a warning. The guard applies the same rule again at execute, and in live mode lets a tool reach only its own connection's hosts.
+
+## What the build writes
+
+| File | Holds | In git |
+| --- | --- | --- |
+| `.baori/connections.json` | Each connection's driver, plain settings, env key names and hosts, with a format version. Never a value | No |
+| `.baori/config.d.ts` | The connection names and env keys, so `this.connection()` is typed in the editor | No |
+| `.env.example` | Every env key `config/` names, sorted, once, with an empty value under the names that read it. Hand-written lines are dropped, and an unchanged file is not rewritten | Yes |
+
+Values come from the process environment and `.env`; the process environment wins when both set a key. A `.env` that the project's `.gitignore` does not list stops the build.
+
+## baori doctor
+
+```console
+$ npx baori doctor
+Connections, judged for live mode:
+○ grey  carrier (http, not granted): CARRIER_TOKEN not set
+  Fix: Set CARRIER_TOKEN in .env or the environment, then run baori doctor again.
+● green  payments (fakes, granted): ready
+● green  shop (fakes, granted): ready
+```
+
+A connection is green when its driver is known, every key it reads without a fallback holds a value and, for http, it states hosts. A grey row names what is missing and the one line that fixes it. doctor never prints a value, part of one or its length.
+
+- It exits 1 when a connection an agent grants is grey, and 0 otherwise. `--fakes` only reports, and exits 0.
+- `--json` prints one object: `{ doctor: 1, mode, ready, connections: [{ name, driver, state, granted, missing, fix }] }`. `doctor` is the shape's version.
+- `baori dev` prints the same table after its build, for information only, as it runs on fakes.
+
+## Moving from baori.config.ts
+
+Before, `baori.config.ts` held connections with a tools list each:
+
+```ts
+export default defineConfig({
+  namespace: 'acme',
+  connections: { shop: { tools: ['lookup-order'], hosts: [] } },
+})
+```
+
+After, `baori.config.ts` keeps only the namespace, the connection moves to `config/connections.ts`, and the tool declares it:
+
+```ts
+export default defineConfig({ namespace: 'acme' })
+```
+
+A `connections` block left in `baori.config.ts`, or a `tools` list left on a connection, stops the build with a sentence saying what to move where.
+
+## Journeys
+
+- Add a connection: declare it in `config/connections.ts` with `env()` for its key, run `baori build` (the key appears in `.env.example` under the connection's name), set the key in `.env`, grant it in `agent.yaml`, declare it on the tool, and run `baori doctor` until its row is green.
+- Migrate connections: move each connection from `baori.config.ts` to `config/connections.ts`, drop its tools list, add `static readonly connection` to each tool that used it and the grant to each agent, and build.
+
+Later work, each a tech-debt item: service drivers with the Anthropic model driver first ([TD-01M70H52VNSMYEYNB1XD65BXBN](../tech-debt/TD-01M70H52VNSMYEYNB1XD65BXBN.md)), the usage families ([TD-01M70H53JG3PHFSRKF1N0XNM0T](../tech-debt/TD-01M70H53JG3PHFSRKF1N0XNM0T.md)), connection dots on the living view ([TD-01M70H548W7G7P6ARKD2EFTNX0](../tech-debt/TD-01M70H548W7G7P6ARKD2EFTNX0.md)), live egress beyond the host list ([TD-01M70H54Z36AZN3H3CT0Z9SHPJ](../tech-debt/TD-01M70H54Z36AZN3H3CT0Z9SHPJ.md)) and a live-mode refusal in `baori dev` ([TD-01M70H55N7S53CZ5KQ5CHD0QBT](../tech-debt/TD-01M70H55N7S53CZ5KQ5CHD0QBT.md)).
