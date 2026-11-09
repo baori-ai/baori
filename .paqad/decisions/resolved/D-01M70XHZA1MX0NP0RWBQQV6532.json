@@ -1,0 +1,57 @@
+{
+  "id": "D-01M70XHZA1MX0NP0RWBQQV6532",
+  "category": "spec.contradiction",
+  "title": "RL-8808 forbids the model host in runtime/, where the owner put the adapter",
+  "context": "Constitution rule RL-8808 says model calls belong to the guard's adapters, but its script flags any api.anthropic.com in runtime/ outside tests. D-01M70Q3DFD1JP6FJYJWFMDCRX3 puts the Anthropic call in runtime/internal/models/anthropic, so npm run rules reports runtime/internal/models/anthropic/client.go:22.",
+  "options": [
+    {
+      "option_key": "exempt",
+      "label": "Amend RL-8808 text and script to exempt runtime/internal/models/<driver>/ as the guard's model adapters",
+      "one_line_preview": "Amend RL-8808 text and script to exempt runtime/internal/models/<driver>/ as the guard's model adapters",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "inject",
+      "label": "Keep the rule; the host comes from driver metadata into the guard at start (weakens the fixed-host guarantee)",
+      "one_line_preview": "Keep the rule; the host comes from driver metadata into the guard at start (weakens the fixed-host guarantee)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "exempt",
+  "created_at": "2026-11-09T19:46:25.729Z",
+  "status": "resolved",
+  "change": "01M70PCCY2KF097TDM0WPT5N0G",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles"
+  },
+  "suggestion": {
+    "earlier_id": "D-01M70Q3DFD1JP6FJYJWFMDCRX3",
+    "option_key": "exempt",
+    "reason": "The owner put the model call and key in the guard's Go code under runtime/; RL-8808's own text says model calls belong to the guard's adapters, so exempting the adapter folder follows that answer.",
+    "at": "2026-11-09T19:46:34.371Z"
+  },
+  "chosen": "exempt",
+  "rationale": "Owner chose to exempt runtime/internal/models/<driver>/, the guard's adapters, as RL-8808 already intends",
+  "resolved_at": "2026-11-09T20:06:32.132Z",
+  "decision_id": "D-01M70XHZA1MX0NP0RWBQQV6532",
+  "fingerprint": "sha256:b08f724c710b195c80f60be30ebe030d1caa7828522a757199b6b870587ec333",
+  "question": "RL-8808 forbids the model host in runtime/, where the owner put the adapter",
+  "recommendation_reason": "The owner put the model call and key in the guard's Go code under runtime/; RL-8808's own text says model calls belong to the guard's adapters, so exempting the adapter folder follows that answer.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M70PCCY2KF097TDM0WPT5N0G",
+  "ttl_until": "2026-11-16T19:46:25.729Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "exempt",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-09T20:06:32.132Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to exempt runtime/internal/models/<driver>/, the guard's adapters, as RL-8808 already intends"
+  }
+}
