@@ -1,0 +1,59 @@
+{
+  "id": "D-01M70CSZ2PTPF1SAWM2KE0KH8S",
+  "category": "intake.requirement",
+  "title": "What happens when a granted connection is grey?",
+  "context": "Owner question from the spec round for #18 (devops-engineer, user-flow-writer). Decides whether CI needs secrets and whether dev blocks in live mode.",
+  "options": [
+    {
+      "option_key": "live-strict",
+      "label": "Strict in live only (Recommended)",
+      "one_line_preview": "Strict in live only (Recommended)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "always",
+      "label": "Always stop, fakes too",
+      "one_line_preview": "Always stop, fakes too",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "never",
+      "label": "Never stop, report only",
+      "one_line_preview": "Never stop, report only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "live-strict",
+  "created_at": "2026-11-09T14:53:41.846Z",
+  "status": "resolved",
+  "change": "01M70B75B8TAMCY9ZFP9G8VYVM",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet covers tool connection declaration or doctor strictness; earlier titles concern routes, replays and connections.json contents."
+  },
+  "chosen": "live-strict",
+  "rationale": "Owner picked \"Strict in live only (Recommended)\": live mode, doctor exits 1 and baori dev refuses to start; fakes mode, both only report.",
+  "resolved_at": "2026-11-09T14:53:43.736Z",
+  "decision_id": "D-01M70CSZ2PTPF1SAWM2KE0KH8S",
+  "fingerprint": "sha256:b30b42a04ddd9bcc6b77a54eccc1560a76913d0b0ab274a3d8ec57319a0b0b12",
+  "question": "What happens when a granted connection is grey?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M70B75B8TAMCY9ZFP9G8VYVM",
+  "ttl_until": "2026-11-23T14:53:41.846Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "live-strict",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-09T14:53:43.736Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked \"Strict in live only (Recommended)\": live mode, doctor exits 1 and baori dev refuses to start; fakes mode, both only report."
+  }
+}
