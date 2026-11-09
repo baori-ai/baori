@@ -854,3 +854,15 @@ Status: chosen during the hardening sweep by the simplest reading (RL-a00e), for
 
 - **Escalation tells and does not empower.** `escalateTo` is named in an `approval.escalated` event and a message on the approval's own channels, and does not become an approver: a default never widens who may approve (RL-b6bf). Letting the escalated person answer would be a plan change.
 - **One reminder and one escalation per approval,** each due once from creation, as `within` is, and neither is shortened on fakes, so the demo's 4 hour and 1 day timings are real time.
+
+## 2026-11-09: Connections and config layering (change 01M70B75B8TAMCY9ZFP9G8VYVM)
+
+Status: accepted by the owner in chat, with the chair's rulings on the rest.
+
+- **The compiled connections file holds no env value and no fallback, and carries a format version** (D-01M70C3DFTRPGCZV7GJCFBTCAF). A sentinel test proves neither reaches `.baori/connections.json` or `.env.example`.
+- **Read and write are separate grants** (D-01M70CSD7Y2R54ZQQ5RG3R6E6A). `payments:write` does not cover a tool that reads `payments`; the build and the guard apply the one rule.
+- **Each tool declares its connection up front, and the build checks this.connection() against it** (D-01M70CSYEMWTJ27CFSAAVPRMWT). The declaration is the only link between a tool and a connection, so the old tools list on a connection is a build error.
+- **A grey granted connection makes baori doctor exit 1 in live mode; fakes only reports** (D-01M70CSZ2PTPF1SAWM2KE0KH8S). `baori dev` runs only on fakes, so its live-mode refusal is later work in TD-01M70H55N7S53CZ5KQ5CHD0QBT.
+- **The process environment wins over `.env`; hosts match exactly, normalised at compile; a connections block left in `baori.config.ts` is a hard build error; both connection forms or a duplicate name stops the build naming both; `.env.example` is regenerated whole, keys sorted, a shared key once, and an unchanged file is not rewritten.** Chair rulings, by the simplest reading.
+- **A .env stops the build only when it exists and the project's own .gitignore does not list it,** since a folder with no .env has no secret to commit.
+- **doctor reads the compiled file and the plans and never evaluates config/,** so it asks for `baori build` first.

@@ -1,9 +1,9 @@
 import { basename, extname, resolve } from 'node:path'
 
-import { checkPlan, explain, type Plan } from '@baori/contract'
+import { checkPlan, explain, type Connections, type Plan } from '@baori/contract'
 
 import { invalidPlan } from '../errors/flow.js'
-import { checkConnections } from '../project/connections.js'
+import { runConfig } from './config/run-config.js'
 import { loadProject } from '../project/load-project.js'
 import { buildInChild } from './evaluate/run-child.js'
 import { unusedDeclarations, type CompileWarning } from './unused.js'
@@ -19,6 +19,8 @@ export interface CompileOptions {
   readonly module?: string
   readonly exportName?: string
   readonly limitMs?: number
+  /** The compiled connections, when the build has loaded config/ already. */
+  readonly connections?: Connections
 }
 
 /** A plan and what the compiler wants a person to see about it. */
@@ -37,7 +39,8 @@ const classOf = (options: CompileOptions, file: string): string =>
 
 /** compileAgent with its warnings. A warning stops nothing. */
 export async function compileWithWarnings(options: CompileOptions): Promise<Compiled> {
-  const project = await loadProject(options.root)
+  const connections = options.connections ?? (await runConfig(options.root)).connections
+  const project = await loadProject(options.root, connections)
   project.manifest(options.agent)
   const file = resolve(project.root, options.module ?? project.classFile(options.agent))
   const plan = (await buildInChild({
@@ -46,8 +49,8 @@ export async function compileWithWarnings(options: CompileOptions): Promise<Comp
     name: options.exportName ?? 'default',
     agent: options.agent,
     limitMs: options.limitMs ?? 10_000,
+    connections,
   })) as Plan
-  checkConnections(project, plan)
   const checked = checkPlan(plan)
   if (!checked.ok)
     throw invalidPlan(classOf(options, file), explain(checked.problems).replace(/\n/g, '; '))

@@ -20,3 +20,6 @@ export const payments = {
     return issued.find((outcome) => outcome.reference === id)
   },
 }
+
+/** The payments system as a tool reaches it through this.connection(). */
+export type Payments = typeof payments

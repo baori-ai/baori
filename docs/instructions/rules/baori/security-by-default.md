@@ -15,3 +15,4 @@ The guard is under every agent and nobody configures it. These rules keep that t
 - Untrusted content stays untrusted. A step that reads an untrusted path produces untrusted output; declassification is explicit (`.trusted()`) and audited. <!-- @rule RL-ecbf -->
 - The worker holds no private key. The guard's public CA certificate may sit in the worker; private signing keys and provider credentials stay with the guard. <!-- @rule RL-0479 -->
 - Driver packages are discovered from `package.json` metadata only, never by executing the package, and are installed with `--ignore-scripts` unless an allowlist says otherwise. <!-- @rule RL-66f3 -->
+- In an application, `process.env` and `env()` appear only in the files of `config/`; a tool reaches an outside system through `this.connection()`, and the build keeps key names, never values. Test fixtures are exempt, and `packages/` is left to RL-030b. <!-- @rule RL-9d1e -->

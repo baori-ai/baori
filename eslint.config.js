@@ -6,6 +6,7 @@ export default defineConfig(
   {
     ignores: [
       '**/dist/**',
+      '**/.baori/**',
       'packages/view/static/**',
       '**/node_modules/**',
       'packages/contract/src/types.ts',

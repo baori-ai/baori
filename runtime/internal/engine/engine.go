@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -76,6 +77,9 @@ type Options struct {
 	Clock   Clock
 	IDs     IDs
 	Logger  *slog.Logger
+	// Connections is the compiled connections file. In live mode a tool step reaches only its connection's hosts,
+	// and nil reaches nothing.
+	Connections *connections.Table
 }
 
 // Engine runs plans. Each run is driven by a goroutine the engine owns; Close stops them and waits.

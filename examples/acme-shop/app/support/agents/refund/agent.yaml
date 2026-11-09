@@ -26,6 +26,8 @@ entry: [http, mcp]
 input: Ticket # exported from the agent's code
 output: RefundResult
 
+connections: [shop:read, payments:write]
+
 tools:
   lookup-order: read
   lookup-customer: read

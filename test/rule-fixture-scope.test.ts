@@ -25,6 +25,8 @@ void test('AC-6: no rule script leaves out a __fixtures__ folder but a rule scri
   const stated = [
     'baori/code-shape/004-code-under-app.mjs',
     'baori/code-shape/005-cross-module-import.mjs',
+    'baori/code-shape/006-no-direct-fake-import.mjs',
+    'baori/security-by-default/003-env-outside-config.mjs',
     'baori/testing/003-test-location.mjs',
   ]
   const loose = rulesOnDisk(rulesRoot)

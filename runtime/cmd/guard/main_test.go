@@ -388,3 +388,25 @@ func TestFR42AllowRemoteRefusesToStartWithAnOpenRoute(t *testing.T) {
 	}
 	e.Close()
 }
+
+func TestAc9TheGuardLoadsTheConnectionsFileAndHoldsNoneWhenItIsMissing(t *testing.T) {
+	folder := t.TempDir()
+	file := filepath.Join(folder, "connections.json")
+	text := `{"format":1,"connections":{"carrier":` +
+		`{"driver":"http","settings":{},"env":[],"hosts":["api.carrier.example"]}}}`
+	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+		t.Fatalf("writing: %v", err)
+	}
+	parsed, err := parseServe([]string{"--connections=" + file, "--mode=live"})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	table := loadConnections(serving{options: parsed, logger: discard()})
+	if table == nil || !table.Allows("carrier", "api.carrier.example") {
+		t.Fatalf("the compiled hosts must reach the engine, got %+v", table)
+	}
+	parsed.connections = filepath.Join(folder, "missing.json")
+	if table := loadConnections(serving{options: parsed, logger: discard()}); table != nil {
+		t.Fatalf("a missing file must hold no connections, got %+v", table)
+	}
+}

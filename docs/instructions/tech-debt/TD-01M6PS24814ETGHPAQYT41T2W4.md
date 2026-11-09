@@ -33,3 +33,7 @@ By answer Q6 of change 01M6PK1RMJMKXPXG5DJE1J9EYT the CLI's warnings are the dec
 ## Follow-up
 
 Driver discovery belongs with the first driver package. The other two belong with step 4's living view, or the first change that needs them.
+
+## Note, 9 November 2026
+
+The driver registry is now built in: `packages/baori/src/connections/drivers.ts` names `http` and `fakes`, and an unknown driver stops the build naming `@baori/<driver>` without installing or importing anything. Discovery of driver packages from `package.json` is still open.

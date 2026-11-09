@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 
-import type { AgentManifest, Entries, Event, Keys, Plan, Step } from './types.js'
+import type { AgentManifest, Connections, Entries, Event, Keys, Plan, Step } from './types.js'
 
 export type {
   Plan,
@@ -26,6 +26,11 @@ export type {
   Schedule,
   Keys,
   Key,
+  Connections,
+  Connection,
+  ConnectionGrant,
+  EnvKey,
+  Plain,
 } from './types.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -42,6 +47,7 @@ export const schemas = {
   events: load('events.json'),
   entries: load('entries.json'),
   keys: load('keys.json'),
+  connections: load('connections.json'),
 } as const
 
 export const schemaIds = {
@@ -50,6 +56,7 @@ export const schemaIds = {
   events: 'https://baori.ai/schema/events.json',
   entries: 'https://baori.ai/schema/entries.json',
   keys: 'https://baori.ai/schema/keys.json',
+  connections: 'https://baori.ai/schema/connections.json',
 } as const
 
 /**
@@ -61,6 +68,9 @@ export const devKey = 'DEV_KEY'
 /** The entries format version the build writes and the guard reads. */
 export const entriesFormat = 1
 
+/** The connections format version the build writes and the guard reads. */
+export const connectionsFormat = 1
+
 /** The kinds of way in a route can be. */
 export const routeKinds = ['http', 'mcp', 'schedule'] as const
 
@@ -70,23 +80,7 @@ export const dataClasses = ['public', 'internal', 'personal', 'secret'] as const
 /** Risk levels, as in agent.yaml. */
 export const riskLevels = ['low', 'medium', 'high'] as const
 
-/** The AG-UI event names Baori emits. */
-export const eventTypes = [
-  'RUN_STARTED',
-  'RUN_FINISHED',
-  'RUN_ERROR',
-  'STEP_STARTED',
-  'STEP_FINISHED',
-  'TOOL_CALL_START',
-  'TOOL_CALL_ARGS',
-  'TOOL_CALL_END',
-  'TOOL_CALL_RESULT',
-  'TEXT_MESSAGE_START',
-  'TEXT_MESSAGE_CONTENT',
-  'TEXT_MESSAGE_END',
-  'STATE_SNAPSHOT',
-  'CUSTOM',
-] as const
+export { eventTypes } from './event-types.js'
 
 export { customEventNames } from './types.js'
 export type { ConditionCheck, CustomEventName } from './types.js'
@@ -97,6 +91,7 @@ interface Validators {
   events: ValidateFunction<Event>
   entries: ValidateFunction<Entries>
   keys: ValidateFunction<Keys>
+  connections: ValidateFunction<Connections>
 }
 
 function compileValidators(): Validators {
@@ -110,6 +105,7 @@ function compileValidators(): Validators {
     events: ajv.compile<Event>(schemas.events),
     entries: ajv.compile<Entries>(schemas.entries),
     keys: ajv.compile<Keys>(schemas.keys),
+    connections: ajv.compile<Connections>(schemas.connections),
   }
 }
 
@@ -154,6 +150,11 @@ export function checkEntries(value: unknown): Checked<Entries> {
 /** Checks a parsed .baori/keys.json. */
 export function checkKeys(value: unknown): Checked<Keys> {
   return run(validators.keys, value)
+}
+
+/** Checks a compiled .baori/connections.json. */
+export function checkConnections(value: unknown): Checked<Connections> {
+  return run(validators.connections, value)
 }
 
 /** Turns problems into one readable message, the way the build prints them. */

@@ -1,0 +1,69 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { checkConnections, checkPlan, type Connections } from '@baori/contract'
+
+import { environmentKeys, type Environment } from '../../config.js'
+import { connectionHealth, type Health } from '../../connections/health.js'
+import { doctorBadFile, doctorNoBuild } from '../../errors/config/doctor.js'
+import { connectionsFile } from '../build/config-files.js'
+import { plansFolder } from '../build/plans-folder.js'
+
+/** The version of the doctor's JSON shape, raised when the shape changes. */
+const doctorFormat = 1
+
+/** What doctor judges: live readiness by default, or fakes, which only reports. */
+type DoctorMode = 'live' | 'fakes'
+
+/** The doctor's answer, the same for its table, its JSON and baori dev. */
+export interface DoctorReport {
+  readonly doctor: typeof doctorFormat
+  readonly mode: DoctorMode
+  readonly ready: boolean
+  readonly connections: readonly Health[]
+}
+
+/** Where and how to judge: the project, the mode and the environment it reads keys from. */
+export interface DoctorAsk {
+  readonly root: string
+  readonly mode: DoctorMode
+  readonly environment: Environment
+}
+
+function parsed(root: string, file: string): unknown {
+  try {
+    return JSON.parse(readFileSync(join(root, file), 'utf8')) as unknown
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw doctorNoBuild()
+    throw doctorBadFile(file)
+  }
+}
+
+function connectionsOf(root: string): Connections {
+  const checked = checkConnections(parsed(root, connectionsFile))
+  if (!checked.ok) throw doctorBadFile(connectionsFile)
+  return checked.value
+}
+
+function grantedIn(root: string): Set<string> {
+  const names = readdirSync(join(root, plansFolder), { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+    .map((entry) => `${plansFolder}/${entry.name}`)
+  return new Set(
+    names.flatMap((file) => {
+      const checked = checkPlan(parsed(root, file))
+      if (!checked.ok) throw doctorBadFile(file)
+      return (checked.value.connections ?? []).map((grant) => grant.split(':')[0] ?? grant)
+    }),
+  )
+}
+
+/** Judges every compiled connection; ready unless live mode finds a granted connection grey. */
+export function doctorReport({ root, mode, environment }: DoctorAsk): DoctorReport {
+  const connections = connectionsOf(root)
+  const granted = grantedIn(root)
+  const present = environmentKeys(root, environment)
+  const rows = connectionHealth(connections, { granted, present })
+  const blocked = rows.some((row) => row.granted && row.state === 'grey')
+  return { doctor: doctorFormat, mode, ready: mode === 'fakes' || !blocked, connections: rows }
+}

@@ -107,15 +107,6 @@ export function moduleFailed(file: string): BuildError {
   )
 }
 
-export function connectionTool(connection: string, tool: string): BuildError {
-  return new BuildError(
-    'connection-tool',
-    `Connection ${connection} in baori.config.ts lists the tool ${tool}, but no Tool class ` +
-      `defines it. Remove ${tool} from connections.${connection}, or add its class under ` +
-      'app/tools/ or app/<module>/tools/.',
-  )
-}
-
 /** A connection and a secret whose hosts disagree. */
 export interface HostClash {
   readonly connection: string
@@ -127,9 +118,9 @@ export interface HostClash {
 export function connectionHosts(declared: Declared, clash: HostClash): BuildError {
   return new BuildError(
     'connection-hosts',
-    `Connection ${clash.connection} in baori.config.ts lists the hosts ${listed(clash.hosts)}, ` +
+    `Connection ${clash.connection} in config/connections.ts lists the hosts ${listed(clash.hosts)}, ` +
       `but ${declared.manifest} gives ${clash.secret} the hosts ` +
-      `${listed(clash.secretHosts)}. Make connections.${clash.connection}.hosts match ` +
+      `${listed(clash.secretHosts)}. Make the hosts of ${clash.connection} match ` +
       `secrets.${clash.secret}.hosts.`,
   )
 }

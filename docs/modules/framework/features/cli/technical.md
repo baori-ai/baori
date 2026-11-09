@@ -16,6 +16,14 @@ Declared-but-unused warnings come from `compileWithWarnings`, beside `compileAge
 
 Building a project runs its code in the calling process with the person's whole environment ([TD-01M6P8HK8NS9AJ1KWYABX375E9](../../../../instructions/tech-debt/TD-01M6P8HK8NS9AJ1KWYABX375E9.md)). Sealing that is a separate change.
 
+## Configuration
+
+`config/*.ts` load once per build in a sealed child, the way `entries/` does, with `env()` open there only. `src/compile/config/` compiles the connections and the key names; `src/cli/build/config-files.ts` writes `.baori/connections.json`, `.baori/config.d.ts` and `.env.example`, each only when its text changed. `checkEnvIgnored` stops the build before anything runs when a `.env` exists that the project's `.gitignore` does not list. The page for developers is [connections and config](../../../../instructions/connections/README.md).
+
+## Doctor
+
+`baori doctor [--json] [--fakes]`. `src/cli/doctor/doctor-report.ts` reads `.baori/connections.json` and the grants in `.baori/plans/*.json`, both checked against the contract, and the env key names from `environmentKeys` in `src/config.ts`, the one place a value is read: the process environment over `.env`, an empty value counting as none. `connectionHealth` gives each connection green or grey with what is missing and one fix line. The table, `--json` (`{ doctor: 1, mode, ready, connections }`) and the exit code come from that one report: 1 when a granted connection is grey in live mode, else 0, and always 0 with `--fakes`. `baori dev` prints the same table after its build through `printDoctor`, on fakes.
+
 ## Dev
 
 `src/cli/guard-process.ts` alone finds, builds and spawns the guard, so later packaging can replace that one file. It runs `go build` with its working directory at the `runtime` folder beside the package, into a private `mkdtemp` folder, then spawns the binary directly. That folder counts only when its `go.mod` declares `module github.com/baori-ai/baori/runtime`, since from a real install the same path lands on the project's own `runtime/`; any other stops with `runtime-missing`. What runs as the guard is never decided by the current directory or a shared temp path. The first build's silence is why dev prints a line first, and it spends part of step 4's 60-second target.

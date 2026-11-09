@@ -13,8 +13,9 @@ const UNSURE = -1
 const TOKEN_START = /[\s'"`/]/
 const BEFORE_REGEX =
   /(?:^|[(,=:[!&|?{};+\-*%<>~^]|(?:^|[^\p{L}\p{N}_$.])(?:return|typeof|instanceof|in|of|void|delete|throw|case|do|else|yield|await|new))$/u
-const AFTER_FROM = /from\s*$/
-const LOOK_BACK = 12
+const KEPT_AFTER = /(?:\bfrom|\bthis\s*\.\s*connection\s*(?:<[^()]*>)?\s*\()\s*$/u
+const KEPT_TEXT = /^(['"])[^'"\\{}]*\1$/u
+const LOOK_BACK = 64
 
 function opensRegex(source: string, at: number): boolean {
   let last = at - 1
@@ -98,9 +99,12 @@ function literalAt(source: string, at: number, char: string): Token | undefined 
   const reader = char === '/' ? endOfRegex : char === '`' ? endOfTemplate : endOfQuoted
   const end = reader(source, at)
   if (end === UNSURE) return undefined
-  const isSpecifier =
-    reader === endOfQuoted && AFTER_FROM.test(source.slice(0, at).slice(-LOOK_BACK))
-  return { end, text: isSpecifier ? source.slice(at, end) : '0' }
+  const text = source.slice(at, end)
+  const kept =
+    reader === endOfQuoted &&
+    KEPT_TEXT.test(text) &&
+    KEPT_AFTER.test(source.slice(Math.max(0, at - LOOK_BACK), at))
+  return { end, text: kept ? text : '0' }
 }
 
 function tokenAt(source: string, at: number): Token | undefined {
@@ -113,8 +117,9 @@ function tokenAt(source: string, at: number): Token | undefined {
 
 /**
  * Walks the text once and runs nothing. A run of space and a comment become one space, a string
- * becomes 0 unless it follows `from`, and a template or a regular expression becomes 0. An
- * unclosed token means the walk misread the text, so the result is marked not certain.
+ * becomes 0 unless it follows `from` or opens a this.connection() call, and a template or a
+ * regular expression becomes 0. An unclosed token means the walk misread the text, so the
+ * result is marked not certain.
  */
 export function readCode(source: string): CodeText {
   const parts: string[] = []

@@ -1,6 +1,7 @@
 import { walkPlan, type Entries, type Plan } from '@baori/contract'
 
 import { compileWithWarnings } from '../../compile/compile-agent.js'
+import { runConfig } from '../../compile/config/run-config.js'
 import { compileEntries, entriesText } from '../../compile/entries/compile-entries.js'
 import { crossCheck } from '../../compile/entries/cross-check.js'
 import { localTarget, openRouteWarnings } from '../../compile/entries/open-routes.js'
@@ -8,7 +9,8 @@ import { readEntries } from '../../compile/entries/run-entries.js'
 import type { CompileWarning } from '../../compile/unused.js'
 import { noAgents } from '../../errors/cli.js'
 import { loadProject, type Project } from '../../project/load-project.js'
-import { ensureIgnored } from './gitignore.js'
+import { writeConfigFiles } from './config-files.js'
+import { checkEnvIgnored, ensureIgnored } from './gitignore.js'
 import { plansFolder, writeEntriesFile, writePlans } from './plans-folder.js'
 
 /** One agent's line of the summary. */
@@ -54,10 +56,13 @@ export async function buildProject(
   agent?: string,
   target = localTarget,
 ): Promise<Built> {
-  const project = await loadProject(root)
+  checkEnvIgnored(root)
+  const config = await runConfig(root)
+  const project = await loadProject(root, config.connections)
   const compiled = []
   for (const name of targetsOf(project, agent)) {
-    compiled.push({ name, ...(await compileWithWarnings({ root, agent: name })) })
+    const options = { root, agent: name, connections: config.connections }
+    compiled.push({ name, ...(await compileWithWarnings(options)) })
   }
   const entries = compileEntries(project, await readEntries(project))
   const byAgent = new Map(compiled.map(({ name, plan }) => [name, plan]))
@@ -68,6 +73,7 @@ export async function buildProject(
   const plans = compiled.map(({ name, plan }) => ({ agent: name, plan }))
   writePlans(project.root, { plans, whole: agent === undefined })
   writeEntriesFile(project.root, entriesText(entries))
+  writeConfigFiles(project.root, config)
   ensureIgnored(project.root)
   return {
     project,

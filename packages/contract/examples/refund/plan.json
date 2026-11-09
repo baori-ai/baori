@@ -26,6 +26,10 @@
       "reads personal data"
     ]
   },
+  "connections": [
+    "shop:read",
+    "payments:write"
+  ],
   "input": {
     "type": "object",
     "properties": {
@@ -170,10 +174,8 @@
           "title": "Look up the order",
           "tool": "lookup-order",
           "service": "shop",
+          "connection": "shop",
           "access": "read",
-          "hosts": [
-            "api.acme-shop.example"
-          ],
           "reads": [
             "input.orderId"
           ],
@@ -234,10 +236,8 @@
           "title": "Look up the customer, if you can",
           "tool": "lookup-customer",
           "service": "shop",
+          "connection": "shop",
           "access": "read",
-          "hosts": [
-            "api.acme-shop.example"
-          ],
           "optional": true,
           "reads": [
             "input.customerId"
@@ -306,6 +306,9 @@
         "version": "1.0.0",
         "title": "Fraud check",
         "risk": "low",
+        "connections": [
+          "shop:read"
+        ],
         "input": {
           "type": "object",
           "properties": {
@@ -355,10 +358,8 @@
             "title": "Count recent refunds",
             "tool": "recent-refunds",
             "service": "shop",
+            "connection": "shop",
             "access": "read",
-            "hosts": [
-              "api.acme-shop.example"
-            ],
             "reads": [
               "input.customerId"
             ],
@@ -540,11 +541,9 @@
       "title": "Issue the refund, 2 tries, or queue a manual refund",
       "tool": "issue-refund",
       "service": "payments",
+      "connection": "payments",
       "access": "write",
       "risk": "high",
-      "hosts": [
-        "api.payments.example"
-      ],
       "secrets": [
         "PAYMENTS_KEY"
       ],
@@ -597,10 +596,8 @@
         "title": "Queue a manual refund",
         "tool": "manual-refund",
         "service": "payments",
+        "connection": "payments",
         "access": "write",
-        "hosts": [
-          "api.payments.example"
-        ],
         "reads": [
           "order.id",
           "largeRefund.amount"

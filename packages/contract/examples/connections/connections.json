@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "connections": {
+    "carrier": {
+      "driver": "http",
+      "settings": {
+        "headers": {
+          "region": "eu"
+        }
+      },
+      "env": [
+        {
+          "setting": "token",
+          "key": "CARRIER_TOKEN",
+          "fallback": false
+        }
+      ],
+      "hosts": [
+        "api.carrier.example"
+      ]
+    },
+    "payments": {
+      "driver": "fakes",
+      "settings": {},
+      "env": []
+    },
+    "shop": {
+      "driver": "fakes",
+      "settings": {},
+      "env": []
+    }
+  }
+}

@@ -16,4 +16,13 @@ export { catalogCodes, type CatalogCode } from './errors/codes.js'
 export { Flow } from './flow/Flow.js'
 export type { Unit } from './flow/durations.js'
 export { compileAgent, type CompileOptions } from './compile/compile-agent.js'
-export { defineConfig, type BaoriConfig, type Connection } from './project/define-config.js'
+export { defineConfig, type BaoriConfig } from './project/define-config.js'
+export {
+  defineConnections,
+  type ConnectionName,
+  type ConnectionNames,
+  type ConnectionSpec,
+  type Setting,
+} from './connections/define-connections.js'
+export type { ConfigKeys } from './connections/config-keys.js'
+export { env, type EnvRead } from './connections/env.js'

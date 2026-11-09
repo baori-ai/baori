@@ -6,6 +6,8 @@ import { catalogCodes, compileAgent, type CatalogCode } from '../src/index.js'
 import { AI, resetFakes } from '../src/testing/index.js'
 import { startWorker } from '../src/worker/index.js'
 import { cliCases } from './cli-error-cases.js'
+import { configCases } from './config-error-cases.js'
+import { grantCases } from './grant-error-cases.js'
 import { entryCases } from './entry-error-cases.js'
 import { keyCases } from './key-error-cases.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
@@ -115,7 +117,6 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
     'a module that throws when imported',
     () => compile('flows/broken/broken-module.ts', 'Nothing'),
   ],
-  ['connection-tool', 'a connection that lists a tool no class defines', other('stray', 'Stray')],
   ['connection-hosts', 'connection hosts that differ from the secret', other('clash', 'Clash')],
   ['sub-agent-wider', 'a sub-agent riskier than its parent', rules('wide')],
   [
@@ -152,6 +153,8 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...cliCases,
   ...entryCases,
   ...keyCases,
+  ...configCases,
+  ...grantCases,
 ]
 
 const acs: Partial<Record<CatalogCode, string>> = {
@@ -160,7 +163,7 @@ const acs: Partial<Record<CatalogCode, string>> = {
   'duplicate-key': ' (AC-6)',
   'approval-without-write': ' (AC-6)',
   'invalid-plan': ' (AC-9)',
-  'connection-tool': ' (AC-18)',
+  'connection-unknown-driver': ' (AC-16)',
   'missing-property': ' (AC-7)',
   'unknown-key': ' (AC-7)',
   'duplicate-id': ' (AC-7)',
@@ -234,8 +237,11 @@ void test('an AI step agent.yaml does not declare is refused under steps', async
 
 void test('hosts that differ from the secret name the connection and the fix (AC-18)', async () => {
   const message = await refuses(other('clash', 'Clash')(), 'connection-hosts')
-  assert.match(message, /^Connection pay in baori\.config\.ts lists the hosts api\.other\.example/)
-  assert.match(message, /Make connections\.pay\.hosts match secrets\.PAY_KEY\.hosts\.$/)
+  assert.match(
+    message,
+    /^Connection pay in config\/connections\.ts lists the hosts api\.other\.example/,
+  )
+  assert.match(message, /Make the hosts of pay match secrets\.PAY_KEY\.hosts\.$/)
 })
 
 void test('a mapping that throws is refused without the thrown message (AC-12)', async () => {

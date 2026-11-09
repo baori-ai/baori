@@ -1,0 +1,69 @@
+{
+  "id": "D-01M70C3DFTRPGCZV7GJCFBTCAF",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new .baori/connections.json",
+  "context": "Chief architect: This includes a must-level security finding, so the owner rules it. The claims agree. The security claim is the core, and the others fit inside it: treat fallbacks as secret (devops), add test cases for nested settings, the config/connections/ folder and .env.example (qa), and give the file a format version with stable key order that the Go reader checks (integration). Treating every env() fallback as secret also answers the security seat's question about whether defaults may be secret: they never appear anywhere.\n\nTarget: new .baori/connections.json\n- security-auditor: Holds only driver, non-secret settings, env key names and http hosts; no value read through env(), and no env() fallback value, ever reaches the file, proven by a test that plants a sentinel secret in both .env and a fallback.\n- devops-engineer: A fallback passed as env('KEY', fallback) is treated like a secret value and never reaches the compiled file; the no-secret test covers the fallback path as well as .env and the process environment.\n- integration-architect: The compiled file carries a format version and stable key ordering, and the Go plan reader refuses an unknown version, since the TS compiler and the Go guard read the same contract.\n- qa-engineer: The no-secret proof must cover every path a value can take: an env() read, an env() fallback value, a setting nested inside an object, and a connection loaded from the config/connections/ directory; given a sentinel secret in .env, when baori build runs, then the sentinel appears in no file under .baori/ and not in .env.example (unit).\n\n[expert-conflict-fork:1357af8efc335c50]",
+  "options": [
+    {
+      "option_key": "holds-only-driver-non-secret-settings-en",
+      "label": "Holds only driver, non-secret settings, env key names and http hosts; no value read through env(), and no env() fallback value, ever reaches the file, proven by a test that plants a sentinel secret in both .env and a fallback. — security-auditor",
+      "one_line_preview": "Holds only driver, non-secret settings, env key names and http hosts; no value read through env(), and no env() fallback value, ever reaches the file, proven by a test that plants a sentinel secret in both .env and a fallback. — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "a-fallback-passed-as-env-key-fallback-is",
+      "label": "A fallback passed as env('KEY', fallback) is treated like a secret value and never reaches the compiled file; the no-secret test covers the fallback path as well as .env and the process environment. — devops-engineer",
+      "one_line_preview": "A fallback passed as env('KEY', fallback) is treated like a secret value and never reaches the compiled file; the no-secret test covers the fallback path as well as .env and the process environment. — devops-engineer",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "the-compiled-file-carries-a-format-versi",
+      "label": "The compiled file carries a format version and stable key ordering, and the Go plan reader refuses an unknown version, since the TS compiler and the Go guard read the same contract. — integration-architect",
+      "one_line_preview": "The compiled file carries a format version and stable key ordering, and the Go plan reader refuses an unknown version, since the TS compiler and the Go guard read the same contract. — integration-architect",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "the-no-secret-proof-must-cover-every-pat",
+      "label": "The no-secret proof must cover every path a value can take: an env() read, an env() fallback value, a setting nested inside an object, and a connection loaded from the config/connections/ directory; given a sentinel secret in .env, when baori build runs, then the sentinel appears in no file under .baori/ and not in .env.example (unit). — qa-engineer",
+      "one_line_preview": "The no-secret proof must cover every path a value can take: an env() read, an env() fallback value, a setting nested inside an object, and a connection loaded from the config/connections/ directory; given a sentinel secret in .env, when baori build runs, then the sentinel appears in no file under .baori/ and not in .env.example (unit). — qa-engineer",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "All four positions combined: the file holds only driver, non-secret settings, env key names and http hosts; no env() value and no env() fallback ever reaches it; a sentinel secret test covers every path (.env, process env, fallback, nested setting, the config/connections/ directory, and .env.example); the file carries a format version and stable key order, and the Go reader refuses an unknown version.",
+      "one_line_preview": "All four positions combined: the file holds only driver, non-secret settings, env key names and http hosts; no env() value and no env() fallback ever reaches it; a sentinel secret test covers every path (.env, process env, fallback, nested setting, the config/connections/ directory, and .env.example); the file carries a format version and stable key order, and the Go reader refuses an unknown version.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "holds-only-driver-non-secret-settings-en",
+  "created_at": "2026-11-09T14:41:22.938Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M70B75B8TAMCY9ZFP9G8VYVM",
+  "chosen": "other",
+  "rationale": "Owner chose the chair's recommendation: all expert positions fit together.",
+  "resolved_at": "2026-11-09T14:52:31.116Z",
+  "decision_id": "D-01M70C3DFTRPGCZV7GJCFBTCAF",
+  "fingerprint": "sha256:8c514e333821204243391cde35e9fd79f71983cd27032f94a8af18d13f9a9042",
+  "question": "Experts disagree on new .baori/connections.json",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M70B75B8TAMCY9ZFP9G8VYVM",
+  "ttl_until": "2026-12-09T14:41:22.938Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-09T14:52:31.116Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the chair's recommendation: all expert positions fit together."
+  }
+}

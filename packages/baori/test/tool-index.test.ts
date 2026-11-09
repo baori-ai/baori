@@ -4,9 +4,6 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
-import type { Plan } from '@baori/contract'
-
-import { checkConnections } from '../src/project/connections.js'
 import { loadProject, type Project } from '../src/project/load-project.js'
 import { refuses } from './__fixtures__/compile.js'
 
@@ -196,32 +193,27 @@ for (const [what, text] of NAMELESS) {
     assert.deepEqual(keys, ['lookup'])
   })
 
-  void test(`a connection naming the nameless class of ${what} does not stop`, async () => {
+  void test(`the key of the nameless class of ${what} is read`, async () => {
     await listedIn({ [`${A}Lookup.ts`]: text }, 'lookup')
   })
 }
 
-void test('a connection naming the constant of a nameless class does not stop', async () => {
+void test('the key of the constant of a nameless class is read', async () => {
   const text = `${BAORI}export const Find = make(class extends Tool {})\n`
   await listedIn({ [`${A}Lookup.ts`]: text }, 'find')
 })
 
-void test('a connection naming a file with no class at all is still refused', async () => {
+void test('the key of a file with no class at all gives no key', async () => {
   const text = 'export const Lookup = 1\n'
-  await refuses(listedIn({ [`${A}Lookup.ts`]: text }, 'lookup'), 'connection-tool')
-})
-
-const plan = { plan: 1, agent: 'a', version: '1.0.0', steps: [] } as unknown as Plan
-const connected = (project: Project, name: string): Project => ({
-  ...project,
-  config: { connections: { shop: { tools: [name], hosts: ['api.shop.example'] } } },
+  await notListed({ [`${A}Lookup.ts`]: text }, 'lookup')
 })
 
 const listedIn = async (files: Readonly<Record<string, string>>, name: string): Promise<void> => {
-  const project = connected(await load(files), name)
-  await Promise.resolve().then(() => {
-    checkConnections(project, plan)
-  })
+  assert.ok((await keysOf(files)).includes(name), `${name} is read as a tool key`)
+}
+
+const notListed = async (files: Readonly<Record<string, string>>, name: string): Promise<void> => {
+  assert.equal((await keysOf(files)).includes(name), false)
 }
 
 const noConnectionStop: readonly (readonly [string, string, string])[] = [
@@ -276,17 +268,17 @@ const noConnectionStop: readonly (readonly [string, string, string])[] = [
 ]
 
 for (const [what, text, name] of noConnectionStop) {
-  void test(`a connection naming the class of ${what} does not stop`, async () => {
+  void test(`the key of the class of ${what} is read`, async () => {
     await listedIn({ [`${A}Thing.ts`]: text }, name)
   })
 }
 
-void test('a connection naming no class at all is still refused', async () => {
-  await refuses(listedIn({ [`${A}Lookup.ts`]: tool('Lookup') }, 'gone'), 'connection-tool')
+void test('the key of no class at all gives no key', async () => {
+  await notListed({ [`${A}Lookup.ts`]: tool('Lookup') }, 'gone')
 })
 
-void test('a connection naming a class with no base is still refused', async () => {
-  await refuses(listedIn({ [`${A}a.ts`]: 'export class Plain {}\n' }, 'plain'), 'connection-tool')
+void test('the key of a class with no base gives no key', async () => {
+  await notListed({ [`${A}a.ts`]: 'export class Plain {}\n' }, 'plain')
 })
 
 void test('INV-6: a tool file that throws at its top level is only read', async () => {

@@ -2,6 +2,8 @@ name: clash
 version: 1.0.0
 job: Show a connection whose hosts disagree with the secret.
 risk: medium
+connections: [pay:write]
+
 tools:
   pay-back: { access: write, secrets: [PAY_KEY] }
 secrets:

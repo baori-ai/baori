@@ -67,6 +67,7 @@ const agent = await one('agent.json', 'AgentManifest')
 const events = await one('events.json', 'Event')
 const entries = await one('entries.json', 'Entries')
 const keys = await one('keys.json', 'Keys')
+const connections = await one('connections.json', 'Connections')
 
 const seen = new Set<string>()
 function dedupe(src: string): string {
@@ -94,6 +95,8 @@ writeFileSync(
     dedupe(entries) +
     '\n' +
     dedupe(keys) +
+    '\n' +
+    dedupe(connections) +
     '\n' +
     customEvents(),
 )
