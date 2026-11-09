@@ -11,7 +11,13 @@ import { getFileInfo } from 'prettier'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 const tools = ['eslint', '@eslint/js', 'typescript-eslint', 'prettier', 'knip', 'jscpd', 'lefthook']
-const workspaces = ['packages/contract', 'packages/baori', 'packages/view', 'examples/acme-shop']
+const workspaces = [
+  'packages/contract',
+  'packages/baori',
+  'packages/model-anthropic',
+  'packages/view',
+  'examples/acme-shop',
+]
 
 interface Manifest {
   devDependencies: Record<string, string>

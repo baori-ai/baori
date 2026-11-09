@@ -22,6 +22,18 @@ const baori = (cwd: string, ...args: string[]) =>
 const planIn = (root: string, agent: string): string =>
   readFileSync(join(root, '.baori/plans', `${agent}.json`), 'utf8')
 
+/** Installs the Anthropic driver's metadata package in a project and lists it, as acme-shop does. */
+function installModelDriver(root: string): void {
+  const name = '@baori/model-anthropic'
+  cpSync(join(repo, 'packages/model-anthropic'), join(root, 'node_modules', name), {
+    recursive: true,
+  })
+  const file = join(root, 'package.json')
+  const manifest = JSON.parse(readFileSync(file, 'utf8')) as { dependencies?: object }
+  manifest.dependencies = { ...manifest.dependencies, [name]: '*' }
+  writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n')
+}
+
 void test('AC-18: plans land in .baori/plans, and two builds and a copy elsewhere are byte-identical', () => {
   assert.equal(baori(shop, 'build').status, 0)
   const plans = readdirSync(join(shop, '.baori/plans')).filter((name) => name.endsWith('.json'))
@@ -40,6 +52,7 @@ void test('AC-18: plans land in .baori/plans, and two builds and a copy elsewher
   cpSync(join(shop, 'baori.config.ts'), join(elsewhere.root, 'baori.config.ts'))
   cpSync(join(shop, 'config'), join(elsewhere.root, 'config'), { recursive: true })
   cpSync(join(shop, 'entries'), join(elsewhere.root, 'entries'), { recursive: true })
+  installModelDriver(elsewhere.root)
   const run = spawnSync(process.execPath, [elsewhere.bin, 'build'], {
     cwd: elsewhere.root,
     encoding: 'utf8',
@@ -145,7 +158,7 @@ const pins: readonly [string, string][] = [
   ],
   [
     'packages/contract/examples/refund/plan.json',
-    '3458b4142c04d9450bd012c268495f3bd4374064ae006e2130f8efd12a084886',
+    'cc8edc37d8b806e0c41a1c92a880e422b42a41c727d288a4151e1708f31ca939',
   ],
 ]
 

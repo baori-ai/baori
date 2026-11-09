@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { bin, shop } from './cli-harness.js'
+import { bin, repo, shop } from './cli-harness.js'
 
 const environment = { PATH: process.env.PATH ?? '' }
 
@@ -18,24 +18,39 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
   const root = mkdtempSync(join(tmpdir(), 'baori-acme-doctor-'))
   try {
     cpSync(join(shop, '.baori'), join(root, '.baori'), { recursive: true })
+    cpSync(join(shop, 'package.json'), join(root, 'package.json'))
+    cpSync(
+      join(repo, 'packages/model-anthropic'),
+      join(root, 'node_modules/@baori/model-anthropic'),
+      {
+        recursive: true,
+      },
+    )
     writeFileSync(join(root, '.env'), '')
     const grey = doctor(root)
-    assert.equal(grey.status, 0, grey.stderr)
+    assert.equal(grey.status, 1, grey.stderr)
     const rows = grey.stdout.trim().split('\n')
     assert.deepEqual(rows, [
       'Connections, judged for live mode:',
+      '○ grey  anthropic (anthropic, granted): ANTHROPIC_API_KEY not set',
+      '  Fix: Set ANTHROPIC_API_KEY in .env or the environment, then run baori doctor again.',
       '○ grey  carrier (http, not granted): CARRIER_TOKEN not set',
       '  Fix: Set CARRIER_TOKEN in .env or the environment, then run baori doctor again.',
       '● green  payments (fakes, granted): ready',
       '● green  shop (fakes, granted): ready',
+      'A granted connection is grey, so live mode is not ready.',
     ])
-    writeFileSync(join(root, '.env'), 'CARRIER_TOKEN=set-for-the-test\n')
+    writeFileSync(
+      join(root, '.env'),
+      'CARRIER_TOKEN=set-for-the-test\nANTHROPIC_API_KEY=set-for-the-test\n',
+    )
     const green = doctor(root)
     assert.equal(green.status, 0, green.stderr)
     assert.deepEqual(green.stdout.trim().split('\n'), [
       rows[0],
+      '● green  anthropic (anthropic, granted): ready',
       '● green  carrier (http, not granted): ready',
-      ...rows.slice(3),
+      ...rows.slice(5, -1),
     ])
   } finally {
     rmSync(root, { recursive: true, force: true })
