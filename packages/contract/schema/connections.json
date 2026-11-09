@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/connections.json",
+  "title": "Baori connections",
+  "description": "Every connection of the project, compiled from config/connections.ts by the build. It holds the driver, the plain settings, the names of the env keys and the hosts of each connection, never a value read through env() and never an env() fallback. The guard and baori doctor read this document alone.",
+  "type": "object",
+  "required": ["format", "connections"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "Connections format version."
+    },
+    "connections": {
+      "type": "object",
+      "description": "Each connection by name, sorted.",
+      "propertyNames": {
+        "$ref": "plan.json#/$defs/connectionName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/connection"
+      }
+    }
+  },
+  "$defs": {
+    "connection": {
+      "type": "object",
+      "required": ["driver", "settings", "env"],
+      "additionalProperties": false,
+      "description": "One named, configured instance of a driver.",
+      "properties": {
+        "driver": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "The driver, the package @baori/<driver> once drivers ship as packages."
+        },
+        "settings": {
+          "type": "object",
+          "description": "The plain settings, every value read through env() left out.",
+          "additionalProperties": {
+            "$ref": "#/$defs/plain"
+          }
+        },
+        "env": {
+          "type": "array",
+          "description": "The env keys the connection reads, sorted by setting.",
+          "items": {
+            "$ref": "#/$defs/envKey"
+          }
+        },
+        "hosts": {
+          "type": "array",
+          "description": "The only hosts an http connection may reach, normalised and matched by exact name.",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "envKey": {
+      "type": "object",
+      "required": ["setting", "key", "fallback"],
+      "additionalProperties": false,
+      "description": "One setting read from the environment: where it sits, the key name and whether env() gave a fallback. The fallback value itself is never written.",
+      "properties": {
+        "setting": {
+          "type": "string",
+          "description": "The dotted path of the setting, such as token or auth.token."
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "fallback": {
+          "type": "boolean"
+        }
+      }
+    },
+    "plain": {
+      "description": "A plain setting value.",
+      "oneOf": [
+        {
+          "type": ["string", "number", "boolean"]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/plain"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/plain"
+          }
+        }
+      ]
+    }
+  }
+}
