@@ -25,7 +25,6 @@
 - [TD-01M6PF7TXA70K3MSDMH9YJNR6V](TD-01M6PF7TXA70K3MSDMH9YJNR6V.md) (gap, low): checkEvent lets root keys named after Object.prototype members through the closed events schema
 - [TD-01M6P9JTH1PJMK2AH1DFVQAV56](TD-01M6P9JTH1PJMK2AH1DFVQAV56.md) (debt, low): custom.value takes any field on ten event names the guard writes with fixed keys, and by passes on every CUSTOM event
 - [TD-01M6P9JT3SZVSCS6E8EPN00PDK](TD-01M6P9JT3SZVSCS6E8EPN00PDK.md) (gap, medium): A sealed tool still reaches its process's read window through process.nextTick, the channel Pipe and signals
-- [TD-01M6P5CSQK8Y172HVAK5TNR3E7](TD-01M6P5CSQK8Y172HVAK5TNR3E7.md) (gap, medium): A run whose drive holds its lock misses FR-44's one second, and a late answer to it blocks on the lock
 - [TD-01M6NW5GDS2G52W9ZHA0SA4KZM](TD-01M6NW5GDS2G52W9ZHA0SA4KZM.md) (gap, medium): A sealed tool can forge a reply to another pending call through the IPC file descriptor
 - [TD-01M6NTKT6T0PN4SD5H3MPKFKV9](TD-01M6NTKT6T0PN4SD5H3MPKFKV9.md) (debt, low): The refund example stream differs from the real stream by named tolerances
 - [TD-01M6NTKSJW36BR4AV170CM391A](TD-01M6NTKSJW36BR4AV170CM391A.md) (follow-up, medium): A denied write answers a stated failure on fakes, and this must not carry into live mode
