@@ -826,3 +826,10 @@ Status: accepted by the owner, during slice 9 of the journey build.
 - **A repo script records the media, and nothing binary is committed** (D-01M6WNFANTRJDM8RTDFVS5HDJ8). `npm run story:media` in `packages/view` writes the refund story file and records its posters, video and trailer into the git-ignored `packages/view/share/`.
 - **Only runs on fakes are saved,** by the build's own default: the file holds the run's events as they are, and a live run may hold personal data. Masking by data class, as live captions do, could open this to live runs later.
 - **The command takes the View link,** since `baori dev` picks its port at random and records it nowhere.
+
+## 2026-11-09: A busy run stops at its deadline (change 01M6XRBF5QE11C42YD2ZVFRZ3K)
+
+Status: accepted, from the owner's brief for the hardening sweep, which asked for TD-01M6P5CSQK8Y172HVAK5TNR3E7 resolved before anything faces live money.
+
+- **The busy-run limit is fixed, and the locking stays.** This supersedes the limit accepted in D-01M6P4GA0EW37TJKP79TZ045RN and keeps its ruling on the locking. The sweep and a late answer set the expiry in the store first and never wait on a run's lock. A drive that holds the lock stops the run itself: the child of its parallel group paused for a person takes the expired approval, writes `approval.expired` and runs again from its saved results. When neither the lock nor such a child is free, the engine tries again each second.
+- **An answer that is not late still waits on a busy run's lock.** The TD named only expiry and late answers, so nothing else changed.

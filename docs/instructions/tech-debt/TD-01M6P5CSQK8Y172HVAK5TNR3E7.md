@@ -3,7 +3,7 @@ id: "TD-01M6P5CSQK8Y172HVAK5TNR3E7"
 title: "A run whose drive holds its lock misses FR-44's one second, and a late answer to it blocks on the lock"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/expiry.go"
   - "runtime/internal/engine/expiry_stall_test.go"
@@ -16,7 +16,7 @@ session: "74e24991-53bc-43c7-9fba-c152607fac47"
 created_at: "2026-11-05T15:31:46.012Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed: the sweep and a late answer set the expiry in the store first and never wait on the run lock. A free run is stopped at once; a busy drive is handed the expired approval by the paused child of its parallel group, which writes approval.expired under the drive's own lock and replays, so the run stops and the siblings still running are cut off; otherwise a goroutine the engine owns retries each second. The run locking is unchanged (D-01M6P4GA0EW37TJKP79TZ045RN). Proofs in runtime/internal/engine/expiry_stall_test.go: TestAC1ASweepStopsARunWhoseDriveIsBusyWithoutWaitingForTheWait (the 7d wait sibling case now stops within the sweep), TestAC2ALateAnswerToARunWhoseDriveIsBusyIsRefusedAtOnceAndStopsIt and TestAnExpiryNobodyCouldTakeIsWrittenOnALaterSecond. An answer that is not late still waits on a busy run's lock."
 ---
 
 ## What
