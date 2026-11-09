@@ -1,0 +1,10 @@
+{
+  "name": "@demo/model-demo",
+  "version": "0.1.0",
+  "type": "module",
+  "baori": {
+    "driver": "anthropic",
+    "kind": "model",
+    "host": "api.anthropic.com"
+  }
+}
