@@ -2,7 +2,7 @@ import type { AgentManifest } from '@baori/contract'
 
 import { connectionHosts, manifestWidens, type Declared } from '../../errors/declarations.js'
 import { serviceMismatch } from '../../errors/narrowing.js'
-import { connectionOf } from '../../project/connections.js'
+import { toolConnection } from '../../connections/tool-connection.js'
 import type { Project } from '../../project/load-project.js'
 import type { Tool } from '../../steps/Tool.js'
 import type { Fields } from '../scope.js'
@@ -79,15 +79,17 @@ export function narrowerRisk(first: Risk | undefined, second: Risk | undefined):
   return ranks[first] >= ranks[second] ? first : second
 }
 
-/** The service, hosts and secrets of a tool: from its connection, narrowed by agent.yaml. */
+/** The connection, service, hosts and secrets of a tool: from its connection, narrowed by agent.yaml. */
 export function transportOf(project: Project, manifest: AgentManifest, used: Transported): Fields {
-  const found = connectionOf(project.config, used.name)
+  const found = toolConnection(project, manifest, used)
+  const hosts = found?.[1].hosts
   const connection: [string, readonly string[]] | undefined =
-    found === undefined ? undefined : [found[0], found[1].hosts]
-  if (connection !== undefined) checkSecrets(manifest, used, connection)
+    found === undefined ? undefined : [found[0], hosts ?? []]
+  if (connection !== undefined && hosts !== undefined) checkSecrets(manifest, used, connection)
   const secrets = used.declaration.secrets ?? used.tool.secrets
   return {
     service: serviceOf(used, connection?.[0]),
+    connection: connection?.[0],
     hosts: hostsOf(used, connection),
     secrets,
   }

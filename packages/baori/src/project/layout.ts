@@ -39,6 +39,8 @@ export interface AgentHome {
 export interface Layout {
   readonly agents: ReadonlyMap<string, AgentHome>
   readonly toolFiles: ReadonlySet<string>
+  /** The file of each tool key a class gives for sure, root-relative. */
+  readonly toolFileOf: ReadonlyMap<string, string>
   readonly fakeFiles: readonly string[]
 }
 
@@ -90,7 +92,7 @@ function isToolFile(file: string): boolean {
   return true
 }
 
-function toolKeysOf(root: string, files: readonly string[]): Set<string> {
+function toolKeysOf(root: string, files: readonly string[]): [Set<string>, Map<string, string>] {
   const owners = new Map<string, string>()
   const loose = new Set<string>()
   for (const file of files.filter(isToolFile)) {
@@ -102,7 +104,7 @@ function toolKeysOf(root: string, files: readonly string[]): Set<string> {
       owners.set(key, file)
     }
   }
-  return new Set([...owners.keys(), ...loose])
+  return [new Set([...owners.keys(), ...loose]), owners]
 }
 
 /** The shared fake files, sorted, refusing a fake inside a module: fakes are shared only. */
@@ -127,7 +129,8 @@ function fakeFilesOf(files: readonly string[]): string[] {
 export function scanLayout(root: string): Layout {
   const files = filesUnderApp(root)
   const agents = agentsOf(files)
-  return { agents, toolFiles: toolKeysOf(root, files), fakeFiles: fakeFilesOf(files) }
+  const [toolFiles, toolFileOf] = toolKeysOf(root, files)
+  return { agents, toolFiles, toolFileOf, fakeFiles: fakeFilesOf(files) }
 }
 
 /** The root-relative path of an agent's class file, compared with the exact folder listing. */

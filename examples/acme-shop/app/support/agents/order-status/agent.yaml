@@ -8,5 +8,7 @@ owner:
 job: Look up an order and say its status.
 risk: low
 entry: [http]
+connections: [shop:read]
+
 tools:
   lookup-order: read

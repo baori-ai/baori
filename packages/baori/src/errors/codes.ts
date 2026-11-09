@@ -30,7 +30,6 @@ export const catalogCodes = [
   'not-a-step',
   'not-an-agent',
   'module-failed',
-  'connection-tool',
   'connection-hosts',
   'service-mismatch',
   'no-data-class',
@@ -111,6 +110,11 @@ export const catalogCodes = [
   'connection-duplicate',
   'connection-file-shape',
   'connection-misplaced',
+  'connections-in-config',
+  'connection-not-granted',
+  'connection-undeclared',
+  'connection-call',
+  'connection-unreachable',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

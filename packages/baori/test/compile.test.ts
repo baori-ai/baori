@@ -101,7 +101,8 @@ void test('a sub-agent compiles inline without namespace, budget and onFailed', 
   assert.equal(helped.title, 'Help out')
   assert.equal(helped.plan.title, 'Assist')
   assert.deepEqual(Object.keys(helped.plan), [
-    ...['plan', 'agent', 'version', 'title', 'risk', 'input', 'output', 'outputReads', 'steps'],
+    ...['plan', 'agent', 'version', 'title', 'risk', 'connections', 'input', 'output'],
+    ...['outputReads', 'steps'],
   ])
   assert.deepEqual(helped.reads, ['input.orderId'])
 })

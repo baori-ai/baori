@@ -2,5 +2,7 @@ name: roamer
 version: 1.0.0
 job: Reach a host the parent does not.
 risk: low
+connections: [far:read]
+
 tools:
   far-away: read

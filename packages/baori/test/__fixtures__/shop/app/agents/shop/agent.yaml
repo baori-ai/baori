@@ -2,6 +2,8 @@ name: shop
 version: 2.0.0
 job: Exercise the compiler.
 risk: medium
+connections: [pay:read, pay:write, shop:read]
+
 tools:
   find-order: read
   find-person:

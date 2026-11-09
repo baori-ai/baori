@@ -3,9 +3,17 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parse } from 'yaml'
 
-import { checkManifest, explain, type AgentManifest } from '@baori/contract'
+import {
+  checkManifest,
+  connectionsFormat,
+  explain,
+  type AgentManifest,
+  type Connections,
+} from '@baori/contract'
 
+import { connectionsInConfig } from '../errors/config/connections.js'
 import { invalidManifest, missingManifest } from '../errors/declarations.js'
+import { connectionCalls, type ConnectionCalls } from './connection-calls.js'
 import type { BaoriConfig } from './define-config.js'
 import { classFileOf, entryFilesOf, manifestFileOf, scanLayout, type AgentHome } from './layout.js'
 
@@ -16,6 +24,8 @@ import { classFileOf, entryFilesOf, manifestFileOf, scanLayout, type AgentHome }
 export interface Project {
   readonly root: string
   readonly config: BaoriConfig
+  /** The compiled connections of config/, given by the build; none when the project has no config/. */
+  readonly connections: Connections
   readonly toolFiles: ReadonlySet<string>
   /** Every agent found under app/, sorted. */
   readonly agents: readonly string[]
@@ -28,7 +38,12 @@ export interface Project {
   readonly classFile: (agent: string) => string
   /** The files of entries/, root-relative and sorted, or undefined when the folder is missing. */
   readonly entryFiles: readonly string[] | undefined
+  /** A tool's file and its this.connection() calls, or undefined for a key with no sure file. */
+  readonly connectionCalls: (tool: string) => (ConnectionCalls & { file: string }) | undefined
 }
+
+/** The connections of a project with no config/. */
+export const noConnections: Connections = { format: connectionsFormat, connections: {} }
 
 function manifestOf(root: string, file: string): AgentManifest {
   const checked = checkManifest(parse(readFileSync(join(root, file), 'utf8')))
@@ -39,14 +54,18 @@ function manifestOf(root: string, file: string): AgentManifest {
 async function configOf(root: string): Promise<BaoriConfig> {
   const file = join(root, 'baori.config.ts')
   if (!existsSync(file)) return {}
-  const loaded = (await import(pathToFileURL(file).href)) as { readonly config?: BaoriConfig }
+  const loaded = (await import(pathToFileURL(file).href)) as { readonly config?: object }
+  if (loaded.config !== undefined && 'connections' in loaded.config) throw connectionsInConfig()
   return loaded.config ?? {}
 }
 
 /** Scans app/, then loads baori.config.ts, and gives a reader for each agent.yaml. */
-export async function loadProject(root: string): Promise<Project> {
+export async function loadProject(
+  root: string,
+  connections: Connections = noConnections,
+): Promise<Project> {
   const dir = resolve(root)
-  const { agents, toolFiles, fakeFiles } = scanLayout(dir)
+  const { agents, toolFiles, toolFileOf, fakeFiles } = scanLayout(dir)
   const homeOf = (agent: string): AgentHome => {
     const home = agents.get(agent)
     if (home === undefined) throw missingManifest(agent)
@@ -62,6 +81,7 @@ export async function loadProject(root: string): Promise<Project> {
   return {
     root: dir,
     config: await configOf(dir),
+    connections,
     toolFiles,
     agents: [...agents.keys()].sort(),
     fakeFiles,
@@ -70,6 +90,11 @@ export async function loadProject(root: string): Promise<Project> {
     manifestFile,
     classFile: (agent) => classFileOf(dir, agent, homeOf(agent)),
     entryFiles: entryFilesOf(dir),
+    connectionCalls: (tool) => {
+      const file = toolFileOf.get(tool)
+      if (file === undefined) return undefined
+      return { file, ...connectionCalls(readFileSync(join(dir, file), 'utf8')) }
+    },
   }
 }
 

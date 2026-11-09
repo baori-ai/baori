@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { useConnections } from 'baori/testing'
+
 import { IssueRefund } from '../../app/support/tools/IssueRefund.js'
+import { payments } from '../../app/fakes/payments.js'
 import { TakesAnOperation, TakesAReference, TakesNothing } from './fixtures/reconcile-tools.js'
+
+useConnections({ payments })
 
 void test('AC-12: reconcile refuses a string parameter under the type check', () => {
   assert.equal(new TakesAReference().reconcile('r-1'), 'r-1')

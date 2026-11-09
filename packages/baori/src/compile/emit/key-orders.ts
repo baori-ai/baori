@@ -5,10 +5,21 @@ const guards = ['optional', 'condition', 'after'] as const
 export const keyOrders: Readonly<Record<string, readonly string[]>> = {
   root: [
     ...['plan', 'agent', 'namespace', 'module', 'version', 'title', 'risk', 'manifest'],
-    ...['input', 'output', 'outputReads', 'budget', 'steps', 'onFailed'],
+    ...['connections', 'input', 'output', 'outputReads', 'budget', 'steps', 'onFailed'],
   ],
   tool: [
-    ...[...head, 'tool', 'service', 'access', 'risk', 'hosts', 'secrets', ...guards, 'reads'],
+    ...[
+      ...head,
+      'tool',
+      'service',
+      'connection',
+      'access',
+      'risk',
+      'hosts',
+      'secrets',
+      ...guards,
+      'reads',
+    ],
     ...['retry', 'input', 'output', 'orUse', 'unique', 'idempotency', 'reconcile', 'approval'],
     'otherwise',
   ],

@@ -1,5 +1,7 @@
 import { relative } from 'node:path'
 
+import type { Connections } from '@baori/contract'
+
 import { BuildError } from '../../errors/BuildError.js'
 import { catalogCodes, type CatalogCode } from '../../errors/codes.js'
 import { evaluatorStopped } from '../../errors/flow.js'
@@ -13,6 +15,7 @@ export interface ChildTarget {
   readonly name: string
   readonly agent: string
   readonly limitMs: number
+  readonly connections: Connections
 }
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor'])
@@ -61,7 +64,13 @@ export async function buildInChild(target: ChildTarget): Promise<unknown> {
     stdout = await runSealed({
       root: target.root,
       entry: besideEvaluate('child-entry'),
-      request: { root: target.root, file: target.file, name: target.name, agent: target.agent },
+      request: {
+        root: target.root,
+        file: target.file,
+        name: target.name,
+        agent: target.agent,
+        connections: target.connections,
+      },
       limitMs: target.limitMs,
     })
   } catch (error) {

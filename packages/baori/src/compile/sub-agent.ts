@@ -1,7 +1,6 @@
-import { walkPlan, type AgentManifest, type Envelope, type Plan } from '@baori/contract'
+import { walkPlan, type AgentManifest, type Envelope, type Plan, type Step } from '@baori/contract'
 
 import { subAgentWider, undeclared, type Declared } from '../errors/declarations.js'
-import { connectionOf } from '../project/connections.js'
 import { kebabCase } from '../names.js'
 import type { Agent } from '../steps/Agent.js'
 import type { Request, Resolved } from './resolve/request.js'
@@ -11,14 +10,22 @@ import type { Unit } from './unit.js'
 
 const ranks = { low: 0, medium: 1, high: 2 } as const
 
-function parentHosts(unit: Unit): Set<string> {
-  const tools = Object.entries(unit.manifest.tools ?? {})
-  return new Set(
-    tools.flatMap(([tool, entry]) => {
-      const narrowed = typeof entry === 'string' ? undefined : entry.hosts
-      return narrowed ?? connectionOf(unit.project.config, tool)?.[1].hosts ?? []
-    }),
+type ToolStep = Extract<Step, { kind: 'tool' }>
+
+/**
+ * The hosts the parent lets a sub-agent's tool step reach: what agent.yaml narrows that tool to,
+ * or else the hosts of the step's connection when the parent grants it.
+ */
+function parentReach(unit: Unit, step: ToolStep): readonly string[] {
+  const entry = unit.manifest.tools?.[step.tool]
+  if (entry !== undefined && typeof entry !== 'string' && entry.hosts !== undefined)
+    return entry.hosts
+  const connection = step.connection
+  if (connection === undefined) return []
+  const granted = (unit.manifest.connections ?? []).some((grant) =>
+    grant.startsWith(`${connection}:`),
   )
+  return granted ? (unit.project.connections.connections[connection]?.hosts ?? []) : []
 }
 
 const measures: readonly ((envelope: Envelope) => number | undefined)[] = [
@@ -33,12 +40,12 @@ function envelopeExcess(child: Envelope | undefined, parent: Envelope | undefine
 }
 
 function excessOf(unit: Unit, plan: Plan, child: AgentManifest): string | undefined {
-  const allowed = parentHosts(unit)
-  const hosts: string[] = []
+  let outside: string | undefined
   walkPlan(plan, (step) => {
-    if (step.kind === 'tool') hosts.push(...(step.hosts ?? []))
+    if (step.kind !== 'tool' || outside !== undefined) return
+    const reach = parentReach(unit, step)
+    outside = (step.hosts ?? []).find((host) => !reach.includes(host))
   })
-  const outside = hosts.find((host) => !allowed.has(host))
   if (outside !== undefined) return `it reaches ${outside}, which ${unit.cls} does not`
   if (ranks[child.risk] > ranks[unit.manifest.risk]) {
     return `its risk ${child.risk} is above ${unit.manifest.risk}`

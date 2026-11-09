@@ -2,6 +2,8 @@ name: rich-assist
 version: 1.0.0
 job: Help with a bigger budget than the parent.
 risk: low
+connections: [shop:read]
+
 tools:
   find-order: read
 budget:
