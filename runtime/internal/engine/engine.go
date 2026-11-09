@@ -80,19 +80,23 @@ type Options struct {
 
 // Engine runs plans. Each run is driven by a goroutine the engine owns; Close stops them and waits.
 type Engine struct {
-	options Options
-	spawn   func(func(context.Context))
-	cancel  context.CancelFunc
-	owner   sync.WaitGroup
-	mu      sync.Mutex
-	locks   map[string]*sync.Mutex
-	kinds   map[string]kind
+	options   Options
+	spawn     func(func(context.Context))
+	cancel    context.CancelFunc
+	owner     sync.WaitGroup
+	mu        sync.Mutex
+	locks     map[string]*sync.Mutex
+	listeners map[*listener]struct{}
+	kinds     map[string]kind
 }
 
 // New returns an engine with the narrower default for every option left empty.
 func New(options Options) *Engine {
 	ctx, cancel := context.WithCancel(context.Background())
-	e := &Engine{options: withDefaults(options), cancel: cancel, locks: map[string]*sync.Mutex{}, kinds: kindTable()}
+	e := &Engine{
+		options: withDefaults(options), cancel: cancel, locks: map[string]*sync.Mutex{},
+		listeners: map[*listener]struct{}{}, kinds: kindTable(),
+	}
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
 	}

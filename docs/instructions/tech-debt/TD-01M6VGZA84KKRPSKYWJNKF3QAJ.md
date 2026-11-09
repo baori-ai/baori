@@ -3,7 +3,7 @@ id: "TD-01M6VGZA84KKRPSKYWJNKF3QAJ"
 title: "Replay captions use refund words for every agent"
 kind: "follow-up"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "packages/view/src/state/story/caption-decide.ts"
   - "packages/view/src/state/story/caption-flow.ts"
@@ -17,7 +17,7 @@ session: "e19d0f0b-fd33-423d-8500-563b2b7cf18a"
 created_at: "2026-11-07T17:30:19.240Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Captions, the receipt and the ticket name take their words from the plan: the noun from the promise's job, the run's name from the title, a count from its Count step title, a step's thing from its id, money words only when a risk driver names money, and neutral words otherwise. packages/view/test/story-neutral.test.ts tells an invoice review agent's declined and expired stories and finds no refund, ticket, order or money word; the refund storyboard and caption suites pass word for word."
 ---
 
 ## What

@@ -3,7 +3,7 @@ id: "TD-01M6NTKSJW36BR4AV170CM391A"
 title: "A denied write answers a stated failure on fakes, and this must not carry into live mode"
 kind: "follow-up"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/baori/src/worker/sealed/answers/execute.ts"
   - "packages/baori/src/worker/sealed/failures.ts"
@@ -16,7 +16,7 @@ session: "74e24991-53bc-43c7-9fba-c152607fac47"
 created_at: "2026-11-05T12:23:20.904Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed by the owner's ruling D-01M6ZG8MD50Q3PWAVC1TGY0092. In live mode the guard reads every stated failure the worker answers for a write as no usable answer (statedInLive in runtime/internal/engine/write.go): the operation is unknown, a same-id retry is tried where allowed, and otherwise the run parks with no fallback (TestAC1InLiveModeADeniedWriteParksWithNoFallback). Fakes keep the denial as a stated failure that opens the fallback (TestAC2OnFakesADeniedWriteOpensItsFallback). The worker and its wire are unchanged."
 ---
 
 ## What

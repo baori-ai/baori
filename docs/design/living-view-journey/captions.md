@@ -4,6 +4,19 @@ One plain sentence per beat, from a fixed template over the plan and the events.
 
 Notation: `{title}` is the step's `title` from the plan; `{x.y}` is a value from an event; *italics* is a rule, not literal text.
 
+The table was written over the refund example, so its examples read in refund words. No word is fixed to refunds: each comes from the plan the story tells, and is neutral where the plan gives nothing.
+
+| Word in the refund examples | Where it comes from | Neutral when the plan gives nothing |
+| --- | --- | --- |
+| ticket (in "A ticket arrives", "The ticket's own words", "Ticket 4812") | the single word after "a" or "an" in the promise's `job`, when a plain verb or preposition follows it | request |
+| order (in "order 1042", "The order total is") | the id of the step whose output or read it is, in plain words | id, or the field alone |
+| customer (in "customer since 2019") | the id of the step whose output it is | since 2019 |
+| recent refunds (in "3 recent refunds") | the title of the step, when it reads `Count {what}` | count 3 |
+| refund (in "The refund stops here.") | the plan's `title` | run |
+| No money moved. | said only when a risk driver in the promise names money | Nothing was changed. (the receipt says Nothing.) |
+
+`test/story-neutral.test.ts` in `packages/view` holds this: an invoice review agent tells its whole story with no refund word.
+
 ## Per beat kind
 
 | Beat | Template | Values used | Example |

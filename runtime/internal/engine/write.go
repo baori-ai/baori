@@ -117,7 +117,7 @@ func (w *writer) checkApprovals() error {
 		if err := w.heldTo(origin, bind.CheckCarried); err != nil {
 			return err
 		}
-		if err := w.heldToTheLineOfASkip(origin); err != nil {
+		if err := w.refusedAfterASkip(origin); err != nil {
 			return err
 		}
 	}
@@ -279,9 +279,22 @@ func (w *writer) reconciled(outcome string, attempt int) {
 	})
 }
 
+// statedInLive reads a write's stated failure as no usable answer in live mode. On fakes a denial proves only that the
+// denied call sent nothing (FR-25); where real money moves the worker's word that a write failed is not trusted to mean
+// nothing happened, so it opens no fallback (D-01M6ZG8MD50Q3PWAVC1TGY0092).
+func (w *writer) statedInLive(err error) error {
+	var stated *wire.CallError
+	if w.r.e.options.Mode != ModeLive || !errors.As(err, &stated) {
+		return err
+	}
+	return fmt.Errorf("%w: in live mode a write's stated failure is not trusted to mean nothing was sent: %s",
+		wire.ErrNoAnswer, stated.Message)
+}
+
 // afterError sorts a failed attempt. No answer means the write may have reached the provider, so it is never a failure
 // and only a same-id retry or a person can resolve it. An answer that says it failed may be retried under the same id.
 func (w *writer) afterError(ctx context.Context, attempt int, err error) (store.StepResult, bool) {
+	err = w.statedInLive(err)
 	if errors.Is(err, wire.ErrNoAnswer) {
 		w.unknown = true
 		w.update(store.OpUnknown)

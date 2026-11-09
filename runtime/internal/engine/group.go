@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -22,6 +23,7 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 	steps := a.step.Steps
 	f := r.parallelFrame(a)
 	outcomes := make([]flow, len(steps))
+	work := newSiblings(len(steps))
 	var children sync.WaitGroup
 	for i := range steps {
 		children.Go(func() {
@@ -30,7 +32,8 @@ func (r *runner) runParallel(ctx context.Context, a at) flow {
 			if holdsGateOrFallback(s) {
 				childContext = ctx
 			}
-			outcomes[i] = r.runStep(childContext, at{step: s, path: plan.Join(a.path, s.ID), key: s.ID, frame: f})
+			child := at{step: s, path: plan.Join(a.path, s.ID), key: s.ID, frame: f}
+			outcomes[i] = r.untilSiblingsEnd(childContext, child, r.runStep(childContext, child), work)
 			if outcomes[i].kind == flowFail || outcomes[i].kind == flowStop {
 				f.fence.raise(s.ID)
 				cancel()
@@ -244,4 +247,18 @@ func agentOutcome(outcome flow) string {
 		return events.OutcomeFailed
 	}
 	return events.OutcomeCompleted
+}
+
+// besideInParallel tells whether the nearest group holding both steps is a parallel one, so neither waits for the
+// other. A step's own fallback is not beside it: it runs only after the step has ended.
+func (r *runner) besideInParallel(one, other string) bool {
+	if strings.HasPrefix(other, one+".") {
+		return false
+	}
+	for group := parentPath(one); group != ""; group = parentPath(group) {
+		if strings.HasPrefix(other, group+".") {
+			return r.stepAt(group).Kind == plan.KindParallel
+		}
+	}
+	return false
 }

@@ -2,9 +2,9 @@ import type { Event, Plan } from '@baori/contract'
 
 import type { RunState } from '../../run-state.js'
 import type { BeatKind } from '../beat-kind.js'
-import { textOf } from '../caption-context.js'
+import { movesMoney, textOf } from '../caption-context.js'
 import type { Stamp } from '../stamps/stamp-words.js'
-import { cutNear, quoted } from '../words.js'
+import { capitalise, cutNear, quoted } from '../words.js'
 import { costWords, timeWords, toldWords, waitedFor } from './receipt-rows.js'
 
 export interface ReceiptRow {
@@ -39,8 +39,8 @@ const stampsOf = (beats: readonly ReceiptBeat[], kinds: readonly BeatKind[]): re
     .filter(({ kind }) => kinds.includes(kind))
     .flatMap(({ stamps }) => stamps.map(({ text }) => text))
 
-const changed = ({ beats, run, completed }: ReceiptInput): string => {
-  if (!completed) return 'Nothing. No money moved.'
+const changed = ({ plan, beats, run, completed }: ReceiptInput): string => {
+  if (!completed) return movesMoney(plan) ? 'Nothing. No money moved.' : 'Nothing.'
   const writes = beats.filter(({ kind }) => kind === 'write' || kind === 'fallback')
   return writes
     .flatMap(({ focus, stamps }) => {
@@ -88,10 +88,13 @@ export const receiptOf = (input: ReceiptInput): Receipt => {
   return { headline: headlineOf(input), rows: rows.filter(({ text }) => text !== '') }
 }
 
-/** The ticket's name from the run's input: its id and its subject. */
-export const ticketName = (input: unknown): string => {
+/** The name of what arrived, from the run's input: the plan's noun, its id and its subject. */
+export const ticketName = (input: unknown, noun: string): string => {
   const id = textOf(input, 'id')
   const subject = textOf(input, 'subject')
-  if (id === undefined && subject === undefined) return 'The ticket'
-  return [id === undefined ? 'The ticket' : `Ticket ${id}`, subject].filter(Boolean).join(' · ')
+  const named = `The ${noun}`
+  if (id === undefined && subject === undefined) return named
+  return [id === undefined ? named : `${capitalise(noun)} ${id}`, subject]
+    .filter(Boolean)
+    .join(' · ')
 }

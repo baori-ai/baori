@@ -1,15 +1,11 @@
-import { relative, resolve } from 'node:path'
+import { basename, extname, resolve } from 'node:path'
 
 import { checkPlan, explain, type Plan } from '@baori/contract'
 
-import { moduleFailed, notAnAgent } from '../errors/declarations.js'
 import { invalidPlan } from '../errors/flow.js'
 import { checkConnections } from '../project/connections.js'
-import { loadModule, loadProject } from '../project/load-project.js'
-import { Agent } from '../steps/Agent.js'
-import { buildPlan } from './build-plan.js'
-import { serializePlan } from './emit/serialize.js'
-import { evaluateInChild } from './evaluate/run-child.js'
+import { loadProject } from '../project/load-project.js'
+import { buildInChild } from './evaluate/run-child.js'
 import { unusedDeclarations, type CompileWarning } from './unused.js'
 
 /**
@@ -25,21 +21,6 @@ export interface CompileOptions {
   readonly limitMs?: number
 }
 
-async function exportOf(file: string, name: string, root: string): Promise<unknown> {
-  try {
-    return (await loadModule(file))[name]
-  } catch {
-    throw moduleFailed(relative(root, file))
-  }
-}
-
-async function agentOf(file: string, name: string, root: string): Promise<Agent> {
-  const cls = await exportOf(file, name, root)
-  const agent: unknown = typeof cls === 'function' ? Reflect.construct(cls, []) : undefined
-  if (!(agent instanceof Agent)) throw notAnAgent(name, relative(root, file))
-  return agent
-}
-
 /** A plan and what the compiler wants a person to see about it. */
 export interface Compiled {
   readonly plan: Plan
@@ -51,27 +32,25 @@ export async function compileAgent(options: CompileOptions): Promise<Plan> {
   return (await compileWithWarnings(options)).plan
 }
 
+const classOf = (options: CompileOptions, file: string): string =>
+  options.exportName ?? basename(file, extname(file))
+
 /** compileAgent with its warnings. A warning stops nothing. */
 export async function compileWithWarnings(options: CompileOptions): Promise<Compiled> {
   const project = await loadProject(options.root)
-  const manifest = project.manifest(options.agent)
+  project.manifest(options.agent)
   const file = resolve(project.root, options.module ?? project.classFile(options.agent))
-  const name = options.exportName ?? 'default'
-  const agent = await agentOf(file, name, project.root)
-  const limitMs = options.limitMs ?? 10_000
-  const outcomes = await evaluateInChild({
+  const plan = (await buildInChild({
     root: project.root,
     file,
-    name,
+    name: options.exportName ?? 'default',
     agent: options.agent,
-    limitMs,
-  })
-  const cls = agent.constructor.name
-  const unit = { name: options.agent, cls, manifest, project, outcomes, prefix: '', sub: false }
-  const plan = serializePlan(buildPlan(unit, agent))
+    limitMs: options.limitMs ?? 10_000,
+  })) as Plan
   checkConnections(project, plan)
   const checked = checkPlan(plan)
-  if (!checked.ok) throw invalidPlan(cls, explain(checked.problems).replace(/\n/g, '; '))
+  if (!checked.ok)
+    throw invalidPlan(classOf(options, file), explain(checked.problems).replace(/\n/g, '; '))
   return {
     plan: checked.value,
     warnings: unusedDeclarations(project, options.agent, checked.value),

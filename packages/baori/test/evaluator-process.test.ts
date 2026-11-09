@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { existsSync, rmSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { compile, refuses } from './__fixtures__/compile.js'
-import { madeByCallingProcess, madeBySealedChild } from './__fixtures__/sqlite-routes-files.js'
+import { compileAgent } from '../src/index.js'
+import { compile, refuses, rootOf } from './__fixtures__/compile.js'
+import { madeBySqlite, madeByWrite } from './__fixtures__/sqlite-routes-files.js'
 
 const purity = (name: string) => compile('flows/purity.ts', name)
 
@@ -38,15 +39,53 @@ void test('a mapping that never returns is stopped at the time limit', async () 
   assert.match(message, /it ran longer than the time limit/)
 })
 
-void test('the compile child has no node:sqlite, while the calling process that loads the file first does', async () => {
-  const made = [madeBySealedChild, madeByCallingProcess]
+void test('AC-1: top-level code in the agent file runs only in the sealed child and writes nothing outside', async () => {
+  const made = [madeBySqlite, madeByWrite]
   for (const file of made) rmSync(file, { force: true })
   try {
     const plan = await compile('flows/sqlite-routes.ts', 'SqliteRoutes')
     assert.equal(plan.agent, 'shop')
-    assert.equal(existsSync(madeBySealedChild), false)
-    assert.equal(existsSync(madeByCallingProcess), true)
+    assert.equal(existsSync(madeBySqlite), false)
+    assert.equal(existsSync(madeByWrite), false)
   } finally {
     for (const file of made) rmSync(file, { force: true })
   }
+})
+
+for (const [file, name] of [
+  ['flows/prints/junk.ts', 'PrintsJunk'],
+  ['flows/prints/plan.ts', 'PrintsPlan'],
+] as const) {
+  void test(`AC-2: an agent file that prints to the child's stdout (${name}) is refused`, async () => {
+    const message = await refuses(compile(file, name), 'evaluator-stopped')
+    assert.match(message, /it did not answer one plan or one problem/)
+  })
+}
+
+void test('AC-3: an agent file importing node:sqlite at the top stops the compile child', async () => {
+  const run = compileAgent({ root: rootOf('worker-sqlite'), agent: 'keeps' })
+  const message = await refuses(run, 'evaluator-stopped')
+  assert.match(message, /No such built-in module: node:sqlite/)
+})
+
+void test('AC-3: an agent file that throws on import answers module-failed', async () => {
+  const message = await refuses(
+    compile('flows/broken/broken-module.ts', 'Nothing'),
+    'module-failed',
+  )
+  assert.match(message, /flows\/broken\/broken-module\.ts/)
+})
+
+void test('AC-3: an export that is not an Agent answers not-an-agent', async () => {
+  const message = await refuses(compile('flows/happy.ts', 'Nothing'), 'not-an-agent')
+  assert.match(message, /Nothing/)
+})
+
+void test('a plain error thrown from flow() comes out of the compile as it was thrown', async () => {
+  await assert.rejects(compile('flows/broken/throws-in-flow.ts', 'ThrowsInFlow'), (error) => {
+    assert.ok(error instanceof Error)
+    assert.equal(error.constructor, Error)
+    assert.equal(error.message, 'the flow is not ready')
+    return true
+  })
 })

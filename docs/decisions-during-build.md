@@ -826,3 +826,31 @@ Status: accepted by the owner, during slice 9 of the journey build.
 - **A repo script records the media, and nothing binary is committed** (D-01M6WNFANTRJDM8RTDFVS5HDJ8). `npm run story:media` in `packages/view` writes the refund story file and records its posters, video and trailer into the git-ignored `packages/view/share/`.
 - **Only runs on fakes are saved,** by the build's own default: the file holds the run's events as they are, and a live run may hold personal data. Masking by data class, as live captions do, could open this to live runs later.
 - **The command takes the View link,** since `baori dev` picks its port at random and records it nowhere.
+
+## 2026-11-09: A busy run stops at its deadline (change 01M6XRBF5QE11C42YD2ZVFRZ3K)
+
+Status: accepted, from the owner's brief for the hardening sweep, which asked for TD-01M6P5CSQK8Y172HVAK5TNR3E7 resolved before anything faces live money.
+
+- **The busy-run limit is fixed, and the locking stays.** This supersedes the limit accepted in D-01M6P4GA0EW37TJKP79TZ045RN and keeps its ruling on the locking. The sweep and a late answer set the expiry in the store first and never wait on a run's lock. A drive that holds the lock stops the run itself: the child of its parallel group paused for a person takes the expired approval, writes `approval.expired` and runs again from its saved results. When neither the lock nor such a child is free, the engine tries again each second.
+- **An answer that is not late still waits on a busy run's lock.** The TD named only expiry and late answers, so nothing else changed.
+
+## 2026-11-09: No write leaves behind a skipped approval (change 01M6ZF2X4J0QWKDXHYKVDCWEK8)
+
+Status: accepted by the owner in chat, for TD-01M6PS23KMSZ2X5NFE6V9VJV53.
+
+- **In live mode a false never skips asking, and a skip clears only the write it binds** (D-01M6ZF33EQJEYSTNWR43H4FD3N). A guard reading data cannot tell a lying tool result or a wrong value already in the data from a true one, so where real money moves a person is asked. In both modes any other write after a skipped approval is refused whatever it holds, and a write fallback is refused when every approval binding its origin was skipped. This supersedes D-01M6NWBRXCV9K2H0AZXRXXMNTZ on a fallback's own field under the line, and the carrying of the lower-check and group routes in D-01M6PVBZ3XWC30JN2YYAXFGQ1J.
+- **A failed approval keeps the line rule,** since the TD named routes after a false only.
+- **A step declared as a read that writes stays open,** in TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB: a guard check cannot tell it from a real read.
+
+## 2026-11-09: Live mode trusts no stated failure from a write (change 01M6ZG8KGHEKXB4RNYGND3SQW6)
+
+Status: accepted by the owner in chat, for TD-01M6NTKSJW36BR4AV170CM391A.
+
+- **Every stated failure from a write is no usable answer in live mode** (D-01M6ZG8MD50Q3PWAVC1TGY0092). The worker has no mode and its words are untrusted, so the guard does not tell a denial from any other stated failure: the operation is unknown and the run parks with no fallback. Fakes keep D-1 of the worker change, so a denial still opens the fallback there. An input the tool's schema refuses parks a live run too, the narrower outcome.
+
+## 2026-11-09: Reminders and escalation reach people (change 01M6ZGW5SP7XX01WPTVYTR2DFK)
+
+Status: chosen during the hardening sweep by the simplest reading (RL-a00e), for TD-01M6NTKRAX4XFX7TXPFBR7B7H4.
+
+- **Escalation tells and does not empower.** `escalateTo` is named in an `approval.escalated` event and a message on the approval's own channels, and does not become an approver: a default never widens who may approve (RL-b6bf). Letting the escalated person answer would be a plan change.
+- **One reminder and one escalation per approval,** each due once from creation, as `within` is, and neither is shortened on fakes, so the demo's 4 hour and 1 day timings are real time.

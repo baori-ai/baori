@@ -10,8 +10,6 @@ const debt = (id: string): string => read(`docs/instructions/tech-debt/TD-${id}.
 const SEALED = 'docs/design/first-slice-v3.md'
 const STOPS = ['optional step', '`orUse`', 'catches its own denial']
 const OPEN_ENTRIES = {
-  '01M6NTKRAX4XFX7TXPFBR7B7H4': '`remindAfter` and `escalateAfter`',
-  '01M6NTKSJW36BR4AV170CM391A': 'Before live mode',
   '01M6NTKT6T0PN4SD5H3MPKFKV9': 'before the living view work',
 }
 const CLOSING_WORDS = [
@@ -24,33 +22,45 @@ const CLOSING_WORDS = [
 ]
 const FIRST_SLICE_PAGES = [SEALED, 'docs/decisions-during-build.md']
 
-const CARRIED_ROUTES = [
-  'TestOpenRouteALyingToolResultStillClearsASkip',
-  'TestOpenRouteAWrongValueAlreadyInTheDataStillClearsASkip',
-  'TestOpenRouteASecondWriteUnderTheLineGoesOut',
-  'TestOpenRouteASecondWriteHeldAsTextGoesOut',
-  'TestOpenRouteASecondWriteAfterASkipWithALowerOrStrictCheckGoesOut',
-  'TestOpenRouteALaterWriteAfterAGroupFalseSkippedItsApprovalGoesOut',
-  'TestOpenRouteAPlainStepMisdeclaredAsAReadRuns',
-  'TestAFallbacksOwnNumberUnderTheLineOfASkipGoesOut',
-  'TestOpenRouteAFallbacksOwnFieldHeldAsTextGoesOut',
+const CLOSED_ROUTES = [
+  'TestAC1ALyingToolResultAsksAPersonInLiveMode',
+  'TestAC2AWrongValueAlreadyInTheDataAsksAPersonInLiveMode',
+  'TestOnFakesALyingToolResultStillClearsASkip',
+  'TestAC3ASecondWriteAfterASkipIsRefusedWhateverItHolds',
+  'TestAC4ALaterWriteAfterAGroupFalseSkippedItsApprovalIsRefused',
+  'TestAC5AFallbacksOwnFieldAfterASkipIsRefusedWhateverItHolds',
 ]
+const LIVE_DENIAL_PROOFS = [
+  'TestAC1InLiveModeADeniedWriteParksWithNoFallback',
+  'TestAC2OnFakesADeniedWriteOpensItsFallback',
+]
+const NUDGE_PROOFS = [
+  'TestAC1TheRefundsReminderAndEscalationReachPeopleOnceBeforeItStops',
+  'TestAC2AnApprovalAnsweredBeforeItsReminderIsNeverNudged',
+  'TestAC3ARunWhoseDriveIsBusyIsRemindedWithoutTheSweepWaiting',
+]
+const MISDECLARED_READ = 'TestOpenRouteAPlainStepMisdeclaredAsAReadRuns'
 
-void test('AC-32: the TD is closed, the new one is open with each route and its pin, and the sentences stand', () => {
+void test('AC-32: the routes TD is closed with a proof per route, and the misdeclared read is open with its pin', () => {
   assert.match(debt('01M6NTKQPM705NT2X6K7FVV01V'), /^status: "closed"$/m)
-  const open = debt('01M6PS23KMSZ2X5NFE6V9VJV53')
-  assert.match(open, /^status: "open"$/m)
+  const closed = debt('01M6PS23KMSZ2X5NFE6V9VJV53')
+  assert.match(closed, /^status: "closed"$/m)
   const tests =
     read('runtime/internal/engine/skip_open_routes_test.go') +
     read('runtime/internal/engine/fallback_line_test.go')
-  for (const name of CARRIED_ROUTES) {
-    assert.ok(open.includes(name), name)
+  for (const name of CLOSED_ROUTES) {
+    assert.ok(closed.includes(name), name)
     assert.ok(tests.includes(`func ${name}(`), name)
   }
+  const misread = debt('01M6ZFH7QSHCN0Y1YAJRGKY1FB')
+  assert.match(misread, /^status: "open"$/m)
+  assert.ok(misread.includes(MISDECLARED_READ))
+  assert.ok(tests.includes(`func ${MISDECLARED_READ}(`))
   assert.match(debt('01M6PS24814ETGHPAQYT41T2W4'), /^status: "open"$/m)
   const overview = read('docs/instructions/tech-debt/overview.md')
   assert.ok(!overview.includes('TD-01M6NTKQPM705NT2X6K7FVV01V'))
-  assert.ok(overview.includes('TD-01M6PS23KMSZ2X5NFE6V9VJV53'))
+  assert.ok(!overview.includes('TD-01M6PS23KMSZ2X5NFE6V9VJV53'))
+  assert.ok(overview.includes('TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB'))
   const design = read(SEALED)
   assert.ok(design.includes('sealed ahead of step 8 by the two-process design'))
   assert.ok(design.includes('so live mode must not ship on it'))
@@ -77,6 +87,24 @@ void test('AC-46: both entries are closed with their limits named, and the new e
     assert.ok(entry.includes(words), `${id}: ${words}`)
   }
   assert.ok(debt('01M6H4M6S7V5E6KKTX2KXD9AEE').includes('`>=`, `<`, `<=`, `===` and `!==`'))
+})
+
+void test('the live-mode denial entry is closed with the test proving each mode', () => {
+  const denial = debt('01M6NTKSJW36BR4AV170CM391A')
+  assert.match(denial, /^status: "closed"$/m)
+  for (const name of LIVE_DENIAL_PROOFS) assert.ok(denial.includes(name), name)
+  assert.ok(
+    !read('docs/instructions/tech-debt/overview.md').includes('TD-01M6NTKSJW36BR4AV170CM391A'),
+  )
+})
+
+void test('the reminders entry is closed with the tests proving each reminder and escalation', () => {
+  const nudges = debt('01M6NTKRAX4XFX7TXPFBR7B7H4')
+  assert.match(nudges, /^status: "closed"$/m)
+  for (const name of NUDGE_PROOFS) assert.ok(nudges.includes(name), name)
+  assert.ok(
+    !read('docs/instructions/tech-debt/overview.md').includes('TD-01M6NTKRAX4XFX7TXPFBR7B7H4'),
+  )
 })
 
 void test('AC-46: the docs state N-1, N-2 and the promise words of FR-39', () => {

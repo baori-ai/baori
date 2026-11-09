@@ -31,6 +31,9 @@ type Store interface {
 	// Approval reads one approval whatever its status.
 	Approval(id string) (Approval, error)
 	ExpireApproval(id string, at time.Time) (Approval, bool, error)
+	// NudgeApproval marks the reminder and the escalation of a pending approval that are due by the given time, each once,
+	// and lists the ones this call marked.
+	NudgeApproval(id string, at time.Time) (Approval, []string, error)
 	SaveOutbox(Message) error
 	Outbox() ([]Message, error)
 }

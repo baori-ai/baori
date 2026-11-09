@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"maps"
@@ -16,6 +17,13 @@ import (
 )
 
 const noBindsSentence = "this approval binds no write, so a skip would hold nothing"
+
+// liveSentence is why a false is not trusted in live mode: a guard reading data cannot tell a true value from a false
+// one, so where real money moves a person is always asked (D-01M6ZF33EQJEYSTNWR43H4FD3N).
+const liveSentence = "the guard is live, so a false on the condition does not skip asking a person"
+
+// wasSkipped says an approval left nobody answering, by its own false or a false on a group around it.
+const wasSkipped = "was skipped"
 
 // keyFailedSteps holds, in the shows of an approval.requested event, the failed steps behind a false the guard did not
 // trust. It sits only in the event, never in what the person approves, and the dot keeps it apart from a field of an
@@ -104,6 +112,9 @@ func (r *runner) askOrSkip(ctx context.Context, a at) (approvalRead, *store.Step
 		return approvalRead{ask: true}, nil
 	}
 	read := approvalRead{failed: r.failedSteps(), context: context, reason: r.falseReason(a, context)}
+	if read.reason == "" && r.e.options.Mode == ModeLive {
+		read.reason = liveSentence
+	}
 	if len(read.failed) > 0 || read.reason != "" {
 		read.ask = true
 		return read, nil
@@ -263,24 +274,6 @@ func (r *runner) holdToTheLine(ctx context.Context, a at, read approvalRead) (ap
 	return held, nil
 }
 
-// heldToTheLineOfASkip holds a fallback's whole input to the line of each upper check that cleared a skip of the write
-// it falls back from. Nobody answered that skip, so a field of the fallback's own has only the line to answer to. A
-// fallback under an approval a person answered is left to what the person approved.
-func (w *writer) heldToTheLineOfASkip(origin string) error {
-	for _, path := range w.r.approvalsBinding(origin) {
-		approval, _ := w.r.result(path)
-		judged := check.SkippedCheck(w.r.stepAt(path))
-		if approval.Binding == nil || !approval.Binding.Skipped || judged == nil {
-			continue
-		}
-		if field, value, crossed := check.CrossesLine(judged, w.a.input); crossed {
-			return fmt.Errorf("the approval at %s was skipped, and the fallback's %s is %s, which crosses %s%s",
-				path, check.FieldWords(field), check.ValueWords(value), check.LineMarker, check.Words(judged))
-		}
-	}
-	return nil
-}
-
 // heldToTheLinesAround refuses a write no approval binds, at its own path or up its path, in two cases. Beside an
 // approval in a parallel group with no finished answer from a person, it is refused whatever the approval's check
 // (D-01M6PVBY98YKS4CK21FN66GZEW). After an upper check earlier in plan order that was skipped or failed, it is refused
@@ -321,14 +314,18 @@ func (w *writer) heldToTheLineAt(path string, s *plan.Step, earlier bool) error 
 		return fmt.Errorf("the approval at %s %s, and this write runs beside it with no approval of its own",
 			path, words)
 	}
+	if words == wasSkipped {
+		return fmt.Errorf("the approval at %s %s, and nobody answered for this write, which no approval binds",
+			path, words)
+	}
 	return nil
 }
 
 // nobodyAnswered says how an approval leaves a write with no person's answer behind it, or nothing when it does not.
 func (r *runner) nobodyAnswered(path string, earlier, beside bool) string {
 	approval, _ := r.result(path)
-	if approval.Binding != nil && approval.Binding.Skipped && (earlier || beside) {
-		return "was skipped"
+	if r.leftBySkip(path, approval, earlier, beside) {
+		return wasSkipped
 	}
 	if approval.Status == events.StatusFailed && earlier {
 		return "failed, so no person's answer stands"
@@ -339,28 +336,39 @@ func (r *runner) nobodyAnswered(path string, earlier, beside bool) string {
 	return ""
 }
 
-// besideInParallel tells whether the nearest group holding both steps is a parallel one, so neither waits for the
-// other. A step's own fallback is not beside it: it runs only after the step has ended.
-func (r *runner) besideInParallel(one, other string) bool {
-	if strings.HasPrefix(other, one+".") {
-		return false
+// leftBySkip tells whether a skip, by the approval's own false or by a group's, leaves a write after it or beside it
+// with nobody answering.
+func (r *runner) leftBySkip(path string, approval store.StepResult, earlier, beside bool) bool {
+	if approval.Binding != nil && approval.Binding.Skipped && (earlier || beside) {
+		return true
 	}
-	for group := parentPath(one); group != ""; group = parentPath(group) {
-		if strings.HasPrefix(other, group+".") {
-			return r.stepAt(group).Kind == plan.KindParallel
+	return earlier && r.skippedByAGroup(path)
+}
+
+// skippedByAGroup tells whether a false on a group around an approval skipped it, so it never ran and holds nothing.
+func (r *runner) skippedByAGroup(path string) bool {
+	for group := parentPath(path); group != ""; group = parentPath(group) {
+		if res, ran := r.result(group); ran && res.Status == events.StatusSkipped {
+			return true
 		}
 	}
 	return false
 }
 
-// readHeldToASkip holds a read step under a write's path to the line of a skip of that write, as a write fallback is
-// held. A fallback under an approval a person answered is left to what the person approved.
-func (r *runner) readHeldToASkip(a at) (store.StepResult, bool) {
-	w := &writer{r: r, a: a}
-	for origin := parentPath(a.path); origin != ""; origin = parentPath(origin) {
-		if err := w.heldToTheLineOfASkip(origin); err != nil {
-			return w.refuse(events.NameApprovalRefused, err.Error(), 1), true
+// refusedAfterASkip refuses a write fallback of a write whose approvals were skipped, whatever its fields: nobody
+// answered, and a false cleared only the bound write's own input (D-01M6ZF33EQJEYSTNWR43H4FD3N). A fallback under an
+// approval a person answered is left to what the person approved.
+func (w *writer) refusedAfterASkip(origin string) error {
+	skipped := ""
+	for _, path := range w.r.approvalsBinding(origin) {
+		approval, _ := w.r.result(path)
+		if approval.Binding == nil || !approval.Binding.Skipped {
+			return nil
 		}
+		skipped = cmp.Or(skipped, path)
 	}
-	return store.StepResult{}, false
+	if skipped == "" {
+		return nil
+	}
+	return fmt.Errorf("the approval at %s was skipped, and nobody answered for this fallback of %s", skipped, origin)
 }

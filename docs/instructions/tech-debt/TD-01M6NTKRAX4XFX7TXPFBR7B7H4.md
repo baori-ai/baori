@@ -3,7 +3,7 @@ id: "TD-01M6NTKRAX4XFX7TXPFBR7B7H4"
 title: "remindAfter and escalateAfter are unread, and the run now stops at the deadline with nobody reminded"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/contract/examples/refund/plan.json"
   - "runtime/internal/engine/expiry.go"
@@ -16,7 +16,7 @@ session: "74e24991-53bc-43c7-9fba-c152607fac47"
 created_at: "2026-11-05T12:23:19.625Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed: remindAfter and escalateAfter are read on the expiry sweep. Each comes due once from creation (RemindAt, EscalateAt), Store.NudgeApproval marks it sent once while the approval is pending, and the guard writes approval.reminded or approval.escalated and tells the approval's own channels; escalation names escalateTo and adds no approver. The refund timings reach people once each before the 2 day stop (TestAC1TheRefundsReminderAndEscalationReachPeopleOnceBeforeItStops), an approval answered first is never nudged (TestAC2AnApprovalAnsweredBeforeItsReminderIsNeverNudged), and a busy run is reminded without the sweep waiting (TestAC3ARunWhoseDriveIsBusyIsRemindedWithoutTheSweepWaiting)."
 ---
 
 ## What
