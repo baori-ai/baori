@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { parseEnv } from 'node:util'
+
 /** The folder Node's test runner collects coverage in, when a test run asks for it. */
 export const coverageFolder: string | undefined = process.env.NODE_V8_COVERAGE
 
@@ -12,4 +16,29 @@ export function keepOnlyInEnvironment(kept: string): void {
   for (const name of Object.keys(process.env)) {
     if (name !== kept) Reflect.deleteProperty(process.env, name)
   }
+}
+
+/** An environment as a command reads it: names to values, a value possibly unset. */
+export type Environment = Readonly<Record<string, string | undefined>>
+
+/** The environment a command reads config keys from: this process's own. */
+export const commandEnvironment = (): Environment => process.env
+
+function dotenvOf(root: string): Environment {
+  try {
+    return parseEnv(readFileSync(join(root, '.env'), 'utf8'))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {}
+    throw error
+  }
+}
+
+/**
+ * The env keys that hold a value for a project. The given environment wins over .env, and an empty
+ * value is no value. Only key names leave here, never a value.
+ */
+export function environmentKeys(root: string, environment: Environment): ReadonlySet<string> {
+  const file = dotenvOf(root)
+  const keys = new Set([...Object.keys(file), ...Object.keys(environment)])
+  return new Set([...keys].filter((key) => (environment[key] ?? file[key] ?? '') !== ''))
 }

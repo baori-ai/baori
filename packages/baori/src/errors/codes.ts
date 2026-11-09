@@ -112,6 +112,8 @@ export const catalogCodes = [
   'connection-misplaced',
   'connections-in-config',
   'env-not-ignored',
+  'doctor-no-build',
+  'doctor-bad-file',
   'connection-not-granted',
   'connection-undeclared',
   'connection-call',

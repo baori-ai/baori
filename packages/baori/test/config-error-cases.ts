@@ -1,5 +1,6 @@
 import { env, type CatalogCode } from '../src/index.js'
 import { checkEnvIgnored } from '../src/cli/build/gitignore.js'
+import { doctorReport } from '../src/cli/doctor/doctor-report.js'
 import { runConfig } from '../src/compile/config/run-config.js'
 import { connectionsFile, within } from './config-support.js'
 
@@ -14,6 +15,12 @@ const outside = async (): Promise<void> => {
   await Promise.resolve()
   env('SHOP_KEY')
 }
+
+const doctorIn = (files: Readonly<Record<string, string>>) => (): Promise<unknown> =>
+  within(files, async (root) => {
+    await Promise.resolve()
+    return doctorReport({ root, mode: 'live', environment: {} })
+  })
 
 export const configCases: readonly Case[] = [
   ['env-outside-config', 'env() read outside config/', outside],
@@ -83,5 +90,11 @@ export const configCases: readonly Case[] = [
         await Promise.resolve()
         checkEnvIgnored(root)
       }),
+  ],
+  ['doctor-no-build', 'doctor before any build', doctorIn({})],
+  [
+    'doctor-bad-file',
+    'doctor over a broken connections file',
+    doctorIn({ '.baori/connections.json': '{' }),
   ],
 ]
