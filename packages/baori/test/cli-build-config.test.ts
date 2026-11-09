@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { doctorCommand } from '../src/cli/doctor/doctor-command.js'
 import { envExampleHeader } from '../src/connections/env-example.js'
 import { main } from '../src/cli/main.js'
-import { copyOf, keep } from './cli-support.js'
+import { copyOf, gitRepo, keep } from './cli-support.js'
 
 const fixtures = fileURLToPath(new URL('./__fixtures__/', import.meta.url))
 const FALLBACK = 'sentinel-fallback-value'
@@ -93,6 +93,7 @@ void test('AC-2: a project with no config/ gets only the generated line and no c
 
 void test('AC-22: a .env that .gitignore does not list stops the build, and listing it passes', () =>
   inShop('config-shop', async (root) => {
+    gitRepo(root)
     writeFileSync(join(root, '.gitignore'), '.baori/\n')
     const io = keep(root)
     assert.equal(await main(['build'], io), 1)

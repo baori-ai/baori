@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { chmodSync, cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -64,3 +65,9 @@ export const gone = (pid: number): boolean => {
 }
 
 export const leftBehind = (folder: string): boolean => existsSync(folder)
+
+/** Makes a folder its own git work tree, so the repository around the fixtures does not answer. */
+export function gitRepo(root: string): void {
+  const run = spawnSync('git', ['init', '-q'], { cwd: root, stdio: 'ignore' })
+  if (run.status !== 0) throw new Error(`git init failed in ${root}`)
+}

@@ -86,7 +86,7 @@ export const configCases: readonly Case[] = [
     'env-not-ignored',
     'a .env the .gitignore does not list (AC-22)',
     (): Promise<void> =>
-      within({ '.env': '', '.gitignore': '.baori/\n' }, async (root) => {
+      within({ '.env': '', '.gitignore': '.baori/\n.env\n!.env\n' }, async (root) => {
         await Promise.resolve()
         checkEnvIgnored(root)
       }),
