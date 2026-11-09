@@ -4,7 +4,6 @@
 - [TD-01M70H54Z36AZN3H3CT0Z9SHPJ](TD-01M70H54Z36AZN3H3CT0Z9SHPJ.md) (follow-up, medium): Live egress enforcement beyond the host list, with http timeouts, retries and idempotency
 - [TD-01M70H548W7G7P6ARKD2EFTNX0](TD-01M70H548W7G7P6ARKD2EFTNX0.md) (follow-up, low): The living view draws no connection dots
 - [TD-01M70H53JG3PHFSRKF1N0XNM0T](TD-01M70H53JG3PHFSRKF1N0XNM0T.md) (follow-up, low): Usage families that name a connection: storage, memory, knowledge, cache
-- [TD-01M70H52VNSMYEYNB1XD65BXBN](TD-01M70H52VNSMYEYNB1XD65BXBN.md) (follow-up, medium): Service drivers for connections, the Anthropic model driver first
 - [TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB](TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB.md) (gap, medium): A step declared as a read that writes still runs after a skipped approval
 - [TD-01M6XEVV1GKR7JRBWZDPWQ1RBT](TD-01M6XEVV1GKR7JRBWZDPWQ1RBT.md) (gap, medium): A hostile agent file can forge the compile child's one-line answer, plan or catalog-coded problem
 - [TD-01M6X6KSWN8EQBKC2SEVZ1ACME](TD-01M6X6KSWN8EQBKC2SEVZ1ACME.md) (gap, medium): baori.config.ts is imported in the calling process, unsealed
