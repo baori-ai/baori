@@ -117,7 +117,7 @@ func (w *writer) checkApprovals() error {
 		if err := w.heldTo(origin, bind.CheckCarried); err != nil {
 			return err
 		}
-		if err := w.heldToTheLineOfASkip(origin); err != nil {
+		if err := w.refusedAfterASkip(origin); err != nil {
 			return err
 		}
 	}

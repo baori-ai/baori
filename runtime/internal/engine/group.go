@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -246,4 +247,18 @@ func agentOutcome(outcome flow) string {
 		return events.OutcomeFailed
 	}
 	return events.OutcomeCompleted
+}
+
+// besideInParallel tells whether the nearest group holding both steps is a parallel one, so neither waits for the
+// other. A step's own fallback is not beside it: it runs only after the step has ended.
+func (r *runner) besideInParallel(one, other string) bool {
+	if strings.HasPrefix(other, one+".") {
+		return false
+	}
+	for group := parentPath(one); group != ""; group = parentPath(group) {
+		if strings.HasPrefix(other, group+".") {
+			return r.stepAt(group).Kind == plan.KindParallel
+		}
+	}
+	return false
 }
