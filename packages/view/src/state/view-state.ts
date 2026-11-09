@@ -22,6 +22,7 @@ export interface AgentPlan {
 export interface ViewState {
   readonly agents: readonly AgentRow[]
   readonly mode?: string
+  readonly models?: string
   readonly allowRemote: boolean
   readonly plans: Readonly<Record<string, AgentPlan>>
   readonly agent?: string
