@@ -147,6 +147,16 @@
         },
         "cached": {
           "type": "boolean"
+        },
+        "cacheWriteTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Input tokens written to the prompt cache, priced at the cache-write rate and not counted in tokensIn."
+        },
+        "cacheReadTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Input tokens read from the prompt cache, priced at the cache-read rate and not counted in tokensIn."
         }
       }
     },

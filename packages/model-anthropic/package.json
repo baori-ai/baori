@@ -35,6 +35,8 @@
         "price": {
           "in": 1,
           "out": 5,
+          "cacheWrite": 1.25,
+          "cacheRead": 0.1,
           "currency": "USD"
         }
       },
@@ -43,9 +45,15 @@
         "price": {
           "in": 3,
           "out": 15,
+          "cacheWrite": 3.75,
+          "cacheRead": 0.3,
           "currency": "USD"
         }
       }
+    },
+    "prices": {
+      "source": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+      "checked": "2026-11-10"
     }
   }
 }

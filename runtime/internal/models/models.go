@@ -24,11 +24,21 @@ const perMillion = 1e6
 // wraps the input and a retry's quote in.
 const ToolOverhead = 1024
 
-// Price is what a million tokens in and out cost, in the agent's budget currency.
+// Price is what a million tokens in and out cost, in the agent's budget currency, and a million input tokens written
+// to or read from the prompt cache. A cache rate left out costs the in price.
 type Price struct {
-	In       float64 `json:"in"`
-	Out      float64 `json:"out"`
-	Currency string  `json:"currency"`
+	In         float64  `json:"in"`
+	Out        float64  `json:"out"`
+	CacheWrite *float64 `json:"cacheWrite,omitempty"`
+	CacheRead  *float64 `json:"cacheRead,omitempty"`
+	Currency   string   `json:"currency"`
+}
+
+func orIn(rate *float64, in float64) float64 {
+	if rate == nil {
+		return in
+	}
+	return *rate
 }
 
 // Entry is one pinned provider model.
@@ -88,12 +98,15 @@ type Request struct {
 	Quote     string
 }
 
-// Answer is how one call ended. Reason is one sentence with no provider body and no key.
+// Answer is how one call ended. TokensIn are the plain input tokens, without those written to or read from the
+// prompt cache. Reason is one sentence with no provider body and no key.
 type Answer struct {
 	Outcome    string
 	Output     any
 	TokensIn   int
 	TokensOut  int
+	CacheWrite int
+	CacheRead  int
 	RequestID  string
 	RetryAfter time.Duration
 	Reason     string
@@ -125,8 +138,22 @@ func MostTokensIn(req Request) int {
 	return ToolOverhead + len(req.Prompt) + len(input) + len(req.Schema) + len(req.Quote)
 }
 
-// MostCost is the most one request can cost: its most input tokens and its most output tokens at the entry's price.
-// The ledger reserves it before the call, and a call cut off counts it as an estimate.
+// Priced is the cost of an answer's usage: plain input, cache writes and cache reads each at their own rate, and the
+// output. The cached flag is set when any cache read was billed.
+func (e Entry) Priced(answer Answer) *events.Cost {
+	cost := e.Cost(answer.TokensIn, answer.TokensOut)
+	cached := float64(answer.CacheWrite)*orIn(e.Price.CacheWrite, e.Price.In) +
+		float64(answer.CacheRead)*orIn(e.Price.CacheRead, e.Price.In)
+	cost.Money.Amount = math.Round((cost.Money.Amount+cached/perMillion)*1e9) / 1e9
+	cost.CacheWriteTokens, cost.CacheReadTokens, cost.Cached = answer.CacheWrite, answer.CacheRead, answer.CacheRead > 0
+	return cost
+}
+
+// MostCost is the most one request can cost: its most input tokens at the entry's highest input rate, the cache-write
+// rate when it is above the in price, and its most output tokens. The ledger reserves it before the call, so a cache
+// write never costs more than was reserved, and a call cut off counts it as an estimate.
 func (e Entry) MostCost(req Request) *events.Cost {
-	return e.Cost(MostTokensIn(req), req.MaxTokens)
+	highest := e
+	highest.Price.In = max(e.Price.In, orIn(e.Price.CacheWrite, e.Price.In))
+	return highest.Cost(MostTokensIn(req), req.MaxTokens)
 }

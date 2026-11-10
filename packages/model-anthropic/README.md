@@ -4,6 +4,7 @@ The metadata of Baori's Anthropic model driver. It holds no logic: the guard mak
 
 - The connection it needs: driver `anthropic`, with its key read through `env('ANTHROPIC_API_KEY')`.
 - The pinned model ids it answers, never a `-latest` alias.
+- Each model's cache-write and cache-read price per million tokens, beside its in and out price. `baori.prices` names the page they come from and the day they were checked.
 - The pinned Messages API version, `2023-06-01`. The host it calls is fixed in the guard's adapter, not here.
 - A default price per million tokens for each model, in USD.
 

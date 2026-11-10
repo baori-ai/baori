@@ -896,6 +896,14 @@ export interface Cost {
   tokensIn?: number
   tokensOut?: number
   cached?: boolean
+  /**
+   * Input tokens written to the prompt cache, priced at the cache-write rate and not counted in tokensIn.
+   */
+  cacheWriteTokens?: number
+  /**
+   * Input tokens read from the prompt cache, priced at the cache-read rate and not counted in tokensIn.
+   */
+  cacheReadTokens?: number
 }
 export interface RunError {
   type: 'RUN_ERROR'
@@ -1210,12 +1218,20 @@ export interface Model {
   price: Price
 }
 /**
- * The price of a million tokens in and out, in the agent's budget currency.
+ * The price of a million tokens in and out, in the agent's budget currency, and of a million tokens written to and read from the prompt cache when the driver caches.
  */
 export interface Price {
   in: number
   out: number
   currency: string
+  /**
+   * A million input tokens written to the prompt cache. Without it they cost the in price.
+   */
+  cacheWrite?: number
+  /**
+   * A million input tokens read from the prompt cache. Without it they cost the in price.
+   */
+  cacheRead?: number
 }
 
 /**
