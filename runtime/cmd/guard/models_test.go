@@ -87,6 +87,7 @@ func TestAC15TheGuardsTransportReadsNoProxy(t *testing.T) {
 	}
 }
 
+// Proves AC-10.
 func TestAC10AGuardWithLiveModelsKeepsItsMonthSpendInTheSpendRecord(t *testing.T) {
 	record := filepath.Join(t.TempDir(), "spend.jsonl")
 	s := modelsServing(t, map[string]string{keyName: sentinelKey}, "--models-live", "--spend="+record)
@@ -123,6 +124,7 @@ func tableOf(driver string, env ...connections.EnvKey) *connections.Table {
 	}}
 }
 
+// Proves AC-28.
 func TestAC28TheGuardCallsTheOpenAIAndTheLocalDriverThroughOneTable(t *testing.T) {
 	cases := map[string]struct {
 		table *connections.Table
@@ -145,6 +147,7 @@ func TestAC28TheGuardCallsTheOpenAIAndTheLocalDriverThroughOneTable(t *testing.T
 	}
 }
 
+// Proves AC-29.
 func TestAC29ALocalConnectionOffThisMachineOrWithNoURLStopsTheGuard(t *testing.T) {
 	table := tableOf("local", connections.EnvKey{Setting: "url", Key: localURL})
 	far := modelsServing(t, map[string]string{localURL: "http://10.0.0.5:11434"}, "--models-live")

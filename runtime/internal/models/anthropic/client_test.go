@@ -146,6 +146,7 @@ func TestFR4AFailedConnectionIsTransientAndADeadlineIsATimeout(t *testing.T) {
 	}
 }
 
+// Proves AC-27.
 func TestAC27TheSystemPromptAndTheToolDefinitionCarryCacheControlAndNothingElseDoes(t *testing.T) {
 	s := &stub{status: 200, body: answered}
 	call(s)
@@ -176,6 +177,7 @@ func TestAStepWithNoPromptSendsNoSystemBlock(t *testing.T) {
 	}
 }
 
+// Proves AC-26.
 func TestAC26CacheWriteAndReadTokensAreReadFromTheUsage(t *testing.T) {
 	s := &stub{status: 200, body: `{"content":[{"type":"tool_use","name":"answer","input":{"type":"refund"}}],` +
 		`"stop_reason":"tool_use","usage":{"input_tokens":20,"output_tokens":9,` +

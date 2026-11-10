@@ -19,6 +19,7 @@ const openaiStream = `data: {"choices":[{"delta":{"tool_calls":[{"index":0,"func
 	`data: {"choices":[],"usage":{"prompt_tokens":120,"completion_tokens":9}}` + "\n\n" +
 	`data: [DONE]` + "\n\n"
 
+// Proves AC-31.
 func TestAC31AnOpenAIStreamHandsOnTheArgumentsInOrderAndNoKey(t *testing.T) {
 	s := &stub{status: 200, body: openaiStream}
 	var pieces []string

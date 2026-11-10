@@ -22,6 +22,7 @@ func runOf(amount float64) ledger.Limit {
 	return ledger.Limit{Name: ledger.EnvelopeRun, Envelope: envelope}
 }
 
+// Proves AC-2.
 func TestAC2ManyCallsAtOnceNeverHoldMoreThanTheEnvelope(t *testing.T) {
 	l := ledger.New(nil, runOf(1))
 	var wg sync.WaitGroup
@@ -42,6 +43,7 @@ func TestAC2ManyCallsAtOnceNeverHoldMoreThanTheEnvelope(t *testing.T) {
 	}
 }
 
+// Proves AC-3.
 func TestAC3AReservationExactlyEqualToTheRemainderPassesAndOneCentMoreIsRefused(t *testing.T) {
 	l := ledger.New(nil, runOf(1))
 	l.Count("before", money(0.4))
@@ -53,6 +55,7 @@ func TestAC3AReservationExactlyEqualToTheRemainderPassesAndOneCentMoreIsRefused(
 	}
 }
 
+// Proves AC-5.
 func TestAC5ASettledCallStaysHeldUntilItsStepLands(t *testing.T) {
 	l := ledger.New(nil, runOf(1))
 	l.Reserve("c1", "s", money(0.9), nil)
@@ -67,6 +70,7 @@ func TestAC5ASettledCallStaysHeldUntilItsStepLands(t *testing.T) {
 	}
 }
 
+// Proves AC-6.
 func TestAC6AReleasedReservationLeavesTheBudgetAsBefore(t *testing.T) {
 	l := ledger.New(nil, runOf(1))
 	l.Reserve("c1", "s", money(1), nil)
@@ -171,6 +175,7 @@ func TestTrimKeepsFourSignificantDigits(t *testing.T) {
 	}
 }
 
+// Proves AC-26.
 func TestAC26CacheTokensCountAgainstATokenEnvelopeAndStayInTheRunTotal(t *testing.T) {
 	l := ledger.New(nil, ledger.Limit{Name: ledger.EnvelopeRun, Envelope: &plan.Envelope{Tokens: 10}})
 	l.Count("before", &events.Cost{TokensIn: 2, CacheWriteTokens: 3, CacheReadTokens: 5})

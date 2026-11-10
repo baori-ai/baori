@@ -65,6 +65,7 @@ func joinedOf(texts []piece, attempt string) string {
 	return all.String()
 }
 
+// Proves AC-31.
 func TestAC31StreamedTextMergesAboutEvery100msAndJoinsToTheAnswer(t *testing.T) {
 	caller := &streamer{
 		attempts: [][]timed{{
@@ -94,6 +95,7 @@ func TestAC31StreamedTextMergesAboutEvery100msAndJoinsToTheAnswer(t *testing.T) 
 	}
 }
 
+// Proves AC-33.
 func TestAC33AStepThatMayNotStreamAsksForNoStream(t *testing.T) {
 	caller := &streamer{
 		attempts: [][]timed{{{0, `{"type":"refund"}`}}},
@@ -106,6 +108,7 @@ func TestAC33AStepThatMayNotStreamAsksForNoStream(t *testing.T) {
 	}
 }
 
+// Proves AC-32.
 func TestAC32ABrokenStreamIsTriedOnceMoreWithAFreshReservationThenFails(t *testing.T) {
 	broken := models.Answer{Outcome: models.OutcomeTimeout, Reason: models.ErrStreamBroken.Error()}
 	caller := &streamer{

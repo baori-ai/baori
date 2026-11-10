@@ -50,6 +50,7 @@ func twoAnswers() *scripted {
 	}}}
 }
 
+// Proves AC-16.
 func TestAC16ARetryIsNotAnotherStepAndStepThreeOfTwoEndsTheRun(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		caller := twoAnswers()
@@ -68,6 +69,7 @@ func TestAC16ARetryIsNotAnotherStepAndStepThreeOfTwoEndsTheRun(t *testing.T) {
 	})
 }
 
+// Proves AC-16.
 func TestAC16AtTheStepsLimitTheStepsFallbackTakesOver(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		runID := runLive(b, twoAnswers(), budgetPlan(`{"money":{"amount":10,"currency":"EUR"},"steps":2}`, "",
@@ -78,6 +80,7 @@ func TestAC16AtTheStepsLimitTheStepsFallbackTakesOver(t *testing.T) {
 	})
 }
 
+// Proves AC-17.
 func TestAC17TheTimeBudgetCutsACallOffAndDoesNotCountAnApprovalWait(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		caller := &scripted{answers: map[string][]models.Answer{}}
@@ -104,6 +107,7 @@ func monthPlan(month string, steps ...string) string {
 	return budgetPlan(`{"money":{"amount":10,"currency":"EUR"}}`, month, steps...)
 }
 
+// Proves AC-14.
 func TestAC14AnAgentWhoseMonthIsSpentIsRefusedBeforeAnyStep(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		record := spend.NewMemory()
@@ -126,6 +130,7 @@ func TestAC14AnAgentWhoseMonthIsSpentIsRefusedBeforeAnyStep(t *testing.T) {
 	})
 }
 
+// Proves AC-13.
 func TestAC13AnUnreadableSpendRecordRefusesTheRunAsBudgetReached(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		path := filepath.Join(t.TempDir(), "spend.jsonl")
@@ -148,6 +153,7 @@ func TestAC13AnUnreadableSpendRecordRefusesTheRunAsBudgetReached(t *testing.T) {
 	})
 }
 
+// Proves AC-10.
 func TestAC10MonthSpendCarriesIntoTheNextRunAndRefusesItOnceSpent(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		record := spend.NewMemory()

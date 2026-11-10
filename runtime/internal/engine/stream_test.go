@@ -123,6 +123,7 @@ func (b *bench) streamingEngine(caller models.Caller, logs io.Writer) *tapped {
 	return seen
 }
 
+// Proves AC-31.
 func TestAC31AC28EachDriverStreamsTheAnswerLiveAndNoEventCarriesTheKey(t *testing.T) {
 	for driver, makeCaller := range driverCallers(t) {
 		t.Run(driver, func(t *testing.T) {
@@ -176,6 +177,7 @@ func (b *bench) noLeak(seen *tapped, logs string, runIDs ...string) {
 	}
 }
 
+// Proves AC-33.
 func TestAC33AStepWhoseDataIsNotPublicSendsNoModelText(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		doer := &streaming{statuses: []int{200}}

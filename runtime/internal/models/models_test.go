@@ -90,6 +90,7 @@ func TestACostIsTheTokensAtTheEntrysPrice(t *testing.T) {
 	}
 }
 
+// Proves AC-4.
 func TestAC4TheWorstCaseIsTheMostTokensInAndTheMaxTokensOutAtThePrice(t *testing.T) {
 	entry := models.Entry{Driver: "anthropic", Model: "m", Price: models.Price{In: 1, Out: 5, Currency: euro}}
 	req := models.Request{Prompt: "abc", Input: map[string]any{"a": 1}, Schema: []byte("{}"), MaxTokens: 200}
@@ -107,6 +108,7 @@ func cachedEntry() models.Entry {
 	}}
 }
 
+// Proves AC-26.
 func TestAC26CacheWritesAndReadsArePricedAtTheirOwnRates(t *testing.T) {
 	cost := cachedEntry().Priced(models.Answer{TokensIn: 1000, TokensOut: 200, CacheWrite: 2000, CacheRead: 10000})
 	if cost.Money.Amount != 0.001+0.001+0.0025+0.001 || cost.CacheWriteTokens != 2000 || cost.CacheReadTokens != 10000 ||
@@ -115,6 +117,7 @@ func TestAC26CacheWritesAndReadsArePricedAtTheirOwnRates(t *testing.T) {
 	}
 }
 
+// Proves AC-26.
 func TestAC26AnAnswerWithNoCacheCountsPricesPlainInputOnly(t *testing.T) {
 	cost := cachedEntry().Priced(models.Answer{TokensIn: 1000, TokensOut: 200})
 	if cost.Money.Amount != 0.002 || cost.Cached || cost.CacheWriteTokens != 0 {
@@ -122,6 +125,7 @@ func TestAC26AnAnswerWithNoCacheCountsPricesPlainInputOnly(t *testing.T) {
 	}
 }
 
+// Proves AC-26.
 func TestAC26ACacheMissAfterAPromptChangeIsPricedAsACacheWrite(t *testing.T) {
 	cost := cachedEntry().Priced(models.Answer{CacheWrite: 1000})
 	if cost.Money.Amount != 0.00125 || cost.Cached {
@@ -142,6 +146,7 @@ func TestTheReservationPricesEveryInputTokenAtTheCacheWriteRate(t *testing.T) {
 	}
 }
 
+// Proves AC-30.
 func TestAC30AFreeModelCostsTokensAndNoMoney(t *testing.T) {
 	cost := models.Entry{Price: models.Price{Currency: euro}}.Priced(models.Answer{TokensIn: 40, TokensOut: 5})
 	if cost.Money != nil || cost.TokensIn != 40 || cost.TokensOut != 5 {
