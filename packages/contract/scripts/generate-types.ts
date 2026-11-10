@@ -70,6 +70,7 @@ const keys = await one('keys.json', 'Keys')
 const connections = await one('connections.json', 'Connections')
 const models = await one('models.json', 'Models')
 const tools = await one('tools.json', 'ConnectorTools')
+const pinned = await one('pinned.json', 'PinnedTools')
 
 const seen = new Set<string>()
 function dedupe(src: string): string {
@@ -103,6 +104,8 @@ writeFileSync(
     dedupe(models) +
     '\n' +
     dedupe(tools) +
+    '\n' +
+    dedupe(pinned) +
     '\n' +
     customEvents(),
 )

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/pinned.json",
+  "title": "Baori pinned tools",
+  "description": "The pinned tool list of one mcp connection, .baori/pinned/<connection>.json, written by baori build and baori connections:accept and committed. A build compares the server's list with it and stops on any difference. It never holds a key, a token or a request header.",
+  "type": "object",
+  "required": ["format", "connection", "protocol", "tools"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "Pinned format version."
+    },
+    "connection": {
+      "$ref": "plan.json#/$defs/connectionName"
+    },
+    "protocol": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "The MCP protocol version the server agreed to at the fetch."
+    },
+    "tools": {
+      "type": "array",
+      "description": "Every tool the server listed, sorted by tool.",
+      "items": {
+        "$ref": "#/$defs/pinnedTool"
+      }
+    }
+  },
+  "$defs": {
+    "pinnedTool": {
+      "type": "object",
+      "required": ["name", "tool", "description", "input", "hash"],
+      "additionalProperties": false,
+      "description": "One pinned tool.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "description": "The server's own name for the tool."
+        },
+        "tool": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64,
+          "description": "The name in kebab case, granted as <connection>/<tool>."
+        },
+        "description": {
+          "type": "string",
+          "description": "The server's description, as accepted."
+        },
+        "input": {
+          "$ref": "plan.json#/$defs/schema"
+        },
+        "output": {
+          "$ref": "plan.json#/$defs/schema"
+        },
+        "hash": {
+          "$ref": "tools.json#/$defs/hash"
+        }
+      }
+    }
+  }
+}
