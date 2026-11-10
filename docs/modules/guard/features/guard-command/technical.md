@@ -57,7 +57,7 @@ SSE frames carry `id: <seq>` and the event as JSON. It starts at `?from=`, other
 
 ## Budgets
 
-Every model call reserves its worst-case cost in one budget ledger (`internal/engine/ledger`) before it is sent, and settles to the real usage after. The run and month envelopes for money, tokens, steps and time are enforced; the month totals live in `.baori/spend.jsonl` (`internal/store/spend`, `--spend`). A refused call emits `budget.stopped` and fails the run, unless the agent's budget has `park`: then the run waits at the budget, `run.parked` names it, and `POST /api/runs/{id}/budget` with `{"raise": n, "by": ...}` or `{"stop": true, "by": ...}` answers it (`budget.raised` or `budget.stopped`). The first answer wins, a later one gets 409, and no answer within `park.wait` stops the run. The full rules are in [models](../../../../instructions/models/README.md).
+Every model call reserves its worst-case cost in one budget ledger (`internal/engine/ledger`) before it is sent, and settles to the real usage after. The run and month envelopes for money, tokens, steps and time are enforced, and a token budget counts plain input, output, cache-write and cache-read tokens; the month totals live in `.baori/spend.jsonl` (`internal/store/spend`, `--spend`). A refused call emits `budget.stopped` and fails the run, unless the agent's budget has `park`: then the run waits at the budget, `run.parked` names it, and `POST /api/runs/{id}/budget` with `{"raise": n, "by": ...}` or `{"stop": true, "by": ...}` answers it (`budget.raised` or `budget.stopped`). The first answer wins, a later one gets 409, and no answer within `park.wait` stops the run. The full rules are in [models](../../../../instructions/models/README.md).
 
 ## Writes and approvals
 
