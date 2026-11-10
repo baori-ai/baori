@@ -41,10 +41,21 @@ func (l *Live) Add(runID string, event Event) {
 	run.next++
 }
 
+// pathOf is the path of the step a model.text belongs to. The engine hands its step as a *StepRef; a value read
+// back from JSON holds it as a map.
 func pathOf(event Event) string {
-	step, _ := event.Value["step"].(map[string]any)
-	path, _ := step["path"].(string)
-	return path
+	switch step := event.Value["step"].(type) {
+	case *StepRef:
+		if step != nil {
+			return step.Path
+		}
+	case StepRef:
+		return step.Path
+	case map[string]any:
+		path, _ := step["path"].(string)
+		return path
+	}
+	return ""
 }
 
 // Clear forgets the streamed text of one step once its model call has ended.
