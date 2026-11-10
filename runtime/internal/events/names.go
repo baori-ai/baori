@@ -57,4 +57,13 @@ const (
 	NameModelAttempt      = "model.attempt"
 	NameBudgetStopped     = "budget.stopped"
 	NameBudgetRaised      = "budget.raised"
+	// NameModelText is a piece of a streamed answer, sent live over the event stream and never stored.
+	NameModelText = "model.text"
+)
+
+// The keys of a model.text value besides its step.
+const (
+	KeyAttemptID = "attemptId"
+	KeySequence  = "sequence"
+	KeyText      = "text"
 )

@@ -96,6 +96,9 @@ type Request struct {
 	Schema    json.RawMessage
 	MaxTokens int
 	Quote     string
+	// OnText, when set, asks the driver to stream and is given each piece of the answer's text as it arrives. It is
+	// never given a key, a header or a provider body.
+	OnText func(text string)
 }
 
 // Answer is how one call ended. TokensIn are the plain input tokens, without those written to or read from the

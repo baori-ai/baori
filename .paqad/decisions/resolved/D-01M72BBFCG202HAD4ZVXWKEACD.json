@@ -1,0 +1,66 @@
+{
+  "id": "D-01M72BBFCG202HAD4ZVXWKEACD",
+  "category": "intake.requirement",
+  "title": "#23: the stream event, where it is kept, and which drivers stream",
+  "context": "Experts agree the stream carries only text deltas, never the key, headers or a raw provider body. Their field lists differ (security: text and step id; integration: also run, attempt id, sequence). Open: the event's shape, whether deltas are stored, how often they merge, whether text from a step handling marked data is hidden.",
+  "options": [
+    {
+      "option_key": "custom-live",
+      "label": "A custom model.text event (run, step, attempt id, sequence, text) sent live over SSE only, merged about every 100 ms; the event log keeps only the final model.attempt; text is hidden when the step's data class is not public; all three drivers stream",
+      "one_line_preview": "A custom model.text event (run, step, attempt id, sequence, text) sent live over SSE only, merged about every 100 ms; the event log keeps only the final model.attempt; text is hidden when the step's data class is not public; all three drivers stream",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "custom-stored",
+      "label": "The same event, also stored in the event log so replays show the text",
+      "one_line_preview": "The same event, also stored in the event log so replays show the text",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "agui",
+      "label": "AG-UI TEXT_MESSAGE_START/CONTENT/END events, live only",
+      "one_line_preview": "AG-UI TEXT_MESSAGE_START/CONTENT/END events, live only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "anthropic-first",
+      "label": "As the first option, but only the Anthropic driver streams in this change",
+      "one_line_preview": "As the first option, but only the Anthropic driver streams in this change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "custom-live",
+  "created_at": "2026-11-10T09:06:47.312Z",
+  "status": "resolved",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet asks this; the #20 rulings (F1, F4, F6) cover the Anthropic driver and fail-at-budget, which this change extends or replaces."
+  },
+  "chosen": "custom-live",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:57.504Z",
+  "decision_id": "D-01M72BBFCG202HAD4ZVXWKEACD",
+  "fingerprint": "sha256:e5953a5c37d75e2f8d5651f50c4c87adf108d2b43f73faab337531b8bda0f7b6",
+  "question": "#23: the stream event, where it is kept, and which drivers stream",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-11-24T09:06:47.312Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "custom-live",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:57.504Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}

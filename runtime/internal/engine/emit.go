@@ -123,9 +123,10 @@ func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
 	around := r.planAround(a.path)
 	step := modelcall.Step{
 		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
-		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections,
+		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections, Stream: public(a.step.Output),
 	}
 	res := modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
+	r.e.options.Hub.Live().Clear(r.run.ID, a.path)
 	if prior, ok := r.result(a.path); ok && prior.Status == store.StepRunning && prior.Cost != nil {
 		var tally scope.Tally
 		tally.Add(prior.Cost)
@@ -144,6 +145,23 @@ type modelHost struct {
 func (h modelHost) Emit(name string, value map[string]any) {
 	value[keyStep] = ref(h.a)
 	h.r.custom(h.a, name, value)
+}
+
+// Now is the run's clock.
+func (h modelHost) Now() time.Time {
+	return h.r.e.options.Clock.Now()
+}
+
+// Text sends a piece of an attempt's streamed answer to the run's live readers. It carries the step, the attempt, the
+// sequence number and the text alone, and the event log never holds it.
+func (h modelHost) Text(attemptID string, sequence int, text string) {
+	h.r.e.options.Hub.Text(h.r.run.ID, events.Event{
+		Type: events.TypeCustom, Name: events.NameModelText, RunID: h.r.run.ID,
+		Timestamp: events.Stamp{Time: h.Now()},
+		Value: map[string]any{
+			keyStep: ref(h.a), events.KeyAttemptID: attemptID, events.KeySequence: sequence, events.KeyText: text,
+		},
+	})
 }
 
 // Reserve holds a call's worst case in the run's ledger under a call id the run makes unique, so a retry reserves

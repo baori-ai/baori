@@ -80,6 +80,7 @@ type body struct {
 	Messages   []message     `json:"messages"`
 	Tools      []toolSpec    `json:"tools"`
 	ToolChoice choice        `json:"tool_choice"`
+	Stream     bool          `json:"stream,omitempty"`
 }
 
 type reply struct {
@@ -115,7 +116,12 @@ func (c *Client) Call(ctx context.Context, req models.Request) models.Answer {
 		answer.RequestID = id
 		return answer
 	}
-	answer := decode(io.LimitReader(response.Body, mostBody))
+	var answer models.Answer
+	if req.OnText != nil {
+		answer = decodeStream(ctx, response.Body, req.OnText)
+	} else {
+		answer = decode(io.LimitReader(response.Body, mostBody))
+	}
 	answer.RequestID = id
 	return answer
 }
@@ -137,6 +143,7 @@ func (c *Client) request(ctx context.Context, req models.Request) (*http.Request
 			CacheControl: ephemeral(),
 		}},
 		ToolChoice: choice{Type: "tool", Name: tool},
+		Stream:     req.OnText != nil,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("the request cannot be built: %w", err)

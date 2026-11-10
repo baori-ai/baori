@@ -75,6 +75,20 @@ type host struct {
 	stopped []string
 	settled []string
 	parks   bool
+	texts   []piece
+}
+
+// piece is one model.text the attempts sent live.
+type piece struct {
+	attempt  string
+	sequence int
+	text     string
+}
+
+func (h *host) Now() time.Time { return time.Now() }
+
+func (h *host) Text(attemptID string, sequence int, text string) {
+	h.texts = append(h.texts, piece{attempt: attemptID, sequence: sequence, text: text})
 }
 
 // budgeted is a run with a run budget in euro that has spent the given amount before the step.

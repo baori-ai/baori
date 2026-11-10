@@ -22,7 +22,15 @@ func (c *call) request(entry models.Entry, quote string) models.Request {
 // cost, marked as an estimate.
 func (c *call) attempt(ctx context.Context, entry models.Entry, req models.Request, id string) models.Answer {
 	bounded, cancel := context.WithTimeout(ctx, c.callLimit())
+	var stream *merger
+	if c.step.Stream {
+		stream = &merger{host: c.host, id: id}
+		req.OnText = stream.add
+	}
 	answer := c.models.Callers[entry.Connection].Call(bounded, req)
+	if stream != nil {
+		stream.flush()
+	}
 	if errors.Is(bounded.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
 		answer = models.Answer{Outcome: models.OutcomeTimeout, Reason: "the call ran past its time limit"}
 	}
