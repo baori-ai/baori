@@ -123,7 +123,7 @@ func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
 	around := r.planAround(a.path)
 	step := modelcall.Step{
 		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
-		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections, Stream: public(a.step.Output),
+		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections, Stream: modelcall.Public(a.step.Output),
 	}
 	res := modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
 	r.e.options.Hub.Live().Clear(r.run.ID, a.path)

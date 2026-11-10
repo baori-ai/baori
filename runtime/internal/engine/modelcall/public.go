@@ -1,10 +1,10 @@
-package engine
+package modelcall
 
 import "encoding/json"
 
-// public says whether an AI step's answer may be streamed live: its output schema marks no field with a data class
+// Public says whether an AI step's answer may be streamed live: its output schema marks no field with a data class
 // other than public. A schema that cannot be read is never public.
-func public(schema json.RawMessage) bool {
+func Public(schema json.RawMessage) bool {
 	if len(schema) == 0 {
 		return true
 	}
