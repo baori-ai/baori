@@ -49,6 +49,7 @@ type site struct {
 	server *server.Server
 	url    string
 	keys   testKeys
+	hub    *events.Hub
 }
 
 func newSite(t *testing.T) *site {
@@ -68,6 +69,7 @@ func newSiteWith(t *testing.T, change func(*server.Options)) *site {
 		files: fstest.MapFS{"refund.json": {Data: data}},
 	}
 	hub := events.NewHub()
+	s.hub = hub
 	logger := slog.New(slog.DiscardHandler)
 	s.engine = engine.New(engine.Options{
 		Store: s.store, Worker: s.stub, Hub: hub, Clock: instantClock{}, Logger: logger,

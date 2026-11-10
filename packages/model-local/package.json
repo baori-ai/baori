@@ -1,0 +1,46 @@
+{
+  "name": "@baori/model-local",
+  "version": "0.1.0",
+  "description": "The local model driver's metadata for Baori: a model served on this machine through the OpenAI-compatible chat completions, at no price. The call itself is made by the guard.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "baori": {
+    "driver": "local",
+    "kind": "model",
+    "url": "url",
+    "key": "key",
+    "env": "LOCAL_MODEL_URL",
+    "version": "v1",
+    "models": {},
+    "open": {
+      "maxTokens": 1024,
+      "price": {
+        "in": 0,
+        "out": 0,
+        "currency": "USD"
+      }
+    }
+  }
+}

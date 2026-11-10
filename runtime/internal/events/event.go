@@ -102,6 +102,10 @@ type Cost struct {
 	TokensIn  int         `json:"tokensIn,omitempty"`
 	TokensOut int         `json:"tokensOut,omitempty"`
 	Cached    bool        `json:"cached,omitempty"`
+	// CacheWriteTokens and CacheReadTokens are input tokens written to and read from the prompt cache, priced at their
+	// own rates and not counted in TokensIn.
+	CacheWriteTokens int `json:"cacheWriteTokens,omitempty"`
+	CacheReadTokens  int `json:"cacheReadTokens,omitempty"`
 }
 
 // Custom builds a CUSTOM event; the engine stamps the rest.
@@ -135,4 +139,12 @@ type Millis time.Duration
 // MarshalJSON writes the duration as an integer.
 func (m Millis) MarshalJSON() ([]byte, error) {
 	return json.Marshal(time.Duration(m).Milliseconds())
+}
+
+// Tokens is every token a cost counts against a token budget: plain input, cache writes, cache reads and output.
+func (c *Cost) Tokens() int {
+	if c == nil {
+		return 0
+	}
+	return c.TokensIn + c.TokensOut + c.CacheWriteTokens + c.CacheReadTokens
 }

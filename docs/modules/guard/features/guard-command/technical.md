@@ -21,6 +21,7 @@
 | `--connections` | `.baori/connections.json` | The compiled connections. In live mode a tool step reaches only its own connection's hosts by exact name, and with no readable file a tool step on a connection is refused; the sentences are in the [error catalog](../../error-catalog.md). Fakes mode reaches no host |
 | `--models` | `.baori/models.json` | The compiled models |
 | `--models-live` | off | Call the models AI steps name, with the key read from the environment and held only by the adapter; tools stay as `--mode` says. Without it AI steps are answered by fakes. See [models](../../../../instructions/models/README.md) |
+| `--spend` | `.baori/spend.jsonl` | The month spend record a guard with `--models-live` keeps across runs and restarts. See [models](../../../../instructions/models/README.md) |
 | `--allow-remote` | off | Allow a non-loopback `--addr`; without it, such an address is refused. Reported by `GET /api/agents` as `allowRemote` |
 | `--view` | none | Folder of the built view, read from disk per request with no `go:embed`, so `npm run test:go` needs no build |
 | `--samples` | none | Dev-only folder of `<agent>.json` sample lists for a loaded agent name; samples never enter `plan.metadata` |
@@ -48,11 +49,15 @@ The endpoints and request checks are in [api.md](api.md).
 
 ## Event stream
 
-SSE frames carry `id: <seq>` and the event as JSON. It starts at `?from=`, otherwise after `Last-Event-ID`, otherwise from the beginning, and ends after `RUN_FINISHED` or `RUN_ERROR`, so a paused run keeps its stream open. A reader subscribes to the hub before reading the store and re-reads from its last seq on each wake-up. The hub's channels hold one signal and carry no data: `Notify` never blocks, and a reader already due a wake-up keeps the one it has, so a slow reader never holds a run back. Each batch has a 30 second write deadline.
+SSE frames carry `id: <seq>` and the event as JSON. It starts at `?from=`, otherwise after `Last-Event-ID`, otherwise from the beginning, and ends after `RUN_FINISHED` or `RUN_ERROR`, so a paused run keeps its stream open. `model.text`, an AI step's answer streamed as it arrives, goes to live readers only: it is never saved, has no seq of its own and is not replayed on a reconnect. A reader subscribes to the hub before reading the store and re-reads from its last seq on each wake-up. The hub's channels hold one signal and carry no data: `Notify` never blocks, and a reader already due a wake-up keeps the one it has, so a slow reader never holds a run back. Each batch has a 30 second write deadline.
 
 ## Run statuses
 
-`running`, `waiting` (an approval or an outside event), `parked` (an unknown write), and the final `completed`, `stopped`, `failed`.
+`running`, `waiting` (an approval, an outside event, or a budget the agent opted to park at, with the reason `budget`), `parked` (an unknown write), and the final `completed`, `stopped`, `failed`.
+
+## Budgets
+
+Every model call reserves its worst-case cost in one budget ledger (`internal/engine/ledger`) before it is sent, and settles to the real usage after. The run and month envelopes for money, tokens, steps and time are enforced, and a token budget counts plain input, output, cache-write and cache-read tokens; the month totals live in `.baori/spend.jsonl` (`internal/store/spend`, `--spend`). A refused call emits `budget.stopped` and fails the run, unless the agent's budget has `park`: then the run waits at the budget, `run.parked` names it, and `POST /api/runs/{id}/budget` with `{"raise": n, "by": ...}` or `{"stop": true, "by": ...}` answers it (`budget.raised` or `budget.stopped`). The first answer wins, a later one gets 409, and no answer within `park.wait` stops the run. The full rules are in [models](../../../../instructions/models/README.md).
 
 ## Writes and approvals
 

@@ -17,6 +17,7 @@ A `CUSTOM` event requires `name` and `value` (an object). `name` is one of 22 va
 | Area | Names |
 | --- | --- |
 | Approvals | `approval.requested`, `approval.reminded`, `approval.escalated`, `approval.answered`, `approval.skipped`, `approval.bound`, `approval.refused`, `approval.expired` |
+| Live only | `model.text`, never in the event log |
 | Flow | `gate.stopped`, `wait.started`, `wait.ended`, `fallback.used`, `agent.started`, `agent.finished`, `run.parked` |
 | Writes | `write.sent`, `write.reconciled` |
 | Money | `cost.updated`, `budget.stopped` |

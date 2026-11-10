@@ -54,6 +54,9 @@ export interface Settlement {
   readonly happened: boolean
 }
 
+/** A person's word on a run parked at its budget: a new limit, or stop the run. */
+export type BudgetWord = { readonly raise: number } | { readonly stop: true }
+
 export interface Api {
   readonly agents: () => Promise<AgentsAnswer>
   readonly agent: (name: string) => Promise<AgentAnswer>
@@ -64,6 +67,7 @@ export interface Api {
   readonly start: (agent: string, input: unknown) => Promise<string>
   readonly answer: (id: string, answer: Answer) => Promise<void>
   readonly settle: (runId: string, settlement: Settlement) => Promise<void>
+  readonly budget: (runId: string, word: BudgetWord) => Promise<void>
 }
 
 const refusalOf = async (response: Response): Promise<string> => {
@@ -119,6 +123,9 @@ export function createApi(transport: Transport, hold: KeyHold = new KeyHold()): 
         ...settlement,
         by: LOCAL_DEVELOPER,
       })
+    },
+    budget: async (runId, word) => {
+      await post(`/api/runs/${encodeURIComponent(runId)}/budget`, { ...word, by: LOCAL_DEVELOPER })
     },
   }
 }

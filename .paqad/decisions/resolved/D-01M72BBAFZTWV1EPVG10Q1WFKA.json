@@ -1,0 +1,66 @@
+{
+  "id": "D-01M72BBAFZTWV1EPVG10Q1WFKA",
+  "category": "intake.requirement",
+  "title": "#27: where month spend is kept and how a month is counted",
+  "context": "The month budget needs spend that survives a guard restart. Experts agreed: Go standard library only, written durably before the run continues, holding only amounts, tokens, run, step and call ids (never keys, prompts or answers). Open: the store's home, the month boundary and scope. Spend near midnight on the last day can land in the wrong month.",
+  "options": [
+    {
+      "option_key": "json-utc-project",
+      "label": "A guard-owned append-only file .baori/spend.json(l) keyed by agent and UTC calendar month, per project, keeping the last 12 months",
+      "one_line_preview": "A guard-owned append-only file .baori/spend.json(l) keyed by agent and UTC calendar month, per project, keeping the last 12 months",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "json-local",
+      "label": "The same file, months in the owner's time zone, keeping every month",
+      "one_line_preview": "The same file, months in the owner's time zone, keeping every month",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "machine",
+      "label": "One shared spend file for the whole machine, UTC months",
+      "one_line_preview": "One shared spend file for the whole machine, UTC months",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "wait-dbos",
+      "label": "Leave month enforcement until a DBOS store exists; ship steps and time only",
+      "one_line_preview": "Leave month enforcement until a DBOS store exists; ship steps and time only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "json-utc-project",
+  "created_at": "2026-11-10T09:06:42.303Z",
+  "status": "resolved",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet asks this; the #20 rulings (F1, F4, F6) cover the Anthropic driver and fail-at-budget, which this change extends or replaces."
+  },
+  "chosen": "json-utc-project",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:53.836Z",
+  "decision_id": "D-01M72BBAFZTWV1EPVG10Q1WFKA",
+  "fingerprint": "sha256:95133788ac57eae23bad735613e8d14cb1ac59f5488a8eafc84a231593d4459c",
+  "question": "#27: where month spend is kept and how a month is counted",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-11-24T09:06:42.303Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "json-utc-project",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:53.836Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}

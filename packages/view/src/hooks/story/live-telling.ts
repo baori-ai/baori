@@ -2,6 +2,7 @@ import type { Event } from '@baori/contract'
 
 import { openStream } from '../../data/sse.js'
 import { holdPath } from '../../state/selectors.js'
+import { isLiveOnly } from '../../state/stream/text.js'
 import { buildStory } from '../../state/story/story.js'
 import { PACES } from '../../state/story/timing.js'
 import { Narrator } from './narrator.js'
@@ -33,6 +34,8 @@ export const liveRun = (telling: Telling): (() => void) => {
         telling.dispatch({ type: 'stream', gone: true })
       },
       onBack: () => {
+        const kept = events.filter((event) => !isLiveOnly(event))
+        events.splice(0, events.length, ...kept)
         telling.dispatch({ type: 'stream', gone: false })
       },
     },

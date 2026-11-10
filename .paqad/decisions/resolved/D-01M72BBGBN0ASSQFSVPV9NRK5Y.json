@@ -1,0 +1,59 @@
+{
+  "id": "D-01M72BBGBN0ASSQFSVPV9NRK5Y",
+  "category": "intake.requirement",
+  "title": "#23 and #26: how a parked run and streamed words show in the view",
+  "context": "A new run state changes every event reader and screen; long model text may crowd the one-step-large journey view. Accessibility (polite announcements, reduced motion, keyboard reach) holds in every option.",
+  "options": [
+    {
+      "option_key": "waiting-line-panel",
+      "label": "Parked shows as waiting with the budget named as the reason; streamed words show as a short live line on the step and in full in the side panel",
+      "one_line_preview": "Parked shows as waiting with the budget named as the reason; streamed words show as a short live line on the step and in full in the side panel",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "waiting-panel",
+      "label": "Waiting with the budget as the reason; text only in the Technical view side panel",
+      "one_line_preview": "Waiting with the budget as the reason; text only in the Technical view side panel",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "new-state",
+      "label": "Its own new budget-held run state; text shown on the step",
+      "one_line_preview": "Its own new budget-held run state; text shown on the step",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "waiting-line-panel",
+  "created_at": "2026-11-10T09:06:48.309Z",
+  "status": "resolved",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet asks this; the #20 rulings (F1, F4, F6) cover the Anthropic driver and fail-at-budget, which this change extends or replaces."
+  },
+  "chosen": "waiting-line-panel",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:58.247Z",
+  "decision_id": "D-01M72BBGBN0ASSQFSVPV9NRK5Y",
+  "fingerprint": "sha256:2e7702fc80b7529258b75525b453104a2ddbbec8d54fee4c6eb95d480924f0fb",
+  "question": "#23 and #26: how a parked run and streamed words show in the view",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-11-24T09:06:48.309Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "waiting-line-panel",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:58.247Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}

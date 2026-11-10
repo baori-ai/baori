@@ -15,6 +15,8 @@ export type BeatKind =
   | 'skipped'
   | 'answer'
   | 'expired'
+  | 'budget'
+  | 'raised'
   | 'wait'
   | 'write'
   | 'fallback'

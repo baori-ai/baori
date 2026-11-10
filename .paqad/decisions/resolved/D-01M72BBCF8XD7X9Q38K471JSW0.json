@@ -1,0 +1,66 @@
+{
+  "id": "D-01M72BBCF8XD7X9Q38K471JSW0",
+  "category": "intake.requirement",
+  "title": "#27: what the steps and time budgets count, and what happens at their limit",
+  "context": "Envelopes (run, month, step) carry money, tokens, steps and time; only run money and tokens are enforced live. Nobody has said what a step counts, when the clock starts, whether parked or approval-wait time counts, or what a call under way does when time passes.",
+  "options": [
+    {
+      "option_key": "attempts-active-end",
+      "label": "Steps counts every started step (retries are not extra steps); time runs from run start and excludes time parked or waiting on approvals; at the limit the fallback takes over if any, else the run stops; a call under way is cut off and counted at its most",
+      "one_line_preview": "Steps counts every started step (retries are not extra steps); time runs from run start and excludes time parked or waiting on approvals; at the limit the fallback takes over if any, else the run stops; a call under way is cut off and counted at its most",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "wall-clock",
+      "label": "Same counting, but time is wall clock from run start including waits",
+      "one_line_preview": "Same counting, but time is wall clock from run start including waits",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "model-calls",
+      "label": "Steps counts model calls including retries; time excludes waits; at the limit it ends as above",
+      "one_line_preview": "Steps counts model calls including retries; time excludes waits; at the limit it ends as above",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "park",
+      "label": "Count as in the first option, but reaching a step or time limit parks for a person like the money budget",
+      "one_line_preview": "Count as in the first option, but reaching a step or time limit parks for a person like the money budget",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "attempts-active-end",
+  "created_at": "2026-11-10T09:06:44.328Z",
+  "status": "resolved",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet asks this; the #20 rulings (F1, F4, F6) cover the Anthropic driver and fail-at-budget, which this change extends or replaces."
+  },
+  "chosen": "attempts-active-end",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:55.305Z",
+  "decision_id": "D-01M72BBCF8XD7X9Q38K471JSW0",
+  "fingerprint": "sha256:14036193e61698d25bc3eb999216b29f7341890723c1cd100c31b9c614afd0b4",
+  "question": "#27: what the steps and time budgets count, and what happens at their limit",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-11-24T09:06:44.328Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "attempts-active-end",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:55.305Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}

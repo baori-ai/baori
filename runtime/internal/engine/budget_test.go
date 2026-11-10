@@ -1,8 +1,10 @@
 package engine_test
 
 import (
+	"context"
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/models"
@@ -24,7 +26,7 @@ func TestAC4ARunOneCentBelowItsBudgetRunsTheNextAIStep(t *testing.T) {
 		caller := &scripted{answers: map[string][]models.Answer{haiku: {
 			answered(map[string]any{answerKey: "a"}, 10), answered(map[string]any{answerKey: "b"}, 10),
 		}}}
-		runID := runLive(b, caller, livePlan("0.02", aiSingle, aiSecond))
+		runID := runLive(b, caller, livePlan("10", aiSingle, aiSecond))
 		if len(caller.calls) != 2 || b.status(runID) != store.RunCompleted {
 			t.Fatalf("calls %d, run %s", len(caller.calls), b.status(runID))
 		}
@@ -34,15 +36,15 @@ func TestAC4ARunOneCentBelowItsBudgetRunsTheNextAIStep(t *testing.T) {
 func TestAC4SpendEqualToTheBudgetRefusesTheNextAIStepAndFailsTheRun(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		caller := &scripted{answers: map[string][]models.Answer{haiku: {
-			answered(map[string]any{answerKey: "a"}, 10), answered(map[string]any{answerKey: "b"}, 10),
+			answered(map[string]any{answerKey: "a"}, 2000), answered(map[string]any{answerKey: "b"}, 10),
 		}}}
-		runID := runLive(b, caller, livePlan("0.01", aiSingle, aiSecond))
+		runID := runLive(b, caller, livePlan("2", aiSingle, aiSecond))
 		stopped := customOf(b.events(runID), events.NameBudgetStopped)
 		if len(caller.calls) != 1 || len(stopped) != 1 || b.status(runID) != store.RunFailed {
 			t.Fatalf("calls %d, stopped %v, run %s", len(caller.calls), stopped, b.status(runID))
 		}
 		reason, _ := stopped[0]["reason"].(string)
-		if !strings.Contains(reason, "spent 0.01 EUR of its 0.01 EUR budget") ||
+		if !strings.Contains(reason, "spent 2 EUR of its 2 EUR budget") ||
 			b.stepResult(runID, "again").Error != reason {
 			t.Fatalf("the stated sentence is %q", reason)
 		}
@@ -67,7 +69,7 @@ func TestAC5RunSpendIsTheSumOfEveryAttemptsCost(t *testing.T) {
 			haiku:  {bad, outcome(models.OutcomeRefused)},
 			sonnet: {answered(map[string]any{answerKey: "a"}, 20)},
 		}}
-		runID := runLive(b, caller, livePlan("1", aiCheap))
+		runID := runLive(b, caller, livePlan("10", aiCheap))
 		amounts := []float64{}
 		for _, value := range customOf(b.events(runID), events.NameModelAttempt) {
 			amounts = append(amounts, value["cost"].(*events.Cost).Money.Amount)
@@ -81,17 +83,49 @@ func TestAC5RunSpendIsTheSumOfEveryAttemptsCost(t *testing.T) {
 	})
 }
 
-func TestAC6OneAnswerMayCrossTheBudgetAndCountsInFull(t *testing.T) {
+// Proves AC-4.
+func TestAC4ACallWhoseWorstCaseDoesNotFitIsRefusedAndNothingIsSpent(t *testing.T) {
 	inBubble(t, func(b *bench) {
-		caller := &scripted{answers: map[string][]models.Answer{haiku: {
-			answered(map[string]any{answerKey: "a"}, 30), answered(map[string]any{answerKey: "b"}, 10),
-		}}}
-		runID := runLive(b, caller, livePlan("0.01", aiSingle, aiSecond))
-		if total := costOf(b, runID); total != 0.03 || len(caller.calls) != 1 {
-			t.Fatalf("total %v after %d calls, want the one crossing answer counted in full", total, len(caller.calls))
+		caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 30)}}}
+		runID := runLive(b, caller, livePlan("0.5", aiSingle))
+		if total := costOf(b, runID); total != 0 || len(caller.calls) != 0 || b.status(runID) != store.RunFailed {
+			t.Fatalf("total %v after %d calls, run %s", total, len(caller.calls), b.status(runID))
 		}
-		if b.status(runID) != store.RunFailed {
-			t.Fatalf("the run ended %s", b.status(runID))
+	})
+}
+
+// barrier holds every call until the test lets it go.
+type barrier struct {
+	scripted
+	release chan struct{}
+}
+
+func (g *barrier) Call(ctx context.Context, req models.Request) models.Answer {
+	answer := g.scripted.Call(ctx, req)
+	<-g.release
+	return answer
+}
+
+// Proves AC-2.
+func TestAC2TwoParallelAIStepsCannotBothPassOnTheSameRemainingBudget(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		gate := &barrier{release: make(chan struct{}), scripted: scripted{answers: map[string][]models.Answer{haiku: {
+			answered(map[string]any{answerKey: "a"}, 10), answered(map[string]any{answerKey: "b"}, 10),
+		}}}}
+		b.useModels(gate)
+		both := `{"id":"both","kind":"parallel","steps":[` + aiSingle + `,` + aiSecond + `]}`
+		runID := b.start(decodePlan(t, livePlan("2", both)), map[string]any{})
+		synctest.Wait()
+		gate.mu.Lock()
+		calls := len(gate.calls)
+		gate.mu.Unlock()
+		if calls != 1 {
+			t.Fatalf("made %d calls on a budget that holds one worst case", calls)
+		}
+		close(gate.release)
+		b.engine.Wait()
+		if len(customOf(b.events(runID), events.NameBudgetStopped)) != 1 || b.status(runID) != store.RunFailed {
+			t.Fatalf("the refused sibling did not take the at-budget path, run %s", b.status(runID))
 		}
 	})
 }

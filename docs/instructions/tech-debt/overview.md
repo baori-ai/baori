@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M72PCS3N0KN4EEN80WCRY85J](TD-01M72PCS3N0KN4EEN80WCRY85J.md) (bug, low): Not-JSON 200 answers release their reservation instead of settling at most cost
+- [TD-01M72PCRCWXSQ1PYTMCN4CBTCE](TD-01M72PCRCWXSQ1PYTMCN4CBTCE.md) (debt, medium): Spend record: no cross-process lock, and a failed partial write makes the record unreadable on next load
 - [TD-01M70H56BQ0Y937888N77NGT7G](TD-01M70H56BQ0Y937888N77NGT7G.md) (follow-up, low): The refund manifest's PAYMENTS_KEY secret names a host no connection lists
 - [TD-01M70H55N7S53CZ5KQ5CHD0QBT](TD-01M70H55N7S53CZ5KQ5CHD0QBT.md) (follow-up, low): baori dev does not refuse to start in live mode on a grey granted connection
 - [TD-01M70H54Z36AZN3H3CT0Z9SHPJ](TD-01M70H54Z36AZN3H3CT0Z9SHPJ.md) (follow-up, medium): Live egress enforcement beyond the host list, with http timeouts, retries and idempotency

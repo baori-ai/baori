@@ -48,6 +48,8 @@ const SHARES: Readonly<Record<BeatKind, Share>> = {
   skipped: { travel: 1, rest: 0.9 },
   answer: { travel: 0, rest: 1.5 },
   expired: { travel: 0, rest: 1.8 },
+  budget: { travel: 1, rest: 1.8 },
+  raised: { travel: 0, rest: 1.5 },
   wait: { travel: 1, rest: 1.1 },
   write: { travel: 1, rest: 1.4 },
   fallback: { travel: 0.6, rest: 1.6 },

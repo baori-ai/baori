@@ -35,14 +35,53 @@ With `config/models.ts` present, each of these stops the build with a sentence t
 
 ## What the guard does
 
-- Before every attempt it checks the step's agent grants the model's connection and the run is under its budget.
+- Before every attempt it checks the step's agent grants the model's connection, then reserves the call's worst-case cost in the run's budget ledger.
 - It calls the one host the adapter fixes, at a pinned API version, as a forced tool call whose input schema is the step's output schema, and checks the answer against that schema before it enters the run.
 - A schema-invalid answer is asked again once, quoting only the schema error. A transient failure (429, 500, 502, 503, 529, a reset, a timeout) is tried again once after its retry-after, capped at 30 seconds. A refusal (400, 401, 403, 404, 413) moves to the next model. When the list is spent the step takes its fallback.
 - Every attempt is a `model.attempt` event with its cost. A call cut at its time limit counts its most possible cost, marked as an estimate: one input token per byte of the prompt, input, schema and quote, plus a fixed 1024 tokens for what the forced tool call adds, and the model's full `maxTokens` of output.
 
+## Prompt caching
+
+The Anthropic adapter marks the system prompt and the tool definition with `cache_control`, so a step's repeat calls read them from the provider's prompt cache; nothing else is marked. A price may pin `cacheWrite` and `cacheRead` per million tokens beside `in` and `out`, and `@baori/model-anthropic` pins both for each model. Each `model.attempt` cost carries `cacheWriteTokens` and `cacheReadTokens`, each priced at its own rate; `tokensIn` counts only plain input, and `cached` is true when any cache read was billed. A cache miss after a prompt change is priced as a cache write, from the provider's own counts. The reservation prices every input token at the highest input rate, the cache-write rate, so a cache write never costs more than was reserved. A token budget counts cache-write and cache-read tokens with plain input and output, and they stay in the run and month token totals.
+
 ## Budgets
 
-Only the run money and run token envelopes are enforced. Once spend reaches the run budget, the next AI step is refused with a stated sentence, `budget.stopped` is emitted and the run ends as failed; a fallback that spends no tokens may still run. One answer may cross the budget and counts in full.
+Every model call goes through one budget ledger in the guard. Before the call it reserves the call's worst case, its most input tokens and its `maxTokens` of output at the pinned price, against what every enforced envelope has left; the check and the hold are one act, so two AI steps running at the same time never both pass on the same remaining budget. A call whose worst case does not fit is refused before it is sent, even when its real answer would have fitted, so no answer is ever counted over the budget. A remainder exactly equal to the reservation passes.
+
+After the call the reservation settles: a success at its reported cost, a provider error that billed nothing is released, and a call that timed out or broke settles at its worst case, marked as an estimate. A retry reserves again under a fresh attempt id once the attempt before it has settled.
+
+A refused call is a stated sentence that says what is left and what the call could cost, `budget.stopped` is emitted and the run ends as failed; a fallback that spends no tokens may still run.
+
+All four envelope fields are enforced on the live path, for the run and for the month:
+
+- **money** and **tokens** through the reservation above.
+- **steps** counts every step started inside the envelope; a retry is not another step.
+- **time** runs from the start of the run and leaves out time the run waited on a person. A call under way when the time passes is cut off and settled at its worst case as an estimate.
+
+### Parking at the budget
+
+An agent may opt in to waiting for a person at its run or month money or token budget instead of failing:
+
+```yaml
+budget:
+  run: { money: { amount: 2, currency: EUR } }
+  park: { most: { money: { amount: 10, currency: EUR } }, wait: 1h }
+```
+
+With `park`, a call refused at the budget parks the run: steps already under way finish and settle, no new paid step starts, and `run.parked` names the budget reached, the spend so far and the limit. The run waits with the reason `budget`. A person who may answer approvals on this machine answers with `POST /api/runs/{id}/budget`:
+
+- `{"raise": 5, "by": "sara"}` raises the limit, which must be above the spend so far and at most `park.most`; `budget.raised` records who, and the old and new limit, and the run resumes the step it parked on.
+- `{"stop": true, "by": "sara"}` ends the run as stopped, with `budget.stopped` naming who.
+
+The first answer wins; a later one is told the run already moved on (409). A parked run nobody answers within `park.wait` stops on its own, and its `budget.stopped` says the budget stopped it. A budget answer never answers or changes an approval. Without `park` the run fails at its budget as before, and steps and time limits never park.
+
+At a steps or time limit the step's fallback takes over when it has one, otherwise the run ends with a sentence naming the limit.
+
+The month envelope counts across the agent's runs. The guard keeps every reservation, settlement, started step and stretch of run time in `.baori/spend.jsonl` (`guard serve --spend`), one append-only line each, keyed by agent and UTC calendar month and flushed to disk before the run goes on. The record holds amounts, tokens, ids and times only, never a key, a prompt or an answer. When the guard starts it settles any reservation an earlier guard left open at its worst case, cuts a torn last line with a warning, and prunes months older than the last twelve. A live run is refused before any step, with a sentence naming the month budget, when the month is spent or the record cannot be read; an entry of an unknown format version counts as a reached budget, never as zero spend.
+
+## Streaming
+
+Every driver streams an AI step's answer: the Anthropic adapter reads the Messages stream and the OpenAI and local adapters read the Chat Completions stream, each with the standard library's line reader in `runtime/internal/models/stream.go` and no provider SDK. Only the text of the answer's own tool call is handed on, never a key, a header or a provider body. The guard merges the pieces about every 100 ms into `model.text` events (`step`, `attemptId`, `sequence`, `text`) and sends them live over the run's event stream only; the event log keeps only the final `model.attempt` and the step's output, so a replay plays from those. A reader that joins mid-stream gets one `model.text` with the text so far. A step whose output schema marks a field with a data class other than `public` streams nothing, and the view shows it writing with no words. A stream that breaks before its end is a timeout, settled at its most as an estimate unless the final usage frame arrived, and is retried under the usual retry rules with a fresh reservation before the step fails and its fallback runs.
 
 ## Smoke test
 
@@ -50,9 +89,3 @@ Only the run money and run token envelopes are enforced. Once spend reaches the 
 
 ## Later work
 
-- [Streaming tokens into the view](https://github.com/baori-ai/baori/issues/23).
-- [Prompt caching](https://github.com/baori-ai/baori/issues/24).
-- [Reserving a call's worst-case cost before it is sent](https://github.com/baori-ai/baori/issues/25), so no answer crosses the budget.
-- [Parking a run at its budget for a person](https://github.com/baori-ai/baori/issues/26) instead of failing it.
-- [The month, steps and time budget envelopes](https://github.com/baori-ai/baori/issues/27).
-- More providers: [OpenAI](https://github.com/baori-ai/baori/issues/21) and [a local model](https://github.com/baori-ai/baori/issues/22); see [Writing a model driver](../drivers/README.md).

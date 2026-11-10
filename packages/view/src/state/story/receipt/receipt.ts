@@ -80,6 +80,7 @@ export const receiptOf = (input: ReceiptInput): Receipt => {
   const rows: ReceiptRow[] = [
     { label: 'What changed', text: changed(input) },
     { label: 'Who decided', text: decided(input) },
+    { label: 'Budget', text: stampsOf(input.beats, ['raised']).join('; ') },
     { label: 'Reply', text: reply(input) },
     { label: 'Who was told', text: toldWords(input.events).join('; ') },
     { label: 'Cost', text: costWords(input.run.cost, input.plan.budget) },

@@ -1,0 +1,58 @@
+{
+  "name": "@baori/model-openai",
+  "version": "0.1.0",
+  "description": "The OpenAI model driver's metadata for Baori: the connection it needs, its pinned model ids and their default prices. The call itself is made by the guard.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "baori": {
+    "driver": "openai",
+    "kind": "model",
+    "key": "key",
+    "env": "OPENAI_API_KEY",
+    "version": "v1",
+    "models": {
+      "gpt-5-2025-08-07": {
+        "maxTokens": 1024,
+        "price": {
+          "in": 1.25,
+          "out": 10,
+          "currency": "USD"
+        }
+      },
+      "gpt-5-mini-2025-08-07": {
+        "maxTokens": 1024,
+        "price": {
+          "in": 0.25,
+          "out": 2,
+          "currency": "USD"
+        }
+      }
+    },
+    "prices": {
+      "source": "https://openai.com/api/pricing",
+      "checked": "2026-11-10"
+    }
+  }
+}

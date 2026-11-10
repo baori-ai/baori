@@ -33,6 +33,7 @@ const actions: Actions = {
   answer: resolved,
   freshRead: resolved,
   settle: resolved,
+  budget: resolved,
 }
 const plan = refundPlan()
 const held = reduceAll(refundEvents().slice(0, 35))

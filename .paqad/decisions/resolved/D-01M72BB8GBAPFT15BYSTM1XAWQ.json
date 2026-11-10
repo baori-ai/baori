@@ -1,0 +1,66 @@
+{
+  "id": "D-01M72BB8GBAPFT15BYSTM1XAWQ",
+  "category": "intake.requirement",
+  "title": "#26: how a person raises or stops a parked run, and who may",
+  "context": "Approver names are not verified today, so anyone on this machine who can answer approvals could raise a limit. A budget approval cannot be reused as-is: approvals refuse a raised amount today (ErrRaised). Raising spends more money; the raise card, receipt and ceiling depend on this.",
+  "options": [
+    {
+      "option_key": "endpoint-ceiling",
+      "label": "A new POST /api/runs/{id}/budget raise-or-stop; anyone who can answer approvals; a raise is capped by a most set in settings and recorded like an approval answer",
+      "one_line_preview": "A new POST /api/runs/{id}/budget raise-or-stop; anyone who can answer approvals; a raise is capped by a most set in settings and recorded like an approval answer",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "endpoint-any",
+      "label": "The same new endpoint and people, with no cap on the raise",
+      "one_line_preview": "The same new endpoint and people, with no cap on the raise",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "approval",
+      "label": "A budget approval card (lifting the ErrRaised refusal for this kind only)",
+      "one_line_preview": "A budget approval card (lifting the ErrRaised refusal for this kind only)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "stop-only",
+      "label": "The view offers only Stop; the limit is raised in the agent's settings and the run resumed",
+      "one_line_preview": "The view offers only Stop; the limit is raised in the agent's settings and the run resumed",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "endpoint-ceiling",
+  "created_at": "2026-11-10T09:06:40.267Z",
+  "status": "resolved",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet asks this; the #20 rulings (F1, F4, F6) cover the Anthropic driver and fail-at-budget, which this change extends or replaces."
+  },
+  "chosen": "endpoint-ceiling",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:52.311Z",
+  "decision_id": "D-01M72BB8GBAPFT15BYSTM1XAWQ",
+  "fingerprint": "sha256:58be643fbcb83e22c013a5df80c2769d43a6efb75f62a373122b8f0582fff401",
+  "question": "#26: how a person raises or stops a parked run, and who may",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-11-24T09:06:40.267Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "endpoint-ceiling",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:52.311Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}

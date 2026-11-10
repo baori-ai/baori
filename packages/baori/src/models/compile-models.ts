@@ -19,7 +19,7 @@ import {
   promptMissing,
 } from '../errors/config/models.js'
 import type { ModelEntry, ModelSpecs } from './define-models.js'
-import type { ModelDriver } from './registry.js'
+import type { DeclaredModel, ModelDriver } from './registry.js'
 
 /** One built agent: its plan and the module folder its prompt files are read from. */
 export interface PlannedAgent {
@@ -39,13 +39,23 @@ export interface ModelsInput {
 const specOf = (entry: ModelEntry): Exclude<ModelEntry, string> =>
   typeof entry === 'string' ? { model: entry } : entry
 
+/** The model a driver declares under an id, or what any id gets for a driver whose ids the owner lists. */
+function declaredOf(
+  driver: ModelDriver,
+  id: string,
+  at: { name: string; model: string },
+): DeclaredModel {
+  const declared = driver.models[id] ?? driver.open
+  if (declared === undefined) throw modelUndeclaredId(at.name, at.model, Object.keys(driver.models))
+  return declared
+}
+
 function modelOf(input: ModelsInput, name: string, entry: ModelEntry): Model {
   const spec = specOf(entry)
   const [driverName = '', id = ''] = spec.model.split(/:(.*)/su)
   const driver = input.drivers.find((one) => one.driver === driverName)
   if (driver === undefined) throw modelUnknownDriver(name, spec.model)
-  const declared = driver.models[id]
-  if (declared === undefined) throw modelUndeclaredId(name, spec.model, Object.keys(driver.models))
+  const declared = declaredOf(driver, id, { name, model: spec.model })
   const connection = spec.connection ?? driver.driver
   if (input.connections.connections[connection]?.driver !== driver.driver)
     throw modelConnection(name, connection, driver.driver)
@@ -65,7 +75,11 @@ function checkAgent(one: PlannedAgent, models: Models): [string, string][] {
     if (step.kind !== 'ai') return
     const listed = models.models[step.model]
     if (listed === undefined) throw modelUnanswered(one.agent, path, step.model)
-    const clash = listed.find((model) => budget !== undefined && model.price.currency !== budget)
+    const priced = (model: { price: { in: number; out: number } }): boolean =>
+      model.price.in > 0 || model.price.out > 0
+    const clash = listed.find(
+      (model) => budget !== undefined && priced(model) && model.price.currency !== budget,
+    )
     if (clash !== undefined && budget !== undefined)
       throw modelCurrency({
         agent: one.agent,

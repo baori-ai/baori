@@ -1,5 +1,6 @@
 import type { Event } from '@baori/contract'
 
+import { isLiveOnly } from '../state/stream/text.js'
 import type { Clock } from './clock.js'
 import { fetchSource } from './fetch-source.js'
 import { keyHold } from './key-hold.js'
@@ -53,7 +54,7 @@ export function openStream(place: StreamPlace, listener: StreamListener): () => 
     }
     opened.onmessage = ({ data }) => {
       const event = JSON.parse(data) as Event
-      next = (event.seq ?? next) + 1
+      if (!isLiveOnly(event)) next = (event.seq ?? next) + 1
       listener.onEvent(event)
       if (isLast(event)) close()
     }

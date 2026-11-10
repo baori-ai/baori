@@ -1,0 +1,59 @@
+{
+  "id": "D-01M72BBJCWA0NKVENHS6RXSXQV",
+  "category": "intake.requirement",
+  "title": "#24: what gets cached and how cached tokens are priced",
+  "context": "The Anthropic adapter sends no cache_control. Cache writes and reads have their own prices; model.attempt has only a cached boolean today. Nobody named what is marked or how a miss after a prompt change is priced.",
+  "options": [
+    {
+      "option_key": "fields-system-tools",
+      "label": "New cache-write and cache-read token fields in model.attempt, each priced at pinned rates; mark the system prompt and tool definitions; a miss is priced as a cache write",
+      "one_line_preview": "New cache-write and cache-read token fields in model.attempt, each priced at pinned rates; mark the system prompt and tool definitions; a miss is priced as a cache write",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "boolean",
+      "label": "Keep the cached boolean and price the whole call at the cached rate when set",
+      "one_line_preview": "Keep the cached boolean and price the whole call at the cached rate when set",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fields-prefix",
+      "label": "New token fields as in the first option, and also mark the conversation prefix up to the last turn",
+      "one_line_preview": "New token fields as in the first option, and also mark the conversation prefix up to the last turn",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fields-system-tools",
+  "created_at": "2026-11-10T09:06:50.396Z",
+  "status": "resolved",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet asks this; the #20 rulings (F1, F4, F6) cover the Anthropic driver and fail-at-budget, which this change extends or replaces."
+  },
+  "chosen": "fields-system-tools",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:59.727Z",
+  "decision_id": "D-01M72BBJCWA0NKVENHS6RXSXQV",
+  "fingerprint": "sha256:4557dc6f50642875cdfcd257cdb2104b28de836dee7f31a2b4bd85369eaae4ff",
+  "question": "#24: what gets cached and how cached tokens are priced",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-11-24T09:06:50.396Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fields-system-tools",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:59.727Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}

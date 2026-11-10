@@ -35,6 +35,7 @@ export type {
   Model,
   Price,
 } from './types.js'
+export type { DriverMetadata, DriverModel } from './driver.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const schemaDir = join(here, '..', 'schema')

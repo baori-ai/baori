@@ -147,6 +147,16 @@
         },
         "cached": {
           "type": "boolean"
+        },
+        "cacheWriteTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Input tokens written to the prompt cache, priced at the cache-write rate and not counted in tokensIn."
+        },
+        "cacheReadTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Input tokens read from the prompt cache, priced at the cache-read rate and not counted in tokensIn."
         }
       }
     },
@@ -499,7 +509,9 @@
             "run.parked",
             "approval.bound",
             "approval.refused",
-            "approval.expired"
+            "approval.expired",
+            "budget.raised",
+            "model.text"
           ]
         },
         "value": {
@@ -690,6 +702,54 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/approvalExpired"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "budget.raised"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/budgetRaised"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "model.text"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/modelText"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "budget.stopped"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/budgetStopped"
               }
             }
           }
@@ -1105,6 +1165,120 @@
           "type": "string",
           "minLength": 1,
           "description": "The key name, or schedule:<agent> for the scheduler."
+        }
+      }
+    },
+    "budgetRaised": {
+      "type": "object",
+      "required": [
+        "step",
+        "by",
+        "envelope",
+        "field",
+        "old",
+        "new"
+      ],
+      "additionalProperties": false,
+      "description": "A person raised the limit of a run parked at its budget. It never answers or changes an approval.",
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "by": {
+          "type": "string",
+          "description": "Who raised it, as the approval answer names a person."
+        },
+        "envelope": {
+          "type": "string",
+          "enum": [
+            "run",
+            "month"
+          ]
+        },
+        "field": {
+          "type": "string",
+          "enum": [
+            "money",
+            "tokens"
+          ]
+        },
+        "old": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The limit before the raise, in the budget currency or in tokens."
+        },
+        "new": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The limit after the raise."
+        }
+      }
+    },
+    "modelText": {
+      "type": "object",
+      "required": [
+        "step",
+        "attemptId",
+        "sequence",
+        "text"
+      ],
+      "additionalProperties": false,
+      "description": "A piece of a streamed answer, sent live over the event stream only and never kept in the event log. It carries no key, header or provider body. A reader joining mid-stream is sent one with the text so far under the sequence number of the latest piece.",
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "attemptId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The step path and the attempt number, as step/1; model.attempt names the same attempt by its number."
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The order of the piece within its attempt; a reader joins pieces in this order and drops a repeat."
+        },
+        "text": {
+          "type": "string",
+          "description": "The text the model wrote since the piece before, merged about every 100 ms."
+        }
+      }
+    },
+    "budgetStopped": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The run reached its budget and stopped: before a step, at a call that did not fit, or as a person or the park wait stopped a parked run.",
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "reason": {
+          "type": "string",
+          "description": "The stated sentence."
+        },
+        "by": {
+          "type": "string",
+          "description": "Who stopped a parked run, or the budget when the park wait passed."
+        },
+        "runTotal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/cost"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "budget": {
+          "anyOf": [
+            {
+              "$ref": "plan.json#/$defs/envelope"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     }

@@ -1,6 +1,6 @@
 import { useCallback, useRef, type Dispatch } from 'react'
 
-import { isRefusal, type Api, type Settlement } from '../data/api.js'
+import { isRefusal, type Api, type BudgetWord, type Settlement } from '../data/api.js'
 import { answerKey } from '../state/answer.js'
 import { canPlay, nextSample, type ViewAction } from '../state/reduce-view.js'
 import { liveCardRun } from '../state/replay.js'
@@ -21,6 +21,7 @@ export interface Actions {
   readonly answer: (answer: Answering) => Promise<void>
   readonly freshRead: () => Promise<void>
   readonly settle: (settlement: Settlement & { readonly runId: string }) => Promise<void>
+  readonly budget: (runId: string, word: BudgetWord) => Promise<void>
 }
 
 export interface ActionEdges {
@@ -100,14 +101,18 @@ const useAnswer = ({
   return { answer, freshRead }
 }
 
-const useSettle = ({ api, dispatch, refresh }: ActionEdges): Actions['settle'] => {
+/** Sends one settling answer at a time; the guard's refusal, such as a run that already moved on, shows on the card. */
+const useSettling = ({
+  dispatch,
+  refresh,
+}: ActionEdges): ((send: () => Promise<unknown>) => Promise<void>) => {
   const inFlight = useRef(false)
-  return async ({ runId, operationId, happened }) => {
+  return async (send) => {
     if (inFlight.current) return
     inFlight.current = true
     dispatch({ type: 'settling', settling: true })
     try {
-      await api.settle(runId, { operationId, happened })
+      await send()
       await refresh()
       dispatch({ type: 'settling', settling: false })
     } catch (error) {
@@ -116,6 +121,17 @@ const useSettle = ({ api, dispatch, refresh }: ActionEdges): Actions['settle'] =
       inFlight.current = false
     }
   }
+}
+
+const useSettle = (edges: ActionEdges): Actions['settle'] => {
+  const settling = useSettling(edges)
+  return ({ runId, operationId, happened }) =>
+    settling(() => edges.api.settle(runId, { operationId, happened }))
+}
+
+const useBudget = (edges: ActionEdges): Actions['budget'] => {
+  const settling = useSettling(edges)
+  return (runId, word) => settling(() => edges.api.budget(runId, word))
 }
 
 export function useActions(state: ViewState, edges: ActionEdges): Actions {
@@ -137,5 +153,6 @@ export function useActions(state: ViewState, edges: ActionEdges): Actions {
     select,
     ...useAnswer(edges),
     settle: useSettle(edges),
+    budget: useBudget(edges),
   }
 }

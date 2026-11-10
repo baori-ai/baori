@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
 // The statuses a run moves through.
@@ -66,21 +67,39 @@ type Run struct {
 	Actor    events.Actor    `json:"actor"`
 	Entry    string          `json:"entry,omitempty"`
 	Reason   string          `json:"reason,omitempty"`
+	// Steps counts the steps the run started on the live path, a retry not counted again.
+	Steps int `json:"steps,omitempty"`
+	// Active is how long the run ran before its current stretch, not counting time it waited on a person.
+	Active time.Duration `json:"active,omitempty"`
+	// ParkedAt is when the run parked at its budget, zero when it is not parked there.
+	ParkedAt time.Time `json:"parkedAt,omitzero"`
+	// Raised holds the run and month envelopes a person raised while the run was parked, by envelope name.
+	Raised map[string]*plan.Envelope `json:"raised,omitempty"`
 }
+
+// ReasonBudget is the reason of a run waiting at its budget for a person to raise the limit or stop it.
+const ReasonBudget = "budget"
 
 // StepResult is what a step left behind: enough to skip it and rebuild the context on resume.
 type StepResult struct {
-	Path        string          `json:"path"`
-	Status      string          `json:"status"`
-	Attempt     int             `json:"attempt"`
-	Input       any             `json:"input,omitempty"`
-	Output      any             `json:"output,omitempty"`
-	Untrusted   bool            `json:"untrusted,omitempty"`
-	Cost        *events.Cost    `json:"cost,omitempty"`
-	Error       string          `json:"error,omitempty"`
-	Started     time.Time       `json:"started"`
-	SpanID      string          `json:"spanId,omitempty"`
-	NoFallback  bool            `json:"noFallback,omitempty"`
+	Path       string       `json:"path"`
+	Status     string       `json:"status"`
+	Attempt    int          `json:"attempt"`
+	Input      any          `json:"input,omitempty"`
+	Output     any          `json:"output,omitempty"`
+	Untrusted  bool         `json:"untrusted,omitempty"`
+	Cost       *events.Cost `json:"cost,omitempty"`
+	Error      string       `json:"error,omitempty"`
+	Started    time.Time    `json:"started"`
+	SpanID     string       `json:"spanId,omitempty"`
+	NoFallback bool         `json:"noFallback,omitempty"`
+	// Parked names the envelope an AI step parked at, waiting for a person to raise it or stop the run.
+	Parked string `json:"parked,omitempty"`
+	// ParkedField names the field of that envelope it reached, money or tokens, the one a raise changes.
+	ParkedField string `json:"parkedField,omitempty"`
+	// Resumed marks an AI step set to run again after a raise. It took its step of the steps budget when it first
+	// started, so it takes none again.
+	Resumed     bool            `json:"resumed,omitempty"`
 	Unreachable bool            `json:"unreachable,omitempty"`
 	GateUnread  bool            `json:"gateUnread,omitempty"`
 	CutOff      bool            `json:"cutOff,omitempty"`

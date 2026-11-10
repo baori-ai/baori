@@ -78,3 +78,16 @@ void test('FR-5: model.attempt is a custom event with a closed value', () => {
   assert.equal(checkEvent(attempt({ ...answered, body: '{}' })).ok, false)
   assert.equal(checkEvent(attempt({ ...answered, outcome: 'maybe' })).ok, false)
 })
+
+void test('AC-26: a price may pin cache rates and an attempt cost carries its cache token counts', () => {
+  const cachedPrice = { in: 1, out: 5, cacheWrite: 1.25, cacheRead: 0.1, currency: 'EUR' }
+  const cached = { ...entry('claude-haiku-4-5'), price: cachedPrice }
+  assert.ok(checkModels({ ...compiled(), models: { cheap: [cached] } }).ok)
+  const cost = { ...answered.cost, cached: true, cacheWriteTokens: 300, cacheReadTokens: 1200 }
+  const ok = checkEvent(attempt({ ...answered, cost }))
+  assert.ok(ok.ok, ok.ok ? '' : explain(ok.problems))
+  assert.equal(
+    checkEvent(attempt({ ...answered, cost: { ...cost, cacheReadTokens: -1 } })).ok,
+    false,
+  )
+})
