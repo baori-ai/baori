@@ -1,6 +1,7 @@
 import type { CatalogCode } from '../../src/index.js'
 import { listTools } from '../../src/connectors/mcp/guard-mcp.js'
 import { failing, fakeMcp, listed, search, trackerProject } from './support.js'
+import { mcpConnection } from '../../src/connectors/mcp/accept.js'
 import { buildProject } from '../../src/cli/build/build-project.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
@@ -44,5 +45,14 @@ export const mcpCases: readonly Case[] = [
   kind('connector-redirect', 'redirect', 'an MCP server that answers with a redirect'),
   ['connector-no-key', 'an mcp connection with no pin and no key', building(false)],
   ['connector-pin-changed', 'an MCP server whose list differs from the pin', building(true)],
+  kind('connector-key-unset', 'no-key', 'an MCP server asked for with its key not set'),
+  [
+    'connector-not-mcp',
+    'accepting a connection that is not an mcp connection',
+    (): Promise<unknown> =>
+      Promise.resolve().then(() =>
+        mcpConnection({ connections: { format: 1, connections: {} } }, 'ghost'),
+      ),
+  ],
   ['connector-guard-failed', 'a guard that prints no answer', answered(undefined)],
 ]

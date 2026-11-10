@@ -2,6 +2,7 @@ import '../compile/evaluate/resolve-hook.js'
 
 import { badCommand } from '../errors/cli.js'
 import { buildCommand } from './build-command.js'
+import { acceptCommand, acceptedOf } from './connections/accept-command.js'
 import { buildGuard, type GuardBuild } from './guard-process.js'
 import { devCommand } from './dev-command.js'
 import { doctorCommand } from './doctor/doctor-command.js'
@@ -36,6 +37,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['explain', (rest, io) => explainCommand(explainAgentOf(rest), io)],
   ['story', (rest, io) => storyCommand(storyFlagsOf(rest), io)],
   ['entries:list', (rest, io) => entriesListCommand({ json: rest.includes('--json') }, io)],
+  ['connections:accept', (rest, io, seams) => acceptCommand(acceptedOf(rest), io, seams)],
   ['key:create', (rest, io) => keyCreateCommand(createFlagsOf(rest), io)],
   ['key:list', (rest, io) => keyListCommand({ json: rest.includes('--json') }, io)],
   ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
