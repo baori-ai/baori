@@ -1,7 +1,9 @@
 import type { ReactElement } from 'react'
 
-import { landedWords, reachedWords, type BudgetPark } from '../../../../state/budget/park.js'
+import { reachedWords, type BudgetPark } from '../../../../state/budget/park.js'
+import { Landed } from './Landed.js'
 import { RaiseForm } from './RaiseForm.js'
+import { Waiting } from './Waiting.js'
 
 export interface BudgetCardProps {
   readonly park: BudgetPark
@@ -13,20 +15,6 @@ export interface BudgetCardProps {
   readonly onRaise: (limit: number) => void
   readonly onStop: () => void
 }
-
-const Landed = ({ park }: { readonly park: BudgetPark }): ReactElement | null =>
-  park.answer === undefined ? null : (
-    <p className="said" role="status" data-landed={park.answer.stopped ? 'stopped' : 'raised'}>
-      {landedWords(park, park.answer)}
-    </p>
-  )
-
-const Waiting = ({ park }: { readonly park: BudgetPark }): ReactElement | null =>
-  park.answer === undefined ? (
-    <p className="card-condition" data-waiting="budget">
-      The run waits here for a person to raise the {park.envelope} limit or stop the run.
-    </p>
-  ) : null
 
 /** A run parked at its budget: what was reached, a field for a new limit, and Raise or Stop. */
 export const BudgetCard = (props: BudgetCardProps): ReactElement => {
