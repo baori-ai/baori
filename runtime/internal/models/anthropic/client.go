@@ -11,8 +11,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strconv"
-	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/models"
 )
@@ -127,13 +125,9 @@ func (c *Client) Call(ctx context.Context, req models.Request) models.Answer {
 }
 
 func (c *Client) request(ctx context.Context, req models.Request) (*http.Request, error) {
-	input, err := json.Marshal(req.Input)
+	content, err := req.Message()
 	if err != nil {
-		return nil, fmt.Errorf("the step input cannot be sent: %w", err)
-	}
-	content := "The input, as JSON:\n" + string(input)
-	if req.Quote != "" {
-		content += "\n\nYour last answer did not match the schema: " + req.Quote + "\nAnswer again, matching it."
+		return nil, err
 	}
 	data, err := json.Marshal(body{
 		Model: req.Model, MaxTokens: req.MaxTokens, System: systemOf(req.Prompt),
@@ -186,21 +180,13 @@ func classify(status int, header http.Header) models.Answer {
 	switch status {
 	case http.StatusTooManyRequests, http.StatusInternalServerError, http.StatusBadGateway,
 		http.StatusServiceUnavailable, 529:
-		return models.Answer{Outcome: models.OutcomeTransient, Reason: reason, RetryAfter: retryAfter(header)}
+		return models.Answer{Outcome: models.OutcomeTransient, Reason: reason, RetryAfter: models.RetryAfter(header)}
 	default:
 		if status >= http.StatusInternalServerError {
 			return models.Answer{Outcome: models.OutcomeTransient, Reason: reason}
 		}
 		return models.Answer{Outcome: models.OutcomeRefused, Reason: reason}
 	}
-}
-
-func retryAfter(header http.Header) time.Duration {
-	seconds, err := strconv.ParseFloat(header.Get("retry-after"), 64)
-	if err != nil || seconds < 0 {
-		return 0
-	}
-	return time.Duration(seconds * float64(time.Second))
 }
 
 func decode(from io.Reader) models.Answer {
