@@ -42,3 +42,23 @@ In live mode, after the grant, every host a tool step names must be one of its c
 | `the run has taken <n> of its <n> steps, so step <step> goes no further and the run ends as failed` | A steps or time limit | Raise the limit in agent.yaml or give the step a fallback |
 | `the raise was refused: a new <field> limit must be above the <spent> spent so far and at most <most>, the highest this agent allows` | A budget raise out of range | Raise within `park.most` |
 | `the run already moved on` | A budget answer after the first, or for a run not parked at its budget | Read the run |
+
+## MCP connections
+
+The guard reaches the MCP server of an `mcp` connection itself, for `baori build` and `baori connections:record` through `guard mcp list` and `guard mcp call`, and for a live tool step. Each failure is one sentence that starts with `connection <name>:`. No sentence holds the key, a request header or text the server sent. `guard mcp` prints one JSON document with `ok`, and on a failure the `kind` and the `message` below.
+
+| Kind | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| `no-key` | `the key is not set: connection <name> needs <KEY>. Set it in .env or the environment` | An env key the connection reads holds no value in the guard's environment | Set the key |
+| `unknown-connection` | `the connection is not an mcp connection: <name>. Name a connection with driver mcp from config/connections.ts and run baori build` | The name is not in the connections file, or its driver is not `mcp` | Name an mcp connection, and build |
+| `host` | `connection <name>: the server could not be reached: connection <name>: the host is refused: ...` | The server address is on a host the connection does not list | Build again, so the host of the address is compiled |
+| `unreachable` | `connection <name>: the server could not be reached: <network reason>` | No connection to the server, or an address that cannot be read | Check the address and the network |
+| `refused` | `connection <name>: the server refused the key or token: it answered with status <status>` | The server answered 401 or 403 | Set a key the server accepts |
+| `version` | `connection <name>: the server speaks another MCP version: it offers "<theirs>" and this guard speaks <ours>` | The server agreed to a protocol version other than the guard's | Use a server that speaks the guard's version |
+| `timeout` | `connection <name>: the server gave no answer in time: the limit is 30s` | The tool list fetch or one tool call took over 30 seconds. An answer at 30 seconds is taken | Try again, or ask the server's owner |
+| `redirect` | `connection <name>: the server answered with a redirect, which is never followed` | A 3xx answer. The other host gets no request and no key | Write the server's final address in config/connections.ts |
+| `too-large` | `connection <name>: the server's answer is over the size limit` | An answer over 1 MiB. An answer of exactly 1 MiB is taken | Ask for less in the call |
+| `drift` | `connection <name>: the server no longer takes this call as pinned: it answered with the error code <code>` | The server says the tool is unknown or refuses the input shape, so it has drifted from the pin | Run `baori build` again |
+| `malformed` | `connection <name>: the server gave an answer that is not MCP: <what>` | A status that is no answer, a body that is not JSON-RPC, a tool list that cannot be read or has more than 100 pages, or an answer to another call | Check that the address is an MCP server |
+
+A usage problem of `guard mcp` (no connection named, arguments that are not a JSON object, a connections file that cannot be read) ends the command with one sentence that names the right form.

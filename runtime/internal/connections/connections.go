@@ -10,6 +10,9 @@ const Format = 1
 // DriverHTTP is the driver whose connections reach hosts.
 const DriverHTTP = "http"
 
+// DriverMCP is the driver of a connection to an MCP server, whose tools the guard itself calls.
+const DriverMCP = "mcp"
+
 // EnvKey is one setting read from the environment, by key name only.
 type EnvKey struct {
 	Setting  string `json:"setting"`
@@ -19,9 +22,10 @@ type EnvKey struct {
 
 // Connection is one named, configured instance of a driver.
 type Connection struct {
-	Driver string   `json:"driver"`
-	Env    []EnvKey `json:"env"`
-	Hosts  []string `json:"hosts,omitempty"`
+	Driver   string         `json:"driver"`
+	Settings map[string]any `json:"settings"`
+	Env      []EnvKey       `json:"env"`
+	Hosts    []string       `json:"hosts,omitempty"`
 }
 
 // Table is every connection of the project. The empty table knows no connection, so it reaches nothing.
