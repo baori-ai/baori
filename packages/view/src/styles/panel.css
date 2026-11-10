@@ -217,3 +217,26 @@
   display: block;
   font-family: var(--font-display);
 }
+
+.stream {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.stream-state {
+  font-weight: var(--weight-ui-medium);
+  margin: 0;
+}
+
+.stream-text {
+  font-family: var(--font-data);
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.stream-text[data-partial='yes'] {
+  border-inline-start: var(--border-thick) solid var(--color-danger);
+  padding-inline-start: var(--space-2);
+}

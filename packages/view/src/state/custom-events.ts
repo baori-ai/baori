@@ -15,6 +15,7 @@ import {
 } from './reduce-approval.js'
 import { answered as budgetAnswered, answerOf, parkOf } from './budget/park.js'
 import { firstLine, type RunState } from './run-state.js'
+import { attemptEnded, textArrived } from './stream/text.js'
 
 export type CustomName = (Event & { readonly type: 'CUSTOM' })['name']
 
@@ -134,7 +135,8 @@ export const customHandlers: Readonly<
   'cost.updated': costUpdated,
   'budget.stopped': budgetStopped,
   'budget.raised': budgetRaised,
-  'model.attempt': same,
+  'model.attempt': stepEvent(attemptEnded),
+  'model.text': stepEvent(textArrived),
   'data.flow': dataFlow,
   'guard.blocked': blocked,
   'notify.sent': notified,

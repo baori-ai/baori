@@ -519,3 +519,14 @@
     transform: none;
   }
 }
+
+.node-stream {
+  font-family: var(--font-data);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-stream[data-stream='cut'] {
+  color: var(--color-danger);
+}
