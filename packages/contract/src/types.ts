@@ -356,6 +356,16 @@ export interface Schema1 {
 export interface Budget {
   run?: Envelope
   month?: Envelope
+  /**
+   * Opt-in: at its run or month money or token budget the run waits for a person who can raise the limit or stop it, instead of failing. Without it the run fails at its budget.
+   */
+  park?: {
+    most: Envelope1
+    /**
+     * A duration such as 5s, 10m, 2d, 1w.
+     */
+    wait: string
+  }
 }
 /**
  * A budget envelope. A child envelope can never exceed the envelope it sits in.
@@ -369,6 +379,15 @@ export interface Envelope {
 export interface Money {
   amount: number
   currency: string
+}
+/**
+ * A budget envelope. A child envelope can never exceed the envelope it sits in.
+ */
+export interface Envelope1 {
+  money?: Money
+  tokens?: number
+  steps?: number
+  time?: Duration
 }
 /**
  * The agent's promise, copied from agent.yaml by the compiler. Set on the top-level plan only; an inlined sub-agent plan carries none.
@@ -797,6 +816,7 @@ export type Custom = {
     | 'approval.bound'
     | 'approval.refused'
     | 'approval.expired'
+    | 'budget.raised'
   value: {
     [k: string]: unknown
   }
@@ -1225,6 +1245,7 @@ export const customEventNames = [
   'approval.bound',
   'approval.refused',
   'approval.expired',
+  'budget.raised',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

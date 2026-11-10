@@ -74,6 +74,7 @@ type host struct {
 	events  []emitted
 	stopped []string
 	settled []string
+	parks   bool
 }
 
 // budgeted is a run with a run budget in euro that has spent the given amount before the step.
@@ -98,6 +99,10 @@ func (h *host) Reserve(id string, worst *events.Cost) *ledger.Refusal {
 func (h *host) Settle(id string, cost *events.Cost, estimate bool) {
 	h.settled = append(h.settled, id)
 	h.ledger.Settle(id, cost, estimate)
+}
+
+func (h *host) Park(refusal *ledger.Refusal, _ string) bool {
+	return h.parks && refusal.Envelope == ledger.EnvelopeRun
 }
 
 func (h *host) StopOnce(sentence string) bool {

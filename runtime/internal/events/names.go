@@ -56,4 +56,5 @@ const (
 	NameRunParked         = "run.parked"
 	NameModelAttempt      = "model.attempt"
 	NameBudgetStopped     = "budget.stopped"
+	NameBudgetRaised      = "budget.raised"
 )

@@ -80,10 +80,21 @@ const agentFinished = stepEvent((value) => (step) => {
   return outcome === undefined ? step : { ...step, agentOutcome: outcome }
 })
 
-const parked = (run: RunState, value: Value): RunState => ({
-  ...written(run, { ...value, outcome: 'unknown' }),
-  status: 'parked',
-  sentence: stated(value),
+const parked = (run: RunState, value: Value): RunState =>
+  value.reason === 'budget'
+    ? { ...run, status: 'waiting', sentence: firstLine(stringOf(value, 'sentence') ?? '') }
+    : {
+        ...written(run, { ...value, outcome: 'unknown' }),
+        status: 'parked',
+        sentence: stated(value),
+      }
+
+const budgetRaised = (run: RunState, value: Value): RunState => ({
+  ...run,
+  status: 'running',
+  sentence: `${stringOf(value, 'by') ?? 'someone'} raised the ${stringOf(value, 'envelope') ?? 'run'} ${
+    stringOf(value, 'field') ?? 'money'
+  } limit from ${String(value.old)} to ${String(value.new)}`,
 })
 
 const dataFlow = (run: RunState, value: Value): RunState => {
@@ -116,6 +127,7 @@ export const customHandlers: Readonly<
   'gate.stopped': gateStopped,
   'cost.updated': costUpdated,
   'budget.stopped': budgetStopped,
+  'budget.raised': budgetRaised,
   'model.attempt': same,
   'data.flow': dataFlow,
   'guard.blocked': blocked,

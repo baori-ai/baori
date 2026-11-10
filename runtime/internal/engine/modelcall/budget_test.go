@@ -171,3 +171,17 @@ func TestAC8ARetryReservesAgainUnderAFreshAttemptIDAndCountsEachAttemptOnce(t *t
 		t.Fatalf("the step carries %+v", res.Cost.Money)
 	}
 }
+
+func TestAC19AnAgentThatParksWaitsAtItsBudgetWithNoFallback(t *testing.T) {
+	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 10)}}}
+	h := budgeted(0.5, 0)
+	h.parks = true
+	res := run(t, caller, stepOf(single), h)
+	if res.Status != events.StatusWaiting || !res.NoFallback || res.Parked != ledger.EnvelopeRun ||
+		len(caller.calls) != 0 || len(h.named(events.NameBudgetStopped)) != 0 {
+		t.Fatalf("calls %d, step %+v", len(caller.calls), res)
+	}
+	if !strings.Contains(res.Error, "the run waits for a person to raise the limit or stop it") {
+		t.Fatalf("the stated sentence is %q", res.Error)
+	}
+}

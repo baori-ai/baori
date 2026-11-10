@@ -499,7 +499,8 @@
             "run.parked",
             "approval.bound",
             "approval.refused",
-            "approval.expired"
+            "approval.expired",
+            "budget.raised"
           ]
         },
         "value": {
@@ -690,6 +691,22 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/approvalExpired"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "budget.raised"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/budgetRaised"
               }
             }
           }
@@ -1105,6 +1122,52 @@
           "type": "string",
           "minLength": 1,
           "description": "The key name, or schedule:<agent> for the scheduler."
+        }
+      }
+    },
+    "budgetRaised": {
+      "type": "object",
+      "required": [
+        "step",
+        "by",
+        "envelope",
+        "field",
+        "old",
+        "new"
+      ],
+      "additionalProperties": false,
+      "description": "A person raised the limit of a run parked at its budget. It never answers or changes an approval.",
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "by": {
+          "type": "string",
+          "description": "Who raised it, as the approval answer names a person."
+        },
+        "envelope": {
+          "type": "string",
+          "enum": [
+            "run",
+            "month"
+          ]
+        },
+        "field": {
+          "type": "string",
+          "enum": [
+            "money",
+            "tokens"
+          ]
+        },
+        "old": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The limit before the raise, in the budget currency or in tokens."
+        },
+        "new": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The limit after the raise."
         }
       }
     }
