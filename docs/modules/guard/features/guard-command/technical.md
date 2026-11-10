@@ -49,11 +49,15 @@ The endpoints and request checks are in [api.md](api.md).
 
 ## Event stream
 
-SSE frames carry `id: <seq>` and the event as JSON. It starts at `?from=`, otherwise after `Last-Event-ID`, otherwise from the beginning, and ends after `RUN_FINISHED` or `RUN_ERROR`, so a paused run keeps its stream open. A reader subscribes to the hub before reading the store and re-reads from its last seq on each wake-up. The hub's channels hold one signal and carry no data: `Notify` never blocks, and a reader already due a wake-up keeps the one it has, so a slow reader never holds a run back. Each batch has a 30 second write deadline.
+SSE frames carry `id: <seq>` and the event as JSON. It starts at `?from=`, otherwise after `Last-Event-ID`, otherwise from the beginning, and ends after `RUN_FINISHED` or `RUN_ERROR`, so a paused run keeps its stream open. `model.text`, an AI step's answer streamed as it arrives, goes to live readers only: it is never saved, has no seq of its own and is not replayed on a reconnect. A reader subscribes to the hub before reading the store and re-reads from its last seq on each wake-up. The hub's channels hold one signal and carry no data: `Notify` never blocks, and a reader already due a wake-up keeps the one it has, so a slow reader never holds a run back. Each batch has a 30 second write deadline.
 
 ## Run statuses
 
-`running`, `waiting` (an approval or an outside event), `parked` (an unknown write), and the final `completed`, `stopped`, `failed`.
+`running`, `waiting` (an approval, an outside event, or a budget the agent opted to park at, with the reason `budget`), `parked` (an unknown write), and the final `completed`, `stopped`, `failed`.
+
+## Budgets
+
+Every model call reserves its worst-case cost in one budget ledger (`internal/engine/ledger`) before it is sent, and settles to the real usage after. The run and month envelopes for money, tokens, steps and time are enforced; the month totals live in `.baori/spend.jsonl` (`internal/store/spend`, `--spend`). A refused call emits `budget.stopped` and fails the run, unless the agent's budget has `park`: then the run waits at the budget, `run.parked` names it, and `POST /api/runs/{id}/budget` with `{"raise": n, "by": ...}` or `{"stop": true, "by": ...}` answers it (`budget.raised` or `budget.stopped`). The first answer wins, a later one gets 409, and no answer within `park.wait` stops the run. The full rules are in [models](../../../../instructions/models/README.md).
 
 ## Writes and approvals
 
