@@ -21,18 +21,25 @@ import {
 } from './parse-flags.js'
 import { storyCommand } from './story/story-command.js'
 
+type Handler = (rest: readonly string[], io: Io) => Promise<number> | number
+
+const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
+  ['build', (rest, io) => buildCommand(buildFlagsOf(rest), io)],
+  ['dev', (rest, io) => devCommand({ port: devPortOf(rest), live: devLiveOf(rest) }, io)],
+  ['doctor', (rest, io) => doctorCommand(doctorFlagsOf(rest), io)],
+  ['explain', (rest, io) => explainCommand(explainAgentOf(rest), io)],
+  ['story', (rest, io) => storyCommand(storyFlagsOf(rest), io)],
+  ['entries:list', (rest, io) => entriesListCommand({ json: rest.includes('--json') }, io)],
+  ['key:create', (rest, io) => keyCreateCommand(createFlagsOf(rest), io)],
+  ['key:list', (rest, io) => keyListCommand({ json: rest.includes('--json') }, io)],
+  ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
+])
+
 async function dispatch(args: readonly string[], io: Io): Promise<number> {
   const [command, ...rest] = args
-  if (command === 'build') return buildCommand(buildFlagsOf(rest), io)
-  if (command === 'dev') return devCommand({ port: devPortOf(rest), live: devLiveOf(rest) }, io)
-  if (command === 'doctor') return doctorCommand(doctorFlagsOf(rest), io)
-  if (command === 'explain') return explainCommand(explainAgentOf(rest), io)
-  if (command === 'story') return storyCommand(storyFlagsOf(rest), io)
-  if (command === 'entries:list') return entriesListCommand({ json: rest.includes('--json') }, io)
-  if (command === 'key:create') return keyCreateCommand(createFlagsOf(rest), io)
-  if (command === 'key:list') return keyListCommand({ json: rest.includes('--json') }, io)
-  if (command === 'key:revoke') return keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)
-  throw badCommand(command)
+  const handler = commands.get(command ?? '')
+  if (handler === undefined) throw badCommand(command)
+  return handler(rest, io)
 }
 
 /** Runs one command and gives its exit code. An error's own sentence reaches the person unwrapped. */
