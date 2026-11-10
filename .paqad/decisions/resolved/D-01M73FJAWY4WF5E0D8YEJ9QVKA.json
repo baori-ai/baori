@@ -1,0 +1,52 @@
+{
+  "id": "D-01M73FJAWY4WF5E0D8YEJ9QVKA",
+  "category": "intake.requirement",
+  "title": "L1: a new tool appears on a connected MCP server that no agent may use yet",
+  "context": "Once a connection's tool list is pinned in .baori/pinned/<connection>.json, baori build compares the server's list with the pin whenever the key and address are set (D-01M73DWVDYKC335C0BTNTP8PVT). The request names only a changed description. The High Table chair ruled that a changed or removed pinned tool stops the build until baori connections:accept <connection>. Open: a tool the server adds that is not in the pin and that no agent is granted. Stopping puts every change on the server in front of a person; a busy server would then stop builds for tools nobody uses. In both options the new tool cannot be granted or called until it is accepted.",
+  "options": [
+    {
+      "option_key": "stop",
+      "label": "Stop the build with the new tool shown until it is accepted with baori connections:accept, like any other change",
+      "one_line_preview": "Stop the build with the new tool shown until it is accepted with baori connections:accept, like any other change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "mention",
+      "label": "Carry on, print one line naming the new tool, and keep it out of the pin and unusable until it is accepted",
+      "one_line_preview": "Carry on, print one line naming the new tool, and keep it out of the pin and unusable until it is accepted",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "stop",
+  "created_at": "2026-11-10T19:39:40.830Z",
+  "status": "resolved",
+  "change": "01M73DG3HB036NXEVMT0YRNKZG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "Read D-01M73DWVDYKC335C0BTNTP8PVT and D-01M73DV2WQMD1FP043ZT1D468R. The first settles when the build contacts the server and that a changed hash stops it; the second settles where the pin is committed. Neither says what happens when the server adds a tool that is not in the pin."
+  },
+  "chosen": "stop",
+  "rationale": "owner chose the recommended option",
+  "resolved_at": "2026-11-10T19:50:58.941Z",
+  "decision_id": "D-01M73FJAWY4WF5E0D8YEJ9QVKA",
+  "fingerprint": "sha256:72b48f2bd985c96c712ab52cdfe1c151b0d5f28e10025e68048772d926711758",
+  "question": "L1: a new tool appears on a connected MCP server that no agent may use yet",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M73DG3HB036NXEVMT0YRNKZG",
+  "ttl_until": "2026-11-24T19:39:40.830Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "stop",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T19:50:58.941Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended option"
+  }
+}

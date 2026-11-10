@@ -1,0 +1,59 @@
+{
+  "id": "D-01M73DV2WQMD1FP043ZT1D468R",
+  "category": "architecture-path",
+  "title": "L1: where the pinned MCP tool lists and recorded answers live, and how they are committed",
+  "context": "The request says baori build writes the MCP tool list 'pinned into .baori/' and the acceptance says 'the accepted hash is committed' and 'no secret in .baori/ outputs, pinned files included'. Today .baori/ is build output: baori build adds '.baori/' to the project .gitignore (ensureIgnored), the repo ignores '.baori/' and 'examples/**/.baori/', and connections.json, keys.json, plans and config.d.ts are never in git. A fresh clone must build and play with no server and no key, so the full pinned list (name, description, schemas, hash) and the recorded answers have to be in git, not only a hash. Generated OpenAPI tools are rebuilt from the checked-in spec on every build, so they stay ignored either way. The choice is where the committed files sit.",
+  "options": [
+    {
+      "option_key": "inside",
+      "label": "Inside .baori/ as the request words it: .baori/pinned/<connection>.json and .baori/pinned/<connection>.answers.json are committed; the ignore line the build writes becomes '.baori/*' plus '!.baori/pinned/', and a project whose .gitignore still ignores the pinned folder is told so by build and connections:accept",
+      "one_line_preview": "Inside .baori/ as the request words it: .baori/pinned/<connection>.json and .baori/pinned/<connection>.answers.json are committed; the ignore line the build writes becomes '.baori/*' plus '!.baori/pinned/', and a project whose .gitignore still ignores the pinned folder is told so by build and connections:accept",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "outside",
+      "label": "Outside .baori/: a committed folder at the project root, connections/<connection>/tools.json and connections/<connection>/answers.json, beside config/ and entries/; .baori/ stays wholly ignored build output and no ignore rule changes. Departs from the request's words 'pinned into .baori/'",
+      "one_line_preview": "Outside .baori/: a committed folder at the project root, connections/<connection>/tools.json and connections/<connection>/answers.json, beside config/ and entries/; .baori/ stays wholly ignored build output and no ignore rule changes. Departs from the request's words 'pinned into .baori/'",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "lock",
+      "label": "A committed hash-only lock file at the project root with the full list kept ignored in .baori/. A fresh clone then cannot build without the server, so Play with no server fails; listed for completeness",
+      "one_line_preview": "A committed hash-only lock file at the project root with the full list kept ignored in .baori/. A fresh clone then cannot build without the server, so Play with no server fails; listed for completeness",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "inside",
+  "created_at": "2026-11-10T19:09:30.391Z",
+  "status": "resolved",
+  "change": "01M73DG3HB036NXEVMT0YRNKZG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "Read C2 (hashed keys in .baori/keys.json, gitignored) and the connections.json ruling: both are about files that stay out of git. No earlier answer covers a file under .baori/ that must be committed."
+  },
+  "chosen": "inside",
+  "rationale": "owner chose the recommended option",
+  "resolved_at": "2026-11-10T19:28:51.716Z",
+  "decision_id": "D-01M73DV2WQMD1FP043ZT1D468R",
+  "fingerprint": "sha256:bb601b086c87bd29b61315fe628070a6effbb43d905fdbfbf6f1b82b58ecb3eb",
+  "question": "L1: where the pinned MCP tool lists and recorded answers live, and how they are committed",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M73DG3HB036NXEVMT0YRNKZG",
+  "ttl_until": "2027-02-08T19:09:30.391Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "inside",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T19:28:51.716Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended option"
+  }
+}

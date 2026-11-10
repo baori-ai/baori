@@ -1236,6 +1236,65 @@ export interface Price {
 }
 
 /**
+ * The sha256 of the canonical JSON of the tool's name, description and schemas.
+ */
+export type Hash = string
+
+/**
+ * Every connector tool of the project, compiled by the build from the pinned tool lists of mcp connections, the API descriptions of openapi connections and the connector packages. The compiler, the worker, baori doctor and the guard read this document. It never holds a key, a token or a value read through env().
+ */
+export interface ConnectorTools {
+  /**
+   * Tools format version.
+   */
+  format: 1
+  /**
+   * Each tool by its grant name, <connection>/<tool>, sorted.
+   */
+  tools: {
+    [k: string]: ConnectorTool
+  }
+}
+/**
+ * One connector tool.
+ */
+export interface ConnectorTool {
+  /**
+   * A connection name from config/connections.ts.
+   */
+  connection: string
+  /**
+   * Where the tool comes from: a pinned MCP tool list, an API description, or a connector package.
+   */
+  source: 'mcp' | 'openapi' | 'package'
+  /**
+   * Write unless the source marks the tool read.
+   */
+  access: 'read' | 'write'
+  /**
+   * For an mcp tool, the server's own name, the one the guard calls.
+   */
+  name?: string
+  /**
+   * What the tool does, from the accepted pin or the API description.
+   */
+  description: string
+  input: Schema
+  output: Schema
+  hash: Hash
+  /**
+   * For an openapi or package tool, the HTTP method of its operation.
+   */
+  method?: string
+  /**
+   * For an openapi or package tool, the path of its operation.
+   */
+  path?: string
+}
+/**
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ */
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [

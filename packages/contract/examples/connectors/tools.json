@@ -1,0 +1,136 @@
+{
+  "format": 1,
+  "tools": {
+    "desk/create-ticket": {
+      "connection": "desk",
+      "source": "openapi",
+      "access": "write",
+      "description": "Opens a ticket.",
+      "input": {
+        "type": "object",
+        "required": ["subject"],
+        "additionalProperties": false,
+        "properties": {
+          "subject": { "type": "string" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" }
+        }
+      },
+      "hash": "sha256:5f1f2f0a7b0f6d1c3c7a9d4b8e2a6c0d4f8b2e6a0c4d8f2b6e0a4c8d2f6b0e4a",
+      "method": "POST",
+      "path": "/tickets"
+    },
+    "desk/get-ticket": {
+      "connection": "desk",
+      "source": "openapi",
+      "access": "read",
+      "description": "Reads one ticket.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["id", "subject"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "subject": { "type": "string" }
+        }
+      },
+      "hash": "sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809",
+      "method": "GET",
+      "path": "/tickets/{id}"
+    },
+    "payments/retrieve-customer": {
+      "connection": "payments",
+      "source": "package",
+      "access": "read",
+      "description": "Reads one customer.",
+      "input": {
+        "type": "object",
+        "required": ["customer"],
+        "additionalProperties": false,
+        "properties": {
+          "customer": { "type": "string" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "email": { "type": "string", "dataClass": "personal" }
+        }
+      },
+      "hash": "sha256:9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0",
+      "method": "GET",
+      "path": "/v1/customers/{customer}"
+    },
+    "tracker/create-issue": {
+      "connection": "tracker",
+      "source": "mcp",
+      "access": "write",
+      "name": "create_issue",
+      "description": "Opens a new issue.",
+      "input": {
+        "type": "object",
+        "required": ["title"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string" }
+        }
+      },
+      "output": {
+        "type": "object"
+      },
+      "hash": "sha256:70cc50da46e047afb0a683b67cc1d42abd1ab43161248901ff36c567450f5439"
+    },
+    "tracker/search-issues": {
+      "connection": "tracker",
+      "source": "mcp",
+      "access": "read",
+      "name": "search_issues",
+      "description": "Finds issues by a text query.",
+      "input": {
+        "type": "object",
+        "required": ["query"],
+        "additionalProperties": false,
+        "properties": {
+          "query": { "type": "string" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["issues"],
+        "additionalProperties": false,
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "title"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "hash": "sha256:d5cde5996ab679e7908371fec033b5da3d11f84d9cab758339b24f89647a423b"
+    }
+  }
+}

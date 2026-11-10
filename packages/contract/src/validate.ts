@@ -1,0 +1,48 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js'
+import addFormats from 'ajv-formats'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const schemaDir = join(here, '..', 'schema')
+
+export interface Problem {
+  path: string
+  message: string
+}
+
+export type Checked<T> = { ok: true; value: T } | { ok: false; problems: Problem[] }
+
+/** Reads one JSON Schema of the contract by its file name. */
+export function loadSchema(name: string): Record<string, unknown> {
+  return JSON.parse(readFileSync(join(schemaDir, name), 'utf8')) as Record<string, unknown>
+}
+
+function newAjv(): Ajv2020 {
+  const ajv = new Ajv2020({ allErrors: true, strict: false, allowUnionTypes: true })
+  addFormats.default(ajv)
+  ajv.addKeyword({ keyword: 'dataClass', schemaType: 'string', valid: true })
+  return ajv
+}
+
+const ajv = newAjv()
+
+/** The plan schema, added first because the other schemas refer to its definitions. */
+export const planSchema = loadSchema('plan.json')
+ajv.addSchema(planSchema)
+
+/** Compiles one schema of the contract. */
+export function validator<T>(schema: Record<string, unknown>): ValidateFunction<T> {
+  return ajv.compile<T>(schema)
+}
+
+function toProblem({ instancePath, message = 'invalid' }: ErrorObject): Problem {
+  return { path: instancePath || '/', message }
+}
+
+/** Runs a compiled validator and gives the value or the problems found. */
+export function run<T>(fn: ValidateFunction<T>, value: unknown): Checked<T> {
+  if (fn(value)) return { ok: true, value }
+  return { ok: false, problems: (fn.errors ?? []).map(toProblem) }
+}
