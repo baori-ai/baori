@@ -3,6 +3,7 @@ import { listTools } from '../../src/connectors/mcp/guard-mcp.js'
 import { failing, fakeMcp, listed, search, trackerProject } from './support.js'
 import { mcpConnection } from '../../src/connectors/mcp/accept.js'
 import { mcpTools } from '../../src/connectors/compile-tools.js'
+import { connectorTool } from '../../src/connectors/tool-table.js'
 import { buildProject } from '../../src/cli/build/build-project.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
@@ -65,6 +66,11 @@ export const mcpCases: readonly Case[] = [
           [{ format: 1, connection: 't', protocol: '2025-06-18', tools: [] }],
         ),
       ),
+  ],
+  [
+    'connector-tool-unknown',
+    'a flow that names a connector tool the build does not know',
+    (): Promise<unknown> => Promise.resolve().then(() => connectorTool('tracker/ghost')),
   ],
   ['connector-guard-failed', 'a guard that prints no answer', answered(undefined)],
 ]

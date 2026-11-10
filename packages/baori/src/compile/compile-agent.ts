@@ -1,6 +1,14 @@
 import { basename, extname, resolve } from 'node:path'
 
-import { checkPlan, explain, type Connections, type Plan } from '@baori/contract'
+import {
+  checkPlan,
+  explain,
+  type Connections,
+  type ConnectorTools,
+  type Plan,
+} from '@baori/contract'
+
+import { committedTools } from '../connectors/committed-tools.js'
 
 import { invalidPlan } from '../errors/flow.js'
 import { runConfig } from './config/run-config.js'
@@ -21,6 +29,8 @@ export interface CompileOptions {
   readonly limitMs?: number
   /** The compiled connections, when the build has loaded config/ already. */
   readonly connections?: Connections
+  /** The compiled connector tools, when the build has them already; else the committed pins give them. */
+  readonly tools?: ConnectorTools
 }
 
 /** A plan and what the compiler wants a person to see about it. */
@@ -50,6 +60,7 @@ export async function compileWithWarnings(options: CompileOptions): Promise<Comp
     agent: options.agent,
     limitMs: options.limitMs ?? 10_000,
     connections,
+    tools: options.tools ?? committedTools(project.root, connections),
   })) as Plan
   const checked = checkPlan(plan)
   if (!checked.ok)
