@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/connector.json",
+  "title": "Baori connector package",
+  "description": "The baori block in the package.json of a connector package, @baori/connector-<name>. The build reads it as data and never runs the package to find it. It declares names only: the env keys the connection reads, never a value.",
+  "type": "object",
+  "required": [
+    "driver",
+    "kind",
+    "env",
+    "hosts",
+    "scopes",
+    "description",
+    "fake",
+    "suite",
+    "baori",
+    "tools"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "driver": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The driver id, the last part of the package name: @baori/connector-stripe is stripe."
+    },
+    "kind": {
+      "const": "connector"
+    },
+    "env": {
+      "type": "array",
+      "description": "The names of the env keys the connection reads.",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]*$"
+      },
+      "uniqueItems": true
+    },
+    "hosts": {
+      "type": "array",
+      "description": "The only hosts the connector may reach.",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9.-]*$"
+      },
+      "uniqueItems": true
+    },
+    "scopes": {
+      "type": "array",
+      "description": "Every token scope the connector needs, the union of what its tools need.",
+      "items": {
+        "$ref": "#/$defs/scope"
+      },
+      "uniqueItems": true
+    },
+    "description": {
+      "$ref": "#/$defs/file",
+      "description": "The API description file in the package, OpenAPI 3.0 or 3.1, read as data."
+    },
+    "fake": {
+      "$ref": "#/$defs/file",
+      "description": "The module in the package that answers every tool on fakes."
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The one version of the far side's API the schemas and the fake were written against."
+    },
+    "encoding": {
+      "type": "string",
+      "enum": ["json", "form"],
+      "description": "How a request body is sent: as JSON, the default, or form-encoded."
+    },
+    "suite": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The version of the conformance suite the package passed."
+    },
+    "baori": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The range of baori versions the package works with."
+    },
+    "tools": {
+      "type": "object",
+      "description": "Each tool by name, granted as <connection>/<tool>.",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/packageTool"
+      }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.:-]*$",
+      "description": "One token scope, in the far side's own words."
+    },
+    "file": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "A file directly in the package folder."
+    },
+    "packageTool": {
+      "type": "object",
+      "required": ["operation", "access", "fields"],
+      "additionalProperties": false,
+      "description": "One tool of the package.",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The operationId in the description file."
+        },
+        "access": {
+          "type": "string",
+          "enum": ["read", "write"],
+          "description": "Read only for a GET or HEAD operation; everything else is write."
+        },
+        "scopes": {
+          "type": "array",
+          "description": "The token scopes this tool needs.",
+          "items": {
+            "$ref": "#/$defs/scope"
+          },
+          "uniqueItems": true
+        },
+        "idempotency": {
+          "$ref": "#/$defs/idempotency"
+        },
+        "fields": {
+          "type": "object",
+          "description": "The data class of each field of the tool's input and output, by field name.",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["public", "internal", "personal", "secret"]
+          }
+        }
+      }
+    },
+    "idempotency": {
+      "type": "object",
+      "required": ["accepted"],
+      "additionalProperties": false,
+      "description": "Whether the far side accepts an idempotency key for this write, and under which header or body field. Every write states it.",
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "header": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import {
+  checkConnector,
+  dataClasses,
+  explain,
+  schemaIds,
+  schemas,
+  type ConnectorMetadata,
+} from '../src/index.js'
+
+type Doc = Record<string, unknown>
+
+const here = dirname(fileURLToPath(import.meta.url))
+const block = (name = 'connector.json'): Doc =>
+  JSON.parse(readFileSync(join(here, '..', 'examples', 'connectors', name), 'utf8')) as Doc
+
+const withTool = (change: Doc): Doc => {
+  const tools = block().tools as Record<string, Doc>
+  return { ...block(), tools: { 'create-refund': { ...tools['create-refund'], ...change } } }
+}
+
+void test('AC-56: both example connector blocks pass checkConnector', () => {
+  for (const name of ['connector.json', 'connector-chat.json']) {
+    const result = checkConnector(block(name))
+    assert.ok(result.ok, result.ok ? name : explain(result.problems))
+  }
+  assert.equal(schemaIds.connector, (schemas.connector as { $id: string }).$id)
+})
+
+void test('AC-56: a checked block reads as ConnectorMetadata with its tools by name', () => {
+  const result = checkConnector(block())
+  assert.ok(result.ok)
+  const metadata: ConnectorMetadata = result.value
+  assert.deepEqual(Object.keys(metadata.tools), ['create-refund', 'retrieve-customer'])
+  assert.equal(metadata.tools['create-refund']?.idempotency?.header, 'Idempotency-Key')
+})
+
+void test('AC-56: a block of another kind, with a part missing or with an unknown field is refused', () => {
+  assert.equal(checkConnector({ ...block(), kind: 'model' }).ok, false)
+  for (const part of ['env', 'hosts', 'scopes', 'description', 'fake', 'suite', 'baori', 'tools']) {
+    assert.equal(checkConnector({ ...block(), [part]: undefined }).ok, false, part)
+  }
+  assert.equal(checkConnector({ ...block(), key: 'fake-key' }).ok, false)
+})
+
+void test('AC-56: an env entry is a key name, never a value', () => {
+  assert.equal(checkConnector({ ...block(), env: ['fake-key'] }).ok, false)
+  assert.equal(checkConnector({ ...block(), env: [{ PAYMENTS_API_KEY: 'fake-key' }] }).ok, false)
+})
+
+void test('AC-56: a file that leaves the package folder or a host with a scheme is refused', () => {
+  assert.equal(checkConnector({ ...block(), description: '../openapi.json' }).ok, false)
+  assert.equal(checkConnector({ ...block(), fake: 'src/fake.js' }).ok, false)
+  assert.equal(checkConnector({ ...block(), hosts: ['https://api.payments.example'] }).ok, false)
+  assert.equal(checkConnector({ ...block(), hosts: [] }).ok, false)
+})
+
+void test('AC-56: a tool with an unknown access, data class, encoding or idempotency field is refused', () => {
+  assert.equal(checkConnector(withTool({ access: 'admin' })).ok, false)
+  assert.equal(checkConnector(withTool({ fields: { amount: 'private' } })).ok, false)
+  assert.equal(checkConnector(withTool({ idempotency: { header: 'Idempotency-Key' } })).ok, false)
+  assert.equal(checkConnector(withTool({ idempotency: { accepted: true, key: 'x' } })).ok, false)
+  assert.equal(checkConnector({ ...block(), encoding: 'xml' }).ok, false)
+  assert.equal(checkConnector({ ...block(), tools: {} }).ok, false)
+})
+
+void test('AC-56: the data classes of a field are the ones the contract exports', () => {
+  const defs = (schemas.connector as { $defs: { packageTool: { properties: Doc } } }).$defs
+  const fields = defs.packageTool.properties.fields as { additionalProperties: { enum: string[] } }
+  assert.deepEqual(fields.additionalProperties.enum, [...dataClasses])
+})

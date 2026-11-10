@@ -8,6 +8,8 @@ export type {
   PinnedTool,
   RecordedAnswers,
   RecordedCall,
+  ConnectorMetadata,
+  PackageTool,
 } from './types.js'
 
 /** The raw JSON Schemas of the connector documents. */
@@ -15,6 +17,7 @@ export const toolSchemas = {
   tools: loadSchema('tools.json'),
   pinned: loadSchema('pinned.json'),
   recorded: loadSchema('recorded.json'),
+  connector: loadSchema('connector.json'),
 } as const
 
 /** The tools format version the build writes and the guard reads. */
@@ -30,6 +33,7 @@ const validators = {
   tools: validator<T.ConnectorTools>(toolSchemas.tools),
   pinned: validator<T.PinnedTools>(toolSchemas.pinned),
   recorded: validator<T.RecordedAnswers>(toolSchemas.recorded),
+  connector: validator<T.ConnectorMetadata>(toolSchemas.connector),
 }
 
 /** Checks a pinned tool list, .baori/pinned/<connection>.json. */
@@ -40,6 +44,11 @@ export function checkPinned(value: unknown): Checked<T.PinnedTools> {
 /** Checks recorded answers, .baori/pinned/<connection>.answers.json. */
 export function checkRecorded(value: unknown): Checked<T.RecordedAnswers> {
   return run(validators.recorded, value)
+}
+
+/** Checks the baori block of a connector package's package.json. */
+export function checkConnector(value: unknown): Checked<T.ConnectorMetadata> {
+  return run(validators.connector, value)
 }
 
 /** Checks a compiled .baori/tools.json. */
