@@ -27,7 +27,7 @@ func (c *call) attempt(ctx context.Context, entry models.Entry, req models.Reque
 		answer = models.Answer{Outcome: models.OutcomeTimeout, Reason: "the call ran past its time limit"}
 	}
 	cancel()
-	cost, estimate := entry.Priced(answer), false
+	cost, estimate := entry.Priced(answer), answer.Estimate
 	if answer.Outcome == models.OutcomeTimeout {
 		cost, estimate = entry.MostCost(req), true
 	}

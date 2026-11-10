@@ -1,0 +1,59 @@
+{
+  "id": "D-01M72BBDE79JYY1Z8WVNTVTMAN",
+  "category": "intake.requirement",
+  "title": "#21: which OpenAI API the driver uses, and which models it pins",
+  "context": "The Anthropic driver forces a tool call to get a structured answer. OpenAI offers Chat Completions with a forced function call (same shape) or the Responses API with strict json_schema output. Model ids and prices are pinned in packages/model-openai with a verified date.",
+  "options": [
+    {
+      "option_key": "chat-tools",
+      "label": "Chat Completions with a forced function call, mirroring the Anthropic adapter; pin the current flagship and small model ids with prices from OpenAI's price page on build day",
+      "one_line_preview": "Chat Completions with a forced function call, mirroring the Anthropic adapter; pin the current flagship and small model ids with prices from OpenAI's price page on build day",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "responses",
+      "label": "The Responses API with strict json_schema output; same pinning",
+      "one_line_preview": "The Responses API with strict json_schema output; same pinning",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "chat-owner-list",
+      "label": "Chat Completions forced function call; the owner names the exact model ids to pin",
+      "one_line_preview": "Chat Completions forced function call; the owner names the exact model ids to pin",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "chat-tools",
+  "created_at": "2026-11-10T09:06:45.319Z",
+  "status": "resolved",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet asks this; the #20 rulings (F1, F4, F6) cover the Anthropic driver and fail-at-budget, which this change extends or replaces."
+  },
+  "chosen": "chat-tools",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:56.016Z",
+  "decision_id": "D-01M72BBDE79JYY1Z8WVNTVTMAN",
+  "fingerprint": "sha256:1c9633775303b0ee9f3b010788db8ac6ec065b4c398fc85f96b5129896df54ae",
+  "question": "#21: which OpenAI API the driver uses, and which models it pins",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-11-24T09:06:45.319Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "chat-tools",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:56.016Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}

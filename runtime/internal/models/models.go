@@ -107,6 +107,8 @@ type Answer struct {
 	TokensOut  int
 	CacheWrite int
 	CacheRead  int
+	// Estimate marks token counts the server did not report, counted at their most.
+	Estimate   bool
 	RequestID  string
 	RetryAfter time.Duration
 	Reason     string
@@ -117,8 +119,17 @@ type Caller interface {
 	Call(ctx context.Context, req Request) Answer
 }
 
-// Cost is the money and tokens of a number of tokens in and out at the entry's price.
+// free says the entry costs nothing, as a local model: its costs carry tokens and no money.
+func (e Entry) free() bool {
+	return e.Price.In == 0 && e.Price.Out == 0 && orIn(e.Price.CacheWrite, 0) == 0 && orIn(e.Price.CacheRead, 0) == 0
+}
+
+// Cost is the money and tokens of a number of tokens in and out at the entry's price. A free entry's cost holds the
+// tokens only, so it fits a budget in any currency.
 func (e Entry) Cost(tokensIn, tokensOut int) *events.Cost {
+	if e.free() {
+		return &events.Cost{TokensIn: tokensIn, TokensOut: tokensOut}
+	}
 	amount := (float64(tokensIn)*e.Price.In + float64(tokensOut)*e.Price.Out) / perMillion
 	rounded := math.Round(amount*1e9) / 1e9
 	return &events.Cost{
@@ -144,7 +155,9 @@ func (e Entry) Priced(answer Answer) *events.Cost {
 	cost := e.Cost(answer.TokensIn, answer.TokensOut)
 	cached := float64(answer.CacheWrite)*orIn(e.Price.CacheWrite, e.Price.In) +
 		float64(answer.CacheRead)*orIn(e.Price.CacheRead, e.Price.In)
-	cost.Money.Amount = math.Round((cost.Money.Amount+cached/perMillion)*1e9) / 1e9
+	if cost.Money != nil {
+		cost.Money.Amount = math.Round((cost.Money.Amount+cached/perMillion)*1e9) / 1e9
+	}
 	cost.CacheWriteTokens, cost.CacheReadTokens, cost.Cached = answer.CacheWrite, answer.CacheRead, answer.CacheRead > 0
 	return cost
 }

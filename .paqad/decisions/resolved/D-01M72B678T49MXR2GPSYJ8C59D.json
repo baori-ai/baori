@@ -1,0 +1,48 @@
+{
+  "id": "D-01M72B678T49MXR2GPSYJ8C59D",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new runtime/internal/models/openai/ adapter",
+  "context": "Chief architect: The two claims do not contradict: the adapter can map OpenAI's wire format onto the provider-neutral model.attempt shape and keep the key out of every record. It is a pick only because it holds a must-level security finding, which the owner rules on; recommend the key rule and keep the wire-mapping claim as a requirement of the same adapter.\n\nTarget: new runtime/internal/models/openai/ adapter\n- security-auditor: The OpenAI key is read only through env() from .env and never appears in events, model.attempt records, error messages or the living view.\n- integration-architect: The OpenAI adapter maps its own request and response wire format (messages, usage fields, finish reasons) onto the same model.attempt shape the Anthropic driver returns, so the guard's budget and events code stays provider-neutral.\n\n[expert-conflict-fork:eb35e327e686b879]",
+  "options": [
+    {
+      "option_key": "the-openai-key-is-read-only-through-env-",
+      "label": "The OpenAI key is read only through env() from .env and never appears in events, model.attempt records, error messages or the living view. — security-auditor",
+      "one_line_preview": "The OpenAI key is read only through env() from .env and never appears in events, model.attempt records, error messages or the living view. — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "the-openai-adapter-maps-its-own-request-",
+      "label": "The OpenAI adapter maps its own request and response wire format (messages, usage fields, finish reasons) onto the same model.attempt shape the Anthropic driver returns, so the guard's budget and events code stays provider-neutral. — integration-architect",
+      "one_line_preview": "The OpenAI adapter maps its own request and response wire format (messages, usage fields, finish reasons) onto the same model.attempt shape the Anthropic driver returns, so the guard's budget and events code stays provider-neutral. — integration-architect",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "the-openai-key-is-read-only-through-env-",
+  "created_at": "2026-11-10T09:03:55.163Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "chosen": "the-openai-key-is-read-only-through-env-",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:50.011Z",
+  "decision_id": "D-01M72B678T49MXR2GPSYJ8C59D",
+  "fingerprint": "sha256:076944240368b10a13a401858401748dd956d8082fab7812397640c092dec9e4",
+  "question": "Experts disagree on new runtime/internal/models/openai/ adapter",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-12-10T09:03:55.163Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "the-openai-key-is-read-only-through-env-",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:50.011Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}

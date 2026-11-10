@@ -141,3 +141,10 @@ func TestTheReservationPricesEveryInputTokenAtTheCacheWriteRate(t *testing.T) {
 		t.Fatal("a model with no cache price must price cached tokens at its in price")
 	}
 }
+
+func TestAC30AFreeModelCostsTokensAndNoMoney(t *testing.T) {
+	cost := models.Entry{Price: models.Price{Currency: euro}}.Priced(models.Answer{TokensIn: 40, TokensOut: 5})
+	if cost.Money != nil || cost.TokensIn != 40 || cost.TokensOut != 5 {
+		t.Fatalf("cost %+v", cost)
+	}
+}
