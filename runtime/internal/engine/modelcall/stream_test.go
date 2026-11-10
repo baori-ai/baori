@@ -33,7 +33,7 @@ func (s *streamer) Call(_ context.Context, req models.Request) models.Answer {
 	at := len(s.asked)
 	s.asked = append(s.asked, req.OnText != nil)
 	for _, part := range s.attempts[at] {
-		time.Sleep(part.after)
+		<-time.After(part.after)
 		if req.OnText != nil {
 			req.OnText(part.text)
 		}
