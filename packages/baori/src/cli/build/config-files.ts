@@ -7,6 +7,7 @@ import type { ConfigCompiled } from '../../compile/config/child-main.js'
 import { configTypesText } from '../../connections/config-types.js'
 import { envExampleText } from '../../connections/env-example.js'
 import { toolsText } from '../../connectors/compile-tools.js'
+import { toolTypesText } from '../../connectors/tool-types.js'
 import { realFolder } from './plans-folder.js'
 import { writeWhole } from './write-whole.js'
 
@@ -47,14 +48,18 @@ export function writeConfigFiles(root: string, compiled: ConfigCompiled): void {
 /** The compiled connector tools, beside the plans folder: the file the worker, doctor and the guard read. */
 export const toolsFile = '.baori/tools.json'
 
+/** The editor's types for connector tool names, beside the plans folder. */
+const toolTypesFile = '.baori/tools.d.ts'
+
 /**
- * Writes the connector tools, only when the text changed. A project with no connector tool gets no
+ * Writes the connector tools and their types, each only when its text changed. A project with no connector tool gets no
  * file, and one that had tools before gets the empty table.
  */
 export function writeToolsFile(root: string, tools: ConnectorTools): void {
   const file = join(root, toolsFile)
   if (Object.keys(tools.tools).length === 0 && textOf(file) === undefined) return
   writeChanged(file, toolsText(tools))
+  writeChanged(join(root, toolTypesFile), toolTypesText(tools))
 }
 
 /** Writes the models file, only when its text changed. */
