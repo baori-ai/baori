@@ -228,7 +228,7 @@ func (e *Engine) answerBudgetLocked(runID string, answer BudgetAnswer) (bool, er
 		r.stopAtBudget(a, answer.By, answer.By+" stopped the run at its budget")
 		return false, r.failed()
 	}
-	if err := r.raise(a, saved.Parked, answer); err != nil {
+	if err := r.raise(a, saved.Parked, saved.ParkedField, answer); err != nil {
 		return false, err
 	}
 	return true, r.failed()
@@ -246,7 +246,7 @@ func (r *runner) parkedStep() (string, bool) {
 
 // raise checks a new limit against the spend so far and the park setting's most, records it with budget.raised and
 // sets the parked step to run again.
-func (r *runner) raise(a at, envelope string, answer BudgetAnswer) error {
+func (r *runner) raise(a at, envelope, reached string, answer BudgetAnswer) error {
 	limit := r.top.Budget.Run
 	spent := r.ledger.Spent()
 	if envelope == ledger.EnvelopeMonth {
@@ -255,7 +255,7 @@ func (r *runner) raise(a at, envelope string, answer BudgetAnswer) error {
 			spent = total.Cost
 		}
 	}
-	field, old, used, most := fieldOf(limit, spent, r.top.Budget.Park.Most)
+	field, old, used, most := fieldOf(limit, reached, spent, r.top.Budget.Park.Most)
 	if answer.Raise <= used || answer.Raise > most {
 		return fmt.Errorf("%w: a new %s limit must be above the %s spent so far and at most %s, the highest this "+
 			"agent allows", ErrRaise, field, ledger.Trim(used), ledger.Trim(most))
@@ -283,9 +283,12 @@ func (r *runner) stopAtBudget(a at, by, sentence string) {
 	r.endWithOutcome(flow{kind: flowStop, stoppedBy: ref(a), message: sentence}, nil)
 }
 
-// fieldOf names the field a raise changes, money when the envelope has it, with its limit, what is spent and the most.
-func fieldOf(limit *plan.Envelope, spent *events.Cost, most *plan.Envelope) (string, float64, float64, float64) {
-	if limit.Money != nil {
+// fieldOf names the field a raise changes, the one the run reached, or money when that is not known and the envelope
+// has it, with its limit, what is spent and the most.
+func fieldOf(
+	limit *plan.Envelope, reached string, spent *events.Cost, most *plan.Envelope,
+) (string, float64, float64, float64) {
+	if limit.Money != nil && reached != ledger.FieldTokens {
 		var used float64
 		if spent != nil && spent.Money != nil {
 			used = spent.Money.Amount

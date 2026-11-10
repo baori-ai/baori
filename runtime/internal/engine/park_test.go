@@ -132,3 +132,35 @@ func TestAC23ARaiseNotAboveTheSpendOrAboveTheMostIsRefusedAndAnAcceptedOneIsReco
 		}
 	})
 }
+
+// TestAC19ARaiseAtATokenBudgetChangesTheTokensLimit parks a run at its token budget although its envelope also has
+// money, so the raise must change the tokens limit the run reached, not the money one.
+func TestAC19ARaiseAtATokenBudgetChangesTheTokensLimit(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		caller := &scripted{answers: map[string][]models.Answer{haiku: {
+			answered(map[string]any{answerKey: "a"}, 2000), answered(map[string]any{answerKey: "b"}, 10),
+		}}}
+		b.useModels(caller)
+		text := `{"plan":1,"agent":"demo","version":"1.0.0","connections":["anthropic:read"],` +
+			`"budget":{"run":{"money":{"amount":100,"currency":"EUR"},"tokens":3000},` +
+			`"park":{"most":{"money":{"amount":200,"currency":"EUR"},"tokens":20000},"wait":"1h"}},` +
+			`"steps":[` + aiSingle + `,` + aiSecond + `]}`
+		runID := b.runToRest(decodePlan(b.t, text), map[string]any{})
+		parked := customOf(b.events(runID), events.NameRunParked)
+		if len(parked) != 1 || parked[0]["field"] != "tokens" {
+			t.Fatalf("run.parked %v, want one at the tokens field", parked)
+		}
+		if err := b.engine.AnswerBudget(runID, engine.BudgetAnswer{Raise: 10000, By: personName}); err != nil {
+			t.Fatal(err)
+		}
+		b.engine.Wait()
+		raised := customOf(b.events(runID), events.NameBudgetRaised)
+		if len(raised) != 1 || raised[0]["field"] != "tokens" {
+			t.Fatalf("budget.raised %v, want the tokens field", raised)
+		}
+		if b.status(runID) != store.RunCompleted || len(caller.calls) != 2 {
+			t.Fatalf("run %s after %d calls, want completed after 2", b.status(runID), len(caller.calls))
+		}
+		b.expectValidStream(runID)
+	})
+}
