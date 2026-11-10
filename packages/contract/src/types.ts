@@ -1342,6 +1342,53 @@ export interface PinnedTool {
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
  */
 /**
+ * The recorded answers of one connection, .baori/pinned/<connection>.answers.json, written by baori connections:record and committed. On fakes a recorded answer answers the same call of the same tool. It never holds a key, a token or a request header.
+ */
+export interface RecordedAnswers {
+  /**
+   * Recorded format version.
+   */
+  format: 1
+  /**
+   * A connection name from config/connections.ts.
+   */
+  connection: string
+  /**
+   * Each recorded call, sorted by tool and then by digest.
+   */
+  calls: RecordedCall[]
+}
+/**
+ * One call and the answer it got.
+ */
+export interface RecordedCall {
+  /**
+   * The tool, by the name granted after the connection.
+   */
+  tool: string
+  /**
+   * The hash of the tool when the call was recorded. A tool whose hash has changed since counts as unrecorded.
+   */
+  hash: string
+  /**
+   * The input the call was made with.
+   */
+  input: {
+    [k: string]: unknown
+  }
+  /**
+   * The sha256 of the canonical JSON of the input. A call with another input counts as unrecorded.
+   */
+  digest: string
+  /**
+   * The answer, with every value of an env key the connection reads removed.
+   */
+  answer: {
+    [k: string]: unknown
+  }
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [

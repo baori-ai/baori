@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "connection": "tracker",
+  "calls": [
+    {
+      "tool": "search-issues",
+      "hash": "sha256:d5cde5996ab679e7908371fec033b5da3d11f84d9cab758339b24f89647a423b",
+      "input": {
+        "query": "late parcel"
+      },
+      "digest": "sha256:f92bdff768c89e0cb659ad2d6123f781d872d607ee564b70ef361bb196505803",
+      "answer": {
+        "issues": [
+          {
+            "id": "ISSUE-7",
+            "title": "Parcel arrived late"
+          }
+        ]
+      }
+    }
+  ]
+}
