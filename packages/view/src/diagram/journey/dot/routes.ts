@@ -40,7 +40,7 @@ interface Resting {
 }
 
 const FALL = 220
-const STILL = new Set(['title', 'answer', 'expired', 'fallback', 'credits'])
+const STILL = new Set(['title', 'answer', 'expired', 'raised', 'fallback', 'credits'])
 
 const parentOf = (graph: PlanGraph, node: GraphNode): GraphNode | undefined => {
   const cut = node.path.lastIndexOf('.')

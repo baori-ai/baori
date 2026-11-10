@@ -11,8 +11,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strconv"
-	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/models"
 )
@@ -50,9 +48,22 @@ type message struct {
 }
 
 type toolSpec struct {
-	Name        string          `json:"name"`
-	Description string          `json:"description"`
-	InputSchema json.RawMessage `json:"input_schema"`
+	Name         string          `json:"name"`
+	Description  string          `json:"description"`
+	InputSchema  json.RawMessage `json:"input_schema"`
+	CacheControl *cacheControl   `json:"cache_control,omitempty"`
+}
+
+// cacheControl marks the end of a prompt prefix the provider may cache: the system prompt and the tool definition,
+// which repeat across a step's calls, and nothing else.
+type cacheControl struct {
+	Type string `json:"type"`
+}
+
+type systemBlock struct {
+	Type         string        `json:"type"`
+	Text         string        `json:"text"`
+	CacheControl *cacheControl `json:"cache_control,omitempty"`
 }
 
 type choice struct {
@@ -61,12 +72,13 @@ type choice struct {
 }
 
 type body struct {
-	Model      string     `json:"model"`
-	MaxTokens  int        `json:"max_tokens"`
-	System     string     `json:"system,omitempty"`
-	Messages   []message  `json:"messages"`
-	Tools      []toolSpec `json:"tools"`
-	ToolChoice choice     `json:"tool_choice"`
+	Model      string        `json:"model"`
+	MaxTokens  int           `json:"max_tokens"`
+	System     []systemBlock `json:"system,omitempty"`
+	Messages   []message     `json:"messages"`
+	Tools      []toolSpec    `json:"tools"`
+	ToolChoice choice        `json:"tool_choice"`
+	Stream     bool          `json:"stream,omitempty"`
 }
 
 type reply struct {
@@ -77,8 +89,10 @@ type reply struct {
 	} `json:"content"`
 	StopReason string `json:"stop_reason"`
 	Usage      struct {
-		InputTokens  int `json:"input_tokens"`
-		OutputTokens int `json:"output_tokens"`
+		InputTokens              int `json:"input_tokens"`
+		OutputTokens             int `json:"output_tokens"`
+		CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
+		CacheReadInputTokens     int `json:"cache_read_input_tokens"`
 	} `json:"usage"`
 }
 
@@ -100,27 +114,30 @@ func (c *Client) Call(ctx context.Context, req models.Request) models.Answer {
 		answer.RequestID = id
 		return answer
 	}
-	answer := decode(io.LimitReader(response.Body, mostBody))
+	var answer models.Answer
+	if req.OnText != nil {
+		answer = decodeStream(ctx, response.Body, req.OnText)
+	} else {
+		answer = decode(io.LimitReader(response.Body, mostBody))
+	}
 	answer.RequestID = id
 	return answer
 }
 
 func (c *Client) request(ctx context.Context, req models.Request) (*http.Request, error) {
-	input, err := json.Marshal(req.Input)
+	content, err := req.Message()
 	if err != nil {
-		return nil, fmt.Errorf("the step input cannot be sent: %w", err)
-	}
-	content := "The input, as JSON:\n" + string(input)
-	if req.Quote != "" {
-		content += "\n\nYour last answer did not match the schema: " + req.Quote + "\nAnswer again, matching it."
+		return nil, err
 	}
 	data, err := json.Marshal(body{
-		Model: req.Model, MaxTokens: req.MaxTokens, System: req.Prompt,
+		Model: req.Model, MaxTokens: req.MaxTokens, System: systemOf(req.Prompt),
 		Messages: []message{{Role: "user", Content: content}},
 		Tools: []toolSpec{{
 			Name: tool, Description: "Give the answer, matching the input schema.", InputSchema: req.Schema,
+			CacheControl: ephemeral(),
 		}},
 		ToolChoice: choice{Type: "tool", Name: tool},
+		Stream:     req.OnText != nil,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("the request cannot be built: %w", err)
@@ -133,6 +150,18 @@ func (c *Client) request(ctx context.Context, req models.Request) (*http.Request
 	request.Header.Set("anthropic-version", Version)
 	request.Header.Set("content-type", "application/json")
 	return request, nil
+}
+
+func ephemeral() *cacheControl {
+	return &cacheControl{Type: "ephemeral"}
+}
+
+// systemOf sends the step's prompt as one cached block, or none when the step has no prompt.
+func systemOf(prompt string) []systemBlock {
+	if prompt == "" {
+		return nil
+	}
+	return []systemBlock{{Type: "text", Text: prompt, CacheControl: ephemeral()}}
 }
 
 func failed(ctx context.Context, err error) models.Answer {
@@ -151,21 +180,13 @@ func classify(status int, header http.Header) models.Answer {
 	switch status {
 	case http.StatusTooManyRequests, http.StatusInternalServerError, http.StatusBadGateway,
 		http.StatusServiceUnavailable, 529:
-		return models.Answer{Outcome: models.OutcomeTransient, Reason: reason, RetryAfter: retryAfter(header)}
+		return models.Answer{Outcome: models.OutcomeTransient, Reason: reason, RetryAfter: models.RetryAfter(header)}
 	default:
 		if status >= http.StatusInternalServerError {
 			return models.Answer{Outcome: models.OutcomeTransient, Reason: reason}
 		}
 		return models.Answer{Outcome: models.OutcomeRefused, Reason: reason}
 	}
-}
-
-func retryAfter(header http.Header) time.Duration {
-	seconds, err := strconv.ParseFloat(header.Get("retry-after"), 64)
-	if err != nil || seconds < 0 {
-		return 0
-	}
-	return time.Duration(seconds * float64(time.Second))
 }
 
 func decode(from io.Reader) models.Answer {
@@ -175,6 +196,7 @@ func decode(from io.Reader) models.Answer {
 	}
 	result := models.Answer{
 		Outcome: models.OutcomeAnswered, TokensIn: answer.Usage.InputTokens, TokensOut: answer.Usage.OutputTokens,
+		CacheWrite: answer.Usage.CacheCreationInputTokens, CacheRead: answer.Usage.CacheReadInputTokens,
 	}
 	if answer.StopReason == cut {
 		result.Outcome = models.OutcomeInvalid

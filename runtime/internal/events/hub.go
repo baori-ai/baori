@@ -7,11 +7,13 @@ import "sync"
 type Hub struct {
 	mu   sync.Mutex
 	subs map[string]map[chan struct{}]struct{}
+	live *Live
+	taps []func(runID string, event Event)
 }
 
 // NewHub returns an empty hub.
 func NewHub() *Hub {
-	return &Hub{subs: map[string]map[chan struct{}]struct{}{}}
+	return &Hub{subs: map[string]map[chan struct{}]struct{}{}, live: NewLive()}
 }
 
 // Subscribe registers a reader for a run and returns its wake-up channel and the function that removes it.
@@ -45,4 +47,28 @@ func (h *Hub) Notify(runID string) {
 		default:
 		}
 	}
+}
+
+// Live is the streamed text the hub holds for the event streams.
+func (h *Hub) Live() *Live {
+	return h.live
+}
+
+// Text keeps a model.text of a run and wakes its readers; it is never stored in the event log.
+func (h *Hub) Text(runID string, event Event) {
+	h.live.Add(runID, event)
+	h.mu.Lock()
+	taps := h.taps
+	h.mu.Unlock()
+	for _, tap := range taps {
+		tap(runID, event)
+	}
+	h.Notify(runID)
+}
+
+// Tap is given every model.text the hub is handed, as it is handed it, such as for a check that no key is in one.
+func (h *Hub) Tap(tap func(runID string, event Event)) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.taps = append(h.taps, tap)
 }

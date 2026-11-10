@@ -83,6 +83,8 @@ type Options struct {
 	Connections *connections.Table
 	// Models makes AI steps call their models. Nil answers every AI step with its fake.
 	Models *Models
+	// Spend keeps each agent's month spend across runs and restarts. Nil enforces no month envelope.
+	Spend store.Spend
 }
 
 // Models is what a guard with live models calls; see modelcall.Models.

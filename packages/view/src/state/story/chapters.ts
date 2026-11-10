@@ -24,6 +24,8 @@ const BY_KIND: Readonly<Partial<Record<BeatKind, Flow>>> = {
   answer: 'Decide',
   expired: 'Decide',
   skipped: 'Decide',
+  budget: 'Decide',
+  raised: 'Decide',
   wait: 'Act',
   write: 'Act',
   fallback: 'Act',

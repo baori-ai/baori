@@ -4,8 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -181,4 +184,190 @@ func (r *runner) finishSettled(op store.Operation, outcome string, settlement Se
 	}
 	r.complete(a, res)
 	r.setStatus(store.RunRunning)
+}
+
+// ErrMovedOn means a budget answer came after the run already moved on: it was raised, stopped or never parked.
+var ErrMovedOn = errors.New("the run already moved on")
+
+// ErrRaise means a raise was refused: not above the spend so far, or above the highest limit the agent allows.
+var ErrRaise = errors.New("the raise was refused")
+
+// BudgetAnswer is a person's word on a run parked at its budget: a new limit, or stop.
+type BudgetAnswer struct {
+	Raise float64
+	Stop  bool
+	By    string
+}
+
+// AnswerBudget raises the limit of a run parked at its budget and resumes the step it parked on, or stops the run.
+// The first answer wins: a later one is told the run already moved on. It never answers or changes an approval.
+func (e *Engine) AnswerBudget(runID string, answer BudgetAnswer) error {
+	resumed, err := e.answerBudgetLocked(runID, answer)
+	if err != nil {
+		return err
+	}
+	if resumed {
+		e.resume(runID)
+	}
+	return nil
+}
+
+func (e *Engine) answerBudgetLocked(runID string, answer BudgetAnswer) (bool, error) {
+	defer e.lockRun(runID)()
+	r, err := e.load(runID)
+	if err != nil {
+		return false, err
+	}
+	path, parked := r.parkedStep()
+	if r.run.Status != store.RunWaiting || r.run.Reason != store.ReasonBudget || !parked {
+		return false, fmt.Errorf("run %s: %w", runID, ErrMovedOn)
+	}
+	saved, _ := r.result(path)
+	a := r.atPath(path, saved)
+	if answer.Stop {
+		r.stopAtBudget(a, answer.By, answer.By+" stopped the run at its budget")
+		return false, r.failed()
+	}
+	if err := r.raise(a, saved.Parked, saved.ParkedField, answer); err != nil {
+		return false, err
+	}
+	return true, r.failed()
+}
+
+// parkedStep finds the AI step the run parked on.
+func (r *runner) parkedStep() (string, bool) {
+	for path, res := range r.saved {
+		if res.Status == events.StatusWaiting && res.Parked != "" {
+			return path, true
+		}
+	}
+	return "", false
+}
+
+// raise checks a new limit against the spend so far and the park setting's most, records it with budget.raised and
+// sets the parked step to run again.
+func (r *runner) raise(a at, envelope, reached string, answer BudgetAnswer) error {
+	limit := r.top.Budget.Run
+	spent := r.ledger.Spent()
+	if envelope == ledger.EnvelopeMonth {
+		limit = r.top.Budget.Month
+		if total, err := r.e.options.Spend.Month(r.top.Agent, store.MonthOf(r.e.options.Clock.Now())); err == nil {
+			spent = total.Cost
+		}
+	}
+	field, old, used, most := fieldOf(limit, reached, spent, r.top.Budget.Park.Most)
+	if answer.Raise <= used || answer.Raise > most {
+		return fmt.Errorf("%w: a new %s limit must be above the %s spent so far and at most %s, the highest this "+
+			"agent allows", ErrRaise, field, ledger.Trim(used), ledger.Trim(most))
+	}
+	r.append(events.Event{Type: events.TypeCustom, Name: events.NameBudgetRaised, By: answer.By, Value: map[string]any{
+		keyStep: ref(a), "by": answer.By, "envelope": envelope, "field": field, "old": old, "new": answer.Raise,
+	}}, r.stepTrace(a))
+	if r.run.Raised == nil {
+		r.run.Raised = map[string]*plan.Envelope{}
+	}
+	r.run.Raised[envelope] = withField(limit, field, answer.Raise)
+	r.save(a.path, store.StepResult{Status: store.StepRunning, Cost: r.savedCost(a.path), Resumed: true})
+	r.run.Reason, r.run.ParkedAt = "", time.Time{}
+	r.setStatus(store.RunRunning)
+	return nil
+}
+
+// stopAtBudget ends a parked run as stopped, with budget.stopped naming who stopped it.
+func (r *runner) stopAtBudget(a at, by, sentence string) {
+	r.custom(a, events.NameBudgetStopped, map[string]any{
+		keyStep: ref(a), keyReason: sentence, "by": by, keyRunTotal: orNone(r.ledger.Spent()), keyBudget: r.top.Budget.Run,
+	})
+	r.complete(a, store.StepResult{Status: events.StatusStopped, Attempt: 1, Error: sentence})
+	r.run.Reason, r.run.ParkedAt = "", time.Time{}
+	r.endWithOutcome(flow{kind: flowStop, stoppedBy: ref(a), message: sentence}, nil)
+}
+
+// fieldOf names the field a raise changes, the one the run reached, or money when that is not known and the envelope
+// has it, with its limit, what is spent and the most.
+func fieldOf(
+	limit *plan.Envelope, reached string, spent *events.Cost, most *plan.Envelope,
+) (string, float64, float64, float64) {
+	if limit.Money != nil && reached != ledger.FieldTokens {
+		var used float64
+		if spent != nil && spent.Money != nil {
+			used = spent.Money.Amount
+		}
+		var top float64
+		if most != nil && most.Money != nil {
+			top = most.Money.Amount
+		}
+		return ledger.FieldMoney, limit.Money.Amount, used, top
+	}
+	used := 0
+	if spent != nil {
+		used = spent.Tokens()
+	}
+	top := 0
+	if most != nil {
+		top = most.Tokens
+	}
+	return ledger.FieldTokens, float64(limit.Tokens), float64(used), float64(top)
+}
+
+func withField(limit *plan.Envelope, field string, value float64) *plan.Envelope {
+	next := *limit
+	if field == ledger.FieldMoney {
+		next.Money = &plan.Money{Amount: value, Currency: limit.Money.Currency}
+		return &next
+	}
+	next.Tokens = int(value)
+	return &next
+}
+
+// raised lays the limits a person raised over the plan's budget.
+func raised(budget *plan.Budget, by map[string]*plan.Envelope) *plan.Budget {
+	if budget == nil || len(by) == 0 {
+		return budget
+	}
+	next := *budget
+	if run, ok := by[ledger.EnvelopeRun]; ok {
+		next.Run = run
+	}
+	if month, ok := by[ledger.EnvelopeMonth]; ok {
+		next.Month = month
+	}
+	return &next
+}
+
+// stopUnanswered stops every run parked at its budget that nobody answered within the park setting's wait.
+func (e *Engine) stopUnanswered(now time.Time) error {
+	runs, err := e.options.Store.Runs(store.RunWaiting)
+	if err != nil {
+		return fmt.Errorf("listing the waiting runs: %w", err)
+	}
+	found := []error{}
+	for _, run := range runs {
+		if run.Reason == store.ReasonBudget {
+			found = append(found, e.stopIfDue(run.ID, now))
+		}
+	}
+	return errors.Join(found...)
+}
+
+func (e *Engine) stopIfDue(runID string, now time.Time) error {
+	defer e.lockRun(runID)()
+	r, err := e.load(runID)
+	if err != nil {
+		return err
+	}
+	path, parked := r.parkedStep()
+	if !parked || r.top.Budget == nil || r.top.Budget.Park == nil || r.run.Reason != store.ReasonBudget ||
+		now.Before(r.run.ParkedAt.Add(r.top.Budget.Park.Wait.Value)) {
+		return nil
+	}
+	saved, _ := r.result(path)
+	r.stopAtBudget(r.atPath(path, saved), "the budget", fmt.Sprintf("nobody raised the budget within %s, so the "+
+		"budget stopped the run", r.top.Budget.Park.Wait.Text))
+	return r.failed()
+}
+
+func (r *runner) savedCost(path string) *events.Cost {
+	saved, _ := r.result(path)
+	return saved.Cost
 }

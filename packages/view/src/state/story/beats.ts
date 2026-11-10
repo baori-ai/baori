@@ -1,6 +1,7 @@
 import type { Event, Plan } from '@baori/contract'
 
 import { refOf, type Value } from '../reduce-approval.js'
+import { isLiveOnly } from '../stream/text.js'
 import { kindOfStep, parentKind, type Beat, type BeatKind } from './beat-kind.js'
 
 interface Opening {
@@ -15,11 +16,18 @@ const CUSTOM_OPENS: Readonly<Record<string, BeatKind>> = {
   'fallback.used': 'fallback',
 }
 
-export const ordered = (events: readonly Event[]): readonly Event[] =>
-  events
-    .map((event, at) => ({ event, key: event.seq ?? at }))
-    .sort((one, other) => one.key - other.key)
+/** Events in seq order; one with no seq, as streamed text, keeps its place just after the event before it. */
+export const ordered = (events: readonly Event[]): readonly Event[] => {
+  let last = 0
+  return events
+    .map((event, at) => {
+      const key = event.seq ?? (isLiveOnly(event) ? last + 0.5 : at)
+      last = event.seq ?? last
+      return { event, key, at }
+    })
+    .sort((one, other) => one.key - other.key || one.at - other.at)
     .map(({ event }) => event)
+}
 
 export const customOf = (event: Event, name: string): Value | undefined =>
   event.type === 'CUSTOM' && event.name === name ? event.value : undefined
@@ -33,9 +41,20 @@ const stepOpening = (plan: Plan, held: Opening | undefined, event: Event): Openi
   return { kind: kindOfStep(plan, path), focus: path }
 }
 
+const budgetKind = (event: Event & { readonly type: 'CUSTOM' }): BeatKind | undefined => {
+  if (event.name === 'run.parked') return event.value.reason === 'budget' ? 'budget' : undefined
+  if (event.name === 'budget.raised') return 'raised'
+  return event.name === 'budget.stopped' && typeof event.value.by === 'string'
+    ? 'raised'
+    : undefined
+}
+
+const customKind = (event: Event & { readonly type: 'CUSTOM' }): BeatKind | undefined =>
+  CUSTOM_OPENS[event.name] ?? budgetKind(event)
+
 const customOpening = (held: Opening | undefined, event: Event): Opening | undefined => {
   if (event.type !== 'CUSTOM') return undefined
-  const kind = CUSTOM_OPENS[event.name]
+  const kind = customKind(event)
   if (kind === undefined) return undefined
   const path = refOf(event.value)?.path
   const focus = kind === 'answer' ? (held?.focus ?? path) : (path ?? held?.focus)

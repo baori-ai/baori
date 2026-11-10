@@ -9,6 +9,7 @@ import type { Actions } from '../../hooks/use-actions.js'
 import type { ViewAction } from '../../state/reduce-view.js'
 import type { ViewState } from '../../state/view-state.js'
 import { ApprovalPart } from './ApprovalPart.js'
+import { BudgetPart } from './BudgetPart.js'
 import { OutputDetail } from './detail/OutputDetail.js'
 import { StepDetail } from './detail/StepDetail.js'
 import { ParkedPart } from './ParkedPart.js'
@@ -42,6 +43,7 @@ export const SidePanel = (props: SidePanelProps): ReactElement => {
       </div>
       <ApprovalPart panel={props} />
       <ParkedPart panel={props} />
+      <BudgetPart panel={props} />
       {path === OUTPUT ? (
         <OutputDetail run={state.run} />
       ) : (

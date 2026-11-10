@@ -1,4 +1,6 @@
 import type { Actor } from './actor.js'
+import type { BudgetPark } from './budget/park.js'
+import type { StreamText } from './stream/text.js'
 export const stepStatuses = [
   'running',
   'waiting',
@@ -38,6 +40,7 @@ export interface StepState {
   readonly agentOutcome?: string
   readonly dataClasses: readonly string[]
   readonly moving: boolean
+  readonly stream?: StreamText
 }
 
 type ApprovalStatus = 'pending' | 'approved' | 'declined' | 'expired' | 'skipped' | 'refused'
@@ -94,6 +97,7 @@ export interface RunState {
   readonly unknown: readonly string[]
   readonly snapshot?: unknown
   readonly messages: number
+  readonly budget?: BudgetPark
 }
 
 export const emptyRun: RunState = {

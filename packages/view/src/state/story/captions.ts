@@ -1,5 +1,6 @@
 import type { BeatKind } from './beat-kind.js'
 import type { Template } from './caption-context.js'
+import { budget, raised } from '../budget/captions.js'
 import { answer, decision, expired, finish, skipped } from './caption-decide.js'
 import { creditsCaption, titleCaption } from './frame/frame-captions.js'
 import {
@@ -28,6 +29,8 @@ const TEMPLATES: Readonly<Record<BeatKind, Template>> = {
   skipped,
   answer,
   expired,
+  budget,
+  raised,
   wait,
   write,
   fallback,

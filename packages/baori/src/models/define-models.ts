@@ -2,6 +2,10 @@
 export interface ModelPrice {
   readonly in: number
   readonly out: number
+  /** A million input tokens written to the prompt cache; without it they cost the in price. */
+  readonly cacheWrite?: number
+  /** A million input tokens read from the prompt cache; without it they cost the in price. */
+  readonly cacheRead?: number
   readonly currency: string
 }
 

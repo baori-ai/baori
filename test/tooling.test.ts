@@ -15,6 +15,8 @@ const workspaces = [
   'packages/contract',
   'packages/baori',
   'packages/model-anthropic',
+  'packages/model-local',
+  'packages/model-openai',
   'packages/view',
   'examples/acme-shop',
 ]

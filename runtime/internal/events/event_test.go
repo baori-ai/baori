@@ -133,3 +133,14 @@ func TestAnEmptyActorReadsAsNone(t *testing.T) {
 		t.Error("a set actor changed")
 	}
 }
+
+func TestACostCountsEveryTokenAgainstATokenBudgetAndNoCostCountsNone(t *testing.T) {
+	cost := &events.Cost{TokensIn: 10, TokensOut: 5, CacheWriteTokens: 3, CacheReadTokens: 2}
+	if got := cost.Tokens(); got != 20 {
+		t.Errorf("tokens %d, want 20", got)
+	}
+	var none *events.Cost
+	if got := none.Tokens(); got != 0 {
+		t.Errorf("no cost counts %d tokens, want 0", got)
+	}
+}

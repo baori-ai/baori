@@ -9,10 +9,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/models"
-	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -24,8 +24,7 @@ type Models struct {
 	Limit   time.Duration
 }
 
-// Step is one AI step as its attempts see it, with the plan around it: the agent, its granted connections and the
-// run's budget envelope, nil when the run has none.
+// Step is one AI step as its attempts see it, with the plan around it: the agent and its granted connections.
 type Step struct {
 	Path        string
 	Name        string
@@ -35,21 +34,30 @@ type Step struct {
 	Limit       time.Duration
 	Agent       string
 	Connections []string
-	Budget      *plan.Envelope
+	// Stream sends the answer's text live as it arrives; it is false for a step whose data is not public.
+	Stream bool
 }
 
-// Host is what the run gives the attempts: its events, its spend, its schema check and its clock.
+// Host is what the run gives the attempts: its events, its budget ledger, its schema check and its clock.
 type Host interface {
 	// Emit appends a custom event about the step.
 	Emit(name string, value map[string]any)
-	// Spent is what the run has spent so far, before this step.
-	Spent() scope.Tally
+	// Reserve holds a call's worst case against every envelope of the step, or says why it does not fit.
+	Reserve(id string, worst *events.Cost) *ledger.Refusal
+	// Settle closes a reservation at what the call cost, an estimate when it was cut off; nil releases it.
+	Settle(id string, cost *events.Cost, estimate bool)
+	// Park says whether the run waits at the envelope a refusal names for a person, rather than failing.
+	Park(refusal *ledger.Refusal, sentence string) bool
 	// StopOnce records the run's budget stop and says whether this was the first.
 	StopOnce(sentence string) bool
 	// Check lets an output in when it meets the step's schema, giving it as the step keeps it.
 	Check(output any) (any, error)
 	// Sleep waits, or gives the context's error.
 	Sleep(ctx context.Context, d time.Duration) error
+	// Now is the run's clock.
+	Now() time.Time
+	// Text sends a piece of an attempt's streamed answer live, under its sequence number; it is never stored.
+	Text(attemptID string, sequence int, text string)
 }
 
 const (
@@ -114,10 +122,12 @@ type turn struct {
 func (c *call) tryModel(ctx context.Context, entry models.Entry) (store.StepResult, bool) {
 	t := &turn{}
 	for {
-		if res, refused := c.authorize(entry); refused {
+		req := c.request(entry, t.quote)
+		id := fmt.Sprintf("%s/%d", c.step.Path, c.attempts+1)
+		if res, refused := c.authorize(entry, req, id); refused {
 			return res, true
 		}
-		answer := c.attempt(ctx, entry, t.quote)
+		answer := c.attempt(ctx, entry, req, id)
 		if ctx.Err() != nil {
 			return c.result(failure(fmt.Errorf("step %s: %w", c.step.Path, ctx.Err()), c.attempts)), true
 		}

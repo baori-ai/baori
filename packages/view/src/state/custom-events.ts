@@ -13,7 +13,9 @@ import {
   stringOf,
   type Value,
 } from './reduce-approval.js'
+import { answered as budgetAnswered, answerOf, parkOf } from './budget/park.js'
 import { firstLine, type RunState } from './run-state.js'
+import { attemptEnded, textArrived } from './stream/text.js'
 
 export type CustomName = (Event & { readonly type: 'CUSTOM' })['name']
 
@@ -80,10 +82,26 @@ const agentFinished = stepEvent((value) => (step) => {
   return outcome === undefined ? step : { ...step, agentOutcome: outcome }
 })
 
-const parked = (run: RunState, value: Value): RunState => ({
-  ...written(run, { ...value, outcome: 'unknown' }),
-  status: 'parked',
-  sentence: stated(value),
+const parked = (run: RunState, value: Value): RunState =>
+  value.reason === 'budget'
+    ? {
+        ...run,
+        status: 'waiting',
+        sentence: firstLine(stringOf(value, 'sentence') ?? ''),
+        budget: parkOf(value),
+      }
+    : {
+        ...written(run, { ...value, outcome: 'unknown' }),
+        status: 'parked',
+        sentence: stated(value),
+      }
+
+const budgetRaised = (run: RunState, value: Value): RunState => ({
+  ...budgetAnswered(run, answerOf(value, false)),
+  status: 'running',
+  sentence: `${stringOf(value, 'by') ?? 'someone'} raised the ${stringOf(value, 'envelope') ?? 'run'} ${
+    stringOf(value, 'field') ?? 'money'
+  } limit from ${String(value.old)} to ${String(value.new)}`,
 })
 
 const dataFlow = (run: RunState, value: Value): RunState => {
@@ -96,7 +114,7 @@ const dataFlow = (run: RunState, value: Value): RunState => {
 const costUpdated = (run: RunState, value: Value): RunState => ({ ...run, cost: value.runTotal })
 
 const budgetStopped = (run: RunState, value: Value): RunState => ({
-  ...run,
+  ...budgetAnswered(run, answerOf(value, true)),
   sentence: stated(value),
 })
 
@@ -116,7 +134,9 @@ export const customHandlers: Readonly<
   'gate.stopped': gateStopped,
   'cost.updated': costUpdated,
   'budget.stopped': budgetStopped,
-  'model.attempt': same,
+  'budget.raised': budgetRaised,
+  'model.attempt': stepEvent(attemptEnded),
+  'model.text': stepEvent(textArrived),
   'data.flow': dataFlow,
   'guard.blocked': blocked,
   'notify.sent': notified,

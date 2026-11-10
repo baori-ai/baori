@@ -12,6 +12,8 @@
     "packages/*/test",
     "packages/*/scripts",
     "packages/model-anthropic/index.d.ts",
+    "packages/model-local/index.d.ts",
+    "packages/model-openai/index.d.ts",
     "examples/*/**/*.ts"
   ],
   "exclude": ["**/dist", "**/node_modules", "test/__fixtures__/tmp-*"]

@@ -244,3 +244,12 @@ void test('AC-8: a success that is not a list stops with the invalid manifest se
   assert.match(message, /^app\/agents\/vague\/agent\.yaml is not/)
   assert.match(message, /\/success must be array/)
 })
+
+void test('#26: the agent budget park setting reaches the compiled plan', async () => {
+  const plan = await compile('flows/happy.ts', 'Happy')
+  assert.ok(checkPlan(plan).ok)
+  assert.deepEqual(plan.budget?.park, {
+    most: { money: { amount: 5, currency: 'EUR' } },
+    wait: '1h',
+  })
+})

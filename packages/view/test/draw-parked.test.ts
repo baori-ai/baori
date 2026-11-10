@@ -19,6 +19,7 @@ const actions: Actions = {
   answer: resolved,
   freshRead: resolved,
   settle: resolved,
+  budget: resolved,
 }
 const parked = {
   runId: 'run',

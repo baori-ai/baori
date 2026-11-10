@@ -356,6 +356,16 @@ export interface Schema1 {
 export interface Budget {
   run?: Envelope
   month?: Envelope
+  /**
+   * Opt-in: at its run or month money or token budget the run waits for a person who can raise the limit or stop it, instead of failing. Without it the run fails at its budget.
+   */
+  park?: {
+    most: Envelope1
+    /**
+     * A duration such as 5s, 10m, 2d, 1w.
+     */
+    wait: string
+  }
 }
 /**
  * A budget envelope. A child envelope can never exceed the envelope it sits in.
@@ -369,6 +379,15 @@ export interface Envelope {
 export interface Money {
   amount: number
   currency: string
+}
+/**
+ * A budget envelope. A child envelope can never exceed the envelope it sits in.
+ */
+export interface Envelope1 {
+  money?: Money
+  tokens?: number
+  steps?: number
+  time?: Duration
 }
 /**
  * The agent's promise, copied from agent.yaml by the compiler. Set on the top-level plan only; an inlined sub-agent plan carries none.
@@ -797,6 +816,8 @@ export type Custom = {
     | 'approval.bound'
     | 'approval.refused'
     | 'approval.expired'
+    | 'budget.raised'
+    | 'model.text'
   value: {
     [k: string]: unknown
   }
@@ -876,6 +897,14 @@ export interface Cost {
   tokensIn?: number
   tokensOut?: number
   cached?: boolean
+  /**
+   * Input tokens written to the prompt cache, priced at the cache-write rate and not counted in tokensIn.
+   */
+  cacheWriteTokens?: number
+  /**
+   * Input tokens read from the prompt cache, priced at the cache-read rate and not counted in tokensIn.
+   */
+  cacheReadTokens?: number
 }
 export interface RunError {
   type: 'RUN_ERROR'
@@ -1190,12 +1219,20 @@ export interface Model {
   price: Price
 }
 /**
- * The price of a million tokens in and out, in the agent's budget currency.
+ * The price of a million tokens in and out, in the agent's budget currency, and of a million tokens written to and read from the prompt cache when the driver caches.
  */
 export interface Price {
   in: number
   out: number
   currency: string
+  /**
+   * A million input tokens written to the prompt cache. Without it they cost the in price.
+   */
+  cacheWrite?: number
+  /**
+   * A million input tokens read from the prompt cache. Without it they cost the in price.
+   */
+  cacheRead?: number
 }
 
 /**
@@ -1225,6 +1262,8 @@ export const customEventNames = [
   'approval.bound',
   'approval.refused',
   'approval.expired',
+  'budget.raised',
+  'model.text',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

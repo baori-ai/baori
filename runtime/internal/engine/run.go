@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -45,15 +47,23 @@ type flow struct {
 }
 
 type runner struct {
-	e       *Engine
-	run     store.Run
-	top     *plan.Plan
-	mu      sync.Mutex
-	saved   map[string]store.StepResult
-	spend   scope.Tally
+	e     *Engine
+	run   store.Run
+	top   *plan.Plan
+	mu    sync.Mutex
+	saved map[string]store.StepResult
+	// ledger holds what the run spent and the reservations of its model calls.
+	ledger  *ledger.Ledger
 	failure error
 	// budgetStop is the stated sentence once the run reached its budget.
 	budgetStop string
+	// month is the agent's month envelope in the spend store, nil when none is enforced.
+	month *ledger.Spend
+	// steps counts the steps started on the live path, and stretch is when this stretch of the run began.
+	steps   int
+	stretch time.Time
+	// parked is set once an AI step parked at its budget in this stretch.
+	parked bool
 }
 
 // worker gives the worker this run started on, including after a resume, an answer or a settlement.
@@ -70,10 +80,18 @@ func (e *Engine) load(runID string) (*runner, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading the plan of run %s: %w", runID, err)
 	}
+	top.Budget = raised(top.Budget, run.Raised)
 	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
+	r.month = r.monthOf()
+	r.steps = run.Steps
+	if r.month != nil {
+		r.ledger = ledger.New(r.month, r.limits()...)
+	} else {
+		r.ledger = ledger.New(nil, r.limits()...)
+	}
 	for _, step := range steps {
 		r.saved[step.Path] = step
-		r.count(step)
+		r.count(step.Path, step)
 	}
 	return r, nil
 }
@@ -89,7 +107,12 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		return
 	}
 	r.setStatus(store.RunRunning)
+	r.stretch = r.e.options.Clock.Now()
 	top := frame{scope: r.newScope(r.run.Input), parent: r.run.RootSpan}
+	if sentence := r.monthRefused(); sentence != "" {
+		r.finish(ctx, top.scope, flow{kind: flowFail, message: sentence})
+		return
+	}
 	r.finish(ctx, top.scope, r.runSteps(ctx, top, r.top.Steps))
 }
 
@@ -125,7 +148,11 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 }
 
 func (r *runner) finish(ctx context.Context, sc *scope.Scope, outcome flow) {
+	r.closeStretch()
 	if outcome.kind == flowPause {
+		if r.parked {
+			r.run.Reason, r.run.ParkedAt = store.ReasonBudget, r.e.options.Clock.Now()
+		}
 		r.setStatus(outcome.status)
 		return
 	}
@@ -196,7 +223,7 @@ func (r *runner) endWithError(final flow) {
 func (r *runner) endWithOutcome(final flow, result any) {
 	outcome := events.Event{
 		Type: events.TypeRunFinished, ThreadID: r.run.ThreadID, Outcome: events.OutcomeCompleted, Result: result,
-		Cost: r.spend.Total(), DurationMs: events.Millis(r.e.options.Clock.Now().Sub(r.run.Created)),
+		Cost: r.ledger.Spent(), DurationMs: events.Millis(r.e.options.Clock.Now().Sub(r.run.Created)),
 	}
 	status := store.RunCompleted
 	if final.kind == flowStop {
@@ -253,17 +280,17 @@ func (r *runner) result(path string) (store.StepResult, bool) {
 func (r *runner) save(path string, res store.StepResult) {
 	r.mu.Lock()
 	r.saved[path] = res
-	r.count(res)
+	r.count(path, res)
 	r.mu.Unlock()
 	if err := r.e.options.Store.SaveStep(r.run.ID, path, res); err != nil {
 		r.fail(fmt.Errorf("saving step %s: %w", path, err))
 	}
 }
 
-func (r *runner) count(res store.StepResult) {
-	if !r.spend.Add(res.Cost) {
+func (r *runner) count(path string, res store.StepResult) {
+	if !r.ledger.Count(path, res.Cost) {
 		r.e.options.Logger.Warn("a cost in another currency is left out of the run total",
-			slog.String("runId", r.run.ID), slog.String("stepId", res.Path))
+			slog.String("runId", r.run.ID), slog.String("stepId", path))
 	}
 }
 

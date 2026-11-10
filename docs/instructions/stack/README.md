@@ -24,10 +24,12 @@ npm workspaces, one lockfile: `package-lock.json` at the root. Workspaces, in th
 | `packages/contract`  | `@baori/contract` | Built: schemas, generated types, validators, tests                                                              |
 | `packages/baori`     | `baori`           | Built: step classes, flow builder, compiler, the worker, the fakes, the CLI (`baori build`, `baori dev`, `baori dev --live`, `baori doctor`), `defineModels`, tests |
 | `packages/model-anthropic` | `@baori/model-anthropic` | Built: the Anthropic driver's metadata, its pinned model ids, default prices and most output tokens, read by `baori build`. The calls are made by the guard. See [models](../models/README.md) and [drivers](../drivers/README.md) |
+| `packages/model-local` | `@baori/model-local` | Built: the local driver's metadata for an OpenAI-compatible server on your machine, read by `baori build`. The calls are made by the guard. See [drivers](../drivers/README.md) |
+| `packages/model-openai` | `@baori/model-openai` | Built: the OpenAI driver's metadata, its pinned model ids, prices and most output tokens, read by `baori build`. The calls are made by the guard. See [drivers](../drivers/README.md) |
 | `packages/view`      | `@baori/view`     | Built: the Vite and React view, its tests, `src/tokens.css`, `public/brand.html` and the bundled fonts          |
 | `examples/acme-shop` | `acme-shop`       | Source: the refund and fraud-check agents, tests                                                                |
 
-All five are `private: true`; nothing is published.
+All seven are `private: true`; nothing is published.
 
 ## Dependencies
 

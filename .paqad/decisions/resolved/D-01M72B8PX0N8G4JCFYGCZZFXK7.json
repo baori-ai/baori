@@ -1,0 +1,59 @@
+{
+  "id": "D-01M72B8PX0N8G4JCFYGCZZFXK7",
+  "category": "spec.change",
+  "title": "#25 sign-off: a call is refused when its worst case does not fit",
+  "context": "Today (owner ruling on #20) a live call is sent while any budget remains, and the one answer that goes over is counted in full. #25 replaces this: before each call the guard reserves its worst-case cost (most input tokens plus max output tokens, times the pinned price) against what remains of the run (and month) budget, and settles to the real cost after. A call whose worst case does not fit is refused, even if its real answer would have fitted. Two parallel AI steps can then never both pass on the same remaining budget.",
+  "options": [
+    {
+      "option_key": "accept",
+      "label": "Accept: refuse a call whose worst case does not fit; no overrun is ever counted",
+      "one_line_preview": "Accept: refuse a call whose worst case does not fit; no overrun is ever counted",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "allow-last",
+      "label": "Reserve and settle, but still send the last call when its worst case does not fit and count that one overrun in full",
+      "one_line_preview": "Reserve and settle, but still send the last call when its worst case does not fit and count that one overrun in full",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep",
+      "label": "Keep today's rule (one overrun counted in full); reserve only to stop parallel steps passing on the same total",
+      "one_line_preview": "Keep today's rule (one overrun counted in full); reserve only to stop parallel steps passing on the same total",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "accept",
+  "created_at": "2026-11-10T09:05:16.705Z",
+  "status": "resolved",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "F6 (D-01M70Q45628E06HMPNNVEBG1JK) is the one-overrun rule this question replaces; its reason does not answer whether to replace it."
+  },
+  "chosen": "accept",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:50.814Z",
+  "decision_id": "D-01M72B8PX0N8G4JCFYGCZZFXK7",
+  "fingerprint": "sha256:a335ad5eebad48c0d680498aa6c6aed91efab7d330540047f9d9a9c9cb3e49b5",
+  "question": "#25 sign-off: a call is refused when its worst case does not fit",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-12-10T09:05:16.705Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "accept",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:50.814Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}
