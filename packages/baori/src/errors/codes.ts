@@ -127,6 +127,8 @@ export const catalogCodes = [
   'models-outside-file',
   'dev-live-grey',
   'dev-live-no-models',
+  'connection-bad-address',
+  'connection-insecure-address',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]
