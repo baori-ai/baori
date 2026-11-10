@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { Models } from '@baori/contract'
+import type { ConnectorTools, Models } from '@baori/contract'
 
 import type { ConfigCompiled } from '../../compile/config/child-main.js'
 import { configTypesText } from '../../connections/config-types.js'
 import { envExampleText } from '../../connections/env-example.js'
+import { toolsText } from '../../connectors/compile-tools.js'
 import { realFolder } from './plans-folder.js'
 import { writeWhole } from './write-whole.js'
 
@@ -41,6 +42,19 @@ export function writeConfigFiles(root: string, compiled: ConfigCompiled): void {
   writeChanged(join(root, connectionsFile), `${JSON.stringify(compiled.connections, null, 2)}\n`)
   writeChanged(join(root, configTypesFile), configTypesText(compiled))
   writeChanged(join(root, envExampleFile), envExampleText(compiled.keys))
+}
+
+/** The compiled connector tools, beside the plans folder: the file the worker, doctor and the guard read. */
+export const toolsFile = '.baori/tools.json'
+
+/**
+ * Writes the connector tools, only when the text changed. A project with no connector tool gets no
+ * file, and one that had tools before gets the empty table.
+ */
+export function writeToolsFile(root: string, tools: ConnectorTools): void {
+  const file = join(root, toolsFile)
+  if (Object.keys(tools.tools).length === 0 && textOf(file) === undefined) return
+  writeChanged(file, toolsText(tools))
 }
 
 /** Writes the models file, only when its text changed. */

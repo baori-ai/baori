@@ -2,6 +2,7 @@ import type { CatalogCode } from '../../src/index.js'
 import { listTools } from '../../src/connectors/mcp/guard-mcp.js'
 import { failing, fakeMcp, listed, search, trackerProject } from './support.js'
 import { mcpConnection } from '../../src/connectors/mcp/accept.js'
+import { mcpTools } from '../../src/connectors/compile-tools.js'
 import { buildProject } from '../../src/cli/build/build-project.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
@@ -52,6 +53,17 @@ export const mcpCases: readonly Case[] = [
     (): Promise<unknown> =>
       Promise.resolve().then(() =>
         mcpConnection({ connections: { format: 1, connections: {} } }, 'ghost'),
+      ),
+  ],
+  [
+    'connector-read-unknown',
+    'a read mark for a tool the pin does not hold',
+    (): Promise<unknown> =>
+      Promise.resolve().then(() =>
+        mcpTools(
+          { format: 1, connections: { t: { driver: 'mcp', settings: { read: ['x'] }, env: [] } } },
+          [{ format: 1, connection: 't', protocol: '2025-06-18', tools: [] }],
+        ),
       ),
   ],
   ['connector-guard-failed', 'a guard that prints no answer', answered(undefined)],
