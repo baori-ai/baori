@@ -23,6 +23,9 @@
     "index.d.ts",
     "README.md"
   ],
+  "dependencies": {
+    "@baori/contract": "*"
+  },
   "baori": {
     "driver": "anthropic",
     "kind": "model",

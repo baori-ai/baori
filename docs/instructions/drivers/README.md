@@ -22,7 +22,7 @@ type Caller interface {
 
 ## The metadata package
 
-`@baori/model-<driver>` holds no logic. Its `package.json` carries a `baori` block, and its one module, typed by `index.d.ts`, gives that block as data:
+`@baori/model-<driver>` holds no logic. Its `package.json` carries a `baori` block, and its one module, typed by `index.d.ts` with the `DriverMetadata` type from `@baori/contract`, gives that block as data:
 
 ```json
 {
