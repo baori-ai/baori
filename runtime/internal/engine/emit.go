@@ -330,9 +330,12 @@ func (r *runner) callLimit(a at) time.Duration {
 
 // limitReached counts a step started on the live path against the run and month steps envelopes, and refuses it once
 // a steps or time limit is reached, so its fallback takes over or the run ends. A fallback is neither counted nor
-// refused.
+// refused, and nor is a step resumed after a raise, which took its step when it first started.
 func (r *runner) limitReached(a at) (store.StepResult, bool) {
 	if a.fallback || r.e.options.Models == nil {
+		return store.StepResult{}, false
+	}
+	if prior, ok := r.result(a.path); ok && prior.Status == store.StepRunning && prior.Resumed {
 		return store.StepResult{}, false
 	}
 	refusal := r.countStep(a)

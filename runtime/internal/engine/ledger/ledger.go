@@ -69,6 +69,8 @@ type hold struct {
 type Ledger struct {
 	mu     sync.Mutex
 	saved  scope.Tally
+	steps  map[string]*events.Cost
+	order  []string
 	holds  map[string]hold
 	limits []Limit
 	month  Month
@@ -82,11 +84,12 @@ func New(month Month, limits ...Limit) *Ledger {
 			enforced = append(enforced, limit)
 		}
 	}
-	return &Ledger{holds: map[string]hold{}, limits: enforced, month: month}
+	return &Ledger{holds: map[string]hold{}, steps: map[string]*events.Cost{}, limits: enforced, month: month}
 }
 
-// Count lands a step's result: its cost joins what the run spent and the holds of its calls go. It says whether the
-// cost's money fitted the run's currency.
+// Count lands a step's result: its cost, the whole of what the step spent so far, takes the place of any cost it
+// landed before in what the run spent, and the holds of its calls go. It says whether the cost's money fitted the
+// run's currency.
 func (l *Ledger) Count(step string, cost *events.Cost) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -95,7 +98,19 @@ func (l *Ledger) Count(step string, cost *events.Cost) bool {
 			delete(l.holds, call)
 		}
 	}
-	return l.saved.Add(cost)
+	if _, seen := l.steps[step]; !seen {
+		l.order = append(l.order, step)
+	}
+	l.steps[step] = cost
+	var tally scope.Tally
+	fits := true
+	for _, path := range l.order {
+		if !tally.Add(l.steps[path]) && path == step {
+			fits = false
+		}
+	}
+	l.saved = tally
+	return fits
 }
 
 // Spent is what the run's saved steps cost, nil before any cost.

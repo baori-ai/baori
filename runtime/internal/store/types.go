@@ -96,7 +96,10 @@ type StepResult struct {
 	// Parked names the envelope an AI step parked at, waiting for a person to raise it or stop the run.
 	Parked string `json:"parked,omitempty"`
 	// ParkedField names the field of that envelope it reached, money or tokens, the one a raise changes.
-	ParkedField string          `json:"parkedField,omitempty"`
+	ParkedField string `json:"parkedField,omitempty"`
+	// Resumed marks an AI step set to run again after a raise. It took its step of the steps budget when it first
+	// started, so it takes none again.
+	Resumed     bool            `json:"resumed,omitempty"`
 	Unreachable bool            `json:"unreachable,omitempty"`
 	GateUnread  bool            `json:"gateUnread,omitempty"`
 	CutOff      bool            `json:"cutOff,omitempty"`
