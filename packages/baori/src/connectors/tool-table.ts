@@ -9,11 +9,6 @@ export function setToolTable(tools: ConnectorTools | undefined): void {
   table = tools
 }
 
-/** The compiled connector tools this process was handed, or none. */
-export function toolTable(): ConnectorTools | undefined {
-  return table
-}
-
 /** One connector tool by its grant name. A name the table does not hold stops with a sentence. */
 export function connectorTool(name: string): ConnectorTool {
   const known = table?.tools[name]
