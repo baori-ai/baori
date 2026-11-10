@@ -11,6 +11,9 @@ import (
 )
 
 const (
+	named   = "chat.test"
+	address = "https://" + named + "/v1"
+	refund  = "refund"
 	opened  = `data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"answer","arguments":""}}]}}]}`
 	piece   = `data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"type\":\"refund\"}"}}]}}]}`
 	usage   = `data: {"choices":[],"usage":{"prompt_tokens":120,"completion_tokens":9}}`
@@ -22,7 +25,7 @@ const (
 func stream(ctx context.Context, frames ...string) (models.Answer, bool, []string) {
 	s := &stub{status: 200, body: strings.Join(frames, "\n\n") + "\n\n"}
 	var pieces []string
-	answer, counted := (&chat.Client{URL: "https://chat.test/v1", Named: "chat.test", Key: sentinel, Doer: s}).Call(
+	answer, counted := (&chat.Client{URL: address, Named: named, Key: sentinel, Doer: s}).Call(
 		ctx, models.Request{
 			Model: "gpt-5-mini-2025-08-07", Input: map[string]any{}, Schema: json.RawMessage(`{"type":"object"}`),
 			MaxTokens: 256, OnText: func(text string) { pieces = append(pieces, text) },
@@ -36,7 +39,7 @@ func TestAC31AStreamedFunctionCallJoinsToTheAnswerWithItsCounts(t *testing.T) {
 	if answer.Outcome != models.OutcomeAnswered || !counted || answer.TokensIn != 120 || answer.TokensOut != 9 {
 		t.Fatalf("answer %+v, counted %v", answer, counted)
 	}
-	if output, _ := answer.Output.(map[string]any); output["type"] != "refund" || answer.RequestID != "req_1" {
+	if output, _ := answer.Output.(map[string]any); output["type"] != refund || answer.RequestID != "req_1" {
 		t.Fatalf("output %v, request %q", answer.Output, answer.RequestID)
 	}
 	if strings.Join(pieces, "") != `{"type":"refund"}` {
@@ -46,8 +49,8 @@ func TestAC31AStreamedFunctionCallJoinsToTheAnswerWithItsCounts(t *testing.T) {
 
 // Proves AC-31.
 func TestAC31AStreamCutAtItsMostTokensOrWithNoAnswerCallIsInvalid(t *testing.T) {
-	if answer, _, _ := stream(context.Background(), opened, piece, cutOff, ended); answer.Outcome != models.OutcomeInvalid ||
-		!strings.Contains(answer.Reason, "cut off") {
+	answer, _, _ := stream(context.Background(), opened, piece, cutOff, ended)
+	if answer.Outcome != models.OutcomeInvalid || !strings.Contains(answer.Reason, "cut off") {
 		t.Errorf("a cut stream gave %+v", answer)
 	}
 	if answer, _, pieces := stream(context.Background(), stopped, ended); answer.Outcome != models.OutcomeInvalid ||
@@ -58,10 +61,11 @@ func TestAC31AStreamCutAtItsMostTokensOrWithNoAnswerCallIsInvalid(t *testing.T) 
 
 // Proves AC-32.
 func TestAC32AStreamThatBreaksIsATimeoutUnlessItsUsageArrived(t *testing.T) {
-	if answer, counted, _ := stream(context.Background(), opened, piece); answer.Outcome != models.OutcomeTimeout || counted {
+	answer, counted, _ := stream(context.Background(), opened, piece)
+	if answer.Outcome != models.OutcomeTimeout || counted {
 		t.Errorf("a broken stream with no usage gave %+v, counted %v", answer, counted)
 	}
-	answer, counted, _ := stream(context.Background(), opened, usage)
+	answer, counted, _ = stream(context.Background(), opened, usage)
 	if answer.Outcome != models.OutcomeTransient || !counted || answer.TokensIn != 120 {
 		t.Errorf("a broken stream after its usage gave %+v, counted %v", answer, counted)
 	}
