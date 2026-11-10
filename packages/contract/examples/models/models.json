@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "models": {
+    "cheap": [
+      {
+        "driver": "anthropic",
+        "connection": "anthropic",
+        "model": "claude-haiku-4-5",
+        "maxTokens": 1024,
+        "price": { "in": 0.95, "out": 4.6, "currency": "EUR" }
+      }
+    ],
+    "strong": [
+      {
+        "driver": "anthropic",
+        "connection": "anthropic",
+        "model": "claude-sonnet-4-5",
+        "maxTokens": 1024,
+        "price": { "in": 2.8, "out": 14, "currency": "EUR" }
+      },
+      {
+        "driver": "anthropic",
+        "connection": "anthropic",
+        "model": "claude-haiku-4-5",
+        "maxTokens": 1024,
+        "price": { "in": 0.95, "out": 4.6, "currency": "EUR" }
+      }
+    ]
+  },
+  "prompts": {
+    "classify-ticket": "Classify the support ticket as a refund, a question or a complaint."
+  }
+}

@@ -47,7 +47,7 @@ void test('AC-23: an env key entry holding a value is refused, so no value has a
 
 void test('AC-23: agent.yaml grants connections as name:read or name:write and nothing else', () => {
   assert.ok(checkManifest(manifest()).ok)
-  assert.deepEqual(manifest().connections, ['shop:read', 'payments:write'])
+  assert.deepEqual(manifest().connections, ['shop:read', 'payments:write', 'anthropic:read'])
   assert.equal(checkManifest({ ...manifest(), connections: ['shop'] }).ok, false)
   assert.equal(checkManifest({ ...manifest(), connections: ['shop:admin'] }).ok, false)
   assert.equal(checkManifest({ ...manifest(), connections: ['shop:read', 'shop:read'] }).ok, false)

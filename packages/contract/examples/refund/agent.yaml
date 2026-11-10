@@ -26,7 +26,7 @@ entry: [http, mcp, webhook:zendesk]
 input: Ticket                     # exported from the agent's code
 output: RefundResult
 
-connections: [shop:read, payments:write]
+connections: [shop:read, payments:write, anthropic:read]
 
 tools:
   lookup-order: read
@@ -44,6 +44,7 @@ steps:
   classify-ticket: cheap
   draft-refund-reply:
     model: strong
+    prompt: prompts/draft-refund-reply.md
     skill: writing-refund-replies@1.0.0
 
 agents: [fraud-check]

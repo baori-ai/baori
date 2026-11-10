@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -80,7 +81,12 @@ type Options struct {
 	// Connections is the compiled connections file. In live mode a tool step reaches only its connection's hosts,
 	// and nil reaches nothing.
 	Connections *connections.Table
+	// Models makes AI steps call their models. Nil answers every AI step with its fake.
+	Models *Models
 }
+
+// Models is what a guard with live models calls; see modelcall.Models.
+type Models = modelcall.Models
 
 // Engine runs plans. Each run is driven by a goroutine the engine owns; Close stops them and waits.
 type Engine struct {
@@ -176,7 +182,7 @@ func (e *Engine) checkStep(path string, s *plan.Step) error {
 	if _, known := e.kinds[s.Kind]; !known {
 		return fmt.Errorf("%w: step %s is a %s step, which is not supported by this guard yet", ErrRefused, path, s.Kind)
 	}
-	if s.Kind == plan.KindAI && e.options.Mode == ModeLive {
+	if s.Kind == plan.KindAI && e.options.Mode == ModeLive && e.options.Models == nil {
 		return fmt.Errorf("%w: step %s is an ai step, which is not supported by this guard yet in live mode",
 			ErrRefused, path)
 	}

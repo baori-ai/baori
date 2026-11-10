@@ -45,6 +45,8 @@ type serveOptions struct {
 	allowRemote bool
 	view        string
 	samples     string
+	models      string
+	modelsLive  bool
 }
 
 func parseServe(args []string) (serveOptions, error) {
@@ -60,11 +62,13 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.StringVar(&options.mode, "mode", engine.ModeFakes, "fakes or live")
 	flags.StringVar(&options.view, "view", "", "folder of the built view")
 	flags.StringVar(&options.samples, "samples", "", "folder of sample inputs, for development")
+	flags.StringVar(&options.models, "models", ".baori/models.json", "the compiled models")
+	flags.BoolVar(&options.modelsLive, "models-live", false, "call the models AI steps name, tools stay as the mode says")
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
-			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --connections, --worker, --mode, --view, --samples "+
-				"and --allow-remote", err)
+			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --connections, --worker, --mode, --view, --samples, "+
+				"--models, --models-live and --allow-remote", err)
 	}
 	if flags.NArg() > 0 {
 		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
@@ -118,17 +122,27 @@ type serving struct {
 	logger  *slog.Logger
 	// clock is the time the engine, the door and the scheduler read. Nil is the system clock.
 	clock scheduler.Clock
+	// env reads the guard's environment for a model key. Nil is the process environment.
+	env func(string) string
 }
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
 func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error) {
+	table := loadConnections(s)
+	if s.env == nil {
+		s.env = osEnv
+	}
+	live, err := liveModels(s, table)
+	if err != nil {
+		return nil, nil, err
+	}
 	client := worker.New(s.options.worker)
 	checkWorker(ctx, client, s)
 	memoryStore := memory.New()
 	hub := events.NewHub()
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
-		Clock: s.clock, Logger: s.logger, Connections: loadConnections(s),
+		Clock: s.clock, Logger: s.logger, Connections: table, Models: live,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	if err := plans.Reload(); err != nil {
@@ -148,7 +162,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 			Keys: keys.NewStore(s.options.keys), Limiter: door.NewLimiter(), Live: s.options.mode == engine.ModeLive,
 		},
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
-		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples),
+		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 	})
 	return e, api, nil

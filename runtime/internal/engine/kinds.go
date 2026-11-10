@@ -113,6 +113,9 @@ func (r *runner) runCode(ctx context.Context, a at) store.StepResult {
 }
 
 func (r *runner) runAI(ctx context.Context, a at) store.StepResult {
+	if r.e.options.Models != nil {
+		return r.runModel(ctx, a)
+	}
 	return r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		answer, err := r.worker().Fake(ctx, wire.FakeRequest{
 			Agent: r.top.Agent, Path: a.path, Step: a.step.Step, Input: a.input,

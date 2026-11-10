@@ -116,6 +116,7 @@ export const customHandlers: Readonly<
   'gate.stopped': gateStopped,
   'cost.updated': costUpdated,
   'budget.stopped': budgetStopped,
+  'model.attempt': same,
   'data.flow': dataFlow,
   'guard.blocked': blocked,
   'notify.sent': notified,

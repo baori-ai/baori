@@ -4,7 +4,9 @@ import { join } from 'node:path'
 import { checkConnections, checkPlan, type Connections } from '@baori/contract'
 
 import { environmentKeys, type Environment } from '../../config.js'
+import { registerDrivers } from '../../connections/drivers.js'
 import { connectionHealth, type Health } from '../../connections/health.js'
+import { asDriver, modelDrivers } from '../../models/registry.js'
 import { doctorBadFile, doctorNoBuild } from '../../errors/config/doctor.js'
 import { connectionsFile } from '../build/config-files.js'
 import { plansFolder } from '../build/plans-folder.js'
@@ -60,6 +62,7 @@ function grantedIn(root: string): Set<string> {
 
 /** Judges every compiled connection; ready unless live mode finds a granted connection grey. */
 export function doctorReport({ root, mode, environment }: DoctorAsk): DoctorReport {
+  registerDrivers(modelDrivers(root).map(asDriver))
   const connections = connectionsOf(root)
   const granted = grantedIn(root)
   const present = environmentKeys(root, environment)

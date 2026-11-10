@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import type { Models } from '@baori/contract'
+
 import type { ConfigCompiled } from '../../compile/config/child-main.js'
 import { configTypesText } from '../../connections/config-types.js'
 import { envExampleText } from '../../connections/env-example.js'
@@ -9,6 +11,9 @@ import { writeWhole } from './write-whole.js'
 
 /** The compiled connections, beside the plans folder: the file the guard and doctor read. */
 export const connectionsFile = '.baori/connections.json'
+
+/** The compiled models, beside the plans folder: the file the guard reads with --models-live. */
+export const modelsFile = '.baori/models.json'
 
 /** The editor's types for connection names and env keys, beside the plans folder. */
 const configTypesFile = '.baori/config.d.ts'
@@ -36,4 +41,9 @@ export function writeConfigFiles(root: string, compiled: ConfigCompiled): void {
   writeChanged(join(root, connectionsFile), `${JSON.stringify(compiled.connections, null, 2)}\n`)
   writeChanged(join(root, configTypesFile), configTypesText(compiled))
   writeChanged(join(root, envExampleFile), envExampleText(compiled.keys))
+}
+
+/** Writes the models file, only when its text changed. */
+export function writeModelsFile(root: string, models: Models): void {
+  writeChanged(join(root, modelsFile), `${JSON.stringify(models, null, 2)}\n`)
 }

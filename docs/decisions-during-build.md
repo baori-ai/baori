@@ -763,7 +763,6 @@ Two more that came with the fixes:
 - Schedules: no `in()` is UTC, a calendar verb needs `at()`, `everyMinutes(n)` needs n dividing 60, a fired run has input `{}`; a missed or overlapping time is skipped and shown.
 - As built: the Go schema checker gained `maximum`; the sealed child runner sits in `packages/baori/src/compile/sealed/`; the guard's front door is one file, `runtime/internal/server/door.go`, and the test clock's route sits in `cmd/guard`, to keep each folder at twelve source files.
 
-
 ## 2026-11-07: The living view as a journey, from the proof of concept
 
 Status: accepted by the owner, all twelve, before the build. The design is [docs/design/living-view-journey/](design/living-view-journey/README.md); the proof of concept is outside this repository, at `/Users/haider.lasani/Desktop/projects/baori/baori-ux-poc`. The explain-back and board tests with people have not run; they run on the real build.
@@ -866,3 +865,19 @@ Status: accepted by the owner in chat, with the chair's rulings on the rest.
 - **The process environment wins over `.env`; hosts match exactly, normalised at compile; a connections block left in `baori.config.ts` is a hard build error; both connection forms or a duplicate name stops the build naming both; `.env.example` is regenerated whole, keys sorted, a shared key once, and an unchanged file is not rewritten.** Chair rulings, by the simplest reading.
 - **A .env stops the build only when it exists and the project's own .gitignore does not list it,** since a folder with no .env has no secret to commit.
 - **doctor reads the compiled file and the plans and never evaluates config/,** so it asks for `baori build` first.
+
+## 2026-11-09: The first model driver, Anthropic (change 01M70PCCY2KF097TDM0WPT5N0G)
+
+Status: accepted by the owner.
+
+- **The model call is Go code inside the guard** (D-01M70Q3DFD1JP6FJYJWFMDCRX3). The key is read from the connection's env at guard start and held only in memory; the worker, its sealed child and the config child never receive it, and the worker has no model route.
+- **The package is `@baori/model-anthropic`, metadata only:** the connection setting, pinned model ids, the pinned API version and default prices.
+- **At the run budget the run fails with a stated sentence and `budget.stopped`** (D-01M70Q44GK9GZF7YK2J2WEBTS6); a zero-token fallback may still run.
+- **The budget is checked before each attempt; one answer may go over and counts in full; a timed-out call counts its most possible cost as an estimate** (D-01M70Q45628E06HMPNNVEBG1JK).
+- **Live model checks apply to a project with `config/models.ts`.** A project without it builds as before and runs on fakes only.
+- **A model API host may be named only in Go code directly inside `runtime/internal/models/<driver>/`, the guard's adapters** (D-01M70XHZA1MX0NP0RWBQQV6532). RL-8808's text and script say so; no model SDK is imported there either.
+- **The attempt loop and the budget live in `runtime/internal/engine/modelcall`**, so the engine stays within its twelve source files; the engine gives it a small host for events, spend, the schema check and the clock.
+- **The live smoke is opt-in:** it runs only with `ANTHROPIC_API_KEY` and `BAORI_LIVE_SMOKE=1`, and takes acme-shop's refund agent to its approval under five cents.
+- **Five older pins changed because acme-shop now grants the anthropic connection, as the request asks.** The doctor, dev and build acceptance tests, `test/tooling.test.ts` and the refund `plan.json` hash pin were edited, and `baori doctor` on acme-shop with an empty `.env` now exits 1, since the granted anthropic connection is grey without its key. Plain `baori dev` code and the guard's arguments are byte for byte unchanged; only the example's connection table gains a row. Fakes-mode acceptance (AC-19) is unchanged in what it runs, not in these pinned outputs.
+- **The one-answer overrun holds per branch, not per run.** The budget is read before an attempt and the cost added after it, so AI steps in parallel branches can each pass the check and a run may go over by more than one answer. [Reserving a call's worst-case cost](https://github.com/baori-ai/baori/issues/25) closes it.
+- Later work, each filed: [the OpenAI driver](https://github.com/baori-ai/baori/issues/21), [the local-model driver](https://github.com/baori-ai/baori/issues/22), [streaming tokens into the view](https://github.com/baori-ai/baori/issues/23), [prompt caching](https://github.com/baori-ai/baori/issues/24), [reserving a call's worst-case cost](https://github.com/baori-ai/baori/issues/25), [parking a run at its budget for a person](https://github.com/baori-ai/baori/issues/26), and [the month, steps and time envelopes](https://github.com/baori-ai/baori/issues/27).

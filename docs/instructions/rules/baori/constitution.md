@@ -4,7 +4,7 @@ The rules every change to this repository follows. They come from the governing 
 
 <!-- trigger: ** -->
 
-- More code, less AI. If code can do it, code does it. The framework itself never calls a model: nothing under `packages/` or `runtime/` imports a model provider SDK or sends a request to a model API. Model calls belong to the guard's adapters, which arrive in step 6 of the first slice and nowhere else. <!-- @rule RL-8808 -->
+- More code, less AI. If code can do it, code does it. The framework itself never calls a model: nothing under `packages/` or `runtime/` imports a model provider SDK or sends a request to a model API. Model calls belong to the guard's adapters and nowhere else: a model API host may be named only in Go code directly inside `runtime/internal/models/<driver>/`, one folder per driver, and no model provider SDK is imported there either. <!-- @rule RL-8808 -->
 - Nothing new to learn beyond step, agent and `agent.yaml`. A public API must be something a TypeScript developer already knows how to use; a new concept needs a decision in the project log before it is written. <!-- @rule RL-1c9b -->
 - Every piece is visible on the living view. A step kind, status, event or setting that the view cannot draw is not finished. Where the view cannot know, it says so. <!-- @rule RL-6887 -->
 - Defaults never make something more permissive. A default for access, hosts, data classes, risk, budgets or approvals is always the narrower choice. <!-- @rule RL-b6bf -->

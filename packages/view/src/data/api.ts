@@ -28,6 +28,7 @@ interface AgentsAnswer {
   readonly agents: readonly AgentRow[]
   readonly mode: string
   readonly allowRemote: boolean
+  readonly models?: string
 }
 
 interface AgentAnswer extends AgentRow {

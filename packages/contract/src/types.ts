@@ -781,6 +781,7 @@ export type Custom = {
     | 'gate.stopped'
     | 'cost.updated'
     | 'budget.stopped'
+    | 'model.attempt'
     | 'data.flow'
     | 'guard.blocked'
     | 'notify.sent'
@@ -1143,6 +1144,61 @@ export interface EnvKey {
 }
 
 /**
+ * The project's models, compiled from config/models.ts by the build. Each model name agent.yaml uses maps to an ordered list of pinned provider models, tried in that order, with the connection each is called through and its price. It also holds the prompt text of each AI step. It never holds a key or a value read through env().
+ */
+export interface Models {
+  /**
+   * The models format version. The guard reads only the format it was built for.
+   */
+  format: 1
+  /**
+   * Each model name, such as cheap or strong, with its models in fallback order.
+   */
+  models: {
+    /**
+     * @minItems 1
+     */
+    [k: string]: [Model, ...Model[]]
+  }
+  /**
+   * The prompt text of each AI step that names a prompt file, by the step's name.
+   */
+  prompts: {
+    [k: string]: string
+  }
+}
+/**
+ * One pinned provider model.
+ */
+export interface Model {
+  /**
+   * The model driver, such as anthropic.
+   */
+  driver: string
+  /**
+   * The connection from config/connections.ts the call goes through.
+   */
+  connection: string
+  /**
+   * The pinned provider model id. The build and the guard refuse a -latest alias.
+   */
+  model: string
+  /**
+   * The most output tokens one call may give.
+   */
+  maxTokens: number
+  price: Price
+}
+/**
+ * The price of a million tokens in and out, in the agent's budget currency.
+ */
+export interface Price {
+  in: number
+  out: number
+  currency: string
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -1153,6 +1209,7 @@ export const customEventNames = [
   'gate.stopped',
   'cost.updated',
   'budget.stopped',
+  'model.attempt',
   'data.flow',
   'guard.blocked',
   'notify.sent',

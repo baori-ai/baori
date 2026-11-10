@@ -39,11 +39,25 @@ function grantsUsed(steps: readonly Step[], used = new Set<string>()): Set<strin
   return used
 }
 
+/** A read grant of a model connection is used by any AI step: the guard calls the model through it. */
+function modelGrantUsed(project: Project, plan: Plan, grant: string): boolean {
+  const [name = '', access] = grant.split(':')
+  const driver = project.connections.connections[name]?.driver
+  if (access !== 'read' || driver === undefined || builtInDrivers.includes(driver)) return false
+  return plan.steps.some(function isAi(step: Step): boolean {
+    return (
+      step.kind === 'ai' || ('steps' in step && Array.isArray(step.steps) && step.steps.some(isAi))
+    )
+  })
+}
+
+const builtInDrivers = ['fakes', 'http']
+
 function unusedGrants(project: Project, agent: string, plan: Plan): CompileWarning[] {
   const used = grantsUsed(plan.steps)
   const file = project.manifestFile(agent)
   return (project.manifest(agent).connections ?? [])
-    .filter((grant) => !used.has(grant))
+    .filter((grant) => !used.has(grant) && !modelGrantUsed(project, plan, grant))
     .map((grant) => ({
       file,
       message: `${file} grants ${grant} under connections:, and no tool of the ${agent} plan uses it. Use it from a tool, or remove it.`,
