@@ -817,6 +817,7 @@ export type Custom = {
     | 'approval.refused'
     | 'approval.expired'
     | 'budget.raised'
+    | 'model.text'
   value: {
     [k: string]: unknown
   }
@@ -1262,6 +1263,7 @@ export const customEventNames = [
   'approval.refused',
   'approval.expired',
   'budget.raised',
+  'model.text',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]
