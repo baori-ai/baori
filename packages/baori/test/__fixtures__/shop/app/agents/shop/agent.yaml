@@ -55,3 +55,4 @@ secrets:
   PAY_KEY: { hosts: [api.pay.example] }
 budget:
   run: { money: { amount: 1, currency: EUR }, steps: 10 }
+  park: { most: { money: { amount: 5, currency: EUR } }, wait: 1h }
