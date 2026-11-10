@@ -219,7 +219,7 @@ func amountOf(cost *events.Cost) (float64, int) {
 	if cost == nil {
 		return 0, 0
 	}
-	tokens := cost.TokensIn + cost.TokensOut
+	tokens := cost.Tokens()
 	if cost.Money == nil {
 		return 0, tokens
 	}

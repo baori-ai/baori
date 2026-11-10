@@ -170,3 +170,15 @@ func TestTrimKeepsFourSignificantDigits(t *testing.T) {
 		t.Fatal(ledger.Trim(1.23456))
 	}
 }
+
+func TestAC26CacheTokensCountAgainstATokenEnvelopeAndStayInTheRunTotal(t *testing.T) {
+	l := ledger.New(nil, ledger.Limit{Name: ledger.EnvelopeRun, Envelope: &plan.Envelope{Tokens: 10}})
+	l.Count("before", &events.Cost{TokensIn: 2, CacheWriteTokens: 3, CacheReadTokens: 5})
+	refusal := l.Reserve("c", "s", &events.Cost{TokensIn: 1}, nil)
+	if refusal == nil || !refusal.Reached || refusal.Field != ledger.FieldTokens {
+		t.Fatalf("refusal %+v, want the token budget reached by 2 in and 8 cache tokens", refusal)
+	}
+	if spent := l.Spent(); spent.CacheWriteTokens != 3 || spent.CacheReadTokens != 5 {
+		t.Errorf("the run total %+v left out the cache tokens", spent)
+	}
+}

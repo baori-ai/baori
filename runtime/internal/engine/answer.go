@@ -301,7 +301,7 @@ func fieldOf(
 	}
 	used := 0
 	if spent != nil {
-		used = spent.TokensIn + spent.TokensOut
+		used = spent.Tokens()
 	}
 	top := 0
 	if most != nil {
