@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 
 import type { BudgetPark } from '../../state/budget/park.js'
-import { BudgetCard } from './card/BudgetCard.js'
+import { BudgetCard } from './card/budget/BudgetCard.js'
 import type { SidePanelProps } from './SidePanel.js'
 
 export interface BudgetPartProps {
