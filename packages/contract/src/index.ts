@@ -1,10 +1,16 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
-import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js'
-import addFormats from 'ajv-formats'
-
+import { toolSchemas } from './connectors.js'
+import {
+  loadSchema as load,
+  planSchema,
+  run,
+  validator,
+  type Checked,
+  type Problem,
+} from './validate.js'
 import type * as T from './types.js'
+
+export type { Checked, Problem } from './validate.js'
+export { checkTools, toolsFormat } from './connectors.js'
 
 export type {
   Plan,
@@ -34,25 +40,21 @@ export type {
   Models,
   Model,
   Price,
+  ConnectorTools,
+  ConnectorTool,
 } from './types.js'
 export type { DriverMetadata, DriverModel } from './driver.js'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const schemaDir = join(here, '..', 'schema')
-
-function load(name: string): Record<string, unknown> {
-  return JSON.parse(readFileSync(join(schemaDir, name), 'utf8')) as Record<string, unknown>
-}
-
 /** The raw JSON Schemas, for editors, docs and other languages. */
 export const schemas = {
-  plan: load('plan.json'),
+  plan: planSchema,
   agent: load('agent.json'),
   events: load('events.json'),
   entries: load('entries.json'),
   keys: load('keys.json'),
   connections: load('connections.json'),
   models: load('models.json'),
+  ...toolSchemas,
 } as const
 
 export const schemaIds = {
@@ -63,6 +65,7 @@ export const schemaIds = {
   keys: 'https://baori.ai/schema/keys.json',
   connections: 'https://baori.ai/schema/connections.json',
   models: 'https://baori.ai/schema/models.json',
+  tools: 'https://baori.ai/schema/tools.json',
 } as const
 
 /**
@@ -95,38 +98,18 @@ export { customEventNames } from './types.js'
 export type { ConditionCheck, CustomEventName } from './types.js'
 
 function compileValidators() {
-  const ajv = new Ajv2020({ allErrors: true, strict: false, allowUnionTypes: true })
-  addFormats.default(ajv)
-  ajv.addKeyword({ keyword: 'dataClass', schemaType: 'string', valid: true })
-  const plan = ajv.compile<T.Plan>(schemas.plan)
   return {
-    plan,
-    agent: ajv.compile<T.AgentManifest>(schemas.agent),
-    events: ajv.compile<T.Event>(schemas.events),
-    entries: ajv.compile<T.Entries>(schemas.entries),
-    keys: ajv.compile<T.Keys>(schemas.keys),
-    connections: ajv.compile<T.Connections>(schemas.connections),
-    models: ajv.compile<T.Models>(schemas.models),
+    plan: validator<T.Plan>(schemas.plan),
+    agent: validator<T.AgentManifest>(schemas.agent),
+    events: validator<T.Event>(schemas.events),
+    entries: validator<T.Entries>(schemas.entries),
+    keys: validator<T.Keys>(schemas.keys),
+    connections: validator<T.Connections>(schemas.connections),
+    models: validator<T.Models>(schemas.models),
   }
 }
 
 const validators = compileValidators()
-
-export interface Problem {
-  path: string
-  message: string
-}
-
-export type Checked<T> = { ok: true; value: T } | { ok: false; problems: Problem[] }
-
-function toProblem({ instancePath, message = 'invalid' }: ErrorObject): Problem {
-  return { path: instancePath || '/', message }
-}
-
-function run<T>(fn: ValidateFunction<T>, value: unknown): Checked<T> {
-  if (fn(value)) return { ok: true, value }
-  return { ok: false, problems: (fn.errors ?? []).map(toProblem) }
-}
 
 /** Checks a compiled plan. */
 export function checkPlan(value: unknown): Checked<T.Plan> {
