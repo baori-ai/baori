@@ -69,3 +69,58 @@ func (e *LateAnswer) Error() string {
 func (e *LateAnswer) Is(target error) bool {
 	return target == ErrApprovalExpired
 }
+
+// SpendFormat is the spend record format version this guard reads. An entry of any other version fails closed.
+const SpendFormat = 1
+
+// The kinds of spend entry.
+const (
+	SpendReserve = "reserve"
+	SpendSettle  = "settle"
+	SpendRelease = "release"
+	SpendStep    = "step"
+	SpendTime    = "time"
+)
+
+// SpendEntry is one line of the month spend record: a reservation, its settlement or release, a started step, or a
+// stretch of run time. It holds amounts, tokens, ids and times only, never a key, a prompt or a model answer.
+type SpendEntry struct {
+	Format   int          `json:"format"`
+	Kind     string       `json:"kind"`
+	Agent    string       `json:"agent"`
+	Month    string       `json:"month"`
+	Run      string       `json:"run,omitempty"`
+	Step     string       `json:"step,omitempty"`
+	Call     string       `json:"call,omitempty"`
+	Cost     *events.Cost `json:"cost,omitempty"`
+	Estimate bool         `json:"estimate,omitempty"`
+	Millis   int64        `json:"millis,omitempty"`
+	At       time.Time    `json:"at"`
+}
+
+// MonthTotal is what an agent's month holds: settled and reserved spend, started steps and run time.
+type MonthTotal struct {
+	Cost  *events.Cost
+	Steps int
+	Time  time.Duration
+}
+
+// Spend keeps every agent's month spend across runs and guard restarts.
+type Spend interface {
+	// Reserve records a reservation when fits says the month total with it is within the limit, as one act with every
+	// other writer, and gives the month total it was checked against.
+	Reserve(e SpendEntry, fits func(MonthTotal) bool) (MonthTotal, bool, error)
+	// Append records a settlement, a release, a started step or a stretch of run time.
+	Append(e SpendEntry) error
+	// Month reads an agent's total for one UTC calendar month, such as 2026-11.
+	Month(agent, month string) (MonthTotal, error)
+}
+
+// ErrSpendUnreadable marks a spend record this guard cannot trust, such as one of an unknown format version. A budget
+// check reads it as reached, never as zero spend.
+var ErrSpendUnreadable = errors.New("the spend record cannot be read")
+
+// MonthOf names the UTC calendar month of a time.
+func MonthOf(at time.Time) string {
+	return at.UTC().Format("2006-01")
+}

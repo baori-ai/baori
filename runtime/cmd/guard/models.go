@@ -11,6 +11,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/models/anthropic"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/spend"
 )
 
 const (
@@ -94,6 +96,32 @@ func directTransport() *http.Transport {
 	direct := transport.Clone()
 	direct.Proxy = nil
 	return direct
+}
+
+// liveParts gives the live models and the month spend record they keep, both nil on fakes.
+func liveParts(s serving, table *connections.Table) (*engine.Models, store.Spend, error) {
+	live, err := liveModels(s, table)
+	if err != nil {
+		return nil, nil, err
+	}
+	record, err := spendOf(s, live)
+	return live, record, err
+}
+
+// spendOf opens the month spend record a guard with live models keeps; without them there is nothing to spend.
+func spendOf(s serving, live *engine.Models) (store.Spend, error) {
+	if live == nil {
+		return nil, nil
+	}
+	now := time.Now()
+	if s.clock != nil {
+		now = s.clock.Now()
+	}
+	record, err := spend.Open(s.options.spend, now, s.logger)
+	if err != nil {
+		return nil, fmt.Errorf("guard serve: %w, so check %s can be written and start again", err, s.options.spend)
+	}
+	return record, nil
 }
 
 // osEnv reads the guard's own environment.

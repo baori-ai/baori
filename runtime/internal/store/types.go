@@ -66,6 +66,10 @@ type Run struct {
 	Actor    events.Actor    `json:"actor"`
 	Entry    string          `json:"entry,omitempty"`
 	Reason   string          `json:"reason,omitempty"`
+	// Steps counts the steps the run started on the live path, a retry not counted again.
+	Steps int `json:"steps,omitempty"`
+	// Active is how long the run ran before its current stretch, not counting time it waited on a person.
+	Active time.Duration `json:"active,omitempty"`
 }
 
 // StepResult is what a step left behind: enough to skip it and rebuild the context on resume.

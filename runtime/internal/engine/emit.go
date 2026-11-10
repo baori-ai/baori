@@ -25,6 +25,7 @@ const (
 	keyApproval  = "approvalId"
 	keyAttempt   = "attempt"
 	keyReason    = "reason"
+	keyRunTotal  = "runTotal"
 )
 
 func (r *runner) append(e events.Event, trace *events.Trace) {
@@ -95,7 +96,7 @@ func (r *runner) emitCost(a at, res store.StepResult) {
 	if res.Cost == nil {
 		return
 	}
-	value := map[string]any{keyStep: ref(a), "stepCost": res.Cost, "runTotal": r.totalSpend()}
+	value := map[string]any{keyStep: ref(a), "stepCost": res.Cost, keyRunTotal: r.totalSpend()}
 	if r.top.Budget != nil && r.top.Budget.Run != nil {
 		value["budget"] = r.top.Budget.Run
 	}
@@ -120,7 +121,7 @@ func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
 	around := r.planAround(a.path)
 	step := modelcall.Step{
 		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
-		Limit: timeoutOf(a.step), Agent: around.Agent, Connections: around.Connections,
+		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections,
 	}
 	return modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
 }
@@ -139,6 +140,9 @@ func (h modelHost) Emit(name string, value map[string]any) {
 // Reserve holds a call's worst case in the run's ledger under a call id the run makes unique, so a retry reserves
 // again under a fresh id.
 func (h modelHost) Reserve(id string, worst *events.Cost) *ledger.Refusal {
+	if refusal := h.r.timeLimit(); refusal != nil {
+		return refusal
+	}
 	return h.r.ledger.Reserve(h.r.callID(id), h.a.path, worst, h.a.step.Budget)
 }
 
@@ -149,11 +153,15 @@ func (h modelHost) Settle(id string, cost *events.Cost, estimate bool) {
 
 // StopOnce records the run's budget stop and says whether this was the first.
 func (h modelHost) StopOnce(sentence string) bool {
-	h.r.mu.Lock()
-	defer h.r.mu.Unlock()
-	first := h.r.budgetStop == ""
+	return h.r.stopOnce(sentence)
+}
+
+func (r *runner) stopOnce(sentence string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	first := r.budgetStop == ""
 	if first {
-		h.r.budgetStop = sentence
+		r.budgetStop = sentence
 	}
 	return first
 }
@@ -192,4 +200,133 @@ func (r *runner) limits() []ledger.Limit {
 		return nil
 	}
 	return []ledger.Limit{{Name: ledger.EnvelopeRun, Envelope: r.top.Budget.Run}}
+}
+
+const runEnds = "the run ends as failed"
+
+// monthOf is the agent's month envelope in the spend store, nil when the guard keeps no store or the plan sets none.
+func (r *runner) monthOf() *ledger.Spend {
+	if r.e.options.Spend == nil || r.top.Budget == nil || r.top.Budget.Month == nil {
+		return nil
+	}
+	return &ledger.Spend{
+		Store: r.e.options.Spend, Agent: r.top.Agent, Run: r.run.ID, Limit: r.top.Budget.Month,
+		Now: r.e.options.Clock.Now, Failed: r.fail,
+	}
+}
+
+// monthRefused gives the stated sentence when the agent's month is spent or its record cannot be read, before any
+// step runs, and emits budget.stopped.
+func (r *runner) monthRefused() string {
+	if r.month == nil {
+		return ""
+	}
+	refusal := r.month.Refused(0, 0)
+	if refusal == nil {
+		return ""
+	}
+	sentence := r.monthSentence(refusal)
+	r.stopOnce(sentence)
+	r.append(events.Custom(events.NameBudgetStopped, map[string]any{
+		keyReason: sentence, keyRunTotal: refusal.Total, "budget": refusal.Limit,
+	}), r.rootTrace())
+	return sentence
+}
+
+func (r *runner) monthSentence(refusal *ledger.Refusal) string {
+	what := refusal.Used
+	if what == "" {
+		what = ledger.Reached(refusal.Limit, refusal.Total)
+	}
+	return fmt.Sprintf("the month budget of %s refuses the run before any step: the agent has %s", r.top.Agent, what)
+}
+
+// elapsed is how long the run has run, not counting time it waited on a person.
+func (r *runner) elapsed() time.Duration {
+	return r.run.Active + r.e.options.Clock.Now().Sub(r.stretch)
+}
+
+// closeStretch counts the stretch of the run that ends here, in the run and in the agent's month.
+func (r *runner) closeStretch() {
+	if r.stretch.IsZero() {
+		return
+	}
+	stretch := r.e.options.Clock.Now().Sub(r.stretch)
+	r.run.Active += stretch
+	r.stretch = time.Time{}
+	r.mu.Lock()
+	r.run.Steps = r.steps
+	r.mu.Unlock()
+	if r.month != nil {
+		r.month.Ran(stretch)
+	}
+}
+
+// timeLimit refuses a model call once the run's time budget has passed.
+func (r *runner) timeLimit() *ledger.Refusal {
+	if r.top.Budget == nil {
+		return nil
+	}
+	return ledger.Limited(ledger.EnvelopeRun, r.top.Budget.Run, 0, r.elapsed())
+}
+
+// callLimit cuts a model call off when the run's time budget passes during it.
+func (r *runner) callLimit(a at) time.Duration {
+	limit := timeoutOf(a.step)
+	if r.top.Budget == nil || r.top.Budget.Run == nil || r.top.Budget.Run.Time.Value <= 0 {
+		return limit
+	}
+	left := max(r.top.Budget.Run.Time.Value-r.elapsed(), time.Nanosecond)
+	if limit <= 0 || left < limit {
+		return left
+	}
+	return limit
+}
+
+// limitReached counts a step started on the live path against the run and month steps envelopes, and refuses it once
+// a steps or time limit is reached, so its fallback takes over or the run ends. A fallback is neither counted nor
+// refused.
+func (r *runner) limitReached(a at) (store.StepResult, bool) {
+	if a.fallback || r.e.options.Models == nil {
+		return store.StepResult{}, false
+	}
+	refusal := r.countStep(a)
+	if refusal == nil {
+		return store.StepResult{}, false
+	}
+	sentence := refusal.Sentence(a.path, runEnds)
+	if r.stopOnce(sentence) {
+		r.custom(a, events.NameBudgetStopped, map[string]any{
+			keyStep: ref(a), keyReason: sentence, keyRunTotal: orNone(r.ledger.Spent()), "budget": refusal.Limit,
+		})
+	}
+	return store.StepResult{Status: events.StatusFailed, Attempt: 1, Error: sentence}, true
+}
+
+// countStep checks the steps and time limits and counts the step, as one act.
+func (r *runner) countStep(a at) *ledger.Refusal {
+	elapsed := r.elapsed()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.top.Budget != nil {
+		if refusal := ledger.Limited(ledger.EnvelopeRun, r.top.Budget.Run, r.steps, elapsed); refusal != nil {
+			return refusal
+		}
+	}
+	if r.month != nil {
+		if refusal := r.month.Refused(0, r.e.options.Clock.Now().Sub(r.stretch)); refusal != nil &&
+			(refusal.Field == ledger.FieldSteps || refusal.Field == ledger.FieldTime) {
+			return refusal
+		}
+		r.month.Started(a.path)
+	}
+	r.steps++
+	return nil
+}
+
+func orNone(cost *events.Cost) *events.Cost {
+	if cost == nil {
+		return &events.Cost{}
+	}
+	return cost
 }

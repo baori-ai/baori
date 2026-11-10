@@ -32,6 +32,8 @@ type at struct {
 	input        any
 	reads        []string
 	readsPartial bool
+	// fallback marks a step that runs as another's fallback; a steps or time limit never refuses it.
+	fallback bool
 }
 
 // kind is how the engine runs one step kind. A leaf runs and returns its result; a group runs its children and returns
@@ -79,6 +81,9 @@ func (r *runner) runLeaf(ctx context.Context, a at, entry kind) flow {
 	early, proceed := r.begin(ctx, &current, entry)
 	if !proceed {
 		return r.conclude(ctx, current, early)
+	}
+	if refused, stop := r.limitReached(current); stop {
+		return r.conclude(ctx, current, refused)
 	}
 	return r.conclude(ctx, current, entry.leaf(r, ctx, current))
 }
@@ -253,7 +258,7 @@ func holdsGate(s *plan.Step) bool {
 func (r *runner) runFallback(ctx context.Context, a at, res store.StepResult) flow {
 	fallback := a.step.OrUse
 	path := plan.Join(a.path, fallback.ID)
-	next := at{step: fallback, path: path, key: a.key, frame: a.frame}
+	next := at{step: fallback, path: path, key: a.key, frame: a.frame, fallback: true}
 	if _, resumed := r.result(path); !resumed {
 		current := a
 		current.span = res.SpanID

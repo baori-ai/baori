@@ -86,3 +86,31 @@ func TestAC15TheGuardsTransportReadsNoProxy(t *testing.T) {
 		t.Fatal("the model transport must not read a proxy from the environment")
 	}
 }
+
+func TestAC10AGuardWithLiveModelsKeepsItsMonthSpendInTheSpendRecord(t *testing.T) {
+	record := filepath.Join(t.TempDir(), "spend.jsonl")
+	s := modelsServing(t, map[string]string{keyName: sentinelKey}, "--models-live", "--spend="+record)
+	live, err := liveModels(s, anthropicTable("anthropic"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept, err := spendOf(s, live)
+	if err != nil || kept == nil {
+		t.Fatalf("spend record %v, %v", kept, err)
+	}
+	if _, err := os.Stat(record); err != nil {
+		t.Fatalf("the spend record was not created: %v", err)
+	}
+	if none, err := spendOf(s, nil); none != nil || err != nil {
+		t.Fatal("a guard on fakes keeps a spend record")
+	}
+}
+
+func TestASpendRecordThatCannotBeOpenedStopsTheGuardNamingIt(t *testing.T) {
+	record := filepath.Join(t.TempDir(), "missing", "spend.jsonl")
+	s := modelsServing(t, map[string]string{keyName: sentinelKey}, "--models-live", "--spend="+record)
+	live, _ := liveModels(s, anthropicTable("anthropic"))
+	if _, err := spendOf(s, live); err == nil || !strings.Contains(err.Error(), record) {
+		t.Fatalf("the error is %v", err)
+	}
+}

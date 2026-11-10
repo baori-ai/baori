@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/models"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // scripted answers each pinned model from its own list, and blocks until the call's limit when the list is spent.
@@ -54,10 +55,15 @@ func liveTable() *models.Table {
 }
 
 func (b *bench) useModels(caller models.Caller) {
+	b.useSpend(caller, nil)
+}
+
+// useSpend calls models through the caller and keeps month spend in the given record.
+func (b *bench) useSpend(caller models.Caller, record store.Spend) {
 	b.engine.Close()
 	b.engine = engine.New(engine.Options{
 		Store: b.store, Worker: b.stub, Hub: b.hub, Mode: engine.ModeFakes, IDs: b.ids,
-		Logger: slog.New(slog.DiscardHandler),
+		Logger: slog.New(slog.DiscardHandler), Spend: record,
 		Models: &engine.Models{Table: liveTable(), Callers: map[string]models.Caller{anthropic: caller}},
 	})
 }

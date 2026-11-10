@@ -46,7 +46,17 @@ Every model call goes through one budget ledger in the guard. Before the call it
 
 After the call the reservation settles: a success at its reported cost, a provider error that billed nothing is released, and a call that timed out or broke settles at its worst case, marked as an estimate. A retry reserves again under a fresh attempt id once the attempt before it has settled.
 
-A refused call is a stated sentence that says what is left and what the call could cost, `budget.stopped` is emitted and the run ends as failed; a fallback that spends no tokens may still run. Only the run money and run token envelopes are enforced.
+A refused call is a stated sentence that says what is left and what the call could cost, `budget.stopped` is emitted and the run ends as failed; a fallback that spends no tokens may still run.
+
+All four envelope fields are enforced on the live path, for the run and for the month:
+
+- **money** and **tokens** through the reservation above.
+- **steps** counts every step started inside the envelope; a retry is not another step.
+- **time** runs from the start of the run and leaves out time the run waited on a person. A call under way when the time passes is cut off and settled at its worst case as an estimate.
+
+At a steps or time limit the step's fallback takes over when it has one, otherwise the run ends with a sentence naming the limit.
+
+The month envelope counts across the agent's runs. The guard keeps every reservation, settlement, started step and stretch of run time in `.baori/spend.jsonl` (`guard serve --spend`), one append-only line each, keyed by agent and UTC calendar month and flushed to disk before the run goes on. The record holds amounts, tokens, ids and times only, never a key, a prompt or an answer. When the guard starts it settles any reservation an earlier guard left open at its worst case, cuts a torn last line with a warning, and prunes months older than the last twelve. A live run is refused before any step, with a sentence naming the month budget, when the month is spent or the record cannot be read; an entry of an unknown format version counts as a reached budget, never as zero spend.
 
 ## Smoke test
 
@@ -57,5 +67,4 @@ A refused call is a stated sentence that says what is left and what the call cou
 - [Streaming tokens into the view](https://github.com/baori-ai/baori/issues/23).
 - [Prompt caching](https://github.com/baori-ai/baori/issues/24).
 - [Parking a run at its budget for a person](https://github.com/baori-ai/baori/issues/26) instead of failing it.
-- [The month, steps and time budget envelopes](https://github.com/baori-ai/baori/issues/27).
 - More providers: [OpenAI](https://github.com/baori-ai/baori/issues/21) and [a local model](https://github.com/baori-ai/baori/issues/22); see [Writing a model driver](../drivers/README.md).

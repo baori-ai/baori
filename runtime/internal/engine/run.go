@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -56,6 +57,11 @@ type runner struct {
 	failure error
 	// budgetStop is the stated sentence once the run reached its budget.
 	budgetStop string
+	// month is the agent's month envelope in the spend store, nil when none is enforced.
+	month *ledger.Spend
+	// steps counts the steps started on the live path, and stretch is when this stretch of the run began.
+	steps   int
+	stretch time.Time
 }
 
 // worker gives the worker this run started on, including after a resume, an answer or a settlement.
@@ -73,7 +79,13 @@ func (e *Engine) load(runID string) (*runner, error) {
 		return nil, fmt.Errorf("reading the plan of run %s: %w", runID, err)
 	}
 	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
-	r.ledger = ledger.New(nil, r.limits()...)
+	r.month = r.monthOf()
+	r.steps = run.Steps
+	if r.month != nil {
+		r.ledger = ledger.New(r.month, r.limits()...)
+	} else {
+		r.ledger = ledger.New(nil, r.limits()...)
+	}
 	for _, step := range steps {
 		r.saved[step.Path] = step
 		r.count(step.Path, step)
@@ -92,7 +104,12 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		return
 	}
 	r.setStatus(store.RunRunning)
+	r.stretch = r.e.options.Clock.Now()
 	top := frame{scope: r.newScope(r.run.Input), parent: r.run.RootSpan}
+	if sentence := r.monthRefused(); sentence != "" {
+		r.finish(ctx, top.scope, flow{kind: flowFail, message: sentence})
+		return
+	}
 	r.finish(ctx, top.scope, r.runSteps(ctx, top, r.top.Steps))
 }
 
@@ -128,6 +145,7 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 }
 
 func (r *runner) finish(ctx context.Context, sc *scope.Scope, outcome flow) {
+	r.closeStretch()
 	if outcome.kind == flowPause {
 		r.setStatus(outcome.status)
 		return
