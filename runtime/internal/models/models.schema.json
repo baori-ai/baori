@@ -86,7 +86,7 @@
         "currency"
       ],
       "additionalProperties": false,
-      "description": "The price of a million tokens in and out, in the agent's budget currency.",
+      "description": "The price of a million tokens in and out, in the agent's budget currency, and of a million tokens written to and read from the prompt cache when the driver caches.",
       "properties": {
         "in": {
           "type": "number",
@@ -99,6 +99,16 @@
         "currency": {
           "type": "string",
           "pattern": "^[A-Z]{3}$"
+        },
+        "cacheWrite": {
+          "type": "number",
+          "minimum": 0,
+          "description": "A million input tokens written to the prompt cache. Without it they cost the in price."
+        },
+        "cacheRead": {
+          "type": "number",
+          "minimum": 0,
+          "description": "A million input tokens read from the prompt cache. Without it they cost the in price."
         }
       }
     }

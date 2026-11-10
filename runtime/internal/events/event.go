@@ -102,6 +102,10 @@ type Cost struct {
 	TokensIn  int         `json:"tokensIn,omitempty"`
 	TokensOut int         `json:"tokensOut,omitempty"`
 	Cached    bool        `json:"cached,omitempty"`
+	// CacheWriteTokens and CacheReadTokens are input tokens written to and read from the prompt cache, priced at their
+	// own rates and not counted in TokensIn.
+	CacheWriteTokens int `json:"cacheWriteTokens,omitempty"`
+	CacheReadTokens  int `json:"cacheReadTokens,omitempty"`
 }
 
 // Custom builds a CUSTOM event; the engine stamps the rest.

@@ -145,3 +145,43 @@ func TestFR4AFailedConnectionIsTransientAndADeadlineIsATimeout(t *testing.T) {
 		t.Fatalf("an input that does not encode %+v", unsent)
 	}
 }
+
+func TestAC27TheSystemPromptAndTheToolDefinitionCarryCacheControlAndNothingElseDoes(t *testing.T) {
+	s := &stub{status: 200, body: answered}
+	call(s)
+	system, _ := s.sent["system"].([]any)
+	block, _ := system[0].(map[string]any)
+	tools, _ := s.sent["tools"].([]any)
+	spec, _ := tools[0].(map[string]any)
+	if len(system) != 1 || block["text"] != "Classify." || !ephemeral(block) || !ephemeral(spec) {
+		t.Fatalf("system %v, tools %v", system, tools)
+	}
+	raw, _ := json.Marshal(s.sent)
+	if strings.Count(string(raw), "cache_control") != 2 {
+		t.Fatalf("cache_control is marked elsewhere: %s", raw)
+	}
+}
+
+func ephemeral(part map[string]any) bool {
+	control, _ := part["cache_control"].(map[string]any)
+	return control["type"] == "ephemeral"
+}
+
+func TestAStepWithNoPromptSendsNoSystemBlock(t *testing.T) {
+	s := &stub{status: 200, body: answered}
+	client := anthropic.New(sentinel, s)
+	client.Call(context.Background(), models.Request{Model: "m", Input: map[string]any{}, MaxTokens: 1})
+	if _, ok := s.sent["system"]; ok {
+		t.Fatalf("a step with no prompt sent %v", s.sent["system"])
+	}
+}
+
+func TestAC26CacheWriteAndReadTokensAreReadFromTheUsage(t *testing.T) {
+	s := &stub{status: 200, body: `{"content":[{"type":"tool_use","name":"answer","input":{"type":"refund"}}],` +
+		`"stop_reason":"tool_use","usage":{"input_tokens":20,"output_tokens":9,` +
+		`"cache_creation_input_tokens":300,"cache_read_input_tokens":1200}}`}
+	answer := call(s)
+	if answer.TokensIn != 20 || answer.CacheWrite != 300 || answer.CacheRead != 1200 {
+		t.Fatalf("answer %+v", answer)
+	}
+}

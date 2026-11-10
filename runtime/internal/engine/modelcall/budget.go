@@ -58,7 +58,8 @@ func (c *call) budgetRefused(refusal *ledger.Refusal) string {
 // settle closes an attempt's reservation: a provider error that billed nothing releases it, anything else settles at
 // its cost, an estimate for a call that was cut off.
 func (c *call) settle(id string, answer models.Answer, cost *events.Cost, estimate bool) {
-	if !estimate && answer.TokensIn == 0 && answer.TokensOut == 0 && answer.Outcome != models.OutcomeAnswered {
+	billed := answer.TokensIn + answer.TokensOut + answer.CacheWrite + answer.CacheRead
+	if !estimate && billed == 0 && answer.Outcome != models.OutcomeAnswered {
 		c.host.Settle(id, nil, false)
 		return
 	}

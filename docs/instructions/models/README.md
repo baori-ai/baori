@@ -40,6 +40,10 @@ With `config/models.ts` present, each of these stops the build with a sentence t
 - A schema-invalid answer is asked again once, quoting only the schema error. A transient failure (429, 500, 502, 503, 529, a reset, a timeout) is tried again once after its retry-after, capped at 30 seconds. A refusal (400, 401, 403, 404, 413) moves to the next model. When the list is spent the step takes its fallback.
 - Every attempt is a `model.attempt` event with its cost. A call cut at its time limit counts its most possible cost, marked as an estimate: one input token per byte of the prompt, input, schema and quote, plus a fixed 1024 tokens for what the forced tool call adds, and the model's full `maxTokens` of output.
 
+## Prompt caching
+
+The Anthropic adapter marks the system prompt and the tool definition with `cache_control`, so a step's repeat calls read them from the provider's prompt cache; nothing else is marked. A price may pin `cacheWrite` and `cacheRead` per million tokens beside `in` and `out`, and `@baori/model-anthropic` pins both for each model. Each `model.attempt` cost carries `cacheWriteTokens` and `cacheReadTokens`, each priced at its own rate; `tokensIn` counts only plain input, and `cached` is true when any cache read was billed. A cache miss after a prompt change is priced as a cache write, from the provider's own counts. The reservation prices every input token at the highest input rate, the cache-write rate, so a cache write never costs more than was reserved.
+
 ## Budgets
 
 Every model call goes through one budget ledger in the guard. Before the call it reserves the call's worst case, its most input tokens and its `maxTokens` of output at the pinned price, against what every enforced envelope has left; the check and the hold are one act, so two AI steps running at the same time never both pass on the same remaining budget. A call whose worst case does not fit is refused before it is sent, even when its real answer would have fitted, so no answer is ever counted over the budget. A remainder exactly equal to the reservation passes.
@@ -82,5 +86,4 @@ The month envelope counts across the agent's runs. The guard keeps every reserva
 ## Later work
 
 - [Streaming tokens into the view](https://github.com/baori-ai/baori/issues/23).
-- [Prompt caching](https://github.com/baori-ai/baori/issues/24).
 - More providers: [OpenAI](https://github.com/baori-ai/baori/issues/21) and [a local model](https://github.com/baori-ai/baori/issues/22); see [Writing a model driver](../drivers/README.md).
