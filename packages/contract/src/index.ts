@@ -11,6 +11,7 @@ import type * as T from './types.js'
 
 export type { Checked, Problem } from './validate.js'
 export * from './connectors.js'
+export { checkValue } from './check-value.js'
 
 export type {
   Plan,

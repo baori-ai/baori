@@ -19,7 +19,8 @@ export function loadSchema(name: string): Record<string, unknown> {
   return JSON.parse(readFileSync(join(schemaDir, name), 'utf8')) as Record<string, unknown>
 }
 
-function newAjv(): Ajv2020 {
+/** A validator set up the way the contract reads every schema: the dataClass keyword is known. */
+export function newAjv(): Ajv2020 {
   const ajv = new Ajv2020({ allErrors: true, strict: false, allowUnionTypes: true })
   addFormats.default(ajv)
   ajv.addKeyword({ keyword: 'dataClass', schemaType: 'string', valid: true })
