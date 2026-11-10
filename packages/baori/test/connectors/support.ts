@@ -80,10 +80,10 @@ export const create: ListedTool = {
   inputSchema: { type: 'object', required: ['title'], properties: { title: { type: 'string' } } },
 }
 
-const trackerConfig = (settings: string): string =>
+const trackerConfig = (settings: string, more: string): string =>
   `import { defineConnections, env } from '../../../../src/index.js'\n\n` +
   `export const c = defineConnections({ tracker: { driver: 'mcp', ` +
-  `url: 'https://mcp.tracker.example/mcp', token: env('TRACKER_TOKEN')${settings} } })\n`
+  `url: 'https://mcp.tracker.example/mcp', token: env('TRACKER_TOKEN')${settings} }${more} })\n`
 
 /** A built command's exit code and what it printed. */
 export interface Ran {
@@ -97,35 +97,44 @@ export interface TrackerProject {
   readonly root: string
   readonly fake: FakeMcp
   readonly build: () => Promise<Ran>
+  readonly run: (...args: string[]) => Promise<Ran>
   readonly key: (value?: string) => void
   readonly pin: () => string | undefined
   readonly drop: () => void
 }
 
-export function trackerProject(settings = ''): TrackerProject {
+/** A second mcp connection for a project, as config source. */
+export const board = `, board: { driver: 'mcp', url: 'https://mcp.board.example/mcp', token: env('BOARD_TOKEN') }`
+
+export function trackerProject(settings = '', more = ''): TrackerProject {
   const copy = copyOf('cli-shop')
   const { root } = copy
   const fake = fakeMcp()
   gitRepo(root)
   mkdirSync(join(root, 'config'))
-  writeFileSync(join(root, 'config/connections.ts'), trackerConfig(settings))
+  writeFileSync(join(root, 'config/connections.ts'), trackerConfig(settings, more))
   writeFileSync(join(root, '.gitignore'), '.baori/*\n!.baori/pinned/\n.env\n')
   const key = (value = 'fake-key'): void => {
-    writeFileSync(join(root, '.env'), value === '' ? '' : `TRACKER_TOKEN=${value}\n`)
+    writeFileSync(
+      join(root, '.env'),
+      value === '' ? '' : `TRACKER_TOKEN=${value}\nBOARD_TOKEN=${value}\n`,
+    )
   }
   key()
   const file = join(root, '.baori/pinned/tracker.json')
+  const run = async (...args: string[]): Promise<Ran> => {
+    const io = keep(root)
+    const seams = { buildGuard: () => Promise.resolve(fake.binary) }
+    const code = await main(args, io, seams)
+    return { code, out: io.lines.join('\n'), err: io.errors.join('\n') }
+  }
   return {
     root,
     fake,
     key,
     pin: () => (existsSync(file) ? readFileSync(file, 'utf8') : undefined),
-    build: async () => {
-      const io = keep(root)
-      const seams = { buildGuard: () => Promise.resolve(fake.binary) }
-      const code = await main(['build'], io, seams)
-      return { code, out: io.lines.join('\n'), err: io.errors.join('\n') }
-    },
+    build: () => run('build'),
+    run,
     drop: () => {
       fake.drop()
       copy.drop()

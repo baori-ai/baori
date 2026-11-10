@@ -1,5 +1,6 @@
 import { BuildError } from '../BuildError.js'
 import type { CatalogCode } from '../codes.js'
+import { visible } from './names.js'
 
 interface Told {
   readonly code: CatalogCode
@@ -28,6 +29,11 @@ const told: Readonly<Record<string, Told>> = {
     code: 'connector-drifted',
     lead: 'no longer takes this call as it is pinned',
     fix: 'Run baori build with the key set to see what changed.',
+  },
+  'no-key': {
+    code: 'connector-key-unset',
+    lead: 'was not asked, because its key is not set',
+    fix: 'Set the key in .env, then run it again.',
   },
   refused: {
     code: 'connector-key-refused',
@@ -84,5 +90,17 @@ export function pinChanged(connection: string, count: number): BuildError {
       `${String(count)} ${count === 1 ? 'tool differs' : 'tools differ'}, shown above. Nothing ` +
       'was written and the build stopped. Read the change, and if it is right, run ' +
       `baori connections:accept ${connection}`,
+  )
+}
+
+export function notMcp(connection: string, known: readonly string[]): BuildError {
+  const list =
+    known.length === 0
+      ? 'This project has no connection with driver mcp.'
+      : `The mcp connections are: ${known.join(', ')}.`
+  return new BuildError(
+    'connector-not-mcp',
+    `${visible(connection)} is not a connection with driver mcp, and only those have a pinned ` +
+      `tool list. ${list}`,
   )
 }

@@ -1,0 +1,41 @@
+import { loadProject } from '../../project/load-project.js'
+import { runConfig } from '../../compile/config/run-config.js'
+import { commandEnvironment } from '../../config.js'
+import type { Reaching } from '../../connectors/mcp/accept.js'
+import { openReach, type Reach } from '../../connectors/mcp/reach.js'
+import { marksOf } from '../build/connectors.js'
+import { pinnedIgnoredNotice } from '../build/gitignore.js'
+import type { GuardBuild } from '../guard-process.js'
+import type { Io } from '../io.js'
+
+/** What a connections command works with: the pin check and the way to the servers. */
+export interface Opened {
+  readonly run: Reaching
+  readonly reach: Reach
+}
+
+/**
+ * Reads config/ and opens the way to the project's MCP servers for one connections command. The
+ * diff is printed with everything else the command says. It writes nothing.
+ */
+export async function openConnections(
+  io: Io,
+  buildGuard: (build: GuardBuild) => Promise<string>,
+): Promise<Opened> {
+  const root = io.cwd
+  const { connections } = await runConfig(root)
+  const project = await loadProject(root, connections)
+  const environment = commandEnvironment()
+  const reach = openReach(root, connections, { buildGuard, environment })
+  for (const line of pinnedIgnoredNotice(root)) io.err(line)
+  const run = {
+    root,
+    connections,
+    environment,
+    say: io.out,
+    warn: io.out,
+    marks: (connection: string) => marksOf(project, connections, connection),
+    list: reach.list,
+  }
+  return { run, reach }
+}
