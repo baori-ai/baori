@@ -3,7 +3,9 @@ import { unknownDriver } from '../errors/config/connections.js'
 /**
  * A driver as the build knows it: its name, the settings it accepts, the env keys it must have,
  * whether it derives hosts from its settings, which settings are secret and what
- * this.connection() gives on fakes. A secret setting is read through env() only.
+ * this.connection() gives on fakes. A secret setting is read through env() only. `address` names
+ * the setting that holds a server address, whose host joins the hosts; `described` names the
+ * setting that holds an API description file, whose servers the build adds to the hosts.
  */
 export interface Driver {
   readonly name: string
@@ -12,6 +14,8 @@ export interface Driver {
   readonly hosts: boolean
   readonly secret: (setting: string) => boolean
   readonly fake: 'required' | 'optional'
+  readonly address?: string
+  readonly described?: string
 }
 
 const CREDENTIAL = /auth|cookie|token|secret|key|password|signature/iu
@@ -31,7 +35,27 @@ const builtIn: readonly Driver[] = [
     secret: httpSecret,
     fake: 'optional',
   },
+  {
+    name: 'mcp',
+    accepts: ['url', 'token', 'headers', 'hosts', 'read'],
+    needs: [],
+    hosts: true,
+    secret: httpSecret,
+    fake: 'optional',
+    address: 'url',
+  },
+  {
+    name: 'openapi',
+    accepts: ['spec', 'hosts', 'token', 'headers', 'exclude', 'rename'],
+    needs: [],
+    hosts: true,
+    secret: httpSecret,
+    fake: 'optional',
+    described: 'spec',
+  },
 ]
+
+const builtInNames = builtIn.map((driver) => driver.name).sort()
 
 const known = new Map(builtIn.map((d) => [d.name, d]))
 
@@ -43,9 +67,14 @@ export function registerDrivers(added: readonly Driver[]): void {
   for (const driver of added) known.set(driver.name, driver)
 }
 
+/** The built-in drivers in one phrase, such as "fakes, http, mcp and openapi", for the sentences. */
+export function builtInDrivers(): string {
+  return `${builtInNames.slice(0, -1).join(', ')} and ${String(builtInNames.at(-1))}`
+}
+
 /** The driver of a connection. An unknown name is only text: nothing is installed or imported. */
 export function driverOf(file: string, connection: string, name: string): Driver {
   const driver = drivers.get(name)
-  if (driver === undefined) throw unknownDriver(file, connection, name)
+  if (driver === undefined) throw unknownDriver({ file, connection }, name, builtInDrivers())
   return driver
 }

@@ -1,6 +1,6 @@
 import type { Connection, Connections } from '@baori/contract'
 
-import { drivers } from './drivers.js'
+import { builtInDrivers, drivers } from './drivers.js'
 
 /** One connection's state for doctor: green when ready, grey naming what is missing and the fix. */
 export interface Health {
@@ -31,10 +31,12 @@ function gapOf(name: string, connection: Connection, present: ReadonlySet<string
   if (driver === undefined) {
     return {
       missing: [`driver ${connection.driver} not known`],
-      fix: `Use the driver http or fakes for ${name} in config/connections.ts, then run baori build.`,
+      fix:
+        `Use one of the drivers ${builtInDrivers()} for ${name} in config/connections.ts, ` +
+        'then run baori build.',
     }
   }
-  if (driver.hosts && (connection.hosts ?? []).length === 0) {
+  if (driver.hosts && driver.described === undefined && (connection.hosts ?? []).length === 0) {
     return {
       missing: ['no hosts stated'],
       fix: `Add hosts: ['api.example.com'] to ${name} in config/connections.ts, then run baori build.`,

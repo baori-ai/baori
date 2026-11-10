@@ -24,11 +24,34 @@ export function badConnectionName(file: string, name: string): BuildError {
   )
 }
 
-export function unknownDriver(file: string, connection: string, driver: string): BuildError {
+interface Place {
+  readonly file: string
+  readonly connection: string
+}
+
+export function unknownDriver(place: Place, driver: string, builtIn: string): BuildError {
   return new BuildError(
     'connection-unknown-driver',
-    `Connection ${connection} in ${file} uses the driver '${driver}', which Baori does not know. ` +
-      `A driver is the package @baori/${driver}; the built-in drivers are http and fakes.`,
+    `Connection ${place.connection} in ${place.file} uses the driver '${driver}', which Baori ` +
+      `does not know. A driver is the package @baori/${driver}; the built-in drivers are ` +
+      `${builtIn}.`,
+  )
+}
+
+export function badAddress({ file, connection }: Place, setting: string): BuildError {
+  return new BuildError(
+    'connection-bad-address',
+    `Connection ${connection} in ${file} needs ${setting}, the address of its server, written ` +
+      `plainly. Add ${setting}: 'https://mcp.example.com/mcp'; only the key or token is read ` +
+      'with env().',
+  )
+}
+
+export function insecureAddress({ file, connection }: Place, setting: string): BuildError {
+  return new BuildError(
+    'connection-insecure-address',
+    `Connection ${connection} in ${file} has a ${setting} that is not https, so its key would ` +
+      'travel in the clear. Use an https address; http is allowed for localhost only.',
   )
 }
 
@@ -39,7 +62,7 @@ export function badSetting(file: string, connection: string, problem: string): B
 export function noHosts(file: string, connection: string): BuildError {
   return new BuildError(
     'connection-no-hosts',
-    `Connection ${connection} in ${file} uses the http driver but states no hosts. ` +
+    `Connection ${connection} in ${file} states no hosts. ` +
       `Add hosts: ['api.example.com'], the only hosts it may reach.`,
   )
 }
