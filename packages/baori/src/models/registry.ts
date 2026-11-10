@@ -14,10 +14,15 @@ export interface DeclaredModel {
 /** A model driver as its package's baori block declares it. Nothing in the package is run. */
 export interface ModelDriver {
   readonly driver: string
-  readonly key: string
+  /** The setting that holds the key, when the driver takes one. */
+  readonly key?: string
+  /** The setting that holds the address, for a driver that calls a model on this machine. */
+  readonly url?: string
   readonly env: string
   readonly version: string
   readonly models: Readonly<Record<string, DeclaredModel>>
+  /** For a driver whose model ids the owner lists in config: what any of them gets. */
+  readonly open?: DeclaredModel
 }
 
 const PREFIX = '@baori/model-'
@@ -58,10 +63,11 @@ export function modelDrivers(root: string): ModelDriver[] {
 
 /** A model driver as the connections build knows it: one secret key setting and no hosts. */
 export function asDriver(model: ModelDriver): Driver {
+  const settings = [model.url, model.key].filter((one): one is string => one !== undefined)
   return {
     name: model.driver,
-    accepts: [model.key],
-    needs: [model.key],
+    accepts: settings,
+    needs: settings.slice(0, 1),
     hosts: false,
     secret: (setting) => setting === model.key,
     fake: 'optional',

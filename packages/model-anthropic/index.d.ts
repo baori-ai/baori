@@ -14,11 +14,13 @@ export interface DriverModel {
 export interface DriverMetadata {
   readonly driver: string
   readonly kind: 'model'
-  readonly key: string
+  readonly key?: string
+  readonly url?: string
   readonly env: string
   readonly version: string
   readonly models: Readonly<Record<string, DriverModel>>
   /** Where the pinned prices were read and the day they were checked. */
+  readonly open?: DriverModel
   readonly prices?: { readonly source: string; readonly checked: string }
 }
 

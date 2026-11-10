@@ -1,0 +1,59 @@
+{
+  "id": "D-01M72BBEDEAPVH7J8FMACB7YMM",
+  "category": "intake.requirement",
+  "title": "#22: how the local driver talks to a local model, and what it costs",
+  "context": "RL-8808 lets only runtime/internal/models/<driver>/ name a host. A local server may run on any port and model ids vary per machine. It decides whether the local driver reuses the OpenAI request shape and whether money limits apply (EX-integration-architect-2 assumes zero price).",
+  "options": [
+    {
+      "option_key": "openai-compat-free",
+      "label": "OpenAI-compatible /v1/chat/completions; host and port set in connection settings but limited to loopback; model ids listed by the owner in settings; price zero so only token, step and time limits apply",
+      "one_line_preview": "OpenAI-compatible /v1/chat/completions; host and port set in connection settings but limited to loopback; model ids listed by the owner in settings; price zero so only token, step and time limits apply",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "openai-compat-priced",
+      "label": "The same, with an owner-set price per local model in settings",
+      "one_line_preview": "The same, with an owner-set price per local model in settings",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "ollama",
+      "label": "Ollama's /api/chat, at a fixed loopback host the adapter names; price zero",
+      "one_line_preview": "Ollama's /api/chat, at a fixed loopback host the adapter names; price zero",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "openai-compat-free",
+  "created_at": "2026-11-10T09:06:46.318Z",
+  "status": "resolved",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet asks this; the #20 rulings (F1, F4, F6) cover the Anthropic driver and fail-at-budget, which this change extends or replaces."
+  },
+  "chosen": "openai-compat-free",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:56.758Z",
+  "decision_id": "D-01M72BBEDEAPVH7J8FMACB7YMM",
+  "fingerprint": "sha256:0f7d3364df2609349757bfca9200ffdfacc2b0f82aa78eae3e4b74c041a9414b",
+  "question": "#22: how the local driver talks to a local model, and what it costs",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-11-24T09:06:46.318Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "openai-compat-free",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:56.758Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}

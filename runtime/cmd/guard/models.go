@@ -11,15 +11,41 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/models/anthropic"
+	"github.com/baori-ai/baori/runtime/internal/models/local"
+	"github.com/baori-ai/baori/runtime/internal/models/openai"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/spend"
 )
 
 const (
 	driverAnthropic = "anthropic"
+	driverOpenAI    = "openai"
+	driverLocal     = "local"
 	keySetting      = "key"
+	urlSetting      = "url"
 	callLimit       = 60 * time.Second
 )
+
+// drivers are the model drivers this guard calls, each building its adapter from the connection's settings as read
+// from the guard's environment.
+func driverTable() map[string]func(settings map[string]string, doer *http.Client) (models.Caller, error) {
+	return map[string]func(settings map[string]string, doer *http.Client) (models.Caller, error){
+		driverAnthropic: func(settings map[string]string, doer *http.Client) (models.Caller, error) {
+			return anthropic.New(settings[keySetting], doer), nil
+		},
+		driverOpenAI: func(settings map[string]string, doer *http.Client) (models.Caller, error) {
+			return openai.New(settings[keySetting], doer), nil
+		},
+		driverLocal: func(settings map[string]string, doer *http.Client) (models.Caller, error) {
+			return local.New(settings[urlSetting], settings[keySetting], doer)
+		},
+	}
+}
+
+// needs is the setting each driver cannot start without.
+func needsOf(driver string) string {
+	return map[string]string{driverAnthropic: keySetting, driverOpenAI: keySetting, driverLocal: urlSetting}[driver]
+}
 
 // liveModels reads the models file and each model connection's key from the guard's own environment, once, at start.
 // The key is held in the adapter's memory only. With no --models-live it gives nothing, and every AI step is answered
@@ -61,22 +87,30 @@ func callerOf(s serving, table *connections.Table, name string) (models.Caller, 
 		return nil, fmt.Errorf("guard serve: the models file calls through the connection %s, "+
 			"which the connections file does not declare, so run baori build", name)
 	}
-	if driver := table.Driver(name); driver != driverAnthropic {
+	driver := table.Driver(name)
+	build, ok := driverTable()[driver]
+	if !ok {
 		return nil, fmt.Errorf("guard serve: the connection %s has the driver %s, and this guard calls models "+
-			"through %s only", name, driver, driverAnthropic)
+			"through %s, %s and %s only", name, driver, driverAnthropic, driverOpenAI, driverLocal)
 	}
-	key := keyOf(table.Connections[name])
-	value := s.env(key)
-	if key == "" || value == "" {
+	settings := map[string]string{}
+	for _, read := range table.Connections[name].Env {
+		settings[read.Setting] = s.env(read.Key)
+	}
+	if needed := needsOf(driver); settings[needed] == "" {
 		return nil, fmt.Errorf("guard serve: the model connection %s needs %s set in the guard's environment, "+
-			"set it in .env and start again", name, orUnnamed(key))
+			"set it in .env and start again", name, orUnnamed(keyOf(table.Connections[name], needed)))
 	}
-	return anthropic.New(value, &http.Client{Transport: directTransport()}), nil
+	caller, err := build(settings, &http.Client{Transport: directTransport()})
+	if err != nil {
+		return nil, fmt.Errorf("guard serve: the model connection %s: %w, so fix its url in .env", name, err)
+	}
+	return caller, nil
 }
 
-func keyOf(connection connections.Connection) string {
+func keyOf(connection connections.Connection, setting string) string {
 	for _, read := range connection.Env {
-		if read.Setting == keySetting {
+		if read.Setting == setting {
 			return read.Key
 		}
 	}

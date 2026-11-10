@@ -114,3 +114,45 @@ func TestASpendRecordThatCannotBeOpenedStopsTheGuardNamingIt(t *testing.T) {
 		t.Fatalf("the error is %v", err)
 	}
 }
+
+const localURL = "LOCAL_MODEL_URL"
+
+func tableOf(driver string, env ...connections.EnvKey) *connections.Table {
+	return &connections.Table{Format: 1, Connections: map[string]connections.Connection{
+		driverAnthropic: {Driver: driver, Env: env},
+	}}
+}
+
+func TestAC28TheGuardCallsTheOpenAIAndTheLocalDriverThroughOneTable(t *testing.T) {
+	cases := map[string]struct {
+		table *connections.Table
+		env   map[string]string
+	}{
+		"openai": {
+			tableOf("openai", connections.EnvKey{Setting: "key", Key: "OPENAI_API_KEY"}),
+			map[string]string{"OPENAI_API_KEY": "sk-proj-fake-key"},
+		},
+		"local": {
+			tableOf("local", connections.EnvKey{Setting: "url", Key: localURL}),
+			map[string]string{localURL: "http://127.0.0.1:11434"},
+		},
+	}
+	for name, c := range cases {
+		live, err := liveModels(modelsServing(t, c.env, "--models-live"), c.table)
+		if err != nil || live.Callers[driverAnthropic] == nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestAC29ALocalConnectionOffThisMachineOrWithNoURLStopsTheGuard(t *testing.T) {
+	table := tableOf("local", connections.EnvKey{Setting: "url", Key: localURL})
+	far := modelsServing(t, map[string]string{localURL: "http://10.0.0.5:11434"}, "--models-live")
+	if _, err := liveModels(far, table); err == nil || !strings.Contains(err.Error(), "localhost") {
+		t.Fatalf("a remote local model was accepted: %v", err)
+	}
+	none := modelsServing(t, map[string]string{}, "--models-live")
+	if _, err := liveModels(none, table); err == nil || !strings.Contains(err.Error(), localURL) {
+		t.Fatalf("a local model with no url was accepted: %v", err)
+	}
+}
