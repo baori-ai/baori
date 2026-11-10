@@ -1389,6 +1389,98 @@ export interface RecordedCall {
 }
 
 /**
+ * One token scope, in the far side's own words.
+ */
+export type Scope = string
+
+/**
+ * The baori block in the package.json of a connector package, @baori/connector-<name>. The build reads it as data and never runs the package to find it. It declares names only: the env keys the connection reads, never a value.
+ */
+export interface ConnectorMetadata {
+  /**
+   * The driver id, the last part of the package name: @baori/connector-stripe is stripe.
+   */
+  driver: string
+  kind: 'connector'
+  /**
+   * The names of the env keys the connection reads.
+   */
+  env: string[]
+  /**
+   * The only hosts the connector may reach.
+   *
+   * @minItems 1
+   */
+  hosts: [string, ...string[]]
+  /**
+   * Every token scope the connector needs, the union of what its tools need.
+   */
+  scopes: Scope[]
+  /**
+   * The API description file in the package, OpenAPI 3.0 or 3.1, read as data.
+   */
+  description: string
+  /**
+   * The module in the package that answers every tool on fakes.
+   */
+  fake: string
+  /**
+   * The one version of the far side's API the schemas and the fake were written against.
+   */
+  version?: string
+  /**
+   * How a request body is sent: as JSON, the default, or form-encoded.
+   */
+  encoding?: 'json' | 'form'
+  /**
+   * The version of the conformance suite the package passed.
+   */
+  suite: number
+  /**
+   * The range of baori versions the package works with.
+   */
+  baori: string
+  /**
+   * Each tool by name, granted as <connection>/<tool>.
+   */
+  tools: {
+    [k: string]: PackageTool
+  }
+}
+/**
+ * One tool of the package.
+ */
+export interface PackageTool {
+  /**
+   * The operationId in the description file.
+   */
+  operation: string
+  /**
+   * Read only for a GET or HEAD operation; everything else is write.
+   */
+  access: 'read' | 'write'
+  /**
+   * The token scopes this tool needs.
+   */
+  scopes?: Scope[]
+  idempotency?: Idempotency
+  /**
+   * The data class of each field of the tool's input and output, by field name.
+   */
+  fields: {
+    [k: string]: 'public' | 'internal' | 'personal' | 'secret'
+  }
+}
+/**
+ * Whether the far side accepts an idempotency key for this write, and under which header or body field. Every write states it.
+ */
+export interface Idempotency {
+  accepted: boolean
+  header?: string
+  field?: string
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [

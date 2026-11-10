@@ -1,0 +1,40 @@
+{
+  "driver": "payments",
+  "kind": "connector",
+  "env": ["PAYMENTS_API_KEY"],
+  "hosts": ["api.payments.example"],
+  "scopes": ["customers:read", "refunds:write"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "version": "2026-01-15",
+  "encoding": "form",
+  "suite": 1,
+  "baori": ">=0.1.0",
+  "tools": {
+    "create-refund": {
+      "operation": "createRefund",
+      "access": "write",
+      "scopes": ["refunds:write"],
+      "idempotency": {
+        "accepted": true,
+        "header": "Idempotency-Key"
+      },
+      "fields": {
+        "amount": "internal",
+        "charge": "internal",
+        "id": "public",
+        "status": "public"
+      }
+    },
+    "retrieve-customer": {
+      "operation": "retrieveCustomer",
+      "access": "read",
+      "scopes": ["customers:read"],
+      "fields": {
+        "customer": "internal",
+        "email": "personal",
+        "id": "public"
+      }
+    }
+  }
+}

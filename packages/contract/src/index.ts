@@ -66,6 +66,7 @@ export const schemaIds = {
   tools: 'https://baori.ai/schema/tools.json',
   pinned: 'https://baori.ai/schema/pinned.json',
   recorded: 'https://baori.ai/schema/recorded.json',
+  connector: 'https://baori.ai/schema/connector.json',
 } as const
 
 /**
