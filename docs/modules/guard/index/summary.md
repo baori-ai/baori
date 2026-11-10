@@ -25,14 +25,15 @@ The program that runs an agent's compiled plan, which developers install and nev
 | `internal/engine/workerset` | Every worker the guard has started runs on, by generation: which is current, and what `GET /api/workers` shows |
 | `internal/entries`, `internal/keys`, `internal/door` | Reading `entries.json` and `.baori/keys.json`, the dev key, and the front door: which caller may use which way in, and the fixed-window rate limit |
 | `internal/connections`, `internal/engine/grant` | Reading `.baori/connections.json` with `--connections`, the per-connection exact host list for live requests and redirects, and the grant check that refuses a tool step whose connection the plan does not grant at the step's access. See [connections and config](../../../instructions/connections/README.md) |
-| `internal/models/anthropic`, `internal/engine/modelcall` | The Anthropic adapter, which holds the key and calls the one fixed host at a pinned API version as a forced tool call, and the model call of an AI step: grant and budget checks, the schema check of the answer, one ask-again, one transient retry, the next model on a refusal, a `model.attempt` event per attempt and `budget.stopped`. See [models](../../../instructions/models/README.md) |
+| `internal/models/anthropic`, `internal/models/openai`, `internal/models/local`, `internal/models/chat`, `internal/engine/modelcall` | The Anthropic, OpenAI and local model drivers (the last two share the chat-completions code in `chat`), which hold the key, call one fixed host, stream the answer as `model.text` and, for Anthropic, mark the stable prompt for caching, and the model call of an AI step: grant and budget checks, the schema check of the answer, one ask-again, one transient retry, the next model on a refusal, a `model.attempt` event per attempt and `budget.stopped`. See [models](../../../instructions/models/README.md) |
+| `internal/engine/ledger`, `internal/store/spend` | The budget ledger: reserve before a call and settle after, for run and month money, tokens, steps and time, and the append-only month record `.baori/spend.jsonl`. A run can park at its budget and wait for `POST /api/runs/{id}/budget` |
 | `internal/mcp` | The MCP server, which lists exactly the agents routed mcp |
 | `internal/scheduler` | Firing schedule entries from a clock tests can drive; a fired run has the schedule as its actor |
 | `internal/server` | The HTTP API and SSE, the key check on every `/api/` route, the run list with each run's actor, the worker swap on reload, and serving the living view's bundle with `--view` |
 
 ## Not built yet
 
-`each` steps (a plan with one is refused), AI steps on providers other than Anthropic ([OpenAI](https://github.com/baori-ai/baori/issues/21), [a local model](https://github.com/baori-ai/baori/issues/22)), streaming and prompt caching, DBOS and crash recovery, the sandbox and budget envelopes beyond the run money and token totals. Approval expiry, reminders and escalation are built. The list with reasons is in `docs/decisions-during-build.md`.
+`each` steps (a plan with one is refused), DBOS and crash recovery, and the sandbox. Approval expiry, reminders and escalation are built. The list with reasons is in `docs/decisions-during-build.md`.
 
 ## Rules that govern it
 

@@ -30,6 +30,8 @@ The middle column is what the requirements fix. The last is what the first slice
 | Untrusted content | The untrusted mark, carried down the chain | The word `untrusted` and the marked border, on the step and on what its state carries. In a story the step keeps the dashed border with an Untrusted chip on the surface colour, and the dot carries a still dashed sindoor ring down the chain |
 | Write tool | A lock | A lock on the line to the tool |
 | Service | Its badge (MCP icons where available) | No badge. The tool is the word `tool` and its name |
+| A run parked at its budget | Not fixed by the requirements | A card on the stage and in the side panel, like the approval card: the budget reached, the spend and the limit, a new-limit field, Raise the limit and Stop the run. In a story the wait is its own beat and the receipt has a Budget row |
+| An AI step's answer as it streams | Not fixed by the requirements | Live runs only: the step's node shows the newest words and the side panel the whole text, with its state (waiting, writing, done, cut off). Nothing types itself out, and a replay never shows it |
 | Notification | A line out to the channel's logo | A line out to the word `channel` and its name; no logo and no lock |
 
 With the panel closed, tools and channels stand in a column on the right edge. With it open, each hangs in a short stub under its step, and a parallel block's hang under the whole block, one row each. The approval card also names the write it binds, with its lock and tool name, so the check being approved is on screen at any width. A stub's line means the same as the column's: dashed for not yet run, solid for done, and a refused write stays dashed.
