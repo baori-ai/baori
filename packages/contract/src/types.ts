@@ -1142,7 +1142,7 @@ export interface Connections {
  */
 export interface Connection {
   /**
-   * The driver, the package @baori/<driver> once drivers ship as packages.
+   * The driver: a built-in one (fakes, http, mcp, openapi) or the driver id of an installed driver package.
    */
   driver: string
   /**
@@ -1156,7 +1156,7 @@ export interface Connection {
    */
   env: EnvKey[]
   /**
-   * The only hosts an http connection may reach, normalised and matched by exact name.
+   * The only hosts the connection may reach, normalised and matched by exact name. An http connection names them; an mcp connection adds the host of its address, and an openapi or connector connection the hosts of its API description.
    */
   hosts?: string[]
 }
