@@ -14,8 +14,8 @@ import { noAgents } from '../../errors/cli.js'
 import { loadProject, type Project } from '../../project/load-project.js'
 import { modelDrivers } from '../../models/registry.js'
 import { compileModels } from '../../models/compile-models.js'
-import { writeConfigFiles, writeModelsFile } from './config-files.js'
-import { projectPins, type BuildSeams } from './connectors.js'
+import { writeConfigFiles, writeModelsFile, writeToolsFile } from './config-files.js'
+import { projectTools, type BuildSeams } from './connectors.js'
 import { checkEnvIgnored, ensureIgnored } from './gitignore.js'
 import { plansFolder, writeEntriesFile, writePlans } from './plans-folder.js'
 
@@ -86,8 +86,8 @@ async function openProject(root: string, seams: BuildSeams) {
   checkEnvIgnored(root)
   const config = await runConfig(root)
   const project = await loadProject(root, config.connections)
-  await projectPins(project, config.connections, seams)
-  return { project, config }
+  const tools = await projectTools(project, config.connections, seams)
+  return { project, config, tools }
 }
 
 /** Compiles every target first and writes only when all pass, so one failure leaves the folder as it was. */
@@ -96,7 +96,7 @@ export async function buildProject(
   agent?: string,
   options: BuildOptions = {},
 ): Promise<Built> {
-  const { project, config } = await openProject(root, options)
+  const { project, config, tools } = await openProject(root, options)
   const compiled = []
   for (const name of targetsOf(project, agent)) {
     const options = { root, agent: name, connections: config.connections }
@@ -113,6 +113,7 @@ export async function buildProject(
   writePlans(project.root, { plans, whole: agent === undefined })
   writeEntriesFile(project.root, entriesText(entries))
   writeConfigFiles(project.root, config)
+  writeToolsFile(project.root, tools)
   if (models !== undefined) writeModelsFile(project.root, models)
   ensureIgnored(project.root)
   return {
