@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -45,12 +46,13 @@ type flow struct {
 }
 
 type runner struct {
-	e       *Engine
-	run     store.Run
-	top     *plan.Plan
-	mu      sync.Mutex
-	saved   map[string]store.StepResult
-	spend   scope.Tally
+	e     *Engine
+	run   store.Run
+	top   *plan.Plan
+	mu    sync.Mutex
+	saved map[string]store.StepResult
+	// ledger holds what the run spent and the reservations of its model calls.
+	ledger  *ledger.Ledger
 	failure error
 	// budgetStop is the stated sentence once the run reached its budget.
 	budgetStop string
@@ -71,9 +73,10 @@ func (e *Engine) load(runID string) (*runner, error) {
 		return nil, fmt.Errorf("reading the plan of run %s: %w", runID, err)
 	}
 	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
+	r.ledger = ledger.New(nil, r.limits()...)
 	for _, step := range steps {
 		r.saved[step.Path] = step
-		r.count(step)
+		r.count(step.Path, step)
 	}
 	return r, nil
 }
@@ -196,7 +199,7 @@ func (r *runner) endWithError(final flow) {
 func (r *runner) endWithOutcome(final flow, result any) {
 	outcome := events.Event{
 		Type: events.TypeRunFinished, ThreadID: r.run.ThreadID, Outcome: events.OutcomeCompleted, Result: result,
-		Cost: r.spend.Total(), DurationMs: events.Millis(r.e.options.Clock.Now().Sub(r.run.Created)),
+		Cost: r.ledger.Spent(), DurationMs: events.Millis(r.e.options.Clock.Now().Sub(r.run.Created)),
 	}
 	status := store.RunCompleted
 	if final.kind == flowStop {
@@ -253,17 +256,17 @@ func (r *runner) result(path string) (store.StepResult, bool) {
 func (r *runner) save(path string, res store.StepResult) {
 	r.mu.Lock()
 	r.saved[path] = res
-	r.count(res)
+	r.count(path, res)
 	r.mu.Unlock()
 	if err := r.e.options.Store.SaveStep(r.run.ID, path, res); err != nil {
 		r.fail(fmt.Errorf("saving step %s: %w", path, err))
 	}
 }
 
-func (r *runner) count(res store.StepResult) {
-	if !r.spend.Add(res.Cost) {
+func (r *runner) count(path string, res store.StepResult) {
+	if !r.ledger.Count(path, res.Cost) {
 		r.e.options.Logger.Warn("a cost in another currency is left out of the run total",
-			slog.String("runId", r.run.ID), slog.String("stepId", res.Path))
+			slog.String("runId", r.run.ID), slog.String("stepId", path))
 	}
 }
 

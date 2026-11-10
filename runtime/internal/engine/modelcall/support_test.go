@@ -8,8 +8,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
-	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -25,6 +25,7 @@ const (
 	single    = "single"
 	currency  = "EUR"
 	granted   = "anthropic:read"
+	prompt    = "Classify the ticket."
 )
 
 // scripted answers each pinned model from its own list, and blocks until the call's limit when the list is spent.
@@ -67,19 +68,36 @@ type emitted struct {
 	value map[string]any
 }
 
-// host is a run with a spend so far, a schema that asks for a string under type, and a real clock.
+// host is a run with a budget ledger, a schema that asks for a string under type, and a real clock.
 type host struct {
-	spent   scope.Tally
+	ledger  *ledger.Ledger
 	events  []emitted
 	stopped []string
+	settled []string
+}
+
+// budgeted is a run with a run budget in euro that has spent the given amount before the step.
+func budgeted(budget, spent float64) *host {
+	h := &host{ledger: ledger.New(nil, ledger.Limit{
+		Name: ledger.EnvelopeRun, Envelope: &plan.Envelope{Money: &plan.Money{Amount: budget, Currency: currency}},
+	})}
+	if spent > 0 {
+		h.ledger.Count("before", &events.Cost{Money: &plan.Money{Amount: spent, Currency: currency}})
+	}
+	return h
 }
 
 func (h *host) Emit(name string, value map[string]any) {
 	h.events = append(h.events, emitted{name: name, value: value})
 }
 
-func (h *host) Spent() scope.Tally {
-	return h.spent
+func (h *host) Reserve(id string, worst *events.Cost) *ledger.Refusal {
+	return h.ledger.Reserve(id, "type", worst, nil)
+}
+
+func (h *host) Settle(id string, cost *events.Cost, estimate bool) {
+	h.settled = append(h.settled, id)
+	h.ledger.Settle(id, cost, estimate)
 }
 
 func (h *host) StopOnce(sentence string) bool {
@@ -132,17 +150,16 @@ func liveModels(caller models.Caller) *modelcall.Models {
 			{Driver: anthropic, Connection: anthropic, Model: sonnet, MaxTokens: 100, Price: price},
 		},
 		single: {{Driver: anthropic, Connection: anthropic, Model: haiku, MaxTokens: 100, Price: price}},
-	}, Prompts: map[string]string{"classify": "Classify the ticket."}}, Callers: map[string]models.Caller{
+	}, Prompts: map[string]string{"classify": prompt}}, Callers: map[string]models.Caller{
 		anthropic: caller,
 	}}
 }
 
-// stepOf asks a model of the given name with the anthropic connection granted and a run budget in euro.
-func stepOf(model string, budget float64) modelcall.Step {
+// stepOf asks a model of the given name with the anthropic connection granted.
+func stepOf(model string) modelcall.Step {
 	return modelcall.Step{
 		Path: "type", Name: "classify", Model: model, Input: map[string]any{}, Agent: "demo",
 		Connections: []string{granted},
-		Budget:      &plan.Envelope{Money: &plan.Money{Amount: budget, Currency: currency}},
 	}
 }
 
@@ -165,8 +182,21 @@ func outcome(name string) models.Answer {
 	return models.Answer{Outcome: name, Reason: "the provider answered " + name}
 }
 
-func spentOf(amount float64) scope.Tally {
-	var tally scope.Tally
-	tally.Add(&events.Cost{Money: &plan.Money{Amount: amount, Currency: currency}})
-	return tally
+// worstOf is the most one call of the single model can cost for the step stepOf makes, quoting an error on a retry.
+func worstOf(quote string) float64 {
+	entry := liveModels(nil).Table.Entries(single)[0]
+	req := models.Request{
+		Model: haiku, Prompt: prompt, Input: map[string]any{}, MaxTokens: entry.MaxTokens, Quote: quote,
+	}
+	return entry.MostCost(req).Money.Amount
+}
+
+// worstTokens is the most tokens one call of the single model can use for the step stepOf makes.
+func worstTokens() int {
+	entry := liveModels(nil).Table.Entries(single)[0]
+	req := models.Request{
+		Model: haiku, Prompt: prompt, Input: map[string]any{}, MaxTokens: entry.MaxTokens,
+	}
+	worst := entry.MostCost(req)
+	return worst.TokensIn + worst.TokensOut
 }

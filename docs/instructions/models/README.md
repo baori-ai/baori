@@ -35,14 +35,18 @@ With `config/models.ts` present, each of these stops the build with a sentence t
 
 ## What the guard does
 
-- Before every attempt it checks the step's agent grants the model's connection and the run is under its budget.
+- Before every attempt it checks the step's agent grants the model's connection, then reserves the call's worst-case cost in the run's budget ledger.
 - It calls the one host the adapter fixes, at a pinned API version, as a forced tool call whose input schema is the step's output schema, and checks the answer against that schema before it enters the run.
 - A schema-invalid answer is asked again once, quoting only the schema error. A transient failure (429, 500, 502, 503, 529, a reset, a timeout) is tried again once after its retry-after, capped at 30 seconds. A refusal (400, 401, 403, 404, 413) moves to the next model. When the list is spent the step takes its fallback.
 - Every attempt is a `model.attempt` event with its cost. A call cut at its time limit counts its most possible cost, marked as an estimate: one input token per byte of the prompt, input, schema and quote, plus a fixed 1024 tokens for what the forced tool call adds, and the model's full `maxTokens` of output.
 
 ## Budgets
 
-Only the run money and run token envelopes are enforced. Once spend reaches the run budget, the next AI step is refused with a stated sentence, `budget.stopped` is emitted and the run ends as failed; a fallback that spends no tokens may still run. One answer may cross the budget and counts in full.
+Every model call goes through one budget ledger in the guard. Before the call it reserves the call's worst case, its most input tokens and its `maxTokens` of output at the pinned price, against what every enforced envelope has left; the check and the hold are one act, so two AI steps running at the same time never both pass on the same remaining budget. A call whose worst case does not fit is refused before it is sent, even when its real answer would have fitted, so no answer is ever counted over the budget. A remainder exactly equal to the reservation passes.
+
+After the call the reservation settles: a success at its reported cost, a provider error that billed nothing is released, and a call that timed out or broke settles at its worst case, marked as an estimate. A retry reserves again under a fresh attempt id once the attempt before it has settled.
+
+A refused call is a stated sentence that says what is left and what the call could cost, `budget.stopped` is emitted and the run ends as failed; a fallback that spends no tokens may still run. Only the run money and run token envelopes are enforced.
 
 ## Smoke test
 
@@ -52,7 +56,6 @@ Only the run money and run token envelopes are enforced. Once spend reaches the 
 
 - [Streaming tokens into the view](https://github.com/baori-ai/baori/issues/23).
 - [Prompt caching](https://github.com/baori-ai/baori/issues/24).
-- [Reserving a call's worst-case cost before it is sent](https://github.com/baori-ai/baori/issues/25), so no answer crosses the budget.
 - [Parking a run at its budget for a person](https://github.com/baori-ai/baori/issues/26) instead of failing it.
 - [The month, steps and time budget envelopes](https://github.com/baori-ai/baori/issues/27).
 - More providers: [OpenAI](https://github.com/baori-ai/baori/issues/21) and [a local model](https://github.com/baori-ai/baori/issues/22); see [Writing a model driver](../drivers/README.md).

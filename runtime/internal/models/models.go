@@ -124,3 +124,9 @@ func MostTokensIn(req Request) int {
 	}
 	return ToolOverhead + len(req.Prompt) + len(input) + len(req.Schema) + len(req.Quote)
 }
+
+// MostCost is the most one request can cost: its most input tokens and its most output tokens at the entry's price.
+// The ledger reserves it before the call, and a call cut off counts it as an estimate.
+func (e Entry) MostCost(req Request) *events.Cost {
+	return e.Cost(MostTokensIn(req), req.MaxTokens)
+}
