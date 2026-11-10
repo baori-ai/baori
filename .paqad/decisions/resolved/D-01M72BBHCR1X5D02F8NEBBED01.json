@@ -1,0 +1,59 @@
+{
+  "id": "D-01M72BBHCR1X5D02F8NEBBED01",
+  "category": "intake.requirement",
+  "title": "#23: a streamed answer that breaks halfway",
+  "context": "Retrying costs another full answer against the budget (reserved again first); failing shows a cut-off answer.",
+  "options": [
+    {
+      "option_key": "retry-once",
+      "label": "Retry the whole step once under the usual retry rules, then fail",
+      "one_line_preview": "Retry the whole step once under the usual retry rules, then fail",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fail-partial",
+      "label": "Fail the step and show the partial answer marked as cut off",
+      "one_line_preview": "Fail the step and show the partial answer marked as cut off",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fail-blank",
+      "label": "Fail the step and show nothing from the partial answer",
+      "one_line_preview": "Fail the step and show nothing from the partial answer",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "retry-once",
+  "created_at": "2026-11-10T09:06:49.368Z",
+  "status": "resolved",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet asks this; the #20 rulings (F1, F4, F6) cover the Anthropic driver and fail-at-budget, which this change extends or replaces."
+  },
+  "chosen": "retry-once",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:58.986Z",
+  "decision_id": "D-01M72BBHCR1X5D02F8NEBBED01",
+  "fingerprint": "sha256:2a94ba70c5a7a050f9048bd9043b8f5b22dd9d3184730932486205b0a70e2544",
+  "question": "#23: a streamed answer that breaks halfway",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-11-24T09:06:49.368Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "retry-once",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:58.986Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}

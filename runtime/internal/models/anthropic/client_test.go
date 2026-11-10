@@ -49,7 +49,7 @@ const schemaText = `{"type":"object","properties":{"type":{"type":"string"}}}`
 func call(s *stub) models.Answer {
 	client := anthropic.New(sentinel, s)
 	return client.Call(context.Background(), models.Request{
-		Model: "claude-haiku-4-5", Prompt: "Classify.", Input: map[string]any{"subject": "refund"},
+		Model: "claude-haiku-4-5", Prompt: classifyPrompt, Input: map[string]any{"subject": "refund"},
 		Schema: json.RawMessage(schemaText), MaxTokens: 256, Quote: "type is missing",
 	})
 }

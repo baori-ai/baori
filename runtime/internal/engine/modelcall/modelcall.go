@@ -34,6 +34,8 @@ type Step struct {
 	Limit       time.Duration
 	Agent       string
 	Connections []string
+	// Stream sends the answer's text live as it arrives; it is false for a step whose data is not public.
+	Stream bool
 }
 
 // Host is what the run gives the attempts: its events, its budget ledger, its schema check and its clock.
@@ -52,6 +54,10 @@ type Host interface {
 	Check(output any) (any, error)
 	// Sleep waits, or gives the context's error.
 	Sleep(ctx context.Context, d time.Duration) error
+	// Now is the run's clock.
+	Now() time.Time
+	// Text sends a piece of an attempt's streamed answer live, under its sequence number; it is never stored.
+	Text(attemptID string, sequence int, text string)
 }
 
 const (

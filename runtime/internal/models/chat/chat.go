@@ -59,6 +59,13 @@ type body struct {
 	Messages   []message  `json:"messages"`
 	Tools      []toolSpec `json:"tools"`
 	ToolChoice toolSpec   `json:"tool_choice"`
+	Stream     bool       `json:"stream,omitempty"`
+	Options    *options   `json:"stream_options,omitempty"`
+}
+
+// options asks a stream to end with one frame of token counts.
+type options struct {
+	IncludeUsage bool `json:"include_usage"`
 }
 
 type reply struct {
@@ -97,6 +104,11 @@ func (c *Client) Call(ctx context.Context, req models.Request) (models.Answer, b
 		answer.RequestID = id
 		return answer, false
 	}
+	if req.OnText != nil {
+		answer, usage := c.decodeStream(ctx, response.Body, req.OnText)
+		answer.RequestID = id
+		return answer, usage
+	}
 	answer, usage := c.decode(io.LimitReader(response.Body, mostBody))
 	answer.RequestID = id
 	return answer, usage
@@ -121,6 +133,8 @@ func (c *Client) request(ctx context.Context, req models.Request) (*http.Request
 			Name: tool, Description: "Give the answer, matching the parameters schema.", Parameters: req.Schema,
 		}}},
 		ToolChoice: toolSpec{Type: "function", Function: function{Name: tool}},
+		Stream:     req.OnText != nil,
+		Options:    streamOptions(req),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("the request cannot be built: %w", err)

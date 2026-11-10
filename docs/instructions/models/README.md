@@ -79,10 +79,13 @@ At a steps or time limit the step's fallback takes over when it has one, otherwi
 
 The month envelope counts across the agent's runs. The guard keeps every reservation, settlement, started step and stretch of run time in `.baori/spend.jsonl` (`guard serve --spend`), one append-only line each, keyed by agent and UTC calendar month and flushed to disk before the run goes on. The record holds amounts, tokens, ids and times only, never a key, a prompt or an answer. When the guard starts it settles any reservation an earlier guard left open at its worst case, cuts a torn last line with a warning, and prunes months older than the last twelve. A live run is refused before any step, with a sentence naming the month budget, when the month is spent or the record cannot be read; an entry of an unknown format version counts as a reached budget, never as zero spend.
 
+## Streaming
+
+Every driver streams an AI step's answer: the Anthropic adapter reads the Messages stream and the OpenAI and local adapters read the Chat Completions stream, each with the standard library's line reader in `runtime/internal/models/stream.go` and no provider SDK. Only the text of the answer's own tool call is handed on, never a key, a header or a provider body. The guard merges the pieces about every 100 ms into `model.text` events (`step`, `attemptId`, `sequence`, `text`) and sends them live over the run's event stream only; the event log keeps only the final `model.attempt` and the step's output, so a replay plays from those. A reader that joins mid-stream gets one `model.text` with the text so far. A step whose output schema marks a field with a data class other than `public` streams nothing, and the view shows it writing with no words. A stream that breaks before its end is a timeout, settled at its most as an estimate unless the final usage frame arrived, and is retried under the usual retry rules with a fresh reservation before the step fails and its fallback runs.
+
 ## Smoke test
 
 `test/live-smoke.test.ts` spends real tokens only with `ANTHROPIC_API_KEY` set and `BAORI_LIVE_SMOKE=1`. It then runs acme-shop's refund agent end to end under `baori dev --live`: the build, the guard with `--models-live` and the refund flow up to its approval. It asserts that `model.attempt` events carry usage and cost, that the cost events total under five cents and that the run waits at the approval. Without both settings it starts nothing, spends nothing and says so in a test diagnostic; a test in the same file proves that gate. Build first with `npm run build`, then run `ANTHROPIC_API_KEY=... BAORI_LIVE_SMOKE=1 npx tsx --test test/live-smoke.test.ts`.
 
 ## Later work
 
-- [Streaming tokens into the view](https://github.com/baori-ai/baori/issues/23).
