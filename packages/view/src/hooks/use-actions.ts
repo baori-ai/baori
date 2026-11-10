@@ -101,14 +101,18 @@ const useAnswer = ({
   return { answer, freshRead }
 }
 
-const useSettle = ({ api, dispatch, refresh }: ActionEdges): Actions['settle'] => {
+/** Sends one settling answer at a time; the guard's refusal, such as a run that already moved on, shows on the card. */
+const useSettling = ({
+  dispatch,
+  refresh,
+}: ActionEdges): ((send: () => Promise<unknown>) => Promise<void>) => {
   const inFlight = useRef(false)
-  return async ({ runId, operationId, happened }) => {
+  return async (send) => {
     if (inFlight.current) return
     inFlight.current = true
     dispatch({ type: 'settling', settling: true })
     try {
-      await api.settle(runId, { operationId, happened })
+      await send()
       await refresh()
       dispatch({ type: 'settling', settling: false })
     } catch (error) {
@@ -119,23 +123,15 @@ const useSettle = ({ api, dispatch, refresh }: ActionEdges): Actions['settle'] =
   }
 }
 
-/** One budget answer at a time; the guard's refusal, such as a run that already moved on, shows on the card. */
-const useBudget = ({ api, dispatch, refresh }: ActionEdges): Actions['budget'] => {
-  const inFlight = useRef(false)
-  return async (runId, word) => {
-    if (inFlight.current) return
-    inFlight.current = true
-    dispatch({ type: 'settling', settling: true })
-    try {
-      await api.budget(runId, word)
-      await refresh()
-      dispatch({ type: 'settling', settling: false })
-    } catch (error) {
-      dispatch({ type: 'settling', settling: false, refused: sentenceOf(error) })
-    } finally {
-      inFlight.current = false
-    }
-  }
+const useSettle = (edges: ActionEdges): Actions['settle'] => {
+  const settling = useSettling(edges)
+  return ({ runId, operationId, happened }) =>
+    settling(() => edges.api.settle(runId, { operationId, happened }))
+}
+
+const useBudget = (edges: ActionEdges): Actions['budget'] => {
+  const settling = useSettling(edges)
+  return (runId, word) => settling(() => edges.api.budget(runId, word))
 }
 
 export function useActions(state: ViewState, edges: ActionEdges): Actions {
