@@ -86,4 +86,3 @@ The month envelope counts across the agent's runs. The guard keeps every reserva
 ## Later work
 
 - [Streaming tokens into the view](https://github.com/baori-ai/baori/issues/23).
-- More providers: [OpenAI](https://github.com/baori-ai/baori/issues/21) and [a local model](https://github.com/baori-ai/baori/issues/22); see [Writing a model driver](../drivers/README.md).
