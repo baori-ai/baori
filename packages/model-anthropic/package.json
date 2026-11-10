@@ -1,0 +1,51 @@
+{
+  "name": "@baori/model-anthropic",
+  "version": "0.1.0",
+  "description": "The Anthropic model driver's metadata for Baori: the connection it needs, its pinned model ids and their default prices. The call itself is made by the guard.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "baori": {
+    "driver": "anthropic",
+    "kind": "model",
+    "key": "key",
+    "env": "ANTHROPIC_API_KEY",
+    "version": "2023-06-01",
+    "models": {
+      "claude-haiku-4-5-20251001": {
+        "maxTokens": 1024,
+        "price": {
+          "in": 1,
+          "out": 5,
+          "currency": "USD"
+        }
+      },
+      "claude-sonnet-4-5-20250929": {
+        "maxTokens": 1024,
+        "price": {
+          "in": 3,
+          "out": 15,
+          "currency": "USD"
+        }
+      }
+    }
+  }
+}

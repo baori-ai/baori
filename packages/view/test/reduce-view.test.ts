@@ -13,6 +13,7 @@ import {
   reduceView,
   type ViewAction,
 } from '../src/state/reduce-view.js'
+import { liveModels } from '../src/components/Header.js'
 import { emptyRun } from '../src/state/run-state.js'
 import { emptyView, type ViewState } from '../src/state/view-state.js'
 import { made, refundEvents, refundPlan } from './events-support.js'
@@ -99,6 +100,16 @@ void test('AC-22: a new digest for another agent or an equal digest changes noth
   assert.equal(other.nextPlanReady, false)
   const same = reduceView(before, refundLoaded)
   assert.equal(same.nextPlanReady, false)
+})
+
+void test('AC-17: with live models the fakes badge gives way to the live statement', () => {
+  const live = fold([
+    { type: 'agents', agents: [], mode: 'fakes', allowRemote: false, models: 'live' },
+  ])
+  assert.equal(fakesBadge(live), false)
+  assert.equal(liveModels(live), true)
+  assert.equal(liveModels(fold(loaded)), false)
+  assert.equal('models' in fold(loaded), false)
 })
 
 void test('FR-33: the fakes badge follows the run mode, else the mode the guard reports', () => {

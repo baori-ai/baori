@@ -1,11 +1,17 @@
 package engine
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
 	"sort"
+	"strings"
+	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -109,4 +115,68 @@ func sortedKeys(values map[string]any) []string {
 	}
 	sort.Strings(names)
 	return names
+}
+
+// runModel hands an AI step to its model attempts, with the plan around it and the run as their host.
+func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
+	around := r.planAround(a.path)
+	step := modelcall.Step{
+		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
+		Limit: timeoutOf(a.step), Agent: around.Agent, Connections: around.Connections,
+	}
+	if r.top.Budget != nil {
+		step.Budget = r.top.Budget.Run
+	}
+	return modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
+}
+
+// modelHost is the run as one AI step's model attempts see it.
+type modelHost struct {
+	r *runner
+	a at
+}
+
+func (h modelHost) Emit(name string, value map[string]any) {
+	value[keyStep] = ref(h.a)
+	h.r.custom(h.a, name, value)
+}
+
+func (h modelHost) Spent() scope.Tally {
+	h.r.mu.Lock()
+	defer h.r.mu.Unlock()
+	return h.r.spend
+}
+
+// StopOnce records the run's budget stop and says whether this was the first.
+func (h modelHost) StopOnce(sentence string) bool {
+	h.r.mu.Lock()
+	defer h.r.mu.Unlock()
+	first := h.r.budgetStop == ""
+	if first {
+		h.r.budgetStop = sentence
+	}
+	return first
+}
+
+// Check lets an answer in only when it meets the step's output schema, with only the schema's own sentence otherwise.
+func (h modelHost) Check(output any) (any, error) {
+	err := checkAgainst(h.a.step.Output, output)
+	if err == nil {
+		output, err = unwrapOutput(h.a.step, output)
+		if err == nil {
+			return output, nil
+		}
+	}
+	return nil, errors.New(strings.TrimPrefix(err.Error(), ErrInput.Error()+": "))
+}
+
+func (h modelHost) Sleep(ctx context.Context, d time.Duration) error {
+	return h.r.e.options.Clock.Sleep(ctx, d)
+}
+
+// budgetStopped gives the stated sentence once the run reached its budget, empty before.
+func (r *runner) budgetStopped() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.budgetStop
 }

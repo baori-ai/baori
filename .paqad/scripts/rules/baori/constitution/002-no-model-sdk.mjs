@@ -5,7 +5,7 @@
 // scope: changed-files
 // runtime: node
 // per_file: true
-// false_positive_surface: "Host names in comments and test files are not checked; a string that only looks like an import inside a template literal could match."
+// false_positive_surface: "Host names in comments and test files are not checked (a package.json is checked whole, as it has no comments), nor in Go files directly inside runtime/internal/models/<driver>/, the guard's model adapters; a string that only looks like an import inside a template literal could match."
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,11 +17,12 @@ const CODE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 const TEST = /(\.test\.[cm]?[jt]sx?|_test\.go)$|(^|\/)test\//;
 const SDK = /^(openai|@anthropic-ai\/sdk|@google\/genai|@google\/generative-ai|@mistralai\/mistralai|cohere-ai|groq-sdk|ollama|ai|langchain|@aws-sdk\/client-bedrock-runtime|@ai-sdk\/[^/]+|@langchain\/[^/]+)(\/.*)?$/;
 const GO_SDK = /^github\.com\/(openai|anthropics)\/|^github\.com\/sashabaranov\/go-openai(\/|$)/;
+const ADAPTER = /^runtime\/internal\/models\/[^/]+\/[^/]+\.go$/;
 const HOST = /\b(api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|api\.mistral\.ai|api\.cohere\.ai|api\.groq\.com)\b/;
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
 const COMMENT = /^\s*(\/\/|\/\*|\*|#)/;
 const DEP_KEYS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
-const WHY = 'model calls belong to the guard\'s adapters, not to packages/ or runtime/';
+const WHY = 'model calls belong to the guard\'s adapters, which live only in runtime/internal/models/<driver>/';
 
 const add = (file, line, message) => findings.push({ file, line, message, severity: 'high' });
 
@@ -43,6 +44,10 @@ for (const file of files) {
         add(file, at + 1 || 1, `${file} lists the model SDK "${name}" in ${key}. Fix: remove it; ${WHY}.`);
       }
     }
+    lines.forEach((line, i) => {
+      const h = HOST.exec(line);
+      if (h) add(file, i + 1, `${file} names the model API host ${h[1]}. Fix: remove it; ${WHY}.`);
+    });
     continue;
   }
   let inBlock = false;
@@ -58,7 +63,7 @@ for (const file of files) {
         if (SDK.test(m[1])) add(file, i + 1, `${file} imports the model SDK "${m[1]}". Fix: remove the import; ${WHY}.`);
       }
     }
-    if (TEST.test(file) || COMMENT.test(line)) return;
+    if (TEST.test(file) || COMMENT.test(line) || ADAPTER.test(file)) return;
     const h = HOST.exec(line);
     if (h) add(file, i + 1, `${file} names the model API host ${h[1]}. Fix: remove it; ${WHY}.`);
   });

@@ -1,0 +1,52 @@
+{
+  "id": "D-01M70Q44GK9GZF7YK2J2WEBTS6",
+  "category": "intake.requirement",
+  "title": "F4: what a live run does when it reaches its run budget",
+  "context": "The request says the guard refuses the next AI step once the manifest's run budget is reached and takes the stated budget path (parked or failed per the design), never a silent overrun. product-owner wants fail with a stated sentence; user-flow-writer wants the run to wait for a person so paid work is not lost. Parking adds a new run state outside this change. The Go budget tests and the view's run status assert one outcome.",
+  "options": [
+    {
+      "option_key": "fail",
+      "label": "End as failed with a clear sentence; a step's fallback that spends no tokens may still run; waiting for a person is filed as later work (recommended)",
+      "one_line_preview": "End as failed with a clear sentence; a step's fallback that spends no tokens may still run; waiting for a person is filed as later work (recommended)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "park",
+      "label": "Wait for a person, who can raise the limit or stop the run",
+      "one_line_preview": "Wait for a person, who can raise the limit or stop the run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fail",
+  "created_at": "2026-11-09T17:54:00.852Z",
+  "status": "resolved",
+  "change": "01M70PCCY2KF097TDM0WPT5N0G",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier decision covers model spend or run budgets; this is the first change that spends tokens."
+  },
+  "chosen": "fail",
+  "rationale": "Owner chose fail with the stated sentence; zero-token fallback may run; waiting is later work",
+  "resolved_at": "2026-11-09T19:02:21.422Z",
+  "decision_id": "D-01M70Q44GK9GZF7YK2J2WEBTS6",
+  "fingerprint": "sha256:74436254686b74f4ba5755c0df4bbda7d874839dec96b957e44cd7fde1682a01",
+  "question": "F4: what a live run does when it reaches its run budget",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M70PCCY2KF097TDM0WPT5N0G",
+  "ttl_until": "2026-11-23T17:54:00.852Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fail",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-09T19:02:21.422Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose fail with the stated sentence; zero-token fallback may run; waiting is later work"
+  }
+}

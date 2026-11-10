@@ -52,6 +52,8 @@ type runner struct {
 	saved   map[string]store.StepResult
 	spend   scope.Tally
 	failure error
+	// budgetStop is the stated sentence once the run reached its budget.
+	budgetStop string
 }
 
 // worker gives the worker this run started on, including after a resume, an answer or a settlement.
@@ -114,6 +116,9 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})
 		if outcome.kind != flowNext {
 			return outcome
+		}
+		if sentence := r.budgetStopped(); sentence != "" {
+			return flow{kind: flowFail, message: sentence}
 		}
 	}
 	return flow{}

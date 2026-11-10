@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/models.json",
+  "title": "Baori models",
+  "description": "The project's models, compiled from config/models.ts by the build. Each model name agent.yaml uses maps to an ordered list of pinned provider models, tried in that order, with the connection each is called through and its price. It also holds the prompt text of each AI step. It never holds a key or a value read through env().",
+  "type": "object",
+  "required": [
+    "format",
+    "models",
+    "prompts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The models format version. The guard reads only the format it was built for."
+    },
+    "models": {
+      "type": "object",
+      "description": "Each model name, such as cheap or strong, with its models in fallback order.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "#/$defs/model"
+        }
+      }
+    },
+    "prompts": {
+      "type": "object",
+      "description": "The prompt text of each AI step that names a prompt file, by the step's name.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "model": {
+      "type": "object",
+      "required": [
+        "driver",
+        "connection",
+        "model",
+        "maxTokens",
+        "price"
+      ],
+      "additionalProperties": false,
+      "description": "One pinned provider model.",
+      "properties": {
+        "driver": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "The model driver, such as anthropic."
+        },
+        "connection": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "The connection from config/connections.ts the call goes through."
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*$",
+          "description": "The pinned provider model id. The build and the guard refuse a -latest alias."
+        },
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The most output tokens one call may give."
+        },
+        "price": {
+          "$ref": "#/$defs/price"
+        }
+      }
+    },
+    "price": {
+      "type": "object",
+      "required": [
+        "in",
+        "out",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "description": "The price of a million tokens in and out, in the agent's budget currency.",
+      "properties": {
+        "in": {
+          "type": "number",
+          "minimum": 0
+        },
+        "out": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  }
+}

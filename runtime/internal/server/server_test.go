@@ -268,3 +268,11 @@ func TestReadingARunShowsItsStatusAndSteps(t *testing.T) {
 	expect(t, "status", strings.Contains(answer, `"status":"`+store.RunWaiting+`"`), true)
 	expect(t, "steps", strings.Contains(answer, `"path":"type"`), true)
 }
+
+func TestAC17TheListingSaysModelsAreLiveOnlyWhenTheyAre(t *testing.T) {
+	plain := newSite(t).expectStatus(http.MethodGet, "/api/agents", "", http.StatusOK)
+	expect(t, "fakes says nothing of models", strings.Contains(plain, `"models"`), false)
+	live := newSiteWith(t, func(o *server.Options) { o.ModelsLive = true })
+	answer := live.expectStatus(http.MethodGet, "/api/agents", "", http.StatusOK)
+	expect(t, "live models are reported", strings.Contains(answer, `"models":"live"`), true)
+}

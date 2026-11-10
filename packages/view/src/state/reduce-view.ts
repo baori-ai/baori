@@ -12,6 +12,7 @@ export type ViewAction =
       readonly agents: readonly AgentRow[]
       readonly mode: string
       readonly allowRemote: boolean
+      readonly models?: string
     }
   | { readonly type: 'plan'; readonly agent: string; readonly plan: AgentPlan }
   | {
@@ -88,11 +89,12 @@ const reopened = (state: ViewState): ViewState => {
 }
 
 const table: Table = {
-  agents: (state, { agents, mode, allowRemote }) => ({
+  agents: (state, { agents, mode, allowRemote, models }) => ({
     ...state,
     agents,
     mode,
     allowRemote,
+    ...(models === undefined ? {} : { models }),
     loaded: true,
     guardGone: false,
   }),
@@ -158,7 +160,8 @@ export const nextSample = (state: ViewState, samples: readonly unknown[]): unkno
   return samples[played % samples.length]
 }
 
-export const fakesBadge = (state: ViewState): boolean => (state.run.mode ?? state.mode) === 'fakes'
+export const fakesBadge = (s: ViewState): boolean =>
+  s.models !== 'live' && (s.run.mode ?? s.mode) === 'fakes'
 
 export const canPlay = (state: ViewState): boolean =>
   !state.starting && (state.replay || !isLive(state.run.status))

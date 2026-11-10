@@ -12,11 +12,16 @@ import {
 import { compileConnections, type Declared } from '../../connections/compile-connections.js'
 import { takeConnections } from '../../connections/define-connections.js'
 import { openConfig, takeReads } from '../../connections/env.js'
+import { registerDrivers } from '../../connections/drivers.js'
+import { modelsOutsideFile } from '../../errors/config/models.js'
+import { takeModels, type ModelSpecs } from '../../models/define-models.js'
+import { asDriver, type ModelDriver } from '../../models/registry.js'
 
 /** What the parent asks: the project and the files of config/ in order. */
 export interface ConfigRequest {
   readonly root: string
   readonly files: readonly string[]
+  readonly drivers?: readonly ModelDriver[]
 }
 
 /** An env key and who reads it: connection names, or the config file for a key read elsewhere. */
@@ -29,6 +34,7 @@ export interface KeyOwners {
 export interface ConfigCompiled {
   readonly connections: Connections
   readonly keys: readonly KeyOwners[]
+  readonly models?: ModelSpecs
 }
 
 /** Why the child stopped: the file, and the catalog code when the framework raised it. */
@@ -44,6 +50,7 @@ export type ConfigAnswer =
 
 const NAME = /^[a-z][a-z0-9-]*$/u
 const FOLDER = 'config/connections/'
+const MODELS = 'config/models.ts'
 
 const holdsConnections = (file: string): boolean =>
   file === 'config/connections.ts' || file.startsWith(FOLDER)
@@ -51,15 +58,18 @@ const holdsConnections = (file: string): boolean =>
 interface Loaded {
   readonly declared: Declared[]
   readonly others: readonly [string, string][]
+  readonly models?: ModelSpecs
 }
 
 async function loadOne(root: string, file: string): Promise<Loaded> {
   await import(pathToFileURL(join(root, file)).href)
   const calls = takeConnections()
+  const models = takeModels()
   const reads = takeReads().map(({ key }): [string, string] => [key, file])
+  if (models.length > 0 && file !== MODELS) throw modelsOutsideFile(file)
   if (!holdsConnections(file)) {
     if (calls.length > 0) throw connectionsOutsideFile(file)
-    return { declared: [], others: reads }
+    return { declared: [], others: reads, models: Object.assign({}, ...models) as ModelSpecs }
   }
   const entries = calls.flatMap((call) => Object.entries(call))
   if (file.startsWith(FOLDER) && entries.length !== 1) {
@@ -107,6 +117,8 @@ function problemOf(file: string, error: unknown): ConfigProblem {
 /** The child's work: open env(), load every config file in order, compile, give JSON. */
 export async function runConfigChild(request: ConfigRequest): Promise<string> {
   openConfig()
+  registerDrivers((request.drivers ?? []).map(asDriver))
+  let models: ModelSpecs | undefined
   const declared: Declared[] = []
   const others: [string, string][] = []
   let file = 'config/'
@@ -114,12 +126,14 @@ export async function runConfigChild(request: ConfigRequest): Promise<string> {
     for (file of request.files) {
       const loaded = await loadOne(request.root, file)
       declared.push(...loaded.declared)
+      if (file === MODELS) models = loaded.models
       others.push(...loaded.others)
     }
     file = 'config/'
     checkNames(declared)
     const connections = compileConnections(declared)
-    const answer: ConfigAnswer = { compiled: { connections, keys: keysOf(connections, others) } }
+    const keys = keysOf(connections, others)
+    const answer: ConfigAnswer = { compiled: { connections, keys, ...(models && { models }) } }
     return JSON.stringify(answer)
   } catch (error) {
     const answer: ConfigAnswer = { problem: problemOf(file, error) }

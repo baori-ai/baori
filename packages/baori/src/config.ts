@@ -18,6 +18,17 @@ export function keepOnlyInEnvironment(kept: string): void {
   }
 }
 
+/** Takes the named variables out of this process's environment, so nothing it starts later inherits them. */
+export function dropFromEnvironment(names: readonly string[]): void {
+  for (const name of names) Reflect.deleteProperty(process.env, name)
+}
+
+/** This process's environment with the given variables added, for one child alone. */
+export const environmentWith = (added: Readonly<Record<string, string>>): NodeJS.ProcessEnv => ({
+  ...process.env,
+  ...added,
+})
+
 /** An environment as a command reads it: names to values, a value possibly unset. */
 export type Environment = Readonly<Record<string, string | undefined>>
 

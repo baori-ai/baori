@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 
-import type { AgentManifest, Connections, Entries, Event, Keys, Plan, Step } from './types.js'
+import type * as T from './types.js'
 
 export type {
   Plan,
@@ -31,6 +31,9 @@ export type {
   ConnectionGrant,
   EnvKey,
   Plain,
+  Models,
+  Model,
+  Price,
 } from './types.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -48,6 +51,7 @@ export const schemas = {
   entries: load('entries.json'),
   keys: load('keys.json'),
   connections: load('connections.json'),
+  models: load('models.json'),
 } as const
 
 export const schemaIds = {
@@ -57,6 +61,7 @@ export const schemaIds = {
   entries: 'https://baori.ai/schema/entries.json',
   keys: 'https://baori.ai/schema/keys.json',
   connections: 'https://baori.ai/schema/connections.json',
+  models: 'https://baori.ai/schema/models.json',
 } as const
 
 /**
@@ -70,6 +75,9 @@ export const entriesFormat = 1
 
 /** The connections format version the build writes and the guard reads. */
 export const connectionsFormat = 1
+
+/** The models format version the build writes and the guard reads. */
+export const modelsFormat = 1
 
 /** The kinds of way in a route can be. */
 export const routeKinds = ['http', 'mcp', 'schedule'] as const
@@ -85,27 +93,19 @@ export { eventTypes } from './event-types.js'
 export { customEventNames } from './types.js'
 export type { ConditionCheck, CustomEventName } from './types.js'
 
-interface Validators {
-  plan: ValidateFunction<Plan>
-  agent: ValidateFunction<AgentManifest>
-  events: ValidateFunction<Event>
-  entries: ValidateFunction<Entries>
-  keys: ValidateFunction<Keys>
-  connections: ValidateFunction<Connections>
-}
-
-function compileValidators(): Validators {
+function compileValidators() {
   const ajv = new Ajv2020({ allErrors: true, strict: false, allowUnionTypes: true })
   addFormats.default(ajv)
   ajv.addKeyword({ keyword: 'dataClass', schemaType: 'string', valid: true })
-  const plan = ajv.compile<Plan>(schemas.plan)
+  const plan = ajv.compile<T.Plan>(schemas.plan)
   return {
     plan,
-    agent: ajv.compile<AgentManifest>(schemas.agent),
-    events: ajv.compile<Event>(schemas.events),
-    entries: ajv.compile<Entries>(schemas.entries),
-    keys: ajv.compile<Keys>(schemas.keys),
-    connections: ajv.compile<Connections>(schemas.connections),
+    agent: ajv.compile<T.AgentManifest>(schemas.agent),
+    events: ajv.compile<T.Event>(schemas.events),
+    entries: ajv.compile<T.Entries>(schemas.entries),
+    keys: ajv.compile<T.Keys>(schemas.keys),
+    connections: ajv.compile<T.Connections>(schemas.connections),
+    models: ajv.compile<T.Models>(schemas.models),
   }
 }
 
@@ -128,33 +128,38 @@ function run<T>(fn: ValidateFunction<T>, value: unknown): Checked<T> {
 }
 
 /** Checks a compiled plan. */
-export function checkPlan(value: unknown): Checked<Plan> {
+export function checkPlan(value: unknown): Checked<T.Plan> {
   return run(validators.plan, value)
 }
 
 /** Checks a parsed agent.yaml. */
-export function checkManifest(value: unknown): Checked<AgentManifest> {
+export function checkManifest(value: unknown): Checked<T.AgentManifest> {
   return run(validators.agent, value)
 }
 
 /** Checks one event from the stream. */
-export function checkEvent(value: unknown): Checked<Event> {
+export function checkEvent(value: unknown): Checked<T.Event> {
   return run(validators.events, value)
 }
 
 /** Checks a compiled .baori/entries.json. */
-export function checkEntries(value: unknown): Checked<Entries> {
+export function checkEntries(value: unknown): Checked<T.Entries> {
   return run(validators.entries, value)
 }
 
 /** Checks a parsed .baori/keys.json. */
-export function checkKeys(value: unknown): Checked<Keys> {
+export function checkKeys(value: unknown): Checked<T.Keys> {
   return run(validators.keys, value)
 }
 
 /** Checks a compiled .baori/connections.json. */
-export function checkConnections(value: unknown): Checked<Connections> {
+export function checkConnections(value: unknown): Checked<T.Connections> {
   return run(validators.connections, value)
+}
+
+/** Checks a compiled .baori/models.json. */
+export function checkModels(value: unknown): Checked<T.Models> {
+  return run(validators.models, value)
 }
 
 /** Turns problems into one readable message, the way the build prints them. */
@@ -170,8 +175,8 @@ export interface WalkOptions {
 
 /** Walks a plan and returns every step with its dotted path, top to bottom. */
 export function walkPlan(
-  plan: Plan,
-  visit: (step: Step, path: string, depth: number) => void,
+  plan: T.Plan,
+  visit: (step: T.Step, path: string, depth: number) => void,
   options: WalkOptions = {},
 ): void {
   const { prefix = '', depth = 0 } = options

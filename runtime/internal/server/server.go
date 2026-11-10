@@ -39,6 +39,8 @@ type Options struct {
 	View fs.FS
 	// Mode is the mode this guard runs in, reported so the view can state a run's reach before any run.
 	Mode string
+	// ModelsLive says AI steps call their models, reported so the view states it instead of the fakes badge.
+	ModelsLive bool
 	// Samples is the folder of sample inputs a dev guard was given, one <agent>.json each. Nil means none.
 	Samples fs.FS
 	// NewWorker makes the client of a worker a swap names.
@@ -99,9 +101,13 @@ func (s *Server) noRoute(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) agents(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{
+	listing := map[string]any{
 		"agents": s.options.Plans.Agents(), "mode": s.options.Mode, "allowRemote": s.options.AllowRemote,
-	})
+	}
+	if s.options.ModelsLive {
+		listing["models"] = "live"
+	}
+	writeJSON(w, http.StatusOK, listing)
 }
 
 func (s *Server) outbox(w http.ResponseWriter, r *http.Request) {

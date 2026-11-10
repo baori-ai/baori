@@ -8,4 +8,5 @@ export const connections = defineConnections({
     hosts: ['api.carrier.example'],
     token: env('CARRIER_TOKEN'),
   },
+  anthropic: { driver: 'anthropic', key: env('ANTHROPIC_API_KEY') },
 })

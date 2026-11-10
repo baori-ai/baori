@@ -1,0 +1,58 @@
+# Models
+
+An AI step names a model by a name such as `cheap` or `strong` in `agent.yaml`. `config/models.ts` says which pinned provider models answer each name, in fallback order. Fakes stay the default: tests, CI and plain `baori dev` spend zero tokens.
+
+## config/models.ts
+
+```ts
+import { defineModels } from 'baori'
+
+const haiku = {
+  model: 'anthropic:claude-haiku-4-5-20251001',
+  price: { in: 0.95, out: 4.6, currency: 'EUR' },
+}
+
+export const models = defineModels({
+  cheap: [haiku],
+  strong: [
+    { model: 'anthropic:claude-sonnet-4-5-20250929', price: { in: 2.8, out: 14, currency: 'EUR' } },
+    haiku,
+  ],
+})
+```
+
+- An entry is `driver:model-id`, alone or with `connection`, `price` (per million tokens) and `maxTokens`. The connection defaults to the driver's name; the price and most output tokens default to the driver package's.
+- The connection is declared in `config/connections.ts`, as `anthropic: { driver: 'anthropic', key: env('ANTHROPIC_API_KEY') }`, and the agent grants it as `anthropic:read`.
+- The build writes `.baori/models.json`. It never holds a key.
+
+## Build errors
+
+With `config/models.ts` present, each of these stops the build with a sentence that says the fix: a model name no entry answers, a driver no installed `@baori/model-*` package declares, a model id the driver does not declare (a `-latest` alias never is), a connection not declared with that driver, a price in a currency other than the agent's run budget currency, and a prompt file missing from the module folder. A project with no `config/models.ts` builds as before and runs on fakes only.
+
+## baori dev --live
+
+`baori dev --live` checks that every model connection the agents grant is green, and stops before starting anything when one is grey, naming the connection and its env key. It prints each live model per name in fallback order, each run budget with its currency, and that tools stay on fakes. Only the guard receives the key; the worker and its sealed child never do. The view's badge says: live models, real tokens, tools on fakes.
+
+## What the guard does
+
+- Before every attempt it checks the step's agent grants the model's connection and the run is under its budget.
+- It calls the one host the adapter fixes, at a pinned API version, as a forced tool call whose input schema is the step's output schema, and checks the answer against that schema before it enters the run.
+- A schema-invalid answer is asked again once, quoting only the schema error. A transient failure (429, 500, 502, 503, 529, a reset, a timeout) is tried again once after its retry-after, capped at 30 seconds. A refusal (400, 401, 403, 404, 413) moves to the next model. When the list is spent the step takes its fallback.
+- Every attempt is a `model.attempt` event with its cost. A call cut at its time limit counts its most possible cost, marked as an estimate: one input token per byte of the prompt, input, schema and quote, plus a fixed 1024 tokens for what the forced tool call adds, and the model's full `maxTokens` of output.
+
+## Budgets
+
+Only the run money and run token envelopes are enforced. Once spend reaches the run budget, the next AI step is refused with a stated sentence, `budget.stopped` is emitted and the run ends as failed; a fallback that spends no tokens may still run. One answer may cross the budget and counts in full.
+
+## Smoke test
+
+`test/live-smoke.test.ts` spends real tokens only with `ANTHROPIC_API_KEY` set and `BAORI_LIVE_SMOKE=1`. It then runs acme-shop's refund agent end to end under `baori dev --live`: the build, the guard with `--models-live` and the refund flow up to its approval. It asserts that `model.attempt` events carry usage and cost, that the cost events total under five cents and that the run waits at the approval. Without both settings it starts nothing, spends nothing and says so in a test diagnostic; a test in the same file proves that gate. Build first with `npm run build`, then run `ANTHROPIC_API_KEY=... BAORI_LIVE_SMOKE=1 npx tsx --test test/live-smoke.test.ts`.
+
+## Later work
+
+- [Streaming tokens into the view](https://github.com/baori-ai/baori/issues/23).
+- [Prompt caching](https://github.com/baori-ai/baori/issues/24).
+- [Reserving a call's worst-case cost before it is sent](https://github.com/baori-ai/baori/issues/25), so no answer crosses the budget.
+- [Parking a run at its budget for a person](https://github.com/baori-ai/baori/issues/26) instead of failing it.
+- [The month, steps and time budget envelopes](https://github.com/baori-ai/baori/issues/27).
+- More providers: [OpenAI](https://github.com/baori-ai/baori/issues/21) and [a local model](https://github.com/baori-ai/baori/issues/22); see [Writing a model driver](../drivers/README.md).

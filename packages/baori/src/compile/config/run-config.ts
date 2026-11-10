@@ -10,6 +10,7 @@ import { sealedReadAllowance } from '../../project/allowance.js'
 import { configFilesOf } from '../../project/config-files.js'
 import { reasonOf } from '../evaluate/child-failure.js'
 import { runSealed } from '../sealed/sealed-node.js'
+import { modelDrivers } from '../../models/registry.js'
 import type { ConfigAnswer, ConfigCompiled } from './child-main.js'
 
 const childEntry = fileURLToPath(
@@ -30,7 +31,7 @@ async function answerOf(
   files: readonly string[],
   limitMs: number,
 ): Promise<ConfigAnswer> {
-  const request = { root, files }
+  const request = { root, files, drivers: modelDrivers(root) }
   try {
     const allowance = sealedReadAllowance(root)
     const stdout = await runSealed({ root, entry: childEntry, request, limitMs, allowance })

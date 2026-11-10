@@ -16,6 +16,7 @@ A support desk for a made-up webshop that runs entirely on fakes: no key, no acc
 | --- | --- |
 | Scripts | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test tests/*/*.test.ts`) |
 | Connections | `config/connections.ts` defines `shop` and `payments`; each agent's `agent.yaml` grants what its tools use, read and write apart. `baori build` writes `.env.example` and `.baori/connections.json`, and `baori dev` prints the doctor table at startup, all grey and fine on fakes |
+| Models | `config/models.ts` names the pinned Anthropic models, its connections add `anthropic`, and the AI steps' prompts sit in their module folders. `baori dev --live` runs them on real tokens with tools on fakes; plain `baori dev` stays on fakes. See [models](../../../instructions/models/README.md) |
 | Depends on | `baori`, `zod` |
 
 The root `npm run dev` runs this workspace's `dev`.

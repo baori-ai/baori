@@ -13,6 +13,7 @@ import { createFlagsOf, keyNameOf, keyUsages } from './keys/key-flags.js'
 import type { Io } from './io.js'
 import {
   buildFlagsOf,
+  devLiveOf,
   devPortOf,
   doctorFlagsOf,
   explainAgentOf,
@@ -23,7 +24,7 @@ import { storyCommand } from './story/story-command.js'
 async function dispatch(args: readonly string[], io: Io): Promise<number> {
   const [command, ...rest] = args
   if (command === 'build') return buildCommand(buildFlagsOf(rest), io)
-  if (command === 'dev') return devCommand({ port: devPortOf(rest) }, io)
+  if (command === 'dev') return devCommand({ port: devPortOf(rest), live: devLiveOf(rest) }, io)
   if (command === 'doctor') return doctorCommand(doctorFlagsOf(rest), io)
   if (command === 'explain') return explainCommand(explainAgentOf(rest), io)
   if (command === 'story') return storyCommand(storyFlagsOf(rest), io)
