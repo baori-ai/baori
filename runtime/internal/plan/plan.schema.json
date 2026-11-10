@@ -272,6 +272,25 @@
         },
         "month": {
           "$ref": "#/$defs/envelope"
+        },
+        "park": {
+          "type": "object",
+          "required": [
+            "most",
+            "wait"
+          ],
+          "additionalProperties": false,
+          "description": "Opt-in: at its run or month money or token budget the run waits for a person who can raise the limit or stop it, instead of failing. Without it the run fails at its budget.",
+          "properties": {
+            "most": {
+              "$ref": "#/$defs/envelope",
+              "description": "The highest money or token limit a raise may reach."
+            },
+            "wait": {
+              "$ref": "#/$defs/duration",
+              "description": "How long a parked run waits before it stops on its own."
+            }
+          }
         }
       }
     },

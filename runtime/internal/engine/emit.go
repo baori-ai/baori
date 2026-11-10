@@ -12,6 +12,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -26,6 +27,7 @@ const (
 	keyAttempt   = "attempt"
 	keyReason    = "reason"
 	keyRunTotal  = "runTotal"
+	keyBudget    = "budget"
 )
 
 func (r *runner) append(e events.Event, trace *events.Trace) {
@@ -98,7 +100,7 @@ func (r *runner) emitCost(a at, res store.StepResult) {
 	}
 	value := map[string]any{keyStep: ref(a), "stepCost": res.Cost, keyRunTotal: r.totalSpend()}
 	if r.top.Budget != nil && r.top.Budget.Run != nil {
-		value["budget"] = r.top.Budget.Run
+		value[keyBudget] = r.top.Budget.Run
 	}
 	r.append(events.Custom(events.NameCostUpdated, value), r.rootTrace())
 }
@@ -123,7 +125,14 @@ func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
 		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
 		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections,
 	}
-	return modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
+	res := modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
+	if prior, ok := r.result(a.path); ok && prior.Status == store.StepRunning && prior.Cost != nil {
+		var tally scope.Tally
+		tally.Add(prior.Cost)
+		tally.Add(res.Cost)
+		res.Cost = tally.Total()
+	}
+	return res
 }
 
 // modelHost is the run as one AI step's model attempts see it.
@@ -152,6 +161,24 @@ func (h modelHost) Settle(id string, cost *events.Cost, estimate bool) {
 }
 
 // StopOnce records the run's budget stop and says whether this was the first.
+// Park waits at a reached run or month money or token budget when the agent opts in, emitting run.parked with the
+// budget reached, the spend so far and the limit. A steps or time limit, or a record that cannot be read, never parks.
+func (h modelHost) Park(refusal *ledger.Refusal, sentence string) bool {
+	r := h.r
+	if r.top.Budget == nil || r.top.Budget.Park == nil || refusal.Envelope == ledger.EnvelopeStep ||
+		refusal.Used != "" {
+		return false
+	}
+	r.mu.Lock()
+	r.parked = true
+	r.mu.Unlock()
+	h.Emit(events.NameRunParked, map[string]any{
+		keyReason: store.ReasonBudget, "sentence": sentence, "envelope": refusal.Envelope, "field": refusal.Field,
+		keyRunTotal: refusal.Total, keyBudget: refusal.Limit, "most": r.top.Budget.Park.Most,
+	})
+	return true
+}
+
 func (h modelHost) StopOnce(sentence string) bool {
 	return h.r.stopOnce(sentence)
 }
@@ -228,7 +255,7 @@ func (r *runner) monthRefused() string {
 	sentence := r.monthSentence(refusal)
 	r.stopOnce(sentence)
 	r.append(events.Custom(events.NameBudgetStopped, map[string]any{
-		keyReason: sentence, keyRunTotal: refusal.Total, "budget": refusal.Limit,
+		keyReason: sentence, keyRunTotal: refusal.Total, keyBudget: refusal.Limit,
 	}), r.rootTrace())
 	return sentence
 }
@@ -297,7 +324,7 @@ func (r *runner) limitReached(a at) (store.StepResult, bool) {
 	sentence := refusal.Sentence(a.path, runEnds)
 	if r.stopOnce(sentence) {
 		r.custom(a, events.NameBudgetStopped, map[string]any{
-			keyStep: ref(a), keyReason: sentence, keyRunTotal: orNone(r.ledger.Spent()), "budget": refusal.Limit,
+			keyStep: ref(a), keyReason: sentence, keyRunTotal: orNone(r.ledger.Spent()), keyBudget: refusal.Limit,
 		})
 	}
 	return store.StepResult{Status: events.StatusFailed, Attempt: 1, Error: sentence}, true

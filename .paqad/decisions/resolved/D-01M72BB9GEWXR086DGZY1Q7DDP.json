@@ -1,0 +1,59 @@
+{
+  "id": "D-01M72BB9GEWXR086DGZY1Q7DDP",
+  "category": "intake.requirement",
+  "title": "#26: what happens to a parked run nobody answers",
+  "context": "A parked run holds no open reservation (they settle on parking) but it keeps a run open. Ending it on its own may surprise a developer who meant to come back; waiting forever leaves nothing to test.",
+  "options": [
+    {
+      "option_key": "wait",
+      "label": "It waits until a person answers, however long",
+      "one_line_preview": "It waits until a person answers, however long",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "timeout",
+      "label": "It stops on its own after a set wait (in settings), and the receipt says the budget stopped it",
+      "one_line_preview": "It stops on its own after a set wait (in settings), and the receipt says the budget stopped it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "time-budget",
+      "label": "It waits until the run's time budget ends, then stops",
+      "one_line_preview": "It waits until the run's time budget ends, then stops",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "timeout",
+  "created_at": "2026-11-10T09:06:41.294Z",
+  "status": "resolved",
+  "change": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet asks this; the #20 rulings (F1, F4, F6) cover the Anthropic driver and fail-at-budget, which this change extends or replaces."
+  },
+  "chosen": "timeout",
+  "rationale": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10).",
+  "resolved_at": "2026-11-10T10:40:53.029Z",
+  "decision_id": "D-01M72BB9GEWXR086DGZY1Q7DDP",
+  "fingerprint": "sha256:faf876aa9df36afd5cee1360cbc98543a3716891bae022ac586d301ce32f2f7a",
+  "question": "#26: what happens to a parked run nobody answers",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M72AH8DYQ78FHDGAHXGMEDC9",
+  "ttl_until": "2026-11-24T09:06:41.294Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "timeout",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T10:40:53.029Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  }
+}

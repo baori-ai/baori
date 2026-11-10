@@ -5,12 +5,16 @@ import (
 	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
-const runEnding = "the run ends as failed"
+const (
+	runEnding  = "the run ends as failed"
+	parkEnding = "the run waits for a person to raise the limit or stop it"
+)
 
 // authorize runs before every attempt: the step's plan must grant the model's connection, and the ledger must hold the
 // call's worst case within every envelope of the step. A refusal ends the step with every cost it already spent.
@@ -23,20 +27,25 @@ func (c *call) authorize(entry models.Entry, req models.Request, id string) (sto
 		return c.result(store.StepResult{Status: events.StatusFailed, Error: grant.ErrNotGranted.Error() + ": " +
 			sentence}), true
 	}
-	if sentence := c.budgetRefused(entry.MostCost(req), id); sentence != "" {
+	worst := entry.MostCost(req)
+	refusal := c.host.Reserve(id, worst)
+	if refusal == nil {
+		return store.StepResult{}, false
+	}
+	if sentence := refusal.Sentence(c.step.Path, parkEnding); c.host.Park(refusal, sentence) {
+		return c.result(store.StepResult{
+			Status: events.StatusWaiting, Error: sentence, NoFallback: true, Parked: refusal.Envelope,
+		}), true
+	}
+	if sentence := c.budgetRefused(refusal); sentence != "" {
 		return c.result(store.StepResult{Status: events.StatusFailed, Error: sentence}), true
 	}
 	return store.StepResult{}, false
 }
 
-// budgetRefused reserves the call's worst case and gives the stated sentence when it does not fit, emitting
-// budget.stopped the first time the run is stopped. A call refused because a sibling holds the remaining budget takes
-// the same path as any other budget stop.
-func (c *call) budgetRefused(worst *events.Cost, id string) string {
-	refusal := c.host.Reserve(id, worst)
-	if refusal == nil {
-		return ""
-	}
+// budgetRefused gives the stated sentence of a refused call, emitting budget.stopped the first time the run is
+// stopped. A call refused because a sibling holds the remaining budget takes the same path as any other budget stop.
+func (c *call) budgetRefused(refusal *ledger.Refusal) string {
 	sentence := refusal.Sentence(c.step.Path, runEnding)
 	if c.host.StopOnce(sentence) {
 		c.host.Emit(events.NameBudgetStopped, map[string]any{

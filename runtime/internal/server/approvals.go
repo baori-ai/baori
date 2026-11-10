@@ -100,6 +100,44 @@ func (s *Server) settleParked(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"operationId": op.ID, "status": settledStatus(*req.Happened)})
 }
 
+// budgetRequest is a person's word on a run parked at its budget: raise with a new limit, or stop.
+type budgetRequest struct {
+	Raise *float64 `json:"raise"`
+	Stop  bool     `json:"stop"`
+	By    string   `json:"by"`
+}
+
+// budgetAnswered is what a budget answer gives back.
+type budgetAnswered struct {
+	RunID   string `json:"runId"`
+	Stopped bool   `json:"stopped"`
+}
+
+// answerBudget takes a raise or a stop for a run parked at its budget, from anyone who may answer approvals here.
+func (s *Server) answerBudget(w http.ResponseWriter, r *http.Request) {
+	var req budgetRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	if (req.Raise == nil) == !req.Stop || req.By == "" {
+		writeSentence(w, http.StatusBadRequest,
+			"a budget answer gives either raise with the new limit or stop, and who answers as by")
+		return
+	}
+	if !s.guardRun(w, r, r.PathValue("id")) || !s.liveAnswerAllowed(w, r) {
+		return
+	}
+	answer := engine.BudgetAnswer{Stop: req.Stop, By: req.By}
+	if req.Raise != nil {
+		answer.Raise = *req.Raise
+	}
+	if err := s.options.Engine.AnswerBudget(r.PathValue("id"), answer); err != nil {
+		s.writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, budgetAnswered{RunID: r.PathValue("id"), Stopped: req.Stop})
+}
+
 func settledStatus(happened bool) string {
 	if happened {
 		return store.OpDone

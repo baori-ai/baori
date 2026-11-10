@@ -89,6 +89,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/approvals/{id}", s.answerApproval)
 	mux.HandleFunc("GET /api/parked", s.parked)
 	mux.HandleFunc("POST /api/parked/{id}", s.settleParked)
+	mux.HandleFunc("POST /api/runs/{id}/budget", s.answerBudget)
 	mux.HandleFunc("POST /api/events", s.deliverEvent)
 	mux.HandleFunc("GET /api/outbox", s.outbox)
 	mux.HandleFunc("POST /mcp", s.mcpHandler())
@@ -204,6 +205,8 @@ func statusOf(err error) int {
 		{store.ErrStaleRevision, http.StatusConflict},
 		{store.ErrSettled, http.StatusConflict},
 		{engine.ErrNotParked, http.StatusConflict},
+		{engine.ErrMovedOn, http.StatusConflict},
+		{engine.ErrRaise, http.StatusBadRequest},
 		{store.ErrNoSuchSlot, http.StatusBadRequest},
 		{store.ErrNotChangeable, http.StatusBadRequest},
 		{store.ErrRaised, http.StatusBadRequest},
@@ -234,7 +237,8 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 // they say where the error came from and not what to do. Every other error reads as it is.
 func ruleOf(err error) string {
 	rules := []error{
-		store.ErrRaised, store.ErrNotChangeable, store.ErrNoSuchSlot, store.ErrStaleRevision, store.ErrAlreadyAnswered,
+		engine.ErrRaise, store.ErrRaised, store.ErrNotChangeable, store.ErrNoSuchSlot, store.ErrStaleRevision,
+		store.ErrAlreadyAnswered,
 	}
 	text := err.Error()
 	for _, rule := range rules {

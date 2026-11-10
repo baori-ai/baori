@@ -54,6 +54,23 @@ All four envelope fields are enforced on the live path, for the run and for the 
 - **steps** counts every step started inside the envelope; a retry is not another step.
 - **time** runs from the start of the run and leaves out time the run waited on a person. A call under way when the time passes is cut off and settled at its worst case as an estimate.
 
+### Parking at the budget
+
+An agent may opt in to waiting for a person at its run or month money or token budget instead of failing:
+
+```yaml
+budget:
+  run: { money: { amount: 2, currency: EUR } }
+  park: { most: { money: { amount: 10, currency: EUR } }, wait: 1h }
+```
+
+With `park`, a call refused at the budget parks the run: steps already under way finish and settle, no new paid step starts, and `run.parked` names the budget reached, the spend so far and the limit. The run waits with the reason `budget`. A person who may answer approvals on this machine answers with `POST /api/runs/{id}/budget`:
+
+- `{"raise": 5, "by": "sara"}` raises the limit, which must be above the spend so far and at most `park.most`; `budget.raised` records who, and the old and new limit, and the run resumes the step it parked on.
+- `{"stop": true, "by": "sara"}` ends the run as stopped, with `budget.stopped` naming who.
+
+The first answer wins; a later one is told the run already moved on (409). A parked run nobody answers within `park.wait` stops on its own, and its `budget.stopped` says the budget stopped it. A budget answer never answers or changes an approval. Without `park` the run fails at its budget as before, and steps and time limits never park.
+
 At a steps or time limit the step's fallback takes over when it has one, otherwise the run ends with a sentence naming the limit.
 
 The month envelope counts across the agent's runs. The guard keeps every reservation, settlement, started step and stretch of run time in `.baori/spend.jsonl` (`guard serve --spend`), one append-only line each, keyed by agent and UTC calendar month and flushed to disk before the run goes on. The record holds amounts, tokens, ids and times only, never a key, a prompt or an answer. When the guard starts it settles any reservation an earlier guard left open at its worst case, cuts a torn last line with a warning, and prunes months older than the last twelve. A live run is refused before any step, with a sentence naming the month budget, when the month is spent or the record cannot be read; an entry of an unknown format version counts as a reached budget, never as zero spend.
@@ -66,5 +83,4 @@ The month envelope counts across the agent's runs. The guard keeps every reserva
 
 - [Streaming tokens into the view](https://github.com/baori-ai/baori/issues/23).
 - [Prompt caching](https://github.com/baori-ai/baori/issues/24).
-- [Parking a run at its budget for a person](https://github.com/baori-ai/baori/issues/26) instead of failing it.
 - More providers: [OpenAI](https://github.com/baori-ai/baori/issues/21) and [a local model](https://github.com/baori-ai/baori/issues/22); see [Writing a model driver](../drivers/README.md).

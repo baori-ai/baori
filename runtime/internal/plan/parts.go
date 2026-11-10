@@ -61,4 +61,12 @@ type Envelope struct {
 type Budget struct {
 	Run   *Envelope `json:"run,omitempty"`
 	Month *Envelope `json:"month,omitempty"`
+	// Park makes a run at its run or month money or token budget wait for a person instead of failing.
+	Park *Park `json:"park,omitempty"`
+}
+
+// Park is how a run parked at its budget waits: the highest limit a raise may reach, and how long it waits.
+type Park struct {
+	Most *Envelope `json:"most"`
+	Wait Duration  `json:"wait"`
 }

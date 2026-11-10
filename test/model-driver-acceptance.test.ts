@@ -21,7 +21,9 @@ const proofs: Record<string, [string, string][]> = {
     ['runtime/internal/engine/modelcall/budget_test.go', 'TestAC4ATokenBudgetIsReached'],
   ],
   'AC-5': [['runtime/internal/engine/budget_test.go', 'TestAC5RunSpendIsTheSum']],
-  'AC-6': [['runtime/internal/engine/budget_test.go', 'TestAC6OneAnswerMayCrossTheBudget']],
+  'AC-6': [
+    ['runtime/internal/engine/budget_test.go', 'TestAC4ACallWhoseWorstCaseDoesNotFitIsRefused'],
+  ],
   'AC-7': [['runtime/internal/engine/modelcall/modelcall_test.go', 'TestAC7ACallPastItsLimit']],
   'AC-8': [['runtime/internal/engine/budget_test.go', 'TestAC8AFallbackThatSpendsNoTokens']],
   'AC-9': [

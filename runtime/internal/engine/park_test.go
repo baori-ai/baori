@@ -1,0 +1,134 @@
+package engine_test
+
+import (
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/models"
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+const parkSetting = `"park":{"most":{"money":{"amount":10,"currency":"EUR"}},"wait":"1h"}`
+
+// parkedRun spends the two euro run budget on its first AI step, so the second parks.
+func parkedRun(b *bench) (string, *scripted) {
+	b.t.Helper()
+	caller := &scripted{answers: map[string][]models.Answer{haiku: {
+		answered(map[string]any{answerKey: "a"}, 2000), answered(map[string]any{answerKey: "b"}, 10),
+	}}}
+	b.useModels(caller)
+	text := `{"plan":1,"agent":"demo","version":"1.0.0","connections":["anthropic:read"],` +
+		`"budget":{"run":{"money":{"amount":2,"currency":"EUR"}},` + parkSetting + `},` +
+		`"steps":[` + aiSingle + `,` + aiSecond + `]}`
+	runID := b.runToRest(decodePlan(b.t, text), map[string]any{})
+	run, _, _ := b.store.LoadRun(runID)
+	if run.Status != store.RunWaiting || run.Reason != store.ReasonBudget {
+		b.t.Fatalf("the run is %s for %q, want waiting for budget", run.Status, run.Reason)
+	}
+	return runID, caller
+}
+
+func TestAC18AnAgentWithNoParkSettingFailsAtItsBudget(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 2000)}}}
+		runID := runLive(b, caller, livePlan("2", aiSingle, aiSecond))
+		if b.status(runID) != store.RunFailed || len(customOf(b.events(runID), events.NameRunParked)) != 0 {
+			t.Fatalf("the run ended %s", b.status(runID))
+		}
+	})
+}
+
+func TestAC21AParkedRunEmitsRunParkedWithTheBudgetTheSpendAndTheLimit(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		runID, _ := parkedRun(b)
+		parked := customOf(b.events(runID), events.NameRunParked)
+		if len(parked) != 1 || parked[0]["reason"] != store.ReasonBudget || parked[0]["envelope"] != "run" ||
+			parked[0]["runTotal"].(*events.Cost).Money.Amount != 2 {
+			t.Fatalf("run.parked %v", parked)
+		}
+	})
+}
+
+func TestAC19ARaiseResumesTheParkedStepAndRepeatsNoFinishedCall(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		runID, caller := parkedRun(b)
+		if err := b.engine.AnswerBudget(runID, engine.BudgetAnswer{Raise: 5, By: personName}); err != nil {
+			t.Fatal(err)
+		}
+		b.engine.Wait()
+		if b.status(runID) != store.RunCompleted || len(caller.calls) != 2 {
+			t.Fatalf("run %s after %d calls", b.status(runID), len(caller.calls))
+		}
+		b.expectValidStream(runID)
+	})
+}
+
+func TestAC20AStopEndsTheParkedRunStoppedNamingWhoActed(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		runID, _ := parkedRun(b)
+		if err := b.engine.AnswerBudget(runID, engine.BudgetAnswer{Stop: true, By: personName}); err != nil {
+			t.Fatal(err)
+		}
+		stopped := customOf(b.events(runID), events.NameBudgetStopped)
+		if b.status(runID) != store.RunStopped || len(stopped) != 1 || stopped[0]["by"] != personName {
+			t.Fatalf("run %s, budget.stopped %v", b.status(runID), stopped)
+		}
+		b.expectValidStream(runID)
+	})
+}
+
+func TestAC21AParkedRunNobodyAnswersStopsOnItsOwnAfterTheWait(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		runID, _ := parkedRun(b)
+		if err := b.engine.ExpireDue(); err != nil || b.status(runID) != store.RunWaiting {
+			t.Fatalf("the run stopped before its wait: %v", err)
+		}
+		time.Sleep(time.Hour)
+		if err := b.engine.ExpireDue(); err != nil {
+			t.Fatal(err)
+		}
+		stopped := customOf(b.events(runID), events.NameBudgetStopped)
+		if b.status(runID) != store.RunStopped || len(stopped) != 1 ||
+			!strings.Contains(stopped[0]["reason"].(string), "the budget stopped the run") {
+			t.Fatalf("run %s, budget.stopped %v", b.status(runID), stopped)
+		}
+	})
+}
+
+func TestAC22TheFirstRaiseLandsAndASecondIsToldTheRunMovedOn(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		runID, _ := parkedRun(b)
+		if err := b.engine.AnswerBudget(runID, engine.BudgetAnswer{Raise: 5, By: personName}); err != nil {
+			t.Fatal(err)
+		}
+		b.engine.Wait()
+		err := b.engine.AnswerBudget(runID, engine.BudgetAnswer{Raise: 6, By: "omar"})
+		if !errors.Is(err, engine.ErrMovedOn) || len(customOf(b.events(runID), events.NameBudgetRaised)) != 1 {
+			t.Fatalf("the second raise got %v", err)
+		}
+	})
+}
+
+func TestAC23ARaiseNotAboveTheSpendOrAboveTheMostIsRefusedAndAnAcceptedOneIsRecorded(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		runID, _ := parkedRun(b)
+		for _, raise := range []float64{2, 1.5, 11} {
+			err := b.engine.AnswerBudget(runID, engine.BudgetAnswer{Raise: raise, By: personName})
+			if !errors.Is(err, engine.ErrRaise) || !strings.Contains(err.Error(), "above the 2 spent so far") {
+				t.Fatalf("a raise to %v got %v", raise, err)
+			}
+		}
+		if err := b.engine.AnswerBudget(runID, engine.BudgetAnswer{Raise: 10, By: personName}); err != nil {
+			t.Fatal(err)
+		}
+		b.engine.Wait()
+		raised := customOf(b.events(runID), events.NameBudgetRaised)
+		if len(raised) != 1 || raised[0]["by"] != personName || raised[0]["old"] != 2.0 || raised[0]["new"] != 10.0 {
+			t.Fatalf("budget.raised %v", raised)
+		}
+	})
+}

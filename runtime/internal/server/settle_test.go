@@ -141,3 +141,22 @@ func TestAPageSayingItDidNotHappenFailsTheRunAndNothingIsSentAgain(t *testing.T)
 	expect(t, "the run failed", s.status(runID), store.RunFailed)
 	expect(t, "no second send", len(s.stub.CallsTo(workertest.EndpointExecute, "w")), sends)
 }
+
+func TestAC22ABudgetAnswerNeedsRaiseOrStopAndARunNotParkedAtItsBudgetIsToldItMovedOn(t *testing.T) {
+	s := newSite(t)
+	s.stub.On("g.a", workertest.Script{})
+	s.stub.On("g.b", workertest.Script{})
+	s.files["two.json"] = &fstest.MapFile{Data: []byte(twoWritesPlan)}
+	s.expectStatus(http.MethodPost, "/api/reload", "", http.StatusOK)
+	answer := s.expectStatus(http.MethodPost, "/api/runs", `{"agent":"two","input":{}}`, http.StatusAccepted)
+	runID := field(t, answer, "runId")
+	s.engine.Wait()
+	path := "/api/runs/" + runID + "/budget"
+	for _, body := range []string{`{"by":"sara"}`, `{"raise":5,"stop":true,"by":"sara"}`, `{"stop":true}`} {
+		s.expectStatus(http.MethodPost, path, body, http.StatusBadRequest)
+	}
+	moved := s.expectStatus(http.MethodPost, path, `{"raise":5,"by":"sara"}`, http.StatusConflict)
+	if !strings.Contains(moved, "already moved on") {
+		t.Fatalf("the answer said %q", moved)
+	}
+}

@@ -62,6 +62,8 @@ type runner struct {
 	// steps counts the steps started on the live path, and stretch is when this stretch of the run began.
 	steps   int
 	stretch time.Time
+	// parked is set once an AI step parked at its budget in this stretch.
+	parked bool
 }
 
 // worker gives the worker this run started on, including after a resume, an answer or a settlement.
@@ -78,6 +80,7 @@ func (e *Engine) load(runID string) (*runner, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading the plan of run %s: %w", runID, err)
 	}
+	top.Budget = raised(top.Budget, run.Raised)
 	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
 	r.month = r.monthOf()
 	r.steps = run.Steps
@@ -147,6 +150,9 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 func (r *runner) finish(ctx context.Context, sc *scope.Scope, outcome flow) {
 	r.closeStretch()
 	if outcome.kind == flowPause {
+		if r.parked {
+			r.run.Reason, r.run.ParkedAt = store.ReasonBudget, r.e.options.Clock.Now()
+		}
 		r.setStatus(outcome.status)
 		return
 	}

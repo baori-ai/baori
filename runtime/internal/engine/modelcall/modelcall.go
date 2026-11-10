@@ -44,6 +44,8 @@ type Host interface {
 	Reserve(id string, worst *events.Cost) *ledger.Refusal
 	// Settle closes a reservation at what the call cost, an estimate when it was cut off; nil releases it.
 	Settle(id string, cost *events.Cost, estimate bool)
+	// Park says whether the run waits at the envelope a refusal names for a person, rather than failing.
+	Park(refusal *ledger.Refusal, sentence string) bool
 	// StopOnce records the run's budget stop and says whether this was the first.
 	StopOnce(sentence string) bool
 	// Check lets an output in when it meets the step's schema, giving it as the step keeps it.
