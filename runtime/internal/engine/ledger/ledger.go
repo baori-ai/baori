@@ -8,6 +8,7 @@ import (
 	"math"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -25,6 +26,8 @@ const (
 const (
 	FieldMoney  = "money"
 	FieldTokens = "tokens"
+	FieldSteps  = "steps"
+	FieldTime   = "time"
 )
 
 const nanos = 1e9
@@ -44,6 +47,8 @@ type Refusal struct {
 	Worst    *events.Cost
 	Reached  bool
 	Field    string
+	// Used says how a steps or time limit was reached, such as "taken 3 of its 3 steps".
+	Used string
 }
 
 // Month is the agent's month envelope as the spend store keeps it across runs. Reserve holds the worst case when it
@@ -175,10 +180,7 @@ func check(limit Limit, total, worst *events.Cost) *Refusal {
 	refusal := &Refusal{Envelope: limit.Name, Limit: limit.Envelope, Total: orNone(total), Worst: worst}
 	if Reached(limit.Envelope, total) != "" {
 		refusal.Reached = true
-		refusal.Field = FieldMoney
-		if limit.Envelope.Money == nil {
-			refusal.Field = FieldTokens
-		}
+		refusal.Field = reachedField(limit.Envelope, total)
 		return refusal
 	}
 	var tally scope.Tally
@@ -238,6 +240,9 @@ func Reached(envelope *plan.Envelope, spent *events.Cost) string {
 // Sentence says why the call of a step was refused, ending in what happens to the run.
 func (r *Refusal) Sentence(step, ending string) string {
 	who := map[string]string{EnvelopeRun: "the run", EnvelopeMonth: "the agent's month", EnvelopeStep: "step " + step}
+	if r.Used != "" {
+		return fmt.Sprintf("%s has %s, so step %s goes no further and %s", who[r.Envelope], r.Used, step, ending)
+	}
 	if r.Reached {
 		return fmt.Sprintf("%s has %s, so step %s was not sent to a model and %s", who[r.Envelope],
 			Reached(r.Limit, r.Total), step, ending)
@@ -266,4 +271,22 @@ func most(field string, envelope *plan.Envelope, worst *events.Cost) string {
 // Trim writes an amount with at most four significant digits.
 func Trim(amount float64) string {
 	return fmt.Sprintf("%.4g", amount)
+}
+
+// Limited refuses the next step once an envelope's steps or time limit is reached: steps counts the steps already
+// started inside it, and elapsed the time it ran, not counting time parked or waiting on a person.
+func Limited(name string, limit *plan.Envelope, steps int, elapsed time.Duration) *Refusal {
+	if limit == nil {
+		return nil
+	}
+	refusal := &Refusal{Envelope: name, Limit: limit, Total: &events.Cost{}, Reached: true}
+	if limit.Steps > 0 && steps >= limit.Steps {
+		refusal.Field, refusal.Used = FieldSteps, fmt.Sprintf("taken %d of its %d steps", steps, limit.Steps)
+		return refusal
+	}
+	if most := limit.Time.Value; most > 0 && elapsed >= most {
+		refusal.Field, refusal.Used = FieldTime, fmt.Sprintf("run for %s of its %s", elapsed.Round(time.Second), most)
+		return refusal
+	}
+	return nil
 }

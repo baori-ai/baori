@@ -47,6 +47,7 @@ type serveOptions struct {
 	samples     string
 	models      string
 	modelsLive  bool
+	spend       string
 }
 
 func parseServe(args []string) (serveOptions, error) {
@@ -64,11 +65,12 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.StringVar(&options.samples, "samples", "", "folder of sample inputs, for development")
 	flags.StringVar(&options.models, "models", ".baori/models.json", "the compiled models")
 	flags.BoolVar(&options.modelsLive, "models-live", false, "call the models AI steps name, tools stay as the mode says")
+	flags.StringVar(&options.spend, "spend", ".baori/spend.jsonl", "the month spend record, kept with --models-live")
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
 			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --connections, --worker, --mode, --view, --samples, "+
-				"--models, --models-live and --allow-remote", err)
+				"--models, --models-live, --spend and --allow-remote", err)
 	}
 	if flags.NArg() > 0 {
 		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
@@ -132,7 +134,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	if s.env == nil {
 		s.env = osEnv
 	}
-	live, err := liveModels(s, table)
+	live, record, err := liveParts(s, table)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -142,7 +144,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	hub := events.NewHub()
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
-		Clock: s.clock, Logger: s.logger, Connections: table, Models: live,
+		Clock: s.clock, Logger: s.logger, Connections: table, Models: live, Spend: record,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	if err := plans.Reload(); err != nil {
