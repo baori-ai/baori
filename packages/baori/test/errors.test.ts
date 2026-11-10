@@ -10,6 +10,7 @@ import { configCases } from './config-error-cases.js'
 import { grantCases } from './grant-error-cases.js'
 import { modelCases } from './model-error-cases.js'
 import { connectorCases } from './connector-error-cases.js'
+import { mcpCases } from './connectors/mcp-error-cases.js'
 import { entryCases } from './entry-error-cases.js'
 import { keyCases } from './key-error-cases.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
@@ -159,6 +160,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...grantCases,
   ...modelCases,
   ...connectorCases,
+  ...mcpCases,
 ]
 
 const acs: Partial<Record<CatalogCode, string>> = {

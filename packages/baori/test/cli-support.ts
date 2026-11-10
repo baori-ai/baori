@@ -41,7 +41,11 @@ export function keep(cwd: string): Kept {
 export function fakeGuardBinary(scratch: string, mode = 'serves'): string {
   const file = join(scratch, 'fake-guard')
   const script = join(fixtures, 'cli-fake-guard.mjs')
-  writeFileSync(file, `#!/bin/sh\nFAKE_GUARD=${mode} exec "${process.execPath}" "${script}" "$@"\n`)
+  const mcp = join(scratch, 'mcp.json')
+  writeFileSync(
+    file,
+    `#!/bin/sh\nFAKE_GUARD=${mode} FAKE_MCP="${mcp}" exec "${process.execPath}" "${script}" "$@"\n`,
+  )
   chmodSync(file, 0o755)
   return file
 }

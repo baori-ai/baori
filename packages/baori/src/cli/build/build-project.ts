@@ -15,6 +15,7 @@ import { loadProject, type Project } from '../../project/load-project.js'
 import { modelDrivers } from '../../models/registry.js'
 import { compileModels } from '../../models/compile-models.js'
 import { writeConfigFiles, writeModelsFile } from './config-files.js'
+import { projectPins, type BuildSeams } from './connectors.js'
 import { checkEnvIgnored, ensureIgnored } from './gitignore.js'
 import { plansFolder, writeEntriesFile, writePlans } from './plans-folder.js'
 
@@ -74,15 +75,28 @@ function modelsOf(
   })
 }
 
+/** What a build is told: where it is for, and what the command that runs it lends it. */
+export interface BuildOptions extends BuildSeams {
+  /** Where the build is for; localhost unless named. */
+  readonly target?: string
+}
+
+/** Reads config/ and app/, and checks the pinned tool lists before any agent is compiled. */
+async function openProject(root: string, seams: BuildSeams) {
+  checkEnvIgnored(root)
+  const config = await runConfig(root)
+  const project = await loadProject(root, config.connections)
+  await projectPins(project, config.connections, seams)
+  return { project, config }
+}
+
 /** Compiles every target first and writes only when all pass, so one failure leaves the folder as it was. */
 export async function buildProject(
   root: string,
   agent?: string,
-  target = localTarget,
+  options: BuildOptions = {},
 ): Promise<Built> {
-  checkEnvIgnored(root)
-  const config = await runConfig(root)
-  const project = await loadProject(root, config.connections)
+  const { project, config } = await openProject(root, options)
   const compiled = []
   for (const name of targetsOf(project, agent)) {
     const options = { root, agent: name, connections: config.connections }
@@ -92,7 +106,7 @@ export async function buildProject(
   const byAgent = new Map(compiled.map(({ name, plan }) => [name, plan]))
   const entryWarnings = [
     ...crossCheck(project, entries, byAgent),
-    ...openRouteWarnings(entries, target),
+    ...openRouteWarnings(entries, options.target ?? localTarget),
   ]
   const plans = compiled.map(({ name, plan }) => ({ agent: name, plan }))
   const models = modelsOf(project, config, plans)
