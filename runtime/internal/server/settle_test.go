@@ -142,6 +142,7 @@ func TestAPageSayingItDidNotHappenFailsTheRunAndNothingIsSentAgain(t *testing.T)
 	expect(t, "no second send", len(s.stub.CallsTo(workertest.EndpointExecute, "w")), sends)
 }
 
+// Proves AC-22.
 func TestAC22ABudgetAnswerNeedsRaiseOrStopAndARunNotParkedAtItsBudgetIsToldItMovedOn(t *testing.T) {
 	s := newSite(t)
 	s.stub.On("g.a", workertest.Script{})

@@ -59,6 +59,7 @@ func amount(t *testing.T, book *spend.Book, agentName, month string) float64 {
 	return total.Cost.Money.Amount
 }
 
+// Proves AC-9.
 func TestAC9AReservationLeftOpenByACrashedGuardSettlesAtItsWorstCaseOnStart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "spend.jsonl")
 	first := open(t, path, &bytes.Buffer{})
@@ -80,6 +81,7 @@ func TestAC9AReservationLeftOpenByACrashedGuardSettlesAtItsWorstCaseOnStart(t *t
 	}
 }
 
+// Proves AC-10.
 func TestAC10MonthSpendSurvivesARestartAndANewMonthStartsFromZero(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "spend.jsonl")
 	first := open(t, path, &bytes.Buffer{})
@@ -102,6 +104,7 @@ func TestAC10MonthSpendSurvivesARestartAndANewMonthStartsFromZero(t *testing.T) 
 	}
 }
 
+// Proves AC-11.
 func TestAC11ManyWritersAtOnceLoseAndDoubleNothing(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "spend.jsonl")
 	book := open(t, path, &bytes.Buffer{})
@@ -121,6 +124,7 @@ func TestAC11ManyWritersAtOnceLoseAndDoubleNothing(t *testing.T) {
 	}
 }
 
+// Proves AC-12.
 func TestAC12ATornLastLineIsSkippedCutAndWarnedAbout(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "spend.jsonl")
 	first := open(t, path, &bytes.Buffer{})
@@ -144,6 +148,7 @@ func TestAC12ATornLastLineIsSkippedCutAndWarnedAbout(t *testing.T) {
 	}
 }
 
+// Proves AC-13.
 func TestAC13AnUnknownFormatVersionLeavesTheRecordUnreadable(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "spend.jsonl")
 	line := `{"format":2,"kind":"settle","agent":"refund","month":"2026-11","at":"2026-11-01T00:00:00Z"}` + "\n"
@@ -172,6 +177,7 @@ func TestABrokenLineBeforeTheLastLeavesTheRecordUnreadable(t *testing.T) {
 	}
 }
 
+// Proves AC-15.
 func TestAC15OnlyThisAgentsCurrentMonthCounts(t *testing.T) {
 	book := spend.NewMemory()
 	_ = book.Append(entry(store.SpendSettle, "a", cents(0.1)))

@@ -29,6 +29,7 @@ func streamLocal(t *testing.T, reply string) (models.Answer, []string) {
 	return client.Call(context.Background(), req), pieces
 }
 
+// Proves AC-31.
 func TestAC31ALocalStreamFromItsHttptestServerJoinsToTheAnswer(t *testing.T) {
 	answer, pieces := streamLocal(t, localStream)
 	if answer.Outcome != models.OutcomeAnswered || strings.Join(pieces, "") != `{"type":"x"}` {
@@ -39,6 +40,7 @@ func TestAC31ALocalStreamFromItsHttptestServerJoinsToTheAnswer(t *testing.T) {
 	}
 }
 
+// Proves AC-32.
 func TestAC32ALocalStreamThatBreaksHalfwayIsATimeout(t *testing.T) {
 	half := strings.SplitAfter(localStream, "\n\n")[0]
 	answer, pieces := streamLocal(t, half)

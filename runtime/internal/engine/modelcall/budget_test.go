@@ -73,6 +73,7 @@ func TestAC5RunSpendIsTheSumOfEveryAttemptsCost(t *testing.T) {
 	}
 }
 
+// Proves AC-3.
 func TestAC3ARemainderExactlyEqualToTheReservationPasses(t *testing.T) {
 	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 10)}}}
 	res := run(t, caller, stepOf(single), budgeted(worstOf("")+0.01, 0.01))
@@ -81,6 +82,7 @@ func TestAC3ARemainderExactlyEqualToTheReservationPasses(t *testing.T) {
 	}
 }
 
+// Proves AC-3.
 func TestAC3ARemainderOneCentShortOfTheReservationIsRefused(t *testing.T) {
 	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 10)}}}
 	h := budgeted(worstOf(""), 0.01)
@@ -93,6 +95,7 @@ func TestAC3ARemainderOneCentShortOfTheReservationIsRefused(t *testing.T) {
 	}
 }
 
+// Proves AC-3.
 func TestAC3ATokenRemainderOneTokenShortOfTheReservationIsRefused(t *testing.T) {
 	worst := worstTokens()
 	fits := &host{ledger: ledger.New(nil, ledger.Limit{Name: ledger.EnvelopeRun, Envelope: &plan.Envelope{Tokens: worst}})}
@@ -111,6 +114,7 @@ func TestAC3ATokenRemainderOneTokenShortOfTheReservationIsRefused(t *testing.T) 
 	}
 }
 
+// Proves AC-4.
 func TestAC4ACallWhoseWorstCaseDoesNotFitIsRefusedEvenIfItsAnswerWouldHave(t *testing.T) {
 	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 30)}}}
 	h := budgeted(0.5, 0)
@@ -120,6 +124,7 @@ func TestAC4ACallWhoseWorstCaseDoesNotFitIsRefusedEvenIfItsAnswerWouldHave(t *te
 	}
 }
 
+// Proves AC-5.
 func TestAC5ASucceededCallSettlesAtItsReportedCostWithNothingLeftOpen(t *testing.T) {
 	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 10)}}}
 	h := budgeted(10, 0)
@@ -133,6 +138,7 @@ func TestAC5ASucceededCallSettlesAtItsReportedCostWithNothingLeftOpen(t *testing
 	}
 }
 
+// Proves AC-6.
 func TestAC6AProviderErrorWithNoBilledUsageReleasesItsReservation(t *testing.T) {
 	caller := &scripted{answers: map[string][]models.Answer{haiku: {outcome(models.OutcomeRefused)}}}
 	h := budgeted(10, 0)
@@ -146,6 +152,7 @@ func TestAC6AProviderErrorWithNoBilledUsageReleasesItsReservation(t *testing.T) 
 	}
 }
 
+// Proves AC-7.
 func TestAC7ATimedOutCallSettlesAtItsMaxCostAsAnEstimate(t *testing.T) {
 	caller := &scripted{answers: map[string][]models.Answer{}}
 	h := budgeted(100, 0)
@@ -159,6 +166,7 @@ func TestAC7ATimedOutCallSettlesAtItsMaxCostAsAnEstimate(t *testing.T) {
 	}
 }
 
+// Proves AC-8.
 func TestAC8ARetryReservesAgainUnderAFreshAttemptIDAndCountsEachAttemptOnce(t *testing.T) {
 	bad := models.Answer{Outcome: models.OutcomeAnswered, Output: map[string]any{}, TokensIn: 10}
 	caller := &scripted{answers: map[string][]models.Answer{haiku: {bad, answered(map[string]any{answerKey: "a"}, 20)}}}
@@ -172,6 +180,7 @@ func TestAC8ARetryReservesAgainUnderAFreshAttemptIDAndCountsEachAttemptOnce(t *t
 	}
 }
 
+// Proves AC-19.
 func TestAC19AnAgentThatParksWaitsAtItsBudgetWithNoFallback(t *testing.T) {
 	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 10)}}}
 	h := budgeted(0.5, 0)

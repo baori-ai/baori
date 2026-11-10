@@ -7,6 +7,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
+// Proves AC-10.
 func TestAC10TheMonthOfASpendIsItsUTCCalendarMonth(t *testing.T) {
 	late := time.Date(2026, 11, 30, 23, 30, 0, 0, time.FixedZone("west", -2*60*60))
 	if got := store.MonthOf(late); got != "2026-12" {

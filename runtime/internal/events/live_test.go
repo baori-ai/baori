@@ -13,6 +13,7 @@ func text(path, attempt, piece string) events.Event {
 	}}
 }
 
+// Proves AC-31.
 func TestAC31ClearForgetsTheStreamedTextOfAFinishedStep(t *testing.T) {
 	live := events.NewLive()
 	live.Add("run", text("a", "a-1", "Hel"))
@@ -28,6 +29,7 @@ func TestAC31ClearForgetsTheStreamedTextOfAFinishedStep(t *testing.T) {
 	}
 }
 
+// Proves AC-31.
 func TestAC31AReaderJoiningTwoParallelStreamsCatchesUpOnBoth(t *testing.T) {
 	live := events.NewLive()
 	live.Add("run", text("a", "a-1", "one "))

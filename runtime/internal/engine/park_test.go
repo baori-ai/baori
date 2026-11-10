@@ -32,6 +32,7 @@ func parkedRun(b *bench) (string, *scripted) {
 	return runID, caller
 }
 
+// Proves AC-18.
 func TestAC18AnAgentWithNoParkSettingFailsAtItsBudget(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 2000)}}}
@@ -42,6 +43,7 @@ func TestAC18AnAgentWithNoParkSettingFailsAtItsBudget(t *testing.T) {
 	})
 }
 
+// Proves AC-21.
 func TestAC21AParkedRunEmitsRunParkedWithTheBudgetTheSpendAndTheLimit(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		runID, _ := parkedRun(b)
@@ -53,6 +55,7 @@ func TestAC21AParkedRunEmitsRunParkedWithTheBudgetTheSpendAndTheLimit(t *testing
 	})
 }
 
+// Proves AC-19.
 func TestAC19ARaiseResumesTheParkedStepAndRepeatsNoFinishedCall(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		runID, caller := parkedRun(b)
@@ -67,6 +70,7 @@ func TestAC19ARaiseResumesTheParkedStepAndRepeatsNoFinishedCall(t *testing.T) {
 	})
 }
 
+// Proves AC-20.
 func TestAC20AStopEndsTheParkedRunStoppedNamingWhoActed(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		runID, _ := parkedRun(b)
@@ -81,6 +85,7 @@ func TestAC20AStopEndsTheParkedRunStoppedNamingWhoActed(t *testing.T) {
 	})
 }
 
+// Proves AC-21.
 func TestAC21AParkedRunNobodyAnswersStopsOnItsOwnAfterTheWait(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		runID, _ := parkedRun(b)
@@ -99,6 +104,7 @@ func TestAC21AParkedRunNobodyAnswersStopsOnItsOwnAfterTheWait(t *testing.T) {
 	})
 }
 
+// Proves AC-22.
 func TestAC22TheFirstRaiseLandsAndASecondIsToldTheRunMovedOn(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		runID, _ := parkedRun(b)
@@ -113,6 +119,7 @@ func TestAC22TheFirstRaiseLandsAndASecondIsToldTheRunMovedOn(t *testing.T) {
 	})
 }
 
+// Proves AC-23.
 func TestAC23ARaiseNotAboveTheSpendOrAboveTheMostIsRefusedAndAnAcceptedOneIsRecorded(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		runID, _ := parkedRun(b)
@@ -135,6 +142,7 @@ func TestAC23ARaiseNotAboveTheSpendOrAboveTheMostIsRefusedAndAnAcceptedOneIsReco
 
 // TestAC19ARaiseAtATokenBudgetChangesTheTokensLimit parks a run at its token budget although its envelope also has
 // money, so the raise must change the tokens limit the run reached, not the money one.
+// Proves AC-19.
 func TestAC19ARaiseAtATokenBudgetChangesTheTokensLimit(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		caller := &scripted{answers: map[string][]models.Answer{haiku: {
@@ -168,6 +176,7 @@ func TestAC19ARaiseAtATokenBudgetChangesTheTokensLimit(t *testing.T) {
 // TestAC19AResumedStepCountsItsEarlierAttemptOnceAndTakesNoSecondStep parks the only step of a one-step budget on its
 // retry, after an attempt that cost two euro. The raise resumes it without spending a second step, and the run total
 // counts the first attempt once.
+// Proves AC-19.
 func TestAC19AResumedStepCountsItsEarlierAttemptOnceAndTakesNoSecondStep(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		caller := &scripted{answers: map[string][]models.Answer{haiku: {

@@ -47,6 +47,7 @@ func streamCall(s *stub) (models.Answer, []string) {
 	return answer, pieces
 }
 
+// Proves AC-31.
 func TestAC31AnAnthropicStreamHandsOnTheAnswerTextInOrderAndNothingElse(t *testing.T) {
 	s := &stub{status: 200, body: streamHead() + streamTail()}
 	answer, pieces := streamCall(s)
@@ -74,6 +75,7 @@ func onlyAnswerText(t *testing.T, pieces []string, answer models.Answer) {
 	}
 }
 
+// Proves AC-32.
 func TestAC32AnAnthropicStreamThatBreaksHalfwayIsATimeoutCountedAtItsMost(t *testing.T) {
 	answer, pieces := streamCall(&stub{status: 200, body: streamHead()})
 	if answer.Outcome != models.OutcomeTimeout || answer.Reason != models.ErrStreamBroken.Error() {
@@ -89,6 +91,7 @@ func TestAC32AnAnthropicStreamThatBreaksHalfwayIsATimeoutCountedAtItsMost(t *tes
 	}
 }
 
+// Proves AC-31.
 func TestAC31AnAnthropicStreamErrorOrBadFrameCarriesNoBody(t *testing.T) {
 	for name, body := range map[string]string{
 		"error":    streamHead() + frame("error", `{"type":"error","error":{"message":"echo `+sentinel+`"}}`),

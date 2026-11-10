@@ -83,6 +83,7 @@ func TestAC5RunSpendIsTheSumOfEveryAttemptsCost(t *testing.T) {
 	})
 }
 
+// Proves AC-4.
 func TestAC4ACallWhoseWorstCaseDoesNotFitIsRefusedAndNothingIsSpent(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 30)}}}
@@ -105,6 +106,7 @@ func (g *barrier) Call(ctx context.Context, req models.Request) models.Answer {
 	return answer
 }
 
+// Proves AC-2.
 func TestAC2TwoParallelAIStepsCannotBothPassOnTheSameRemainingBudget(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		gate := &barrier{release: make(chan struct{}), scripted: scripted{answers: map[string][]models.Answer{haiku: {

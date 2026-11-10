@@ -49,6 +49,7 @@ const withUsage = `{"choices":[{"message":{"tool_calls":[{"function":` +
 	`{"name":"answer","arguments":"{\"type\":\"x\"}"}}]}}],` +
 	`"usage":{"prompt_tokens":40,"completion_tokens":5}}`
 
+// Proves AC-29.
 func TestAC29ANonLoopbackHostOrAnotherSchemeIsRefusedBeforeAnyRequest(t *testing.T) {
 	for _, address := range []string{
 		"http://10.0.0.5:11434", "http://models.example:11434", "ftp://127.0.0.1", "file:///tmp/x",
@@ -65,6 +66,7 @@ func TestAC29ANonLoopbackHostOrAnotherSchemeIsRefusedBeforeAnyRequest(t *testing
 	}
 }
 
+// Proves AC-29.
 func TestAC29NoAuthorizationHeaderIsSentUnlessTheConnectionNamesAKey(t *testing.T) {
 	s := &server{reply: withUsage}
 	address := s.start(t)
@@ -80,6 +82,7 @@ func TestAC29NoAuthorizationHeaderIsSentUnlessTheConnectionNamesAKey(t *testing.
 	}
 }
 
+// Proves AC-30.
 func TestAC30AServerWithNoUsageCountsTheMostInputPlusMaxOutputAsAnEstimate(t *testing.T) {
 	s := &server{reply: strings.Replace(withUsage, `,"usage":{"prompt_tokens":40,"completion_tokens":5}`, "", 1)}
 	client, _ := local.New(s.start(t), "", http.DefaultClient)
@@ -89,6 +92,7 @@ func TestAC30AServerWithNoUsageCountsTheMostInputPlusMaxOutputAsAnEstimate(t *te
 	}
 }
 
+// Proves AC-28.
 func TestAC28AnErrorFromTheLocalServerCarriesNoBodyAndNoKey(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "boom "+r.Header.Get("Authorization"), http.StatusInternalServerError)
@@ -102,6 +106,7 @@ func TestAC28AnErrorFromTheLocalServerCarriesNoBodyAndNoKey(t *testing.T) {
 	}
 }
 
+// Proves AC-29.
 func TestAC29ARefusedAddressIsNamedWithoutItsUserOrPassword(t *testing.T) {
 	for _, address := range []string{"http://admin:s3cret-pw@10.0.0.5:11434", "http://admin:s3cret-pw@127.0.0.1:1"} {
 		_, err := local.New(address, "", http.DefaultClient)

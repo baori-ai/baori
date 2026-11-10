@@ -55,6 +55,7 @@ func call(s *stub) models.Answer {
 const answered = `{"choices":[{"finish_reason":"tool_calls","message":{"tool_calls":[{"function":` +
 	`{"name":"answer","arguments":"{\"type\":\"refund\"}"}}]}}],"usage":{"prompt_tokens":120,"completion_tokens":9}}`
 
+// Proves AC-28.
 func TestAC28AnAnsweredCallIsAForcedFunctionCallToItsOneAddress(t *testing.T) {
 	s := &stub{status: 200, body: answered}
 	answer := call(s)
@@ -73,6 +74,7 @@ func TestAC28AnAnsweredCallIsAForcedFunctionCallToItsOneAddress(t *testing.T) {
 	}
 }
 
+// Proves AC-28.
 func TestAC28EveryEndingIsClassifiedWithNoBodyAndNoKeyInItsReason(t *testing.T) {
 	cases := map[string]struct {
 		stub *stub
