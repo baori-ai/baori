@@ -9,6 +9,7 @@ import {
 } from '@baori/contract'
 
 import { committedTools } from '../connectors/committed-tools.js'
+import { checkConnectorGrants } from '../connectors/grants.js'
 
 import { invalidPlan } from '../errors/flow.js'
 import { runConfig } from './config/run-config.js'
@@ -51,7 +52,13 @@ const classOf = (options: CompileOptions, file: string): string =>
 export async function compileWithWarnings(options: CompileOptions): Promise<Compiled> {
   const connections = options.connections ?? (await runConfig(options.root)).connections
   const project = await loadProject(options.root, connections)
-  project.manifest(options.agent)
+  const tools = options.tools ?? committedTools(project.root, connections)
+  const granting = {
+    agent: options.agent,
+    file: project.manifestFile(options.agent),
+    manifest: project.manifest(options.agent),
+  }
+  checkConnectorGrants(granting, connections, tools)
   const file = resolve(project.root, options.module ?? project.classFile(options.agent))
   const plan = (await buildInChild({
     root: project.root,
@@ -60,7 +67,7 @@ export async function compileWithWarnings(options: CompileOptions): Promise<Comp
     agent: options.agent,
     limitMs: options.limitMs ?? 10_000,
     connections,
-    tools: options.tools ?? committedTools(project.root, connections),
+    tools,
   })) as Plan
   const checked = checkPlan(plan)
   if (!checked.ok)

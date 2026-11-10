@@ -1,3 +1,5 @@
+import { connectorCodes } from './connectors/codes.js'
+
 /** Every entry of the framework error catalog, one per sentence. */
 export const catalogCodes = [
   'missing-input',
@@ -129,24 +131,7 @@ export const catalogCodes = [
   'dev-live-no-models',
   'connection-bad-address',
   'connection-insecure-address',
-  'connector-bad-tool-name',
-  'connector-tool-name-clash',
-  'connector-bad-pin-name',
-  'connector-pin-unreadable',
-  'connector-unreachable',
-  'connector-answer-malformed',
-  'connector-drifted',
-  'connector-key-refused',
-  'connector-protocol-version',
-  'connector-timeout',
-  'connector-redirect',
-  'connector-guard-failed',
-  'connector-no-key',
-  'connector-pin-changed',
-  'connector-key-unset',
-  'connector-not-mcp',
-  'connector-read-unknown',
-  'connector-tool-unknown',
+  ...connectorCodes,
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

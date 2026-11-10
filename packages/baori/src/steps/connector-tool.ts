@@ -46,7 +46,8 @@ function standardOf(schema: object): Standard {
     const result = checkValue(schema, value)
     return result.ok ? { value } : { issues: [{ message: explain(result.problems) }] }
   }
-  const jsonSchema = { input: () => schema, output: () => schema }
+  const same = (): object => schema
+  const jsonSchema = { input: same, output: same }
   return { '~standard': { version: 1, vendor: 'baori', validate, jsonSchema } }
 }
 
@@ -54,7 +55,7 @@ const classes = new Map<string, new () => Tool>()
 
 function classOf(name: string): new () => Tool {
   const [connection = '', part = ''] = name.split('/')
-  class ConnectorTool extends Tool {
+  class Connector extends Tool {
     static override readonly connection: string | undefined = connection
     static readonly connectorTool = name
     override readonly key: string = camelCase(part)
@@ -71,8 +72,8 @@ function classOf(name: string): new () => Tool {
       this.output = standardOf(known.output)
     }
   }
-  Reflect.defineProperty(ConnectorTool, 'name', { value: name })
-  return ConnectorTool
+  Reflect.defineProperty(Connector, 'name', { value: name })
+  return Connector
 }
 
 /**
