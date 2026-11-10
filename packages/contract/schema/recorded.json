@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/recorded.json",
+  "title": "Baori recorded answers",
+  "description": "The recorded answers of one connection, .baori/pinned/<connection>.answers.json, written by baori connections:record and committed. On fakes a recorded answer answers the same call of the same tool. It never holds a key, a token or a request header.",
+  "type": "object",
+  "required": ["format", "connection", "calls"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "Recorded format version."
+    },
+    "connection": {
+      "$ref": "plan.json#/$defs/connectionName"
+    },
+    "calls": {
+      "type": "array",
+      "description": "Each recorded call, sorted by tool and then by digest.",
+      "items": {
+        "$ref": "#/$defs/recordedCall"
+      }
+    }
+  },
+  "$defs": {
+    "recordedCall": {
+      "type": "object",
+      "required": ["tool", "hash", "input", "digest", "answer"],
+      "additionalProperties": false,
+      "description": "One call and the answer it got.",
+      "properties": {
+        "tool": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64,
+          "description": "The tool, by the name granted after the connection."
+        },
+        "hash": {
+          "$ref": "tools.json#/$defs/hash",
+          "description": "The hash of the tool when the call was recorded. A tool whose hash has changed since counts as unrecorded."
+        },
+        "input": {
+          "description": "The input the call was made with."
+        },
+        "digest": {
+          "$ref": "tools.json#/$defs/hash",
+          "description": "The sha256 of the canonical JSON of the input. A call with another input counts as unrecorded."
+        },
+        "answer": {
+          "description": "The answer, with every value of an env key the connection reads removed."
+        }
+      }
+    }
+  }
+}

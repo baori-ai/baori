@@ -1,10 +1,20 @@
 import { loadSchema, run, validator, type Checked } from './validate.js'
 import type * as T from './types.js'
 
+export type {
+  ConnectorTools,
+  ConnectorTool,
+  PinnedTools,
+  PinnedTool,
+  RecordedAnswers,
+  RecordedCall,
+} from './types.js'
+
 /** The raw JSON Schemas of the connector documents. */
 export const toolSchemas = {
   tools: loadSchema('tools.json'),
   pinned: loadSchema('pinned.json'),
+  recorded: loadSchema('recorded.json'),
 } as const
 
 /** The tools format version the build writes and the guard reads. */
@@ -13,14 +23,23 @@ export const toolsFormat = 1
 /** The pinned format version the build writes and reads. */
 export const pinnedFormat = 1
 
+/** The recorded answers format version the record command writes and the worker reads. */
+export const recordedFormat = 1
+
 const validators = {
   tools: validator<T.ConnectorTools>(toolSchemas.tools),
   pinned: validator<T.PinnedTools>(toolSchemas.pinned),
+  recorded: validator<T.RecordedAnswers>(toolSchemas.recorded),
 }
 
 /** Checks a pinned tool list, .baori/pinned/<connection>.json. */
 export function checkPinned(value: unknown): Checked<T.PinnedTools> {
   return run(validators.pinned, value)
+}
+
+/** Checks recorded answers, .baori/pinned/<connection>.answers.json. */
+export function checkRecorded(value: unknown): Checked<T.RecordedAnswers> {
+  return run(validators.recorded, value)
 }
 
 /** Checks a compiled .baori/tools.json. */
