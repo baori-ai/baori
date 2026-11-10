@@ -11,6 +11,7 @@ A baori is a stepwell: steps that lead people down to something powerful and ess
 Design complete, first slice in progress. Nothing here is released yet.
 
 - `docs/requirements.md`: the full requirements, the one document to read first.
+- `docs/launch-scope.md`: the ten items that ship before the public launch, with what exists today.
 - `packages/contract`: the contract everything meets at: JSON Schemas for the plan, `agent.yaml` and the event stream, with the refund agent as the hand-written example and tests that validate it.
 
 ## Try it

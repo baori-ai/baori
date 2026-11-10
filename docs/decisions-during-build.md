@@ -898,3 +898,14 @@ Status: accepted by the owner, with each packet's recommended option.
 - **The Anthropic cache prices are pinned from the provider's price page as last known to the build** (1.25 and 0.10 USD a million for Haiku 4.5, 3.75 and 0.30 for Sonnet 4.5, five-minute cache). They were not re-read on the build day, so the owner checks them before release; `baori.prices` in the package names the source and the day.
 - **The OpenAI driver uses Chat Completions with a forced function call and pins `gpt-5-2025-08-07` and `gpt-5-mini-2025-08-07`** (D-01M72BBDE79JYY1Z8WVNTVTMAN, D-01M72B678T49MXR2GPSYJ8C59D). Its prices, 1.25 and 10 USD and 0.25 and 2 USD a million, are from OpenAI's price page as last known to the build and were not re-read on the build day; the owner checks the ids and prices before release.
 - **The local driver speaks the OpenAI-compatible chat completions on a loopback address, holds a key only when the connection names one, and costs nothing** (D-01M72BBEDEAPVH7J8FMACB7YMM). A zero price carries tokens and no money, so it fits a budget in any currency.
+
+## 2026-11-10: Launch scope, ten items before the public launch
+
+Status: accepted by the owner.
+
+- **Ten items ship before the public launch.** They are listed in `docs/launch-scope.md` as L1 to L10 and in section 18 of the requirements. The same list is in the Egret repository and in the project files.
+- **Five of them were first proposed for after launch and were moved before it by the owner:** memory and knowledge, about thirty connectors with community publishing, finding a bad run, approvals in Slack and Teams, and sign-in for tools per end user.
+- **Memory and knowledge are no longer "after launch".** This supersedes that line in section 16 of the requirements. Files and voice, multi-tenancy, browser and computer use, and payments stay after launch.
+- **L2, more than one model provider, is already met** by the Anthropic, OpenAI and local drivers. A driver for hosted services that follow the OpenAI format, such as Mistral, is an open point for the owner, because the local driver accepts a loopback address only.
+- **Nothing in the ten changes where things run.** Memory, documents, Slack and Teams messages and end users' tokens stay where the agents run; keys stay with the guard.
+

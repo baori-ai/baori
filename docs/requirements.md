@@ -1,6 +1,6 @@
 # Baori: requirements
 
-Version 1.1, 2 November 2026 (v1 revised after two outside validation rounds; see section 17). One self-contained document of what Baori is, what it must do, how it must feel, and what is built first. Written so that a reader with no other context, person or AI, can stress test it. It states requirements and decisions, not research.
+Version 1.2, 10 November 2026 (v1 revised after two outside validation rounds, see section 17; the launch scope added, see section 18). One self-contained document of what Baori is, what it must do, how it must feel, and what is built first. Written so that a reader with no other context, person or AI, can stress test it. It states requirements and decisions, not research.
 
 ## 1. What Baori is
 
@@ -367,10 +367,27 @@ Then, in order: model adapters with keys held in Go and budgets with hard stops;
 - Which frameworks wrap mode supports first.
 - Transaction tokens and SPIFFE for identity per hop; the signed A2A card.
 - How a person re-confirms identity for high-risk approvals in a chat channel.
-- Memory and knowledge drivers, files and voice, multi-tenancy, browser and computer use, payments (missing pieces, all after launch).
+- Files and voice, multi-tenancy, browser and computer use, payments (missing pieces, all after launch). Memory and knowledge moved before launch on 10 November 2026 (section 18).
 - The platform name; the marketing plan before launch; the revenue share and source-code policy for the marketplace.
 - Undo for writes and own containers per step: v1 or later.
 
 ## 17. Revisions after outside validation (v1.1)
 
 Two rounds of outside review (recorded in the project as "Validation of the outside research" and "Validation round 2") changed the following, none of it visible in the flow or the classes a developer writes: writes as operations with runtime-minted ids, a write outcome algebra with `unknown` and parked runs, `unique` as a business rule replacing an input-derived idempotency key (which would have put personal data into provider keys), approvals bound to the write's full input with execute-time refusal and policy rerun on change, per-slot approval answers, whole-call budget reservation, build-time mapping evaluation in a separate process with a purity rule and a visible "reads may be incomplete" marker, a staged fakes-mode boundary, the CA certificate in the worker and keys only in the guard, driver discovery without executing packages and `--ignore-scripts` for driver installs, "operational risk" as the name of the manifest's risk level, "evidence for your controls" and never "compliant" in public wording, and claims tied to the test gates that prove them. The developer promise for the homepage is "Build agents your team can understand and control"; the buyer line stays "proof, in your own cloud". The differentiation claim is the complete experience, not a list of features: durable approvals and input-bound approvals also exist in the AI SDK's workflow path; editable approvals bound to the action, a flow a non-coder reads, play with no key, the guard outside the code and evidence by design are the combination to prove, measured against both AI SDK paths with versions, setup effort and operating burden recorded. Adoption is measured by external teams using a non-demo workflow in three of the last four weeks, not by stars.
+
+## 18. Launch scope (v1.2)
+
+On 10 November 2026 the owner ruled that ten items ship before the public launch. `docs/launch-scope.md` says what each means, what exists today and when it is done. In short:
+
+1. A first set of connectors: any MCP server works as a connection, a generic HTTP connector reads an API description, and six to eight connectors of our own each ship with a fake.
+2. More than one model provider. Done on 10 November 2026: Anthropic, OpenAI and a local model.
+3. Three example agents to copy: refund, support triage, lead follow-up.
+4. The interface for memory and knowledge, before any driver.
+5. A five-minute guide to send traces to Langfuse or Grafana.
+6. Memory and knowledge: remembering a customer, and search over the owner's own documents.
+7. About thirty connectors, and a way for the community to publish their own.
+8. Finding a bad run: run search, cost per run, and eval results in the receipt.
+9. Approvals in Slack and Teams, as section 7.7 describes them.
+10. Sign-in for tools per end user.
+
+This changes section 16: memory and knowledge are no longer "after launch". It adds to the build order of section 14 and does not change a fixed decision of section 15.
