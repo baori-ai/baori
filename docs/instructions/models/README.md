@@ -42,7 +42,7 @@ With `config/models.ts` present, each of these stops the build with a sentence t
 
 ## Prompt caching
 
-The Anthropic adapter marks the system prompt and the tool definition with `cache_control`, so a step's repeat calls read them from the provider's prompt cache; nothing else is marked. A price may pin `cacheWrite` and `cacheRead` per million tokens beside `in` and `out`, and `@baori/model-anthropic` pins both for each model. Each `model.attempt` cost carries `cacheWriteTokens` and `cacheReadTokens`, each priced at its own rate; `tokensIn` counts only plain input, and `cached` is true when any cache read was billed. A cache miss after a prompt change is priced as a cache write, from the provider's own counts. The reservation prices every input token at the highest input rate, the cache-write rate, so a cache write never costs more than was reserved.
+The Anthropic adapter marks the system prompt and the tool definition with `cache_control`, so a step's repeat calls read them from the provider's prompt cache; nothing else is marked. A price may pin `cacheWrite` and `cacheRead` per million tokens beside `in` and `out`, and `@baori/model-anthropic` pins both for each model. Each `model.attempt` cost carries `cacheWriteTokens` and `cacheReadTokens`, each priced at its own rate; `tokensIn` counts only plain input, and `cached` is true when any cache read was billed. A cache miss after a prompt change is priced as a cache write, from the provider's own counts. The reservation prices every input token at the highest input rate, the cache-write rate, so a cache write never costs more than was reserved. A token budget counts cache-write and cache-read tokens with plain input and output, and they stay in the run and month token totals.
 
 ## Budgets
 
