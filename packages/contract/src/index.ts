@@ -10,7 +10,7 @@ import {
 import type * as T from './types.js'
 
 export type { Checked, Problem } from './validate.js'
-export { checkTools, toolsFormat } from './connectors.js'
+export { checkPinned, checkTools, pinnedFormat, toolsFormat } from './connectors.js'
 
 export type {
   Plan,
@@ -42,6 +42,8 @@ export type {
   Price,
   ConnectorTools,
   ConnectorTool,
+  PinnedTools,
+  PinnedTool,
 } from './types.js'
 export type { DriverMetadata, DriverModel } from './driver.js'
 
@@ -66,6 +68,7 @@ export const schemaIds = {
   connections: 'https://baori.ai/schema/connections.json',
   models: 'https://baori.ai/schema/models.json',
   tools: 'https://baori.ai/schema/tools.json',
+  pinned: 'https://baori.ai/schema/pinned.json',
 } as const
 
 /**

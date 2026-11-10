@@ -1295,6 +1295,53 @@ export interface ConnectorTool {
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
  */
 /**
+ * The pinned tool list of one mcp connection, .baori/pinned/<connection>.json, written by baori build and baori connections:accept and committed. A build compares the server's list with it and stops on any difference. It never holds a key, a token or a request header.
+ */
+export interface PinnedTools {
+  /**
+   * Pinned format version.
+   */
+  format: 1
+  /**
+   * A connection name from config/connections.ts.
+   */
+  connection: string
+  /**
+   * The MCP protocol version the server agreed to at the fetch.
+   */
+  protocol: string
+  /**
+   * Every tool the server listed, sorted by tool.
+   */
+  tools: PinnedTool[]
+}
+/**
+ * One pinned tool.
+ */
+export interface PinnedTool {
+  /**
+   * The server's own name for the tool.
+   */
+  name: string
+  /**
+   * The name in kebab case, granted as <connection>/<tool>.
+   */
+  tool: string
+  /**
+   * The server's description, as accepted.
+   */
+  description: string
+  input: Schema
+  output?: Schema
+  /**
+   * The sha256 of the canonical JSON of the tool's name, description and schemas.
+   */
+  hash: string
+}
+/**
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ */
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
