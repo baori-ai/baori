@@ -1,6 +1,6 @@
 import { useCallback, useRef, type Dispatch } from 'react'
 
-import { isRefusal, type Api, type Settlement } from '../data/api.js'
+import { isRefusal, type Api, type BudgetWord, type Settlement } from '../data/api.js'
 import { answerKey } from '../state/answer.js'
 import { canPlay, nextSample, type ViewAction } from '../state/reduce-view.js'
 import { liveCardRun } from '../state/replay.js'
@@ -21,6 +21,7 @@ export interface Actions {
   readonly answer: (answer: Answering) => Promise<void>
   readonly freshRead: () => Promise<void>
   readonly settle: (settlement: Settlement & { readonly runId: string }) => Promise<void>
+  readonly budget: (runId: string, word: BudgetWord) => Promise<void>
 }
 
 export interface ActionEdges {
@@ -118,6 +119,25 @@ const useSettle = ({ api, dispatch, refresh }: ActionEdges): Actions['settle'] =
   }
 }
 
+/** One budget answer at a time; the guard's refusal, such as a run that already moved on, shows on the card. */
+const useBudget = ({ api, dispatch, refresh }: ActionEdges): Actions['budget'] => {
+  const inFlight = useRef(false)
+  return async (runId, word) => {
+    if (inFlight.current) return
+    inFlight.current = true
+    dispatch({ type: 'settling', settling: true })
+    try {
+      await api.budget(runId, word)
+      await refresh()
+      dispatch({ type: 'settling', settling: false })
+    } catch (error) {
+      dispatch({ type: 'settling', settling: false, refused: sentenceOf(error) })
+    } finally {
+      inFlight.current = false
+    }
+  }
+}
+
 export function useActions(state: ViewState, edges: ActionEdges): Actions {
   const { api, dispatch } = edges
   const select = useCallback<Actions['select']>(
@@ -137,5 +157,6 @@ export function useActions(state: ViewState, edges: ActionEdges): Actions {
     select,
     ...useAnswer(edges),
     settle: useSettle(edges),
+    budget: useBudget(edges),
   }
 }

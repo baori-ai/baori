@@ -1,4 +1,5 @@
 import type { Actor } from './actor.js'
+import type { BudgetPark } from './budget/park.js'
 export const stepStatuses = [
   'running',
   'waiting',
@@ -94,6 +95,7 @@ export interface RunState {
   readonly unknown: readonly string[]
   readonly snapshot?: unknown
   readonly messages: number
+  readonly budget?: BudgetPark
 }
 
 export const emptyRun: RunState = {

@@ -34,6 +34,8 @@ The table was written over the refund example, so its examples read in refund wo
 | decision | `The order {check.read} is {value}, {over/under} {check.value}, so {approvers} must say yes{, both of them}, within {within}.` | plan `condition.check`, `approvers`, `count`, `within`; the value read from the run | The order total is 140, over 100, so the support lead must say yes, within 2 days. |
 | answer | `{Name} approved{ with a change: {new} instead of {proposed}}. “{comment}”{ That is {received} of {needed}.}` / `{Name} declined. “{comment}” The refund stops here.` | `approval.answered`; `approval.requested.proposed` | Sara approved with a change: 120 EUR instead of 140 EUR. “Partial refund, the jacket can be kept.” |
 | expired | `Nobody answered within {within}, so the run stops safely. No money moved.` | `approval.expired`, plan `within` | |
+| budget | `The {envelope} {field} budget is reached: {spent} spent of its {limit} limit. The run waits for a person to raise the limit or stop it.` | `run.parked` with reason `budget` | |
+| raised | `{Who} raised the {envelope} {field} limit from {old} to {new}. The run goes on.` or `{Who} stopped the run at its {envelope} budget.` | `budget.raised`, `budget.stopped` with `by` | |
 | skipped | `Not needed: {approval.skipped.reason}, so {approvers} are not asked.` | `approval.skipped.reason`, plan `approvers` | Not needed: order total is not over 1000, so the support lead and finance are not asked. |
 | wait | `Waits {for}{, shortened on this test run}. Sped up here.` | `wait.started.for`, `.shortened` | Waits 10 minutes, shortened on this test run. Sped up here. |
 | write, done | `{title}: {summary}. A guarded change: it can only send what was approved, at most {retry.tries} tries.` | `STEP_FINISHED.output`, plan `approval`, `retry.tries` | Issue the refund: 120 EUR, reference re_8Qz. A guarded change: … |
@@ -65,6 +67,7 @@ The proof of concept shows real values because every run is on fakes. For a live
 | Gather | a parallel group; a read tool |
 | Check | a sub-agent and its inside; a code step |
 | Decide | an approval: asked, answered, skipped or expired |
+| Decide | a run waiting at its budget, and the raise or stop that answers it |
 | Act | a wait; a write; a fallback |
 | Tell | a notify; an AI step after the decision |
 | (none) | a gate takes the chapter of what came before it |
@@ -83,6 +86,7 @@ The story never goes back to an earlier chapter. Title, Result and Credits frame
 | gate, stopped | "to fraud team" | marigold |
 | answer | "approved · 120 EUR · Sara" / "declined by Sara" | marigold |
 | expired | "no answer in time" | marigold |
+| raised | "limit raised to {new} · {Who}" or "stopped by {Who}" | marigold |
 | write | "refunded 120 EUR" | water |
 | fallback | "manual refund queued" | marigold |
 | notify | "#support told" | plain |
