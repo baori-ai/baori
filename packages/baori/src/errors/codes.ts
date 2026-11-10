@@ -146,6 +146,7 @@ export const catalogCodes = [
   'connector-key-unset',
   'connector-not-mcp',
   'connector-read-unknown',
+  'connector-tool-unknown',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

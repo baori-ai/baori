@@ -99,8 +99,8 @@ export async function buildProject(
   const { project, config, tools } = await openProject(root, options)
   const compiled = []
   for (const name of targetsOf(project, agent)) {
-    const options = { root, agent: name, connections: config.connections }
-    compiled.push({ name, ...(await compileWithWarnings(options)) })
+    const one = { root, agent: name, connections: config.connections, tools }
+    compiled.push({ name, ...(await compileWithWarnings(one)) })
   }
   const entries = compileEntries(project, await readEntries(project))
   const byAgent = new Map(compiled.map(({ name, plan }) => [name, plan]))

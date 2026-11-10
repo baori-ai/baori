@@ -1,6 +1,7 @@
 import { accessNarrowed, undeclared, writeWithoutAccess } from '../../errors/declarations.js'
 import { uniqueField } from '../../errors/wiring.js'
 import { kebabCase } from '../../names.js'
+import { connectorToolName } from '../../steps/connector-tool.js'
 import type { Tool } from '../../steps/Tool.js'
 import { convertSchema } from '../convert-schema.js'
 import { compact, type Fields } from '../scope.js'
@@ -46,7 +47,7 @@ function uniqueOf(line: Line, names: readonly string[], wiring: Wiring): string[
 export function resolveTool(request: Request, tool: Tool, inherited?: Wiring): Resolved {
   const { unit, line } = request
   const cls = tool.constructor.name
-  const name = kebabCase(cls)
+  const name = connectorToolName(tool.constructor) ?? kebabCase(cls)
   const declaration = declarationOf(request, tool, name)
   const input = convertSchema(tool.input, { cls, property: 'input' })
   const output = convertSchema(tool.output, { cls, property: 'output' })
