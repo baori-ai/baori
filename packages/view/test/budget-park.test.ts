@@ -41,3 +41,8 @@ void test('AC-25: an unknown write still parks the run as before', () => {
   const run = reduceAll([custom(1, 'run.parked', { step, reason: 'no answer' })])
   assert.equal(run.status, 'parked')
 })
+
+void test('AC-25: a raise that names nobody still reads as a sentence about the run money limit', () => {
+  const run = reduceAll([custom(1, 'budget.raised', { step, old: 1, new: 2 })])
+  assert.equal(run.sentence, 'someone raised the run money limit from 1 to 2')
+})

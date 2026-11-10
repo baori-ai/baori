@@ -22,7 +22,7 @@ export const planStep = (context: CaptionContext, path: string): Step | undefine
 export const stepState = (context: CaptionContext, path: string): StepState | undefined =>
   context.run.steps[path]
 
-const eventsOf = (context: CaptionContext, beat: Beat): readonly Event[] =>
+export const eventsOf = (context: CaptionContext, beat: Beat): readonly Event[] =>
   context.events.slice(beat.from, beat.to)
 
 export const customIn = (context: CaptionContext, beat: Beat, name: string): Value =>

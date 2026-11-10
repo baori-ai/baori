@@ -33,9 +33,20 @@ const stepOpening = (plan: Plan, held: Opening | undefined, event: Event): Openi
   return { kind: kindOfStep(plan, path), focus: path }
 }
 
+const budgetKind = (event: Event & { readonly type: 'CUSTOM' }): BeatKind | undefined => {
+  if (event.name === 'run.parked') return event.value.reason === 'budget' ? 'budget' : undefined
+  if (event.name === 'budget.raised') return 'raised'
+  return event.name === 'budget.stopped' && typeof event.value.by === 'string'
+    ? 'raised'
+    : undefined
+}
+
+const customKind = (event: Event & { readonly type: 'CUSTOM' }): BeatKind | undefined =>
+  CUSTOM_OPENS[event.name] ?? budgetKind(event)
+
 const customOpening = (held: Opening | undefined, event: Event): Opening | undefined => {
   if (event.type !== 'CUSTOM') return undefined
-  const kind = CUSTOM_OPENS[event.name]
+  const kind = customKind(event)
   if (kind === undefined) return undefined
   const path = refOf(event.value)?.path
   const focus = kind === 'answer' ? (held?.focus ?? path) : (path ?? held?.focus)

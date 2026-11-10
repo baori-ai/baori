@@ -13,6 +13,7 @@ import {
   valuesIn,
   type CaptionContext,
 } from '../caption-context.js'
+import { budgetAnswers } from '../../budget/captions.js'
 import { moneyWords, personName } from '../words.js'
 import {
   aiStamps,
@@ -85,6 +86,15 @@ const MAKERS: Readonly<Partial<Record<BeatKind, StampMaker>>> = {
   answer: (context, beat) =>
     valuesIn(context, beat, 'approval.answered').map((value) => answerStamp(context, value)),
   expired: () => [stamp('no answer in time', 'attention')],
+  raised: (context, beat) =>
+    budgetAnswers(context, beat).map((answer) =>
+      answer.stopped
+        ? stamp(`stopped by ${personName(answer.by)}`, 'attention')
+        : stamp(
+            `limit raised to ${moneyWords(answer.new, context.run.budget?.currency)} · ${personName(answer.by)}`,
+            'attention',
+          ),
+    ),
   write,
   fallback,
   notify,

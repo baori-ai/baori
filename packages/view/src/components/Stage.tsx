@@ -34,7 +34,7 @@ const ASIDE = 0.28
 /** Where the last steps and the well sit across the stage while the receipt is beside them. */
 const ENDING_ASIDE = 0.24
 
-const WAITING = new Set(['decision', 'expired'])
+const WAITING = new Set(['decision', 'expired', 'budget'])
 
 const acrossOf = (spot: Spot | undefined): number => {
   if (spot?.kind === 'finish') return ENDING_ASIDE

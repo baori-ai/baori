@@ -13,6 +13,7 @@ import {
   stringOf,
   type Value,
 } from './reduce-approval.js'
+import { answered as budgetAnswered, answerOf, parkOf } from './budget/park.js'
 import { firstLine, type RunState } from './run-state.js'
 
 export type CustomName = (Event & { readonly type: 'CUSTOM' })['name']
@@ -82,7 +83,12 @@ const agentFinished = stepEvent((value) => (step) => {
 
 const parked = (run: RunState, value: Value): RunState =>
   value.reason === 'budget'
-    ? { ...run, status: 'waiting', sentence: firstLine(stringOf(value, 'sentence') ?? '') }
+    ? {
+        ...run,
+        status: 'waiting',
+        sentence: firstLine(stringOf(value, 'sentence') ?? ''),
+        budget: parkOf(value),
+      }
     : {
         ...written(run, { ...value, outcome: 'unknown' }),
         status: 'parked',
@@ -90,7 +96,7 @@ const parked = (run: RunState, value: Value): RunState =>
       }
 
 const budgetRaised = (run: RunState, value: Value): RunState => ({
-  ...run,
+  ...budgetAnswered(run, answerOf(value, false)),
   status: 'running',
   sentence: `${stringOf(value, 'by') ?? 'someone'} raised the ${stringOf(value, 'envelope') ?? 'run'} ${
     stringOf(value, 'field') ?? 'money'
@@ -107,7 +113,7 @@ const dataFlow = (run: RunState, value: Value): RunState => {
 const costUpdated = (run: RunState, value: Value): RunState => ({ ...run, cost: value.runTotal })
 
 const budgetStopped = (run: RunState, value: Value): RunState => ({
-  ...run,
+  ...budgetAnswered(run, answerOf(value, true)),
   sentence: stated(value),
 })
 
