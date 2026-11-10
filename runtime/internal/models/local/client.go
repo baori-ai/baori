@@ -27,12 +27,31 @@ func New(address, key string, doer chat.Doer) (*Client, error) {
 	parsed, err := url.Parse(address)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || !loopback(parsed.Hostname()) ||
 		parsed.User != nil {
-		return nil, fmt.Errorf("the local model address %q must be http or https on localhost, 127.0.0.1 or ::1",
-			address)
+		return nil, fmt.Errorf("the local model address %q must be http or https on localhost, 127.0.0.1 or ::1, "+
+			"with no user or password in it", redacted(address))
 	}
 	target := parsed.Scheme + "://" + parsed.Host + strings.TrimSuffix(parsed.Path, "/") + path
 	return &Client{chat: chat.Client{URL: target, Named: "the local model at " + parsed.Host, Key: key, Doer: doer}},
 		nil
+}
+
+// redacted is an address with any user and password in it left out, so a refusal never prints them.
+func redacted(address string) string {
+	scheme, rest, found := strings.Cut(address, "://")
+	if !found {
+		scheme, rest = "", address
+	}
+	host := rest
+	if end := strings.IndexAny(rest, "/?#"); end >= 0 {
+		host = rest[:end]
+	}
+	if at := strings.LastIndex(host, "@"); at >= 0 {
+		rest = rest[at+1:]
+	}
+	if !found {
+		return rest
+	}
+	return scheme + "://" + rest
 }
 
 func loopback(host string) bool {

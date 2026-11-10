@@ -101,3 +101,15 @@ func TestAC28AnErrorFromTheLocalServerCarriesNoBodyAndNoKey(t *testing.T) {
 		t.Fatalf("answer %+v", answer)
 	}
 }
+
+func TestAC29ARefusedAddressIsNamedWithoutItsUserOrPassword(t *testing.T) {
+	for _, address := range []string{"http://admin:s3cret-pw@10.0.0.5:11434", "http://admin:s3cret-pw@127.0.0.1:1"} {
+		_, err := local.New(address, "", http.DefaultClient)
+		if err == nil {
+			t.Fatalf("%s was accepted", address)
+		}
+		if strings.Contains(err.Error(), "s3cret-pw") || strings.Contains(err.Error(), "admin") {
+			t.Errorf("the refusal %q names the address's user or password", err)
+		}
+	}
+}
