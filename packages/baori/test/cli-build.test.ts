@@ -155,8 +155,9 @@ void test('a project with no agent stops with a sentence that says the fix', () 
   }))
 
 const gitignoreCases: readonly [string, string | undefined, string][] = [
-  ['no file', undefined, '.baori/\n'],
-  ['no final newline', 'dist/', 'dist/\n.baori/\n'],
+  ['no file', undefined, '.baori/*\n!.baori/pinned/\n'],
+  ['no final newline', 'dist/', 'dist/\n.baori/*\n!.baori/pinned/\n'],
+  ['already .baori/*', '.baori/*\n!.baori/pinned/\n', '.baori/*\n!.baori/pinned/\n'],
   ['already .baori', '.baori\n', '.baori\n'],
   ['already .baori/', 'x\n.baori/\n', 'x\n.baori/\n'],
 ]

@@ -133,6 +133,16 @@ export const catalogCodes = [
   'connector-tool-name-clash',
   'connector-bad-pin-name',
   'connector-pin-unreadable',
+  'connector-unreachable',
+  'connector-answer-malformed',
+  'connector-drifted',
+  'connector-key-refused',
+  'connector-protocol-version',
+  'connector-timeout',
+  'connector-redirect',
+  'connector-guard-failed',
+  'connector-no-key',
+  'connector-pin-changed',
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]
