@@ -267,7 +267,7 @@ func (r *runner) raise(a at, envelope, reached string, answer BudgetAnswer) erro
 		r.run.Raised = map[string]*plan.Envelope{}
 	}
 	r.run.Raised[envelope] = withField(limit, field, answer.Raise)
-	r.save(a.path, store.StepResult{Status: store.StepRunning, Cost: r.savedCost(a.path)})
+	r.save(a.path, store.StepResult{Status: store.StepRunning, Cost: r.savedCost(a.path), Resumed: true})
 	r.run.Reason, r.run.ParkedAt = "", time.Time{}
 	r.setStatus(store.RunRunning)
 	return nil

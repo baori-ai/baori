@@ -164,3 +164,36 @@ func TestAC19ARaiseAtATokenBudgetChangesTheTokensLimit(t *testing.T) {
 		b.expectValidStream(runID)
 	})
 }
+
+// TestAC19AResumedStepCountsItsEarlierAttemptOnceAndTakesNoSecondStep parks the only step of a one-step budget on its
+// retry, after an attempt that cost two euro. The raise resumes it without spending a second step, and the run total
+// counts the first attempt once.
+func TestAC19AResumedStepCountsItsEarlierAttemptOnceAndTakesNoSecondStep(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		caller := &scripted{answers: map[string][]models.Answer{haiku: {
+			answered(map[string]any{"other": "x"}, 2000), answered(map[string]any{answerKey: "a"}, 10),
+		}}}
+		b.useModels(caller)
+		text := `{"plan":1,"agent":"demo","version":"1.0.0","connections":["anthropic:read"],` +
+			`"budget":{"run":{"money":{"amount":3,"currency":"EUR"},"steps":1},` + parkSetting + `},` +
+			`"steps":[` + aiSingle + `]}`
+		runID := b.runToRest(decodePlan(b.t, text), map[string]any{})
+		if run, _, _ := b.store.LoadRun(runID); run.Reason != store.ReasonBudget {
+			t.Fatalf("the run is %s for %q, want parked at its budget", run.Status, run.Reason)
+		}
+		if err := b.engine.AnswerBudget(runID, engine.BudgetAnswer{Raise: 10, By: personName}); err != nil {
+			t.Fatal(err)
+		}
+		b.engine.Wait()
+		if b.status(runID) != store.RunCompleted || len(caller.calls) != 2 {
+			t.Fatalf("run %s after %d calls, want completed after 2", b.status(runID), len(caller.calls))
+		}
+		for _, event := range b.events(runID) {
+			if event.Type == events.TypeRunFinished && (event.Cost == nil || event.Cost.Money.Amount != 2.01 ||
+				event.Cost.TokensIn != 2010) {
+				t.Errorf("the run total is %+v, want 2.01 euro and 2010 tokens in", event.Cost)
+			}
+		}
+		b.expectValidStream(runID)
+	})
+}
