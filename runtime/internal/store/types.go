@@ -94,7 +94,9 @@ type StepResult struct {
 	SpanID     string       `json:"spanId,omitempty"`
 	NoFallback bool         `json:"noFallback,omitempty"`
 	// Parked names the envelope an AI step parked at, waiting for a person to raise it or stop the run.
-	Parked      string          `json:"parked,omitempty"`
+	Parked string `json:"parked,omitempty"`
+	// ParkedField names the field of that envelope it reached, money or tokens, the one a raise changes.
+	ParkedField string          `json:"parkedField,omitempty"`
 	Unreachable bool            `json:"unreachable,omitempty"`
 	GateUnread  bool            `json:"gateUnread,omitempty"`
 	CutOff      bool            `json:"cutOff,omitempty"`
