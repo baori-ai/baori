@@ -1,6 +1,7 @@
 import type { Event } from '@baori/contract'
 
 import { customHandlers } from './custom-events.js'
+import { isLiveOnly } from './stream/text.js'
 import { emptyRun, firstLine, touchStep, type RunState, type StepState } from './run-state.js'
 
 type EventOf<T extends Event['type']> = Event & { readonly type: T }
@@ -100,6 +101,7 @@ const markUnknown = (run: RunState, name: string): RunState => ({
 const seqOf = (event: Event, run: RunState): number => event.seq ?? run.lastSeq + 1
 
 export function reduceRun(run: RunState, event: Event): RunState {
+  if (isLiveOnly(event)) return handlers.CUSTOM(run, event)
   const seq = seqOf(event, run)
   if (seq <= run.lastSeq) return run
   const handler = handlers[event.type] as ((held: RunState, seen: Event) => RunState) | undefined

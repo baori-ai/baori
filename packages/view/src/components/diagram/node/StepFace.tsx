@@ -7,6 +7,7 @@ import { GateFace } from './GateFace.js'
 import { PlainFace } from './PlainFace.js'
 import { StatusLine } from './StatusLine.js'
 import { StepMarks } from './StepMarks.js'
+import { joinedText, newestWords, streamState, textHidden } from '../../../state/stream/text.js'
 
 export interface StepFaceProps {
   readonly step: Step
@@ -32,6 +33,19 @@ export const StepFace = ({ step, status, state, sentence }: StepFaceProps): Reac
         </>
       )}
       <StatusLine status={status} />
+      <LiveLine step={step} state={state} />
     </>
+  )
+}
+
+/** The newest words of a live AI step's answer, short, on the step itself; the side panel holds the whole text. */
+const LiveLine = ({ step, state }: Omit<StepFaceProps, 'status'>): ReactElement | null => {
+  if (step.kind !== 'ai' || state?.stream === undefined || textHidden(step.output)) return null
+  const where = streamState(state)
+  if (where === 'done') return null
+  return (
+    <span className="node-stream" data-stream={where} aria-hidden="true">
+      {newestWords(joinedText(state.stream))}
+    </span>
   )
 }
