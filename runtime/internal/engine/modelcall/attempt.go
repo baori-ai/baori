@@ -9,13 +9,18 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/models"
 )
 
-// attempt makes one call within the time limit, prices it, checks the answer against the step's output schema and
-// emits model.attempt. A call cut at its limit counts the most it could have cost, marked as an estimate.
-func (c *call) attempt(ctx context.Context, entry models.Entry, quote string) models.Answer {
-	req := models.Request{
+// request is the call an attempt makes of a model, quoting the schema error of the answer before it on a retry.
+func (c *call) request(entry models.Entry, quote string) models.Request {
+	return models.Request{
 		Model: entry.Model, Prompt: c.models.Table.Prompt(c.step.Name), Input: c.step.Input,
 		Schema: c.step.Schema, MaxTokens: entry.MaxTokens, Quote: quote,
 	}
+}
+
+// attempt makes one reserved call within the time limit, prices it, settles its reservation, checks the answer
+// against the step's output schema and emits model.attempt. A call cut at its limit counts the most it could have
+// cost, marked as an estimate.
+func (c *call) attempt(ctx context.Context, entry models.Entry, req models.Request, id string) models.Answer {
 	bounded, cancel := context.WithTimeout(ctx, c.callLimit())
 	answer := c.models.Callers[entry.Connection].Call(bounded, req)
 	if errors.Is(bounded.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
@@ -24,8 +29,9 @@ func (c *call) attempt(ctx context.Context, entry models.Entry, quote string) mo
 	cancel()
 	cost, estimate := entry.Cost(answer.TokensIn, answer.TokensOut), false
 	if answer.Outcome == models.OutcomeTimeout {
-		cost, estimate = entry.Cost(models.MostTokensIn(req), entry.MaxTokens), true
+		cost, estimate = entry.MostCost(req), true
 	}
+	c.settle(id, answer, cost, estimate)
 	answer = c.checked(answer)
 	c.attempts++
 	c.spent.Add(cost)

@@ -4,14 +4,17 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
+const schemaError = "the output needs a string under type"
+
 func TestAC4ARunOneCentBelowItsBudgetRunsTheNextAIStep(t *testing.T) {
 	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "b"}, 10)}}}
-	res := run(t, caller, stepOf(single, 0.02), &host{spent: spentOf(0.01)})
+	res := run(t, caller, stepOf(single), budgeted(10, 0.01))
 	if len(caller.calls) != 1 || res.Status != events.StatusDone {
 		t.Fatalf("calls %d, step %+v", len(caller.calls), res)
 	}
@@ -19,8 +22,8 @@ func TestAC4ARunOneCentBelowItsBudgetRunsTheNextAIStep(t *testing.T) {
 
 func TestAC4SpendEqualToTheBudgetRefusesTheNextAIStepAndFailsTheRun(t *testing.T) {
 	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "b"}, 10)}}}
-	h := &host{spent: spentOf(0.01)}
-	res := run(t, caller, stepOf(single, 0.01), h)
+	h := budgeted(0.01, 0.01)
+	res := run(t, caller, stepOf(single), h)
 	stopped := h.named(events.NameBudgetStopped)
 	if len(caller.calls) != 0 || len(stopped) != 1 || res.Status != events.StatusFailed {
 		t.Fatalf("calls %d, stopped %v, step %+v", len(caller.calls), stopped, res)
@@ -34,19 +37,17 @@ func TestAC4SpendEqualToTheBudgetRefusesTheNextAIStepAndFailsTheRun(t *testing.T
 
 func TestAC4AZeroBudgetRefusesTheFirstAIStep(t *testing.T) {
 	caller := &scripted{answers: map[string][]models.Answer{}}
-	h := &host{}
-	res := run(t, caller, stepOf(single, 0), h)
+	h := budgeted(0, 0)
+	res := run(t, caller, stepOf(single), h)
 	if len(caller.calls) != 0 || res.Status != events.StatusFailed || len(h.named(events.NameBudgetStopped)) != 1 {
 		t.Fatalf("calls %d, step %+v", len(caller.calls), res)
 	}
 }
 
 func TestAC4ATokenBudgetIsReachedByTokensInAndOut(t *testing.T) {
-	step := stepOf(single, 1)
-	step.Budget = &plan.Envelope{Tokens: 10}
-	h := &host{}
-	h.spent.Add(&events.Cost{TokensIn: 6, TokensOut: 4})
-	res := run(t, &scripted{}, step, h)
+	h := &host{ledger: ledger.New(nil, ledger.Limit{Name: ledger.EnvelopeRun, Envelope: &plan.Envelope{Tokens: 10}})}
+	h.ledger.Count("before", &events.Cost{TokensIn: 6, TokensOut: 4})
+	res := run(t, &scripted{}, stepOf(single), h)
 	if !strings.Contains(res.Error, "used 10 of its 10 token budget") {
 		t.Fatalf("the step ended %+v", res)
 	}
@@ -58,8 +59,8 @@ func TestAC5RunSpendIsTheSumOfEveryAttemptsCost(t *testing.T) {
 		haiku:  {bad, outcome(models.OutcomeRefused)},
 		sonnet: {answered(map[string]any{answerKey: "a"}, 20)},
 	}}
-	h := &host{}
-	res := run(t, caller, stepOf(cheap, 1), h)
+	h := budgeted(10, 0)
+	res := run(t, caller, stepOf(cheap), h)
 	amounts := []float64{}
 	for _, value := range h.named(events.NameModelAttempt) {
 		amounts = append(amounts, value["cost"].(*events.Cost).Money.Amount)
@@ -72,10 +73,101 @@ func TestAC5RunSpendIsTheSumOfEveryAttemptsCost(t *testing.T) {
 	}
 }
 
-func TestAC6OneAnswerMayCrossTheBudgetAndCountsInFull(t *testing.T) {
+func TestAC3ARemainderExactlyEqualToTheReservationPasses(t *testing.T) {
+	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 10)}}}
+	res := run(t, caller, stepOf(single), budgeted(worstOf("")+0.01, 0.01))
+	if len(caller.calls) != 1 || res.Status != events.StatusDone {
+		t.Fatalf("calls %d, step %+v", len(caller.calls), res)
+	}
+}
+
+func TestAC3ARemainderOneCentShortOfTheReservationIsRefused(t *testing.T) {
+	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 10)}}}
+	h := budgeted(worstOf(""), 0.01)
+	res := run(t, caller, stepOf(single), h)
+	if len(caller.calls) != 0 || res.Status != events.StatusFailed || len(h.named(events.NameBudgetStopped)) != 1 {
+		t.Fatalf("calls %d, step %+v", len(caller.calls), res)
+	}
+	if !strings.Contains(res.Error, "could cost up to") || !strings.Contains(res.Error, "left of its") {
+		t.Fatalf("the stated sentence is %q", res.Error)
+	}
+}
+
+func TestAC3ATokenRemainderOneTokenShortOfTheReservationIsRefused(t *testing.T) {
+	worst := worstTokens()
+	fits := &host{ledger: ledger.New(nil, ledger.Limit{Name: ledger.EnvelopeRun, Envelope: &plan.Envelope{Tokens: worst}})}
+	short := &host{ledger: ledger.New(nil, ledger.Limit{
+		Name: ledger.EnvelopeRun, Envelope: &plan.Envelope{Tokens: worst - 1},
+	})}
+	answer := answered(map[string]any{answerKey: "a"}, 10)
+	first := &scripted{answers: map[string][]models.Answer{haiku: {answer}}}
+	second := &scripted{answers: map[string][]models.Answer{haiku: {answer}}}
+	if res := run(t, first, stepOf(single), fits); res.Status != events.StatusDone {
+		t.Fatalf("a token budget equal to the reservation refused the call: %+v", res)
+	}
+	if res := run(t, second, stepOf(single), short); len(second.calls) != 0 ||
+		!strings.Contains(res.Error, "token budget") {
+		t.Fatalf("one token short sent the call: %+v", res)
+	}
+}
+
+func TestAC4ACallWhoseWorstCaseDoesNotFitIsRefusedEvenIfItsAnswerWouldHave(t *testing.T) {
 	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 30)}}}
-	res := run(t, caller, stepOf(single, 0.01), &host{})
-	if res.Status != events.StatusDone || res.Cost.Money.Amount != 0.03 {
-		t.Fatalf("the crossing answer must count in full, the step ended %+v", res)
+	h := budgeted(0.5, 0)
+	res := run(t, caller, stepOf(single), h)
+	if len(caller.calls) != 0 || res.Status != events.StatusFailed || h.ledger.Spent() != nil {
+		t.Fatalf("calls %d, step %+v", len(caller.calls), res)
+	}
+}
+
+func TestAC5ASucceededCallSettlesAtItsReportedCostWithNothingLeftOpen(t *testing.T) {
+	caller := &scripted{answers: map[string][]models.Answer{haiku: {answered(map[string]any{answerKey: "a"}, 10)}}}
+	h := budgeted(10, 0)
+	res := run(t, caller, stepOf(single), h)
+	if h.ledger.Open() != 0 || len(h.settled) != 1 {
+		t.Fatalf("open %d, settled %v", h.ledger.Open(), h.settled)
+	}
+	h.ledger.Count("type", res.Cost)
+	if spent := h.ledger.Spent(); spent.Money.Amount != 0.01 {
+		t.Fatalf("the ledger holds %+v", spent.Money)
+	}
+}
+
+func TestAC6AProviderErrorWithNoBilledUsageReleasesItsReservation(t *testing.T) {
+	caller := &scripted{answers: map[string][]models.Answer{haiku: {outcome(models.OutcomeRefused)}}}
+	h := budgeted(10, 0)
+	res := run(t, caller, stepOf(single), h)
+	if h.ledger.Open() != 0 || res.Cost != nil && res.Cost.Money.Amount != 0 {
+		t.Fatalf("open %d, step %+v", h.ledger.Open(), res)
+	}
+	if refusal := h.ledger.Reserve("next", "next", &events.Cost{Money: &plan.Money{Amount: 10, Currency: currency}},
+		nil); refusal != nil {
+		t.Fatal("the released reservation still holds part of the budget")
+	}
+}
+
+func TestAC7ATimedOutCallSettlesAtItsMaxCostAsAnEstimate(t *testing.T) {
+	caller := &scripted{answers: map[string][]models.Answer{}}
+	h := budgeted(100, 0)
+	res := run(t, caller, stepOf(single), h)
+	attempts := h.named(events.NameModelAttempt)
+	if h.ledger.Open() != 0 || len(attempts) != 2 || attempts[0]["estimate"] != true {
+		t.Fatalf("open %d, attempts %v", h.ledger.Open(), attempts)
+	}
+	if cost := attempts[0]["cost"].(*events.Cost); cost.Money.Amount != worstOf("") || res.Cost.TokensOut != 200 {
+		t.Fatalf("the estimate is %+v, want the reservation %v", cost.Money, worstOf(""))
+	}
+}
+
+func TestAC8ARetryReservesAgainUnderAFreshAttemptIDAndCountsEachAttemptOnce(t *testing.T) {
+	bad := models.Answer{Outcome: models.OutcomeAnswered, Output: map[string]any{}, TokensIn: 10}
+	caller := &scripted{answers: map[string][]models.Answer{haiku: {bad, answered(map[string]any{answerKey: "a"}, 20)}}}
+	h := budgeted(10, 0)
+	res := run(t, caller, stepOf(single), h)
+	if len(h.settled) != 2 || h.settled[0] == h.settled[1] || h.ledger.Open() != 0 {
+		t.Fatalf("settled %v, open %d", h.settled, h.ledger.Open())
+	}
+	if res.Cost.Money.Amount != 0.03 || !strings.Contains(caller.calls[1].Quote, schemaError) {
+		t.Fatalf("the step carries %+v", res.Cost.Money)
 	}
 }

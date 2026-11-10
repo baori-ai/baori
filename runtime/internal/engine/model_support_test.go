@@ -53,7 +53,7 @@ func liveTable() *models.Table {
 	}, Prompts: map[string]string{"classify": "Classify the ticket."}}
 }
 
-func (b *bench) useModels(caller *scripted) {
+func (b *bench) useModels(caller models.Caller) {
 	b.engine.Close()
 	b.engine = engine.New(engine.Options{
 		Store: b.store, Worker: b.stub, Hub: b.hub, Mode: engine.ModeFakes, IDs: b.ids,
@@ -62,7 +62,7 @@ func (b *bench) useModels(caller *scripted) {
 	})
 }
 
-func runLive(b *bench, caller *scripted, text string) string {
+func runLive(b *bench, caller models.Caller, text string) string {
 	b.t.Helper()
 	b.useModels(caller)
 	runID := b.runToRest(decodePlan(b.t, text), map[string]any{})

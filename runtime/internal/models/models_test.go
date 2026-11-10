@@ -11,6 +11,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/models"
 )
 
+const euro = "EUR"
+
 const example = "../../../packages/contract/examples/models/models.json"
 
 func read(t *testing.T, path string) []byte {
@@ -74,9 +76,9 @@ func TestAFileOfAnotherFormatALatestAliasOrAnUnknownFieldIsRefused(t *testing.T)
 }
 
 func TestACostIsTheTokensAtTheEntrysPrice(t *testing.T) {
-	entry := models.Entry{Driver: "anthropic", Model: "m", Price: models.Price{In: 1, Out: 5, Currency: "EUR"}}
+	entry := models.Entry{Driver: "anthropic", Model: "m", Price: models.Price{In: 1, Out: 5, Currency: euro}}
 	cost := entry.Cost(1000, 200)
-	if cost.Money.Amount != 0.002 || cost.Money.Currency != "EUR" || cost.TokensIn != 1000 || cost.TokensOut != 200 {
+	if cost.Money.Amount != 0.002 || cost.Money.Currency != euro || cost.TokensIn != 1000 || cost.TokensOut != 200 {
 		t.Fatalf("cost %+v %+v", cost, cost.Money)
 	}
 	most := models.MostTokensIn(models.Request{Prompt: "abc", Input: map[string]any{"a": 1}, Schema: []byte("{}")})
@@ -85,5 +87,15 @@ func TestACostIsTheTokensAtTheEntrysPrice(t *testing.T) {
 	}
 	if models.MostTokensIn(models.Request{Input: func() {}}) != models.ToolOverhead {
 		t.Fatal("an input that does not encode counts only the tool call's overhead")
+	}
+}
+
+func TestAC4TheWorstCaseIsTheMostTokensInAndTheMaxTokensOutAtThePrice(t *testing.T) {
+	entry := models.Entry{Driver: "anthropic", Model: "m", Price: models.Price{In: 1, Out: 5, Currency: euro}}
+	req := models.Request{Prompt: "abc", Input: map[string]any{"a": 1}, Schema: []byte("{}"), MaxTokens: 200}
+	most := entry.MostCost(req)
+	if most.TokensIn != models.MostTokensIn(req) || most.TokensOut != 200 ||
+		most.Money.Amount != entry.Cost(models.MostTokensIn(req), 200).Money.Amount {
+		t.Fatalf("most cost %+v", most)
 	}
 }

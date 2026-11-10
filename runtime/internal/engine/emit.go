@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
-	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -103,9 +103,7 @@ func (r *runner) emitCost(a at, res store.StepResult) {
 }
 
 func (r *runner) totalSpend() *events.Cost {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.spend.Total()
+	return r.ledger.Spent()
 }
 
 func sortedKeys(values map[string]any) []string {
@@ -124,9 +122,6 @@ func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
 		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
 		Limit: timeoutOf(a.step), Agent: around.Agent, Connections: around.Connections,
 	}
-	if r.top.Budget != nil {
-		step.Budget = r.top.Budget.Run
-	}
 	return modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
 }
 
@@ -141,10 +136,15 @@ func (h modelHost) Emit(name string, value map[string]any) {
 	h.r.custom(h.a, name, value)
 }
 
-func (h modelHost) Spent() scope.Tally {
-	h.r.mu.Lock()
-	defer h.r.mu.Unlock()
-	return h.r.spend
+// Reserve holds a call's worst case in the run's ledger under a call id the run makes unique, so a retry reserves
+// again under a fresh id.
+func (h modelHost) Reserve(id string, worst *events.Cost) *ledger.Refusal {
+	return h.r.ledger.Reserve(h.r.callID(id), h.a.path, worst, h.a.step.Budget)
+}
+
+// Settle closes a call's reservation in the run's ledger.
+func (h modelHost) Settle(id string, cost *events.Cost, estimate bool) {
+	h.r.ledger.Settle(h.r.callID(id), cost, estimate)
 }
 
 // StopOnce records the run's budget stop and says whether this was the first.
@@ -179,4 +179,17 @@ func (r *runner) budgetStopped() string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.budgetStop
+}
+
+// callID names one model call of the run in the ledger and the spend record.
+func (r *runner) callID(id string) string {
+	return r.run.ID + "/" + id
+}
+
+// limits are the run envelopes the ledger enforces on every model call.
+func (r *runner) limits() []ledger.Limit {
+	if r.top.Budget == nil {
+		return nil
+	}
+	return []ledger.Limit{{Name: ledger.EnvelopeRun, Envelope: r.top.Budget.Run}}
 }
