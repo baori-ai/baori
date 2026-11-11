@@ -44,6 +44,7 @@ override flow(): AgentFlow {
 - A grant in `agent.yaml` for a tool the connection does not have stops the build. So does a flow that uses a tool the agent is not granted.
 - A write goes through the approval the manifest names, as for any other write.
 - In live mode the guard checks again. The tool must be in the compiled tools file under the step's connection, at the step's access, and the input must pass the tool's input schema. Otherwise the step is refused before any call.
+- The guard checks a step by its connection and its access, not by tool name. The build enforces the per-tool grant line (FR-23).
 
 ## Layer one: an MCP server
 
@@ -76,6 +77,7 @@ The settings are `url`, `token`, `headers`, `hosts` and `read`. The host of `url
 - A tool added on the server, a tool removed, and a changed name, description or schema are all differences. A new tool stops the build even when no agent uses it.
 - The diff shows each tool added, removed or changed, with the old and the new description, and marks the tools that are read or granted.
 - `baori dev` never contacts an MCP server. It builds from the pinned file.
+- An MCP connection with no env key counts as one whose key is set. So every build contacts its server.
 - A tool name becomes kebab-case. A server name outside letters, digits, underscore and hyphen, over 64 characters, or with no letter to start on stops the build. So do two names that end the same.
 
 ### Accepting a change
@@ -145,7 +147,7 @@ A connector package is data. Its `package.json` declares its hosts, its env key 
 stripe: { driver: 'stripe', key: env('STRIPE_API_KEY') },
 ```
 
-- The build finds a package among the project's dependencies by its name, `@baori/connector-<name>` or `@<scope>/baori-connector-<name>`, and reads only its `package.json` and its description. The driver is the name.
+- The build finds a package among the project's dependencies by its name, `@baori/connector-<name>`, and reads only its `package.json` and its description. The driver is the name.
 - The connection has one setting, `key`, read through `env()`. It has no `hosts` line. Its hosts are the ones the package declares, and a connection cannot widen them.
 - The connection gets only the tools the package declares. A tool declared read on an operation that writes stops the build.
 - On fakes a tool answers from the package's fake.

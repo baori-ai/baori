@@ -20,4 +20,4 @@ closed_reason: null
 
 ## What
 
-The MCP client speaks Streamable HTTP only. An MCP server started as a local program (stdio) cannot be a connection. The specification lists MCP over stdio as out of scope for this change, and the review asked for it to be recorded (FR-66).
+The MCP client speaks Streamable HTTP only. An MCP server started as a local program (stdio) cannot be a connection. The specification lists MCP servers started as a local program (stdio) among its non-goals, and its MCP client requirement (FR-4) says the client has no stdio transport.

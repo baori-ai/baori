@@ -11,7 +11,7 @@ Run the connector suite on it: npm test --prefix connector-tickets
 ```
 
 - The name is the driver a connection will name. The package is `@baori/connector-<name>`.
-- `--scope <scope>` names the package `@<scope>/baori-connector-<name>` instead.
+- It takes a name only. Any flag stops it.
 - It writes the folder `connector-<name>` under where it runs and nowhere else. A folder that is already there is never touched, and the command stops.
 - The files come from fixed templates. No model is asked.
 - The new package passes the suite as written, with one example tool, `get-item`.

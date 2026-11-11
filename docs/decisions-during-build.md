@@ -926,6 +926,7 @@ Status: accepted by the owner, one packet each.
 - **The view reads duration tokens in seconds or milliseconds, fixed on this branch** (D-01M75H7GM6QEF26R5Q0PZ1P435). The built bundle wrote `2000ms` as `2s`, and the presenter bar faded after 2 ms.
 - **A connector tool tried without a usable answer leaves `connector.called` with `outcome: failed`.** A live write that parked, a server error and an unrecorded call on fakes are each failed.
 - **A pinned file is checked against its own hashes on every read**, and a hand edit stops the build with `connector-pin-edited`. `guard mcp list` and `connections:record` take key values out of what they print.
+- **Connector discovery under any npm scope and `--scope` on `baori make:connector` are removed** (the owner, in chat, 2026-11-11: "Remove them"). Discovery matches only `@baori/connector-<name>`, and `make:connector` takes a name only.
 - **The Acme Shop refund grant line gains a trailing note** that says write does not cover read. The grants are unchanged.
 
 Known limits, stated plainly:
@@ -934,13 +935,14 @@ Known limits, stated plainly:
 - A live guard does not compare a server's tools with the pinned hashes at start (TD-01M75EVDNABZ0G0C1V7K0SKVMF).
 - Tools of an API description and of a package have no live HTTP executor yet (TD-01M75N51V1SEXHWX8P66NCJ2NN).
 - MCP servers over stdio are not supported (TD-01M75N55C4ZXMNY80EYXS3C2S3).
+- The guard checks a step by its connection and its access, not by tool name. The build enforces the per-tool grant line (FR-23).
+- The 30 second MCP call limit is proven in Go with the real time package under synctest, not an injected clock.
 
 Open, for the owner, and not guessed:
 
 - Which helpdesk connector is in the first set.
 - Which CRM connector is in the first set.
 - Whether a driver for hosted services that follow the OpenAI format is part of the launch.
-- Whether scoped connector discovery and `--scope` stay. They go beyond the spec and touch community publishing, which is out of scope. Removing them is clean.
 - The Stripe API version `2024-06-20` and the empty Stripe scopes, both picked by the builder.
 
 Out of scope for this change, recorded:
