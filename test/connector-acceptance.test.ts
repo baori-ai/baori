@@ -153,12 +153,12 @@ void test('AC-22: a declined approval refuses the write on either connection', a
   assert.notEqual(ended.at(-1)?.outcome, 'completed')
 })
 
-void test('AC-24: an MCP call nobody recorded stops the run with the sentence that names the record command', async () => {
+void test('AC-24, AC-34: an MCP call nobody recorded stops the run with the sentence that names the record command and leaves its event as failed', async () => {
   const url = await play({ ...ticket, query: 'broken box' })
   const seen = await eventsUntil(url, finished)
   const failed = seen.find((event) => event.type === 'STEP_FINISHED' && event.status === 'failed')
   assert.equal(failed?.error, unrecorded)
-  assert.equal(called(seen).length, 0)
+  assert.deepEqual(called(seen), [['tracker/search-issues', 'read', 'failed', undefined]])
   assert.notEqual(seen.at(-1)?.outcome, 'completed')
 })
 
