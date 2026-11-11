@@ -22,6 +22,10 @@
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js"
     },
+    "./connector": {
+      "types": "./dist/connector/index.d.ts",
+      "import": "./dist/connector/index.js"
+    },
     "./worker": {
       "types": "./dist/worker/index.d.ts",
       "import": "./dist/worker/index.js"
