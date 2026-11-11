@@ -135,6 +135,15 @@
         "failed": {
           "$ref": "#/$defs/failed"
         },
+        "required": {
+          "type": "array",
+          "description": "Input fields this tool needs beyond those its operation requires, by field name. Each must be a field of the operation's input. It narrows the tool's input and never widens it.",
+          "items": {
+            "$ref": "#/$defs/fieldName"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
         "fields": {
           "type": "object",
           "description": "The data class of each field of the tool's input and output, by field name.",

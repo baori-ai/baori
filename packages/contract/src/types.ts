@@ -1471,6 +1471,12 @@ export interface PackageTool {
   idempotency?: Idempotency
   failed?: Failed
   /**
+   * Input fields this tool needs beyond those its operation requires, by field name. Each must be a field of the operation's input. It narrows the tool's input and never widens it.
+   *
+   * @minItems 1
+   */
+  required?: [FieldName, ...FieldName[]]
+  /**
    * The data class of each field of the tool's input and output, by field name.
    */
   fields: {

@@ -101,6 +101,18 @@ void test('AC-48: an answer of Slack with ok false is a stated failure of the st
   assert.equal(seen.filter((event) => event.type === 'TOOL_CALL_RESULT').length, 1)
 })
 
+void test('AC-48: the built input of reply-to-message requires thread_ts, and that of post-message does not', () => {
+  const built = JSON.parse(project.read('.baori/tools.json')) as {
+    tools: Record<string, { input: { required?: string[] } } | undefined>
+  }
+  assert.deepEqual(built.tools['slack/reply-to-message']?.input.required, [
+    'channel',
+    'text',
+    'thread_ts',
+  ])
+  assert.deepEqual(built.tools['slack/post-message']?.input.required, ['channel', 'text'])
+})
+
 void test('AC-28, INV-1: a server that echoes the token in its tool list and its answers puts no key value in a file under .baori, a printed line or an event', () => {
   assert.ok(server.tokens().includes(`Bearer ${inFile}`))
   const answers = project.read('.baori/pinned/tracker.answers.json')

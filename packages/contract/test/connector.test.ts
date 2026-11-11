@@ -47,6 +47,16 @@ void test('AC-56: a block of another kind, with a part missing or with an unknow
   assert.equal(checkConnector({ ...block(), key: 'fake-key' }).ok, false)
 })
 
+void test('AC-48: a tool may name input fields it requires, as a list of field names that is not empty', () => {
+  const chat = block('connector-chat.json').tools as Record<string, Doc>
+  assert.deepEqual(chat['reply-to-message']?.required, ['thread'])
+  assert.equal(checkConnector(withTool({ required: ['amount'] })).ok, true)
+  assert.equal(checkConnector(withTool({ required: [] })).ok, false)
+  assert.equal(checkConnector(withTool({ required: ['amount', 'amount'] })).ok, false)
+  assert.equal(checkConnector(withTool({ required: ['not a name'] })).ok, false)
+  assert.equal(checkConnector(withTool({ required: 'amount' })).ok, false)
+})
+
 void test('AC-56: an env entry is a key name, never a value', () => {
   assert.equal(checkConnector({ ...block(), env: ['fake-key'] }).ok, false)
   assert.equal(checkConnector({ ...block(), env: [{ PAYMENTS_API_KEY: 'fake-key' }] }).ok, false)

@@ -4,9 +4,10 @@ import { join } from 'node:path'
 import { checkConnector, explain, type ConnectorMetadata } from '@baori/contract'
 
 import { serverHosts } from '../connectors/openapi/hosts.js'
-import { operationsOf, type Operation } from '../connectors/openapi/operations.js'
+import { operationsOf, toolOf, type Operation } from '../connectors/openapi/operations.js'
 import { readSpec, type ApiSpec } from '../connectors/openapi/read-spec.js'
 import { manifestAt } from '../connectors/package/package-reader.js'
+import { unknownRequired } from '../connectors/package/package-tools.js'
 import { connectorDriverOf } from '../connectors/package/registry.js'
 
 /** The version of the suite: what a package records as `suite` in its baori block once it passes. */
@@ -111,6 +112,14 @@ function toolFindings(pack: Checked, tool: string): Finding[] {
   const about = { name: pack.name, tool }
   if (declared === undefined || operation === undefined) {
     const why = `it names the operation ${String(declared?.operation)}, which the API description does not hold.`
+    return [finding(rules.shape, about, why)]
+  }
+  const unknown = unknownRequired(
+    toolOf(pack.block.driver, tool, operation).input,
+    declared.required,
+  )
+  if (unknown !== undefined) {
+    const why = `it requires the input field ${unknown}, which its operation does not take. Name a field of the operation's input.`
     return [finding(rules.shape, about, why)]
   }
   if (declared.access === 'read') {
