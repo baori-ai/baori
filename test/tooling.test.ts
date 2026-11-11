@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -274,4 +274,39 @@ void test('AC-1: every workspace with source has build and test scripts the root
   }
   assert.match(manifest().scripts.test ?? '', /--workspaces/)
   assert.match(manifest().scripts.test ?? '', /test:go/)
+})
+
+void test('AC-1: npm test runs the tests of both connector packages, which need no key and no network', () => {
+  assert.match(manifest().scripts.test ?? '', /npm run test --workspaces --if-present/)
+  for (const workspace of ['packages/connector-slack', 'packages/connector-stripe']) {
+    assert.ok((manifest().workspaces ?? []).includes(workspace), workspace)
+    const scripts = manifest(`${workspace}/package.json`).scripts
+    assert.match(scripts.test ?? '', /^node --test /, workspace)
+    assert.deepEqual(Object.keys(scripts), ['test'], `${workspace} runs nothing on install`)
+  }
+})
+
+const connectorSources = [
+  'packages/connector-slack',
+  'packages/connector-stripe',
+  'test/connectors',
+  'test/__fixtures__/connector-desk/app',
+]
+const sourceFiles = (folder: string): string[] =>
+  readdirSync(join(root, folder), { recursive: true, encoding: 'utf8' })
+    .filter((name) => /\.(?:ts|js)$/.test(name) && !name.includes('node_modules'))
+    .map((name) => join(folder, name))
+
+void test('AC-55: the connector packages, the fixture agent and the test support hold no comment line, no em dash and no long file', () => {
+  const files = connectorSources.flatMap(sourceFiles)
+  assert.ok(files.length >= 14)
+  for (const file of files) {
+    const lines = read(file).split('\n')
+    assert.ok(lines.length <= 150, `${file} is over 150 lines`)
+    assert.ok(
+      !lines.some((line) => /^\s*\/\/(?! eslint-)/.test(line)),
+      `${file} has a comment line`,
+    )
+    assert.ok(!read(file).includes('\u2014'), `${file} has an em dash`)
+  }
 })
