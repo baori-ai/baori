@@ -1,8 +1,11 @@
 package engine_test
 
 import (
+	"context"
 	"encoding/json"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -92,11 +95,13 @@ func TestAc20TheLiveGuardRefusesAConnectorToolBeforeAnythingLeaves(t *testing.T)
 	for _, tc := range refusedTools() {
 		t.Run(tc.name, func(t *testing.T) {
 			inBubble(t, func(b *bench) {
-				onConnectorEngine(b, engine.ModeLive)
+				calls := &calling{}
+				onConnectorEngine(b, engine.ModeLive, calls)
 				b.stub.On(createPath, titled(tc.title))
 				runID := b.runToRest(decodePlan(t, grantedPlan(tc.grants, tc.step)), map[string]any{})
 				expect(t, "status", b.status(runID), store.RunFailed)
 				expect(t, "worker executes", len(b.stub.CallsTo(workertest.EndpointExecute, createPath)), 0)
+				expect(t, "calls of the server", len(calls.seen()), 0)
 				finished := typed(b.events(runID), events.TypeStepFinished)
 				if len(finished) != 1 || !strings.Contains(finished[0].Error, tc.refusal) {
 					t.Fatalf("want a refusal naming %q, got %+v", tc.refusal, finished)
@@ -109,7 +114,8 @@ func TestAc20TheLiveGuardRefusesAConnectorToolBeforeAnythingLeaves(t *testing.T)
 
 func TestOnFakesAConnectorToolIsAnsweredByTheWorkerAndTheTableIsNotAsked(t *testing.T) {
 	inBubble(t, func(b *bench) {
-		onConnectorEngine(b, engine.ModeFakes)
+		calls := &calling{}
+		onConnectorEngine(b, engine.ModeFakes, calls)
 		script := titled("x")
 		script.Execute = outputs(map[string]any{"id": "T-1"}).Execute
 		b.stub.On(createPath, script)
@@ -117,13 +123,41 @@ func TestOnFakesAConnectorToolIsAnsweredByTheWorkerAndTheTableIsNotAsked(t *test
 		runID := b.runToRest(decodePlan(t, grantedPlan(trackerGrants, step)), map[string]any{})
 		expect(t, "status", b.status(runID), store.RunCompleted)
 		expect(t, "worker executes", len(b.stub.CallsTo(workertest.EndpointExecute, createPath)), 1)
+		expect(t, "calls of the server", len(calls.seen()), 0)
 	})
 }
 
-func onConnectorEngine(b *bench, mode string) {
+// calling stands in for the guard's own caller: it keeps each call and answers as the test says.
+type calling struct {
+	mu     sync.Mutex
+	calls  []connections.Tool
+	inputs []any
+	output any
+	err    error
+}
+
+func (c *calling) Call(_ context.Context, tool connections.Tool, input any) (any, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.calls = append(c.calls, tool)
+	c.inputs = append(c.inputs, input)
+	return c.output, c.err
+}
+
+func (c *calling) seen() []connections.Tool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Clone(c.calls)
+}
+
+func onConnectorEngine(b *bench, mode string, calls *calling) {
 	b.engine.Close()
-	b.engine = engine.New(engine.Options{
+	options := engine.Options{
 		Store: b.store, Worker: b.stub, Hub: b.hub, Mode: mode, IDs: b.ids, Connections: trackerConnections(),
 		Tools: trackerTools(), Logger: discardLogger(),
-	})
+	}
+	if calls != nil {
+		options.Connector = calls
+	}
+	b.engine = engine.New(options)
 }

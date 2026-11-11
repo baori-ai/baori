@@ -16,6 +16,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
@@ -436,5 +437,16 @@ func TestTheGuardLoadsTheToolsFileAndHoldsNoneWhenItCannotBeRead(t *testing.T) {
 	parsed.tools = folder
 	if table := loadTools(serving{options: parsed, logger: discard()}); table != nil {
 		t.Fatalf("a file that cannot be read must hold no tools, got %+v", table)
+	}
+}
+
+func TestOnlyALiveGuardBuildsWhatCallsTheMcpConnections(t *testing.T) {
+	fakes := serving{options: serveOptions{mode: engine.ModeFakes}, logger: discard(), env: osEnv}
+	if connectorOf(fakes, nil) != nil {
+		t.Error("a guard on fakes must build nothing that reaches a server")
+	}
+	live := serving{options: serveOptions{mode: engine.ModeLive}, logger: discard(), env: osEnv}
+	if connectorOf(live, nil) == nil {
+		t.Error("a live guard must build its callers")
 	}
 }
