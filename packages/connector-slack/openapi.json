@@ -1,0 +1,209 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Slack Web API, the part the Baori connector uses",
+    "version": "2"
+  },
+  "servers": [
+    {
+      "url": "https://slack.com"
+    }
+  ],
+  "paths": {
+    "/api/chat.postMessage": {
+      "post": {
+        "operationId": "chatPostMessage",
+        "summary": "Posts a message in a channel, or in the thread of a message when thread_ts is given.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "channel",
+                  "text"
+                ],
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "description": "The id of the channel to post in."
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The words of the message."
+                  },
+                  "thread_ts": {
+                    "type": "string",
+                    "description": "The ts of the message to reply to."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What Slack answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "description": "False when Slack refused the call."
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "The word Slack gives for why, when ok is false."
+                    },
+                    "channel": {
+                      "type": "string"
+                    },
+                    "ts": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users.lookupByEmail": {
+      "get": {
+        "operationId": "usersLookupByEmail",
+        "summary": "Finds one person by their email address.",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": true,
+            "description": "The email address of the person.",
+            "schema": {
+              "type": "string",
+              "format": "email"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What Slack answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "description": "False when Slack refused the call."
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "The word Slack gives for why, when ok is false."
+                    },
+                    "user": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "real_name": {
+                          "type": "string"
+                        },
+                        "is_bot": {
+                          "type": "boolean"
+                        },
+                        "tz": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations.info": {
+      "get": {
+        "operationId": "conversationsInfo",
+        "summary": "Reads one channel by its id.",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "query",
+            "required": true,
+            "description": "The id of the channel.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What Slack answered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "description": "False when Slack refused the call."
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "The word Slack gives for why, when ok is false."
+                    },
+                    "channel": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "is_private": {
+                          "type": "boolean"
+                        },
+                        "is_archived": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
