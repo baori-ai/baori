@@ -94,7 +94,10 @@ void test('AC-48: an answer of Slack with ok false is a stated failure of the st
   assert.notEqual(seen.at(-1)?.outcome, 'completed')
   const failed = seen.find((event) => event.type === 'STEP_FINISHED' && event.status === 'failed')
   assert.match(String(failed?.error), /channel_not_found/u)
-  assert.deepEqual(sources(seen), [['stripe/retrieve-charge', 'executed', 'fake']])
+  assert.deepEqual(sources(seen), [
+    ['stripe/retrieve-charge', 'executed', 'fake'],
+    ['slack/lookup-channel', 'failed', undefined],
+  ])
   assert.equal(seen.filter((event) => event.type === 'TOOL_CALL_RESULT').length, 1)
 })
 

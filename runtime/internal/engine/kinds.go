@@ -74,6 +74,8 @@ type Connector interface {
 type guardStated struct {
 	message   string
 	untrusted bool
+	// refused marks a call the guard stopped before anything left, which has its own event already.
+	refused bool
 }
 
 func (g *guardStated) Error() string {
@@ -92,7 +94,7 @@ func (r *runner) callConnector(ctx context.Context, a at) (wire.ExecuteResponse,
 	}
 	if err != nil {
 		r.connectorRefused(a, err)
-		return wire.ExecuteResponse{}, &guardStated{message: err.Error()}
+		return wire.ExecuteResponse{}, &guardStated{message: err.Error(), refused: true}
 	}
 	output, err := r.e.options.Connector.Call(ctx, tool, a.input)
 	var failure *connector.Failure
@@ -105,11 +107,19 @@ func (r *runner) callConnector(ctx context.Context, a at) (wire.ExecuteResponse,
 	return wire.ExecuteResponse{Output: output}, nil
 }
 
-// execute runs the body of a step, and leaves the event of a connector tool that answered.
+// execute runs the body of a step, and leaves the event of a connector tool that answered or that was tried and
+// gave no usable answer. A call the guard refused before anything left has its event already.
 func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
 	answer, err := r.sendOut(ctx, a, t)
-	if err == nil && grant.IsConnector(a.step) {
+	if !grant.IsConnector(a.step) {
+		return answer, err
+	}
+	var stated *guardStated
+	switch {
+	case err == nil:
 		r.connectorExecuted(a, answer)
+	case !errors.As(err, &stated) || !stated.refused:
+		r.connectorFailed(a)
 	}
 	return answer, err
 }
@@ -359,7 +369,7 @@ func (r *runner) readHeldToASkip(a at) (store.StepResult, bool) {
 	return store.StepResult{}, false
 }
 
-// The fields of a connector.called value besides its step, and its two outcomes.
+// The fields of a connector.called value besides its step, and its three outcomes.
 const (
 	keyConnection   = "connection"
 	keyTool         = "tool"
@@ -368,6 +378,7 @@ const (
 	keySource       = "source"
 	outcomeExecuted = "executed"
 	outcomeRefused  = "refused"
+	outcomeFailed   = "failed"
 )
 
 // connectorValue names a connector tool for the audit trail: its connection, its grant name, read or write, and the
@@ -388,6 +399,17 @@ func (r *runner) connectorExecuted(a at, answer wire.ExecuteResponse) {
 	value := r.connectorValue(a, outcomeExecuted)
 	if source := grant.Source(r.e.options.Mode == ModeLive, answer.Source); source != "" {
 		value[keySource] = source
+	}
+	r.custom(a, events.NameConnectorCalled, value)
+}
+
+// connectorFailed leaves the event of a connector tool that was tried and gave no usable answer: the far side said it
+// did not act, its answer was refused, or no answer came, so a write may have been sent. The event carries no words
+// of the failure, which are on the events of the step itself.
+func (r *runner) connectorFailed(a at) {
+	value := r.connectorValue(a, outcomeFailed)
+	if r.e.options.Mode == ModeLive {
+		value[keySource] = grant.SourceLive
 	}
 	r.custom(a, events.NameConnectorCalled, value)
 }

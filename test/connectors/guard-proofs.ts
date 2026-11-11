@@ -35,6 +35,10 @@ export const connectorProofs: Record<string, string[]> = {
     `${engine}TestAc34TheEventSaysWhetherTheAnswerWasRecordedSchemaDerivedOrLive`,
     `${engine}TestAc34ALiveRefusalLeavesItsEventAndAToolTheProjectWroteLeavesNone`,
     `${engine}TestAc34NoInputValueMarkedSecretIsInAnyEventOfTheRun`,
+    `${engine}TestAc34ALiveWriteThatParksAsUnknownLeavesItsEventAsFailed`,
+    `${engine}TestAc34ALiveCallTheServerAnswersWithAnErrorLeavesItsEventWithoutTheServersWords`,
+    `${engine}TestAc34ACallOnFakesThatFailsLeavesItsEventWithNoSource`,
+    `${engine}TestAc34ACallTheLiveGuardRefusesLeavesOneEventAndItIsTheRefusal`,
   ],
   'AC-41': [
     `${grant}TestAc41AToolOfAnApiDescriptionOrAPackageIsRefusedLiveNamingItsConnection`,

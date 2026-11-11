@@ -1309,7 +1309,7 @@
         "outcome"
       ],
       "additionalProperties": false,
-      "description": "One connector tool the guard ran or refused. It names the tool and never carries an input or an answer.",
+      "description": "One connector tool the guard ran, refused or tried without a usable answer. It names the tool and never carries an input or an answer.",
       "properties": {
         "step": {
           "$ref": "#/$defs/stepRef"
@@ -1333,9 +1333,10 @@
           "type": "string",
           "enum": [
             "executed",
-            "refused"
+            "refused",
+            "failed"
           ],
-          "description": "Executed when the tool answered, refused when the guard stopped it before any call."
+          "description": "Executed when the tool answered, refused when the guard stopped it before any call, failed when the call was tried and gave no usable answer. A failed write may have reached the far side; the events of the step say what is known."
         },
         "hash": {
           "type": "string",
@@ -1350,7 +1351,7 @@
             "fake",
             "live"
           ],
-          "description": "Where the answer came from: a recorded call, example values from the schema, the fake of a package or a test, or the far side itself."
+          "description": "Where the answer came from: a recorded call, example values from the schema, the fake of a package or a test, or the far side itself. A failed call names the far side when the guard called it live and no source on fakes."
         },
         "reason": {
           "type": "string",
