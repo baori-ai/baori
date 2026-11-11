@@ -149,6 +149,7 @@ stripe: { driver: 'stripe', key: env('STRIPE_API_KEY') },
 - The connection has one setting, `key`, read through `env()`. It has no `hosts` line. Its hosts are the ones the package declares, and a connection cannot widen them.
 - The connection gets only the tools the package declares. A tool declared read on an operation that writes stops the build.
 - On fakes a tool answers from the package's fake.
+- A package that declares a `webhook` block (Stripe and Slack do) gives its connections a signing method, so `entry.webhook('stripe', Agent).signedWith('stripe')` verifies its events. The signing secret's key, such as `STRIPE_WEBHOOK_SECRET`, joins `.env.example`; see [Webhooks](../webhooks/README.md).
 
 ## Fakes and live in this version
 

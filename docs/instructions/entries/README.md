@@ -11,9 +11,11 @@ import NightlyReport from '../app/support/agents/nightly-report/NightlyReport.js
 import OrderStatus from '../app/support/agents/order-status/OrderStatus.js'
 import Refund from '../app/support/agents/refund/Refund.js'
 
-entry.group({ prefix: 'support', by: 'api-key:support', rateLimit: '60/min' }, () => {
+entry.group({ prefix: 'support', by: 'api-key:support', rateLimit: '60/min', burst: 120 }, () => {
   entry(['http:/refunds', 'mcp'], Refund)
 })
+
+entry.webhook('zendesk', Refund).signedWith('zendesk')
 
 entry.http('/order-status', OrderStatus).public()
 
@@ -21,10 +23,12 @@ entry.schedule(NightlyReport).daily().at(6).in('Europe/Amsterdam')
 ```
 
 - `entry([...ways], Agent)` registers several ways on one line; a way is `http:/path`, `http` or `mcp`. A bare `http` is `/<agent>`, or `/<prefix>/<agent>` in a group.
-- `entry.group({ prefix, by, rateLimit }, body)` shares settings. `by` is `api-key` by default, `api-key:<group>` or `none`. `rateLimit` is a fixed window per key per route: `<count>/sec`, `/min`, `/hour` or `/day`.
+- `entry.group({ prefix, by, rateLimit, burst }, body)` shares settings. `by` is `api-key` by default, `api-key:<group>` or `none`. `rateLimit` is a token bucket per caller per route: `<count>/sec`, `/min`, `/hour` or `/day` refills count tokens per span, and `burst`, a whole number at least the count, is how many calls may come at once (the count when absent, which admits what the old fixed window admitted). No route gets a limit it does not state.
+- `entry.webhook(source, Agent).signedWith(connection)` registers a signed webhook at `/webhooks/<source>`, one per source; the manifest lists it as `webhook:<source>`. A group gives a webhook only its rate limit, counted per source. See [Webhooks](../webhooks/README.md).
+- `.repeatWindow('12 hours')` on any way in sets how long a repeated call answers the run it first started; 3 days when absent. See [Repeated calls](../idempotency/README.md).
 - `.public()` marks the rare open route: no key, from this machine only. The build warns about it, and `baori build --target <name>` stops for any target but `localhost`. A rate limit on a public route stops the build, as there is no key to count. A guard started with `--allow-remote` refuses to start while an open route exists, and refuses a reload that brings one in with 422, keeping its previous routes, since a proxy on the same machine makes outside callers look local.
 - `entry.schedule(Agent)` takes `daily`, `weekdays`, `mondays` to `sundays`, `hourly`, `everyMinutes(n)` (n divides 60) and `monthlyOnLastDay`, then `at(hour, minute?)` for a calendar verb, then `in(zone)`; with no zone it is UTC. A scheduled run starts with input `{}`.
-- `webhook` and `chat` are later work: the build stops on them in `entries/`, and a manifest that lists them only warns.
+- `chat` is later work: the build stops on it in `entries/`, and a manifest that lists it only warns. A `webhook:<source>` string stops the build with a sentence naming `entry.webhook`.
 
 The build writes `.baori/entries.json`, checked against `packages/contract/schema/entries.json`. `baori entries:list` prints every way in; `--json` prints that document.
 
@@ -38,11 +42,11 @@ curl -X POST http://127.0.0.1:4317/support/refunds \
   -d '{"id":"T-1","subject":"Refund","body":"Torn","orderId":"A-1001","customerId":"C-7"}'
 ```
 
-It answers `202` with `{"runId": ...}`. No key or a wrong one answers `401` with `WWW-Authenticate: Bearer`; a key that may not call it answers `403`; a call over the window answers `429` with `Retry-After`. The sentence never says which part failed.
+It answers `202` with `{"runId": ...}`. No key or a wrong one answers `401` with `WWW-Authenticate: Bearer`; a key that may not call it answers `403`; a call over the bucket answers `429` with `Retry-After`, the time until the next token. The sentence never says which part failed.
 
 A public local call needs no key, from this machine only: `curl -X POST http://127.0.0.1:4317/order-status -H 'content-type: application/json' -d '{"orderId":"A-1001"}'`.
 
-Every call starts a new run. A caller that retries a refund after a timeout starts a second run and can refund twice; protection against a repeated call is later work.
+A call with no `Idempotency-Key` header starts a new run. A caller that may retry sends one: a repeat with the same key and body answers the first run's id with `Idempotent-Replayed: true`, and the same key with another body is refused with 422. See [Repeated calls](../idempotency/README.md).
 
 ## MCP
 
@@ -54,4 +58,4 @@ The guard fires each schedule from its clock, as the actor `{ kind: 'system', na
 
 ## Who started a run
 
-Every run records its actor, shown in the view's run list and readable in a flow as `c.actor`: a named key (`api-key`), the scheduler (`system`), a public call (`none`) or the dev key (`dev`). Keys are on [the keys page](../keys/README.md).
+Every run records its actor, shown in the view's run list and readable in a flow as `c.actor`: a named key (`api-key`), the scheduler or a webhook (`system`, as `schedule:<agent>` or `webhook:<source>`), a public call (`none`) or the dev key (`dev`). Keys are on [the keys page](../keys/README.md).

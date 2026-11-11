@@ -63,6 +63,7 @@ The interfaces with a reason to exist under RL-f3a4:
 | `Worker`, everything the engine asks of the agent's own code | `internal/engine` | `worker.Client`, `workertest.Stub` |
 | `Clock`, reading and spending time | `internal/engine` | the system clock, test clocks |
 | `IDs`, random ids | `internal/engine` | crypto random, test ids |
+| `signing.Verify`, the signing scheme a webhook or channel driver names, chosen by the scheme name as data, standard library only | `internal/signing` | `stripe`, `slack`, `hmac-sha256` |
 
 ## The first slice, in build order
 

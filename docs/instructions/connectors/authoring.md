@@ -75,6 +75,16 @@ A write also states its idempotency. The Stripe refund does it like this:
 
 A tool declared read on an operation that writes stops a project's build. The block is checked against the contract's `connector.json` schema, and a block the contract refuses stops the build.
 
+## Signing the events it sends
+
+A far side that sends events declares how it signs them, once, as data in a `webhook` block. It names a scheme the guard verifies (`stripe`, `slack` or `hmac-sha256`), the env key of the signing secret, also listed under `env`, and where a delivery carries its id:
+
+```json
+"webhook": { "signing": "stripe", "secret": "STRIPE_WEBHOOK_SECRET", "deliveryId": { "field": "id" } }
+```
+
+The build copies it onto each connection of the package as names only. A project then routes events in with `entry.webhook('<source>', Agent).signedWith('<connection>')`; see [Webhooks](../webhooks/README.md). The block covers checking what arrives; subscribing to the far side's events is not built yet. The suite is version 2: a package that passes it records `"suite": 2`.
+
 ## The fake
 
 `fake.js` exports one function per tool, by the tool's name. It gets the input and gives the answer:
@@ -109,6 +119,7 @@ It registers one `node:test` check per rule. It reads the package as data and ru
 | write with no idempotency statement | A write does not state its idempotency |
 | fake does not answer | A tool has no fake, or its answer fails the output schema |
 | secret in output | A key's marker shows up in an answer, an error or a printed line |
+| events with no signing method | A `webhook` block names no scheme, a scheme the guard does not verify, or a secret key its `env` does not list |
 
 - The checks that read data run first. The checks that run the fake run only once the data is sound, so one defect gives one rule.
 - For the fake checks, the suite sets a marker for every env key the package declares. It calls each tool with an input its schema accepts, and then with inputs the tool may refuse.
@@ -125,6 +136,8 @@ It registers one `node:test` check per rule. It reads the package as data and ru
 Both are private to this repository for now and play on fakes only. Each runs the suite with `npm test --workspace packages/connector-<name>`.
 
 ## Not built yet
+
+- Subscribing to the far side's events (connector event triggers).
 
 - Real calls. The guard will make them, and a package will still hold no call code.
 - Publishing a package and the verified listing (L7).

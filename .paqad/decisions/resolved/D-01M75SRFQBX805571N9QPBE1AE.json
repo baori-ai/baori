@@ -1,0 +1,52 @@
+{
+  "id": "D-01M75SRFQBX805571N9QPBE1AE",
+  "category": "intake.requirement",
+  "title": "Entries: a connection whose signing secret is not set",
+  "context": "Plan Q11: decides whether a missing secret is caught at start or only when deliveries fail.",
+  "options": [
+    {
+      "option_key": "refuse-doctor",
+      "label": "Refuse every delivery with a sentence naming the env key; doctor shows the connection not ready",
+      "one_line_preview": "Refuse every delivery with a sentence naming the env key; doctor shows the connection not ready",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "stop",
+      "label": "The guard refuses to start until the secret is set",
+      "one_line_preview": "The guard refuses to start until the secret is set",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "refuse-doctor",
+  "created_at": "2026-11-11T17:16:17.004Z",
+  "status": "resolved",
+  "change": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "The only related earlier answer, D-01M75S9PAFXB4FBGCTGGV2Z2CQ, settles the Idempotency-Key scope and the different-body refusal; it does not decide this question, and no other title in the history covers webhooks, repeats or output checks."
+  },
+  "chosen": "refuse-doctor",
+  "rationale": "Developer answered in the spec questions round.",
+  "resolved_at": "2026-11-11T17:21:00.002Z",
+  "decision_id": "D-01M75SRFQBX805571N9QPBE1AE",
+  "fingerprint": "sha256:333c1e86f701a5d72ddc9f94c74669ffbdd751edbd4ea4b40e3be5abe66983f5",
+  "question": "Entries: a connection whose signing secret is not set",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "ttl_until": "2026-11-25T17:16:17.004Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "refuse-doctor",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-11T17:21:00.002Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer answered in the spec questions round."
+  }
+}
