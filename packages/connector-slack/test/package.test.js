@@ -77,6 +77,14 @@ void test('AC-48: every tool reads ok false with its error word as a failure, an
   }
 })
 
+void test('AC-48: a reply declares thread_ts as required, and a plain message does not', () => {
+  assert.deepEqual(connector.tools['reply-to-message'].required, ['thread_ts'])
+  assert.equal(connector.tools['post-message'].required, undefined)
+  const body = operationOf('chatPostMessage').requestBody.content['application/json'].schema
+  assert.ok(Object.hasOwn(body.properties, 'thread_ts'))
+  assert.equal(body.required.includes('thread_ts'), false)
+})
+
 void test('each write says that Slack accepts no idempotency key', () => {
   for (const name of ['post-message', 'reply-to-message']) {
     assert.deepEqual(connector.tools[name].idempotency, { accepted: false })

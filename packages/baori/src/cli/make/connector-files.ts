@@ -26,6 +26,7 @@ function block({ driver }: Scaffold): Record<string, unknown> {
         operation: 'getItem',
         access: 'read',
         scopes: ['items:read'],
+        required: ['id'],
         fields: { id: 'public', name: 'internal' },
       },
     },

@@ -54,6 +54,18 @@ void test('FR-54: a tool that names an operation the description does not hold i
   )
 })
 
+void test('AC-48: a tool that requires an input field its operation does not take is a wrong shape naming the field', async () => {
+  const findings = await findingsWith({ block: withTool('get-note', { required: ['gone'] }) })
+  assert.deepEqual(
+    findings.map(({ rule, tool }) => [rule, tool]),
+    [[rules.shape, 'get-note']],
+  )
+  assert.match(
+    findings[0]?.sentence ?? '',
+    /it requires the input field gone, which its operation/u,
+  )
+})
+
 void test('FR-54: the sentences of one rule are the ones a failed check shows', () => {
   const findings = [
     { rule: rules.host, sentence: 'a' },

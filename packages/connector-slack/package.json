@@ -138,6 +138,9 @@
           "equals": false,
           "reason": "error"
         },
+        "required": [
+          "thread_ts"
+        ],
         "fields": {
           "channel": "internal",
           "error": "internal",

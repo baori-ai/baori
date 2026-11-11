@@ -27,6 +27,20 @@
         "text": "personal",
         "token": "secret"
       }
+    },
+    "reply-to-message": {
+      "operation": "postMessage",
+      "access": "write",
+      "scopes": ["chat:write"],
+      "idempotency": {
+        "accepted": false
+      },
+      "required": ["thread"],
+      "fields": {
+        "channel": "internal",
+        "text": "personal",
+        "thread": "internal"
+      }
     }
   }
 }

@@ -1,0 +1,59 @@
+{
+  "id": "D-01M75H74CY69SYKKW1NC6TXNX2",
+  "category": "spec.change",
+  "title": "Slack reply-to-message: how a package tool makes thread_ts required",
+  "context": "Review major 5 (FR-57, AC-48). reply-to-message and post-message both name the operation chatPostMessage, so they get the same input schema, where thread_ts is optional. A reply with no thread_ts passes the schema and fails only in the fake; live it would post a top-level message. A package tool cannot narrow the input of its operation today (packages/baori/src/connectors/package/package-tools.ts:56). The fix needs either a new public field on a package tool in the connector contract (packages/contract/schema/connector.json), or a second operation in the Slack package's own description file. The frozen spec names neither.",
+  "options": [
+    {
+      "option_key": "required",
+      "label": "Add an optional field 'required' (a list of input field names) to a package tool in the connector contract; the generator adds them to the tool's input schema 'required'; Slack's reply-to-message declares required: [thread_ts]. Schema, example, test, suite check and make:connector template change together.",
+      "one_line_preview": "Add an optional field 'required' (a list of input field names) to a package tool in the connector contract; the generator adds them to the tool's input schema 'required'; Slack's reply-to-message declares required: [thread_ts]. Schema, example, test, suite check and make:connector template change together.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "second-operation",
+      "label": "No contract change: give the Slack description file a second POST operation chatPostMessageReply with thread_ts required, on a path of its own such as /chat.postMessage#reply. Slack has one real path for both, so the description then differs from Slack's API and the path must be mapped back when live HTTP calls arrive.",
+      "one_line_preview": "No contract change: give the Slack description file a second POST operation chatPostMessageReply with thread_ts required, on a path of its own such as /chat.postMessage#reply. Slack has one real path for both, so the description then differs from Slack's API and the path must be mapped back when live HTTP calls arrive.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "leave",
+      "label": "Leave the schema as it is, keep the check in the fake only, and record it as a tech-debt item for the change that builds live HTTP calls.",
+      "one_line_preview": "Leave the schema as it is, keep the check in the fake only, and record it as a tech-debt item for the change that builds live HTTP calls.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "required",
+  "created_at": "2026-11-11T14:46:59.743Z",
+  "status": "resolved",
+  "change": "01M73DG3HB036NXEVMT0YRNKZG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question is about a package tool narrowing the input of its operation; the nearest, how a flow names a connector tool, is about naming, not input schemas."
+  },
+  "chosen": "required",
+  "rationale": "Owner picked: an optional required list on a package tool, so the schema refuses a reply without a thread",
+  "resolved_at": "2026-11-11T15:16:09.829Z",
+  "decision_id": "D-01M75H74CY69SYKKW1NC6TXNX2",
+  "fingerprint": "sha256:c556d6b20a0236caffa66d96495ef9a4da387ce489d1bf8b30ed41bdb71ea285",
+  "question": "Slack reply-to-message: how a package tool makes thread_ts required",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M73DG3HB036NXEVMT0YRNKZG",
+  "ttl_until": "2026-12-11T14:46:59.743Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "required",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-11T15:16:09.829Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked: an optional required list on a package tool, so the schema refuses a reply without a thread"
+  }
+}

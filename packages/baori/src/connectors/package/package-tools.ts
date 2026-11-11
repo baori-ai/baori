@@ -1,6 +1,10 @@
 import type { Connections, ConnectorMetadata, ConnectorTool } from '@baori/contract'
 
-import { packageOperationUnknown, packageReadWrites } from '../../errors/connectors/packages.js'
+import {
+  connectorBlockBad,
+  packageOperationUnknown,
+  packageReadWrites,
+} from '../../errors/connectors/packages.js'
 import type { ToolEntries } from '../compile-tools.js'
 import { operationsOf, toolOf, type Operation } from '../openapi/operations.js'
 import { readSpec } from '../openapi/read-spec.js'
@@ -30,6 +34,22 @@ export function classed(schema: unknown, classes: Classes): unknown {
   return Object.fromEntries(parts)
 }
 
+/** The input field a tool requires that the input of its operation does not hold, or nothing. */
+export function unknownRequired(
+  input: unknown,
+  required: readonly string[] = [],
+): string | undefined {
+  const properties = isObject(input) && isObject(input.properties) ? input.properties : {}
+  return required.find((field) => !Object.hasOwn(properties, field))
+}
+
+/** An input schema that also requires the fields a tool names. It narrows and never widens. */
+export function narrowed(input: unknown, required: readonly string[] = []): unknown {
+  if (!isObject(input) || required.length === 0) return input
+  const stated = Array.isArray(input.required) ? (input.required as string[]) : []
+  return { ...input, required: [...new Set([...stated, ...required])].sort() }
+}
+
 interface Source {
   readonly pack: ConnectorPackage
   readonly connection: string
@@ -55,7 +75,13 @@ function packageTool(
   }
   const made = toolOf(connection, name, operation)
   const { description, method, path } = made
-  const input = classed(made.input, declared.fields) as ConnectorTool['input']
+  const unknown = unknownRequired(made.input, declared.required)
+  if (unknown !== undefined) {
+    const why = `tool ${name} requires the input field ${unknown}, which its operation does not take`
+    throw connectorBlockBad(pack.name, why)
+  }
+  const needed = narrowed(made.input, declared.required)
+  const input = classed(needed, declared.fields) as ConnectorTool['input']
   const output = classed(made.output, declared.fields) as ConnectorTool['output']
   const described = { description, input, output, method, path }
   return {

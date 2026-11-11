@@ -20,7 +20,7 @@ For now its tools play on fakes only. Real calls to Slack come in the next chang
 
 The names above are for a connection called `slack`. A tool is always granted as `<connection>/<tool>`.
 
-Both writes use Slack's one posting method, so both take `channel`, `text` and `thread_ts`. A reply needs `thread_ts`, the `ts` of the message it answers. Slack accepts no idempotency key for a posted message, and each write says so.
+Both writes use Slack's one posting method, so both take `channel`, `text` and `thread_ts`. A reply needs `thread_ts`, the `ts` of the message it answers: `reply-to-message` declares it in `required`, so its input schema refuses a reply without one. Slack accepts no idempotency key for a posted message, and each write says so.
 
 ## When Slack says no
 
