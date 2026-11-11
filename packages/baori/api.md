@@ -1,6 +1,6 @@
 # baori: API
 
-The public surface of `baori`. Every name here is exported from `src/index.ts`, `baori/testing` or `baori/worker`; nothing else is public.
+The public surface of `baori`. Every name here is exported from `src/index.ts`, `baori/testing`, `baori/connector` or `baori/worker`; nothing else is public.
 
 ## Import surface
 
@@ -134,3 +134,15 @@ An answer is a value or a function of the input, typed from the class's output. 
 - A call that never returns fails at the guard's 30 second limit while its body keeps running, and a tool stuck in a synchronous loop blocks that project's runs while `GET /health` still answers 200. A dead sealed process is not restarted: `GET /health` answers 503 and every call an empty 500.
 - The port is unauthenticated: any process on the machine can call it, so live mode must not ship on it.
 - `baori dev` stops everything on SIGINT, SIGTERM and SIGHUP. Two limits: SIGKILL of it runs no hook and leaves its guard running, and npm does not pass SIGHUP on, so a SIGHUP sent to the `npm run dev` process alone leaves dev, its guard and its worker running. See [the CLI](../../docs/modules/framework/features/cli/technical.md).
+
+## The connector suite
+
+`baori/connector` is the conformance suite a connector package runs in its own test. It reads the package as data and runs only its fake. Nothing here needs a key or a network.
+
+| Export                      | Kind     | Purpose                                                                                                                                                                                                                                              |
+| --------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `connectorSuite(folder)`    | function | Registers one `node:test` check per rule for the package in `folder`: wrong shape, host not declared, write not marked, write with no idempotency statement, fake does not answer, secret in output. A failed check prints one sentence per finding. |
+| `connectorFindings(folder)` | function | `(folder: string) => Promise<Finding[]>`, the same checks as values, empty when the package conforms. The checks that run the fake are made only once the data is sound.                                                                             |
+| `rules`                     | value    | The six rules by the words a finding names them with.                                                                                                                                                                                                |
+| `suiteVersion`              | value    | The version of the suite, `1`: what a package records as `suite` in its baori block once it passes.                                                                                                                                                  |
+| `Finding`, `Rule`           | types    | `{ rule, tool?, sentence }`, one failed check, and the union of the rule words.                                                                                                                                                                      |
