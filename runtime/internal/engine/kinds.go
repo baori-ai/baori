@@ -211,6 +211,28 @@ func checkAgainst(rawSchema json.RawMessage, value any) error {
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrInput, err)
 	}
+	return validateWith(compiled, value)
+}
+
+// checkCompiled is checkAgainst with each schema compiled once and kept, for an agent's input and output, which every
+// run of the agent checks again.
+func (e *Engine) checkCompiled(rawSchema json.RawMessage, value any) error {
+	if len(rawSchema) == 0 {
+		return nil
+	}
+	held, found := e.schemas.Load(string(rawSchema))
+	if !found {
+		compiled, err := schema.Compile("", rawSchema)
+		if err != nil {
+			return fmt.Errorf("%w: %w", ErrInput, err)
+		}
+		held, _ = e.schemas.LoadOrStore(string(rawSchema), compiled)
+	}
+	compiled, _ := held.(*schema.Schema)
+	return validateWith(compiled, value)
+}
+
+func validateWith(compiled *schema.Schema, value any) error {
 	data, err := json.Marshal(value)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrInput, err)

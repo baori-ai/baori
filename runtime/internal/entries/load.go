@@ -40,7 +40,23 @@ func Parse(data []byte) (*Table, error) {
 	if err := decoder.Decode(&table); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
+	if err := signedWebhooks(table); err != nil {
+		return nil, err
+	}
 	return &table, nil
+}
+
+// signedWebhooks refuses a webhook route with no signing, which the contract schema no longer rules out alone: the
+// guard never routes a delivery it has no way to verify.
+func signedWebhooks(table Table) error {
+	for _, route := range table.Routes {
+		if route.Kind == KindWebhook && route.Signing == nil {
+			return fmt.Errorf("%w: the webhook route %s has no signing, so its deliveries cannot be verified. "+
+				"Declare it with entry.webhook(source, Agent).signedWith(connection) and build again",
+				ErrInvalid, route.Address)
+		}
+	}
+	return nil
 }
 
 // Source is the entries file and the table the guard routes from now. It starts empty, so nothing is routed until a

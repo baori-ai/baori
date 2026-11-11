@@ -163,7 +163,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 			"since a proxy on this machine makes outside callers look local; remove .public() and build again")
 	}
 	api := server.New(server.Options{
-		Entries: routes, Clock: s.clock,
+		Entries: routes, Clock: s.clock, Env: s.env,
 		Door: &door.Door{
 			Keys: keys.NewStore(s.options.keys), Limiter: door.NewLimiter(), Live: s.options.mode == engine.ModeLive,
 		},

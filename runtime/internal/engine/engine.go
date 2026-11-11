@@ -105,6 +105,7 @@ type Engine struct {
 	locks     map[string]*sync.Mutex
 	listeners map[*listener]struct{}
 	kinds     map[string]kind
+	schemas   sync.Map
 }
 
 // New returns an engine with the narrower default for every option left empty.
@@ -214,7 +215,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 	if err := e.Check(req.Plan); err != nil {
 		return "", err
 	}
-	if err := checkAgainst(req.Plan.Input, req.Input); err != nil {
+	if err := e.checkCompiled(req.Plan.Input, req.Input); err != nil {
 		return "", err
 	}
 	data, err := json.Marshal(req.Plan)

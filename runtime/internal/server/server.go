@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"os"
 	"slices"
 	"strings"
 
@@ -51,6 +52,8 @@ type Options struct {
 	Door *door.Door
 	// Clock is the time the door judges expiry and windows by. Nil reads the system clock.
 	Clock engine.Clock
+	// Env reads a webhook's signing secret from the guard's environment by its key name. Nil reads the process.
+	Env func(string) string
 }
 
 // Server holds what the handlers need.
@@ -68,6 +71,12 @@ func New(options Options) *Server {
 		options.Door = &door.Door{
 			Keys: keys.NewStore(""), Limiter: door.NewLimiter(), Live: options.Mode == engine.ModeLive,
 		}
+	}
+	if options.Door.Repeats == nil {
+		options.Door.Repeats = door.NewRepeats(options.Store)
+	}
+	if options.Env == nil {
+		options.Env = os.Getenv
 	}
 	return &Server{options: options}
 }
@@ -93,6 +102,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/events", s.deliverEvent)
 	mux.HandleFunc("GET /api/outbox", s.outbox)
 	mux.HandleFunc("POST /mcp", s.mcpHandler())
+	mux.HandleFunc("POST /webhooks/{source}", s.webhook)
 	mux.HandleFunc("/", s.front)
 	return s.protect(refuseLeaving(s.locked(mux)))
 }
@@ -163,13 +173,24 @@ func fromLoopback(r *http.Request) bool {
 	return err == nil && address.Addr().Unmap().IsLoopback()
 }
 
-// decodeBody reads a size-limited body strictly and answers 400 itself when it cannot.
-func decodeBody(w http.ResponseWriter, r *http.Request, into any) bool {
+// readBody reads a body once, refusing it before it is buffered whole when it is over the size cap.
+func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodySize))
 	if err != nil {
 		writeSentence(w, http.StatusBadRequest, fmt.Sprintf("the request body is over %d bytes", maxBodySize))
-		return false
+		return nil, false
 	}
+	return data, true
+}
+
+// decodeBody reads a size-limited body strictly and answers 400 itself when it cannot.
+func decodeBody(w http.ResponseWriter, r *http.Request, into any) bool {
+	data, ok := readBody(w, r)
+	return ok && decodeData(w, data, into)
+}
+
+// decodeData decodes a body already read, strictly, and answers 400 itself when it cannot.
+func decodeData(w http.ResponseWriter, data []byte, into any) bool {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(into); err != nil {

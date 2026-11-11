@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -103,5 +104,48 @@ func TestASourceRoutesFromTheTableItIsGiven(t *testing.T) {
 	}
 	if _, err := entries.NewSource(t.TempDir()).Read(); !errors.Is(err, entries.ErrInvalid) {
 		t.Errorf("got %v, want ErrInvalid for a folder", err)
+	}
+}
+
+func TestAC30AWebhookIsFoundByItsPathAndIsNeverCallableByAKey(t *testing.T) {
+	table, err := entries.Parse(read(t, example))
+	if err != nil {
+		t.Fatal(err)
+	}
+	route, ok := table.Webhook("/webhooks/zendesk/")
+	if !ok || route.Source != "zendesk" || route.Auth.Kind != entries.AuthSign || route.Signing.Secret == "" {
+		t.Fatalf("got %+v, %v", route, ok)
+	}
+	if _, ok := table.Webhook("/support/refunds"); ok {
+		t.Error("an http path was found as a webhook")
+	}
+	for _, callable := range table.Callable("refund") {
+		if callable.Kind == entries.KindWebhook {
+			t.Error("a webhook is callable by a key")
+		}
+	}
+}
+
+func TestAWebhookRateLimitCarriesItsBurst(t *testing.T) {
+	table, err := entries.Parse(read(t, example))
+	if err != nil {
+		t.Fatal(err)
+	}
+	route, _ := table.Webhook("/webhooks/zendesk")
+	if route.RateLimit == nil || route.RateLimit.Burst != 60 {
+		t.Errorf("the burst was not read: %+v", route.RateLimit)
+	}
+}
+
+func TestAWebhookRouteWithNoSigningIsRefusedAtLoad(t *testing.T) {
+	unsigned := `{"entries":1,"routes":[{"kind":"webhook","source":"slack","address":"/webhooks/slack",` +
+		`"agent":"refund","file":"entries/agents.ts","auth":{"kind":"signature","connection":"chat"},"public":false}]}`
+	_, err := entries.Parse([]byte(unsigned))
+	if !errors.Is(err, entries.ErrInvalid) {
+		t.Fatalf("got %v, want ErrInvalid", err)
+	}
+	want := "the webhook route /webhooks/slack has no signing, so its deliveries cannot be verified"
+	if !strings.Contains(err.Error(), want) {
+		t.Errorf("got %q, want it to say %q", err, want)
 	}
 }
