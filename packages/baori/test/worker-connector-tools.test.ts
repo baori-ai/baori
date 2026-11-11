@@ -71,7 +71,10 @@ void test('AC-24: a call with other arguments than the recorded one, or after th
     const hash = hashOf('tracker/search-issues')
     const kept = { tool: 'search-issues', input: { query: 'late parcel' }, answer: { issues: [] } }
     writeAnswers(project.root, withAnswer('tracker', undefined, { ...kept, hash }))
-    assert.deepEqual((await search('late parcel')).json, { output: { issues: [] } })
+    assert.deepEqual((await search('late parcel')).json, {
+      output: { issues: [] },
+      source: 'recorded',
+    })
     assert.equal(stated(await search('broken box')).message, unrecorded('search-issues'))
     const stale = `sha256:${'0'.repeat(64)}`
     writeAnswers(project.root, withAnswer('tracker', undefined, { ...kept, hash: stale }))
@@ -83,7 +86,10 @@ void test('a call recorded while the worker runs answers on the next play, with 
     assert.equal(stated(await search('late parcel')).message, unrecorded('search-issues'))
     const recorded = await project.record('none', ...searching)
     assert.equal(recorded.code, 0, recorded.err)
-    assert.deepEqual((await search('late parcel')).json, { output: { issues: ['ISSUE-7'] } })
+    assert.deepEqual((await search('late parcel')).json, {
+      output: { issues: ['ISSUE-7'] },
+      source: 'recorded',
+    })
     const hash = readAnswers(project.root, 'tracker')?.calls[0]?.hash ?? ''
     const made = { tool: 'create-issue', hash, input: { title: 'x' }, answer: { text: 'ok' } }
     writeAnswers(project.root, withAnswer('tracker', readAnswers(project.root, 'tracker'), made))
@@ -103,18 +109,24 @@ void test('a recorded answer that is not what the tool gives back is a stated fa
     )
   }))
 
-void test("AC-52: a test's own fake of a connector tool answers before its recorded answer", async () => {
+void test("AC-52, AC-34: a test's own fake of a connector tool answers before its recorded answer, and each answer says where it came from", async () => {
   Tool.fake(tool('tracker/search-issues'), { issues: ['FAKE-1'] })
   await within(async ({ project, hashOf, search }) => {
     const hash = hashOf('tracker/search-issues')
     const kept = { tool: 'search-issues', input: { query: 'late parcel' }, answer: { issues: [] } }
     writeAnswers(project.root, withAnswer('tracker', undefined, { ...kept, hash }))
-    assert.deepEqual((await search('late parcel')).json, { output: { issues: ['FAKE-1'] } })
+    assert.deepEqual((await search('late parcel')).json, {
+      output: { issues: ['FAKE-1'] },
+      source: 'fake',
+    })
   })
   await within(async ({ project, hashOf, search }) => {
     const hash = hashOf('tracker/search-issues')
     const kept = { tool: 'search-issues', input: { query: 'late parcel' }, answer: { issues: [] } }
     writeAnswers(project.root, withAnswer('tracker', undefined, { ...kept, hash }))
-    assert.deepEqual((await search('late parcel')).json, { output: { issues: [] } })
+    assert.deepEqual((await search('late parcel')).json, {
+      output: { issues: [] },
+      source: 'recorded',
+    })
   })
 })
