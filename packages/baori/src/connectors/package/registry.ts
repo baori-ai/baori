@@ -10,7 +10,7 @@ import type { Driver } from '../../connections/drivers.js'
 import { connectorBlockBad } from '../../errors/connectors/packages.js'
 import { dependencyNames, installed } from './package-reader.js'
 
-const NAMED = /^(?:@baori\/connector-|@[a-z0-9][a-z0-9._-]*\/baori-connector-)([a-z][a-z0-9-]*)$/u
+const NAMED = /^@baori\/connector-([a-z][a-z0-9-]*)$/u
 
 /** The driver id a package name gives when it names a connector package, or nothing. */
 export function connectorDriverOf(name: string): string | undefined {
@@ -37,9 +37,9 @@ function packageOf(root: string, name: string, driver: string): ConnectorPackage
 }
 
 /**
- * The connector packages a project depends on, found by name, @baori/connector-<name> or
- * @<scope>/baori-connector-<name>, and read from each package.json only. A block the contract
- * refuses, or one whose driver is not the name of its package, stops the build.
+ * The connector packages a project depends on, found by the name @baori/connector-<name>, and
+ * read from each package.json only. A block the contract refuses, or one whose driver is not the
+ * name of its package, stops the build.
  */
 export function connectorPackages(root: string): ConnectorPackage[] {
   return dependencyNames(root).flatMap((name) => {

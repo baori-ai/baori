@@ -19,7 +19,7 @@ import { connectionsFile, within } from './config-support.js'
 import { chatBlock, installedFiles, paymentsBlock } from './connectors/package-support.js'
 
 const PAYMENTS = '@baori/connector-payments'
-const CHAT = '@acme/baori-connector-chat'
+const CHAT = '@baori/connector-chat'
 const later = (run: () => unknown): Promise<unknown> => Promise.resolve().then(run)
 
 void test('a connector package is found by its name and read from its package.json only', () =>
@@ -48,9 +48,10 @@ void test('a connector package is found by its name and read from its package.js
 
 void test('only a package named like a connector gives a driver id', () => {
   assert.equal(connectorDriverOf('@baori/connector-stripe'), 'stripe')
-  assert.equal(connectorDriverOf('@acme/baori-connector-help-desk'), 'help-desk')
+  assert.equal(connectorDriverOf('@baori/connector-help-desk'), 'help-desk')
   for (const name of [
     'baori-connector-x',
+    '@acme/baori-connector-x',
     '@baori/model-x',
     '@baori/connector-',
     '@acme/connector-x',

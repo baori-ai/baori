@@ -56,10 +56,7 @@ export function finding(rule: Rule, about: { name: string; tool?: string }, why:
 
 function blockProblem(name: string, block: ConnectorMetadata, folder: string): string | undefined {
   if (connectorDriverOf(name) !== block.driver) {
-    return (
-      `the package name must be @baori/connector-${block.driver} or ` +
-      `@<scope>/baori-connector-${block.driver}, since its driver is ${block.driver}.`
-    )
+    return `the package name must be @baori/connector-${block.driver}, since its driver is ${block.driver}.`
   }
   if (block.suite > suiteVersion) {
     return `it records suite version ${String(block.suite)}, and this suite is version ${String(suiteVersion)}. Update baori.`

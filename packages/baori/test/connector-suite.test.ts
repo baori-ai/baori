@@ -17,7 +17,7 @@ const shapes: readonly (readonly [string, Change, string])[] = [
   [
     'a name of another driver',
     { manifest: (manifest) => ({ ...manifest, name: '@baori/connector-other' }) },
-    'the package name must be @baori/connector-sound or @<scope>/baori-connector-sound',
+    'the package name must be @baori/connector-sound, since its driver is sound.',
   ],
   [
     'a later suite version',
