@@ -51,7 +51,10 @@ function gapOf(name: string, connection: Connection, { present, pins }: HealthIn
     .filter(({ key, fallback }) => !fallback && !present.has(key))
     .map(({ key }) => key)
   const unique = [...new Set(keys)]
-  if (unique.length === 0) return connectorGap(name, connection, pins) ?? { missing: [], fix: null }
+  if (unique.length === 0) {
+    const described = driver.described !== undefined || driver.connector === true
+    return connectorGap(name, connection, { pins, described }) ?? { missing: [], fix: null }
+  }
   return {
     missing: unique.map((key) => `${key} not set`),
     fix: `Set ${both(unique)} in .env or the environment, then run baori doctor again.`,

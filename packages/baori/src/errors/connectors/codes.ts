@@ -44,4 +44,5 @@ export const connectorCodes = [
   'connector-rename-clash',
   'connector-rename-bad',
   'connector-spec-no-hosts',
+  'connector-package-bad',
 ] as const
