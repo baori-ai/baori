@@ -5,7 +5,9 @@ import { recordCall, type Named } from '../../src/connectors/record/record.js'
 import { readAnswers } from '../../src/connectors/recorded.js'
 import { compiledTools } from '../../src/connectors/tools-file.js'
 import { unrecorded } from '../../src/errors/connectors/fakes.js'
+import { connectorPackages } from '../../src/connectors/package/registry.js'
 import { within } from '../config-support.js'
+import { installedFiles } from './package-support.js'
 import { recording } from './record-support.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
@@ -75,5 +77,16 @@ export const recordCases: readonly Case[] = [
     'connector-record-answer-shape',
     'a recording whose answer does not fit the pinned output',
     recorded(search, { structuredContent: { issues: 7 } }),
+  ],
+]
+
+export const packageCases: readonly Case[] = [
+  [
+    'connector-package-bad',
+    'a connector package whose baori block is not one',
+    (): Promise<unknown> =>
+      within(installedFiles({ '@baori/connector-payments': { kind: 'connector' } }), (root) =>
+        Promise.resolve().then(() => connectorPackages(root)),
+      ),
   ],
 ]

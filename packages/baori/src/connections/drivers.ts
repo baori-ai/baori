@@ -16,6 +16,8 @@ export interface Driver {
   readonly fake: 'required' | 'optional'
   readonly address?: string
   readonly described?: string
+  /** True for the driver of a connector package, whose tools and hosts the package declares. */
+  readonly connector?: true
 }
 
 const CREDENTIAL = /auth|cookie|token|secret|key|password|signature/iu

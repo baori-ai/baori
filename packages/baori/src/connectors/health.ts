@@ -36,6 +36,12 @@ function pinGap(name: string, connection: Connection, state: PinState): Connecto
   }
 }
 
+/** What is known of a connection's kind: the pin states, and whether its tools come from an API description. */
+export interface Known {
+  readonly pins: ReadonlyMap<string, PinState> | undefined
+  readonly described: boolean
+}
+
 /**
  * The state of a connection whose tools come from a pinned list or an API description, once its
  * keys are set: an mcp connection by its pin, and any other by the one fact that live HTTP calls
@@ -44,12 +50,13 @@ function pinGap(name: string, connection: Connection, state: PinState): Connecto
 export function connectorGap(
   name: string,
   connection: Connection,
-  pins: ReadonlyMap<string, PinState> | undefined,
+  known: Known,
 ): ConnectorGap | undefined {
+  const { pins } = known
   if (connection.driver === 'mcp') {
     return pins === undefined ? undefined : pinGap(name, connection, pins.get(name) ?? 'none')
   }
-  if (connection.driver !== 'openapi') return undefined
+  if (!known.described) return undefined
   return {
     missing: ['live HTTP calls are not built yet'],
     fix: `Play ${name} on fakes with baori dev. Live HTTP calls come in a later version.`,
