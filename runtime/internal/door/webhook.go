@@ -1,0 +1,126 @@
+package door
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/signing"
+)
+
+// The sentences of a webhook delivery refused after its signature verified.
+const (
+	NoDeliveryID = "This delivery carries no delivery id, so a retry of it could start a second run. " +
+		"Send it with the delivery id its sender sets."
+	NotJSON      = "This delivery's body is not JSON, so it cannot start a run. Send the event as JSON."
+	TooManyCalls = "Too many deliveries from this sender. Try again in %d seconds."
+)
+
+// Delivery is what the webhook door is shown: the route, the raw body read once, its headers, the time, and how to
+// read a signing secret from the guard's environment by its key name.
+type Delivery struct {
+	Route  entries.Route
+	Header http.Header
+	Body   []byte
+	Now    time.Time
+	Env    func(string) string
+}
+
+// Received is the door's answer to a delivery. A status of 0 lets it start a run, or answer Slack's challenge.
+type Received struct {
+	Verdict
+	Reason     string
+	Challenge  string
+	DeliveryID string
+	Input      any
+}
+
+// Unset is the sentence for a connection whose signing secret is not set: it names the env key, never a value.
+func Unset(key string) string {
+	return fmt.Sprintf("This webhook cannot be verified, as its signing secret %s is not set on the guard. "+
+		"Set %s in .env or the environment, then restart the guard.", key, key)
+}
+
+func turnedAway(status int, sentence, reason string) Received {
+	return Received{Verdict: refused(status, sentence), Reason: reason}
+}
+
+func (d *Door) overLimit(route entries.Route, now time.Time, spend bool) (Received, bool) {
+	ok, wait := d.Limiter.take("webhook:"+route.Source, route, now, spend)
+	if ok {
+		return Received{}, false
+	}
+	over := turnedAway(http.StatusTooManyRequests, "", "over the rate limit")
+	over.RetryAfter = wait
+	over.Sentence = fmt.Sprintf(TooManyCalls, over.RetrySeconds())
+	return over, true
+}
+
+// Receive checks a webhook delivery in order: the source's bucket, the signature and timestamp over the raw bytes, a
+// token spent, Slack's challenge, then the delivery id. Nothing is parsed before the signature verifies, and only a
+// verified delivery spends a token.
+func (d *Door) Receive(delivery Delivery) Received {
+	route, signed := delivery.Route, delivery.Route.Signing
+	if over, refusedNow := d.overLimit(route, delivery.Now, false); refusedNow {
+		return over
+	}
+	secret := delivery.Env(signed.Secret)
+	if secret == "" {
+		return turnedAway(http.StatusServiceUnavailable, Unset(signed.Secret), "signing secret not set")
+	}
+	err := signing.Verify(signing.Request{
+		Scheme: signed.Scheme, Secret: secret, Header: delivery.Header, Body: delivery.Body, Now: delivery.Now,
+		Tolerance: time.Duration(signed.Tolerance) * time.Second,
+		Headers: signing.Headers{
+			Signature: signed.SignatureHeader, Timestamp: signed.TimestampHeader, Encoding: signed.Encoding,
+		},
+	})
+	if err != nil {
+		return turnedAway(http.StatusUnauthorized, signing.Refused, "signature not verified")
+	}
+	if over, refusedNow := d.overLimit(route, delivery.Now, true); refusedNow {
+		return over
+	}
+	return verified(delivery)
+}
+
+func verified(delivery Delivery) Received {
+	var input any
+	if err := json.Unmarshal(delivery.Body, &input); err != nil {
+		return turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON")
+	}
+	fields, _ := input.(map[string]any)
+	signed := delivery.Route.Signing
+	if signed.Scheme == signing.SchemeSlack && fields["type"] == "url_verification" {
+		challenge, _ := fields["challenge"].(string)
+		return Received{Challenge: challenge}
+	}
+	id := delivery.Header.Get(signed.DeliveryID.Header)
+	if signed.DeliveryID.Field != "" {
+		id = idOf(fields[signed.DeliveryID.Field])
+	}
+	if id == "" {
+		return turnedAway(http.StatusBadRequest, NoDeliveryID, "no delivery id")
+	}
+	return Received{DeliveryID: id, Input: input}
+}
+
+func idOf(value any) string {
+	switch held := value.(type) {
+	case string:
+		return held
+	case float64:
+		return strconv.FormatFloat(held, 'f', -1, 64)
+	default:
+		return ""
+	}
+}
+
+// WebhookActor is who a webhook run records as its starter: the system, as webhook:<source>.
+func WebhookActor(route entries.Route) events.Actor {
+	return events.Actor{Kind: events.ActorSystem, Name: "webhook:" + route.Source}
+}

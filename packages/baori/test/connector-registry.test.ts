@@ -97,7 +97,7 @@ void test('a block the contract refuses, or one of another driver than its packa
   }
 })
 
-void test('a connection can name a connector package: it takes a key, and its hosts are the ones the package declares', () =>
+void test('a connection can name a connector package: it takes a key, its hosts are the ones the package declares, and its signing names the key of its secret (AC-19)', () =>
   within(
     {
       ...installedFiles({ [PAYMENTS]: paymentsBlock() }),
@@ -112,6 +112,11 @@ void test('a connection can name a connector package: it takes a key, and its ho
         settings: {},
         env: [{ setting: 'key', key: 'PAYMENTS_API_KEY', fallback: false }],
         hosts: ['api.payments.example'],
+        signing: {
+          scheme: 'hmac-sha256',
+          secret: 'PAYMENTS_WEBHOOK_SECRET',
+          deliveryId: { header: 'X-Payments-Delivery' },
+        },
       })
     },
   ))

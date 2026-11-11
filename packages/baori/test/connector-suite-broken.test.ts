@@ -14,6 +14,14 @@ const broken: readonly (readonly [string, Rule, string | undefined, RegExp])[] =
   ['host-undeclared', rules.host, undefined, /server host files\.notes\.example/u],
   ['no-fake', rules.fake, 'create-note', /the fake has no function of that name/u],
   ['wrong-shape', rules.shape, undefined, /its baori block is not what a connector declares/u],
+  ['webhook-no-scheme', rules.signing, undefined, /names no signing scheme/u],
+  ['webhook-unknown-scheme', rules.signing, undefined, /names the signing scheme "md5"/u],
+  [
+    'webhook-undeclared-secret',
+    rules.signing,
+    undefined,
+    /NOTES_HOOK_SECRET, which its env does not list/u,
+  ],
 ]
 
 void test('AC-43: a sound package passes every check of the suite', async () => {
@@ -21,7 +29,7 @@ void test('AC-43: a sound package passes every check of the suite', async () => 
 })
 
 for (const [name, rule, tool, sentence] of broken) {
-  void test(`AC-43: the ${name} package fails naming ${rule} and no other rule`, async () => {
+  void test(`AC-43, AC-24: the ${name} package fails naming ${rule} and no other rule`, async () => {
     const findings = await found(name)
     assert.deepEqual(
       findings.map((one) => [one.rule, one.tool]),

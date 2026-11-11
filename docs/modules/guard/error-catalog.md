@@ -8,13 +8,34 @@ Every refusal the front door answers, with its status, sentence, cause and fix. 
 | 403 | `This key may not make this call. Ask for a key that may, or see baori key:create.` | A valid key without `<agent>:run`, `<group>:*` or `operator` for the route; reload or workers without `operator`; a live answer from another machine without `operator` | Ask for a key that may |
 | 403 or 401 | The 403 or 401 sentence above | `tools/call` naming no agent routed `mcp` answers as a tool the caller may not call, so a call cannot learn which tools exist | Call a listed tool |
 | 403 | `This agent has no http or mcp route, so it cannot be started from outside. Add a route for it in entries/ and build again.` | `POST /api/runs` for an agent with no http or mcp route, after the key check | Route it in `entries/` |
-| 429, `Retry-After` | `Too many calls with this key. Try again in <n> seconds.` | Over the route's fixed window for this key | Wait the stated time |
+| 429, `Retry-After` | `Too many calls with this key. Try again in <n> seconds.` | The caller's token bucket on the route is empty: it holds `burst` tokens (the count when no burst is set) and refills count tokens per span | Wait the stated time |
+| 422 | `This Idempotency-Key was already used for a different request. Send a new key for a new request.` | An http call reusing an `Idempotency-Key` of the same caller and route with a different body, within the repeat window | Send a new key |
+| 202, `Idempotent-Replayed: true` | `{"runId": ...}` of the first call | A repeat of an `Idempotency-Key` or a webhook delivery id with the same body, within the repeat window | Nothing: it is the first call's answer |
 | 422 | `reading the routes: the entries file cannot be routed from: this guard runs with --allow-remote, so it refuses an open route; remove .public() and build again` | A reload or a swap that brings in an open route on a guard started with `--allow-remote`; the previous plans and routes stay | Remove `.public()` |
-| 422 | `reading the routes: <file>: the entries file cannot be routed from: <problem>` | `POST /api/reload` or a swap with a broken `.baori/entries.json`; the previous plans and routes stay | Build again |
+| 422 | `reading the routes: <file>: the entries file cannot be routed from: <problem>` | `POST /api/reload` or a swap with a broken `.baori/entries.json`, including a webhook route with no signing; the previous plans and routes stay | Build again |
 
 `guard serve --allow-remote` refuses to start while `.baori/entries.json` holds an open route: `guard serve: --allow-remote is refused while entries.json holds an open route, since a proxy on this machine makes outside callers look local; remove .public() and build again`. A 409 for an approval already answered reaches only a key that may see its run; any other key gets the 403 above. The `Bearer` scheme is read in any letter case.
 
 At start, a missing or broken `.baori/entries.json` routes nothing and logs one sentence: `nothing is routed, as the entries file cannot be read: run baori build`.
+
+## Webhook deliveries
+
+`POST /webhooks/<source>` answers a signed delivery. A refusal is written to the guard log with its reason and source only, never a header, signature or secret, and writes no event.
+
+| Status | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| 401 | `This delivery could not be verified. Check that the sender signs it with this connection's signing secret, then send it again.` | A missing or malformed signature header, a tampered body, the wrong secret, an unknown scheme, or a timestamp more than 5 minutes old or ahead | Sign with the connection's secret |
+| 503 | `This webhook cannot be verified, as its signing secret <KEY> is not set on the guard. Set <KEY> in .env or the environment, then restart the guard.` | The env key the connection names for its signing secret is not set | Set the key |
+| 429, `Retry-After` | `Too many deliveries from this sender. Try again in <n> seconds.` | The source's bucket is empty; it is checked before the signature and spent only by a verified delivery | The sender retries later |
+| 422 | `This delivery's body is not JSON, so it cannot start a run. Send the event as JSON.` | A verified body that is not JSON | Send JSON |
+| 422 | `This delivery does not match the input of the agent: <field path> <rule>. Send a body its input schema accepts.` | A verified body the agent's input schema refuses; the field's value is never echoed | Send the fields the agent takes |
+| 400 | `This delivery carries no delivery id, so a retry of it could start a second run. Send it with the delivery id its sender sets.` | A verified delivery with no id in its header or field | Send the id |
+| 422 | `This delivery id was already used for a different delivery. Send a new delivery id for a new delivery.` | A delivery id seen within the repeat window with another body | Send a new id |
+| 200 | `{"challenge": ...}` | A signed Slack `url_verification`; no run starts | Nothing |
+
+## Run output
+
+A run whose output the agent's output schema refuses ends failed with the code `output_invalid` and the sentence `The output of <agent> does not match its output schema: <field path> <rule>. The output was held back and not stored; fix what the agent returns.` The output is not recorded in `RUN_FINISHED`, the run API, the stream or MCP. A missing or null output is checked the same way, and its field path reads `the value`; only an agent with no output schema has its output not checked.
 
 ## Connection refusals at execute
 

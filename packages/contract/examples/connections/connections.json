@@ -41,6 +41,32 @@
         "api.desk.example"
       ]
     },
+    "hooks": {
+      "driver": "webhook",
+      "settings": {
+        "encoding": "hex",
+        "signatureHeader": "X-Hook-Signature",
+        "timestampHeader": "X-Hook-Timestamp",
+        "deliveryHeader": "X-Hook-Id"
+      },
+      "env": [
+        {
+          "setting": "secret",
+          "key": "HOOKS_WEBHOOK_SECRET",
+          "fallback": false
+        }
+      ],
+      "signing": {
+        "scheme": "hmac-sha256",
+        "secret": "HOOKS_WEBHOOK_SECRET",
+        "deliveryId": {
+          "header": "X-Hook-Id"
+        },
+        "signatureHeader": "X-Hook-Signature",
+        "timestampHeader": "X-Hook-Timestamp",
+        "encoding": "hex"
+      }
+    },
     "payments": {
       "driver": "fakes",
       "settings": {},
@@ -50,6 +76,48 @@
       "driver": "fakes",
       "settings": {},
       "env": []
+    },
+    "stripe": {
+      "driver": "stripe",
+      "settings": {},
+      "env": [
+        {
+          "setting": "key",
+          "key": "STRIPE_API_KEY",
+          "fallback": false
+        }
+      ],
+      "hosts": [
+        "api.stripe.com"
+      ],
+      "signing": {
+        "scheme": "stripe",
+        "secret": "STRIPE_WEBHOOK_SECRET",
+        "deliveryId": {
+          "field": "id"
+        }
+      }
+    },
+    "team-chat": {
+      "driver": "slack",
+      "settings": {},
+      "env": [
+        {
+          "setting": "key",
+          "key": "SLACK_BOT_TOKEN",
+          "fallback": false
+        }
+      ],
+      "hosts": [
+        "slack.com"
+      ],
+      "signing": {
+        "scheme": "slack",
+        "secret": "SLACK_SIGNING_SECRET",
+        "deliveryId": {
+          "field": "event_id"
+        }
+      }
     },
     "tracker": {
       "driver": "mcp",

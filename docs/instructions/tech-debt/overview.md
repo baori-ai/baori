@@ -1,4 +1,10 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M75WAAN0CK93VPY07MDTYH2X](TD-01M75WAAN0CK93VPY07MDTYH2X.md) (follow-up, medium): Connector event triggers
+- [TD-01M75WAA3T1F9T682W9NNS7XRT](TD-01M75WAA3T1F9T682W9NNS7XRT.md) (follow-up, medium): L9 approval channel drivers call the signing package
+- [TD-01M75WA9GXY3DEDHNY4TN1RQQT](TD-01M75WA9GXY3DEDHNY4TN1RQQT.md) (gap, medium): One signing secret per connection, no rotation overlap
+- [TD-01M75WA8Y1R3WV5D95TST6MTC5](TD-01M75WA8Y1R3WV5D95TST6MTC5.md) (debt, medium): Rate limit buckets live in guard memory only
+- [TD-01M75WA8BMMABQ66B0V5DMB5M1](TD-01M75WA8BMMABQ66B0V5DMB5M1.md) (debt, medium): Repeat records live in guard memory only
+- [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) (follow-up, medium): Returning a run's output on the way in
 - [TD-01M75N55C4ZXMNY80EYXS3C2S3](TD-01M75N55C4ZXMNY80EYXS3C2S3.md) (gap, low): MCP servers over stdio are not supported
 - [TD-01M75N51V1SEXHWX8P66NCJ2NN](TD-01M75N51V1SEXHWX8P66NCJ2NN.md) (gap, medium): API description and package tools have no live HTTP executor
 - [TD-01M75EVDNABZ0G0C1V7K0SKVMF](TD-01M75EVDNABZ0G0C1V7K0SKVMF.md) (gap, medium): A live guard does not compare an MCP server's tools with the pinned hashes at start
@@ -14,12 +20,8 @@
 - [TD-01M6X6KSWN8EQBKC2SEVZ1ACME](TD-01M6X6KSWN8EQBKC2SEVZ1ACME.md) (gap, medium): baori.config.ts is imported in the calling process, unsealed
 - [TD-01M6X5XEZYAD08VERY0FTEV4XQ](TD-01M6X5XEZYAD08VERY0FTEV4XQ.md) (follow-up, low): The journey drawing's start says A ticket arrives for every agent
 - [TD-01M6TWBSY4YGEJG4XGJFJ6G73G](TD-01M6TWBSY4YGEJG4XGJFJ6G73G.md) (follow-up, low): Schedule catch-up for times missed while the guard was down
-- [TD-01M6TWBSBBABJ0QAFQNSQB430F](TD-01M6TWBSBBABJ0QAFQNSQB430F.md) (follow-up, medium): Output returned on the entry point that started a run
-- [TD-01M6TWBRREN9H611NFYQA64GR5](TD-01M6TWBRREN9H611NFYQA64GR5.md) (follow-up, high): Protection against a repeated call on a way in
-- [TD-01M6TWBR5CF7WSHS7R9W7EWW7J](TD-01M6TWBR5CF7WSHS7R9W7EWW7J.md) (follow-up, low): Rate limits beyond a fixed window per key per route
 - [TD-01M6TWBQJR2E8PGXCV2PM511YJ](TD-01M6TWBQJR2E8PGXCV2PM511YJ.md) (follow-up, low): Chat and intent routing as a way in
 - [TD-01M6TWBPZVVWACE7A3FR5DWQ1W](TD-01M6TWBPZVVWACE7A3FR5DWQ1W.md) (follow-up, medium): The user and client (OAuth) auth kinds
-- [TD-01M6TWBPCQ0WTF1CB7HZKV79JY](TD-01M6TWBPCQ0WTF1CB7HZKV79JY.md) (follow-up, medium): Webhooks and their signing as a way in
 - [TD-01M6T8ZZZAHQWCBKE4RA3MHC8K](TD-01M6T8ZZZAHQWCBKE4RA3MHC8K.md) (debt, low): Two root AC-3 golden tests skip since a later commit changed the contract examples
 - [TD-01M6T7668HF86BTY26DY0DJCHT](TD-01M6T7668HF86BTY26DY0DJCHT.md) (debt, low): With the panel closed a long flow is a thin band with text near 8px at 1920
 - [TD-01M6SJG2BWZ9C6Q4KECZD6VHH1](TD-01M6SJG2BWZ9C6Q4KECZD6VHH1.md) (gap, low): Runs are lost when baori dev itself restarts

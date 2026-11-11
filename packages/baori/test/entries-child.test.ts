@@ -75,8 +75,8 @@ void test('AC-9: an entry API refusal keeps its code and names the file', async 
   const project = { ...(await shop()), entryFiles: ['bad/later.ts'] }
   await stops(
     readEntries(project),
-    'entry-later-kind',
-    /^In bad\/later.ts: The way in webhook:zendesk/,
+    'entry-webhook-string',
+    /^In bad\/later.ts: The way in webhook:zendesk is not a way string/,
   )
 })
 

@@ -1,4 +1,5 @@
 import { badWay, laterKind } from '../errors/entries.js'
+import { webhookString } from '../errors/config/webhooks.js'
 
 /** A way in read from its string: http with an optional path, or mcp. */
 export type Way = { readonly kind: 'http'; readonly path?: string } | { readonly kind: 'mcp' }
@@ -16,6 +17,15 @@ export function parseWay(way: string): Way {
   if (way === 'mcp') return { kind: 'mcp' }
   if (way === 'http') return { kind: 'http' }
   if (way.startsWith('http:')) return { kind: 'http', path: checkedPath(way.slice(5), way) }
-  if (way === 'chat' || way.startsWith('webhook')) throw laterKind(way)
+  if (way.startsWith('webhook')) throw webhookString(way)
+  if (way === 'chat') throw laterKind(way)
   throw badWay(way)
+}
+
+const SOURCE = /^[a-z0-9][a-z0-9-]*$/
+
+/** Checks a webhook source: lowercase letters, digits and hyphens, as webhook:<source> in agent.yaml. */
+export function checkedSource(source: string): string {
+  if (!SOURCE.test(source)) throw badWay(`webhook:${source}`)
+  return source
 }

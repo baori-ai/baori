@@ -20,6 +20,13 @@
     "description": "openapi.json",
     "fake": "fake.js",
     "version": "1",
+    "webhook": {
+      "signing": "hmac-sha256",
+      "secret": "NOTES_SIGNING_KEY",
+      "deliveryId": {
+        "header": "X-Notes-Delivery"
+      }
+    },
     "suite": 1,
     "baori": ">=0.1.0",
     "tools": {

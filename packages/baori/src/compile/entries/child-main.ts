@@ -18,6 +18,9 @@ export interface ChildRoute {
   readonly path?: string
   readonly group?: GroupSettings
   readonly schedule?: ScheduleDraft
+  readonly source?: string
+  readonly signedWith?: string
+  readonly repeatWindow?: string
   readonly open: boolean
 }
 

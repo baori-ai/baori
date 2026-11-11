@@ -78,3 +78,18 @@ void test('AC-56: an mcp connection holding its token as a setting value is stil
   tracker.token = 'fake-key'
   assert.equal(checkConnections(broken).ok, false)
 })
+
+void test('AC-19: a compiled signing object holds names only and refuses a value-like field', () => {
+  const document = compiled()
+  assert.equal(checkConnections(document).ok, true)
+  const connections = document.connections as Record<string, Record<string, unknown>>
+  const hooks = connections.hooks ?? {}
+  const leaked = {
+    ...document,
+    connections: {
+      ...connections,
+      hooks: { ...hooks, signing: { ...(hooks.signing as object), value: 'x' } },
+    },
+  }
+  assert.equal(checkConnections(leaked).ok, false)
+})

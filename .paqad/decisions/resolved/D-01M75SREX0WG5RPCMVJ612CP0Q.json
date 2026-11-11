@@ -1,0 +1,52 @@
+{
+  "id": "D-01M75SREX0WG5RPCMVJ612CP0Q",
+  "category": "intake.requirement",
+  "title": "Entries: remembered repeats and rate counts held only in the guard's memory",
+  "context": "Plan Q9: a restart forgets them and two guards do not share them. They sit behind the Store interface with a memory implementation (EX-solution-architect-3).",
+  "options": [
+    {
+      "option_key": "memory-td",
+      "label": "Accept for now and record each as a TD for a lasting shared store",
+      "one_line_preview": "Accept for now and record each as a TD for a lasting shared store",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "durable",
+      "label": "Make them survive a restart in this change",
+      "one_line_preview": "Make them survive a restart in this change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "memory-td",
+  "created_at": "2026-11-11T17:16:16.160Z",
+  "status": "resolved",
+  "change": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "The only related earlier answer, D-01M75S9PAFXB4FBGCTGGV2Z2CQ, settles the Idempotency-Key scope and the different-body refusal; it does not decide this question, and no other title in the history covers webhooks, repeats or output checks."
+  },
+  "chosen": "memory-td",
+  "rationale": "Developer answered in the spec questions round.",
+  "resolved_at": "2026-11-11T17:20:59.184Z",
+  "decision_id": "D-01M75SREX0WG5RPCMVJ612CP0Q",
+  "fingerprint": "sha256:2535ddf67f71f9f28cad2ce0d3bad6cf225ce724dd4a49d1e75027ff2cde66cb",
+  "question": "Entries: remembered repeats and rate counts held only in the guard's memory",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "ttl_until": "2026-11-25T17:16:16.160Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "memory-td",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-11T17:20:59.184Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer answered in the spec questions round."
+  }
+}

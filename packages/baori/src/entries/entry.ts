@@ -1,17 +1,37 @@
 import { groupSettings, type GroupOptions } from './group.js'
 import { record, withGroup, type AgentClass, type Recorded } from './recorder.js'
 import { Schedule } from './Schedule.js'
-import { checkedPath, parseWay } from './ways.js'
+import { parseRepeatWindow } from './rate-limit.js'
+import { checkedPath, checkedSource, parseWay } from './ways.js'
 
-/** What registering a way in gives back: .public() marks it open to a call with no key. */
+/**
+ * What registering a way in gives back: .public() marks it open to a call with no key, and
+ * .repeatWindow('12 hours') sets how long a repeated call answers the run it first started.
+ */
 export interface EntryHandle {
   public(): EntryHandle
+  repeatWindow(text: string): EntryHandle
+}
+
+/** What entry.webhook gives back: .signedWith(connection) names whose secret signs it. */
+export interface WebhookHandle {
+  signedWith(connection: string): WebhookHandle
+  repeatWindow(text: string): WebhookHandle
+}
+
+function windowed(routes: readonly Recorded[], text: string): void {
+  parseRepeatWindow(text)
+  for (const route of routes) route.repeatWindow = text
 }
 
 function handle(routes: readonly Recorded[]): EntryHandle {
   const opened: EntryHandle = {
     public() {
       for (const route of routes) route.open = true
+      return opened
+    },
+    repeatWindow(text) {
+      windowed(routes, text)
       return opened
     },
   }
@@ -35,6 +55,21 @@ function mcp(agent: AgentClass): EntryHandle {
   return handle([record({ kind: 'mcp', agent })])
 }
 
+function webhook(source: string, agent: AgentClass): WebhookHandle {
+  const route = record({ kind: 'webhook', source: checkedSource(source), agent })
+  const signed: WebhookHandle = {
+    signedWith(connection) {
+      route.signedWith = connection
+      return signed
+    },
+    repeatWindow(text) {
+      windowed([route], text)
+      return signed
+    },
+  }
+  return signed
+}
+
 function schedule(agent: AgentClass): Schedule {
   const draft = {}
   record({ kind: 'schedule', agent, schedule: draft })
@@ -47,8 +82,9 @@ function group(options: GroupOptions, body: () => void): EntryHandle {
 
 /**
  * Registers ways into an agent from a file in entries/: entry(['http:/refunds', 'mcp'], Refund),
- * entry.http('/refunds', Refund), entry.mcp(Refund) or
+ * entry.http('/refunds', Refund), entry.mcp(Refund),
+ * entry.webhook('zendesk', Refund).signedWith('zendesk') or
  * entry.schedule(NightlyReport).daily().at(6).in('Europe/Amsterdam'); entry.group({ prefix, by,
- * rateLimit }, () => { ... }) shares its settings with every way its body registers.
+ * rateLimit, burst }, () => { ... }) shares its settings with every way its body registers.
  */
-export const entry = Object.assign(ways, { http, mcp, schedule, group })
+export const entry = Object.assign(ways, { http, mcp, webhook, schedule, group })

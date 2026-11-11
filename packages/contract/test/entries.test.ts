@@ -35,7 +35,7 @@ void test('AC-14: the example entries document passes checkEntries', () => {
 
 void test('AC-14: a hand-broken entries document fails checkEntries', () => {
   const broken = example()
-  broken.routes[0] = { ...broken.routes[0], kind: 'webhook' }
+  broken.routes[0] = { ...broken.routes[0], kind: 'chat' }
   assert.equal(checkEntries(broken).ok, false)
   const extra = example()
   extra.routes[1] = { ...extra.routes[1], secret: 'x' }
@@ -89,4 +89,32 @@ void test('AC-14: the calendar schedules example passes checkEntries', () => {
   const text = readFileSync(join(here, '..', 'examples', 'entries', 'schedules.json'), 'utf8')
   const result = checkEntries(JSON.parse(text))
   assert.ok(result.ok, result.ok ? '' : explain(result.problems))
+})
+
+void test('AC-23: a webhook route with its source, signature auth and signing passes, and its fields are closed', () => {
+  const document = example()
+  const webhook = document.routes.find((route) => route.kind === 'webhook')
+  assert.ok(webhook)
+  assert.equal(checkEntries(document).ok, true)
+  const leaky = example()
+  const at = leaky.routes.findIndex((route) => route.kind === 'webhook')
+  const signing = {
+    ...(leaky.routes[at]?.signing as Record<string, unknown>),
+    value: 'fake-secret',
+  }
+  leaky.routes[at] = { ...leaky.routes[at], signing }
+  assert.equal(checkEntries(leaky).ok, false)
+  const unknownScheme = example()
+  const scheme = {
+    ...(unknownScheme.routes[at]?.signing as Record<string, unknown>),
+    scheme: 'md5',
+  }
+  unknownScheme.routes[at] = { ...unknownScheme.routes[at], signing: scheme }
+  assert.equal(checkEntries(unknownScheme).ok, false)
+})
+
+void test('AC-25: a rate limit takes a burst of at least one and keeps count and per', () => {
+  const document = example()
+  document.routes[1] = { ...document.routes[1], rateLimit: { count: 60, per: 'min', burst: 0 } }
+  assert.equal(checkEntries(document).ok, false)
 })

@@ -71,6 +71,9 @@
       "enum": ["json", "form"],
       "description": "How a request body is sent: as JSON, the default, or form-encoded."
     },
+    "webhook": {
+      "$ref": "#/$defs/webhook"
+    },
     "suite": {
       "type": "integer",
       "minimum": 1,
@@ -194,6 +197,42 @@
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
         }
       }
+    },
+    "webhook": {
+      "type": "object",
+      "required": ["signing", "secret"],
+      "additionalProperties": false,
+      "description": "How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.",
+      "properties": {
+        "signing": {
+          "type": "string",
+          "enum": ["stripe", "slack", "hmac-sha256"]
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "The env key of the signing secret; it is listed under env too."
+        },
+        "deliveryId": {
+          "$ref": "#/$defs/deliveryId"
+        }
+      }
+    },
+    "deliveryId": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where a delivery carries its id: a header, or a top-level field of the JSON body.",
+      "properties": {
+        "header": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+$"
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        }
+      },
+      "minProperties": 1
     }
   }
 }

@@ -7,7 +7,7 @@ import { runConfig } from '../src/compile/config/run-config.js'
 import { drivers } from '../src/connections/drivers.js'
 
 void test('the built-in registry holds http with hosts and fakes with no settings', () => {
-  assert.deepEqual([...drivers.keys()], ['fakes', 'http', 'mcp', 'openapi'])
+  assert.deepEqual([...drivers.keys()], ['fakes', 'http', 'mcp', 'openapi', 'webhook'])
   assert.equal(drivers.get('http')?.hosts, true)
   assert.deepEqual(drivers.get('fakes')?.accepts, [])
 })

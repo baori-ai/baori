@@ -12,24 +12,46 @@ const (
 	KindHTTP     = "http"
 	KindMCP      = "mcp"
 	KindSchedule = "schedule"
+	KindWebhook  = "webhook"
 )
 
 // The auth kinds of a route.
 const (
 	AuthKey  = "api-key"
 	AuthNone = "none"
+	AuthSign = "signature"
 )
 
 // Auth is who may call a route.
 type Auth struct {
-	Kind  string `json:"kind"`
-	Scope string `json:"scope,omitempty"`
+	Kind       string `json:"kind"`
+	Scope      string `json:"scope,omitempty"`
+	Connection string `json:"connection,omitempty"`
 }
 
-// RateLimit is a fixed window per key per route.
+// RateLimit is a token bucket per caller per route: Burst tokens, Count when it states none, refilled Count per span.
 type RateLimit struct {
 	Count int    `json:"count"`
 	Per   string `json:"per"`
+	Burst int    `json:"burst,omitempty"`
+}
+
+// DeliveryID is where a webhook delivery carries its id: a header or a top-level field of the JSON body.
+type DeliveryID struct {
+	Header string `json:"header,omitempty"`
+	Field  string `json:"field,omitempty"`
+}
+
+// Signing is how a webhook delivery is verified, copied from its connection. Secret is the env key, never a value.
+type Signing struct {
+	Scheme          string     `json:"scheme"`
+	Connection      string     `json:"connection"`
+	Secret          string     `json:"secret"`
+	Tolerance       int        `json:"tolerance"`
+	DeliveryID      DeliveryID `json:"deliveryId"`
+	SignatureHeader string     `json:"signatureHeader,omitempty"`
+	TimestampHeader string     `json:"timestampHeader,omitempty"`
+	Encoding        string     `json:"encoding,omitempty"`
 }
 
 // Schedule is when the clock starts an agent.
@@ -43,16 +65,19 @@ type Schedule struct {
 
 // Route is one way in.
 type Route struct {
-	Kind      string     `json:"kind"`
-	Address   string     `json:"address"`
-	Agent     string     `json:"agent"`
-	Module    string     `json:"module,omitempty"`
-	File      string     `json:"file"`
-	Group     string     `json:"group,omitempty"`
-	Auth      Auth       `json:"auth"`
-	Public    bool       `json:"public"`
-	RateLimit *RateLimit `json:"rateLimit,omitempty"`
-	Schedule  *Schedule  `json:"schedule,omitempty"`
+	Kind         string     `json:"kind"`
+	Source       string     `json:"source,omitempty"`
+	Address      string     `json:"address"`
+	Agent        string     `json:"agent"`
+	Module       string     `json:"module,omitempty"`
+	File         string     `json:"file"`
+	Group        string     `json:"group,omitempty"`
+	Auth         Auth       `json:"auth"`
+	Public       bool       `json:"public"`
+	RateLimit    *RateLimit `json:"rateLimit,omitempty"`
+	Schedule     *Schedule  `json:"schedule,omitempty"`
+	Signing      *Signing   `json:"signing,omitempty"`
+	RepeatWindow int        `json:"repeatWindow,omitempty"`
 }
 
 // Table is every route the guard serves. The empty table routes nothing.
@@ -79,6 +104,17 @@ func (t *Table) HTTP(path string) (Route, bool) {
 	return Route{}, false
 }
 
+// Webhook gives the webhook route at a path.
+func (t *Table) Webhook(path string) (Route, bool) {
+	key := PathKey(path)
+	for _, route := range t.Routes {
+		if route.Kind == KindWebhook && PathKey(route.Address) == key {
+			return route, true
+		}
+	}
+	return Route{}, false
+}
+
 // OfKind gives every route of one kind, in order.
 func (t *Table) OfKind(kind string) []Route {
 	var found []Route
@@ -94,7 +130,7 @@ func (t *Table) OfKind(kind string) []Route {
 func (t *Table) Callable(agent string) []Route {
 	var found []Route
 	for _, route := range t.Routes {
-		if route.Agent == agent && route.Kind != KindSchedule {
+		if route.Agent == agent && (route.Kind == KindHTTP || route.Kind == KindMCP) {
 			found = append(found, route)
 		}
 	}

@@ -202,3 +202,13 @@ type Message struct {
 	Text    string    `json:"text,omitempty"`
 	Created time.Time `json:"created"`
 }
+
+// Repeat is the run a repeated call or delivery answers: who and where it came from (scope), the Idempotency-Key or
+// delivery id (key), the digest of the body that started the run, and when the record is forgotten.
+type Repeat struct {
+	Scope   string
+	Key     string
+	Digest  string
+	RunID   string
+	Expires time.Time
+}

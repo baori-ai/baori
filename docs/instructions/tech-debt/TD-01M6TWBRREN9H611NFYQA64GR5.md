@@ -3,7 +3,7 @@ id: "TD-01M6TWBRREN9H611NFYQA64GR5"
 title: "Protection against a repeated call on a way in"
 kind: "follow-up"
 severity: "high"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/server/door.go"
 found_in:
@@ -15,7 +15,7 @@ session: "6230a64e-fefc-4a5c-92b1-488ed1aa0bb6"
 created_at: "2026-11-07T11:30:07.220Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Built: Idempotency-Key on http and delivery ids on webhooks resolve to the first run, proven by runtime/internal/door/repeat_test.go and runtime/internal/server/webhook_test.go"
 ---
 
 ## What

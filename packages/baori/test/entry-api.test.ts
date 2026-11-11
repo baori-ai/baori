@@ -32,13 +32,18 @@ void test('AC-3: entry.http and entry.mcp register one way each, and .public() m
   ])
 })
 
-void test('AC-9: webhook and chat stop the build as later work, a bad way names itself', () => {
-  for (const way of ['webhook:zendesk', 'chat']) {
-    assert.throws(
-      () => entry([way], Base),
-      (error: unknown) => error instanceof BuildError && error.code === 'entry-later-kind',
-    )
-  }
+void test('AC-9, AC-23: chat stops the build as later work, a webhook string names entry.webhook, a bad way names itself', () => {
+  assert.throws(
+    () => entry(['chat'], Base),
+    (error: unknown) => error instanceof BuildError && error.code === 'entry-later-kind',
+  )
+  assert.throws(
+    () => entry(['webhook:zendesk'], Base),
+    (error: unknown) =>
+      error instanceof BuildError &&
+      error.code === 'entry-webhook-string' &&
+      error.message.includes("entry.webhook('zendesk', Agent).signedWith('<connection>')"),
+  )
   for (const way of ['ftp', 'http:refunds', 'http:/a b']) {
     assert.throws(
       () => entry([way], Base),

@@ -5,13 +5,14 @@ import type { Agent } from '../steps/Agent.js'
 export type AgentClass = new () => Agent
 
 /** The kinds of way in an entries file can register. */
-export type WayKind = 'http' | 'mcp' | 'schedule'
+export type WayKind = 'http' | 'mcp' | 'schedule' | 'webhook'
 
 /** The settings a group shares with every way registered in its body. */
 export interface GroupSettings {
   readonly prefix?: string
   readonly by: string
   readonly rateLimit?: string
+  readonly burst?: number
 }
 
 /** The schedule of a scheduled way, as its verbs set it. */
@@ -30,6 +31,9 @@ export interface Recorded {
   readonly path?: string
   readonly group?: GroupSettings
   readonly schedule?: ScheduleDraft
+  readonly source?: string
+  signedWith?: string
+  repeatWindow?: string
   open: boolean
 }
 

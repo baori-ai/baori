@@ -25,12 +25,13 @@ void test('AC-11: the nightly report counts on fakes with no network', () => {
   assert.deepEqual(new CountRefunds().run(), { count: 0 })
 })
 
-void test('FR-80: refund is routed on http and mcp in the support group, order-status public, the report daily', () => {
+void test('FR-80, AC-11: refund is routed on http, mcp and a signed Zendesk webhook, order-status public, the report daily', () => {
   const text = readFileSync(entriesFile, 'utf8')
   assert.match(
     text,
-    /entry\.group\(\{ prefix: 'support', by: 'api-key:support', rateLimit: '60\/min' \}/,
+    /entry\.group\(\{ prefix: 'support', by: 'api-key:support', rateLimit: '60\/min', burst: 120 \}/,
   )
+  assert.match(text, /entry\.webhook\('zendesk', Refund\)\.signedWith\('zendesk'\)/)
   assert.match(text, /entry\(\['http:\/refunds', 'mcp'\], Refund\)/)
   assert.match(text, /entry\.http\('\/order-status', OrderStatus\)\.public\(\)/)
   assert.match(
