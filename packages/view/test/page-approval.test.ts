@@ -105,6 +105,11 @@ void test('AC-26: escape closes the panel, returns focus to the node, keeps it p
   try {
     await page.focus(amount)
     await page.keyboard.press('Escape')
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.panel') === null &&
+        document.activeElement?.getAttribute('data-step') === 'largeRefund',
+    )
     assert.equal(await page.locator('.panel').count(), 0)
     assert.equal(
       await page.evaluate(() => document.activeElement?.getAttribute('data-step')),
