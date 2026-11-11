@@ -6,7 +6,11 @@ export interface Ticket {
   readonly tools: readonly string[]
   readonly connections: readonly string[]
   readonly steps: string
+  /** The fields of the agent's input, as zod source. Without it: a query and a title. */
+  readonly input?: string
 }
+
+const fields = '{ query: z.string(), title: z.string() }'
 
 const list = (name: string, lines: readonly string[]): string =>
   lines.length === 0 ? '' : `${name}:\n${lines.map((line) => `  ${line}\n`).join('')}`
@@ -29,7 +33,7 @@ export function writeTicket(root: string, ticket: Ticket): void {
     `import { z } from 'zod'\n\n` +
       `import { Agent, tool, type AgentFlow } from '../../../../../../src/index.js'\n\n` +
       'export default class Ticket extends Agent {\n' +
-      '  override readonly input = z.object({ query: z.string(), title: z.string() })\n' +
+      `  override readonly input = z.object(${ticket.input ?? fields})\n` +
       '  override readonly output = z.object({})\n\n' +
       '  override flow(): AgentFlow {\n' +
       `    void tool\n    return this${ticket.steps}\n  }\n}\n`,

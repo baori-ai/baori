@@ -1,4 +1,5 @@
 import { unrecorded } from '../../errors/connectors/fakes.js'
+import { exampleOf } from '../openapi/example.js'
 import { readAnswers, recordedCall } from '../recorded.js'
 import { connectorTool } from '../tool-table.js'
 
@@ -21,8 +22,9 @@ export function useAnswers(project: string): void {
 /**
  * Answers a connector tool on fakes, after a test's own fake had its turn: the recorded answer of
  * the same call when there is one. The answers file is read at each call, so a call recorded while
- * the worker runs answers on the next play. An MCP tool with no recorded answer stops with the
- * sentence that names the record command.
+ * the worker runs answers on the next play. With none recorded, an MCP tool stops with the sentence
+ * that names the record command, and a tool of an API description answers with example values
+ * its output schema accepts.
  */
 export function connectorAnswer(name: string, input: unknown): FakeAnswer {
   const tool = connectorTool(name)
@@ -30,5 +32,6 @@ export function connectorAnswer(name: string, input: unknown): FakeAnswer {
   const asked = { tool: part, hash: tool.hash, input }
   const recorded = recordedCall(readAnswers(root, tool.connection), asked)
   if (recorded !== undefined) return { output: recorded.answer, source: 'recorded' }
-  throw unrecorded(tool.connection, part)
+  if (tool.source === 'mcp') throw unrecorded(tool.connection, part)
+  return { output: exampleOf(tool.output), source: 'example' }
 }
