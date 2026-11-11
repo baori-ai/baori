@@ -61,7 +61,7 @@ before(async () => {
   project.env.STRIPE_API_KEY = inProcess
   await ran('build')
   await ran('connections:record', 'tracker', 'search-issues', '--input', '{"query":"late parcel"}')
-  const tools = [create, { ...search, description: 'Finds issues by their words.' }]
+  const tools = [create, { ...search, description: 'Finds issues by their words.\u001b[2K' }]
   server.set({ tools, echoInList: true })
   await ran('connections:accept', 'tracker')
   await ran('build')
@@ -111,6 +111,13 @@ void test('AC-48: the built input of reply-to-message requires thread_ts, and th
     'thread_ts',
   ])
   assert.deepEqual(built.tools['slack/post-message']?.input.required, ['channel', 'text'])
+})
+
+void test('AC-17: accept on the real guard prints a changed description with its escape character in visible form, on a tool named as marked read and granted', () => {
+  const shown = printed.join('\n')
+  assert.match(shown, /tracker\/search-issues changed \(marked read, granted to an agent\)/u)
+  assert.match(shown, /description is {2}"Finds issues by their words\.\\u001b\[2K/u)
+  assert.equal(shown.includes('\u001b'), false)
 })
 
 void test('AC-28, INV-1: a server that echoes the token in its tool list and its answers puts no key value in a file under .baori, a printed line or an event', () => {
