@@ -148,4 +148,5 @@ export const customHandlers: Readonly<
   'write.sent': written,
   'write.reconciled': written,
   'run.parked': parked,
+  'connector.called': same,
 }
