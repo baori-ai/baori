@@ -11,6 +11,8 @@
     "packages/*/src",
     "packages/*/test",
     "packages/*/scripts",
+    "packages/connector-slack/index.d.ts",
+    "packages/connector-stripe/index.d.ts",
     "packages/model-anthropic/index.d.ts",
     "packages/model-local/index.d.ts",
     "packages/model-openai/index.d.ts",

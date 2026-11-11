@@ -38,6 +38,28 @@
         "@baori/view"
       ]
     },
+    "packages/connector-slack": {
+      "entry": [
+        "index.js",
+        "fake.js",
+        "test/*.test.js"
+      ],
+      "project": [
+        "*.js",
+        "test/*.js"
+      ]
+    },
+    "packages/connector-stripe": {
+      "entry": [
+        "index.js",
+        "fake.js",
+        "test/*.test.js"
+      ],
+      "project": [
+        "*.js",
+        "test/*.js"
+      ]
+    },
     "packages/view": {
       "entry": [
         "test/*.test.ts"
