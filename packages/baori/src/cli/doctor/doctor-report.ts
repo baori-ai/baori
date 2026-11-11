@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { checkConnections, checkPlan, type Connections } from '@baori/contract'
+import { checkConnections, checkEntries, checkPlan, type Connections } from '@baori/contract'
 
 import { environmentKeys, type Environment } from '../../config.js'
 import { registerDrivers } from '../../connections/drivers.js'
@@ -11,7 +11,8 @@ import { asPackageDriver, connectorPackages } from '../../connectors/package/reg
 import { asDriver, modelDrivers } from '../../models/registry.js'
 import { doctorBadFile, doctorNoBuild } from '../../errors/config/doctor.js'
 import { connectionsFile } from '../build/config-files.js'
-import { plansFolder } from '../build/plans-folder.js'
+import { entriesFile, plansFolder } from '../build/plans-folder.js'
+import { signedConnections } from '../../webhooks/signing.js'
 
 /** The version of the doctor's JSON shape, raised when the shape changes. */
 const doctorFormat = 1
@@ -62,6 +63,13 @@ function grantedIn(root: string): Set<string> {
   )
 }
 
+function signedIn(root: string): Set<string> {
+  if (!existsSync(join(root, entriesFile))) return new Set()
+  const checked = checkEntries(parsed(root, entriesFile))
+  if (!checked.ok) throw doctorBadFile(entriesFile)
+  return signedConnections(checked.value)
+}
+
 /** Judges every compiled connection; ready unless live mode finds a granted connection grey. */
 export function doctorReport({ root, mode, environment }: DoctorAsk): DoctorReport {
   registerDrivers(modelDrivers(root).map(asDriver))
@@ -70,7 +78,8 @@ export function doctorReport({ root, mode, environment }: DoctorAsk): DoctorRepo
   const granted = grantedIn(root)
   const present = environmentKeys(root, environment)
   const pins = pinStates(root, connections)
-  const rows = connectionHealth(connections, { granted, present, pins })
+  const signed = signedIn(root)
+  const rows = connectionHealth(connections, { granted, present, pins, signed })
   const blocked = rows.some((row) => row.granted && row.state === 'grey')
   return { doctor: doctorFormat, mode, ready: mode === 'fakes' || !blocked, connections: rows }
 }

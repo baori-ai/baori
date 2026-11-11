@@ -62,6 +62,16 @@ override flow(): AgentFlow {
 
 On fakes the answer comes from `fake.js`, with no key and no network.
 
+## Webhooks
+
+Stripe signs each event it sends. This package declares the stripe signing scheme, the env key `STRIPE_WEBHOOK_SECRET` and the delivery id field `id`, so a project can route events in with no check code:
+
+```ts
+entry.webhook('stripe', Agent).signedWith('stripe')
+```
+
+The guard checks the Stripe-Signature header over the raw body and a five minute timestamp window before anything runs, and a retry with the same `id` answers the run it first started. Set `STRIPE_WEBHOOK_SECRET` in `.env` or the environment; `baori doctor` shows the connection grey until it is set. See [Webhooks](../../docs/instructions/webhooks/README.md).
+
 ## Check it
 
 ```sh

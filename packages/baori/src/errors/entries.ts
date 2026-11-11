@@ -3,7 +3,7 @@ import { BuildError } from './BuildError.js'
 export function laterKind(way: string): BuildError {
   return new BuildError(
     'entry-later-kind',
-    `The way in ${way} is not offered yet: webhooks and chat are later work. Use http, http:/path or mcp.`,
+    `The way in ${way} is not offered yet: chat is later work. Use http, http:/path or mcp.`,
   )
 }
 

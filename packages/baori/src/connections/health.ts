@@ -24,6 +24,8 @@ export interface HealthInputs {
   readonly granted: ReadonlySet<string>
   readonly present: ReadonlySet<string>
   readonly pins?: ReadonlyMap<string, PinState>
+  /** The connections a webhook route is signed with, whose signing secret must be set. */
+  readonly signed?: ReadonlySet<string>
 }
 
 type Gap = ConnectorGap
@@ -31,7 +33,15 @@ type Gap = ConnectorGap
 const both = (keys: readonly string[]): string =>
   keys.length === 1 ? (keys[0] ?? '') : `${keys.slice(0, -1).join(', ')} and ${String(keys.at(-1))}`
 
-function gapOf(name: string, connection: Connection, { present, pins }: HealthInputs): Gap {
+/** The env keys a connection needs set: those it reads with no fallback, and its signing secret when a webhook uses it. */
+function neededKeys(name: string, connection: Connection, signed?: ReadonlySet<string>): string[] {
+  const read = connection.env.filter(({ fallback }) => !fallback).map(({ key }) => key)
+  const secret = connection.signing?.secret
+  return secret !== undefined && signed?.has(name) === true ? [...read, secret] : read
+}
+
+function gapOf(name: string, connection: Connection, inputs: HealthInputs): Gap {
+  const { present, pins } = inputs
   const driver = drivers.get(connection.driver)
   if (driver === undefined) {
     return {
@@ -47,9 +57,7 @@ function gapOf(name: string, connection: Connection, { present, pins }: HealthIn
       fix: `Add hosts: ['api.example.com'] to ${name} in config/connections.ts, then run baori build.`,
     }
   }
-  const keys = connection.env
-    .filter(({ key, fallback }) => !fallback && !present.has(key))
-    .map(({ key }) => key)
+  const keys = neededKeys(name, connection, inputs.signed).filter((key) => !present.has(key))
   const unique = [...new Set(keys)]
   if (unique.length === 0) {
     const described = driver.described !== undefined || driver.connector === true
@@ -71,7 +79,7 @@ export function connectionHealth(connections: Connections, inputs: HealthInputs)
         name,
         driver: connection.driver,
         state: gap.missing.length === 0 ? 'green' : 'grey',
-        granted: inputs.granted.has(name),
+        granted: inputs.granted.has(name) || inputs.signed?.has(name) === true,
         ...gap,
       }
     })

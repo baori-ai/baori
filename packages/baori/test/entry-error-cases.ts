@@ -8,7 +8,7 @@ import { loadProject } from '../src/project/load-project.js'
 import { rootOf } from './__fixtures__/compile.js'
 import { Base } from './__fixtures__/shop/base.js'
 
-const registers = (body: () => unknown) => async () => {
+export const registers = (body: () => unknown) => async (): Promise<void> => {
   await Promise.resolve()
   body()
 }
@@ -28,7 +28,7 @@ const entriesOf = (entryFiles: string[] | undefined) => async () => {
   return readEntries({ ...project, entryFiles })
 }
 
-const http = {
+export const http = {
   kind: 'http' as const,
   agent: 'alpha',
   file: 'entries/a.ts',
@@ -36,7 +36,7 @@ const http = {
   public: false,
 }
 
-const crossOf = (routes: object[], input?: object) => async () => {
+export const crossOf = (routes: object[], input?: object) => async (): Promise<unknown> => {
   const project = await loadProject(rootOf('entries-shop'))
   const plan = {
     plan: 1 as const,
@@ -53,8 +53,7 @@ export const entryCases: readonly (readonly [CatalogCode, string, () => Promise<
   ['entries-folder-missing', 'a declared kind with no entries folder', entriesOf(undefined)],
   ['entries-file-failed', 'an entries file that throws', entriesOf(['bad/throws.ts'])],
   ['entry-unknown-agent', 'an entry naming no agent', entriesOf(['bad/stranger.ts'])],
-  ['entry-later-kind', 'a webhook way in', registers(() => entry(['webhook:zendesk'], Base))],
-  ['entry-bad-way', 'a way in with no slash', registers(() => entry.http('refunds', Base))],
+  ['entry-later-kind', 'a chat way in', registers(() => entry(['chat'], Base))],
   [
     'entry-bad-rate-limit',
     'a rate limit per week',
