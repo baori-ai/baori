@@ -66,3 +66,17 @@ Builds the ways in from `entries/` and prints one row per route: kind, address, 
 | `baori key:revoke <name>` | Removes the key. The guard refuses it from its next call |
 
 Permissions, the dev key and the refusals are on [the keys page](../../../../instructions/keys/README.md). Each refusal is a sentence of the [error catalog](../../error-catalog.md).
+
+## `baori connections:accept <connection>`
+
+Asks the MCP server of the one named connection for its tool list, shows what changed against `.baori/pinned/<connection>.json`, and writes the pinned file whole. It takes one connection name and no flag. With nothing changed it says so and writes nothing. A name that is no MCP connection stops it, with the MCP connections listed.
+
+## `baori connections:record <connection> <tool> --input '<json>'`
+
+Runs one call of a pinned MCP tool once, through the guard, and stores the answer in `.baori/pinned/<connection>.answers.json`. With no `--input` the input is `{}`. A tool not marked read is sent only after a yes at the terminal, asked for each call, and with no terminal it is refused. Before saving it prints the call and the answer and warns that the file is committed. It exits 0 when an answer was stored or the person said no, and 1 with a sentence otherwise.
+
+## `baori make:connector <name> [--scope <scope>]`
+
+Writes a new connector package from fixed templates into `connector-<name>/` under the working directory: `@baori/connector-<name>`, or `@<scope>/baori-connector-<name>` with `--scope`. A folder that is already there stops it and is not touched. The package passes the connector suite with one example tool.
+
+These three are described on [the connectors page](../../../../instructions/connectors/README.md) and [the authoring page](../../../../instructions/connectors/authoring.md).

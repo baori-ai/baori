@@ -12,7 +12,7 @@ JSON Lines: one event per line. Required on every event: `type`, `timestamp` (ep
 
 AG-UI, names and fields unchanged: `RUN_STARTED`, `RUN_FINISHED`, `RUN_ERROR`, `STEP_STARTED`, `STEP_FINISHED`, `TOOL_CALL_START`, `TOOL_CALL_ARGS`, `TOOL_CALL_END`, `TOOL_CALL_RESULT`, `TEXT_MESSAGE_START`, `TEXT_MESSAGE_CONTENT`, `TEXT_MESSAGE_END`, `STATE_SNAPSHOT`, `CUSTOM`.
 
-A `CUSTOM` event requires `name` and `value` (an object). `name` is one of 22 values:
+A `CUSTOM` event requires `name` and `value` (an object). `name` is one of 26 values:
 
 | Area | Names |
 | --- | --- |
@@ -20,7 +20,9 @@ A `CUSTOM` event requires `name` and `value` (an object). `name` is one of 22 va
 | Live only | `model.text`, never in the event log |
 | Flow | `gate.stopped`, `wait.started`, `wait.ended`, `fallback.used`, `agent.started`, `agent.finished`, `run.parked` |
 | Writes | `write.sent`, `write.reconciled` |
-| Money | `cost.updated`, `budget.stopped` |
+| Money | `cost.updated`, `budget.stopped`, `budget.raised` |
+| Models | `model.attempt` |
+| Connectors | `connector.called`, one per connector tool the guard ran or refused |
 | Data and guard | `data.flow`, `guard.blocked` |
 | Channels | `notify.sent` |
 
