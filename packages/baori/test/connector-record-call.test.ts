@@ -95,6 +95,16 @@ void test('an answer the server marks as an error is named in visible form and n
     assert.equal(existsSync(answersPath(root, 'tracker')), false)
   }))
 
+void test('AC-28, INV-1: a key value the server echoes in the words of its error is not in the sentence', () =>
+  within(async ({ root, run }) => {
+    const text = 'bad token Bearer fake-key'
+    const failed = { isError: true, content: [{ type: 'text', text }] }
+    const message = await refuses(recordCall(run(failed), late), 'connector-record-failed')
+    assert.equal(message.includes('fake-key'), false)
+    assert.match(message, /not trusted: "bad token Bearer \[TRACKER_TOKEN removed\]"\. Fix/u)
+    assert.equal(existsSync(answersPath(root, 'tracker')), false)
+  }))
+
 void test('an answer that does not fit the pinned output is refused without its body', () =>
   within(async ({ root, run }) => {
     const odd = { structuredContent: { issues: 'body-marker' } }
