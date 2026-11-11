@@ -4,7 +4,7 @@ import { join, resolve, sep } from 'node:path'
 import { checkPinned, pinnedFormat, type PinnedTool, type PinnedTools } from '@baori/contract'
 
 import { writeWhole } from '../../cli/build/write-whole.js'
-import { badPinName, pinUnreadable } from '../../errors/connectors/pins.js'
+import { badPinName, pinEdited, pinUnreadable } from '../../errors/connectors/pins.js'
 import { toolHash } from '../tool-hash.js'
 import { toolNameOf, toolNames } from '../tool-name.js'
 
@@ -71,12 +71,25 @@ function checkedPin(path: string, connection: string): PinnedTools | undefined {
   }
 }
 
-/** The committed pin of a connection, or nothing when it has none yet. */
+function editedTool(pin: PinnedTools): PinnedTool | undefined {
+  return pin.tools.find(({ name, description, input, output, hash }) => {
+    const shaped = output === undefined ? {} : { output }
+    return toolHash({ name, description, input, ...shaped }) !== hash
+  })
+}
+
+/**
+ * The committed pin of a connection, or nothing when it has none yet. A tool whose stored hash is
+ * not the hash of its own name, description and schemas stops the read, so the hash always covers
+ * what the file holds.
+ */
 export function readPin(root: string, connection: string): PinnedTools | undefined {
   const path = pinPath(root, connection)
   if (!existsSync(path)) return undefined
   const pin = checkedPin(path, connection)
   if (pin === undefined) throw pinUnreadable(connection, pinFile(connection))
+  const edited = editedTool(pin)
+  if (edited !== undefined) throw pinEdited(connection, pinFile(connection), edited.tool)
   return pin
 }
 

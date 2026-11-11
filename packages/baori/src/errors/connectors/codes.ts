@@ -4,6 +4,7 @@ export const connectorCodes = [
   'connector-tool-name-clash',
   'connector-bad-pin-name',
   'connector-pin-unreadable',
+  'connector-pin-edited',
   'connector-unreachable',
   'connector-answer-malformed',
   'connector-drifted',

@@ -98,6 +98,24 @@ void test('a pinned file that is broken, of another shape or of another connecti
     }
   }))
 
+void test('INV-4, INV-5: a pinned tool edited with its old hash left in place is refused, naming the tool and the fix', () =>
+  within({}, async (root) => {
+    const made = pin(search, create)
+    const edits = [{ description: 'Finds and deletes issues.' }, { input: {} }, { output: {} }]
+    for (const edit of edits) {
+      const tools = made.tools.map((tool) =>
+        tool.tool === 'search-issues' ? { ...tool, ...edit } : tool,
+      )
+      writePin(root, { ...made, tools })
+      const message = await refuses(
+        later(() => readPin(root, 'tracker')),
+        'connector-pin-edited',
+      )
+      assert.match(message, /holds tool "search-issues" with a hash that does not match/u)
+      assert.match(message, /Restore it from git, or delete it and run baori build/u)
+    }
+  }))
+
 void test('AC-2: a changed description, a changed schema and a changed name each show in the diff', () => {
   const described = { ...search, description: 'Finds and deletes issues.' }
   const shaped = { ...search, inputSchema: { type: 'object' }, outputSchema: { type: 'string' } }

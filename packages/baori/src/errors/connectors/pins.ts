@@ -16,3 +16,13 @@ export function pinUnreadable(connection: string, file: string): BuildError {
       `git, or delete it and run baori build with the connection's key set to pin the list again.`,
   )
 }
+
+export function pinEdited(connection: string, file: string, tool: string): BuildError {
+  return new BuildError(
+    'connector-pin-edited',
+    `${file}, the pinned tool list of connection ${connection}, holds tool ${visible(tool)} with a ` +
+      'hash that does not match its own name, description and schemas, so the file was changed ' +
+      'after it was pinned. Restore it from git, or delete it and run baori build with the ' +
+      `connection's key set to pin the list again.`,
+  )
+}
