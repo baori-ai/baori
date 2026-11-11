@@ -38,4 +38,9 @@ export const connectorCodes = [
   'connector-ref-outside',
   'connector-ref-missing',
   'connector-ref-loop',
+  'connector-operation-clash',
+  'connector-operation-no-name',
+  'connector-operation-unknown',
+  'connector-rename-clash',
+  'connector-rename-bad',
 ] as const

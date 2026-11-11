@@ -1,6 +1,8 @@
 import type { CatalogCode } from '../../src/index.js'
 import { readSpec } from '../../src/connectors/openapi/read-spec.js'
+import type { Choices } from '../../src/connectors/openapi/operations.js'
 import { within } from '../config-support.js'
+import { specOf, toolsOf } from './desk-support.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
 
@@ -45,4 +47,37 @@ export const specCases: readonly Case[] = [
   ['connector-ref-outside', 'a reference that leaves the project', reading(ref('../../a.json'))],
   ['connector-ref-missing', 'a reference to nothing', reading(ref('#/gone'))],
   ['connector-ref-loop', 'a reference that leads back to itself', reading(ref('#/a'))],
+]
+
+const answers = { responses: { '200': { description: 'ok' } } }
+
+const tools =
+  (paths: object, choices: Choices = {}) =>
+  (): Promise<unknown> =>
+    toolsOf(specOf(paths), choices)
+
+const one = { '/a': { get: { operationId: 'getA', ...answers }, post: answers } }
+
+export const operationCases: readonly Case[] = [
+  [
+    'connector-operation-clash',
+    'two operations that would be one tool',
+    tools({ ...one, '/b': { get: { operationId: 'get_a', ...answers } } }),
+  ],
+  [
+    'connector-operation-no-name',
+    'an operation that gives no usable tool name',
+    tools({ '/a': { get: { operationId: '9', ...answers } } }),
+  ],
+  [
+    'connector-operation-unknown',
+    'an exclude that names no operation',
+    tools(one, { exclude: ['gone'] }),
+  ],
+  [
+    'connector-rename-clash',
+    'a rename that lands on another tool',
+    tools(one, { rename: { getA: 'post-a' } }),
+  ],
+  ['connector-rename-bad', 'a rename to no tool name', tools(one, { rename: { getA: 'Get A' } })],
 ]
