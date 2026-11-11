@@ -3,6 +3,8 @@ import '../compile/evaluate/resolve-hook.js'
 import { badCommand } from '../errors/cli.js'
 import { buildCommand } from './build-command.js'
 import { acceptCommand, acceptedOf } from './connections/accept-command.js'
+import type { Confirm } from './connections/confirm.js'
+import { recordCommand, recordedOf } from './connections/record-command.js'
 import { buildGuard, type GuardBuild } from './guard-process.js'
 import { devCommand } from './dev-command.js'
 import { doctorCommand } from './doctor/doctor-command.js'
@@ -23,9 +25,11 @@ import {
 } from './parse-flags.js'
 import { storyCommand } from './story/story-command.js'
 
-/** The one boundary a test replaces: how the guard's binary is made. */
+/** The boundaries a test replaces: how the guard's binary is made, and the person at the terminal. */
 export interface CliSeams {
   readonly buildGuard: (build: GuardBuild) => Promise<string>
+  /** Gives the question a person answers at the terminal, or nothing when there is no terminal. */
+  readonly terminal?: () => Confirm | undefined
 }
 
 type Handler = (rest: readonly string[], io: Io, seams: CliSeams) => Promise<number> | number
@@ -38,6 +42,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['story', (rest, io) => storyCommand(storyFlagsOf(rest), io)],
   ['entries:list', (rest, io) => entriesListCommand({ json: rest.includes('--json') }, io)],
   ['connections:accept', (rest, io, seams) => acceptCommand(acceptedOf(rest), io, seams)],
+  ['connections:record', (rest, io, seams) => recordCommand(recordedOf(rest), io, seams)],
   ['key:create', (rest, io) => keyCreateCommand(createFlagsOf(rest), io)],
   ['key:list', (rest, io) => keyListCommand({ json: rest.includes('--json') }, io)],
   ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],

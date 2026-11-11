@@ -22,4 +22,12 @@ export const connectorCodes = [
   'connector-grant-access',
   'connector-grant-unknown',
   'connector-answers-unreadable',
+  'connector-record-no-pin',
+  'connector-record-unknown-tool',
+  'connector-record-bad-input',
+  'connector-record-no-terminal',
+  'connector-record-failed',
+  'connector-record-answer-shape',
+  'connector-unrecorded',
+  'connector-tools-unreadable',
 ] as const
