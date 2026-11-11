@@ -9,8 +9,11 @@ import { runConfig } from '../src/compile/config/run-config.js'
 import { connectionsFile, within } from './config-support.js'
 import { refuses } from './__fixtures__/compile.js'
 
-const compiled = (body: string): Promise<Record<string, Connection>> =>
-  within({ 'config/connections.ts': connectionsFile(body) }, async (root) => {
+const compiled = (
+  body: string,
+  files: Readonly<Record<string, string>> = {},
+): Promise<Record<string, Connection>> =>
+  within({ 'config/connections.ts': connectionsFile(body), ...files }, async (root) => {
     const { connections } = await runConfig(root)
     return connections.connections
   })
@@ -73,19 +76,27 @@ void test('an mcp token or a credential header given as a plain value is refused
   }
 })
 
-void test('an openapi connection compiles its spec, exclude and rename, with hosts when stated', async () => {
-  const all = await compiled(`{
+void test('an openapi connection compiles its spec, exclude and rename, with its hosts line and the hosts of its servers', async () => {
+  const files = {
+    'specs/desk.json': '{"openapi":"3.1.0","paths":{}}',
+    'specs/bare.yaml':
+      'openapi: 3.0.3\nservers:\n  - url: https://api.bare.example/v1\npaths: {}\n',
+  }
+  const all = await compiled(
+    `{
     desk: { driver: 'openapi', spec: 'specs/desk.json', exclude: ['deleteTicket'],
       rename: { getTicket: 'read-ticket' }, hosts: ['api.desk.example'] },
     bare: { driver: 'openapi', spec: 'specs/bare.yaml' },
-  }`)
+  }`,
+    files,
+  )
   assert.deepEqual(all.desk?.settings, {
     exclude: ['deleteTicket'],
     rename: { getTicket: 'read-ticket' },
     spec: 'specs/desk.json',
   })
   assert.deepEqual(all.desk.hosts, ['api.desk.example'])
-  assert.deepEqual(all.bare?.hosts, [])
+  assert.deepEqual(all.bare?.hosts, ['api.bare.example'])
 })
 
 void test('a setting another driver takes is refused on mcp and on openapi', async () => {

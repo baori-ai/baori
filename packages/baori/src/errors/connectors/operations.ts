@@ -59,3 +59,12 @@ export function renameBad(connection: string, from: string, to: unknown): BuildE
       '64 characters, like create-ticket.',
   )
 }
+
+export function specNoHosts(connection: string): BuildError {
+  return new BuildError(
+    'connector-spec-no-hosts',
+    `Connection ${connection} may reach no host: its API description names no server with a ` +
+      `usable https address, and it has no hosts line. Add hosts: ['api.example.com'] to it in ` +
+      `${CONFIG}, the only hosts it may reach.`,
+  )
+}

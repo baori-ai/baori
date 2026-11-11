@@ -1,5 +1,6 @@
 import type { CatalogCode } from '../../src/index.js'
 import { readSpec } from '../../src/connectors/openapi/read-spec.js'
+import { withSpecHosts } from '../../src/connectors/openapi/hosts.js'
 import type { Choices } from '../../src/connectors/openapi/operations.js'
 import { within } from '../config-support.js'
 import { specOf, toolsOf } from './desk-support.js'
@@ -80,4 +81,22 @@ export const operationCases: readonly Case[] = [
     tools(one, { rename: { getA: 'post-a' } }),
   ],
   ['connector-rename-bad', 'a rename to no tool name', tools(one, { rename: { getA: 'Get A' } })],
+]
+
+export const hostCases: readonly Case[] = [
+  [
+    'connector-spec-no-hosts',
+    'an API description with no usable server and no hosts line',
+    (): Promise<unknown> =>
+      within({ 'specs/desk.json': specOf({}) }, (root) =>
+        Promise.resolve().then(() =>
+          withSpecHosts(root, {
+            format: 1,
+            connections: {
+              desk: { driver: 'openapi', settings: { spec: 'specs/desk.json' }, env: [] },
+            },
+          }),
+        ),
+      ),
+  ],
 ]

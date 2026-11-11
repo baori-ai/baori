@@ -10,6 +10,7 @@ import { crossCheck } from '../../compile/entries/cross-check.js'
 import { localTarget, openRouteWarnings } from '../../compile/entries/open-routes.js'
 import { readEntries } from '../../compile/entries/run-entries.js'
 import type { CompileWarning } from '../../compile/unused.js'
+import { hostNotices } from '../../connectors/openapi/hosts.js'
 import { noAgents } from '../../errors/cli.js'
 import { loadProject, type Project } from '../../project/load-project.js'
 import { modelDrivers } from '../../models/registry.js'
@@ -75,6 +76,8 @@ function modelsOf(
   })
 }
 
+const quiet = (): void => undefined
+
 /** What a build is told: where it is for, and what the command that runs it lends it. */
 export interface BuildOptions extends BuildSeams {
   /** Where the build is for; localhost unless named. */
@@ -85,6 +88,7 @@ export interface BuildOptions extends BuildSeams {
 async function openProject(root: string, seams: BuildSeams) {
   checkEnvIgnored(root)
   const config = await runConfig(root)
+  for (const line of hostNotices(root, config.connections)) (seams.warn ?? quiet)(line)
   const project = await loadProject(root, config.connections)
   const tools = await projectTools(project, config.connections, seams)
   return { project, config, tools }

@@ -43,4 +43,5 @@ export const connectorCodes = [
   'connector-operation-unknown',
   'connector-rename-clash',
   'connector-rename-bad',
+  'connector-spec-no-hosts',
 ] as const
