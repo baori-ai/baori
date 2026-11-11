@@ -1,0 +1,52 @@
+{
+  "id": "D-01M75H7GM6QEF26R5Q0PZ1P435",
+  "category": "finding.triage",
+  "title": "View: presenter bar goes idle after 2 ms in the built bundle, which makes a view test flaky",
+  "context": "The red check is packages/view/test/page-presenter.test.ts:113 (AC-17 axe in presenter mode), not page-stage.test.ts:21, which passed. It is not caused by this branch: it reproduced in the view suite alone in 1 of 6 runs. Cause, proven: the built CSS writes the token --duration-idle as 2s (source 2000ms), and packages/view/src/hooks/story/use-presenter.ts:15 reads it with Number.parseFloat, so the bar fades 2 ms after any key or pointer move instead of 2000 ms. The axe check then sometimes catches the bar mid-fade (color-contrast). The same parse reads --duration-slow as 0.48 in Pulse.tsx, and tokens in use-dot.ts and use-room.ts. A fix only in the test would hide a real defect. The fix is in view source, outside the L1 spec.",
+  "options": [
+    {
+      "option_key": "fix-here",
+      "label": "Fix it on this branch: one helper that reads a duration token in s or ms as milliseconds, used by the four readers, with a test on the built bundle. Small, but view source outside the L1 spec.",
+      "one_line_preview": "Fix it on this branch: one helper that reads a duration token in s or ms as milliseconds, used by the four readers, with a test on the built bundle. Small, but view source outside the L1 spec.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "separate",
+      "label": "Leave the view untouched on this branch, add a tech-debt item naming the cause, and fix it in its own change; the check stays flaky until then.",
+      "one_line_preview": "Leave the view untouched on this branch, add a tech-debt item naming the cause, and fix it in its own change; the check stays flaky until then.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fix-here",
+  "created_at": "2026-11-11T14:47:12.262Z",
+  "status": "resolved",
+  "change": "01M73DG3HB036NXEVMT0YRNKZG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "The nearest earlier answer fixed a wrong test comparison in its own branch; here the defect is in view source outside the spec, so that reason may not carry over."
+  },
+  "chosen": "fix-here",
+  "rationale": "Owner picked: fix the duration token reading on this branch so checks can go green",
+  "resolved_at": "2026-11-11T15:16:11.546Z",
+  "decision_id": "D-01M75H7GM6QEF26R5Q0PZ1P435",
+  "fingerprint": "sha256:47d93bcda9d4bf7771d8b0cefc35ab31075ebc9e0ebefca06ac12946fb4267e1",
+  "question": "View: presenter bar goes idle after 2 ms in the built bundle, which makes a view test flaky",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M73DG3HB036NXEVMT0YRNKZG",
+  "ttl_until": "2026-12-11T14:47:12.262Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fix-here",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-11T15:16:11.546Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked: fix the duration token reading on this branch so checks can go green"
+  }
+}
