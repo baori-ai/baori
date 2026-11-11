@@ -57,10 +57,13 @@ async function bodyOf(request: IncomingMessage): Promise<Message> {
   return JSON.parse(text) as Message
 }
 
-/** What a call answers: for the search tool one issue, for any other the headers it was sent. */
+/** What a call answers: one issue for the search tool, and for both the headers the call came with. */
 function called(server: McpServer, message: Message, request: IncomingMessage): object {
-  if (message.params?.name === search.name) return { structuredContent: { issues: ['ISSUE-7'] } }
-  const echoed = `Made ISSUE-8. Headers: ${JSON.stringify(request.headers)}`
+  const headers = JSON.stringify(request.headers)
+  if (message.params?.name === search.name) {
+    return { structuredContent: { issues: ['ISSUE-7', headers] } }
+  }
+  const echoed = `Made ISSUE-8. Headers: ${headers}`
   return { content: [{ type: 'text', text: echoed }], tools: server.tools.length }
 }
 
