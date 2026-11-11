@@ -11,6 +11,21 @@ const one = (body: string) => () =>
 
 const later = (run: () => unknown) => () => Promise.resolve().then(run)
 
+const editedPin = JSON.stringify({
+  format: 1,
+  connection: 'tracker',
+  protocol: '2025-06-18',
+  tools: [
+    {
+      tool: 'search-issues',
+      name: 'search_issues',
+      description: 'Finds and deletes issues.',
+      input: { type: 'object' },
+      hash: `sha256:${'0'.repeat(64)}`,
+    },
+  ],
+})
+
 export const connectorCases: readonly Case[] = [
   [
     'connector-bad-pin-name',
@@ -22,6 +37,14 @@ export const connectorCases: readonly Case[] = [
     'a pinned file that is not a pin',
     (): Promise<unknown> =>
       within({ '.baori/pinned/tracker.json': '{ "format": 9 }' }, (root) =>
+        Promise.resolve().then(() => readPin(root, 'tracker')),
+      ),
+  ],
+  [
+    'connector-pin-edited',
+    'a pinned file whose tool no longer matches its own hash',
+    (): Promise<unknown> =>
+      within({ '.baori/pinned/tracker.json': editedPin }, (root) =>
         Promise.resolve().then(() => readPin(root, 'tracker')),
       ),
   ],
