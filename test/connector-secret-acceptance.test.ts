@@ -61,7 +61,8 @@ before(async () => {
   project.env.STRIPE_API_KEY = inProcess
   await ran('build')
   await ran('connections:record', 'tracker', 'search-issues', '--input', '{"query":"late parcel"}')
-  server.set({ tools: [create, { ...search, description: 'Finds issues by their words.' }] })
+  const tools = [create, { ...search, description: 'Finds issues by their words.' }]
+  server.set({ tools, echoInList: true })
   await ran('connections:accept', 'tracker')
   await ran('build')
   dev = startDev({ cwd: project.root, env: project.env, detached: true })
@@ -97,10 +98,14 @@ void test('AC-48: an answer of Slack with ok false is a stated failure of the st
   assert.equal(seen.filter((event) => event.type === 'TOOL_CALL_RESULT').length, 1)
 })
 
-void test('AC-28: the server was sent the token, and no file under .baori, no printed line and no event holds a key value', () => {
+void test('AC-28, INV-1: a server that echoes the token in its tool list and its answers puts no key value in a file under .baori, a printed line or an event', () => {
   assert.ok(server.tokens().includes(`Bearer ${inFile}`))
   const answers = project.read('.baori/pinned/tracker.answers.json')
   assert.match(answers, /Bearer \[TRACKER_TOKEN removed\]/u)
+  for (const listed of ['.baori/pinned/tracker.json', '.baori/tools.json']) {
+    assert.match(project.read(listed), /Sent Bearer \[TRACKER_TOKEN removed\]/u, listed)
+  }
+  assert.match(printed.join('\n'), /description is .*Sent Bearer \[TRACKER_TOKEN removed\]/u)
   const files = [...filesUnder(join(project.root, '.baori')), join(project.root, '.env.example')]
   assert.ok(files.length > 8)
   for (const name of ['pinned/tracker.json', 'tools.json', 'connections.json', 'tools.d.ts']) {

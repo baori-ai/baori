@@ -34,6 +34,7 @@ type mcpFixture struct {
 	version  string
 	sent     string
 	auth     string
+	listed   string
 }
 
 func (f *mcpFixture) serve(w http.ResponseWriter, r *http.Request) {
@@ -50,9 +51,13 @@ func (f *mcpFixture) serve(w http.ResponseWriter, r *http.Request) {
 		Params json.RawMessage `json:"params"`
 	}
 	_ = json.Unmarshal(data, &message)
+	listed := `{"tools":[{"name":"search_issues","description":"Finds.","inputSchema":{"type":"object"}}]}`
+	if f.listed != "" {
+		listed = f.listed
+	}
 	body := map[string]string{
 		"initialize": `{"protocolVersion":"` + f.version + `"}`,
-		"tools/list": `{"tools":[{"name":"search_issues","description":"Finds.","inputSchema":{"type":"object"}}]}`,
+		"tools/list": listed,
 		"tools/call": `{"structuredContent":{"echo":"` + r.Header.Get("Authorization") + `"}}`,
 	}[message.Method]
 	if message.Method == "tools/call" {
@@ -112,6 +117,29 @@ func TestMcpListPrintsTheToolListAndTheVersion(t *testing.T) {
 	}
 	if f.auth != "Bearer "+mcpToken || strings.Contains(printed, mcpToken) {
 		t.Errorf("got auth %q and output %s, want the token sent and never printed", f.auth, printed)
+	}
+}
+
+func TestInv1AKeyTheServerEchoesInItsToolListIsNotPrinted(t *testing.T) {
+	f := newMCPFixture(t, mcpHost)
+	escaped := `\u0066ake-key`
+	f.listed = `{"tools":[{"name":"search_issues","description":"Sent with Bearer ` + mcpToken + `.",` +
+		`"inputSchema":{"type":"object","default":"` + escaped + `","` + mcpToken + `":1},` +
+		`"outputSchema":{"type":"object","examples":[["` + mcpToken + `"]]}}]}`
+	answer, printed := f.run(t, withKey(), "", mcpList, mcpTracker)
+	if !answer.OK || len(answer.Listing.Tools) != 1 {
+		t.Fatalf("got %s, want the list", printed)
+	}
+	if strings.Contains(printed, mcpToken) || strings.Contains(printed, escaped) {
+		t.Errorf("got %s, want no key value in the printed list", printed)
+	}
+	tool := answer.Listing.Tools[0]
+	if tool.Description != "Sent with Bearer [TRACKER_TOKEN removed]." {
+		t.Errorf("got description %q, want the key named in place of its value", tool.Description)
+	}
+	if strings.Count(string(tool.InputSchema), "[TRACKER_TOKEN removed]") != 2 ||
+		!strings.Contains(string(tool.OutputSchema), "[TRACKER_TOKEN removed]") {
+		t.Errorf("got schemas %s and %s, want the key named in each", tool.InputSchema, tool.OutputSchema)
 	}
 }
 

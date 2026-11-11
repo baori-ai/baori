@@ -19,9 +19,13 @@ export interface McpServer {
   pageSize?: number
   /** Whether every page after the first fails. */
   laterPagesFail?: boolean
+  /** Whether each listed description ends with the Authorization header the list was asked with. */
+  echoInList?: boolean
   /** Changes what the server serves from now on. */
   readonly set: (
-    change: Partial<Pick<McpServer, 'tools' | 'protocol' | 'pageSize' | 'laterPagesFail'>>,
+    change: Partial<
+      Pick<McpServer, 'tools' | 'protocol' | 'pageSize' | 'laterPagesFail' | 'echoInList'>
+    >,
   ) => void
   readonly asked: (method?: string) => number
   readonly tokens: () => string[]
@@ -67,12 +71,19 @@ function called(server: McpServer, message: Message, request: IncomingMessage): 
   return { content: [{ type: 'text', text: echoed }], tools: server.tools.length }
 }
 
-function page(server: McpServer, cursor: string | undefined): object | undefined {
+function listed(server: McpServer, request: IncomingMessage): Listed[] {
+  if (server.echoInList !== true) return server.tools
+  const sent = request.headers.authorization ?? ''
+  return server.tools.map((tool) => ({ ...tool, description: `${tool.description} Sent ${sent}` }))
+}
+
+function page(server: McpServer, message: Message, request: IncomingMessage): object | undefined {
+  const cursor = message.params?.cursor
   const size = server.pageSize ?? server.tools.length
   const from = cursor === undefined ? 0 : Number(cursor)
   if (from > 0 && server.laterPagesFail === true) return undefined
   const next = from + size
-  const tools = server.tools.slice(from, next)
+  const tools = listed(server, request).slice(from, next)
   return next < server.tools.length ? { tools, nextCursor: String(next) } : { tools }
 }
 
@@ -88,7 +99,7 @@ function resultOf(
       serverInfo: { name: 'tracker', version: '1' },
     }
   }
-  if (message.method === 'tools/list') return page(server, message.params?.cursor)
+  if (message.method === 'tools/list') return page(server, message, request)
   return called(server, message, request)
 }
 

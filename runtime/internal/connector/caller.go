@@ -1,7 +1,6 @@
 package connector
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -31,32 +30,7 @@ func (f *Failure) Error() string {
 type built struct {
 	client  *client.Client
 	err     error
-	secrets map[string]string
-}
-
-// secretsOf reads the value of each env key a connection reads, by key name, so it can be taken out of an answer.
-func secretsOf(source Source, connection connections.Connection) map[string]string {
-	secrets := map[string]string{}
-	for _, read := range connection.Env {
-		if value := source.Env(read.Key); value != "" {
-			secrets[read.Key] = value
-		}
-	}
-	return secrets
-}
-
-// without takes each secret value out of the raw JSON of an answer, plain and as JSON writes it, and leaves the name
-// of its key in its place. A server that echoes what it was sent then puts no key into an event or a sentence.
-func (b built) without(raw json.RawMessage) json.RawMessage {
-	cleaned := []byte(raw)
-	for key, value := range b.secrets {
-		mark := []byte("[" + key + " removed]")
-		cleaned = bytes.ReplaceAll(cleaned, []byte(value), mark)
-		if quoted, err := json.Marshal(value); err == nil {
-			cleaned = bytes.ReplaceAll(cleaned, quoted[1:len(quoted)-1], mark)
-		}
-	}
-	return cleaned
+	secrets Secrets
 }
 
 // Callers calls the tools of the project's mcp connections for a live guard. The worker holds no key and sees no
@@ -77,7 +51,7 @@ func NewCallers(source Source) *Callers {
 			continue
 		}
 		made, err := NewClient(source, name)
-		callers.clients[name] = built{client: made, err: err, secrets: secretsOf(source, connection)}
+		callers.clients[name] = built{client: made, err: err, secrets: SecretsOf(source, name)}
 	}
 	return callers
 }
@@ -130,7 +104,7 @@ func (c *Callers) Call(ctx context.Context, tool connections.Tool, input any) (a
 	if err != nil {
 		return nil, sorted(err)
 	}
-	result.Structured, result.Content = held.without(result.Structured), held.without(result.Content)
+	result = held.secrets.Result(result)
 	if result.IsError {
 		return nil, &Failure{Untrusted: true, Message: fmt.Sprintf(
 			"connection %s: the server answered tool %s with an error, in its own words, which are not trusted: %s",

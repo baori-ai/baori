@@ -91,7 +91,8 @@ func argumentsOf(in io.Reader) (json.RawMessage, error) {
 
 func answerMCP(ctx context.Context, table *connections.Table, names []string, streams mcpStreams) (mcpAnswer, error) {
 	logger := slog.New(slog.NewTextHandler(streams.log, nil))
-	built, err := connector.NewClient(connector.Source{Table: table, Env: streams.env, Logger: logger}, names[0])
+	source := connector.Source{Table: table, Env: streams.env, Logger: logger}
+	built, err := connector.NewClient(source, names[0])
 	if err != nil {
 		return failed(err), nil
 	}
@@ -100,6 +101,7 @@ func answerMCP(ctx context.Context, table *connections.Table, names []string, st
 		if err != nil {
 			return failed(err), nil
 		}
+		listing = connector.SecretsOf(source, names[0]).Listing(listing)
 		return mcpAnswer{OK: true, Listing: &listing}, nil
 	}
 	arguments, err := argumentsOf(streams.in)
@@ -114,7 +116,8 @@ func answerMCP(ctx context.Context, table *connections.Table, names []string, st
 }
 
 // runMCP reaches the MCP server of one connection for the build and the record command, so the key is read here, in
-// the guard's own process, and never by the caller. `list` prints the tool list, `call` runs one tool once.
+// the guard's own process, and never by the caller. `list` prints the tool list with every key value the server
+// echoed in it taken out, `call` runs one tool once.
 func runMCP(ctx context.Context, args []string, streams mcpStreams) error {
 	if len(args) == 0 || (args[0] != "list" && args[0] != "call") {
 		return errors.New("guard mcp: " + mcpUsage)
