@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 import { checkValue, explain, type ConnectorTool } from '@baori/contract'
 
+import { setInEnvironment } from '../config.js'
 import { exampleOf } from '../connectors/openapi/example.js'
 import { toolsOfPackage } from '../connectors/package/package-tools.js'
 import { finding, rules, type Checked, type Finding } from './checks-shape.js'
@@ -16,16 +17,8 @@ interface Markers {
 }
 
 function setMarkers(keys: readonly string[]): Markers {
-  const before = keys.map((key) => [key, process.env[key]] as const)
   const byKey = new Map(keys.map((key) => [key, `suite-marker-${randomUUID()}`]))
-  for (const [key, marker] of byKey) process.env[key] = marker
-  const restore = (): void => {
-    for (const [key, value] of before) {
-      if (value === undefined) Reflect.deleteProperty(process.env, key)
-      else process.env[key] = value
-    }
-  }
-  return { byKey, restore }
+  return { byKey, restore: setInEnvironment(byKey) }
 }
 
 function captured(stream: NodeJS.WriteStream, keep: (chunk: unknown) => boolean): () => void {
