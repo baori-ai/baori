@@ -34,23 +34,30 @@ func (s Secrets) Text(text string) string {
 	return text
 }
 
-func (s Secrets) value(value any) any {
+// value gives a decoded JSON value with each secret taken out of every text and every key, and whether any was in it.
+func (s Secrets) value(value any) (any, bool) {
 	switch held := value.(type) {
 	case string:
-		return s.Text(held)
+		cleaned := s.Text(held)
+		return cleaned, cleaned != held
 	case []any:
+		found := false
 		for at, one := range held {
-			held[at] = s.value(one)
+			cleaned, changed := s.value(one)
+			held[at], found = cleaned, found || changed
 		}
-		return held
+		return held, found
 	case map[string]any:
+		found := false
 		cleaned := make(map[string]any, len(held))
 		for name, one := range held {
-			cleaned[s.Text(name)] = s.value(one)
+			inner, changed := s.value(one)
+			key := s.Text(name)
+			cleaned[key], found = inner, found || changed || key != name
 		}
-		return cleaned
+		return cleaned, found
 	default:
-		return value
+		return value, false
 	}
 }
 
@@ -66,15 +73,12 @@ func (s Secrets) JSON(raw json.RawMessage) json.RawMessage {
 	if err := decoder.Decode(&decoded); err != nil {
 		return json.RawMessage(s.Text(string(raw)))
 	}
-	before, err := json.Marshal(decoded)
-	if err != nil {
-		return json.RawMessage(s.Text(string(raw)))
-	}
-	after, err := json.Marshal(s.value(decoded))
-	if err != nil || bytes.Equal(before, after) {
+	cleaned, found := s.value(decoded)
+	if !found {
 		return raw
 	}
-	return after
+	written, _ := json.Marshal(cleaned)
+	return written
 }
 
 // Listing takes each secret value out of a server's tool list: every name, description and schema.
