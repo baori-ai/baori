@@ -993,7 +993,7 @@ export interface StateSnapshot {
 }
 
 /**
- * Every way into the project's agents, compiled from entries/*.ts by the build. The guard routes, checks keys and fires schedules from this document alone; an agent with no route here cannot be reached from outside.
+ * Every way into the project's agents, compiled from entries/*.ts by the build. The guard routes, checks keys and signatures and fires schedules from this document alone; an agent with no route here cannot be reached from outside.
  */
 export interface Entries {
   /**
@@ -1007,11 +1007,15 @@ export interface Entries {
 }
 export interface Route {
   /**
-   * How a caller or the clock reaches the agent.
+   * How a caller, a signed delivery or the clock reaches the agent.
    */
-  kind: 'http' | 'mcp' | 'schedule'
+  kind: 'http' | 'mcp' | 'schedule' | 'webhook'
   /**
-   * Where it is reached: the http path, /mcp, or the schedule in words.
+   * For a webhook: the sender it is named for, as in webhook:<source> in agent.yaml.
+   */
+  source?: string
+  /**
+   * Where it is reached: the http path, /mcp, /webhooks/<source>, or the schedule in words.
    */
   address: string
   /**
@@ -1037,23 +1041,36 @@ export interface Route {
   public: boolean
   rateLimit?: RateLimit
   schedule?: Schedule
+  signing?: RouteSigning
+  /**
+   * How many seconds a repeated call or delivery answers the run it first started. The guard keeps 3 days when a route states none.
+   */
+  repeatWindow?: number
 }
 export interface Auth {
   /**
-   * Who may call: a caller with a key, or anyone on this machine for a public route.
+   * Who may call: a caller with a key, anyone on this machine for a public route, or a sender whose signature verifies under a connection.
    */
-  kind: 'api-key' | 'none'
+  kind: 'api-key' | 'none' | 'signature'
   /**
    * The group a key's <group>:* permission names, from by: 'api-key:<group>'.
    */
   scope?: string
+  /**
+   * For a signature: the connection whose signing secret verifies the delivery.
+   */
+  connection?: string
 }
 /**
- * A fixed window per key per route.
+ * A token bucket per caller per route: it holds burst tokens, count when burst is absent, and refills count tokens per span. A webhook counts per source.
  */
 export interface RateLimit {
   count: number
   per: 'sec' | 'min' | 'hour' | 'day'
+  /**
+   * How many calls may come at once; at least the count.
+   */
+  burst?: number
 }
 /**
  * When the clock starts the agent.
@@ -1082,6 +1099,32 @@ export interface Schedule {
    * An IANA time zone; UTC when the schedule names none.
    */
   zone: string
+}
+/**
+ * How the guard verifies a webhook delivery, copied from its connection. It names the env key of the signing secret, never its value.
+ */
+export interface RouteSigning {
+  scheme: 'stripe' | 'slack' | 'hmac-sha256'
+  connection: string
+  /**
+   * The env key the guard reads the signing secret from.
+   */
+  secret: string
+  /**
+   * How many seconds a delivery's timestamp may be from now, either way.
+   */
+  tolerance: 300
+  deliveryId: DeliveryId
+  signatureHeader?: string
+  timestampHeader?: string
+  encoding?: 'hex' | 'base64'
+}
+/**
+ * Where a delivery carries its id: a header, or a top-level field of the JSON body.
+ */
+export interface DeliveryId {
+  header?: string
+  field?: string
 }
 
 /**
@@ -1143,7 +1186,7 @@ export interface Connections {
  */
 export interface Connection {
   /**
-   * The driver: a built-in one (fakes, http, mcp, openapi) or the driver id of an installed driver package.
+   * The driver: a built-in one (fakes, http, mcp, openapi, webhook) or the driver id of an installed driver package.
    */
   driver: string
   /**
@@ -1160,6 +1203,7 @@ export interface Connection {
    * The only hosts the connection may reach, normalised and matched by exact name. An http connection names them; an mcp connection adds the host of its address, and an openapi or connector connection the hosts of its API description.
    */
   hosts?: string[]
+  signing?: ConnectionSigning
 }
 /**
  * One setting read from the environment: where it sits, the key name and whether env() gave a fallback. The fallback value itself is never written.
@@ -1172,7 +1216,23 @@ export interface EnvKey {
   key: string
   fallback: boolean
 }
-
+/**
+ * How a webhook signed for this connection is verified. It holds names only: the env key of the signing secret, never its value.
+ */
+export interface ConnectionSigning {
+  scheme: 'stripe' | 'slack' | 'hmac-sha256'
+  /**
+   * The env key the guard reads the signing secret from.
+   */
+  secret: string
+  deliveryId: DeliveryId
+  signatureHeader?: string
+  timestampHeader?: string
+  encoding?: 'hex' | 'base64'
+}
+/**
+ * Where a delivery carries its id: a header, or a top-level field of the JSON body.
+ */
 /**
  * The project's models, compiled from config/models.ts by the build. Each model name agent.yaml uses maps to an ordered list of pinned provider models, tried in that order, with the connection each is called through and its price. It also holds the prompt text of each AI step. It never holds a key or a value read through env().
  */
@@ -1437,6 +1497,7 @@ export interface ConnectorMetadata {
    * How a request body is sent: as JSON, the default, or form-encoded.
    */
   encoding?: 'json' | 'form'
+  webhook?: Webhook
   /**
    * The version of the conformance suite the package passed.
    */
@@ -1453,7 +1514,18 @@ export interface ConnectorMetadata {
   }
 }
 /**
- * One tool of the package.
+ * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
+ */
+export interface Webhook {
+  signing: 'stripe' | 'slack' | 'hmac-sha256'
+  /**
+   * The env key of the signing secret; it is listed under env too.
+   */
+  secret: string
+  deliveryId?: DeliveryId
+}
+/**
+ * Where a delivery carries its id: a header, or a top-level field of the JSON body.
  */
 export interface PackageTool {
   /**

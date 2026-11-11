@@ -30,11 +30,14 @@ export type {
   Route,
   Auth,
   RateLimit,
+  RouteSigning,
+  DeliveryId,
   Schedule,
   Keys,
   Key,
   Connections,
   Connection,
+  ConnectionSigning,
   ConnectionGrant,
   EnvKey,
   Plain,
@@ -86,7 +89,7 @@ export const connectionsFormat = 1
 export const modelsFormat = 1
 
 /** The kinds of way in a route can be. */
-export const routeKinds = ['http', 'mcp', 'schedule'] as const
+export const routeKinds = ['http', 'mcp', 'schedule', 'webhook'] as const
 
 /** Data classes a field can carry, in order of sensitivity. */
 export const dataClasses = ['public', 'internal', 'personal', 'secret'] as const
