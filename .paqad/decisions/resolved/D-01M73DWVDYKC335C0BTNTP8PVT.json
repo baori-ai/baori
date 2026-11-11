@@ -1,0 +1,59 @@
+{
+  "id": "D-01M73DWVDYKC335C0BTNTP8PVT",
+  "category": "architecture-path",
+  "title": "L1: when baori build contacts an MCP server once a pinned tool list exists",
+  "context": "The request says baori build fetches the server's tool list, a changed hash stops the build with the diff until baori connections:accept, and also that Play works with no server and npm test passes with no network and no key. So a build cannot always need the server. The plan has the build ask the guard binary to fetch the list (the guard holds the key, the worker and the sealed build child never see it), which means a fetching build also needs the Go guard built, as baori dev already does. What is open is when a build with an existing pin contacts the server.",
+  "options": [
+    {
+      "option_key": "when-ready",
+      "label": "When the connection is ready: baori build fetches and compares whenever the connection's key and address are set (doctor green) and stops on a changed hash or an unreachable server; with no key set it builds from the committed pin and prints one line saying the server was not checked. baori dev on fakes never contacts the server",
+      "one_line_preview": "When the connection is ready: baori build fetches and compares whenever the connection's key and address are set (doctor green) and stops on a changed hash or an unreachable server; with no key set it builds from the committed pin and prints one line saying the server was not checked. baori dev on fakes never contacts the server",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "always",
+      "label": "Always: every baori build must reach every MCP server and stops when one is unreachable or its key is missing; only baori dev on fakes builds from the pin alone. Strictest, but CI then needs each server's key and network",
+      "one_line_preview": "Always: every baori build must reach every MCP server and stops when one is unreachable or its key is missing; only baori dev on fakes builds from the pin alone. Strictest, but CI then needs each server's key and network",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "on-request",
+      "label": "Only on request: baori build contacts the server when there is no pin yet; after that it builds from the pin, and the comparison runs in a command (baori connections:check, or build --check). Deterministic and offline, but a changed description stops nothing until someone runs the check",
+      "one_line_preview": "Only on request: baori build contacts the server when there is no pin yet; after that it builds from the pin, and the comparison runs in a command (baori connections:check, or build --check). Deterministic and offline, but a changed description stops nothing until someone runs the check",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "when-ready",
+  "created_at": "2026-11-10T19:10:28.286Z",
+  "status": "resolved",
+  "change": "01M73DG3HB036NXEVMT0YRNKZG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title is about a build that contacts an outside server; every build so far is offline."
+  },
+  "chosen": "when-ready",
+  "rationale": "owner chose the recommended option",
+  "resolved_at": "2026-11-10T19:28:52.949Z",
+  "decision_id": "D-01M73DWVDYKC335C0BTNTP8PVT",
+  "fingerprint": "sha256:50c5dd4646cd1a5848a17abaa437a7a13d4ac20f1073a95402dda5ba45211f91",
+  "question": "L1: when baori build contacts an MCP server once a pinned tool list exists",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M73DG3HB036NXEVMT0YRNKZG",
+  "ttl_until": "2027-02-08T19:10:28.286Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "when-ready",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T19:28:52.949Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended option"
+  }
+}

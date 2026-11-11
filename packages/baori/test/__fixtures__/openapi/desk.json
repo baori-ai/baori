@@ -1,0 +1,76 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Desk", "version": "1.0.0" },
+  "servers": [{ "url": "https://api.desk.example/v1" }],
+  "paths": {
+    "/tickets": {
+      "post": {
+        "operationId": "createTicket",
+        "summary": "Opens a ticket.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/NewTicket" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The ticket that was opened.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Ticket" } }
+            }
+          }
+        }
+      }
+    },
+    "/tickets/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/TicketId" }],
+      "get": {
+        "operationId": "getTicket",
+        "summary": "Reads one ticket.",
+        "parameters": [
+          { "name": "expand", "in": "query", "schema": { "type": "string", "enum": ["notes"] } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ticket.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Ticket" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "closeTicket",
+        "description": "Closes a ticket for good.",
+        "responses": { "204": { "description": "Closed." } }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "TicketId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+    },
+    "schemas": {
+      "NewTicket": {
+        "type": "object",
+        "required": ["subject"],
+        "properties": {
+          "subject": { "type": "string" },
+          "priority": { "type": "string", "enum": ["low", "high"], "default": "low" }
+        }
+      },
+      "Ticket": {
+        "type": "object",
+        "required": ["id", "subject"],
+        "properties": {
+          "id": { "type": "string", "example": "T-1" },
+          "subject": { "type": "string" },
+          "open": { "type": "boolean" },
+          "notes": { "type": "array", "items": { "type": "string" } },
+          "owner": { "type": "string", "nullable": true }
+        }
+      }
+    }
+  }
+}

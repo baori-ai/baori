@@ -6,6 +6,8 @@ import { checkConnections, checkPlan, type Connections } from '@baori/contract'
 import { environmentKeys, type Environment } from '../../config.js'
 import { registerDrivers } from '../../connections/drivers.js'
 import { connectionHealth, type Health } from '../../connections/health.js'
+import { pinStates } from '../../connectors/mcp/pin-state.js'
+import { asPackageDriver, connectorPackages } from '../../connectors/package/registry.js'
 import { asDriver, modelDrivers } from '../../models/registry.js'
 import { doctorBadFile, doctorNoBuild } from '../../errors/config/doctor.js'
 import { connectionsFile } from '../build/config-files.js'
@@ -63,10 +65,12 @@ function grantedIn(root: string): Set<string> {
 /** Judges every compiled connection; ready unless live mode finds a granted connection grey. */
 export function doctorReport({ root, mode, environment }: DoctorAsk): DoctorReport {
   registerDrivers(modelDrivers(root).map(asDriver))
+  registerDrivers(connectorPackages(root).map(({ block }) => asPackageDriver(block.driver)))
   const connections = connectionsOf(root)
   const granted = grantedIn(root)
   const present = environmentKeys(root, environment)
-  const rows = connectionHealth(connections, { granted, present })
+  const pins = pinStates(root, connections)
+  const rows = connectionHealth(connections, { granted, present, pins })
   const blocked = rows.some((row) => row.granted && row.state === 'grey')
   return { doctor: doctorFormat, mode, ready: mode === 'fakes' || !blocked, connections: rows }
 }

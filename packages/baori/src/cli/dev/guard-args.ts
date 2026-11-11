@@ -10,7 +10,7 @@ export function guardArgs(start: GuardStart, live: readonly string[]): string[] 
     '--addr',
     `127.0.0.1:${String(start.port)}`,
     ...['--plans', start.plans, '--entries', start.entries, '--keys', start.keys],
-    ...['--connections', start.connections, '--worker', start.worker],
+    ...['--connections', start.connections, '--tools', start.tools, '--worker', start.worker],
     ...(view === undefined ? [] : ['--view', view]),
     ...(samples === undefined ? [] : ['--samples', samples]),
     ...live,

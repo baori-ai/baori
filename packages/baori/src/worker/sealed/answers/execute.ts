@@ -1,4 +1,7 @@
+import { connectorAnswer, type AnswerSource } from '../../../connectors/fakes/answer.js'
+import { BuildError } from '../../../errors/BuildError.js'
 import { CodeStep } from '../../../steps/CodeStep.js'
+import { connectorToolName } from '../../../steps/connector-tool.js'
 import { Notification } from '../../../steps/Notification.js'
 import { Tool } from '../../../steps/Tool.js'
 import type { Schema } from '../../../steps/types.js'
@@ -27,36 +30,49 @@ async function validInput(
 
 function failureOf(body: Body, error: unknown): Error {
   if (isDenied(error)) return deniedFailure(body.name, error)
+  if (error instanceof BuildError) return new Stated(error.message, false)
   if (body.isWrite) return new NoAnswer(messageOf(error))
   return new Stated(`${body.name} threw: ${messageOf(error)}`, true)
 }
 
-async function validOutput(body: Body, output: unknown): Promise<Fields> {
+/** What a body gave, and for a connector tool on fakes where its answer came from. */
+interface Ran {
+  readonly output: unknown
+  readonly source?: AnswerSource
+}
+
+async function validOutput(body: Body, { output, source }: Ran): Promise<Fields> {
   const result = await checked(body.output, output)
-  if (result.valid) return { output: result.value }
+  if (result.valid) return { output: result.value, ...(source !== undefined && { source }) }
   if (body.isWrite) throw new NoAnswer(result.why)
   throw new Stated(`${body.name} returned an output its schema refuses: ${result.why}`, false)
 }
 
-function run(tool: Tool, input: unknown, attempt: Fields): unknown {
+async function run(tool: Tool, input: unknown, attempt: Fields): Promise<Ran> {
   const fake = fakeOf('tool', tool.constructor.name)
-  if (fake !== undefined) return answerOf(fake, input)
+  const connector = connectorToolName(tool.constructor)
+  if (fake !== undefined) {
+    const output = await answerOf(fake, input)
+    return connector === undefined ? { output } : { output, source: 'fake' }
+  }
+  if (connector !== undefined) return connectorAnswer(connector, input)
   if (tool.run === undefined) throw new Stated(`${tool.constructor.name} has no run method.`, false)
-  return tool.run(input as never, {
+  const output = await tool.run(input as never, {
     operationId: typeof attempt.operationId === 'string' ? attempt.operationId : undefined,
     attempt: typeof attempt.attempt === 'number' ? attempt.attempt : 1,
   })
+  return { output }
 }
 
-async function settled(body: Body, work: () => unknown): Promise<Fields> {
-  let output: unknown
+async function settled(body: Body, work: () => Promise<Ran>): Promise<Fields> {
+  let ran: Ran
   try {
-    output = await work()
+    ran = await work()
   } catch (error) {
     if (error instanceof Stated) throw error
     throw failureOf(body, error)
   }
-  return output === undefined ? {} : validOutput(body, output)
+  return ran.output === undefined ? {} : validOutput(body, ran)
 }
 
 async function executeTool(tool: Tool, request: Fields): Promise<Fields> {
@@ -69,9 +85,9 @@ async function executeTool(tool: Tool, request: Fields): Promise<Fields> {
 function executeCode(step: CodeStep, request: Fields): Promise<Fields> {
   const name = step.constructor.name
   const body = { name, isWrite: false, output: step.output }
-  return settled(body, () => {
+  return settled(body, async () => {
     if (step.run === undefined) throw new Stated(`${name} has no run method.`, false)
-    return step.run(request.input as never)
+    return { output: await step.run(request.input as never) }
   })
 }
 

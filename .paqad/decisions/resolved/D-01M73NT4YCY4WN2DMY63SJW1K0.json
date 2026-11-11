@@ -1,0 +1,52 @@
+{
+  "id": "D-01M73NT4YCY4WN2DMY63SJW1K0",
+  "category": "spec.contradiction",
+  "title": "L1: AC-50 asks baori explain to run for each error code, but baori explain takes an agent name",
+  "context": "The frozen spec's AC-50 says every new stop sentence has a catalog code and an explain entry, proven by running baori explain for each code. Today baori explain <agent> prints a plan in plain words; there is no lookup by error code. The repo's rule (RL-3335) only asks that every error is listed in its module's error catalog with its sentence, cause and fix.",
+  "options": [
+    {
+      "option_key": "catalog",
+      "label": "Read AC-50 as the catalog: each new sentence has a code in the codes list and a row in the error catalog with its cause and fix, proven by the existing catalog test. No new command",
+      "one_line_preview": "Read AC-50 as the catalog: each new sentence has a code in the codes list and a row in the error catalog with its cause and fix, proven by the existing catalog test. No new command",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "command",
+      "label": "Add baori explain <code> in this change: it prints the catalog row (sentence, cause, fix) for an error code, for every code and not only the new ones. A new command surface with its own tests and docs",
+      "one_line_preview": "Add baori explain <code> in this change: it prints the catalog row (sentence, cause, fix) for an error code, for every code and not only the new ones. A new command surface with its own tests and docs",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "catalog",
+  "created_at": "2026-11-10T21:28:48.332Z",
+  "status": "resolved",
+  "change": "01M73DG3HB036NXEVMT0YRNKZG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question is about what baori explain covers or about explain entries for error codes"
+  },
+  "chosen": "catalog",
+  "rationale": "owner chose the recommended option: the error catalog, no new command",
+  "resolved_at": "2026-11-11T06:55:27.736Z",
+  "decision_id": "D-01M73NT4YCY4WN2DMY63SJW1K0",
+  "fingerprint": "sha256:dadb52feabf37b9b79ade9d9b514d6ecbe422c975e5a9943713f071422d76a5d",
+  "question": "L1: AC-50 asks baori explain to run for each error code, but baori explain takes an agent name",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M73DG3HB036NXEVMT0YRNKZG",
+  "ttl_until": "2026-11-17T21:28:48.332Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "catalog",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-11T06:55:27.736Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended option: the error catalog, no new command"
+  }
+}

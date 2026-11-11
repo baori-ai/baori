@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactElement } from 'react'
 
+import { durationMs } from '../../data/duration.js'
 import type { Point } from '../../diagram/layout.js'
 import { pulseFrames } from '../../diagram/pulse.js'
 
@@ -10,7 +11,7 @@ export interface PulseProps {
 const REDUCED = '(prefers-reduced-motion: reduce)'
 
 const tokenMs = (element: Element): number =>
-  Number.parseFloat(getComputedStyle(element).getPropertyValue('--duration-slow'))
+  durationMs(getComputedStyle(element).getPropertyValue('--duration-slow'))
 
 const middleOf = (points: readonly Point[]): Point =>
   points[Math.floor(points.length / 2)] ?? { x: 0, y: 0 }

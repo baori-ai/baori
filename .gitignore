@@ -2,8 +2,8 @@ node_modules/
 dist/
 *.tsbuildinfo
 runtime/bin/
-.baori/
-examples/**/.baori/
+**/.baori/*
+!**/.baori/pinned/
 *.log
 .DS_Store
 .env

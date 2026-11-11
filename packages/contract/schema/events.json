@@ -511,7 +511,8 @@
             "approval.refused",
             "approval.expired",
             "budget.raised",
-            "model.text"
+            "model.text",
+            "connector.called"
           ]
         },
         "value": {
@@ -750,6 +751,22 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/budgetStopped"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "connector.called"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/connectorCalled"
               }
             }
           }
@@ -1279,6 +1296,66 @@
               "type": "null"
             }
           ]
+        }
+      }
+    },
+    "connectorCalled": {
+      "type": "object",
+      "required": [
+        "step",
+        "connection",
+        "tool",
+        "access",
+        "outcome"
+      ],
+      "additionalProperties": false,
+      "description": "One connector tool the guard ran, refused or tried without a usable answer. It names the tool and never carries an input or an answer.",
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "connection": {
+          "type": "string",
+          "description": "The connection the tool belongs to."
+        },
+        "tool": {
+          "type": "string",
+          "description": "The tool by its grant name, <connection>/<tool>."
+        },
+        "access": {
+          "type": "string",
+          "enum": [
+            "read",
+            "write"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "executed",
+            "refused",
+            "failed"
+          ],
+          "description": "Executed when the tool answered, refused when the guard stopped it before any call, failed when the call was tried and gave no usable answer. A failed write may have reached the far side; the events of the step say what is known."
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "The hash of the tool as the build compiled it. Left out when the build compiled no such tool."
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "recorded",
+            "example",
+            "fake",
+            "live"
+          ],
+          "description": "Where the answer came from: a recorded call, example values from the schema, the fake of a package or a test, or the far side itself. A failed call names the far side when the guard called it live and no source on fakes."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why the guard refused, on a refusal."
         }
       }
     }

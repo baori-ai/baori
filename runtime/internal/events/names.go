@@ -59,6 +59,9 @@ const (
 	NameBudgetRaised      = "budget.raised"
 	// NameModelText is a piece of a streamed answer, sent live over the event stream and never stored.
 	NameModelText = "model.text"
+	// NameConnectorCalled is one connector tool the guard ran, refused or tried without a usable answer, with no input
+	// and no answer on it.
+	NameConnectorCalled = "connector.called"
 )
 
 // The keys of a model.text value besides its step.

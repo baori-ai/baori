@@ -2,6 +2,9 @@ import { join } from 'node:path'
 import type { Plan } from '@baori/contract'
 
 import { keepOnlyInEnvironment } from '../../config.js'
+import { useAnswers } from '../../connectors/fakes/answer.js'
+import { compiledTools } from '../../connectors/tools-file.js'
+import { setToolTable } from '../../connectors/tool-table.js'
 import { BuildError } from '../../errors/BuildError.js'
 import { notAnAgent } from '../../errors/declarations.js'
 import { workerStartFailed } from '../../errors/worker.js'
@@ -31,6 +34,8 @@ async function loadAgent(project: Project, plan: Plan): Promise<Agent> {
 /** Loads the project and its fake files once, and every plan's agent, then its fake files. */
 async function loadAgents(root: string, plans: readonly Plan[]): Promise<PathIndexes> {
   const project = await loadProject(root)
+  setToolTable(compiledTools(project.root))
+  useAnswers(project.root)
   const loaded: { plan: Plan; agent: Agent }[] = []
   for (const plan of plans) loaded.push({ plan, agent: await loadAgent(project, plan) })
   useFakes(await loadFakes(project))

@@ -42,3 +42,56 @@ In live mode, after the grant, every host a tool step names must be one of its c
 | `the run has taken <n> of its <n> steps, so step <step> goes no further and the run ends as failed` | A steps or time limit | Raise the limit in agent.yaml or give the step a fallback |
 | `the raise was refused: a new <field> limit must be above the <spent> spent so far and at most <most>, the highest this agent allows` | A budget raise out of range | Raise within `park.most` |
 | `the run already moved on` | A budget answer after the first, or for a run not parked at its budget | Read the run |
+
+## MCP connections
+
+The guard reaches the MCP server of an `mcp` connection itself, for `baori build` and `baori connections:record` through `guard mcp list` and `guard mcp call`, and for a live tool step. Each failure is one sentence that starts with `connection <name>:`. No sentence holds the key, a request header or text the server sent. `guard mcp` prints one JSON document with `ok`, and on a failure the `kind` and the `message` below.
+
+| Kind | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| `no-key` | `the key is not set: connection <name> needs <KEY>. Set it in .env or the environment` | An env key the connection reads holds no value in the guard's environment | Set the key |
+| `unknown-connection` | `the connection is not an mcp connection: <name>. Name a connection with driver mcp from config/connections.ts and run baori build` | The name is not in the connections file, or its driver is not `mcp` | Name an mcp connection, and build |
+| `host` | `connection <name>: the server could not be reached: connection <name>: the host is refused: ...` | The server address is on a host the connection does not list | Build again, so the host of the address is compiled |
+| `unreachable` | `connection <name>: the server could not be reached: <network reason>` | No connection to the server, or an address that cannot be read | Check the address and the network |
+| `refused` | `connection <name>: the server refused the key or token: it answered with status <status>` | The server answered 401 or 403 | Set a key the server accepts |
+| `version` | `connection <name>: the server speaks another MCP version: it offers "<theirs>" and this guard speaks <ours>` | The server agreed to a protocol version other than the guard's | Use a server that speaks the guard's version |
+| `timeout` | `connection <name>: the server gave no answer in time: the limit is 30s` | The tool list fetch or one tool call took over 30 seconds. An answer at 30 seconds is taken | Try again, or ask the server's owner |
+| `redirect` | `connection <name>: the server answered with a redirect, which is never followed` | A 3xx answer. The other host gets no request and no key | Write the server's final address in config/connections.ts |
+| `too-large` | `connection <name>: the server's answer is over the size limit` | An answer over 1 MiB. An answer of exactly 1 MiB is taken | Ask for less in the call |
+| `drift` | `connection <name>: the server no longer takes this call as pinned: it answered with the error code <code>` | The server says the tool is unknown or refuses the input shape, so it has drifted from the pin | Run `baori build` again |
+| `malformed` | `connection <name>: the server gave an answer that is not MCP: <what>` | A status that is no answer, a body that is not JSON-RPC, a tool list that cannot be read or has more than 100 pages, or an answer to another call | Check that the address is an MCP server |
+
+A usage problem of `guard mcp` (no connection named, arguments that are not a JSON object, a connections file that cannot be read) ends the command with one sentence that names the right form.
+
+## Connector tools in live mode
+
+A tool step whose name carries a connection prefix, `<connection>/<tool>`, is a connector tool. In live mode, after the grant and the hosts, it runs only as `.baori/tools.json` compiled it: the tool is in the table under the step's connection, at the step's access, and the input passes the tool's own input schema. Each refusal comes before any call to a server or the worker. The sentence names where an input breaks the schema and never its value. Fakes mode asks the worker, which answers from the test's fake, the recorded answers or the schema.
+
+| Sentence | Cause | Fix |
+| --- | --- | --- |
+| `the connector tool is refused: tool <name> is not among the compiled tools of connection <connection>, so it never runs. Run baori build and start the guard again` | The plan names a tool the build did not compile: the plan was edited, or the tools file is older than the plan | Build again |
+| `the connector tool is refused: the plan runs tool <name> as a <access>, and the build compiled it as a <access>. Run baori build and start the guard again` | The plan calls a write as a read, or a read as a write | Build again |
+| `the connector tool is refused: tool <name> belongs to connection <prefix>, but its step runs on <connection>. Run baori build and start the guard again` | The step's connection is not the one in the tool's name | Build again |
+| `the connector tool is refused: tool <name> is a connector tool, but the guard holds no tools file. Run baori build and start the guard with --tools` | The tools file could not be read at start | Build, and start the guard with `--tools` |
+| `live HTTP calls are not built yet: tool <name> of connection <connection> plays on fakes only in this version, so it was not called, no key was read and no host was reached. Play it with baori dev` | A live step on a tool of an `openapi` connection or a connector package. The refusal comes before any key is read and before any network contact | Play it on fakes with `baori dev`; live HTTP calls come in a later version |
+| `the connector tool is refused: tool <name> was given an input its schema refuses: <where> <how>` | The input the flow mapped does not pass the tool's input schema | Map an input the schema accepts |
+| `the connector tool is refused: the input schema of tool <name> cannot be read: <why>. Run baori build and start the guard again` | The compiled schema uses a keyword the guard does not check | Build again with the baori that matches this guard |
+
+At start, a tools file that cannot be read in live mode holds no tool and logs one sentence: `no connector tool runs, as the tools file cannot be read: run baori build`. A missing tools file is the empty table.
+
+## Live calls of an MCP tool
+
+In live mode the guard makes the call of a tool on an `mcp` connection itself, by the server's own pinned name, and never asks the worker: the worker holds no key and sees no server. The answer is the structured content when the server gives it, or its text under `text`. It is capped at 1 MiB and checked against the pinned output schema. The value of every env key the connection reads is taken out of an answer and replaced by `[<KEY> removed]`, so a server that echoes its request puts no key into an event.
+
+A stated failure fails the step, and a write that got one is known to have sent nothing or to have been refused by the server. Anything else is no usable answer: a read fails, and a write stays unknown and parks the run for a person. An MCP tool declares no idempotency, so a write is never sent a second time.
+
+| Outcome | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| Stated failure, text untrusted | `connection <name>: the server answered tool <tool> with an error, in its own words, which are not trusted: <text>` | The server marked its answer as an error. The `STEP_FINISHED` event is marked untrusted | Read the server's words as outside input |
+| Stated failure | `connection <name>: the server no longer takes this call as pinned: it answered with the error code <code>. Run baori build again` | The server says the tool is unknown or refuses the input shape, so it has drifted from the pin | Run `baori build`, then `baori connections:accept <name>` when the diff is right |
+| Stated failure | `the call was not sent: ...`, `the key is not set: connection <name> needs <KEY>. Set it in .env or the environment` | The call could not leave: the key is not set, the host is not the connection's own, or the session could not be opened | Set the key, or build again |
+| Stated failure | `the connector tool is refused: tool <name> has nothing in this guard that calls it` | The tool is not an MCP tool, or the guard was built with no caller | Build again |
+| No usable answer | `no usable answer: connection <name>: the server gave no answer in time: the limit is 30s` | The call took over 30 seconds | Ask the server's owner whether the write happened |
+| No usable answer | `no usable answer: connection <name>: the server's answer is refused: it does not match the pinned output schema: <where> <how>` | The answer fails the pinned output schema. The sentence never echoes the answer | Build again; if the server changed its output, accept the change |
+| No usable answer | `no usable answer: connection <name>: the server's answer is over the size limit` | An answer over 1 MiB | Ask for less in the call |
+| No usable answer | `no usable answer: connection <name>: <any other sentence of the table above>` | A protocol error, a dropped connection or a redirect after the call left | Check the server |

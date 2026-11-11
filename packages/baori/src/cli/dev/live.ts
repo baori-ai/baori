@@ -40,6 +40,16 @@ function dotenvOf(root: string): Environment {
   }
 }
 
+/** The values of the named env keys, the environment first and then .env, for the guard alone. */
+export function keyValues(
+  root: string,
+  keys: readonly string[],
+  environment: Environment,
+): Record<string, string> {
+  const file = dotenvOf(root)
+  return Object.fromEntries(keys.map((key) => [key, environment[key] ?? file[key] ?? '']))
+}
+
 const tierLine = (name: string, models: Models): string =>
   `  ${name}: ${(models.models[name] ?? []).map((m) => `${m.driver}:${m.model}`).join(', then ')}`
 
@@ -68,12 +78,11 @@ export function liveStart(
   const grey = rows.filter((row) => row.state === 'grey')
   if (grey.length > 0)
     throw devLiveGrey(grey.map((row) => `${row.name} (${row.missing.join(', ')})`))
-  const file = dotenvOf(root)
   const wanted = connectionKeys(
     root,
     rows.map((row) => row.name),
   )
-  const values = Object.fromEntries(wanted.map((key) => [key, environment[key] ?? file[key] ?? '']))
+  const values = keyValues(root, wanted, environment)
   return {
     flags: ['--models', join(root, modelsFile), '--models-live'],
     keys: values,

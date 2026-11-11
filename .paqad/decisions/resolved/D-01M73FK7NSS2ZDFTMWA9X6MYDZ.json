@@ -1,0 +1,52 @@
+{
+  "id": "D-01M73FK7NSS2ZDFTMWA9X6MYDZ",
+  "category": "intake.requirement",
+  "title": "L1: may baori connections:record run an action that changes something in the real service",
+  "context": "baori connections:record runs each named call once against the real MCP server and stores the answer in .baori/pinned/<connection>.answers.json, so Play works with no server. A recording is a real call: recording a tool that is not marked read creates the ticket or sends the message for real, outside any agent run and outside the approval machinery. If only look-ups can be recorded, a changing tool has no recorded answer until someone writes one by hand, and an unrecorded call on fakes fails with the sentence naming the record command. Two experts (user-flow-writer, security-auditor) raised this; the chair kept it for the owner.",
+  "options": [
+    {
+      "option_key": "confirm",
+      "label": "Yes: record runs any named tool, and asks the person at the keyboard to confirm each call to a tool not marked read at the moment of recording; with no terminal it refuses that call",
+      "one_line_preview": "Yes: record runs any named tool, and asks the person at the keyboard to confirm each call to a tool not marked read at the moment of recording; with no terminal it refuses that call",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "lookups",
+      "label": "No: record runs only tools marked read; answers for changing tools are written by hand into the answers file",
+      "one_line_preview": "No: record runs only tools marked read; answers for changing tools are written by hand into the answers file",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "confirm",
+  "created_at": "2026-11-10T19:40:10.297Z",
+  "status": "resolved",
+  "change": "01M73DG3HB036NXEVMT0YRNKZG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "Read OC-2 (D-01M6H013QBJ5MHWJ1BSM2EDM0Y), D-01M73DWW1BKPPM7K1S2FHXK9YJ and D-01M73DV2WQMD1FP043ZT1D468R. OC-2 binds approvals to writes inside an agent run; recording happens outside any run. The two L1 answers settle live HTTP calls and where answers are saved, not whether record may run a changing action."
+  },
+  "chosen": "confirm",
+  "rationale": "owner chose the recommended option",
+  "resolved_at": "2026-11-10T19:50:59.595Z",
+  "decision_id": "D-01M73FK7NSS2ZDFTMWA9X6MYDZ",
+  "fingerprint": "sha256:d6251170c4832be2c7f7ba03cdee0e65836cc6c28b0ff24f8655a20be2078288",
+  "question": "L1: may baori connections:record run an action that changes something in the real service",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M73DG3HB036NXEVMT0YRNKZG",
+  "ttl_until": "2026-11-24T19:40:10.297Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "confirm",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T19:50:59.595Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended option"
+  }
+}

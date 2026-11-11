@@ -9,6 +9,11 @@ import { cliCases } from './cli-error-cases.js'
 import { configCases } from './config-error-cases.js'
 import { grantCases } from './grant-error-cases.js'
 import { modelCases } from './model-error-cases.js'
+import { connectorCases } from './connector-error-cases.js'
+import { connectorGrantCases } from './connectors/grant-error-cases.js'
+import { mcpCases } from './connectors/mcp-error-cases.js'
+import { hostCases, operationCases, specCases } from './connectors/openapi-error-cases.js'
+import { packageCases, recordCases } from './connectors/record-error-cases.js'
 import { entryCases } from './entry-error-cases.js'
 import { keyCases } from './key-error-cases.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
@@ -157,6 +162,14 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...configCases,
   ...grantCases,
   ...modelCases,
+  ...connectorCases,
+  ...mcpCases,
+  ...connectorGrantCases,
+  ...recordCases,
+  ...specCases,
+  ...operationCases,
+  ...hostCases,
+  ...packageCases,
 ]
 
 const acs: Partial<Record<CatalogCode, string>> = {

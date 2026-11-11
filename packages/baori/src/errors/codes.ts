@@ -1,3 +1,5 @@
+import { connectorCodes } from './connectors/codes.js'
+
 /** Every entry of the framework error catalog, one per sentence. */
 export const catalogCodes = [
   'missing-input',
@@ -127,6 +129,9 @@ export const catalogCodes = [
   'models-outside-file',
   'dev-live-grey',
   'dev-live-no-models',
+  'connection-bad-address',
+  'connection-insecure-address',
+  ...connectorCodes,
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

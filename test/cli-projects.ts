@@ -20,10 +20,17 @@ const held = (root: string): Project => ({
   },
 })
 
-/** A copy of the small project inside this repository, where baori dev finds the Go runtime. */
-export function repoProject(): Project {
+/**
+ * A copy of a fixture project inside this repository, where baori dev finds the Go runtime: the
+ * small project, or the one named. Nothing a build wrote in the fixture is copied but its pins.
+ */
+export function repoProject(name = 'cli-project'): Project {
   const root = mkdtempSync(join(nearby, 'tmp-'))
-  cpSync(fixture, root, { recursive: true })
+  const built = /\.baori\/(?!pinned(?:\/|$))/u
+  cpSync(join(nearby, name), root, {
+    recursive: true,
+    filter: (from) => !built.test(from.slice(nearby.length)),
+  })
   return held(root)
 }
 

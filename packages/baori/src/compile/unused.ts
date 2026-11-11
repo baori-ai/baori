@@ -51,7 +51,7 @@ function modelGrantUsed(project: Project, plan: Plan, grant: string): boolean {
   })
 }
 
-const builtInDrivers = ['fakes', 'http']
+const builtInDrivers = ['fakes', 'http', 'mcp', 'openapi']
 
 function unusedGrants(project: Project, agent: string, plan: Plan): CompileWarning[] {
   const used = grantsUsed(plan.steps)

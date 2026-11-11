@@ -1,0 +1,59 @@
+{
+  "id": "D-01M73DWTT5J6BKR1S9D1B655Q1",
+  "category": "architecture-path",
+  "title": "L1: how an agent's flow names a connector tool that has no class in app/",
+  "context": "Every tool today is a class in app/tools that a flow passes to .step(LookupOrder); the plan name is the kebab-cased class name, fakes are keyed by class (Tool.fake(IssueRefund, fn)), and the tool declares its connection in a static field (D-01M70CSYEMWTJ27CFSAAVPRMWT). MCP tools, OpenAPI operations and connector package tools have no class: the build writes them into .baori/, 'not into app/', and agent.yaml grants them as <connection>/<tool>. The flow needs one way to name such a tool, and tests need one way to fake it. This is the developer-facing surface, so it is the owner's to pick.",
+  "options": [
+    {
+      "option_key": "by-name",
+      "label": "By name: baori exports tool('<connection>/<tool>'), used as .step(tool('desk/create-ticket')) and Tool.fake(tool('desk/create-ticket'), fn). The build writes .baori/tools.d.ts, the same way as config.d.ts, so the name autocompletes and input and output are typed. Nothing is written in app/tools",
+      "one_line_preview": "By name: baori exports tool('<connection>/<tool>'), used as .step(tool('desk/create-ticket')) and Tool.fake(tool('desk/create-ticket'), fn). The build writes .baori/tools.d.ts, the same way as config.d.ts, so the name autocompletes and input and output are typed. Nothing is written in app/tools",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "thin-class",
+      "label": "A thin class per tool in app/tools: class CreateTicket extends ConnectorTool { static readonly tool = 'desk/create-ticket' }, with types from .baori/tools.d.ts. Flows and fakes stay class-keyed exactly as today, at the cost of one small file per connector tool used",
+      "one_line_preview": "A thin class per tool in app/tools: class CreateTicket extends ConnectorTool { static readonly tool = 'desk/create-ticket' }, with types from .baori/tools.d.ts. Flows and fakes stay class-keyed exactly as today, at the cost of one small file per connector tool used",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "generated-classes",
+      "label": "Generated classes: the build writes .baori/tools/<connection>.ts and the flow imports CreateTicket from it. Fully typed with no hand-written file, but app code imports a file that is not in git until the first build",
+      "one_line_preview": "Generated classes: the build writes .baori/tools/<connection>.ts and the flow imports CreateTicket from it. Fully typed with no hand-written file, but app code imports a file that is not in git until the first build",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "by-name",
+  "created_at": "2026-11-10T19:10:27.653Z",
+  "status": "resolved",
+  "change": "01M73DG3HB036NXEVMT0YRNKZG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "Read D-01M70CSYEMWTJ27CFSAAVPRMWT (a tool declares its connection in a static field): it is about a class that exists in app/tools. No earlier answer covers a tool with no class."
+  },
+  "chosen": "by-name",
+  "rationale": "owner chose the recommended option",
+  "resolved_at": "2026-11-10T19:28:52.337Z",
+  "decision_id": "D-01M73DWTT5J6BKR1S9D1B655Q1",
+  "fingerprint": "sha256:682c7ed5325eb612640e655fa8b2c097aea31d542baa8a6f7011a6dd9894dd43",
+  "question": "L1: how an agent's flow names a connector tool that has no class in app/",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M73DG3HB036NXEVMT0YRNKZG",
+  "ttl_until": "2027-02-08T19:10:27.653Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "by-name",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T19:28:52.337Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended option"
+  }
+}

@@ -1,0 +1,130 @@
+# Writing a connector
+
+A connector package gives a connection its tools as data. This page covers the scaffold, the `baori` block and the conformance suite. How a project uses a package is on the [connectors page](README.md).
+
+## Start with the scaffold
+
+```console
+$ npx baori make:connector tickets
+Wrote the connector package @baori/connector-tickets to connector-tickets/, with one example tool.
+Run the connector suite on it: npm test --prefix connector-tickets
+```
+
+- The name is the driver a connection will name. The package is `@baori/connector-<name>`.
+- `--scope <scope>` names the package `@<scope>/baori-connector-<name>` instead.
+- It writes the folder `connector-<name>` under where it runs and nowhere else. A folder that is already there is never touched, and the command stops.
+- The files come from fixed templates. No model is asked.
+- The new package passes the suite as written, with one example tool, `get-item`.
+
+| File | Holds |
+| --- | --- |
+| `package.json` | The package and its `baori` block |
+| `openapi.json` | The API description of the operations |
+| `fake.js` | One function per tool, which answers on fakes |
+| `index.js`, `index.d.ts` | The `baori` block as the export `connector` |
+| `test/conformance.test.js` | The one call that runs the suite |
+| `README.md` | What the package is |
+
+## The baori block
+
+```json
+"baori": {
+  "driver": "tickets",
+  "kind": "connector",
+  "env": ["TICKETS_API_KEY"],
+  "hosts": ["api.tickets.example"],
+  "scopes": ["items:read"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "version": "2026-01-01",
+  "encoding": "json",
+  "suite": 1,
+  "baori": ">=0.1.0",
+  "tools": {
+    "get-item": {
+      "operation": "getItem",
+      "access": "read",
+      "scopes": ["items:read"],
+      "required": ["id"],
+      "fields": { "id": "public", "name": "internal" }
+    }
+  }
+}
+```
+
+| Field | Says |
+| --- | --- |
+| `driver` | The driver id. It must be the name of the package |
+| `env` | The names of the env keys. Never a value |
+| `hosts` | Every host the package may reach. A connection cannot add one |
+| `scopes` | The scopes the package asks of the far side |
+| `description`, `fake` | The API description file and the fake file |
+| `version`, `encoding` | The API version the schemas were written against, and how a body is encoded (`json` or `form`) |
+| `suite` | The version of the suite the package passes |
+| `tools` | Each tool: its `operation` in the description, its `access`, and a data class for each field in `fields`. An optional `required` lists input field names the build adds to the tool's input schema as required; a name the operation does not take stops the build, and the suite fails it as wrong shape. `make:connector` writes `required: ['id']` |
+
+A write also states its idempotency. The Stripe refund does it like this:
+
+```json
+"create-refund": {
+  "operation": "PostRefunds",
+  "access": "write",
+  "idempotency": { "accepted": true, "header": "Idempotency-Key" }
+}
+```
+
+A tool declared read on an operation that writes stops a project's build. The block is checked against the contract's `connector.json` schema, and a block the contract refuses stops the build.
+
+## The fake
+
+`fake.js` exports one function per tool, by the tool's name. It gets the input and gives the answer:
+
+```js
+export default {
+  'get-item': (input) => ({ id: String(input?.id ?? 'item_1'), name: 'An example item' }),
+}
+```
+
+The fake answers every tool with a value the tool's output schema accepts. It must not put a key's value into an answer, an error or a printed line.
+
+## The conformance suite
+
+The suite is `baori/connector`. A package runs it in its own test:
+
+```js
+import { join } from 'node:path'
+
+import { connectorSuite } from 'baori/connector'
+
+connectorSuite(join(import.meta.dirname, '..'))
+```
+
+It registers one `node:test` check per rule. It reads the package as data and runs only its fake. It needs no key and no network.
+
+| Rule | Fails when |
+| --- | --- |
+| wrong shape | The package cannot be read, or its block is not what the contract accepts |
+| host not declared | The description names a host the block does not declare |
+| write not marked | An operation that writes is not declared a write |
+| write with no idempotency statement | A write does not state its idempotency |
+| fake does not answer | A tool has no fake, or its answer fails the output schema |
+| secret in output | A key's marker shows up in an answer, an error or a printed line |
+
+- The checks that read data run first. The checks that run the fake run only once the data is sound, so one defect gives one rule.
+- For the fake checks, the suite sets a marker for every env key the package declares. It calls each tool with an input its schema accepts, and then with inputs the tool may refuse.
+- A finding is one sentence that names the package, the rule, the tool when one is at fault, and what to do.
+- `connectorFindings(folder)` gives the same checks as values, for a tool that wants them. The exports are in [the API page](../../../packages/baori/api.md).
+
+## The two packages that prove the rail
+
+| Package | Tools |
+| --- | --- |
+| [`@baori/connector-stripe`](../../../packages/connector-stripe/README.md) | `retrieve-customer`, `retrieve-charge`, `retrieve-payment-intent` (read), `create-refund` (write) |
+| [`@baori/connector-slack`](../../../packages/connector-slack/README.md) | `lookup-user`, `lookup-channel` (read), `post-message`, `reply-to-message` (write) |
+
+Both are private to this repository for now and play on fakes only. Each runs the suite with `npm test --workspace packages/connector-<name>`.
+
+## Not built yet
+
+- Real calls. The guard will make them, and a package will still hold no call code.
+- Publishing a package and the verified listing (L7).

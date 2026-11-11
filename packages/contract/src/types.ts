@@ -818,6 +818,7 @@ export type Custom = {
     | 'approval.expired'
     | 'budget.raised'
     | 'model.text'
+    | 'connector.called'
   value: {
     [k: string]: unknown
   }
@@ -1142,7 +1143,7 @@ export interface Connections {
  */
 export interface Connection {
   /**
-   * The driver, the package @baori/<driver> once drivers ship as packages.
+   * The driver: a built-in one (fakes, http, mcp, openapi) or the driver id of an installed driver package.
    */
   driver: string
   /**
@@ -1156,7 +1157,7 @@ export interface Connection {
    */
   env: EnvKey[]
   /**
-   * The only hosts an http connection may reach, normalised and matched by exact name.
+   * The only hosts the connection may reach, normalised and matched by exact name. An http connection names them; an mcp connection adds the host of its address, and an openapi or connector connection the hosts of its API description.
    */
   hosts?: string[]
 }
@@ -1236,6 +1237,270 @@ export interface Price {
 }
 
 /**
+ * The sha256 of the canonical JSON of the tool's name, description and schemas.
+ */
+export type Hash = string
+
+/**
+ * Every connector tool of the project, compiled by the build from the pinned tool lists of mcp connections, the API descriptions of openapi connections and the connector packages. The compiler, the worker, baori doctor and the guard read this document. It never holds a key, a token or a value read through env().
+ */
+export interface ConnectorTools {
+  /**
+   * Tools format version.
+   */
+  format: 1
+  /**
+   * Each tool by its grant name, <connection>/<tool>, sorted.
+   */
+  tools: {
+    [k: string]: ConnectorTool
+  }
+}
+/**
+ * One connector tool.
+ */
+export interface ConnectorTool {
+  /**
+   * A connection name from config/connections.ts.
+   */
+  connection: string
+  /**
+   * Where the tool comes from: a pinned MCP tool list, an API description, or a connector package.
+   */
+  source: 'mcp' | 'openapi' | 'package'
+  /**
+   * Write unless the source marks the tool read.
+   */
+  access: 'read' | 'write'
+  /**
+   * For an mcp tool, the server's own name, the one the guard calls.
+   */
+  name?: string
+  /**
+   * What the tool does, from the accepted pin or the API description.
+   */
+  description: string
+  input: Schema
+  output: Schema
+  hash: Hash
+  /**
+   * For an openapi or package tool, the HTTP method of its operation.
+   */
+  method?: string
+  /**
+   * For an openapi or package tool, the path of its operation.
+   */
+  path?: string
+}
+/**
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ */
+/**
+ * The pinned tool list of one mcp connection, .baori/pinned/<connection>.json, written by baori build and baori connections:accept and committed. A build compares the server's list with it and stops on any difference. It never holds a key, a token or a request header.
+ */
+export interface PinnedTools {
+  /**
+   * Pinned format version.
+   */
+  format: 1
+  /**
+   * A connection name from config/connections.ts.
+   */
+  connection: string
+  /**
+   * The MCP protocol version the server agreed to at the fetch.
+   */
+  protocol: string
+  /**
+   * Every tool the server listed, sorted by tool.
+   */
+  tools: PinnedTool[]
+}
+/**
+ * One pinned tool.
+ */
+export interface PinnedTool {
+  /**
+   * The server's own name for the tool.
+   */
+  name: string
+  /**
+   * The name in kebab case, granted as <connection>/<tool>.
+   */
+  tool: string
+  /**
+   * The server's description, as accepted.
+   */
+  description: string
+  input: Schema
+  output?: Schema
+  /**
+   * The sha256 of the canonical JSON of the tool's name, description and schemas.
+   */
+  hash: string
+}
+/**
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ */
+/**
+ * The recorded answers of one connection, .baori/pinned/<connection>.answers.json, written by baori connections:record and committed. On fakes a recorded answer answers the same call of the same tool. It never holds a key, a token or a request header.
+ */
+export interface RecordedAnswers {
+  /**
+   * Recorded format version.
+   */
+  format: 1
+  /**
+   * A connection name from config/connections.ts.
+   */
+  connection: string
+  /**
+   * Each recorded call, sorted by tool and then by digest.
+   */
+  calls: RecordedCall[]
+}
+/**
+ * One call and the answer it got.
+ */
+export interface RecordedCall {
+  /**
+   * The tool, by the name granted after the connection.
+   */
+  tool: string
+  /**
+   * The hash of the tool when the call was recorded. A tool whose hash has changed since counts as unrecorded.
+   */
+  hash: string
+  /**
+   * The input the call was made with.
+   */
+  input: {
+    [k: string]: unknown
+  }
+  /**
+   * The sha256 of the canonical JSON of the input. A call with another input counts as unrecorded.
+   */
+  digest: string
+  /**
+   * The answer, with every value of an env key the connection reads removed.
+   */
+  answer: {
+    [k: string]: unknown
+  }
+}
+
+/**
+ * One token scope, in the far side's own words.
+ */
+export type Scope = string
+/**
+ * The name of one field of an output.
+ */
+export type FieldName = string
+
+/**
+ * The baori block in the package.json of a connector package, @baori/connector-<name>. The build reads it as data and never runs the package to find it. It declares names only: the env keys the connection reads, never a value.
+ */
+export interface ConnectorMetadata {
+  /**
+   * The driver id, the last part of the package name: @baori/connector-stripe is stripe.
+   */
+  driver: string
+  kind: 'connector'
+  /**
+   * The names of the env keys the connection reads.
+   */
+  env: string[]
+  /**
+   * The only hosts the connector may reach.
+   *
+   * @minItems 1
+   */
+  hosts: [string, ...string[]]
+  /**
+   * Every token scope the connector needs, the union of what its tools need.
+   */
+  scopes: Scope[]
+  /**
+   * The API description file in the package, OpenAPI 3.0 or 3.1, read as data.
+   */
+  description: string
+  /**
+   * The module in the package that answers every tool on fakes.
+   */
+  fake: string
+  /**
+   * The one version of the far side's API the schemas and the fake were written against.
+   */
+  version?: string
+  /**
+   * How a request body is sent: as JSON, the default, or form-encoded.
+   */
+  encoding?: 'json' | 'form'
+  /**
+   * The version of the conformance suite the package passed.
+   */
+  suite: number
+  /**
+   * The range of baori versions the package works with.
+   */
+  baori: string
+  /**
+   * Each tool by name, granted as <connection>/<tool>.
+   */
+  tools: {
+    [k: string]: PackageTool
+  }
+}
+/**
+ * One tool of the package.
+ */
+export interface PackageTool {
+  /**
+   * The operationId in the description file.
+   */
+  operation: string
+  /**
+   * Read only for a GET or HEAD operation; everything else is write.
+   */
+  access: 'read' | 'write'
+  /**
+   * The token scopes this tool needs.
+   */
+  scopes?: Scope[]
+  idempotency?: Idempotency
+  failed?: Failed
+  /**
+   * Input fields this tool needs beyond those its operation requires, by field name. Each must be a field of the operation's input. It narrows the tool's input and never widens it.
+   *
+   * @minItems 1
+   */
+  required?: [FieldName, ...FieldName[]]
+  /**
+   * The data class of each field of the tool's input and output, by field name.
+   */
+  fields: {
+    [k: string]: 'public' | 'internal' | 'personal' | 'secret'
+  }
+}
+/**
+ * Whether the far side accepts an idempotency key for this write, and under which header or body field. Every write states it.
+ */
+export interface Idempotency {
+  accepted: boolean
+  header?: string
+  field?: string
+}
+/**
+ * How the far side reports a failure inside a successful answer: the output field that holds the given value, and the output field that holds its word for why. Such an answer is a stated failure, never an output.
+ */
+export interface Failed {
+  field: FieldName
+  equals: boolean | string
+  reason: FieldName
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -1264,6 +1529,7 @@ export const customEventNames = [
   'approval.expired',
   'budget.raised',
   'model.text',
+  'connector.called',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

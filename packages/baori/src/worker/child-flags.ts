@@ -1,6 +1,7 @@
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { connectorFiles } from '../connectors/tools-file.js'
 import { sealedReadAllowance } from '../project/allowance.js'
 import { coverageFlags } from '../project/coverage.js'
 
@@ -14,7 +15,8 @@ export const sealedEntry = (): string => beside('./sealed/child-entry')
 
 /**
  * The flags of the sealed process, never inherited from this one. It reads the project's entries
- * less the dot entries, the framework and the installed packages, and writes only to scratch. It is
+ * less the dot entries, the compiled connector tools and the committed answers, the framework and
+ * the installed packages, and writes only to scratch. It is
  * never given the network, a child process, a worker thread or an addon. It has no node:sqlite,
  * which writes past the permission model. The compile child, evaluateInChild, builds its own list.
  */
@@ -23,6 +25,7 @@ export function sealedFlags(root: string, scratch: string): string[] {
     '--permission',
     '--no-experimental-sqlite',
     ...sealedReadAllowance(root).map((path) => `--allow-fs-read=${path}`),
+    ...connectorFiles(root).map((path) => `--allow-fs-read=${path}`),
     `--allow-fs-read=${scratch}`,
     `--allow-fs-write=${scratch}`,
     ...coverageFlags(beside('../compile/evaluate/coverage-hook')),

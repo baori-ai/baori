@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "connection": "tracker",
+  "calls": [
+    {
+      "tool": "create-issue",
+      "hash": "sha256:a62fb54477d6c5a4d68a6cbeef1e3e67b26bf1542d4b925e28816399204c1f3a",
+      "input": {
+        "title": "Printer on fire"
+      },
+      "digest": "sha256:774836f87fd87da17f04d020b6d49c8a331a676735fc59a9609ec3f283991675",
+      "answer": {
+        "text": "Made ISSUE-8."
+      }
+    },
+    {
+      "tool": "search-issues",
+      "hash": "sha256:abf6cb173874200e0ca4597facdb6b929a66ec73a5ae1dd6606791687b109d34",
+      "input": {
+        "query": "late parcel"
+      },
+      "digest": "sha256:f92bdff768c89e0cb659ad2d6123f781d872d607ee564b70ef361bb196505803",
+      "answer": {
+        "issues": [
+          "ISSUE-7"
+        ]
+      }
+    }
+  ]
+}

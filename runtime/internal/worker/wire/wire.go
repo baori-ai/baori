@@ -57,12 +57,13 @@ type ExecuteRequest struct {
 	OperationID string         `json:"operationId,omitempty"`
 }
 
-// ExecuteResponse is what the body returned.
+// ExecuteResponse is what the body returned. Source is where the answer of a connector tool on fakes came from.
 type ExecuteResponse struct {
 	Output    any          `json:"output,omitempty"`
 	Untrusted bool         `json:"untrusted,omitempty"`
 	Preview   string       `json:"preview,omitempty"`
 	Cost      *events.Cost `json:"cost,omitempty"`
+	Source    string       `json:"source,omitempty"`
 }
 
 // ConditionRequest evaluates a gate, approval or step condition.

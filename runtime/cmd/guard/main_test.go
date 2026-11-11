@@ -16,6 +16,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
@@ -24,6 +25,7 @@ const (
 	validFlags   = "--addr=127.0.0.1:0"
 	serveCommand = "serve"
 	notLoopback  = "not a loopback address"
+	liveFlag     = "--mode=live"
 )
 
 func discard() *slog.Logger {
@@ -104,7 +106,7 @@ func TestLoopbackAddressesAreAllowedAndTheFlagAllowsTheRest(t *testing.T) {
 		{"localhost", []string{"--addr=localhost:4317"}},
 		{"remote with the flag", []string{"--addr=0.0.0.0:4317", "--allow-remote"}},
 		{"the default", nil},
-		{"live mode", []string{"--mode=live"}},
+		{"live mode", []string{liveFlag}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -397,7 +399,7 @@ func TestAc9TheGuardLoadsTheConnectionsFileAndHoldsNoneWhenItIsMissing(t *testin
 	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
 		t.Fatalf("writing: %v", err)
 	}
-	parsed, err := parseServe([]string{"--connections=" + file, "--mode=live"})
+	parsed, err := parseServe([]string{"--connections=" + file, liveFlag})
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
@@ -408,5 +410,43 @@ func TestAc9TheGuardLoadsTheConnectionsFileAndHoldsNoneWhenItIsMissing(t *testin
 	parsed.connections = filepath.Join(folder, "missing.json")
 	if table := loadConnections(serving{options: parsed, logger: discard()}); table != nil {
 		t.Fatalf("a missing file must hold no connections, got %+v", table)
+	}
+}
+
+func TestTheGuardLoadsTheToolsFileAndHoldsNoneWhenItCannotBeRead(t *testing.T) {
+	folder := t.TempDir()
+	file := filepath.Join(folder, "tools.json")
+	text := `{"format":1,"tools":{"tracker/create-issue":{"connection":"tracker","source":"mcp","access":"write",` +
+		`"name":"create_issue","description":"Opens an issue.","input":{"type":"object"},"output":{"type":"object"},` +
+		`"hash":"sha256:70cc50da46e047afb0a683b67cc1d42abd1ab43161248901ff36c567450f5439"}}}`
+	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+		t.Fatalf("writing: %v", err)
+	}
+	parsed, err := parseServe([]string{"--tools=" + file, liveFlag})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	table := loadTools(serving{options: parsed, logger: discard()})
+	if _, ok := table.Find("tracker/create-issue"); !ok {
+		t.Fatalf("the compiled tools must reach the engine, got %+v", table)
+	}
+	parsed.tools = filepath.Join(folder, "missing.json")
+	if table := loadTools(serving{options: parsed, logger: discard()}); table == nil || len(table.Tools) != 0 {
+		t.Fatalf("a missing file must be the empty table, got %+v", table)
+	}
+	parsed.tools = folder
+	if table := loadTools(serving{options: parsed, logger: discard()}); table != nil {
+		t.Fatalf("a file that cannot be read must hold no tools, got %+v", table)
+	}
+}
+
+func TestOnlyALiveGuardBuildsWhatCallsTheMcpConnections(t *testing.T) {
+	fakes := serving{options: serveOptions{mode: engine.ModeFakes}, logger: discard(), env: osEnv}
+	if connectorOf(fakes, nil) != nil {
+		t.Error("a guard on fakes must build nothing that reaches a server")
+	}
+	live := serving{options: serveOptions{mode: engine.ModeLive}, logger: discard(), env: osEnv}
+	if connectorOf(live, nil) == nil {
+		t.Error("a live guard must build its callers")
 	}
 }

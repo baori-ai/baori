@@ -1,0 +1,382 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Stripe, the part the Baori connector uses",
+    "version": "2024-06-20"
+  },
+  "servers": [
+    {
+      "url": "https://api.stripe.com"
+    }
+  ],
+  "paths": {
+    "/v1/customers/{customer}": {
+      "get": {
+        "operationId": "GetCustomersCustomer",
+        "summary": "Reads one customer by its id.",
+        "parameters": [
+          {
+            "name": "customer",
+            "in": "path",
+            "required": true,
+            "description": "The id of the customer.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The customer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "object",
+                    "created",
+                    "livemode"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "type": "string",
+                      "enum": [
+                        "customer"
+                      ]
+                    },
+                    "email": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "description": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "currency": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "balance": {
+                      "type": "integer"
+                    },
+                    "delinquent": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "created": {
+                      "type": "integer"
+                    },
+                    "livemode": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/charges/{charge}": {
+      "get": {
+        "operationId": "GetChargesCharge",
+        "summary": "Reads one charge by its id.",
+        "parameters": [
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "description": "The id of the charge.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The charge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "object",
+                    "amount",
+                    "currency",
+                    "status",
+                    "created",
+                    "livemode"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "type": "string",
+                      "enum": [
+                        "charge"
+                      ]
+                    },
+                    "amount": {
+                      "type": "integer"
+                    },
+                    "amount_refunded": {
+                      "type": "integer"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "customer": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "description": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "paid": {
+                      "type": "boolean"
+                    },
+                    "refunded": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "succeeded",
+                        "pending",
+                        "failed"
+                      ]
+                    },
+                    "payment_intent": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "receipt_email": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "created": {
+                      "type": "integer"
+                    },
+                    "livemode": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/payment_intents/{intent}": {
+      "get": {
+        "operationId": "GetPaymentIntentsIntent",
+        "summary": "Reads one payment intent by its id.",
+        "parameters": [
+          {
+            "name": "intent",
+            "in": "path",
+            "required": true,
+            "description": "The id of the payment intent.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payment intent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "object",
+                    "amount",
+                    "currency",
+                    "status",
+                    "created",
+                    "livemode"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "type": "string",
+                      "enum": [
+                        "payment_intent"
+                      ]
+                    },
+                    "amount": {
+                      "type": "integer"
+                    },
+                    "amount_received": {
+                      "type": "integer"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "customer": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "description": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "succeeded",
+                        "processing",
+                        "requires_payment_method",
+                        "requires_confirmation",
+                        "requires_action",
+                        "requires_capture",
+                        "canceled"
+                      ]
+                    },
+                    "latest_charge": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "receipt_email": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "created": {
+                      "type": "integer"
+                    },
+                    "livemode": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/refunds": {
+      "post": {
+        "operationId": "PostRefunds",
+        "summary": "Refunds a charge or a payment intent, in whole or in part.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "charge": {
+                    "type": "string",
+                    "description": "The id of the charge to refund."
+                  },
+                  "payment_intent": {
+                    "type": "string",
+                    "description": "The id of the payment intent to refund."
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The amount in the smallest unit of the currency. The whole charge when left out."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "requested_by_customer",
+                      "duplicate",
+                      "fraudulent"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The refund.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "object",
+                    "amount",
+                    "currency",
+                    "created"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "object": {
+                      "type": "string",
+                      "enum": [
+                        "refund"
+                      ]
+                    },
+                    "amount": {
+                      "type": "integer"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "charge": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "payment_intent": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reason": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "requested_by_customer",
+                        "duplicate",
+                        "fraudulent",
+                        null
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "succeeded",
+                        "pending",
+                        "failed",
+                        "canceled",
+                        null
+                      ]
+                    },
+                    "created": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

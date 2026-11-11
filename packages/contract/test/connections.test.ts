@@ -62,3 +62,19 @@ void test('AC-23: a plan carries grants at the top and a connection on a tool st
   assert.ok(result.ok, result.ok ? '' : explain(result.problems))
   assert.equal(checkPlan({ ...granted, connections: ['Shop:read'] }).ok, false)
 })
+
+void test('AC-56: the example holds an mcp and an openapi connection with hosts and no value', () => {
+  const all = compiled().connections as Record<string, { driver: string; hosts?: string[] }>
+  assert.equal(all.tracker?.driver, 'mcp')
+  assert.deepEqual(all.tracker.hosts, ['mcp.tracker.example'])
+  assert.equal(all.desk?.driver, 'openapi')
+  assert.deepEqual(all.desk.hosts, ['api.desk.example'])
+  assert.equal(JSON.stringify(all).includes('fake-key'), false)
+})
+
+void test('AC-56: an mcp connection holding its token as a setting value is still a plain setting', () => {
+  const broken = compiled()
+  const tracker = (broken.connections as Record<string, Record<string, unknown>>).tracker ?? {}
+  tracker.token = 'fake-key'
+  assert.equal(checkConnections(broken).ok, false)
+})

@@ -1,9 +1,10 @@
 import { relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import type { Connections } from '@baori/contract'
+import type { Connections, ConnectorTools } from '@baori/contract'
 
 import { moduleFailed, notAnAgent } from '../../errors/declarations.js'
+import { setToolTable } from '../../connectors/tool-table.js'
 import { loadProject } from '../../project/load-project.js'
 import { Agent } from '../../steps/Agent.js'
 import { buildPlan } from '../build-plan.js'
@@ -20,6 +21,8 @@ export interface ChildRequest {
   readonly name: string
   readonly agent: string
   readonly connections: Connections
+  /** The compiled connector tools, which tool('<connection>/<tool>') reads its access and schemas from. */
+  readonly tools?: ConnectorTools
 }
 
 const SEALED_REFUSALS = new Set(['ERR_ACCESS_DENIED', 'ERR_UNKNOWN_BUILTIN_MODULE'])
@@ -83,6 +86,7 @@ async function loadAgent(request: ChildRequest): Promise<Agent> {
  * imports the agent file. A sealed refusal while importing it stops the child.
  */
 export async function runChild(request: ChildRequest): Promise<string> {
+  setToolTable(request.tools)
   const project = await loadProject(request.root, request.connections)
   const manifest = project.manifest(request.agent)
   const agent = await loadAgent(request).catch((error: unknown) => error)
