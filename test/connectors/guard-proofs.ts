@@ -6,6 +6,7 @@ const engine = 'internal/engine/'
 const grant = 'internal/engine/grant/'
 const client = 'internal/mcp/client/'
 const connector = 'internal/connector/'
+const worker = 'internal/worker/'
 
 export const connectorProofs: Record<string, string[]> = {
   'AC-16': [`${client}TestAc16AServerThatNeverAnswersEndsTheFetchAndTheCallAtTheLimit`],
@@ -44,5 +45,8 @@ export const connectorProofs: Record<string, string[]> = {
     `${grant}TestAc41AToolOfAnApiDescriptionOrAPackageIsRefusedLiveNamingItsConnection`,
     `${engine}TestAc41ALiveGuardRefusesAnApiDescriptionToolAndAPackageToolWithNoCallAndNoKeyRead`,
   ],
-  'AC-58': [`${engine}TestAc58TheGuardTakesReadOrWriteFromThePlanWhateverTheWorkerAnswers`],
+  'AC-58': [
+    `${engine}TestAc58AStepThePlanMarksWriteRunsAndIsRecordedAsAWrite`,
+    `${worker}TestAc58AMarkOfReadOrWriteInAWorkersAnswerIsNeverRead`,
+  ],
 }
