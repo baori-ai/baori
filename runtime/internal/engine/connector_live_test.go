@@ -38,7 +38,6 @@ func TestInLiveModeTheGuardCallsAnMcpToolItselfAndNeverAsksTheWorker(t *testing.
 	})
 }
 
-// @obligation AC-32
 func TestAc32ALiveWriteWithNoUsableAnswerParksAsUnknownAndIsSentOnce(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		calls := &calling{err: errors.New("connection tracker: the server gave no answer in time: the limit is 30s")}
@@ -53,7 +52,6 @@ func TestAc32ALiveWriteWithNoUsableAnswerParksAsUnknownAndIsSentOnce(t *testing.
 	})
 }
 
-// @obligation AC-33
 func TestAc33AStatedFailureOfTheServerFailsTheStepAndMarksItsTextUntrusted(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		words := "connection tracker: the server answered tool create_issue with an error, in its own words, " +
@@ -71,7 +69,6 @@ func TestAc33AStatedFailureOfTheServerFailsTheStepAndMarksItsTextUntrusted(t *te
 	})
 }
 
-// @obligation AC-31
 func TestAc31ADriftedServerFailsTheStepWithTheSentenceToBuildAgain(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		words := "connection tracker: the server no longer takes this call as pinned: it answered with the error " +
@@ -109,7 +106,6 @@ func TestALiveGuardWithNothingThatCallsRefusesTheTool(t *testing.T) {
 	})
 }
 
-// @obligation AC-41
 func TestAc41ALiveGuardRefusesAnApiDescriptionToolAndAPackageToolWithNoCallAndNoKeyRead(t *testing.T) {
 	cases := map[string]string{"desk/get-ticket": deskName, "payments/retrieve-customer": paymentsName}
 	for tool, connection := range cases {

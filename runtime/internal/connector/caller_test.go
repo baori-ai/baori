@@ -51,7 +51,6 @@ func TestALiveCallGivesTheStructuredContentOrTheTextOfTheAnswer(t *testing.T) {
 	}
 }
 
-// @obligation AC-33
 func TestAc33AnAnswerMarkedAsAnErrorIsAStatedFailureWithTheServersTextUntrusted(t *testing.T) {
 	s := newServer(t)
 	s.answer = `{"isError":true,"content":[{"type":"text","text":"the tracker is read only today"}]}`
@@ -67,7 +66,6 @@ func TestAc33AnAnswerMarkedAsAnErrorIsAStatedFailureWithTheServersTextUntrusted(
 	}
 }
 
-// @obligation AC-33
 func TestAc33AnAnswerThatFailsThePinnedOutputSchemaIsRefusedWithoutItsBody(t *testing.T) {
 	cases := map[string]string{
 		"another shape":           `{"structuredContent":{"issues":"body-marker"}}`,
@@ -98,7 +96,6 @@ func TestAnOutputSchemaTheGuardCannotReadRefusesTheAnswer(t *testing.T) {
 	}
 }
 
-// @obligation AC-31
 func TestAc31ADriftedServerEndsTheCallWithTheSentenceToBuildAgain(t *testing.T) {
 	s := newServer(t)
 	s.fail = `{"code":-32602,"message":"Unknown tool"}`
@@ -114,7 +111,6 @@ func TestAc31ADriftedServerEndsTheCallWithTheSentenceToBuildAgain(t *testing.T) 
 	}
 }
 
-// @obligation AC-32
 func TestAc32ACallWithNoUsableAnswerIsNotAStatedFailureAndIsSentOnce(t *testing.T) {
 	s := newServer(t)
 	s.status = http.StatusBadGateway
