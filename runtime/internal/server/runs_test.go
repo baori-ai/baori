@@ -218,7 +218,7 @@ func TestAParkedRunIsListedAndSettledOnceOverTheAPI(t *testing.T) {
 		happened string
 		status   string
 	}{
-		{"it happened", "true", store.RunCompleted},
+		{"it happened", trueText, store.RunCompleted},
 		{"it did not", "false", store.RunFailed},
 	}
 	for _, tc := range cases {

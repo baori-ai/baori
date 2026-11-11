@@ -115,6 +115,7 @@ func scriptCompiled(b *bench, tc compiledCase) {
 		Execute: outputs(map[string]any{"noted": true}).Execute,
 	})
 	b.stub.On("earlier", workertest.Script{Map: mapTo(map[string]any{orderKey: "1042"})})
+	b.stub.On("", answering(map[string]any{}))
 }
 
 func (tc compiledCase) sends(b *bench) int {

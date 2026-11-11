@@ -28,6 +28,8 @@ const (
 	agentName = "refund"
 	orderPath = "lookups.order"
 	amountKey = "amount"
+	replyText = "Hello"
+	trueText  = "true"
 )
 
 type instantClock struct{}
@@ -68,6 +70,7 @@ func newSiteWith(t *testing.T, change func(*server.Options)) *site {
 		t: t, stub: workertest.New(), store: memory.New(),
 		files: fstest.MapFS{"refund.json": {Data: data}},
 	}
+	s.stub.On("", workertestOutput(refundOutput(true)))
 	hub := events.NewHub()
 	s.hub = hub
 	logger := slog.New(slog.DiscardHandler)
@@ -120,7 +123,7 @@ func scriptRefund(stub *workertest.Stub) {
 			return wire.MapResponse{Input: map[string]any{"orderId": "1042", amountKey: shown[amountKey]}}, nil
 		},
 	})
-	stub.On("reply", workertest.Script{Fake: fakeOf(map[string]any{"text": "Hello"})})
+	stub.On("reply", workertest.Script{Fake: fakeOf(map[string]any{"text": replyText})})
 }
 
 func ticketBody() string {
