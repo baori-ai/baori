@@ -100,7 +100,8 @@ function save(run: Recorder, named: Named, kept: { hash: string; input: Input; a
  * Runs one named call once through the guard and stores its answer in the committed answers file.
  * Every pre-condition is checked first and named when unmet. A tool not marked read is sent only
  * after the person says yes. The value of every key the connection reads is taken out of the
- * answer, and nothing is written unless the call succeeded. It gives whether an answer was stored.
+ * answer and out of the words of a server's error before either is shown, and nothing is written
+ * unless the call succeeded. It gives whether an answer was stored.
  */
 export async function recordCall(run: Recorder, named: Named): Promise<boolean> {
   const connection = mcpConnection(run, named.connection)
@@ -112,8 +113,10 @@ export async function recordCall(run: Recorder, named: Named): Promise<boolean> 
     return false
   }
   const result = await run.call(connection, tool.name ?? named.tool, input)
-  if (result.isError === true) throw recordFailed(name, visible(textOf(result)))
   const keys = keyValues(run.root, keysOf(run.connections, connection), run.environment)
+  if (result.isError === true) {
+    throw recordFailed(name, visible(String(withoutKeys(textOf(result), keys).answer)))
+  }
   const { answer, removed } = withoutKeys(answerOf(result), keys)
   if (!checkValue(tool.output, answer).ok) throw recordAnswerShape(name, connection)
   for (const key of removed) {

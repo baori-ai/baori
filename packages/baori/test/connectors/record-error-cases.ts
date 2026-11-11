@@ -79,7 +79,7 @@ export const recordCases: readonly Case[] = [
   [
     'connector-record-failed',
     'a recording the server answers with an error',
-    recorded(search, { isError: true }),
+    recorded(search, { isError: true, content: [{ type: 'text', text: 'Bearer fake-key' }] }),
   ],
   [
     'connector-record-answer-shape',
