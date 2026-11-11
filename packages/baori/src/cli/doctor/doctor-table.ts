@@ -6,14 +6,18 @@ const heads = {
   fakes: 'Connections, for information only: this runs on fakes, so a grey row stops nothing.',
 } as const
 
-function rowOf({ name, driver, state, granted, missing, fix }: Health): string[] {
+function rowOf({ name, driver, state, granted, missing, fix, note }: Health): string[] {
   const dot = state === 'green' ? '●' : '○'
   const used = granted ? `${driver}, granted` : `${driver}, not granted`
-  const said = missing.length === 0 ? 'ready' : missing.join(', ')
-  return [`${dot} ${state}  ${name} (${used}): ${said}`, ...(fix === null ? [] : [`  Fix: ${fix}`])]
+  const said = missing.length === 0 ? (note ?? 'ready') : missing.join(', ')
+  const label = state === 'green' ? 'Next' : 'Fix'
+  return [
+    `${dot} ${state}  ${name} (${used}): ${said}`,
+    ...(fix === null ? [] : [`  ${label}: ${fix}`]),
+  ]
 }
 
-/** The doctor's table: one dotted row per connection, a fix line under each grey one. */
+/** The doctor's table: one dotted row per connection, a fix line under each grey one and a next action under a green one that has one. */
 export function doctorLines(report: DoctorReport): string[] {
   if (report.connections.length === 0) return ['No connections are declared in config/.']
   const rows = report.connections.flatMap(rowOf)

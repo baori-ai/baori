@@ -4,6 +4,7 @@ import { environmentKeys, type Environment } from '../../config.js'
 import { mcpNoKey, pinChanged } from '../../errors/connectors/mcp.js'
 import { diffLines, diffPins, type Marks, type PinChange } from './pin-diff.js'
 import { pinFile, pinOf, readPin, writePin, type Listing } from './pin-file.js'
+import { notePin } from './pin-state.js'
 import { keysOf } from './reach.js'
 
 /** One check of the pins of a project: where it is, what it may say, and how it reaches a server. */
@@ -60,6 +61,7 @@ function unchecked(run: PinRun, connection: string, missing: readonly string[]):
     throw mcpNoKey(connection, keysOf(run.connections, connection), pinFile(connection))
   }
   if (run.list === undefined) return pin
+  notePin(run.root, connection, 'unchecked')
   run.say(
     `${connection}: built from ${pinFile(connection)}. Its server was not checked, because ` +
       `${missing.join(' and ')} is not set.`,
@@ -78,8 +80,10 @@ async function checkOne(run: PinRun, connection: string): Promise<PinnedTools> {
       `${connection}: pinned ${String(fetched.tools.length)} tools in ${file}. Every tool is ` +
         'write until config/connections.ts marks it read. Commit the file.',
     )
+    notePin(run.root, connection, 'matching')
     return fetched
   }
+  notePin(run.root, connection, changes.length === 0 ? 'matching' : 'changed')
   if (changes.length === 0) return pinned
   showChanges(run, connection, changes)
   throw pinChanged(connection, changes.length)
