@@ -99,7 +99,6 @@ func refusedTools() []refusedTool {
 	}
 }
 
-// @obligation AC-20
 func TestAc20TheLiveGuardRefusesAConnectorToolBeforeAnythingLeaves(t *testing.T) {
 	for _, tc := range refusedTools() {
 		t.Run(tc.name, func(t *testing.T) {

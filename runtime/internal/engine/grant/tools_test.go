@@ -81,7 +81,6 @@ func toolCases() []toolCase {
 	}
 }
 
-// @obligation AC-20
 func TestAc20AConnectorToolRunsLiveOnlyAsTheBuildCompiledIt(t *testing.T) {
 	for _, tc := range toolCases() {
 		t.Run(tc.name, func(t *testing.T) {
@@ -118,7 +117,6 @@ func TestAnInputSchemaTheGuardCannotReadRefusesTheTool(t *testing.T) {
 	}
 }
 
-// @obligation AC-41
 func TestAc41AToolOfAnApiDescriptionOrAPackageIsRefusedLiveNamingItsConnection(t *testing.T) {
 	cases := map[string]string{"desk/get-ticket": "desk", "payments/retrieve-customer": "payments"}
 	for tool, connection := range cases {
