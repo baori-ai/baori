@@ -91,6 +91,7 @@ func (r *runner) callConnector(ctx context.Context, a at) (wire.ExecuteResponse,
 		err = fmt.Errorf("%w: tool %s has nothing in this guard that calls it", grant.ErrToolRefused, a.step.Tool)
 	}
 	if err != nil {
+		r.connectorRefused(a, err)
 		return wire.ExecuteResponse{}, &guardStated{message: err.Error()}
 	}
 	output, err := r.e.options.Connector.Call(ctx, tool, a.input)
@@ -104,7 +105,16 @@ func (r *runner) callConnector(ctx context.Context, a at) (wire.ExecuteResponse,
 	return wire.ExecuteResponse{Output: output}, nil
 }
 
+// execute runs the body of a step, and leaves the event of a connector tool that answered.
 func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
+	answer, err := r.sendOut(ctx, a, t)
+	if err == nil && grant.IsConnector(a.step) {
+		r.connectorExecuted(a, answer)
+	}
+	return answer, err
+}
+
+func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
 	if r.e.options.Mode == ModeLive && grant.IsConnector(a.step) {
 		return r.callConnector(ctx, a)
 	}
@@ -127,7 +137,7 @@ func (r *runner) emitToolCall(a at, call string) {
 		Type: events.TypeToolCallStart, ToolCallID: call, ToolCallName: a.step.Tool, Step: ref(a),
 		Service: a.step.Service, Access: a.step.Access,
 	})
-	r.emit(a, events.Event{Type: events.TypeToolCallArgs, ToolCallID: call, Delta: asJSON(a.input)})
+	r.emit(a, events.Event{Type: events.TypeToolCallArgs, ToolCallID: call, Delta: asJSON(r.shownInput(a))})
 	r.emit(a, events.Event{Type: events.TypeToolCallEnd, ToolCallID: call})
 }
 

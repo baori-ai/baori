@@ -26,6 +26,8 @@ const (
 	searchIssues  = "tracker/search-issues"
 	createPath    = "create"
 	trackerGrants = `["tracker:read","tracker:write"]`
+	createHash    = "sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809"
+	searchHash    = "sha256:5f1f2f0a7b0f6d1c3c7a9d4b8e2a6c0d4f8b2e6a0c4d8f2b6e0a4c8d2f6b0e4a"
 	titleSchema   = `{"type":"object","required":["title"],"additionalProperties":false,` +
 		`"properties":{"title":{"type":"string"}}}`
 	issueSchema = `{"type":"object","required":["id"],"additionalProperties":false,"properties":{"id":{"type":"string"}}}`
@@ -52,7 +54,7 @@ func trackerTools() *connections.Tools {
 	return &connections.Tools{Format: connections.ToolsFormat, Tools: map[string]connections.Tool{
 		createIssue: {
 			Connection: trackerName, Source: connections.SourceMCP, Access: plan.AccessWrite, Name: "create_issue",
-			Input: json.RawMessage(titleSchema), Output: json.RawMessage(issueSchema), Hash: "sha256:create",
+			Input: json.RawMessage(titleSchema), Output: json.RawMessage(issueSchema), Hash: createHash,
 		},
 		"desk/get-ticket": {Connection: deskName, Source: connections.SourceOpenAPI, Access: readAccess, Input: object},
 		"payments/retrieve-customer": {
@@ -60,7 +62,7 @@ func trackerTools() *connections.Tools {
 		},
 		searchIssues: {
 			Connection: trackerName, Source: connections.SourceMCP, Access: readAccess, Name: "search_issues",
-			Input: object, Output: object, Hash: "sha256:search",
+			Input: object, Output: object, Hash: searchHash,
 		},
 	}}
 }

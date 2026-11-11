@@ -30,8 +30,15 @@ export const connectorProofs: Record<string, string[]> = {
     `${connector}TestAc33AnAnswerThatFailsThePinnedOutputSchemaIsRefusedWithoutItsBody`,
     `${engine}TestAc33AStatedFailureOfTheServerFailsTheStepAndMarksItsTextUntrusted`,
   ],
+  'AC-34': [
+    `${engine}TestAc34AConnectorToolThatRunsAndOneThatIsRefusedEachLeaveAnEvent`,
+    `${engine}TestAc34TheEventSaysWhetherTheAnswerWasRecordedSchemaDerivedOrLive`,
+    `${engine}TestAc34ALiveRefusalLeavesItsEventAndAToolTheProjectWroteLeavesNone`,
+    `${engine}TestAc34NoInputValueMarkedSecretIsInAnyEventOfTheRun`,
+  ],
   'AC-41': [
     `${grant}TestAc41AToolOfAnApiDescriptionOrAPackageIsRefusedLiveNamingItsConnection`,
     `${engine}TestAc41ALiveGuardRefusesAnApiDescriptionToolAndAPackageToolWithNoCallAndNoKeyRead`,
   ],
+  'AC-58': [`${engine}TestAc58TheGuardTakesReadOrWriteFromThePlanWhateverTheWorkerAnswers`],
 }
