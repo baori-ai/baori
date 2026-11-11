@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { DeskProject } from './desk-project.js'
+import type { DeskProject } from '../desk-project.js'
 
 const agent =
   'name: notice\nversion: 1.0.0\njob: Read a charge and find the channel to tell.\nrisk: low\n' +

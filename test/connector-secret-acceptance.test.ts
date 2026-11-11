@@ -9,7 +9,8 @@ import ts from 'typescript'
 import { devHeaders, eventsUntil, repo, startDev, stopLeftovers, type Dev } from './cli-harness.js'
 import { deskProject, type DeskProject } from './connectors/desk-project.js'
 import { create, search, startMcpServer, type McpServer } from './connectors/mcp-server.js'
-import { addNotice, packageConnections } from './connectors/notice-agent.js'
+import { addNotice, packageConnections } from './connectors/fixtures/notice-agent.js'
+import { typedFlow as flow } from './connectors/fixtures/typed-flow.js'
 import { finished, type StreamEvent } from './worker-harness.js'
 
 const marker = (): string => `marker-${randomUUID()}`
@@ -119,14 +120,6 @@ void test('AC-28: the server was sent the token, and no file under .baori, no pr
     for (const value of markers) assert.ok(!text.includes(value), `${where} holds a key value`)
   }
 })
-
-const flow = (name: string, read: string): string =>
-  `import { z } from 'zod'\nimport { Agent, tool, type AgentFlow } from 'baori'\n\n` +
-  'export default class Typed extends Agent {\n' +
-  '  override readonly input = z.object({})\n' +
-  '  override readonly output = z.object({ first: z.string() })\n' +
-  '  override flow(): AgentFlow {\n' +
-  `    return this.step(tool('${name}')).output((c) => ({ first: ${read} }))\n  }\n}\n`
 
 function problemsOf(source: string): string[] {
   project.write('Typed.ts', source)
