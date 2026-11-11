@@ -21,4 +21,5 @@ export const connectorCodes = [
   'connector-not-granted',
   'connector-grant-access',
   'connector-grant-unknown',
+  'connector-answers-unreadable',
 ] as const
