@@ -132,6 +132,9 @@
         "idempotency": {
           "$ref": "#/$defs/idempotency"
         },
+        "failed": {
+          "$ref": "#/$defs/failed"
+        },
         "fields": {
           "type": "object",
           "description": "The data class of each field of the tool's input and output, by field name.",
@@ -141,6 +144,28 @@
           }
         }
       }
+    },
+    "failed": {
+      "type": "object",
+      "required": ["field", "equals", "reason"],
+      "additionalProperties": false,
+      "description": "How the far side reports a failure inside a successful answer: the output field that holds the given value, and the output field that holds its word for why. Such an answer is a stated failure, never an output.",
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/fieldName"
+        },
+        "equals": {
+          "type": ["boolean", "string"]
+        },
+        "reason": {
+          "$ref": "#/$defs/fieldName"
+        }
+      }
+    },
+    "fieldName": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "The name of one field of an output."
     },
     "idempotency": {
       "type": "object",

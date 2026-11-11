@@ -108,7 +108,8 @@ function chosen(
   return tools
 }
 
-function toolOf(connection: string, name: string, operation: Operation): ConnectorTool {
+/** One tool of an operation: its description and schemas, read for GET and HEAD and write otherwise. */
+export function toolOf(connection: string, name: string, operation: Operation): ConnectorTool {
   const { method, path, body } = operation
   const stated = [body.summary, body.description].find(
     (text): text is string => typeof text === 'string' && text.trim() !== '',

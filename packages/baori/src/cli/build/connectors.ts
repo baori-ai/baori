@@ -6,6 +6,8 @@ import { checkPins, mcpConnections } from '../../connectors/mcp/check-pins.js'
 import type { Marks } from '../../connectors/mcp/pin-diff.js'
 import { openReach } from '../../connectors/mcp/reach.js'
 import { describedTools } from '../../connectors/openapi/tools.js'
+import { packageTools } from '../../connectors/package/package-tools.js'
+import { connectorPackages } from '../../connectors/package/registry.js'
 import type { Project } from '../../project/load-project.js'
 import type { GuardBuild } from '../guard-process.js'
 import { pinnedIgnoredNotice } from './gitignore.js'
@@ -41,7 +43,7 @@ export function marksOf(project: Project, connections: Connections, connection: 
   }
 }
 
-/** Every connector tool of the project: the pinned tools of its mcp connections and the operations of its API descriptions. */
+/** Every connector tool of the project: the pinned tools of its mcp connections the operations of its API descriptions and the tools of its connector packages. */
 export async function projectTools(
   project: Project,
   connections: Connections,
@@ -49,7 +51,8 @@ export async function projectTools(
 ): Promise<ConnectorTools> {
   const pins = await projectPins(project, connections, seams)
   const described = describedTools(project.root, connections)
-  return toolsTable(mcpTools(connections, pins.values()), described)
+  const packaged = packageTools(connections, connectorPackages(project.root))
+  return toolsTable(mcpTools(connections, pins.values()), described, packaged)
 }
 
 /** The pins of the project's mcp connections, checked against their servers when the build may. */

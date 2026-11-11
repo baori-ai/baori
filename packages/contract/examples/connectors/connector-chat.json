@@ -17,6 +17,11 @@
       "idempotency": {
         "accepted": false
       },
+      "failed": {
+        "field": "ok",
+        "equals": false,
+        "reason": "error"
+      },
       "fields": {
         "channel": "internal",
         "text": "personal",
