@@ -1,5 +1,7 @@
 import type { Connection, Connections } from '@baori/contract'
 
+import { connectorGap, type ConnectorGap } from '../connectors/health.js'
+import type { PinState } from '../connectors/mcp/pin-state.js'
 import { builtInDrivers, drivers } from './drivers.js'
 
 /** One connection's state for doctor: green when ready, grey naming what is missing and the fix. */
@@ -10,23 +12,26 @@ export interface Health {
   readonly granted: boolean
   readonly missing: readonly string[]
   readonly fix: string | null
+  /** What a green row says in place of ready, for a connection whose tools the build compiles. */
+  readonly note?: string
 }
 
-/** What health is judged against: the granted names and the env keys that hold a value. */
+/**
+ * What health is judged against: the granted names, the env keys that hold a value, and how the
+ * pin of each mcp connection stands.
+ */
 export interface HealthInputs {
   readonly granted: ReadonlySet<string>
   readonly present: ReadonlySet<string>
+  readonly pins?: ReadonlyMap<string, PinState>
 }
 
-interface Gap {
-  readonly missing: readonly string[]
-  readonly fix: string | null
-}
+type Gap = ConnectorGap
 
 const both = (keys: readonly string[]): string =>
   keys.length === 1 ? (keys[0] ?? '') : `${keys.slice(0, -1).join(', ')} and ${String(keys.at(-1))}`
 
-function gapOf(name: string, connection: Connection, present: ReadonlySet<string>): Gap {
+function gapOf(name: string, connection: Connection, { present, pins }: HealthInputs): Gap {
   const driver = drivers.get(connection.driver)
   if (driver === undefined) {
     return {
@@ -46,7 +51,7 @@ function gapOf(name: string, connection: Connection, present: ReadonlySet<string
     .filter(({ key, fallback }) => !fallback && !present.has(key))
     .map(({ key }) => key)
   const unique = [...new Set(keys)]
-  if (unique.length === 0) return { missing: [], fix: null }
+  if (unique.length === 0) return connectorGap(name, connection, pins) ?? { missing: [], fix: null }
   return {
     missing: unique.map((key) => `${key} not set`),
     fix: `Set ${both(unique)} in .env or the environment, then run baori doctor again.`,
@@ -58,7 +63,7 @@ export function connectionHealth(connections: Connections, inputs: HealthInputs)
   return Object.entries(connections.connections)
     .sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
     .map(([name, connection]) => {
-      const gap = gapOf(name, connection, inputs.present)
+      const gap = gapOf(name, connection, inputs)
       return {
         name,
         driver: connection.driver,

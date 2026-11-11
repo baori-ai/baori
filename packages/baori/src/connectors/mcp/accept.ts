@@ -1,6 +1,7 @@
 import { notMcp } from '../../errors/connectors/mcp.js'
 import { comparePin, mcpConnections, showChanges, type PinRun } from './check-pins.js'
 import { writePin } from './pin-file.js'
+import { notePin } from './pin-state.js'
 
 /** A pin check that can reach the servers. */
 export type Reaching = PinRun & { readonly list: NonNullable<PinRun['list']> }
@@ -21,11 +22,13 @@ export async function acceptPin(run: Reaching, name: string): Promise<void> {
   const connection = mcpConnection(run, name)
   const { pinned, fetched, changes } = await comparePin(run, connection)
   if (pinned !== undefined && changes.length === 0) {
+    notePin(run.root, connection, 'matching')
     run.say(`${connection}: nothing to accept. The pinned tool list matches the server.`)
     return
   }
   showChanges(run, connection, changes)
   const file = writePin(run.root, fetched)
+  notePin(run.root, connection, 'matching')
   const what =
     pinned === undefined
       ? `pinned ${String(fetched.tools.length)} tools`
