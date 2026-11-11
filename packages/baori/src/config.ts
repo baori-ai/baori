@@ -29,6 +29,18 @@ export const environmentWith = (added: Readonly<Record<string, string>>): NodeJS
   ...added,
 })
 
+/** Sets the given variables in this process's environment, and gives the way to put back what was there. */
+export function setInEnvironment(values: ReadonlyMap<string, string>): () => void {
+  const before = [...values.keys()].map((key) => [key, process.env[key]] as const)
+  for (const [key, value] of values) process.env[key] = value
+  return () => {
+    for (const [key, value] of before) {
+      if (value === undefined) Reflect.deleteProperty(process.env, key)
+      else process.env[key] = value
+    }
+  }
+}
+
 /** An environment as a command reads it: names to values, a value possibly unset. */
 export type Environment = Readonly<Record<string, string | undefined>>
 

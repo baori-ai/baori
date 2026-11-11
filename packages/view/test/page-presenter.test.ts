@@ -110,6 +110,20 @@ void test('AC-8: a live story has no player bar, and F still presents it', async
   }
 })
 
+void test('in the built bundle the bar stays until the idle time has passed, in whichever unit the styles write it', async () => {
+  const { page, done } = await opened(browser, { runs: [finishedRow], events: refundEvents() })
+  try {
+    await onTitle(page, 'run_done', TITLE)
+    await page.keyboard.press('f')
+    assert.equal(await presenting(page), 1)
+    await page.waitForTimeout(IDLE / 4)
+    assert.equal(await page.locator('.app[data-idle]').count(), 0)
+    await page.waitForSelector('.app[data-idle]', { timeout: IDLE * 3 })
+  } finally {
+    await done()
+  }
+})
+
 void test('AC-17: the player and presenter mode pass axe in both themes', async () => {
   const { page, done } = await opened(browser, { runs: [finishedRow], events: refundEvents() })
   try {

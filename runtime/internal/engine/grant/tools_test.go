@@ -1,0 +1,131 @@
+package grant_test
+
+import (
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+)
+
+const (
+	tracker     = "tracker"
+	titleKey    = "title"
+	createIssue = "tracker/create-issue"
+	titleInput  = `{"type":"object","required":["title"],"additionalProperties":false,` +
+		`"properties":{"title":{"type":"string"}}}`
+)
+
+func trackerTools() *connections.Tools {
+	return &connections.Tools{Format: connections.ToolsFormat, Tools: map[string]connections.Tool{
+		createIssue: {
+			Connection: tracker, Source: connections.SourceMCP, Access: plan.AccessWrite, Name: "create_issue",
+			Input: json.RawMessage(titleInput), Output: json.RawMessage(`{"type":"object"}`),
+		},
+		"desk/get-ticket":            {Connection: "desk", Source: connections.SourceOpenAPI, Access: read},
+		"payments/retrieve-customer": {Connection: "payments", Source: connections.SourcePackage, Access: read},
+	}}
+}
+
+func connectorStep(tool, connection, access string) *plan.Step {
+	return &plan.Step{ID: "create", Kind: plan.KindTool, Tool: tool, Connection: connection, Access: access}
+}
+
+type toolCase struct {
+	name  string
+	tools *connections.Tools
+	step  *plan.Step
+	input any
+	want  string
+}
+
+func toolCases() []toolCase {
+	good := map[string]any{titleKey: "Printer on fire"}
+	return []toolCase{
+		{"as compiled", trackerTools(), connectorStep(createIssue, tracker, plan.AccessWrite), good, ""},
+		{"a tool the project wrote", nil, connectorStep("lookup-order", "shop", read), nil, ""},
+		{
+			"a tool the build never compiled", trackerTools(),
+			connectorStep("tracker/delete-issue", tracker, plan.AccessWrite), good,
+			"tool tracker/delete-issue is not among the compiled tools of connection tracker, so it never runs",
+		},
+		{
+			"a write called as a read", trackerTools(), connectorStep(createIssue, tracker, read), good,
+			"the plan runs tool tracker/create-issue as a read, and the build compiled it as a write",
+		},
+		{
+			"another connection's tool", trackerTools(), connectorStep(createIssue, "desk", plan.AccessWrite), good,
+			"tool tracker/create-issue belongs to connection tracker, but its step runs on connection desk",
+		},
+		{
+			"no connection on the step", trackerTools(), connectorStep(createIssue, "", plan.AccessWrite), good,
+			"but its step runs on no connection",
+		},
+		{
+			"no tools file", nil, connectorStep(createIssue, tracker, plan.AccessWrite), good,
+			"the guard holds no tools file. Run baori build and start the guard with --tools",
+		},
+		{
+			"an input the schema refuses", trackerTools(), connectorStep(createIssue, tracker, plan.AccessWrite),
+			map[string]any{titleKey: 7},
+			"tool tracker/create-issue was given an input its schema refuses: /title",
+		},
+		{
+			"no input for a schema that needs one", trackerTools(),
+			connectorStep(createIssue, tracker, plan.AccessWrite), nil,
+			"was given an input its schema refuses",
+		},
+	}
+}
+
+func TestAc20AConnectorToolRunsLiveOnlyAsTheBuildCompiledIt(t *testing.T) {
+	for _, tc := range toolCases() {
+		t.Run(tc.name, func(t *testing.T) {
+			err := grant.ToolRefusal(tc.tools, tc.step, tc.input)
+			if tc.want == "" {
+				if err != nil {
+					t.Fatalf("the step must pass, got %v", err)
+				}
+				return
+			}
+			if !errors.Is(err, grant.ErrToolRefused) || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("want a refusal holding %q, got %v", tc.want, err)
+			}
+		})
+	}
+}
+
+func TestARefusedInputIsNamedByItsPlaceAndNeverByItsValue(t *testing.T) {
+	step := connectorStep(createIssue, tracker, plan.AccessWrite)
+	err := grant.ToolRefusal(trackerTools(), step, map[string]any{titleKey: "fake-key", "extra": "fake-key"})
+	if err == nil || strings.Contains(err.Error(), "fake-key") {
+		t.Fatalf("the refusal must not hold the input's values, got %v", err)
+	}
+}
+
+func TestAnInputSchemaTheGuardCannotReadRefusesTheTool(t *testing.T) {
+	tools := trackerTools()
+	broken := tools.Tools[createIssue]
+	broken.Input = json.RawMessage(`{"type":7}`)
+	tools.Tools[createIssue] = broken
+	err := grant.ToolRefusal(tools, connectorStep(createIssue, tracker, plan.AccessWrite), map[string]any{})
+	if !errors.Is(err, grant.ErrToolRefused) || !strings.Contains(err.Error(), "cannot be read") {
+		t.Fatalf("a schema that does not compile must refuse the tool, got %v", err)
+	}
+}
+
+func TestAc41AToolOfAnApiDescriptionOrAPackageIsRefusedLiveNamingItsConnection(t *testing.T) {
+	cases := map[string]string{"desk/get-ticket": "desk", "payments/retrieve-customer": "payments"}
+	for tool, connection := range cases {
+		err := grant.ToolRefusal(trackerTools(), connectorStep(tool, connection, read), map[string]any{})
+		want := "live HTTP calls are not built yet: tool " + tool + " of connection " + connection +
+			" plays on fakes only in this version, so it was not called, no key was read and no host was reached. " +
+			"Play it with baori dev"
+		if !errors.Is(err, grant.ErrNotBuilt) || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
+	}
+}

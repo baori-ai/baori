@@ -1,6 +1,6 @@
 import { relative } from 'node:path'
 
-import type { Connections } from '@baori/contract'
+import type { Connections, ConnectorTools } from '@baori/contract'
 
 import { BuildError } from '../../errors/BuildError.js'
 import { catalogCodes, type CatalogCode } from '../../errors/codes.js'
@@ -16,6 +16,7 @@ export interface ChildTarget {
   readonly agent: string
   readonly limitMs: number
   readonly connections: Connections
+  readonly tools: ConnectorTools
 }
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor'])
@@ -70,6 +71,7 @@ export async function buildInChild(target: ChildTarget): Promise<unknown> {
         name: target.name,
         agent: target.agent,
         connections: target.connections,
+        tools: target.tools,
       },
       limitMs: target.limitMs,
     })

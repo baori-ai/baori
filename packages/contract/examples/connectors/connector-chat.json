@@ -1,0 +1,46 @@
+{
+  "driver": "chat",
+  "kind": "connector",
+  "env": ["CHAT_BOT_TOKEN"],
+  "hosts": ["chat.example"],
+  "scopes": ["chat:write"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "encoding": "json",
+  "suite": 1,
+  "baori": ">=0.1.0",
+  "tools": {
+    "post-message": {
+      "operation": "postMessage",
+      "access": "write",
+      "scopes": ["chat:write"],
+      "idempotency": {
+        "accepted": false
+      },
+      "failed": {
+        "field": "ok",
+        "equals": false,
+        "reason": "error"
+      },
+      "fields": {
+        "channel": "internal",
+        "text": "personal",
+        "token": "secret"
+      }
+    },
+    "reply-to-message": {
+      "operation": "postMessage",
+      "access": "write",
+      "scopes": ["chat:write"],
+      "idempotency": {
+        "accepted": false
+      },
+      "required": ["thread"],
+      "fields": {
+        "channel": "internal",
+        "text": "personal",
+        "thread": "internal"
+      }
+    }
+  }
+}

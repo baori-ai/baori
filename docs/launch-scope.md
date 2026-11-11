@@ -10,7 +10,7 @@ This page says what each item means in the framework, what exists today, and whe
 
 | ID | Item | What it means in the framework | Today | Done when |
 | --- | --- | --- | --- | --- |
-| L1 | A first set of connectors | Three layers, below | The connection drivers are `http` and `fakes`. MCP is a way in to an agent, not yet a source of tools | Each example agent uses at least one connector, `baori doctor` shows every connection, and Play runs with no key |
+| L1 | A first set of connectors | Three layers, below | Layers one and two and the conformance suite are built, with Stripe and Slack as the first two packages. MCP tools run live through the guard; API description and package tools play on fakes only. See [connectors](instructions/connectors/README.md) | Each example agent uses at least one connector, `baori doctor` shows every connection, and Play runs with no key |
 | L2 | More than one model provider | A second and third model driver | **Done.** `@baori/model-anthropic`, `@baori/model-openai` and `@baori/model-local` exist; answers are streamed and the budget is reserved before each call | One open point, below |
 | L3 | Three example agents to copy | Refund, support triage and lead follow-up, each a small complete project that plays on fakes | One of three: `examples/acme-shop` holds the refund agent | Each example goes from the create command to a playing run in under a minute, with no key |
 | L4 | The interface for memory and knowledge | Two small contracts in the core, each with a conformance suite, settled before any driver is written | Not started | The contracts are in the core, and a fake driver for each passes its suite |

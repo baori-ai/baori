@@ -107,7 +107,10 @@ void test('AC-22: a fresh project ends with .baori ignored by git, however its .
     const check = ['check-ignore', '.baori/plans/solo.json']
     assert.equal(spawnSync('git', check, { cwd: project.root }).status, 0)
     const lines = readFileSync(join(project.root, '.gitignore'), 'utf8').split('\n')
-    assert.equal(lines.filter((line) => line.trim().replace(/\/$/, '') === '.baori').length, 1)
+    assert.equal(lines.filter((line) => /^\.baori(\/\*?)?$/.test(line.trim())).length, 1)
+    const pinned = ['check-ignore', '.baori/pinned/tracker.json']
+    const kept = spawnSync('git', pinned, { cwd: project.root }).status === 1
+    assert.equal(kept, start !== '.baori\n', 'AC-18: new ignore lines keep the pinned folder')
     project.drop()
   }
 })

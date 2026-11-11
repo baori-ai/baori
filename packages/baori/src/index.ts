@@ -10,6 +10,12 @@ export { entry, type EntryHandle } from './entries/entry.js'
 export type { GroupOptions } from './entries/group.js'
 export type { Schedule } from './entries/Schedule.js'
 export { Tool } from './steps/Tool.js'
+export {
+  tool,
+  type ConnectorToolClass,
+  type ConnectorToolName,
+  type ConnectorToolTypes,
+} from './steps/connector-tool.js'
 export type { Access, Attempt, In, Infer, Operation, Schema, Via } from './steps/types.js'
 export { BuildError } from './errors/BuildError.js'
 export { catalogCodes, type CatalogCode } from './errors/codes.js'

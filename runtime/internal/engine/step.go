@@ -329,8 +329,9 @@ func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
 }
 
 func failureOf(err error, attempt int) store.StepResult {
+	var seen *guardStated
 	return store.StepResult{
-		Status: events.StatusFailed, Attempt: attempt, Error: err.Error(),
+		Status: events.StatusFailed, Attempt: attempt, Error: err.Error(), Untrusted: errors.As(err, &seen) && seen.untrusted,
 		Unreachable: errors.Is(err, wire.ErrUnreachable), CutOff: errors.Is(err, context.Canceled),
 	}
 }

@@ -1,6 +1,8 @@
 import { accessNarrowed, undeclared, writeWithoutAccess } from '../../errors/declarations.js'
+import { connectorGrantAccess, connectorNotGranted } from '../../errors/connectors/grants.js'
 import { uniqueField } from '../../errors/wiring.js'
 import { kebabCase } from '../../names.js'
+import { connectorToolName } from '../../steps/connector-tool.js'
 import type { Tool } from '../../steps/Tool.js'
 import { convertSchema } from '../convert-schema.js'
 import { compact, type Fields } from '../scope.js'
@@ -12,7 +14,21 @@ import { narrowerRisk, transportOf, type ToolDeclaration } from './transport.js'
 /** The framework defaults of a read tool: three tries, backoff 1 then 5 seconds, 10s timeout. */
 const readRetry = { tries: 3, backoff: [1, 5], timeout: '10s' } as const
 
+/** A connector tool takes its access from the build: a grant line can neither widen nor narrow it. */
+function connectorDeclaration(request: Request, tool: Tool, name: string): ToolDeclaration {
+  const who = declared(request, name)
+  const used = { name, connection: name.split('/')[0] ?? '', access: tool.access }
+  const entry = request.unit.manifest.tools?.[name]
+  if (entry === undefined) throw connectorNotGranted(who, used)
+  const declaration: ToolDeclaration = typeof entry === 'string' ? { access: entry } : entry
+  if (declaration.access !== tool.access) throw connectorGrantAccess(who, used)
+  return declaration
+}
+
 function declarationOf(request: Request, tool: Tool, name: string): ToolDeclaration {
+  if (connectorToolName(tool.constructor) !== undefined) {
+    return connectorDeclaration(request, tool, name)
+  }
   const who = declared(request, tool.constructor.name)
   const entry = request.unit.manifest.tools?.[name]
   if (entry === undefined) throw undeclared(who, { name, section: 'tools' })
@@ -46,7 +62,7 @@ function uniqueOf(line: Line, names: readonly string[], wiring: Wiring): string[
 export function resolveTool(request: Request, tool: Tool, inherited?: Wiring): Resolved {
   const { unit, line } = request
   const cls = tool.constructor.name
-  const name = kebabCase(cls)
+  const name = connectorToolName(tool.constructor) ?? kebabCase(cls)
   const declaration = declarationOf(request, tool, name)
   const input = convertSchema(tool.input, { cls, property: 'input' })
   const output = convertSchema(tool.output, { cls, property: 'output' })

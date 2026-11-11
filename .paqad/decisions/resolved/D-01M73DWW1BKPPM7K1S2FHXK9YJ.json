@@ -1,0 +1,59 @@
+{
+  "id": "D-01M73DWW1BKPPM7K1S2FHXK9YJ",
+  "category": "intake.requirement",
+  "title": "L1: do OpenAPI and connector package tools make live HTTP calls in this change",
+  "context": "Keys stay with the guard (F1, D-01M70Q3DFD1JP6FJYJWFMDCRX3), so a live connector call is the guard's, in Go. For MCP the plan builds that call: the outbound client is needed anyway for the build's tool list and for baori connections:record, and the guard uses it at execute in live mode. For driver openapi and for @baori/connector-stripe and @baori/connector-slack a live call means a second Go executor: build the request from the operation (path, query, headers, JSON and, for Stripe, form-encoded bodies), put the key on it, send it through the connection's host allow-list, and read the answer under the write rules. Every acceptance line for layers two and three is proven on fakes; none asks for a live HTTP call, and the http driver has no live path today (TD-01M70H54Z36AZN3H3CT0Z9SHPJ). The request does not say whether that executor is in this change.",
+  "options": [
+    {
+      "option_key": "fakes-now",
+      "label": "Fakes in this change, live as the next run: openapi and connector tools are generated, granted, approved and played on fakes; in live mode the guard refuses them with a sentence saying live HTTP calls are not built yet, and the executor is recorded as a tech-debt item for a follow-up run on this rail",
+      "one_line_preview": "Fakes in this change, live as the next run: openapi and connector tools are generated, granted, approved and played on fakes; in live mode the guard refuses them with a sentence saying live HTTP calls are not built yet, and the executor is recorded as a tech-debt item for a follow-up run on this rail",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "live-json",
+      "label": "Live in this change, JSON only: the guard gains the HTTP executor for JSON request bodies with a bearer token or header key. Slack and most OpenAPI services work live; Stripe, which takes form-encoded bodies, stays on fakes until a follow-up",
+      "one_line_preview": "Live in this change, JSON only: the guard gains the HTTP executor for JSON request bodies with a bearer token or header key. Slack and most OpenAPI services work live; Stripe, which takes form-encoded bodies, stays on fakes until a follow-up",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "live-full",
+      "label": "Live in this change, JSON and form-encoded: the executor covers both body kinds, so Stripe and Slack both work live. The largest guard slice of the change",
+      "one_line_preview": "Live in this change, JSON and form-encoded: the executor covers both body kinds, so Stripe and Slack both work live. The largest guard slice of the change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fakes-now",
+  "created_at": "2026-11-10T19:10:28.907Z",
+  "status": "resolved",
+  "change": "01M73DG3HB036NXEVMT0YRNKZG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "Read F1 (D-01M70Q3DFD1JP6FJYJWFMDCRX3): it settles that live calls and keys are the guard's, which the context uses, but not whether the HTTP executor for connectors is in this change."
+  },
+  "chosen": "fakes-now",
+  "rationale": "owner chose the recommended option",
+  "resolved_at": "2026-11-10T19:28:53.575Z",
+  "decision_id": "D-01M73DWW1BKPPM7K1S2FHXK9YJ",
+  "fingerprint": "sha256:8341a936df97967e8c00031f8fc68e9266d03f81748370c68af1cdcd8e2c4dd1",
+  "question": "L1: do OpenAPI and connector package tools make live HTTP calls in this change",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M73DG3HB036NXEVMT0YRNKZG",
+  "ttl_until": "2026-11-24T19:10:28.907Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fakes-now",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T19:28:53.575Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended option"
+  }
+}

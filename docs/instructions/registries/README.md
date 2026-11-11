@@ -49,7 +49,7 @@ Names and slugs from `docs/instructions/rules/module-map.yml`, the sole authorit
 
 AG-UI types: `RUN_STARTED`, `RUN_FINISHED`, `RUN_ERROR`, `STEP_STARTED`, `STEP_FINISHED`, `TOOL_CALL_START`, `TOOL_CALL_ARGS`, `TOOL_CALL_END`, `TOOL_CALL_RESULT`, `TEXT_MESSAGE_START`, `TEXT_MESSAGE_CONTENT`, `TEXT_MESSAGE_END`, `STATE_SNAPSHOT`, `CUSTOM`.
 
-Baori `CUSTOM` names, as the schema's enum lists them (`schema/events.json`): `approval.requested`, `approval.reminded`, `approval.escalated`, `approval.answered`, `approval.skipped`, `approval.bound`, `approval.refused`, `gate.stopped`, `cost.updated`, `budget.stopped`, `data.flow`, `guard.blocked`, `notify.sent`, `agent.started`, `agent.finished`, `wait.started`, `wait.ended`, `fallback.used`, `write.sent`, `write.reconciled`, `run.parked`.
+Baori `CUSTOM` names, as the schema's enum lists them (`schema/events.json`): `approval.requested`, `approval.reminded`, `approval.escalated`, `approval.answered`, `approval.skipped`, `approval.bound`, `approval.refused`, `gate.stopped`, `cost.updated`, `budget.stopped`, `data.flow`, `guard.blocked`, `notify.sent`, `agent.started`, `agent.finished`, `wait.started`, `wait.ended`, `fallback.used`, `write.sent`, `write.reconciled`, `run.parked`, `approval.expired`, `budget.raised`, `model.attempt`, `model.text`, `connector.called`.
 
 The schema is the source of truth. `customEventNames` and the `CustomEventName` type are generated from this enum into `src/types.ts` by `npm run generate`, so they always list all 21.
 

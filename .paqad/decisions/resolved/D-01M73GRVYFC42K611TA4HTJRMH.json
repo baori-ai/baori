@@ -1,0 +1,52 @@
+{
+  "id": "D-01M73GRVYFC42K611TA4HTJRMH",
+  "category": "intake.requirement",
+  "title": "L1: confirm the ten invariants so the spec can be frozen",
+  "context": "The L1 spec is written (66 requirements, 61 acceptance criteria) and every other freeze check passes. The freeze still refuses because each invariant must be confirmed by a person; the confirm flag records that the owner did so, and the invariants were written after the question round, so the owner has not seen them. They are rules that must hold at all times, each taken from an accepted expert finding or an owner answer. INV-1: a connection's key or token value is read by the guard only and never reaches the worker, the sealed build child, any file under .baori/ (pinned files and recorded answers included), an event or an error sentence. INV-2: a key or token is sent only to the host of its own connection's address and a redirect is never followed. INV-3: a connector tool is never usable without a grant line and is a write unless explicitly marked read; no connection config can widen what a tool may do. INV-4: what the model is shown for a connector tool comes from the accepted pin or the generated tools only, never from a live answer of the server. INV-5: a change to an MCP server's tool list (changed, added or removed) never takes effect until baori connections:accept is run, and a pinned file is never left half-written. INV-6: a write to an MCP tool is never sent a second time. INV-7: the sealed build child and baori dev on fakes never open the network. INV-8: an openapi or connector package tool makes no network call in this change, on fakes or live. INV-9: a connector package's code and fake never receive a key value. INV-10: the acme-shop refund agent plays exactly as it does today. Full text: .paqad/tmp/specs/L1/spec.md, section Invariants.",
+  "options": [
+    {
+      "option_key": "confirm-all",
+      "label": "Confirm all ten, INV-1 to INV-10, and freeze the spec signed off by the owner",
+      "one_line_preview": "Confirm all ten, INV-1 to INV-10, and freeze the spec signed off by the owner",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "change",
+      "label": "Change or drop one or more before freezing (say which, in the write-in)",
+      "one_line_preview": "Change or drop one or more before freezing (say which, in the write-in)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "confirm-all",
+  "created_at": "2026-11-10T20:00:43.471Z",
+  "status": "resolved",
+  "change": "01M73DG3HB036NXEVMT0YRNKZG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "Scanned the titles: no earlier packet asks to confirm invariants, and none is about this change's invariant set, which was written today after the question round. An invariant confirmation for another change's invariants would not carry over."
+  },
+  "chosen": "confirm-all",
+  "rationale": "The owner read INV-1 to INV-10 and confirmed all ten",
+  "resolved_at": "2026-11-10T20:05:35.394Z",
+  "decision_id": "D-01M73GRVYFC42K611TA4HTJRMH",
+  "fingerprint": "sha256:db68e58331d78ea8134387055030f6a2e355c5617179ea144a84486d07da8575",
+  "question": "L1: confirm the ten invariants so the spec can be frozen",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M73DG3HB036NXEVMT0YRNKZG",
+  "ttl_until": "2026-11-24T20:00:43.471Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "confirm-all",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T20:05:35.394Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner read INV-1 to INV-10 and confirmed all ten"
+  }
+}

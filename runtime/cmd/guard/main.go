@@ -19,7 +19,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("baori guard %s: name a command, `guard serve` or `guard version`", version)
+		return fmt.Errorf("baori guard %s: name a command, `guard serve`, `guard mcp` or `guard version`", version)
 	}
 	switch args[0] {
 	case "version":
@@ -29,7 +29,12 @@ func run(args []string) error {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
 		return runServe(ctx, args[1:])
+	case "mcp":
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		return runMCP(ctx, args[1:], mcpStreams{in: os.Stdin, out: os.Stdout, log: os.Stderr, env: osEnv})
 	default:
-		return fmt.Errorf("baori guard %s: %q is not a command, use `guard serve` or `guard version`", version, args[0])
+		return fmt.Errorf("baori guard %s: %q is not a command, use `guard serve`, `guard mcp` or `guard version`",
+			version, args[0])
 	}
 }

@@ -3,10 +3,14 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/schema"
@@ -59,7 +63,71 @@ type try struct {
 	operation string
 }
 
+// Connector makes the call of a tool on an mcp connection for the guard. An error that is a *connector.Failure is a
+// stated failure; any other error leaves it unknown whether the server acted.
+type Connector interface {
+	Call(ctx context.Context, tool connections.Tool, input any) (any, error)
+}
+
+// guardStated is a failure the guard itself saw: the call did not leave, or the server answered that it did not act.
+// It is not the worker's word, so live mode takes it as stated and a write that got it is known to have sent nothing.
+type guardStated struct {
+	message   string
+	untrusted bool
+	// refused marks a call the guard stopped before anything left, which has its own event already.
+	refused bool
+}
+
+func (g *guardStated) Error() string {
+	return g.message
+}
+
+// callConnector makes the call of a connector tool in live mode. The worker holds no key and sees no server, so it is
+// never asked. The tool and the input are checked again here, as a retry may have mapped a new input.
+func (r *runner) callConnector(ctx context.Context, a at) (wire.ExecuteResponse, error) {
+	tool, err := grant.Tool(r.e.options.Tools, a.step)
+	if err == nil {
+		err = grant.InputRefusal(a.step.Tool, tool, a.input)
+	}
+	if err == nil && (tool.Source != connections.SourceMCP || r.e.options.Connector == nil) {
+		err = fmt.Errorf("%w: tool %s has nothing in this guard that calls it", grant.ErrToolRefused, a.step.Tool)
+	}
+	if err != nil {
+		r.connectorRefused(a, err)
+		return wire.ExecuteResponse{}, &guardStated{message: err.Error(), refused: true}
+	}
+	output, err := r.e.options.Connector.Call(ctx, tool, a.input)
+	var failure *connector.Failure
+	if errors.As(err, &failure) {
+		return wire.ExecuteResponse{}, &guardStated{message: failure.Message, untrusted: failure.Untrusted}
+	}
+	if err != nil {
+		return wire.ExecuteResponse{}, fmt.Errorf("%w: %w", wire.ErrNoAnswer, err)
+	}
+	return wire.ExecuteResponse{Output: output}, nil
+}
+
+// execute runs the body of a step, and leaves the event of a connector tool that answered or that was tried and
+// gave no usable answer. A call the guard refused before anything left has its event already.
 func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
+	answer, err := r.sendOut(ctx, a, t)
+	if !grant.IsConnector(a.step) {
+		return answer, err
+	}
+	var stated *guardStated
+	switch {
+	case err == nil:
+		r.connectorExecuted(a, answer)
+	case !errors.As(err, &stated) || !stated.refused:
+		r.connectorFailed(a)
+	}
+	return answer, err
+}
+
+func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
+	if r.e.options.Mode == ModeLive && grant.IsConnector(a.step) {
+		return r.callConnector(ctx, a)
+	}
 	return r.worker().Execute(ctx, wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.Snapshot(),
 		Attempt: t.attempt, OperationID: t.operation,
@@ -79,7 +147,7 @@ func (r *runner) emitToolCall(a at, call string) {
 		Type: events.TypeToolCallStart, ToolCallID: call, ToolCallName: a.step.Tool, Step: ref(a),
 		Service: a.step.Service, Access: a.step.Access,
 	})
-	r.emit(a, events.Event{Type: events.TypeToolCallArgs, ToolCallID: call, Delta: asJSON(a.input)})
+	r.emit(a, events.Event{Type: events.TypeToolCallArgs, ToolCallID: call, Delta: asJSON(r.shownInput(a))})
 	r.emit(a, events.Event{Type: events.TypeToolCallEnd, ToolCallID: call})
 }
 
@@ -299,4 +367,65 @@ func (r *runner) readHeldToASkip(a at) (store.StepResult, bool) {
 		}
 	}
 	return store.StepResult{}, false
+}
+
+// The fields of a connector.called value besides its step, and its three outcomes.
+const (
+	keyConnection   = "connection"
+	keyTool         = "tool"
+	keyAccess       = "access"
+	keyHash         = "hash"
+	keySource       = "source"
+	outcomeExecuted = "executed"
+	outcomeRefused  = "refused"
+	outcomeFailed   = "failed"
+)
+
+// connectorValue names a connector tool for the audit trail: its connection, its grant name, read or write, and the
+// hash the build compiled when the tools table holds the tool. It never carries an input or an answer.
+func (r *runner) connectorValue(a at, outcome string) map[string]any {
+	connection, _, _ := strings.Cut(a.step.Tool, "/")
+	value := map[string]any{
+		keyStep: ref(a), keyConnection: connection, keyTool: a.step.Tool, keyAccess: a.step.Access, keyOutcome: outcome,
+	}
+	if tool, ok := r.e.options.Tools.Find(a.step.Tool); ok && tool.Hash != "" {
+		value[keyHash] = tool.Hash
+	}
+	return value
+}
+
+// connectorExecuted leaves the event of a connector tool that answered.
+func (r *runner) connectorExecuted(a at, answer wire.ExecuteResponse) {
+	value := r.connectorValue(a, outcomeExecuted)
+	if source := grant.Source(r.e.options.Mode == ModeLive, answer.Source); source != "" {
+		value[keySource] = source
+	}
+	r.custom(a, events.NameConnectorCalled, value)
+}
+
+// connectorFailed leaves the event of a connector tool that was tried and gave no usable answer: the far side said it
+// did not act, its answer was refused, or no answer came, so a write may have been sent. The event carries no words
+// of the failure, which are on the events of the step itself.
+func (r *runner) connectorFailed(a at) {
+	value := r.connectorValue(a, outcomeFailed)
+	if r.e.options.Mode == ModeLive {
+		value[keySource] = grant.SourceLive
+	}
+	r.custom(a, events.NameConnectorCalled, value)
+}
+
+// connectorRefused leaves the event of a connector tool the guard stopped before any call. A step on a tool the
+// project wrote leaves none.
+func (r *runner) connectorRefused(a at, err error) {
+	if !grant.IsConnector(a.step) {
+		return
+	}
+	value := r.connectorValue(a, outcomeRefused)
+	value[keyReason] = err.Error()
+	r.custom(a, events.NameConnectorCalled, value)
+}
+
+// shownInput is the input of a step as an event may carry it, with no value a connector tool marks secret.
+func (r *runner) shownInput(a at) any {
+	return grant.ShownInput(r.e.options.Tools, a.step, a.input)
 }

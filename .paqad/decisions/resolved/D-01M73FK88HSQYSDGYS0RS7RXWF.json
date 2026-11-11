@@ -1,0 +1,59 @@
+{
+  "id": "D-01M73FK88HSQYSDGYS0RS7RXWF",
+  "category": "intake.requirement",
+  "title": "L1: real customer details in committed recorded answers",
+  "context": "Recorded answers are committed in .baori/pinned/<connection>.answers.json (D-01M73DV2WQMD1FP043ZT1D468R), so whatever the real service returned stays in the project's history for everyone with access: names, emails, payment details. This is separate from secrets: the connection's key or token never appears in the file under any option, and a test proves it. Open is what record does with the personal details a real account returns. Saving only the shape makes a recorded answer equal in value to the schema-derived sample answer.",
+  "options": [
+    {
+      "option_key": "warn",
+      "label": "Show what will be saved and warn before saving, and tell people in the pages to record against a test account",
+      "one_line_preview": "Show what will be saved and warn before saving, and tell people in the pages to record against a test account",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "confirm-test",
+      "label": "Save nothing until the person confirms the account is a test account",
+      "one_line_preview": "Save nothing until the person confirms the account is a test account",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "shape-only",
+      "label": "Recording saves only the shape of the answer with sample values, never the real values",
+      "one_line_preview": "Recording saves only the shape of the answer with sample values, never the real values",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "warn",
+  "created_at": "2026-11-10T19:40:10.897Z",
+  "status": "resolved",
+  "change": "01M73DG3HB036NXEVMT0YRNKZG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "Read D-01M73DV2WQMD1FP043ZT1D468R and D-01M73DWW1BKPPM7K1S2FHXK9YJ. The first settles that recorded answers are committed, which is what makes this question matter; neither says what happens to personal details in them."
+  },
+  "chosen": "warn",
+  "rationale": "owner chose the recommended option",
+  "resolved_at": "2026-11-10T19:51:00.244Z",
+  "decision_id": "D-01M73FK88HSQYSDGYS0RS7RXWF",
+  "fingerprint": "sha256:060c9d7790227670a86716174b41c7676ebfcbfe0086dba35b3fa057985c15bb",
+  "question": "L1: real customer details in committed recorded answers",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M73DG3HB036NXEVMT0YRNKZG",
+  "ttl_until": "2026-11-24T19:40:10.897Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "warn",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-10T19:51:00.244Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended option"
+  }
+}

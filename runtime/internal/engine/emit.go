@@ -71,7 +71,7 @@ func refAt(a at, attempt int) *events.StepRef {
 func (r *runner) emitStarted(a at, attempt int) {
 	r.emit(a, events.Event{
 		Type: events.TypeStepStarted, StepName: a.path, Step: refAt(a, attempt),
-		Input: a.input, Reads: slices.Clone(a.reads), ReadsPartial: a.readsPartial,
+		Input: r.shownInput(a), Reads: slices.Clone(a.reads), ReadsPartial: a.readsPartial,
 	})
 }
 

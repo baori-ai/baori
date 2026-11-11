@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -40,6 +41,7 @@ type serveOptions struct {
 	entries     string
 	keys        string
 	connections string
+	tools       string
 	worker      string
 	mode        string
 	allowRemote bool
@@ -59,6 +61,7 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.StringVar(&options.entries, "entries", ".baori/entries.json", "the compiled ways in")
 	flags.StringVar(&options.keys, "keys", ".baori/keys.json", "the hashed api keys")
 	flags.StringVar(&options.connections, "connections", ".baori/connections.json", "the compiled connections")
+	flags.StringVar(&options.tools, "tools", ".baori/tools.json", "the compiled connector tools")
 	flags.StringVar(&options.worker, "worker", "http://127.0.0.1:4318", "address of the worker")
 	flags.StringVar(&options.mode, "mode", engine.ModeFakes, "fakes or live")
 	flags.StringVar(&options.view, "view", "", "folder of the built view")
@@ -69,8 +72,8 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
-			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --connections, --worker, --mode, --view, --samples, "+
-				"--models, --models-live, --spend and --allow-remote", err)
+			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --connections, --tools, --worker, --mode, --view, "+
+				"--samples, --models, --models-live, --spend and --allow-remote", err)
 	}
 	if flags.NArg() > 0 {
 		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
@@ -144,7 +147,8 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	hub := events.NewHub()
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
-		Clock: s.clock, Logger: s.logger, Connections: table, Models: live, Spend: record,
+		Clock: s.clock, Logger: s.logger, Connections: table, Tools: loadTools(s), Connector: connectorOf(s, table),
+		Models: live, Spend: record,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	if err := plans.Reload(); err != nil {
@@ -179,6 +183,26 @@ func loadConnections(s serving) *connections.Table {
 		return nil
 	}
 	return table
+}
+
+// loadTools reads the compiled connector tools, or holds none and says so: a live connector tool then never runs.
+func loadTools(s serving) *connections.Tools {
+	table, err := connections.LoadTools(s.options.tools)
+	if err != nil && s.options.mode == engine.ModeLive {
+		s.logger.Warn("no connector tool runs, as the tools file cannot be read: run baori build",
+			slog.Any("error", err))
+		return nil
+	}
+	return table
+}
+
+// connectorOf builds, for a live guard, what calls the tools of the mcp connections: the key is read here, from the
+// guard's own environment, and the worker never holds it. On fakes nothing is built and no server is reached.
+func connectorOf(s serving, table *connections.Table) engine.Connector {
+	if s.options.mode != engine.ModeLive {
+		return nil
+	}
+	return connector.NewCallers(connector.Source{Table: table, Env: s.env, Logger: s.logger})
 }
 
 // loadEntries routes from the entries file, or routes nothing and says so in one sentence.

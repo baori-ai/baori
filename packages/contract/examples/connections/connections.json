@@ -19,6 +19,28 @@
         "api.carrier.example"
       ]
     },
+    "desk": {
+      "driver": "openapi",
+      "settings": {
+        "exclude": [
+          "deleteTicket"
+        ],
+        "rename": {
+          "getTicket": "read-ticket"
+        },
+        "spec": "specs/desk.json"
+      },
+      "env": [
+        {
+          "setting": "token",
+          "key": "DESK_TOKEN",
+          "fallback": false
+        }
+      ],
+      "hosts": [
+        "api.desk.example"
+      ]
+    },
     "payments": {
       "driver": "fakes",
       "settings": {},
@@ -28,6 +50,25 @@
       "driver": "fakes",
       "settings": {},
       "env": []
+    },
+    "tracker": {
+      "driver": "mcp",
+      "settings": {
+        "read": [
+          "search-issues"
+        ],
+        "url": "https://mcp.tracker.example/mcp"
+      },
+      "env": [
+        {
+          "setting": "token",
+          "key": "TRACKER_TOKEN",
+          "fallback": false
+        }
+      ],
+      "hosts": [
+        "mcp.tracker.example"
+      ]
     }
   }
 }

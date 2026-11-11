@@ -32,7 +32,7 @@
         "driver": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$",
-          "description": "The driver, the package @baori/<driver> once drivers ship as packages."
+          "description": "The driver: a built-in one (fakes, http, mcp, openapi) or the driver id of an installed driver package."
         },
         "settings": {
           "type": "object",
@@ -50,7 +50,7 @@
         },
         "hosts": {
           "type": "array",
-          "description": "The only hosts an http connection may reach, normalised and matched by exact name.",
+          "description": "The only hosts the connection may reach, normalised and matched by exact name. An http connection names them; an mcp connection adds the host of its address, and an openapi or connector connection the hosts of its API description.",
           "items": {
             "type": "string"
           },

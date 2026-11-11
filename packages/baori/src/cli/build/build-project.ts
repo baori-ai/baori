@@ -10,11 +10,13 @@ import { crossCheck } from '../../compile/entries/cross-check.js'
 import { localTarget, openRouteWarnings } from '../../compile/entries/open-routes.js'
 import { readEntries } from '../../compile/entries/run-entries.js'
 import type { CompileWarning } from '../../compile/unused.js'
+import { hostNotices } from '../../connectors/openapi/hosts.js'
 import { noAgents } from '../../errors/cli.js'
 import { loadProject, type Project } from '../../project/load-project.js'
 import { modelDrivers } from '../../models/registry.js'
 import { compileModels } from '../../models/compile-models.js'
-import { writeConfigFiles, writeModelsFile } from './config-files.js'
+import { writeConfigFiles, writeModelsFile, writeToolsFile } from './config-files.js'
+import { projectTools, type BuildSeams } from './connectors.js'
 import { checkEnvIgnored, ensureIgnored } from './gitignore.js'
 import { plansFolder, writeEntriesFile, writePlans } from './plans-folder.js'
 
@@ -74,31 +76,48 @@ function modelsOf(
   })
 }
 
+const quiet = (): void => undefined
+
+/** What a build is told: where it is for, and what the command that runs it lends it. */
+export interface BuildOptions extends BuildSeams {
+  /** Where the build is for; localhost unless named. */
+  readonly target?: string
+}
+
+/** Reads config/ and app/, and checks the pinned tool lists before any agent is compiled. */
+async function openProject(root: string, seams: BuildSeams) {
+  checkEnvIgnored(root)
+  const config = await runConfig(root)
+  for (const line of hostNotices(root, config.connections)) (seams.warn ?? quiet)(line)
+  const project = await loadProject(root, config.connections)
+  const tools = await projectTools(project, config.connections, seams)
+  return { project, config, tools }
+}
+
 /** Compiles every target first and writes only when all pass, so one failure leaves the folder as it was. */
 export async function buildProject(
   root: string,
   agent?: string,
-  target = localTarget,
+  options: BuildOptions = {},
 ): Promise<Built> {
-  checkEnvIgnored(root)
-  const config = await runConfig(root)
-  const project = await loadProject(root, config.connections)
+  const { project, config, tools } = await openProject(root, options)
   const compiled = []
   for (const name of targetsOf(project, agent)) {
-    const options = { root, agent: name, connections: config.connections }
-    compiled.push({ name, ...(await compileWithWarnings(options)) })
+    const one = { root, agent: name, connections: config.connections, tools }
+    compiled.push({ name, ...(await compileWithWarnings(one)) })
   }
   const entries = compileEntries(project, await readEntries(project))
   const byAgent = new Map(compiled.map(({ name, plan }) => [name, plan]))
   const entryWarnings = [
     ...crossCheck(project, entries, byAgent),
-    ...openRouteWarnings(entries, target),
+    ...openRouteWarnings(entries, options.target ?? localTarget),
   ]
   const plans = compiled.map(({ name, plan }) => ({ agent: name, plan }))
   const models = modelsOf(project, config, plans)
   writePlans(project.root, { plans, whole: agent === undefined })
   writeEntriesFile(project.root, entriesText(entries))
   writeConfigFiles(project.root, config)
+  writeToolsFile(project.root, tools)
   if (models !== undefined) writeModelsFile(project.root, models)
   ensureIgnored(project.root)
   return {

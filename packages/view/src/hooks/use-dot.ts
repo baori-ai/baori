@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
+import { durationMs } from '../data/duration.js'
 import { dotMarks, type DotMarks } from '../diagram/journey/dot/marks.js'
 import type { DotTokens } from '../diagram/journey/dot/pose.js'
 import { reelPoses, type ReelPose } from '../diagram/journey/dot/reel-poses.js'
@@ -33,6 +34,7 @@ const tokenOf = (style: CSSStyleDeclaration, name: string): number =>
 const readTokens = (): DotTokens & { readonly rest: number; readonly ring: RingTokens } => {
   const style = getComputedStyle(document.documentElement)
   const read = (name: string): number => tokenOf(style, name)
+  const time = (name: string): number => durationMs(style.getPropertyValue(name))
   return {
     rest: read('--drop-rest'),
     counter: read('--drop-counter-scale'),
@@ -43,17 +45,17 @@ const readTokens = (): DotTokens & { readonly rest: number; readonly ring: RingT
     twin: read('--drop-twin'),
     inside: read('--drop-inside'),
     breath: read('--drop-breath'),
-    breathing: read('--duration-breath'),
+    breathing: time('--duration-breath'),
     slosh: read('--drop-slosh'),
-    settle: read('--duration-settle'),
-    land: read('--duration-land'),
-    ripple: read('--duration-ripple'),
-    level: read('--duration-level'),
-    pour: read('--duration-pour'),
+    settle: time('--duration-settle'),
+    land: time('--duration-land'),
+    ripple: time('--duration-ripple'),
+    level: time('--duration-level'),
+    pour: time('--duration-pour'),
     ring: {
       wait: read('--drop-ring-wait'),
-      breathe: read('--duration-wait-breathe'),
-      close: read('--duration-wait-close'),
+      breathe: time('--duration-wait-breathe'),
+      close: time('--duration-wait-close'),
     },
   }
 }

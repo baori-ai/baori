@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 
 import { connectionsFormat } from '@baori/contract'
 
+import { withSpecHosts } from '../../connectors/openapi/hosts.js'
+import { connectorPackages, withPackageHosts } from '../../connectors/package/registry.js'
 import { BuildError } from '../../errors/BuildError.js'
 import { catalogCodes, type CatalogCode } from '../../errors/codes.js'
 import { configFileFailed } from '../../errors/config/connections.js'
@@ -31,7 +33,8 @@ async function answerOf(
   files: readonly string[],
   limitMs: number,
 ): Promise<ConfigAnswer> {
-  const request = { root, files, drivers: modelDrivers(root) }
+  const connectors = connectorPackages(root).map(({ block }) => block.driver)
+  const request = { root, files, drivers: modelDrivers(root), connectors }
   try {
     const allowance = sealedReadAllowance(root)
     const stdout = await runSealed({ root, entry: childEntry, request, limitMs, allowance })
@@ -43,13 +46,19 @@ async function answerOf(
 
 /**
  * Loads every file of config/ once in the sealed child, which sees no environment and cannot read
- * .env, and gives the compiled connections and env key names, or stops naming the file.
+ * .env, and gives the compiled connections and env key names, or stops naming the file. The hosts
+ * of an openapi connection are filled in here, from its checked-in description: the child reads no
+ * file outside config/.
  */
 export async function runConfig(root: string, limitMs = 10_000): Promise<ConfigCompiled> {
   const files = configFilesOf(root)
   if (files.length === 0) return emptyConfig
   const answer = await answerOf(root, files, limitMs)
-  if ('compiled' in answer) return answer.compiled
+  if ('compiled' in answer) {
+    const { compiled } = answer
+    const described = withSpecHosts(root, compiled.connections)
+    return { ...compiled, connections: withPackageHosts(described, connectorPackages(root)) }
+  }
   const { file, code, message } = answer.problem
   if (isCode(code)) throw new BuildError(code, message)
   throw configFileFailed(file, message.split('\n')[0] ?? message)

@@ -1,0 +1,155 @@
+{
+  "name": "@baori/connector-slack",
+  "version": "0.1.0",
+  "description": "The Slack connector for Baori: its tools, its hosts, its scopes and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "slack",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 1,
+    "baori": ">=0.1.0",
+    "env": [
+      "SLACK_BOT_TOKEN"
+    ],
+    "hosts": [
+      "slack.com"
+    ],
+    "scopes": [
+      "channels:read",
+      "chat:write",
+      "users:read",
+      "users:read.email"
+    ],
+    "version": "2",
+    "encoding": "json",
+    "tools": {
+      "lookup-channel": {
+        "operation": "conversationsInfo",
+        "access": "read",
+        "scopes": [
+          "channels:read"
+        ],
+        "failed": {
+          "field": "ok",
+          "equals": false,
+          "reason": "error"
+        },
+        "fields": {
+          "channel": "internal",
+          "error": "internal",
+          "id": "internal",
+          "is_archived": "internal",
+          "is_private": "internal",
+          "name": "internal",
+          "ok": "public"
+        }
+      },
+      "lookup-user": {
+        "operation": "usersLookupByEmail",
+        "access": "read",
+        "scopes": [
+          "users:read",
+          "users:read.email"
+        ],
+        "failed": {
+          "field": "ok",
+          "equals": false,
+          "reason": "error"
+        },
+        "fields": {
+          "email": "personal",
+          "error": "internal",
+          "id": "internal",
+          "is_bot": "internal",
+          "name": "internal",
+          "ok": "public",
+          "real_name": "personal",
+          "tz": "personal",
+          "user": "personal"
+        }
+      },
+      "post-message": {
+        "operation": "chatPostMessage",
+        "access": "write",
+        "scopes": [
+          "chat:write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "failed": {
+          "field": "ok",
+          "equals": false,
+          "reason": "error"
+        },
+        "fields": {
+          "channel": "internal",
+          "error": "internal",
+          "ok": "public",
+          "text": "personal",
+          "thread_ts": "internal",
+          "ts": "internal"
+        }
+      },
+      "reply-to-message": {
+        "operation": "chatPostMessage",
+        "access": "write",
+        "scopes": [
+          "chat:write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "failed": {
+          "field": "ok",
+          "equals": false,
+          "reason": "error"
+        },
+        "required": [
+          "thread_ts"
+        ],
+        "fields": {
+          "channel": "internal",
+          "error": "internal",
+          "ok": "public",
+          "text": "personal",
+          "thread_ts": "internal",
+          "ts": "internal"
+        }
+      }
+    }
+  }
+}

@@ -2,6 +2,10 @@ import '../compile/evaluate/resolve-hook.js'
 
 import { badCommand } from '../errors/cli.js'
 import { buildCommand } from './build-command.js'
+import { acceptCommand, acceptedOf } from './connections/accept-command.js'
+import type { Confirm } from './connections/confirm.js'
+import { recordCommand, recordedOf } from './connections/record-command.js'
+import { buildGuard, type GuardBuild } from './guard-process.js'
 import { devCommand } from './dev-command.js'
 import { doctorCommand } from './doctor/doctor-command.js'
 import { entriesListCommand } from './entries-list-command.js'
@@ -19,26 +23,48 @@ import {
   explainAgentOf,
   storyFlagsOf,
 } from './parse-flags.js'
+import { makeConnectorCommand, scaffoldOf } from './make/connector-command.js'
 import { storyCommand } from './story/story-command.js'
 
-async function dispatch(args: readonly string[], io: Io): Promise<number> {
+/** The boundaries a test replaces: how the guard's binary is made, and the person at the terminal. */
+export interface CliSeams {
+  readonly buildGuard: (build: GuardBuild) => Promise<string>
+  /** Gives the question a person answers at the terminal, or nothing when there is no terminal. */
+  readonly terminal?: () => Confirm | undefined
+}
+
+type Handler = (rest: readonly string[], io: Io, seams: CliSeams) => Promise<number> | number
+
+const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
+  ['build', (rest, io, seams) => buildCommand(buildFlagsOf(rest), io, seams)],
+  ['dev', (rest, io) => devCommand({ port: devPortOf(rest), live: devLiveOf(rest) }, io)],
+  ['doctor', (rest, io) => doctorCommand(doctorFlagsOf(rest), io)],
+  ['explain', (rest, io) => explainCommand(explainAgentOf(rest), io)],
+  ['story', (rest, io) => storyCommand(storyFlagsOf(rest), io)],
+  ['entries:list', (rest, io) => entriesListCommand({ json: rest.includes('--json') }, io)],
+  ['connections:accept', (rest, io, seams) => acceptCommand(acceptedOf(rest), io, seams)],
+  ['connections:record', (rest, io, seams) => recordCommand(recordedOf(rest), io, seams)],
+  ['make:connector', (rest, io) => makeConnectorCommand(scaffoldOf(rest), io)],
+  ['key:create', (rest, io) => keyCreateCommand(createFlagsOf(rest), io)],
+  ['key:list', (rest, io) => keyListCommand({ json: rest.includes('--json') }, io)],
+  ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
+])
+
+async function dispatch(args: readonly string[], io: Io, seams: CliSeams): Promise<number> {
   const [command, ...rest] = args
-  if (command === 'build') return buildCommand(buildFlagsOf(rest), io)
-  if (command === 'dev') return devCommand({ port: devPortOf(rest), live: devLiveOf(rest) }, io)
-  if (command === 'doctor') return doctorCommand(doctorFlagsOf(rest), io)
-  if (command === 'explain') return explainCommand(explainAgentOf(rest), io)
-  if (command === 'story') return storyCommand(storyFlagsOf(rest), io)
-  if (command === 'entries:list') return entriesListCommand({ json: rest.includes('--json') }, io)
-  if (command === 'key:create') return keyCreateCommand(createFlagsOf(rest), io)
-  if (command === 'key:list') return keyListCommand({ json: rest.includes('--json') }, io)
-  if (command === 'key:revoke') return keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)
-  throw badCommand(command)
+  const handler = commands.get(command ?? '')
+  if (handler === undefined) throw badCommand(command)
+  return handler(rest, io, seams)
 }
 
 /** Runs one command and gives its exit code. An error's own sentence reaches the person unwrapped. */
-export async function main(args: readonly string[], io: Io): Promise<number> {
+export async function main(
+  args: readonly string[],
+  io: Io,
+  seams: CliSeams = { buildGuard },
+): Promise<number> {
   try {
-    return await dispatch(args, io)
+    return await dispatch(args, io, seams)
   } catch (error) {
     io.err(error instanceof Error ? error.message : String(error))
     return 1

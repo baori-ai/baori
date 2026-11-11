@@ -44,6 +44,7 @@ const start = {
   entries: 'e',
   keys: 'k',
   connections: 'c',
+  tools: 't',
   worker: 'w',
   onLog: (): void => undefined,
 }
@@ -53,7 +54,20 @@ void test('AC-18: without --live the guard starts with the same arguments and en
   assert.equal(devLiveOf(['--live']), true)
   assert.deepEqual(guardArgs(start, liveSpawn(undefined).flags), [
     ...['serve', '--mode', 'fakes', '--addr', '127.0.0.1:0'],
-    ...['--plans', 'p', '--entries', 'e', '--keys', 'k', '--connections', 'c', '--worker', 'w'],
+    ...[
+      '--plans',
+      'p',
+      '--entries',
+      'e',
+      '--keys',
+      'k',
+      '--connections',
+      'c',
+      '--tools',
+      't',
+      '--worker',
+      'w',
+    ],
   ])
   assert.deepEqual(liveSpawn(undefined).options, {})
 })

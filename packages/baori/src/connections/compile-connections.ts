@@ -6,7 +6,7 @@ import { badSetting, toolsList } from '../errors/config/connections.js'
 import type { ConnectionSpec } from './define-connections.js'
 import { driverOf } from './drivers.js'
 import { isEnvRead } from './env.js'
-import { hostsOf, type Owner } from './hosts.js'
+import { connectionHosts, type Owner } from './hosts.js'
 import { plainSettings } from './secrets.js'
 
 /** One connection as a config file declared it. */
@@ -87,7 +87,7 @@ function compileOne(declared: Declared): Connection {
       declared.connection,
       'reads hosts through env(); state them plainly',
     )
-  return { ...compiled, hosts: hostsOf(declared, hosts) }
+  return { ...compiled, hosts: connectionHosts(declared, driver, { hosts, settings }) }
 }
 
 /** Compiles connections to the file the guard and doctor read: names, drivers, plain settings, key names and hosts. */

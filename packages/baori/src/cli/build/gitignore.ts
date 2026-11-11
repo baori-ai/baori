@@ -5,7 +5,14 @@ import { join } from 'node:path'
 import { envNotIgnored } from '../../errors/config/connections.js'
 import { envListedIn } from './env-pattern.js'
 
-const listed = new Set(['.baori', '.baori/', '/.baori', '/.baori/'])
+const whole = new Set(['.baori', '.baori/', '/.baori', '/.baori/'])
+const inside = new Set(['.baori/*', '/.baori/*'])
+
+/** The two lines that ignore the build output and keep the pinned folder in git. */
+export const ignoreLines = ['.baori/*', '!.baori/pinned/'] as const
+
+const IGNORED = 0
+const NOT_IGNORED = 1
 
 function textOf(file: string): string {
   try {
@@ -16,24 +23,25 @@ function textOf(file: string): string {
   }
 }
 
-/** Ensures .baori/ is ignored by the project: it adds one line when none lists it, and nothing twice. */
+const linesOf = (root: string): string[] =>
+  textOf(join(root, '.gitignore'))
+    .split('\n')
+    .map((line) => line.trim())
+
+/**
+ * Ensures the build output under .baori/ is ignored and the pinned folder is not: it adds the two
+ * lines when no line lists .baori, and nothing twice. A project's own .baori line is left as it is.
+ */
 export function ensureIgnored(root: string): void {
   const file = join(root, '.gitignore')
   const text = textOf(file)
-  if (text.split('\n').some((line) => listed.has(line.trim()))) return
+  if (linesOf(root).some((line) => whole.has(line) || inside.has(line))) return
   const joint = text === '' || text.endsWith('\n') ? '' : '\n'
-  writeFileSync(file, `${text}${joint}.baori/\n`)
+  writeFileSync(file, `${text}${joint}${ignoreLines.join('\n')}\n`)
 }
 
-const IGNORED = 0
-const NOT_IGNORED = 1
-
-/**
- * What git says of the project .env, with no machine-wide excludes file, since a teammate may not
- * have it. Undefined when the project is not in a git work tree or git is not installed.
- */
-function gitIgnoresEnv(root: string): boolean | undefined {
-  const run = spawnSync('git', ['-c', 'core.excludesFile=', 'check-ignore', '-q', '.env'], {
+function gitIgnores(root: string, path: string): boolean | undefined {
+  const run = spawnSync('git', ['-c', 'core.excludesFile=', 'check-ignore', '-q', path], {
     cwd: root,
     stdio: 'ignore',
   })
@@ -41,6 +49,28 @@ function gitIgnoresEnv(root: string): boolean | undefined {
   if (run.status === NOT_IGNORED) return false
   return undefined
 }
+
+/**
+ * What to tell a project whose .gitignore still ignores the pinned folder, so its pinned tool
+ * lists and recorded answers would never be committed: the two lines to use. Nothing when the
+ * folder is kept.
+ */
+export function pinnedIgnoredNotice(root: string): readonly string[] {
+  const ignored =
+    gitIgnores(root, '.baori/pinned/pin.json') ?? linesOf(root).some((line) => whole.has(line))
+  if (!ignored) return []
+  return [
+    '.gitignore ignores .baori/pinned/, so the pinned tool lists and recorded answers would ' +
+      'not be committed. Replace its .baori line with these two lines:',
+    ...ignoreLines.map((line) => `  ${line}`),
+  ]
+}
+
+/**
+ * What git says of the project .env, with no machine-wide excludes file, since a teammate may not
+ * have it. Undefined when the project is not in a git work tree or git is not installed.
+ */
+const gitIgnoresEnv = (root: string): boolean | undefined => gitIgnores(root, '.env')
 
 /**
  * Stops the build when the project holds a .env git would not ignore, so no secret is committed.
