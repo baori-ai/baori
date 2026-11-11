@@ -27,6 +27,7 @@ type Store struct {
 	approvals map[string]*store.Approval
 	apOrder   []string
 	outbox    []store.Message
+	repeats   repeatBook
 }
 
 // New returns an empty store.
@@ -36,6 +37,7 @@ func New() *Store {
 		ops:       map[string]*store.Operation{},
 		claims:    map[string]string{},
 		approvals: map[string]*store.Approval{},
+		repeats:   newRepeatBook(DefaultRepeats),
 	}
 }
 

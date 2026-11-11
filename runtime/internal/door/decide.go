@@ -46,10 +46,11 @@ func (v Verdict) RetrySeconds() int {
 	return max(1, int(math.Ceil(v.RetryAfter.Seconds())))
 }
 
-// Door holds the keys, the limiter and whether the guard runs live, where the dev key is refused.
+// Door holds the keys, the limiter, the repeat records and whether the guard runs live, where the dev key is refused.
 type Door struct {
 	Keys    *keys.Store
 	Limiter *Limiter
+	Repeats *Repeats
 	Live    bool
 }
 
@@ -86,6 +87,14 @@ func GroupOf(route entries.Route) string {
 // MayRun says whether an identified caller may start an agent through a route.
 func (v Verdict) MayRun(route entries.Route) bool {
 	return v.Dev || v.Key.MayRun(route.Agent, GroupOf(route))
+}
+
+// MayList says whether a caller sees a route listed: a known caller by what it may run, no key only public routes.
+func (v Verdict) MayList(route entries.Route) bool {
+	if v.Dev || v.Key.Name != "" {
+		return v.MayRun(route)
+	}
+	return route.Public
 }
 
 // Admit decides one call on a route: a public route from this machine passes with no key as none; otherwise the key

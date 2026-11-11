@@ -13,7 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/keys"
 )
 
-func TestAC24TheSixtyFirstCallInAWindowWaitsAndTheNextWindowPasses(t *testing.T) {
+func TestAC24TheSixtyFirstCallWaitsForTheNextTokenAndThenPasses(t *testing.T) {
 	d := newDoor(t, false)
 	start := moment().Add(10 * time.Second)
 	for i := 1; i <= 60; i++ {
@@ -22,8 +22,8 @@ func TestAC24TheSixtyFirstCallInAWindowWaitsAndTheNextWindowPasses(t *testing.T)
 		}
 	}
 	over := d.Admit(refundRoute(), door.Call{Bearer: deskKey, Now: start})
-	if over.Status != http.StatusTooManyRequests || over.RetrySeconds() != 50 {
-		t.Errorf("got %+v, want 429 retrying in 50 seconds", over)
+	if over.Status != http.StatusTooManyRequests || over.RetrySeconds() != 1 {
+		t.Errorf("got %+v, want 429 retrying in 1 second", over)
 	}
 	if got := d.Admit(refundRoute(), door.Call{Bearer: keys.DevKey, Now: start}); !got.Passed() {
 		t.Errorf("another caller was limited: %+v", got)
@@ -33,23 +33,23 @@ func TestAC24TheSixtyFirstCallInAWindowWaitsAndTheNextWindowPasses(t *testing.T)
 	if got := d.Admit(other, door.Call{Bearer: deskKey, Now: start}); !got.Passed() {
 		t.Errorf("another route was limited: %+v", got)
 	}
-	if got := d.Admit(refundRoute(), door.Call{Bearer: deskKey, Now: start.Add(50 * time.Second)}); !got.Passed() {
-		t.Errorf("the next window was limited: %+v", got)
+	if got := d.Admit(refundRoute(), door.Call{Bearer: deskKey, Now: start.Add(time.Second)}); !got.Passed() {
+		t.Errorf("the next token was limited: %+v", got)
 	}
 }
 
-func TestFR49AKeylessCallUsesNoWindowAndRolledWindowsAreDropped(t *testing.T) {
+func TestFR49AKeylessCallUsesNoBucketAndFullBucketsAreDropped(t *testing.T) {
 	d := newDoor(t, false)
 	for range 100 {
 		d.Admit(refundRoute(), door.Call{Bearer: "wrong", Now: moment()})
 	}
 	if d.Limiter.Open() != 0 {
-		t.Errorf("a refused key opened %d windows", d.Limiter.Open())
+		t.Errorf("a refused key opened %d buckets", d.Limiter.Open())
 	}
 	d.Admit(refundRoute(), door.Call{Bearer: deskKey, Now: moment()})
 	d.Admit(refundRoute(), door.Call{Bearer: deskKey, Now: moment().Add(time.Hour)})
 	if d.Limiter.Open() != 1 {
-		t.Errorf("got %d windows, want the rolled one dropped", d.Limiter.Open())
+		t.Errorf("got %d buckets, want the full one dropped", d.Limiter.Open())
 	}
 	if ok, _ := d.Limiter.Allow("x", openRoute(), moment()); !ok {
 		t.Error("a route with no limit was limited")
@@ -74,7 +74,7 @@ func TestAC25AParallelBurstAdmitsExactlyTheLimit(t *testing.T) {
 }
 
 func TestEveryWindowLengthRollsOnItsOwnBoundary(t *testing.T) {
-	cases := map[string]time.Duration{"sec": time.Second, "min": time.Minute, "hour": time.Hour, "day": 24 * time.Hour}
+	cases := map[string]time.Duration{"sec": time.Second, perMinute: time.Minute, "hour": time.Hour, "day": 24 * time.Hour}
 	for per, span := range cases {
 		limiter := door.NewLimiter()
 		route := refundRoute()
