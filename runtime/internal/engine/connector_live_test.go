@@ -89,7 +89,7 @@ func TestALiveReadOfAnMcpToolIsCalledByTheGuardAndFailsWhenNoAnswerComes(t *test
 	inBubble(t, func(b *bench) {
 		calls := &calling{err: errors.New("connection tracker: the server could not be reached")}
 		onConnectorEngine(b, engine.ModeLive, calls)
-		step := strings.Replace(connectorStep(searchIssues, trackerName, "read"), `"create"`, `"search"`, 1)
+		step := strings.Replace(connectorStep(searchIssues, trackerName, readAccess), `"create"`, `"search"`, 1)
 		runID := b.runToRest(decodePlan(t, grantedPlan(trackerGrants, step)), map[string]any{})
 		expect(t, "status", b.status(runID), store.RunFailed)
 		expect(t, "calls of the server", len(calls.seen()), 1)
@@ -107,4 +107,27 @@ func TestALiveGuardWithNothingThatCallsRefusesTheTool(t *testing.T) {
 			t.Fatalf("want a refusal naming %q, got %+v", want, finished)
 		}
 	})
+}
+
+// @obligation AC-41
+func TestAc41ALiveGuardRefusesAnApiDescriptionToolAndAPackageToolWithNoCallAndNoKeyRead(t *testing.T) {
+	cases := map[string]string{"desk/get-ticket": deskName, "payments/retrieve-customer": paymentsName}
+	for tool, connection := range cases {
+		t.Run(tool, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				calls := &calling{}
+				onConnectorEngine(b, engine.ModeLive, calls)
+				step := connectorStep(tool, connection, readAccess)
+				runID := b.runToRest(decodePlan(t, grantedPlan(`["`+connection+`:read"]`, step)), map[string]any{})
+				expect(t, "status", b.status(runID), store.RunFailed)
+				expect(t, "calls of the server", len(calls.seen()), 0)
+				expect(t, "worker executes", len(b.stub.CallsTo(workertest.EndpointExecute, createPath)), 0)
+				finished := typed(b.events(runID), events.TypeStepFinished)
+				want := "live HTTP calls are not built yet: tool " + tool + " of connection " + connection
+				if len(finished) != 1 || !strings.Contains(finished[0].Error, want) {
+					t.Fatalf("want a refusal naming %q, got %+v", want, finished)
+				}
+			})
+		})
+	}
 }
