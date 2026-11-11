@@ -44,6 +44,15 @@ void test('AC-34: a refusal is the same event with its reason, and needs no hash
   )
 })
 
+void test('AC-34: a call that was tried and gave no usable answer is the same event with the outcome failed', () => {
+  const { source, ...tried } = called
+  assert.equal(checkEvent(event({ ...tried, outcome: 'failed' })).ok, true)
+  for (const from of [source, 'live']) {
+    assert.equal(checkEvent(event({ ...tried, outcome: 'failed', source: from })).ok, true)
+  }
+  assert.equal(checkEvent(event({ ...tried, outcome: 'failed', error: 'text' })).ok, false)
+})
+
 void test('AC-34: connector.called has a closed value, so no input and no answer can ride on it', () => {
   assert.equal(checkEvent(event({ ...called, input: { token: 'fake-key' } })).ok, false)
   assert.equal(checkEvent(event({ ...called, output: {} })).ok, false)
