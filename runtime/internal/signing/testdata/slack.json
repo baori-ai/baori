@@ -1,0 +1,10 @@
+{
+  "scheme": "slack",
+  "signingValue": "fake-signing-secret",
+  "now": "1767225600",
+  "body": "{\"token\":\"fake\",\"team_id\":\"T0FAKE\",\"event_id\":\"Ev0FAKE1\",\"type\":\"event_callback\",\"event\":{\"type\":\"message\",\"text\":\"hello\"}}",
+  "headers": {
+    "X-Slack-Request-Timestamp": "1767225600",
+    "X-Slack-Signature": "v0=e25ae787ad9d5c8d4013edd3542e913a51942edfe9a6393cd884dc8fce2bbef2"
+  }
+}

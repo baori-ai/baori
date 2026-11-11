@@ -1,0 +1,102 @@
+// Package signing verifies a signed webhook delivery: the signature over the exact raw body and the timestamp window,
+// by the scheme a connection names. It reads only what it is given, holds no secret and logs nothing, so the guard's
+// webhook door and a channel driver can call it alike. A refusal never says which part failed.
+package signing
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// The schemes a connection may name.
+const (
+	SchemeStripe = "stripe"
+	SchemeSlack  = "slack"
+	SchemeHMAC   = "hmac-sha256"
+)
+
+// Tolerance is how far a delivery's timestamp may be from now, either way, when a route states none.
+const Tolerance = 5 * time.Minute
+
+// Refused is the one sentence of every refused delivery. It names the next step and never which part failed.
+const Refused = "This delivery could not be verified. Check that the sender signs it with this connection's " +
+	"signing secret, then send it again."
+
+// ErrRefused marks a delivery whose signature, timestamp or scheme did not verify.
+var ErrRefused = errors.New("the delivery could not be verified")
+
+// Request is what a delivery is verified from. Headers name the hmac-sha256 scheme's headers and encoding; an empty
+// one takes the Zendesk default.
+type Request struct {
+	Scheme    string
+	Secret    string
+	Header    http.Header
+	Body      []byte
+	Now       time.Time
+	Tolerance time.Duration
+	Headers   Headers
+}
+
+// Headers are where the hmac-sha256 scheme reads its signature and timestamp, and how the signature is written.
+type Headers struct {
+	Signature string
+	Timestamp string
+	Encoding  string
+}
+
+// Verify checks a delivery under its scheme: the timestamp within the window and a signature that matches the HMAC of
+// the timestamp and the raw body, compared in constant time. Any failure is ErrRefused.
+func Verify(r Request) error {
+	if r.Secret == "" {
+		return ErrRefused
+	}
+	switch r.Scheme {
+	case SchemeStripe:
+		return verifyStripe(r)
+	case SchemeSlack:
+		return verifySlack(r)
+	case SchemeHMAC:
+		return verifyHMAC(r)
+	default:
+		return ErrRefused
+	}
+}
+
+func sign(secret string, parts ...[]byte) []byte {
+	mac := hmac.New(sha256.New, []byte(secret))
+	for _, part := range parts {
+		mac.Write(part)
+	}
+	return mac.Sum(nil)
+}
+
+// fresh says whether a timestamp, unix seconds or RFC 3339, is within the window around now, both edges included.
+func fresh(stamp string, r Request) bool {
+	at, ok := parseStamp(stamp)
+	if !ok {
+		return false
+	}
+	window := r.Tolerance
+	if window <= 0 {
+		window = Tolerance
+	}
+	gap := r.Now.Sub(at)
+	return gap <= window && gap >= -window
+}
+
+func parseStamp(stamp string) (time.Time, bool) {
+	stamp = strings.TrimSpace(stamp)
+	if stamp == "" {
+		return time.Time{}, false
+	}
+	if seconds, err := strconv.ParseInt(stamp, 10, 64); err == nil {
+		return time.Unix(seconds, 0), true
+	}
+	at, err := time.Parse(time.RFC3339, stamp)
+	return at, err == nil
+}

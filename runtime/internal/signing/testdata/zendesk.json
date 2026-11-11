@@ -1,0 +1,11 @@
+{
+  "scheme": "hmac-sha256",
+  "signingValue": "fake-signing-secret",
+  "now": "1767225600",
+  "body": "{\"ticketId\":\"T-1\",\"subject\":\"Refund for order A-1001\"}",
+  "headers": {
+    "X-Zendesk-Webhook-Signature": "qPVsf9dOJxk2RVYbvgbciNxlYz86GcK58KTYEIuiZgk=",
+    "X-Zendesk-Webhook-Signature-Timestamp": "2026-01-01T00:00:00Z",
+    "X-Zendesk-Webhook-Invocation-Id": "inv-fake-1"
+  }
+}
