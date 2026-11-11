@@ -40,7 +40,6 @@
     },
     "packages/connector-slack": {
       "entry": [
-        "index.js",
         "fake.js",
         "test/*.test.js"
       ],
@@ -51,7 +50,6 @@
     },
     "packages/connector-stripe": {
       "entry": [
-        "index.js",
         "fake.js",
         "test/*.test.js"
       ],
