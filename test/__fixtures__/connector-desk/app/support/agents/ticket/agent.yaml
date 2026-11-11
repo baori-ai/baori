@@ -1,0 +1,25 @@
+name: ticket
+version: 1.0.0
+description: Looks up a support ticket, opens an issue for it and sends a reply.
+job: Find the issues like a ticket, open a new issue and reply on the desk.
+risk: low
+entry: [http]
+connections: [tracker:read, tracker:write, desk:read, desk:write]
+
+tools:
+  tracker/search-issues: read
+  tracker/create-issue:
+    access: write
+    approval: openIssue
+  desk/get-ticket: read
+  desk/create-reply:
+    access: write
+    approval: sendReply
+
+approvals:
+  openIssue:
+    approvers: [support-lead]
+    email: true
+  sendReply:
+    approvers: [support-lead]
+    email: true
