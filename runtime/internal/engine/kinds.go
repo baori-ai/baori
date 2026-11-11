@@ -358,3 +358,52 @@ func (r *runner) readHeldToASkip(a at) (store.StepResult, bool) {
 	}
 	return store.StepResult{}, false
 }
+
+// The fields of a connector.called value besides its step, and its two outcomes.
+const (
+	keyConnection   = "connection"
+	keyTool         = "tool"
+	keyAccess       = "access"
+	keyHash         = "hash"
+	keySource       = "source"
+	outcomeExecuted = "executed"
+	outcomeRefused  = "refused"
+)
+
+// connectorValue names a connector tool for the audit trail: its connection, its grant name, read or write, and the
+// hash the build compiled when the tools table holds the tool. It never carries an input or an answer.
+func (r *runner) connectorValue(a at, outcome string) map[string]any {
+	connection, _, _ := strings.Cut(a.step.Tool, "/")
+	value := map[string]any{
+		keyStep: ref(a), keyConnection: connection, keyTool: a.step.Tool, keyAccess: a.step.Access, keyOutcome: outcome,
+	}
+	if tool, ok := r.e.options.Tools.Find(a.step.Tool); ok && tool.Hash != "" {
+		value[keyHash] = tool.Hash
+	}
+	return value
+}
+
+// connectorExecuted leaves the event of a connector tool that answered.
+func (r *runner) connectorExecuted(a at, answer wire.ExecuteResponse) {
+	value := r.connectorValue(a, outcomeExecuted)
+	if source := grant.Source(r.e.options.Mode == ModeLive, answer.Source); source != "" {
+		value[keySource] = source
+	}
+	r.custom(a, events.NameConnectorCalled, value)
+}
+
+// connectorRefused leaves the event of a connector tool the guard stopped before any call. A step on a tool the
+// project wrote leaves none.
+func (r *runner) connectorRefused(a at, err error) {
+	if !grant.IsConnector(a.step) {
+		return
+	}
+	value := r.connectorValue(a, outcomeRefused)
+	value[keyReason] = err.Error()
+	r.custom(a, events.NameConnectorCalled, value)
+}
+
+// shownInput is the input of a step as an event may carry it, with no value a connector tool marks secret.
+func (r *runner) shownInput(a at) any {
+	return grant.ShownInput(r.e.options.Tools, a.step, a.input)
+}
