@@ -7,6 +7,8 @@ import { compiledTools } from '../../src/connectors/tools-file.js'
 import { unrecorded } from '../../src/errors/connectors/fakes.js'
 import {
   fakeMissing,
+  makeBadName,
+  makeFolderTaken,
   farSideFailed,
   packageOperationUnknown,
   packageReadWrites,
@@ -114,6 +116,20 @@ export const packageCases: readonly Case[] = [
     'a package tool its fake does not answer',
     later(() => {
       throw fakeMissing('@baori/connector-payments', 'refund')
+    }),
+  ],
+  [
+    'connector-make-bad-name',
+    'a connector name that cannot name a package',
+    later(() => {
+      throw makeBadName('name', 'Help Desk')
+    }),
+  ],
+  [
+    'connector-make-exists',
+    'a connector folder that is already there',
+    later(() => {
+      throw makeFolderTaken('connector-help-desk')
     }),
   ],
   [

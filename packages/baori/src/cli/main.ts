@@ -23,6 +23,7 @@ import {
   explainAgentOf,
   storyFlagsOf,
 } from './parse-flags.js'
+import { makeConnectorCommand, scaffoldOf } from './make/connector-command.js'
 import { storyCommand } from './story/story-command.js'
 
 /** The boundaries a test replaces: how the guard's binary is made, and the person at the terminal. */
@@ -43,6 +44,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['entries:list', (rest, io) => entriesListCommand({ json: rest.includes('--json') }, io)],
   ['connections:accept', (rest, io, seams) => acceptCommand(acceptedOf(rest), io, seams)],
   ['connections:record', (rest, io, seams) => recordCommand(recordedOf(rest), io, seams)],
+  ['make:connector', (rest, io) => makeConnectorCommand(scaffoldOf(rest), io)],
   ['key:create', (rest, io) => keyCreateCommand(createFlagsOf(rest), io)],
   ['key:list', (rest, io) => keyListCommand({ json: rest.includes('--json') }, io)],
   ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
