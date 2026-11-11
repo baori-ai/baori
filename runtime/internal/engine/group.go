@@ -278,16 +278,24 @@ func (r *runner) planAround(path string) *plan.Plan {
 // runGrantedTool refuses a tool step whose connection its plan does not grant, before any call to the worker, so the
 // tool never runs. Every other tool step runs as before.
 func (r *runner) runGrantedTool(ctx context.Context, a at) store.StepResult {
-	if err := grant.Refusal(r.planAround(a.path), a.step); err != nil {
+	if err := r.toolRefusal(a); err != nil {
+		r.connectorRefused(a, err)
 		return failureOf(err, 0)
 	}
-	if r.e.options.Mode == ModeLive {
-		if err := grant.HostRefusal(r.e.options.Connections, a.step); err != nil {
-			return failureOf(err, 0)
-		}
-		if err := grant.ToolRefusal(r.e.options.Tools, a.step, a.input); err != nil {
-			return failureOf(err, 0)
-		}
-	}
 	return r.runTool(ctx, a)
+}
+
+// toolRefusal says why a tool step may not run: its plan does not grant its connection, or in live mode it names a
+// host its connection does not hold or a connector tool the build did not compile for it.
+func (r *runner) toolRefusal(a at) error {
+	if err := grant.Refusal(r.planAround(a.path), a.step); err != nil {
+		return err
+	}
+	if r.e.options.Mode != ModeLive {
+		return nil
+	}
+	if err := grant.HostRefusal(r.e.options.Connections, a.step); err != nil {
+		return err
+	}
+	return grant.ToolRefusal(r.e.options.Tools, a.step, a.input)
 }
