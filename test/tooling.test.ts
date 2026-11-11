@@ -14,6 +14,8 @@ const tools = ['eslint', '@eslint/js', 'typescript-eslint', 'prettier', 'knip', 
 const workspaces = [
   'packages/contract',
   'packages/baori',
+  'packages/connector-slack',
+  'packages/connector-stripe',
   'packages/model-anthropic',
   'packages/model-local',
   'packages/model-openai',
