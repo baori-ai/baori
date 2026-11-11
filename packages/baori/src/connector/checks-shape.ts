@@ -11,7 +11,7 @@ import { unknownRequired } from '../connectors/package/package-tools.js'
 import { connectorDriverOf } from '../connectors/package/registry.js'
 
 /** The version of the suite: what a package records as `suite` in its baori block once it passes. */
-export const suiteVersion = 1
+export const suiteVersion = 2
 
 /** The rules of the suite, each by the words a failed check names it with. */
 export const rules = {
@@ -21,6 +21,7 @@ export const rules = {
   idempotency: 'write with no idempotency statement',
   fake: 'fake does not answer',
   secret: 'secret in output',
+  signing: 'events with no signing method',
 } as const
 
 /** One rule of the suite. */

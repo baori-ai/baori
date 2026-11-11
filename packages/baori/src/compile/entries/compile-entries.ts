@@ -1,7 +1,9 @@
 import { checkEntries, entriesFormat, explain, type Entries, type Route } from '@baori/contract'
 
+import { unsignedWebhook, webhookConnection } from '../../errors/config/webhooks.js'
 import { invalidEntries } from '../../errors/entries.js'
 import { accessOf } from '../../entries/group.js'
+import { parseRepeatWindow } from '../../entries/rate-limit.js'
 import { checkSchedule, scheduleWords } from '../../entries/Schedule.js'
 import type { Project } from '../../project/load-project.js'
 import type { FoundRoute } from './run-entries.js'
@@ -12,6 +14,7 @@ export const routeWhere = (route: { kind: string; agent: string; file: string })
 
 function addressOf(route: FoundRoute): string {
   if (route.kind === 'mcp') return '/mcp'
+  if (route.kind === 'webhook') return `/webhooks/${route.source ?? ''}`
   if (route.kind === 'schedule') return scheduleWords(route.schedule ?? {})
   const prefix = route.group?.prefix === undefined ? '' : `/${route.group.prefix}`
   return `${prefix}${route.path ?? `/${route.agent}`}`
@@ -27,13 +30,41 @@ function scheduleOf(route: FoundRoute): Pick<Route, 'schedule'> {
   return { schedule: schedule as NonNullable<Route['schedule']> }
 }
 
+const TOLERANCE = 300 as const
+
+/** A webhook's signing, copied from its connection: names only, never the secret's value. */
+function signingOf(project: Project, route: FoundRoute): Pick<Route, 'source' | 'signing'> {
+  if (route.kind !== 'webhook') return {}
+  const where = routeWhere(route)
+  const connection = route.signedWith
+  if (connection === undefined) throw unsignedWebhook(where, route.source ?? '')
+  const compiled = project.connections.connections[connection]
+  if (compiled === undefined) {
+    throw webhookConnection(where, connection, 'which config/connections.ts does not declare')
+  }
+  if (compiled.signing === undefined) {
+    throw webhookConnection(where, connection, `whose driver ${compiled.driver} does not sign`)
+  }
+  const { scheme, secret, deliveryId, ...headers } = compiled.signing
+  const signing = { scheme, connection, secret, tolerance: TOLERANCE, deliveryId, ...headers }
+  return { source: route.source ?? '', signing }
+}
+
+function repeatOf(route: FoundRoute): Pick<Route, 'repeatWindow'> {
+  return route.repeatWindow === undefined
+    ? {}
+    : { repeatWindow: parseRepeatWindow(route.repeatWindow) }
+}
+
 /** One route of entries.json, with its keys always in the schema's order. */
 export function routeOf(project: Project, route: FoundRoute): Route {
   const module = project.moduleOf(route.agent)
-  const prefix = route.group?.prefix
+  const prefix = route.kind === 'webhook' ? undefined : route.group?.prefix
   const schedule = scheduleOf(route)
+  const { source, signing } = signingOf(project, route)
   return {
     kind: route.kind as Route['kind'],
+    ...(source === undefined ? {} : { source }),
     address: addressOf(route),
     agent: route.agent,
     ...(module === undefined ? {} : { module }),
@@ -41,6 +72,8 @@ export function routeOf(project: Project, route: FoundRoute): Route {
     ...(prefix === undefined ? {} : { group: prefix }),
     ...accessOf(route, routeWhere(route)),
     ...schedule,
+    ...(signing === undefined ? {} : { signing }),
+    ...repeatOf(route),
   }
 }
 

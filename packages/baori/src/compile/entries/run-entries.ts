@@ -15,13 +15,15 @@ const childEntry = fileURLToPath(
 
 const routedKinds = new Set(['http', 'mcp', 'schedule'])
 
+const routed = (kind: string): boolean => routedKinds.has(kind) || kind.startsWith('webhook:')
+
 /** A route the child found, its agent named. */
 export type FoundRoute = ChildRoute & { readonly agent: string }
 
 function checkFolder(project: Project): void {
   if (project.entryFiles !== undefined) return
   for (const agent of project.agents) {
-    const kinds = (project.manifest(agent).entry ?? []).filter((kind) => routedKinds.has(kind))
+    const kinds = (project.manifest(agent).entry ?? []).filter(routed)
     if (kinds.length > 0) throw entriesFolderMissing(agent, kinds, project.manifestFile(agent))
   }
 }

@@ -13,6 +13,7 @@ import { configFilesOf } from '../../project/config-files.js'
 import { reasonOf } from '../evaluate/child-failure.js'
 import { runSealed } from '../sealed/sealed-node.js'
 import { modelDrivers } from '../../models/registry.js'
+import { withPackageSigning } from '../../webhooks/signing.js'
 import type { ConfigAnswer, ConfigCompiled } from './child-main.js'
 
 const childEntry = fileURLToPath(
@@ -57,7 +58,9 @@ export async function runConfig(root: string, limitMs = 10_000): Promise<ConfigC
   if ('compiled' in answer) {
     const { compiled } = answer
     const described = withSpecHosts(root, compiled.connections)
-    return { ...compiled, connections: withPackageHosts(described, connectorPackages(root)) }
+    const packages = connectorPackages(root)
+    const hosted = withPackageHosts(described, packages)
+    return { ...compiled, ...withPackageSigning(hosted, compiled.keys, packages) }
   }
   const { file, code, message } = answer.problem
   if (isCode(code)) throw new BuildError(code, message)

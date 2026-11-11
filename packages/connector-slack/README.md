@@ -65,6 +65,16 @@ override flow(): AgentFlow {
 
 On fakes the answer comes from `fake.js`, with no key and no network.
 
+## Webhooks
+
+Slack signs each event it sends. This package declares the slack signing scheme, the env key `SLACK_SIGNING_SECRET` and the delivery id field `event_id`, so a project can route events in with no check code:
+
+```ts
+entry.webhook('slack', Agent).signedWith('slack')
+```
+
+The guard checks the X-Slack-Signature and X-Slack-Request-Timestamp headers over the raw body and a five minute timestamp window before anything runs, and a retry with the same `event_id` answers the run it first started. Set `SLACK_SIGNING_SECRET` in `.env` or the environment; `baori doctor` shows the connection grey until it is set. See [Webhooks](../../docs/instructions/webhooks/README.md).
+
 ## Check it
 
 ```sh

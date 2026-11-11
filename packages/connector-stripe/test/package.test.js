@@ -26,7 +26,16 @@ const namedBy = (operation) => [
 
 void test('AC-42: the connector suite passes on @baori/connector-stripe', async () => {
   assert.deepEqual(await connectorFindings(folder), [])
-  assert.equal(connector.suite, 1)
+  assert.equal(connector.suite, 2)
+})
+
+void test('AC-24: the package declares how Stripe signs the events it sends, by name only', () => {
+  assert.deepEqual(connector.webhook, {
+    signing: 'stripe',
+    secret: 'STRIPE_WEBHOOK_SECRET',
+    deliveryId: { field: 'id' },
+  })
+  assert.ok(connector.env.includes('STRIPE_WEBHOOK_SECRET'))
 })
 
 void test('AC-47: the tools are three reads and one write with its idempotency header', () => {
@@ -43,13 +52,13 @@ void test('AC-47: the tools are three reads and one write with its idempotency h
   })
 })
 
-void test('AC-47: one host, one named Stripe API version, one env key name and form bodies', () => {
+void test('AC-47: one host, one named Stripe API version, its two env key names and form bodies', () => {
   assert.deepEqual(connector.hosts, ['api.stripe.com'])
   assert.deepEqual(spec.servers, [{ url: 'https://api.stripe.com' }])
   assert.equal(connector.version, '2024-06-20')
   assert.equal(spec.info.version, connector.version)
   assert.equal(connector.encoding, 'form')
-  assert.deepEqual(connector.env, ['STRIPE_API_KEY'])
+  assert.deepEqual(connector.env, ['STRIPE_API_KEY', 'STRIPE_WEBHOOK_SECRET'])
   const body = operationOf('PostRefunds').requestBody.content
   assert.deepEqual(Object.keys(body), ['application/x-www-form-urlencoded'])
 })

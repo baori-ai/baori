@@ -39,10 +39,18 @@
     "kind": "connector",
     "description": "openapi.json",
     "fake": "fake.js",
-    "suite": 1,
+    "webhook": {
+      "signing": "stripe",
+      "secret": "STRIPE_WEBHOOK_SECRET",
+      "deliveryId": {
+        "field": "id"
+      }
+    },
+    "suite": 2,
     "baori": ">=0.1.0",
     "env": [
-      "STRIPE_API_KEY"
+      "STRIPE_API_KEY",
+      "STRIPE_WEBHOOK_SECRET"
     ],
     "hosts": [
       "api.stripe.com"

@@ -1,0 +1,58 @@
+{
+  "name": "@baori/connector-webhook-unknown-scheme",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "baori": {
+    "driver": "webhook-unknown-scheme",
+    "kind": "connector",
+    "env": [
+      "NOTES_API_KEY",
+      "NOTES_SIGNING_KEY"
+    ],
+    "hosts": [
+      "api.notes.example"
+    ],
+    "scopes": [
+      "notes:read",
+      "notes:write"
+    ],
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "version": "1",
+    "webhook": {
+      "signing": "md5",
+      "secret": "NOTES_SIGNING_KEY"
+    },
+    "suite": 1,
+    "baori": ">=0.1.0",
+    "tools": {
+      "create-note": {
+        "operation": "createNote",
+        "access": "write",
+        "scopes": [
+          "notes:write"
+        ],
+        "idempotency": {
+          "accepted": true,
+          "header": "Idempotency-Key"
+        },
+        "fields": {
+          "body": "personal",
+          "id": "public"
+        }
+      },
+      "get-note": {
+        "operation": "getNote",
+        "access": "read",
+        "scopes": [
+          "notes:read"
+        ],
+        "fields": {
+          "body": "personal",
+          "id": "public"
+        }
+      }
+    }
+  }
+}

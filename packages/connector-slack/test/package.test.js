@@ -27,7 +27,16 @@ const namedBy = (operation) => [
 
 void test('AC-42: the connector suite passes on @baori/connector-slack', async () => {
   assert.deepEqual(await connectorFindings(folder), [])
-  assert.equal(connector.suite, 1)
+  assert.equal(connector.suite, 2)
+})
+
+void test('AC-24: the package declares how Slack signs the events it sends, by name only', () => {
+  assert.deepEqual(connector.webhook, {
+    signing: 'slack',
+    secret: 'SLACK_SIGNING_SECRET',
+    deliveryId: { field: 'event_id' },
+  })
+  assert.ok(connector.env.includes('SLACK_SIGNING_SECRET'))
 })
 
 void test('AC-48: the tools are two writes and two reads, each with its scopes, on slack.com', () => {
@@ -46,7 +55,7 @@ void test('AC-48: the tools are two writes and two reads, each with its scopes, 
   assert.deepEqual(connector.scopes, [...new Set(needed)].sort())
   assert.deepEqual(connector.hosts, ['slack.com'])
   assert.deepEqual(spec.servers, [{ url: 'https://slack.com' }])
-  assert.deepEqual(connector.env, ['SLACK_BOT_TOKEN'])
+  assert.deepEqual(connector.env, ['SLACK_BOT_TOKEN', 'SLACK_SIGNING_SECRET'])
 })
 
 void test('AC-48: every tool reads ok false with its error word as a failure, and the fake can say it', () => {
