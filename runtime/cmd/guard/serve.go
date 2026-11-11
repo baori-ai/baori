@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -146,7 +147,8 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	hub := events.NewHub()
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
-		Clock: s.clock, Logger: s.logger, Connections: table, Tools: loadTools(s), Models: live, Spend: record,
+		Clock: s.clock, Logger: s.logger, Connections: table, Tools: loadTools(s), Connector: connectorOf(s, table),
+		Models: live, Spend: record,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	if err := plans.Reload(); err != nil {
@@ -192,6 +194,15 @@ func loadTools(s serving) *connections.Tools {
 		return nil
 	}
 	return table
+}
+
+// connectorOf builds, for a live guard, what calls the tools of the mcp connections: the key is read here, from the
+// guard's own environment, and the worker never holds it. On fakes nothing is built and no server is reached.
+func connectorOf(s serving, table *connections.Table) engine.Connector {
+	if s.options.mode != engine.ModeLive {
+		return nil
+	}
+	return connector.NewCallers(connector.Source{Table: table, Env: s.env, Logger: s.logger})
 }
 
 // loadEntries routes from the entries file, or routes nothing and says so in one sentence.

@@ -16,11 +16,12 @@ import (
 )
 
 const (
-	fakeToken = "fake-key"
-	tracker   = "tracker"
-	tokenKey  = "TRACKER_TOKEN"
-	headerKey = "TRACKER_KEY"
-	headerVal = "fake-header-key"
+	fakeToken  = "fake-key"
+	tracker    = "tracker"
+	tokenKey   = "TRACKER_TOKEN"
+	headerKey  = "TRACKER_KEY"
+	headerVal  = "fake-header-key"
+	callMethod = "tools/call"
 )
 
 // server is a small MCP server on loopback, reached as localhost. It keeps the headers of every request.
@@ -29,6 +30,8 @@ type server struct {
 	headers []http.Header
 	calls   int
 	answer  string
+	fail    string
+	status  int
 	address string
 }
 
@@ -41,15 +44,24 @@ func (s *server) serve(w http.ResponseWriter, r *http.Request) {
 	_ = json.Unmarshal(data, &message)
 	s.mu.Lock()
 	s.headers = append(s.headers, r.Header.Clone())
-	if message.Method == "tools/call" {
+	if message.Method == callMethod {
 		s.calls++
 	}
-	answer := s.answer
+	answer, fail, status := s.answer, s.fail, s.status
 	s.mu.Unlock()
+	if message.Method == callMethod && status != 0 {
+		w.WriteHeader(status)
+		return
+	}
+	if message.Method == callMethod && fail != "" {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":` + string(message.ID) + `,"error":` + fail + `}`))
+		return
+	}
 	body := map[string]string{
 		"initialize": `{"protocolVersion":"` + mcp.ProtocolVersion + `"}`,
 		"tools/list": `{"tools":[{"name":"search_issues","description":"Finds.","inputSchema":{"type":"object"}}]}`,
-		"tools/call": answer,
+		callMethod:   answer,
 	}[message.Method]
 	if body == "" {
 		w.WriteHeader(http.StatusAccepted)

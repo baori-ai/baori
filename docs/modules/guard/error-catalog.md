@@ -77,3 +77,20 @@ A tool step whose name carries a connection prefix, `<connection>/<tool>`, is a 
 | `the connector tool is refused: the input schema of tool <name> cannot be read: <why>. Run baori build and start the guard again` | The compiled schema uses a keyword the guard does not check | Build again with the baori that matches this guard |
 
 At start, a tools file that cannot be read in live mode holds no tool and logs one sentence: `no connector tool runs, as the tools file cannot be read: run baori build`. A missing tools file is the empty table.
+
+## Live calls of an MCP tool
+
+In live mode the guard makes the call of a tool on an `mcp` connection itself, by the server's own pinned name, and never asks the worker: the worker holds no key and sees no server. The answer is the structured content when the server gives it, or its text under `text`. It is capped at 1 MiB and checked against the pinned output schema. The value of every env key the connection reads is taken out of an answer and replaced by `[<KEY> removed]`, so a server that echoes its request puts no key into an event.
+
+A stated failure fails the step, and a write that got one is known to have sent nothing or to have been refused by the server. Anything else is no usable answer: a read fails, and a write stays unknown and parks the run for a person. An MCP tool declares no idempotency, so a write is never sent a second time.
+
+| Outcome | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| Stated failure, text untrusted | `connection <name>: the server answered tool <tool> with an error, in its own words, which are not trusted: <text>` | The server marked its answer as an error. The `STEP_FINISHED` event is marked untrusted | Read the server's words as outside input |
+| Stated failure | `connection <name>: the server no longer takes this call as pinned: it answered with the error code <code>. Run baori build again` | The server says the tool is unknown or refuses the input shape, so it has drifted from the pin | Run `baori build`, then `baori connections:accept <name>` when the diff is right |
+| Stated failure | `the call was not sent: ...`, `the key is not set: connection <name> needs <KEY>. Set it in .env or the environment` | The call could not leave: the key is not set, the host is not the connection's own, or the session could not be opened | Set the key, or build again |
+| Stated failure | `the connector tool is refused: tool <name> has nothing in this guard that calls it` | The tool is not an MCP tool, or the guard was built with no caller | Build again |
+| No usable answer | `no usable answer: connection <name>: the server gave no answer in time: the limit is 30s` | The call took over 30 seconds | Ask the server's owner whether the write happened |
+| No usable answer | `no usable answer: connection <name>: the server's answer is refused: it does not match the pinned output schema: <where> <how>` | The answer fails the pinned output schema. The sentence never echoes the answer | Build again; if the server changed its output, accept the change |
+| No usable answer | `no usable answer: connection <name>: the server's answer is over the size limit` | An answer over 1 MiB | Ask for less in the call |
+| No usable answer | `no usable answer: connection <name>: <any other sentence of the table above>` | A protocol error, a dropped connection or a redirect after the call left | Check the server |

@@ -3,10 +3,14 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/schema"
@@ -59,7 +63,51 @@ type try struct {
 	operation string
 }
 
+// Connector makes the call of a tool on an mcp connection for the guard. An error that is a *connector.Failure is a
+// stated failure; any other error leaves it unknown whether the server acted.
+type Connector interface {
+	Call(ctx context.Context, tool connections.Tool, input any) (any, error)
+}
+
+// guardStated is a failure the guard itself saw: the call did not leave, or the server answered that it did not act.
+// It is not the worker's word, so live mode takes it as stated and a write that got it is known to have sent nothing.
+type guardStated struct {
+	message   string
+	untrusted bool
+}
+
+func (g *guardStated) Error() string {
+	return g.message
+}
+
+// callConnector makes the call of a connector tool in live mode. The worker holds no key and sees no server, so it is
+// never asked. The tool and the input are checked again here, as a retry may have mapped a new input.
+func (r *runner) callConnector(ctx context.Context, a at) (wire.ExecuteResponse, error) {
+	tool, err := grant.Tool(r.e.options.Tools, a.step)
+	if err == nil {
+		err = grant.InputRefusal(a.step.Tool, tool, a.input)
+	}
+	if err == nil && (tool.Source != connections.SourceMCP || r.e.options.Connector == nil) {
+		err = fmt.Errorf("%w: tool %s has nothing in this guard that calls it", grant.ErrToolRefused, a.step.Tool)
+	}
+	if err != nil {
+		return wire.ExecuteResponse{}, &guardStated{message: err.Error()}
+	}
+	output, err := r.e.options.Connector.Call(ctx, tool, a.input)
+	var failure *connector.Failure
+	if errors.As(err, &failure) {
+		return wire.ExecuteResponse{}, &guardStated{message: failure.Message, untrusted: failure.Untrusted}
+	}
+	if err != nil {
+		return wire.ExecuteResponse{}, fmt.Errorf("%w: %w", wire.ErrNoAnswer, err)
+	}
+	return wire.ExecuteResponse{Output: output}, nil
+}
+
 func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
+	if r.e.options.Mode == ModeLive && grant.IsConnector(a.step) {
+		return r.callConnector(ctx, a)
+	}
 	return r.worker().Execute(ctx, wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.Snapshot(),
 		Attempt: t.attempt, OperationID: t.operation,

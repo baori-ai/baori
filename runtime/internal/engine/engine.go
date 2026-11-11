@@ -84,6 +84,8 @@ type Options struct {
 	// Tools is the compiled connector tools. In live mode a connector tool runs only when this table holds it at the
 	// step's access, and nil holds nothing.
 	Tools *connections.Tools
+	// Connector makes the call of a tool on an mcp connection in live mode. Nil calls nothing.
+	Connector Connector
 	// Models makes AI steps call their models. Nil answers every AI step with its fake.
 	Models *Models
 	// Spend keeps each agent's month spend across runs and restarts. Nil enforces no month envelope.
