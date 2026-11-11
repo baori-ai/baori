@@ -51,3 +51,24 @@ export function farSideFailed(tool: string, word: unknown): BuildError {
       `not trusted: ${visible(word)}. Nothing was done.`,
   )
 }
+
+export function makeBadName(what: 'name' | 'scope', given: string): BuildError {
+  const rule =
+    what === 'name'
+      ? 'A connector name is in kebab-case, starts with a letter and has 2 to 50 characters, ' +
+        'like help-desk: it becomes the package name and the driver id.'
+      : 'A scope holds lower-case letters, digits, dots, hyphens and underscores, like acme.'
+  return new BuildError(
+    'connector-make-bad-name',
+    `${visible(given)} cannot be the ${what} of a connector package. ${rule} Nothing was ` +
+      'written. Run baori make:connector <name> [--scope <scope>].',
+  )
+}
+
+export function makeFolderTaken(folder: string): BuildError {
+  return new BuildError(
+    'connector-make-exists',
+    `The folder ${folder} is already here, and baori make:connector never writes over one. ` +
+      'Nothing was written. Pick another name, or remove the folder first.',
+  )
+}
