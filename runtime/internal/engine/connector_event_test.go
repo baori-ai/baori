@@ -177,7 +177,7 @@ func TestAc34NoInputValueMarkedSecretIsInAnyEventOfTheRun(t *testing.T) {
 	})
 }
 
-func TestAc58TheGuardTakesReadOrWriteFromThePlanWhateverTheWorkerAnswers(t *testing.T) {
+func TestAc58AStepThePlanMarksWriteRunsAndIsRecordedAsAWrite(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		onConnectorEngine(b, engine.ModeFakes, nil)
 		script := sourced("recorded")
