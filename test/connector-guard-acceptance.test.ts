@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { connectorProofs } from './connectors/guard-proofs.js'
-import { goProofs } from './go-proofs.js'
+import { goProofs } from './go-proofs/runner.js'
 
 goProofs(connectorProofs)
 
