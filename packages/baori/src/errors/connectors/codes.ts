@@ -30,4 +30,12 @@ export const connectorCodes = [
   'connector-record-answer-shape',
   'connector-unrecorded',
   'connector-tools-unreadable',
+  'connector-spec-missing',
+  'connector-spec-outside',
+  'connector-spec-unreadable',
+  'connector-spec-version',
+  'connector-ref-remote',
+  'connector-ref-outside',
+  'connector-ref-missing',
+  'connector-ref-loop',
 ] as const
