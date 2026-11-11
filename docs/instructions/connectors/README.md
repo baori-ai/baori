@@ -84,6 +84,8 @@ The settings are `url`, `token`, `headers`, `hosts` and `read`. The host of `url
 $ npx baori connections:accept tracker
 ```
 
+A pinned file is checked against its own hashes each time it is read. A tool edited by hand after it was pinned stops the build with `connector-pin-edited`.
+
 It asks only the named connection's server, shows the diff, and writes the pinned file whole. Then it says to commit the file. With nothing changed it says so and writes nothing. Its key must be set.
 
 ### Read or write
@@ -97,6 +99,8 @@ On fakes an MCP tool answers from a recorded call. Nothing else answers for it.
 ```console
 $ npx baori connections:record tracker search-issues --input '{"query":"refund"}'
 ```
+
+When the server answers with an error, the words of the error are cleaned of the connection's key values before they are printed.
 
 - The command needs the pinned file, the connection's key, and an input the tool's input schema accepts. With no `--input` the input is `{}`.
 - It runs the call once through the guard and stores the answer in `.baori/pinned/<connection>.answers.json`.
@@ -170,9 +174,9 @@ The build adds two lines to `.gitignore` when no line lists `.baori`: `.baori/*`
 
 ## The audit trail
 
-Each connector tool the guard ran or refused leaves a `connector.called` event. It names the connection, the tool, read or write, the outcome and where the answer came from, and never carries an input or an answer. Its fields are on the [event stream page](../../modules/contract/features/event-stream/api.md).
+Each connector tool the guard ran, refused or tried without a usable answer leaves a `connector.called` event. It names the connection, the tool, read or write, the outcome and where the answer came from, and never carries an input or an answer. Its fields are on the [event stream page](../../modules/contract/features/event-stream/api.md).
 
-- A call that fails leaves no `connector.called`. The step's own failure event is the record.
+- A call that was tried and gave no usable answer leaves `connector.called` with `outcome: failed`. That covers a live write that parked, a server error, and a call on fakes with no recording. It carries no words of the failure; the step's own events hold them. A failed live call names `live` as its source, and a failed call on fakes names no source.
 - A value the tool's input schema marks secret is replaced by `[secret removed]` in the events that show a step's input. It is masked in events only.
 
 ## baori doctor

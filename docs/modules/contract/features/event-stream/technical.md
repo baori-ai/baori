@@ -22,7 +22,7 @@ A `CUSTOM` event requires `name` and `value` (an object). `name` is one of 26 va
 | Writes | `write.sent`, `write.reconciled` |
 | Money | `cost.updated`, `budget.stopped`, `budget.raised` |
 | Models | `model.attempt` |
-| Connectors | `connector.called`, one per connector tool the guard ran or refused |
+| Connectors | `connector.called`, one per connector tool the guard ran, refused or tried without a usable answer |
 | Data and guard | `data.flow`, `guard.blocked` |
 | Channels | `notify.sent` |
 
