@@ -1,4 +1,5 @@
 import { unknownDriver } from '../errors/config/connections.js'
+import { webhookDriver } from '../webhooks/signing.js'
 
 /**
  * A driver as the build knows it: its name, the settings it accepts, the env keys it must have,
@@ -55,6 +56,7 @@ const builtIn: readonly Driver[] = [
     fake: 'optional',
     described: 'spec',
   },
+  webhookDriver,
 ]
 
 const builtInNames = builtIn.map((driver) => driver.name).sort()

@@ -149,6 +149,15 @@ void test('the text of an answer is its text blocks joined, and key values leave
   })
 })
 
+const everythingWritten = (stream: PassThrough): string => {
+  const chunks: string[] = []
+  stream.setEncoding('utf8')
+  for (let chunk = stream.read() as unknown; typeof chunk === 'string'; chunk = stream.read()) {
+    chunks.push(chunk)
+  }
+  return chunks.join('')
+}
+
 void test('a person at a terminal is asked once and only yes or y is a yes', async () => {
   assert.equal(terminalConfirm(new PassThrough(), new PassThrough()), undefined)
   const answers = ['yes\n', ' Y \n', 'no\n', '\n']
@@ -161,7 +170,7 @@ void test('a person at a terminal is asked once and only yes or y is a yes', asy
     const asking = confirm('Send it once?')
     input.write(typed)
     heard.push(await asking)
-    assert.match(String(output.read()), /Send it once\? Type yes to send it: /u)
+    assert.match(everythingWritten(output), /Send it once\? Type yes to send it: /u)
   }
   assert.deepEqual(heard, [true, true, false, false])
 })

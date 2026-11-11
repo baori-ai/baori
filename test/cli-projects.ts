@@ -13,12 +13,23 @@ export interface Project {
   readonly drop: () => void
 }
 
-const held = (root: string): Project => ({
-  root,
-  drop: () => {
-    rmSync(root, { recursive: true, force: true })
-  },
+/** Every copy not yet dropped; a test that stops before its drop still leaves nothing behind. */
+const undropped = new Set<string>()
+
+process.once('exit', () => {
+  for (const root of undropped) rmSync(root, { recursive: true, force: true })
 })
+
+const held = (root: string): Project => {
+  undropped.add(root)
+  return {
+    root,
+    drop: () => {
+      rmSync(root, { recursive: true, force: true })
+      undropped.delete(root)
+    },
+  }
+}
 
 /**
  * A copy of a fixture project inside this repository, where baori dev finds the Go runtime: the

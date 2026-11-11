@@ -22,7 +22,7 @@ const shapes: readonly (readonly [string, Change, string])[] = [
   [
     'a later suite version',
     { block: (block) => ({ ...block, suite: 9 }) },
-    'it records suite version 9, and this suite is version 1. Update baori.',
+    'it records suite version 9, and this suite is version 2. Update baori.',
   ],
   ['a missing fake', { fake: null }, 'names the file fake.js, which is not in the package.'],
   [
@@ -76,7 +76,7 @@ void test('FR-54: the sentences of one rule are the ones a failed check shows', 
 })
 
 void test('FR-52: the suite has a version, and a read may sit on a HEAD', async () => {
-  assert.equal(suiteVersion, 1)
+  assert.equal(suiteVersion, 2)
   const spec = (document: Record<string, unknown>): Record<string, unknown> => {
     const paths = document.paths as Record<string, Record<string, unknown>>
     const note = paths['/notes/{id}'] ?? {}

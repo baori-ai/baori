@@ -1,0 +1,59 @@
+{
+  "id": "D-01M75SRD8FYHK2MYT473XJXA84",
+  "category": "intake.requirement",
+  "title": "Entries: which ways in answer 422 for a body that breaks the agent's input shape",
+  "context": "A webhook will answer 422 naming the field. http and MCP answer 400 today through engine.ErrInput (plan Q4).",
+  "options": [
+    {
+      "option_key": "webhook-only",
+      "label": "422 for webhooks only; http and MCP keep 400",
+      "one_line_preview": "422 for webhooks only; http and MCP keep 400",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "webhook-http",
+      "label": "422 for webhooks and http; MCP keeps its answer",
+      "one_line_preview": "422 for webhooks and http; MCP keeps its answer",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "everywhere",
+      "label": "422 everywhere",
+      "one_line_preview": "422 everywhere",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "webhook-only",
+  "created_at": "2026-11-11T17:16:14.479Z",
+  "status": "resolved",
+  "change": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "The only related earlier answer, D-01M75S9PAFXB4FBGCTGGV2Z2CQ, settles the Idempotency-Key scope and the different-body refusal; it does not decide this question, and no other title in the history covers webhooks, repeats or output checks."
+  },
+  "chosen": "webhook-only",
+  "rationale": "Developer answered in the spec questions round.",
+  "resolved_at": "2026-11-11T17:20:57.529Z",
+  "decision_id": "D-01M75SRD8FYHK2MYT473XJXA84",
+  "fingerprint": "sha256:1034c2cfef326dd2c87ec2b26afb9c4390d8161746e84668520c23021ab87637",
+  "question": "Entries: which ways in answer 422 for a body that breaks the agent's input shape",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "ttl_until": "2026-11-25T17:16:14.479Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "webhook-only",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-11T17:20:57.529Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer answered in the spec questions round."
+  }
+}

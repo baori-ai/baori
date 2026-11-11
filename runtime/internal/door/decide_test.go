@@ -15,6 +15,8 @@ import (
 )
 
 const (
+	deskName   = "desk"
+	perMinute  = "min"
 	deskKey    = "desk-secret-value"
 	expiredKey = "expired-secret-value"
 	otherKey   = "other-secret-value"
@@ -34,7 +36,7 @@ func keyLine(name, value, permission, expires string) string {
 
 func newDoor(t *testing.T, live bool) *door.Door {
 	t.Helper()
-	text := `{"keys":[` + keyLine("desk", deskKey, "support:*", "") + "," +
+	text := `{"keys":[` + keyLine(deskName, deskKey, "support:*", "") + "," +
 		keyLine("old", expiredKey, "support:*", "2026-01-01T00:00:00Z") + "," +
 		keyLine("other", otherKey, "order-status:run", "") + `]}`
 	path := filepath.Join(t.TempDir(), "keys.json")
@@ -48,7 +50,7 @@ func refundRoute() entries.Route {
 	return entries.Route{
 		Kind: entries.KindHTTP, Address: "/support/refunds", Agent: "refund", Group: "support",
 		Auth:      entries.Auth{Kind: entries.AuthKey, Scope: "support"},
-		RateLimit: &entries.RateLimit{Count: 60, Per: "min"},
+		RateLimit: &entries.RateLimit{Count: 60, Per: perMinute},
 	}
 }
 
@@ -73,7 +75,7 @@ func TestAC19AWrongAndAnExpiredKeyGetTheSameRefusalAndAnInsufficientOneA403(t *t
 		t.Errorf("got %+v, want 403", short)
 	}
 	good := d.Admit(refundRoute(), door.Call{Bearer: deskKey, Now: moment()})
-	if !good.Passed() || good.Actor != (events.Actor{Kind: events.ActorKey, Name: "desk"}) {
+	if !good.Passed() || good.Actor != (events.Actor{Kind: events.ActorKey, Name: deskName}) {
 		t.Errorf("got %+v, want the desk key as actor", good)
 	}
 }

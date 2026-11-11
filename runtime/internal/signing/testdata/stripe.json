@@ -1,0 +1,9 @@
+{
+  "scheme": "stripe",
+  "signingValue": "fake-signing-secret",
+  "now": "1767225600",
+  "body": "{\"id\":\"evt_fake_1\",\"type\":\"charge.refunded\",\"data\":{\"object\":{\"id\":\"ch_fake_1\"}}}",
+  "headers": {
+    "Stripe-Signature": "t=1767225600,v1=0000000000000000000000000000000000000000000000000000000000000000,v1=944e46e939eb80b7230383ee0abef47b8762b4d38fb0432efd8d6bac0ac192c7"
+  }
+}

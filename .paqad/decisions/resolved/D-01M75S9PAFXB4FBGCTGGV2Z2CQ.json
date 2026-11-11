@@ -1,0 +1,55 @@
+{
+  "id": "D-01M75S9PAFXB4FBGCTGGV2Z2CQ",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on Idempotency-Key header on http entries",
+  "context": "Chief architect: The two claims can hold together, but the conflict includes a must-level security-auditor finding so the owner decides. Scoping by caller and route is the must and closes a cross-caller leak; what a reused key with a different body gets is asked once as its own question, so adopting this claim does not settle that outcome.\n\nTarget: Idempotency-Key header on http entries\n- security-auditor: The idempotency record is scoped to the authenticated caller and route, so one caller reusing another caller's key can never receive that caller's run id or result.\n- integration-architect: A repeated Idempotency-Key with a different request body is refused with a stated sentence rather than returning the earlier run id silently.\n\n[expert-conflict-fork:48336ceccef29a57]",
+  "options": [
+    {
+      "option_key": "the-idempotency-record-is-scoped-to-the-",
+      "label": "The idempotency record is scoped to the authenticated caller and route, so one caller reusing another caller's key can never receive that caller's run id or result. — security-auditor",
+      "one_line_preview": "The idempotency record is scoped to the authenticated caller and route, so one caller reusing another caller's key can never receive that caller's run id or result. — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "a-repeated-idempotency-key-with-a-differ",
+      "label": "A repeated Idempotency-Key with a different request body is refused with a stated sentence rather than returning the earlier run id silently. — integration-architect",
+      "one_line_preview": "A repeated Idempotency-Key with a different request body is refused with a stated sentence rather than returning the earlier run id silently. — integration-architect",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Both: the idempotency record is scoped to the authenticated caller and route, and a repeated Idempotency-Key with a different request body is refused with a stated sentence (422).",
+      "one_line_preview": "Both: the idempotency record is scoped to the authenticated caller and route, and a repeated Idempotency-Key with a different request body is refused with a stated sentence (422).",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "the-idempotency-record-is-scoped-to-the-",
+  "created_at": "2026-11-11T17:08:12.239Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "chosen": "other",
+  "rationale": "Developer chose both; the two claims are compatible.",
+  "resolved_at": "2026-11-11T17:15:02.883Z",
+  "decision_id": "D-01M75S9PAFXB4FBGCTGGV2Z2CQ",
+  "fingerprint": "sha256:ebea8028dfe5df08f792b62c5d08b7be09841b5b3b5e0524c2350aa4185bf04e",
+  "question": "Experts disagree on Idempotency-Key header on http entries",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "ttl_until": "2026-12-11T17:08:12.239Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-11T17:15:02.883Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose both; the two claims are compatible."
+  }
+}

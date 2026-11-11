@@ -19,7 +19,7 @@ export const entriesProofs: Record<string, string[]> = {
   ],
   'AC-20': [`${keys}TestAC20AKeyExpiringAtTPassesAtTMinusOneSecondAndNotAtT`],
   'AC-23': [`${door}TestAC23OnlyLoopbackOnAPublicRouteStartsWithNoKey`],
-  'AC-24': [`${door}TestAC24TheSixtyFirstCallInAWindowWaitsAndTheNextWindowPasses`],
+  'AC-24': [`${door}TestAC24TheSixtyFirstCallWaitsForTheNextTokenAndThenPasses`],
   'AC-25': [`${door}TestAC25AParallelBurstAdmitsExactlyTheLimit`],
   'AC-26': [
     `${entries}TestAC26AMissingOrInvalidFileIsRefusedAndTheSourceRoutesNothing`,

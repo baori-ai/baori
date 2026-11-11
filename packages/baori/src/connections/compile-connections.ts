@@ -8,6 +8,7 @@ import { driverOf } from './drivers.js'
 import { isEnvRead } from './env.js'
 import { connectionHosts, type Owner } from './hosts.js'
 import { plainSettings } from './secrets.js'
+import { webhookDriver, webhookSigning } from '../webhooks/signing.js'
 
 /** One connection as a config file declared it. */
 export interface Declared extends Owner {
@@ -80,6 +81,8 @@ function compileOne(declared: Declared): Connection {
     )
   const { plain, env } = splitMap(settings, '')
   const compiled = { driver: driver.name, settings: plain as Record<string, Plain>, env }
+  if (driver.name === webhookDriver.name)
+    return { ...compiled, signing: webhookSigning(declared, compiled) }
   if (!driver.hosts) return compiled
   if (isEnvRead(hosts))
     throw badSetting(

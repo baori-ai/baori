@@ -36,6 +36,10 @@ type Store interface {
 	NudgeApproval(id string, at time.Time) (Approval, []string, error)
 	SaveOutbox(Message) error
 	Outbox() ([]Message, error)
+	// Repeat reads the run a repeat key started within its window; an expired record is not found.
+	Repeat(scope, key string, now time.Time) (Repeat, bool, error)
+	// SaveRepeat remembers the run a repeat key started until the record expires.
+	SaveRepeat(Repeat) error
 }
 
 // The errors a store reports; match them with errors.Is.

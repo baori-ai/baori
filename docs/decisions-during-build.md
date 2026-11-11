@@ -948,3 +948,32 @@ Out of scope for this change, recorded:
 - The remaining connectors of the first set: email, a Postgres database, GitHub and Google Workspace, and the helpdesk and the CRM once picked.
 - Community publishing and the verified listing (L7).
 - Sign-in for tools per end user (L10).
+
+## 2026-11-11: Signed webhooks, repeated calls, token buckets and output checks (change 01M75RJ5T9SBM8QM2XC7J82AEV)
+
+Status: accepted by the owner, one packet each, and by the High Table where noted.
+
+- **A repeat is remembered for 3 days, and a way in may set its own window** (D-01M75SRBZ5RGWJJQENSX9879NA) with `.repeatWindow('<n> minutes|hours|days')`.
+- **A repeat record belongs to the authenticated caller and the route; the same key with another body is refused with 422** (D-01M75S9PAFXB4FBGCTGGV2Z2CQ).
+- **A recognised repeat answers the first call's 202 with the same run id and `Idempotent-Replayed: true`** (D-01M75SRDNQHGPR1B6975JSB092).
+- **A run whose output fails its agent output schema is failed, the output held back and never stored** (D-01M75SRCDFB42S3P8B0CQZH2PP), with the code `output_invalid` and a sentence naming the field path, never its value. A run with no output, or a null one, is checked too when its agent states an output schema, so a schema that requires something fails it; only an agent with no output schema is not checked.
+- **TD-01M6TWBSBBABJ0QAFQNSQB430F closes on the output check; returning output on the way in is TD-01M75WA7RBS44WP8S8SNSXDWXY** (D-01M75SRCV6F0F0QABX9QKBZQ0D).
+- **A webhook body the agent's input refuses answers 422; http and MCP keep 400** (D-01M75SRD8FYHK2MYT473XJXA84).
+- **Webhooks live at `/webhooks/<source>`, one per source; a group gives a webhook only its rate limit, counted per source** (D-01M75SRE2SJKGD6NJ4KKJQAN36).
+- **A signed delivery with no delivery id is refused** (D-01M75SREFTKHYW0YQM33XN6VW1).
+- **Repeat records and buckets live in the guard's memory, each with its own TD** (D-01M75SREX0WG5RPCMVJ612CP0Q): TD-01M75WA8BMMABQ66B0V5DMB5M1 and TD-01M75WA8Y1R3WV5D95TST6MTC5.
+- **A Slack `url_verification` is answered after its signature passes, and starts no run** (D-01M75SRFA2MKDNHQBYV8TZZKBV).
+- **An unset signing secret refuses every delivery with a sentence naming the env key, and doctor shows the connection grey** (D-01M75SRFQBX805571N9QPBE1AE). The guard answers 503 so the sender retries once the key is set.
+- **The rate limit is a token bucket per caller per route with burst** (High Table). A `count/per` with no burst builds as a bucket whose burst is the count; no default limit is added. Acme Shop moves to `burst: 120`.
+- **The timestamp window is 5 minutes either way for every scheme** (High Table).
+- **The schemes live in the guard's own `runtime/internal/signing` package, and a connector package names a scheme as data** (High Table). The conformance suite is version 2 with the rule "events with no signing method".
+- **Refused deliveries write no event**, only a guard log line with the reason and source.
+- **The output check lives in `runtime/internal/engine/run.go`, where the run ends** (NFR-8). It must run before the output reaches `run.finished`, the stored run, the run API, SSE or MCP, and the engine is the one place every run ends, so a check in door, server or signing would come after the output was already recorded. It adds no file: `engine` stays at 12 source files, and webhook verification, repeats and the 422 sentences live in `door`, `server` and `signing`.
+- **The guard refuses at load an entries file with a webhook route that has no signing**, with a sentence naming the route, since the contract schema no longer holds that rule.
+- **The entries contract states no conditional rules**: a webhook route needs its source and signing by the build and the guard, not by the schema, so the generated types stay plain.
+
+Known limits, stated plainly:
+
+- One signing secret per connection, no overlap when rotating (TD-01M75WA9GXY3DEDHNY4TN1RQQT).
+- The L9 approval channel drivers (TD-01M75WAA3T1F9T682W9NNS7XRT) and connector event triggers (TD-01M75WAAN0CK93VPY07MDTYH2X) are not built.
+- At the repeat or bucket cap, the oldest record or an arbitrary bucket is dropped to make room.

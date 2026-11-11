@@ -13,22 +13,13 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/mcp"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
-
-// bearerOf reads the key from the Authorization header, the only place a key is taken from. The scheme is matched
-// without regard to case, as HTTP says.
-func bearerOf(r *http.Request) string {
-	scheme, value, found := strings.Cut(strings.TrimSpace(r.Header.Get("Authorization")), " ")
-	if !found || !strings.EqualFold(scheme, "Bearer") {
-		return ""
-	}
-	return strings.TrimSpace(value)
-}
 
 func (s *Server) now() time.Time {
 	if s.options.Clock != nil {
@@ -38,7 +29,7 @@ func (s *Server) now() time.Time {
 }
 
 func (s *Server) callOf(r *http.Request) door.Call {
-	return door.Call{Bearer: bearerOf(r), Loopback: fromLoopback(r), Now: s.now()}
+	return door.Call{Bearer: door.Bearer(r.Header.Get("Authorization")), Loopback: fromLoopback(r), Now: s.now()}
 }
 
 // refuse answers a door refusal with its status, its sentence and the header that goes with it, and logs it by the
@@ -68,20 +59,105 @@ func (s *Server) front(w http.ResponseWriter, r *http.Request) {
 		s.refuse(w, r, verdict)
 		return
 	}
+	body, read := readBody(w, r)
 	var input json.RawMessage
-	if !decodeBody(w, r, &input) {
+	if !read || !decodeData(w, body, &input) {
 		return
 	}
 	var value any
 	if len(input) > 0 {
 		_ = json.Unmarshal(input, &value)
 	}
-	runID, err := s.startThrough(route, verdict.Actor, runRequest{Agent: route.Agent, Input: value})
+	start := func() (string, error) {
+		return s.startThrough(route, verdict.Actor, runRequest{Agent: route.Agent, Input: value})
+	}
+	key := r.Header.Get(door.IdempotencyKey)
+	if key == "" {
+		s.answerStarted(w, r, door.Answer{}, start)
+		return
+	}
+	s.answerOnce(w, r, door.CallRepeat(verdict, route, door.Repeatable{Key: key, Body: body, Now: s.now()}), start)
+}
+
+// answerOnce starts a repeatable call through the door's repeats and answers it, 422 when its key was used for another
+// body.
+func (s *Server) answerOnce(w http.ResponseWriter, r *http.Request, key door.RepeatKey, start func() (string, error)) {
+	answer, err := s.options.Door.Repeats.Once(key, start)
+	if errors.Is(err, door.ErrOtherBody) {
+		writeSentence(w, http.StatusUnprocessableEntity, door.OtherBody(r.URL.Path))
+		return
+	}
+	if err != nil && answer.RunID != "" {
+		s.options.Logger.Warn("a run started but its repeat record was not kept", slog.String("runId", answer.RunID),
+			slog.Any("error", err))
+		err = nil
+	}
+	s.answerStarted(w, r, answer, func() (string, error) { return answer.RunID, err })
+}
+
+// answerStarted answers 202 with the run id, marking a replay, or the start's error.
+func (s *Server) answerStarted(
+	w http.ResponseWriter, r *http.Request, answer door.Answer, start func() (string, error),
+) {
+	runID, err := start()
 	if err != nil {
+		s.writeStartError(w, r, err)
+		return
+	}
+	if answer.Replayed {
+		w.Header().Set(door.Replayed, "true")
+	}
+	writeJSON(w, http.StatusAccepted, map[string]string{"runId": runID})
+}
+
+// writeStartError answers a failed start: on a webhook an input the agent refuses is 422 naming the field path only.
+func (s *Server) writeStartError(w http.ResponseWriter, r *http.Request, err error) {
+	if !door.IsWebhookPath(r.URL.Path) || !errors.Is(err, engine.ErrInput) {
 		s.writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusAccepted, map[string]string{"runId": runID})
+	_, problem, _ := strings.Cut(err.Error(), engine.ErrInput.Error()+": ")
+	writeSentence(w, http.StatusUnprocessableEntity, door.InputRefused(problem))
+}
+
+// webhook serves POST /webhooks/<source>: the raw body is read once, the door verifies and counts it, and a verified
+// delivery with a new id starts its run as webhook:<source>, answered 202 once the run is accepted.
+func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
+	route, routed := s.options.Entries.Table().Webhook(r.URL.Path)
+	if !routed || route.Signing == nil {
+		s.noRoute(w, r)
+		return
+	}
+	body, read := readBody(w, r)
+	if !read {
+		return
+	}
+	got := s.options.Door.Receive(door.Delivery{
+		Route: route, Header: r.Header, Body: body, Now: s.now(), Env: s.options.Env,
+	})
+	if !got.Passed() {
+		s.refuseDelivery(w, route, got)
+		return
+	}
+	if got.DeliveryID == "" {
+		writeJSON(w, http.StatusOK, map[string]string{"challenge": got.Challenge})
+		return
+	}
+	repeat := door.DeliveryRepeat(route, door.Repeatable{Key: got.DeliveryID, Body: body, Now: s.now()})
+	s.answerOnce(w, r, repeat, func() (string, error) {
+		return s.startThrough(route, door.WebhookActor(route), runRequest{Agent: route.Agent, Input: got.Input})
+	})
+}
+
+// refuseDelivery answers a refused delivery and logs its reason and source only: never a header, signature or secret.
+// A refused delivery writes no event.
+func (s *Server) refuseDelivery(w http.ResponseWriter, route entries.Route, got door.Received) {
+	if got.Status == http.StatusTooManyRequests {
+		w.Header().Set("Retry-After", strconv.Itoa(got.RetrySeconds()))
+	}
+	s.options.Logger.Info("a webhook delivery was refused", slog.String("source", route.Source),
+		slog.String("reason", got.Reason), slog.Int("status", got.Status), slog.Time("at", s.now()))
+	writeSentence(w, got.Status, got.Sentence)
 }
 
 // startThrough is the one checked start every door uses: the route is the entry, the door's verdict the actor.
@@ -110,11 +186,6 @@ func callerOf(r *http.Request) caller {
 	return found
 }
 
-// operatorOnly says whether a key without operator never passes a route.
-func operatorOnly(path string) bool {
-	return path == "/api/reload" || path == "/api/workers"
-}
-
 // locked puts every /api/ route behind a key: no key or a wrong one is 401 on any guard, and reload and workers need
 // the dev key or operator.
 func (s *Server) locked(next http.Handler) http.Handler {
@@ -129,7 +200,7 @@ func (s *Server) locked(next http.Handler) http.Handler {
 			return
 		}
 		who := caller{verdict: verdict}
-		if operatorOnly(r.URL.Path) && !who.full() {
+		if door.OperatorOnly(r.URL.Path) && !who.full() {
 			s.refuse(w, r, door.Verdict{Status: http.StatusForbidden, Sentence: door.NotForKey, Key: verdict.Key})
 			return
 		}
@@ -223,13 +294,6 @@ func (s *Server) mcpCaller(w http.ResponseWriter, r *http.Request) (door.Verdict
 	return verdict, true
 }
 
-func (s *Server) mayList(verdict door.Verdict, route entries.Route) bool {
-	if verdict.Dev || verdict.Key.Name != "" {
-		return verdict.MayRun(route)
-	}
-	return route.Public
-}
-
 // mcpTools lists exactly the agents routed mcp that the caller may run.
 func (s *Server) mcpTools(w http.ResponseWriter, r *http.Request) ([]mcp.Tool, bool) {
 	verdict, ok := s.mcpCaller(w, r)
@@ -239,7 +303,7 @@ func (s *Server) mcpTools(w http.ResponseWriter, r *http.Request) ([]mcp.Tool, b
 	var tools []mcp.Tool
 	for _, route := range s.options.Entries.Table().OfKind(entries.KindMCP) {
 		p, err := s.options.Plans.Lookup(route.Agent)
-		if err != nil || !s.mayList(verdict, route) {
+		if err != nil || !verdict.MayList(route) {
 			continue
 		}
 		schema := p.Input
@@ -254,7 +318,7 @@ func (s *Server) mcpTools(w http.ResponseWriter, r *http.Request) ([]mcp.Tool, b
 // unknownTool answers a tool no route names as the door answers a tool the caller may not call, so a call cannot
 // learn which tools exist: no key from this machine is 401, a key is 403.
 func (s *Server) unknownTool(r *http.Request) door.Verdict {
-	if bearerOf(r) == "" {
+	if door.Bearer(r.Header.Get("Authorization")) == "" {
 		return door.Verdict{Status: http.StatusUnauthorized, Sentence: door.NoKey}
 	}
 	verdict := s.options.Door.Identify(s.callOf(r))

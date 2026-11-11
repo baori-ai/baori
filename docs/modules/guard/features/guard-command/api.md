@@ -12,7 +12,9 @@ These apply before any endpoint, in this order. An error answers `{"error": "<se
 | Not a cross-origin browser request | POST (`http.CrossOriginProtection` lets GET through) | 403 |
 | Content type is `application/json` | POST | 415 |
 | A key as `Authorization: Bearer <key>` | every `/api/` route, and the http and mcp ways in of `entries.json` | 401 for no key or a wrong or expired one, 403 for a key without the permission, one plain sentence that never says which part failed |
-| Under the route's `rateLimit`, a fixed window per key | ways in with a rate limit | 429 with when to retry |
+| Under the route's `rateLimit`, a token bucket per caller per route with its `burst` | ways in with a rate limit; a webhook counts per source | 429 with `Retry-After`, the time to the next token |
+| A signature that verifies under the route's connection, its timestamp within 5 minutes | `POST /webhooks/<source>` | 401 with one sentence; 503 naming the env key when the signing secret is not set |
+| An `Idempotency-Key` (http) or delivery id (webhook) seen within the repeat window | http ways in sending the header, and every webhook | 202 with the first run id and `Idempotent-Replayed: true`; 422 when the body differs |
 
 Request bodies are at most 1 MiB, and unknown fields are refused with 400. Keys are read from `.baori/keys.json`, see [keys](../../../../instructions/keys/README.md). `DEV_KEY` passes in fakes mode only. No key is accepted only from a loopback connection on a route marked `.public()`. With `--allow-remote`, `guard serve` refuses to start while `entries.json` holds an open route, since a proxy on this machine makes outside callers look local. A reload or a swap that brings one in answers 422 and keeps the previous plans and routes. The sentences are in the [error catalog](../../error-catalog.md).
 
@@ -20,6 +22,7 @@ Request bodies are at most 1 MiB, and unknown fields are refused with 400. Keys 
 
 | Endpoint | Does | Answers |
 | --- | --- | --- |
+| `POST /webhooks/{source}` | A signed delivery for the agent its webhook route names: verified over the raw body, its id required, its body checked against the agent's input (422 naming the field), started as `webhook:<source>`. A Slack `url_verification` is answered with its challenge. See [webhooks](../../../../instructions/webhooks/README.md) | 200, 202, 400, 401, 404, 422, 429, 503 |
 | `GET /` | The built view from `--view`, with a self-only `Content-Security-Policy` including `frame-ancestors 'none'`, `X-Frame-Options: DENY` and `Cache-Control: no-cache`. With no bundle, one sentence naming `npm run build` | 200, 503 |
 | `GET /assets/{file}` | A hashed file of the bundle, cached long. A path leaving the folder, an encoded separator or a symlink out is refused in a sentence, and a folder lists nothing | 200, 400, 404 |
 | `GET /api/agents/{agent}` | The entry with `module` and `digest`, `refused` when it has one, `samples` from `--samples`, and `plan` as the bytes of the file | 200, 404 |

@@ -1,0 +1,52 @@
+{
+  "id": "D-01M75SRFA2MKDNHQBYV8TZZKBV",
+  "category": "intake.requirement",
+  "title": "Entries: answer Slack's one-time url_verification check",
+  "context": "Plan Q10 default left it out of scope with form-encoded interactivity for L9; the table accepted EX-integration-architect-3, which answers it after the signature passes without starting a run.",
+  "options": [
+    {
+      "option_key": "answer",
+      "label": "Answer Slack's check after the signature passes, no run started",
+      "one_line_preview": "Answer Slack's check after the signature passes, no run started",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "later",
+      "label": "Leave it for the later Slack approval (L9) work",
+      "one_line_preview": "Leave it for the later Slack approval (L9) work",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "answer",
+  "created_at": "2026-11-11T17:16:16.579Z",
+  "status": "resolved",
+  "change": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "The only related earlier answer, D-01M75S9PAFXB4FBGCTGGV2Z2CQ, settles the Idempotency-Key scope and the different-body refusal; it does not decide this question, and no other title in the history covers webhooks, repeats or output checks."
+  },
+  "chosen": "answer",
+  "rationale": "Developer answered in the spec questions round.",
+  "resolved_at": "2026-11-11T17:20:59.598Z",
+  "decision_id": "D-01M75SRFA2MKDNHQBYV8TZZKBV",
+  "fingerprint": "sha256:dd977ddb4b4bb7c538e2d552e0f4202e3e02be707129fa7314183008a9882dde",
+  "question": "Entries: answer Slack's one-time url_verification check",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "ttl_until": "2026-11-25T17:16:16.579Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "answer",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-11T17:20:59.598Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer answered in the spec questions round."
+  }
+}

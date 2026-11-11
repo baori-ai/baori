@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -22,6 +23,7 @@ const (
 	codeWorker  = "worker_unreachable"
 	codeStore   = "store_failed"
 	codeStopped = "guard_stopped"
+	codeOutput  = "output_invalid"
 )
 
 type flowKind int
@@ -178,6 +180,12 @@ func (r *runner) topOutput(ctx context.Context, sc *scope.Scope) (any, flow) {
 	output, err := r.output(ctx, outputOf{plan: r.top, scope: sc})
 	if err != nil {
 		return nil, failureFlow(err)
+	}
+	if err := r.e.checkCompiled(r.top.Output, output); err != nil {
+		problem := strings.TrimPrefix(err.Error(), ErrInput.Error()+": ")
+		return nil, flow{kind: flowFail, code: codeOutput, message: fmt.Sprintf("The output of %s does not match "+
+			"its output schema: %s. The output was held back and not stored; fix what the agent returns.",
+			r.top.Agent, problem)}
 	}
 	return output, flow{}
 }

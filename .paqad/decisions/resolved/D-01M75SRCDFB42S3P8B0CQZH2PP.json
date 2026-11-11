@@ -1,0 +1,59 @@
+{
+  "id": "D-01M75SRCDFB42S3P8B0CQZH2PP",
+  "category": "intake.requirement",
+  "title": "Entries: what the caller is told when an agent's answer breaks its promised output shape",
+  "context": "In every option the answer is held back and the run is marked failed (EX-security-auditor-9, EX-user-flow-writer-5). This changes what existing http callers see today.",
+  "options": [
+    {
+      "option_key": "field",
+      "label": "A plain sentence naming the field that failed, never its value",
+      "one_line_preview": "A plain sentence naming the field that failed, never its value",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "generic",
+      "label": "A generic failure, details only in the run's history",
+      "one_line_preview": "A generic failure, details only in the run's history",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "webhook-only",
+      "label": "Apply the check to webhook ways in only for now; plain web calls unchanged",
+      "one_line_preview": "Apply the check to webhook ways in only for now; plain web calls unchanged",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "generic",
+  "created_at": "2026-11-11T17:16:13.615Z",
+  "status": "resolved",
+  "change": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "The only related earlier answer, D-01M75S9PAFXB4FBGCTGGV2Z2CQ, settles the Idempotency-Key scope and the different-body refusal; it does not decide this question, and no other title in the history covers webhooks, repeats or output checks."
+  },
+  "chosen": "field",
+  "rationale": "Developer answered in the spec questions round.",
+  "resolved_at": "2026-11-11T17:20:56.691Z",
+  "decision_id": "D-01M75SRCDFB42S3P8B0CQZH2PP",
+  "fingerprint": "sha256:39ab75beefbbcc9e717121b73c3cdf1003a4373f415ddadc50711b4fd5d5f884",
+  "question": "Entries: what the caller is told when an agent's answer breaks its promised output shape",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M75RJ5T9SBM8QM2XC7J82AEV",
+  "ttl_until": "2026-11-25T17:16:13.615Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "field",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-11T17:20:56.691Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer answered in the spec questions round."
+  }
+}

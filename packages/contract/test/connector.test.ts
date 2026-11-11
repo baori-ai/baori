@@ -90,3 +90,13 @@ void test('AC-56: the data classes of a field are the ones the contract exports'
   const fields = defs.packageTool.properties.fields as { additionalProperties: { enum: string[] } }
   assert.deepEqual(fields.additionalProperties.enum, [...dataClasses])
 })
+
+void test('AC-24: a webhook block names a known scheme and an env key, never a value', () => {
+  assert.equal(checkConnector(block()).ok, true)
+  const noScheme = { ...block(), webhook: { secret: 'PAYMENTS_WEBHOOK_SECRET' } }
+  assert.equal(checkConnector(noScheme).ok, false)
+  const unknown = { ...block(), webhook: { signing: 'md5', secret: 'PAYMENTS_WEBHOOK_SECRET' } }
+  assert.equal(checkConnector(unknown).ok, false)
+  const value = { ...block(), webhook: { signing: 'stripe', secret: 'fake-secret-value' } }
+  assert.equal(checkConnector(value).ok, false)
+})

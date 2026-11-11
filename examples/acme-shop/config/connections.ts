@@ -9,4 +9,5 @@ export const connections = defineConnections({
     token: env('CARRIER_TOKEN'),
   },
   anthropic: { driver: 'anthropic', key: env('ANTHROPIC_API_KEY') },
+  zendesk: { driver: 'webhook', secret: env('ZENDESK_WEBHOOK_SECRET') },
 })

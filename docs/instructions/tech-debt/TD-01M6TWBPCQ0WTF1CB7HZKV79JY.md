@@ -3,7 +3,7 @@ id: "TD-01M6TWBPCQ0WTF1CB7HZKV79JY"
 title: "Webhooks and their signing as a way in"
 kind: "follow-up"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/baori/src/entries/ways.ts"
 found_in:
@@ -15,7 +15,7 @@ session: "6230a64e-fefc-4a5c-92b1-488ed1aa0bb6"
 created_at: "2026-11-07T11:30:04.796Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Built: entry.webhook(source, Agent).signedWith(connection) with stripe, slack and hmac-sha256 schemes, proven by runtime/internal/signing/signing_test.go, runtime/internal/server/webhook_test.go and test/entries-acceptance.test.ts"
 ---
 
 ## What
