@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { durationMs } from '../../data/duration.js'
+
 export interface Presenter {
   readonly on: boolean
   /** No pointer or key for --duration-idle: the bar fades and the cursor hides. */
@@ -12,7 +14,7 @@ export interface Presenter {
 const WAKERS = ['pointermove', 'pointerdown', 'keydown'] as const
 
 const idleAfter = (): number =>
-  Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--duration-idle'))
+  durationMs(getComputedStyle(document.documentElement).getPropertyValue('--duration-idle'))
 
 const enterFullScreen = (): void => {
   document.documentElement.requestFullscreen().catch(() => undefined)
