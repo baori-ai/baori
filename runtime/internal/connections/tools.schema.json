@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/tools.json",
+  "title": "Baori connector tools",
+  "description": "Every connector tool of the project, compiled by the build from the pinned tool lists of mcp connections, the API descriptions of openapi connections and the connector packages. The compiler, the worker, baori doctor and the guard read this document. It never holds a key, a token or a value read through env().",
+  "type": "object",
+  "required": ["format", "tools"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "Tools format version."
+    },
+    "tools": {
+      "type": "object",
+      "description": "Each tool by its grant name, <connection>/<tool>, sorted.",
+      "propertyNames": {
+        "$ref": "#/$defs/grantName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/connectorTool"
+      }
+    }
+  },
+  "$defs": {
+    "grantName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$",
+      "maxLength": 96,
+      "description": "The name agent.yaml grants and a flow uses: the connection, a slash, the tool."
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "The sha256 of the canonical JSON of the tool's name, description and schemas."
+    },
+    "connectorTool": {
+      "type": "object",
+      "required": ["connection", "source", "access", "description", "input", "output", "hash"],
+      "additionalProperties": false,
+      "description": "One connector tool.",
+      "properties": {
+        "connection": {
+          "$ref": "plan.json#/$defs/connectionName"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["mcp", "openapi", "package"],
+          "description": "Where the tool comes from: a pinned MCP tool list, an API description, or a connector package."
+        },
+        "access": {
+          "type": "string",
+          "enum": ["read", "write"],
+          "description": "Write unless the source marks the tool read."
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "description": "For an mcp tool, the server's own name, the one the guard calls."
+        },
+        "description": {
+          "type": "string",
+          "description": "What the tool does, from the accepted pin or the API description."
+        },
+        "input": {
+          "$ref": "plan.json#/$defs/schema"
+        },
+        "output": {
+          "$ref": "plan.json#/$defs/schema"
+        },
+        "hash": {
+          "$ref": "#/$defs/hash"
+        },
+        "method": {
+          "type": "string",
+          "pattern": "^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|TRACE)$",
+          "description": "For an openapi or package tool, the HTTP method of its operation."
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/",
+          "description": "For an openapi or package tool, the path of its operation."
+        }
+      }
+    }
+  }
+}
