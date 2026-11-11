@@ -46,7 +46,9 @@ function run(tool: Tool, input: unknown, attempt: Fields): unknown {
   const fake = fakeOf('tool', tool.constructor.name)
   if (fake !== undefined) return answerOf(fake, input)
   const connector = connectorToolName(tool.constructor)
-  if (connector !== undefined) return connectorAnswer(connector, input).output
+  if (connector !== undefined) {
+    return Promise.resolve(connectorAnswer(connector, input)).then(({ output }) => output)
+  }
   if (tool.run === undefined) throw new Stated(`${tool.constructor.name} has no run method.`, false)
   return tool.run(input as never, {
     operationId: typeof attempt.operationId === 'string' ? attempt.operationId : undefined,

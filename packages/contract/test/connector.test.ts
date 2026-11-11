@@ -65,6 +65,13 @@ void test('AC-56: a tool with an unknown access, data class, encoding or idempot
   assert.equal(checkConnector(withTool({ idempotency: { header: 'Idempotency-Key' } })).ok, false)
   assert.equal(checkConnector(withTool({ idempotency: { accepted: true, key: 'x' } })).ok, false)
   assert.equal(checkConnector({ ...block(), encoding: 'xml' }).ok, false)
+  assert.equal(checkConnector(withTool({ failed: { field: 'ok', equals: false } })).ok, false)
+  assert.equal(
+    checkConnector(withTool({ failed: { field: 'ok', equals: 0, reason: 'e' } })).ok,
+    false,
+  )
+  const failed = { field: 'ok', equals: false, reason: 'error' }
+  assert.equal(checkConnector(withTool({ failed })).ok, true)
   assert.equal(checkConnector({ ...block(), tools: {} }).ok, false)
 })
 

@@ -45,4 +45,8 @@ export const connectorCodes = [
   'connector-rename-bad',
   'connector-spec-no-hosts',
   'connector-package-bad',
+  'connector-package-operation',
+  'connector-package-read',
+  'connector-fake-missing',
+  'connector-far-side-failed',
 ] as const

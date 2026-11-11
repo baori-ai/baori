@@ -1392,6 +1392,10 @@ export interface RecordedCall {
  * One token scope, in the far side's own words.
  */
 export type Scope = string
+/**
+ * The name of one field of an output.
+ */
+export type FieldName = string
 
 /**
  * The baori block in the package.json of a connector package, @baori/connector-<name>. The build reads it as data and never runs the package to find it. It declares names only: the env keys the connection reads, never a value.
@@ -1464,6 +1468,7 @@ export interface PackageTool {
    */
   scopes?: Scope[]
   idempotency?: Idempotency
+  failed?: Failed
   /**
    * The data class of each field of the tool's input and output, by field name.
    */
@@ -1478,6 +1483,14 @@ export interface Idempotency {
   accepted: boolean
   header?: string
   field?: string
+}
+/**
+ * How the far side reports a failure inside a successful answer: the output field that holds the given value, and the output field that holds its word for why. Such an answer is a stated failure, never an output.
+ */
+export interface Failed {
+  field: FieldName
+  equals: boolean | string
+  reason: FieldName
 }
 
 /**

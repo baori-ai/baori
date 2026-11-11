@@ -31,12 +31,12 @@ void test('AC-39: the schema-derived answer of each tool validates against its o
     setToolTable(table)
     useAnswers(project.root)
     for (const [name, made] of Object.entries(table.tools)) {
-      const { output, source } = connectorAnswer(name, {})
+      const { output, source } = await connectorAnswer(name, {})
       assert.equal(source, 'example')
       assert.deepEqual(checkValue(made.output, output), { ok: true, value: output })
     }
-    assert.deepEqual(connectorAnswer('desk/get-ticket', { id: 'T-9' }).output, ticket)
-    assert.deepEqual(connectorAnswer('desk/close-ticket', { id: 'T-9' }).output, {})
+    assert.deepEqual((await connectorAnswer('desk/get-ticket', { id: 'T-9' })).output, ticket)
+    assert.deepEqual((await connectorAnswer('desk/close-ticket', { id: 'T-9' })).output, {})
   } finally {
     setToolTable(undefined)
     project.drop()
@@ -58,7 +58,7 @@ void test('AC-39: a recorded answer for the same call wins over the schema-deriv
       output: answer,
       source: 'recorded',
     })
-    assert.equal(connectorAnswer('desk/get-ticket', { id: 'T-1' }).source, 'example')
+    assert.equal((await connectorAnswer('desk/get-ticket', { id: 'T-1' })).source, 'example')
   } finally {
     setToolTable(undefined)
     project.drop()
