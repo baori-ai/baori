@@ -909,3 +909,34 @@ Status: accepted by the owner.
 - **L2, more than one model provider, is already met** by the Anthropic, OpenAI and local drivers. A driver for hosted services that follow the OpenAI format, such as Mistral, is an open point for the owner, because the local driver accepts a loopback address only.
 - **Nothing in the ten changes where things run.** Memory, documents, Slack and Teams messages and end users' tokens stay where the agents run; keys stay with the guard.
 
+## 2026-11-11: The connector foundation, by the owner's answers (change 01M73DG3HB036NXEVMT0YRNKZG)
+
+Status: accepted by the owner, one packet each.
+
+- **Pinned tool lists and recorded answers live in `.baori/pinned/` and are committed** (D-01M73DV2WQMD1FP043ZT1D468R). The rest of `.baori/` stays build output. The build writes `.baori/*` and `!.baori/pinned/` to `.gitignore`, and tells a project whose `.gitignore` still ignores the pinned folder.
+- **A flow names a connector tool as `tool('<connection>/<tool>')`** (D-01M73DWTT5J6BKR1S9D1B655Q1). Decision 40.7 holds: a connector tool carries its connection as a prefix, in the grant and in the flow.
+- **The build contacts an MCP server only when the connection's key is set** (D-01M73DWVDYKC335C0BTNTP8PVT). With a pinned file and no key it builds from the file and says the server was not checked. With neither it stops. `baori dev` never contacts a server.
+- **Tools of an API description and of a connector package run on fakes in this change, and the live guard refuses them** (D-01M73DWW1BKPPM7K1S2FHXK9YJ) before it reads a key or reaches the network. MCP tools run live, called by the guard.
+- **A new tool on the server stops the build** (D-01M73FJAWY4WF5E0D8YEJ9QVKA), as a removed or a changed tool does, until `baori connections:accept <connection>`.
+- **`baori connections:record` may run a write, after a confirmation for each call** (D-01M73FK7NSS2ZDFTMWA9X6MYDZ). Only yes sends it, and with no terminal it is refused.
+- **It warns before it saves a recording** (D-01M73FK88HSQYSDGYS0RS7RXWF): it prints the call and the answer and says the file is committed. It takes the value of the connection's keys out of the answer. It does not find other private data.
+- **The error catalog is the only place that explains a code** (D-01M73NT4YCY4WN2DMY63SJW1K0). `baori explain` takes an agent name, and no command explains an error code.
+- **Every MCP tool is a write unless the connection's `read` list names it,** as the request states, so approvals apply by default.
+
+Known limits, stated plainly:
+
+- A value a tool's input schema marks secret is masked in events only.
+- A connector call that fails leaves no `connector.called`; the step's failure is the record.
+- A live guard does not compare a server's tools with the pinned hashes at start (TD-01M75EVDNABZ0G0C1V7K0SKVMF).
+
+Open, for the owner, and not guessed:
+
+- Which helpdesk connector is in the first set.
+- Which CRM connector is in the first set.
+- Whether a driver for hosted services that follow the OpenAI format is part of the launch.
+
+Out of scope for this change, recorded:
+
+- The remaining connectors of the first set: email, a Postgres database, GitHub and Google Workspace, and the helpdesk and the CRM once picked.
+- Community publishing and the verified listing (L7).
+- Sign-in for tools per end user (L10).
