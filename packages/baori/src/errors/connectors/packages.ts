@@ -52,16 +52,12 @@ export function farSideFailed(tool: string, word: unknown): BuildError {
   )
 }
 
-export function makeBadName(what: 'name' | 'scope', given: string): BuildError {
-  const rule =
-    what === 'name'
-      ? 'A connector name is in kebab-case, starts with a letter and has 2 to 50 characters, ' +
-        'like help-desk: it becomes the package name and the driver id.'
-      : 'A scope holds lower-case letters, digits, dots, hyphens and underscores, like acme.'
+export function makeBadName(given: string): BuildError {
   return new BuildError(
     'connector-make-bad-name',
-    `${visible(given)} cannot be the ${what} of a connector package. ${rule} Nothing was ` +
-      'written. Run baori make:connector <name> [--scope <scope>].',
+    `${visible(given)} cannot be the name of a connector package. A connector name is in ` +
+      'kebab-case, starts with a letter and has 2 to 50 characters, like help-desk: it becomes ' +
+      'the package name and the driver id. Nothing was written. Run baori make:connector <name>.',
   )
 }
 

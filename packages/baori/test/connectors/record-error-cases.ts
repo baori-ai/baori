@@ -122,7 +122,7 @@ export const packageCases: readonly Case[] = [
     'connector-make-bad-name',
     'a connector name that cannot name a package',
     later(() => {
-      throw makeBadName('name', 'Help Desk')
+      throw makeBadName('Help Desk')
     }),
   ],
   [

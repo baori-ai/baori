@@ -45,15 +45,6 @@ void test('AC-46: make:connector writes a package under its own folder that pass
     assert.deepEqual(manifest.baori.env, ['HELP_DESK_API_KEY'])
   }))
 
-void test('AC-46: a scope gives the name a package outside this repository has, and it passes too', () =>
-  within({}, async (root) => {
-    const io = keep(root)
-    assert.equal(await main(['make:connector', 'crm', '--scope', 'acme'], io), 0)
-    const folder = join(root, 'connector-crm')
-    assert.match(io.lines[0] ?? '', /@acme\/baori-connector-crm to connector-crm\//u)
-    assert.deepEqual(await connectorFindings(folder), [])
-  }))
-
 void test('AC-46: a name already taken, an empty name and a name no package can have refuse and write nothing', () =>
   within({ 'connector-taken/keep.txt': 'mine' }, async (root) => {
     const refused: readonly (readonly [string[], RegExp])[] = [
@@ -63,9 +54,9 @@ void test('AC-46: a name already taken, an empty name and a name no package can 
       [['Help Desk'], /^"Help Desk" cannot be the name of a connector package/u],
       [['a--b'], /^"a--b" cannot be the name/u],
       [['../up'], /^"\.\.\/up" cannot be the name/u],
-      [['crm', '--scope', 'Acme!'], /^"Acme!" cannot be the scope of a connector package/u],
       [['crm', 'more'], /^baori make:connector takes one name\. Run baori make:connector/u],
-      [['crm', '--force'], /^baori make:connector takes a name and --scope only\. Run/u],
+      [['crm', '--force'], /^baori make:connector takes a name only\. Run/u],
+      [['crm', '--scope', 'acme'], /^baori make:connector takes a name only\. Run/u],
     ]
     for (const [args, sentence] of refused) {
       const io = keep(root)
