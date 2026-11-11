@@ -1,10 +1,132 @@
 {
   "name": "@baori/connector-stripe",
   "version": "0.1.0",
+  "description": "The Stripe connector for Baori: its tools, its hosts, its scopes and its fake, as data. It makes no call and reads no key.",
   "license": "MIT",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "engines": {
     "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "stripe",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 1,
+    "baori": ">=0.1.0",
+    "env": [
+      "STRIPE_API_KEY"
+    ],
+    "hosts": [
+      "api.stripe.com"
+    ],
+    "scopes": [],
+    "version": "2024-06-20",
+    "encoding": "form",
+    "tools": {
+      "create-refund": {
+        "operation": "PostRefunds",
+        "access": "write",
+        "idempotency": {
+          "accepted": true,
+          "header": "Idempotency-Key"
+        },
+        "fields": {
+          "amount": "internal",
+          "charge": "internal",
+          "created": "internal",
+          "currency": "public",
+          "id": "internal",
+          "object": "public",
+          "payment_intent": "internal",
+          "reason": "internal",
+          "status": "internal"
+        }
+      },
+      "retrieve-charge": {
+        "operation": "GetChargesCharge",
+        "access": "read",
+        "fields": {
+          "amount": "internal",
+          "amount_refunded": "internal",
+          "charge": "internal",
+          "created": "internal",
+          "currency": "public",
+          "customer": "internal",
+          "description": "personal",
+          "id": "internal",
+          "livemode": "public",
+          "object": "public",
+          "paid": "internal",
+          "payment_intent": "internal",
+          "receipt_email": "personal",
+          "refunded": "internal",
+          "status": "internal"
+        }
+      },
+      "retrieve-customer": {
+        "operation": "GetCustomersCustomer",
+        "access": "read",
+        "fields": {
+          "balance": "internal",
+          "created": "internal",
+          "currency": "public",
+          "customer": "internal",
+          "delinquent": "internal",
+          "description": "personal",
+          "email": "personal",
+          "id": "internal",
+          "livemode": "public",
+          "name": "personal",
+          "object": "public"
+        }
+      },
+      "retrieve-payment-intent": {
+        "operation": "GetPaymentIntentsIntent",
+        "access": "read",
+        "fields": {
+          "amount": "internal",
+          "amount_received": "internal",
+          "created": "internal",
+          "currency": "public",
+          "customer": "internal",
+          "description": "personal",
+          "id": "internal",
+          "intent": "internal",
+          "latest_charge": "internal",
+          "livemode": "public",
+          "object": "public",
+          "receipt_email": "personal",
+          "status": "internal"
+        }
+      }
+    }
   }
 }
