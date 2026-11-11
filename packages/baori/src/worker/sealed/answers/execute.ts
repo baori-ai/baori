@@ -1,4 +1,7 @@
+import { connectorAnswer } from '../../../connectors/fakes/answer.js'
+import { BuildError } from '../../../errors/BuildError.js'
 import { CodeStep } from '../../../steps/CodeStep.js'
+import { connectorToolName } from '../../../steps/connector-tool.js'
 import { Notification } from '../../../steps/Notification.js'
 import { Tool } from '../../../steps/Tool.js'
 import type { Schema } from '../../../steps/types.js'
@@ -27,6 +30,7 @@ async function validInput(
 
 function failureOf(body: Body, error: unknown): Error {
   if (isDenied(error)) return deniedFailure(body.name, error)
+  if (error instanceof BuildError) return new Stated(error.message, false)
   if (body.isWrite) return new NoAnswer(messageOf(error))
   return new Stated(`${body.name} threw: ${messageOf(error)}`, true)
 }
@@ -41,6 +45,8 @@ async function validOutput(body: Body, output: unknown): Promise<Fields> {
 function run(tool: Tool, input: unknown, attempt: Fields): unknown {
   const fake = fakeOf('tool', tool.constructor.name)
   if (fake !== undefined) return answerOf(fake, input)
+  const connector = connectorToolName(tool.constructor)
+  if (connector !== undefined) return connectorAnswer(connector, input).output
   if (tool.run === undefined) throw new Stated(`${tool.constructor.name} has no run method.`, false)
   return tool.run(input as never, {
     operationId: typeof attempt.operationId === 'string' ? attempt.operationId : undefined,

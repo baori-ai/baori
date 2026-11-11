@@ -1,0 +1,34 @@
+import { unrecorded } from '../../errors/connectors/fakes.js'
+import { readAnswers, recordedCall } from '../recorded.js'
+import { connectorTool } from '../tool-table.js'
+
+/** Where an answer on fakes came from: a recorded call, or example values from the schema. */
+export type AnswerSource = 'recorded' | 'example'
+
+/** The answer of a connector tool on fakes and where it came from. */
+export interface FakeAnswer {
+  readonly output: unknown
+  readonly source: AnswerSource
+}
+
+let root = process.cwd()
+
+/** Says where the project is, so the committed answers are read from its pinned folder. */
+export function useAnswers(project: string): void {
+  root = project
+}
+
+/**
+ * Answers a connector tool on fakes, after a test's own fake had its turn: the recorded answer of
+ * the same call when there is one. The answers file is read at each call, so a call recorded while
+ * the worker runs answers on the next play. An MCP tool with no recorded answer stops with the
+ * sentence that names the record command.
+ */
+export function connectorAnswer(name: string, input: unknown): FakeAnswer {
+  const tool = connectorTool(name)
+  const part = name.slice(tool.connection.length + 1)
+  const asked = { tool: part, hash: tool.hash, input }
+  const recorded = recordedCall(readAnswers(root, tool.connection), asked)
+  if (recorded !== undefined) return { output: recorded.answer, source: 'recorded' }
+  throw unrecorded(tool.connection, part)
+}

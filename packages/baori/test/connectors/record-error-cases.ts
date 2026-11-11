@@ -1,10 +1,51 @@
 import type { CatalogCode } from '../../src/index.js'
+import { runConfig } from '../../src/compile/config/run-config.js'
+import type { McpResult } from '../../src/connectors/mcp/guard-mcp.js'
+import { recordCall, type Named } from '../../src/connectors/record/record.js'
 import { readAnswers } from '../../src/connectors/recorded.js'
+import { compiledTools } from '../../src/connectors/tools-file.js'
+import { unrecorded } from '../../src/errors/connectors/fakes.js'
 import { within } from '../config-support.js'
+import { recording } from './record-support.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
 
+const search = { connection: 'tracker', tool: 'search-issues', input: '{"query":"x"}' }
+const create = { connection: 'tracker', tool: 'create-issue', input: '{"title":"x"}' }
+
+const recorded =
+  (named: Named, result: McpResult = {}, pinned = true) =>
+  async (): Promise<unknown> => {
+    const project = await recording(pinned)
+    try {
+      const { connections } = await runConfig(project.root)
+      const say = (): void => undefined
+      const call = (): Promise<McpResult> => Promise.resolve(result)
+      const run = { root: project.root, connections, environment: {}, say, call }
+      return await recordCall(run, named)
+    } finally {
+      project.drop()
+    }
+  }
+
+const later = (run: () => unknown) => () => Promise.resolve().then(run)
+
 export const recordCases: readonly Case[] = [
+  [
+    'connector-unrecorded',
+    'an MCP call on fakes with no recorded answer',
+    later(() => {
+      throw unrecorded('tracker', 'search-issues')
+    }),
+  ],
+  [
+    'connector-tools-unreadable',
+    'a compiled tools file that is not one',
+    (): Promise<unknown> =>
+      within({ '.baori/tools.json': '{ "format": 9 }' }, (root) =>
+        Promise.resolve().then(() => compiledTools(root)),
+      ),
+  ],
   [
     'connector-answers-unreadable',
     'a recorded answers file that is not one',
@@ -12,5 +53,27 @@ export const recordCases: readonly Case[] = [
       within({ '.baori/pinned/tracker.answers.json': '{ "format": 9 }' }, (root) =>
         Promise.resolve().then(() => readAnswers(root, 'tracker')),
       ),
+  ],
+  ['connector-record-no-pin', 'a recording with no pinned list', recorded(search, {}, false)],
+  [
+    'connector-record-unknown-tool',
+    'a recording of a tool the pin does not hold',
+    recorded({ ...search, tool: 'close-issue' }),
+  ],
+  [
+    'connector-record-bad-input',
+    'a recording whose input is not a JSON object',
+    recorded({ ...search, input: '[]' }),
+  ],
+  ['connector-record-no-terminal', 'a recording of a write with no terminal', recorded(create)],
+  [
+    'connector-record-failed',
+    'a recording the server answers with an error',
+    recorded(search, { isError: true }),
+  ],
+  [
+    'connector-record-answer-shape',
+    'a recording whose answer does not fit the pinned output',
+    recorded(search, { structuredContent: { issues: 7 } }),
   ],
 ]
