@@ -26,7 +26,7 @@ entry: [http, mcp]
 input: Ticket # exported from the agent's code
 output: RefundResult
 
-connections: [shop:read, payments:write, anthropic:read]
+connections: [shop:read, payments:write, anthropic:read] # <connection>:<access>; write does not cover read
 
 tools:
   lookup-order: read
