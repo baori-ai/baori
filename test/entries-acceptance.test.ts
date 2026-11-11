@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { rmSync } from 'node:fs'
+import { createHmac } from 'node:crypto'
+import { readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -25,6 +26,8 @@ const ticket = {
   orderId: 'A-1001',
   customerId: 'C-7',
 }
+
+const signingValue = 'fake-zendesk-signing-value-for-tests'
 
 let dev: Dev
 let view = ''
@@ -60,7 +63,11 @@ const asked = (seen: readonly { name?: string }[]): boolean =>
 
 before(async () => {
   rmSync(keysFile, { force: true })
-  dev = startDev({ binary: launcher, detached: true })
+  dev = startDev({
+    binary: launcher,
+    detached: true,
+    env: { ...process.env, ZENDESK_WEBHOOK_SECRET: signingValue },
+  })
   await dev.serving()
   view = dev.value(/View: (\S+)/).replace(/\/$/, '')
 })
@@ -70,17 +77,21 @@ after(() => {
   rmSync(keysFile, { force: true })
 })
 
-void test('AC-37: baori dev prints the View line, then the ways in, then the dev key', () => {
+void test('AC-37, AC-26: baori dev prints the View line, then the ways in, then the dev key', () => {
   const lines = dev.lines().filter((line) => !/^(guard|worker): /.test(line))
   const at = lines.findIndex((line) => line.startsWith('View: '))
   assert.equal(lines[at + 1], 'Ways in:')
   assert.match(String(lines[at + 2]), /kind +address +agent +module +auth +rate limit/)
-  const table = lines.slice(at + 3, at + 7).join('\n')
+  const table = lines.slice(at + 3, at + 8).join('\n')
   assert.match(table, /http +\/order-status +order-status +support +none, this machine only/)
-  assert.match(table, /http +\/support\/refunds +refund +support +api-key support:\* +60\/min/)
+  assert.match(
+    table,
+    /http +\/support\/refunds +refund +support +api-key support:\* +60\/min burst 120/,
+  )
+  assert.match(table, /webhook +\/webhooks\/zendesk +refund +support +signed by zendesk/)
   assert.match(table, /mcp +\/mcp +refund/)
   assert.match(table, /schedule +daily at 06:00 Europe\/Amsterdam +nightly-report/)
-  assert.ok(lines.findIndex((line) => line.startsWith('Dev key: DEV_KEY is in use')) > at + 6)
+  assert.ok(lines.findIndex((line) => line.startsWith('Dev key: DEV_KEY is in use')) > at + 7)
 })
 
 void test('AC-2: a run without a key is refused with WWW-Authenticate and starts nothing', async () => {
@@ -122,6 +133,49 @@ void test('AC-3: key:create, then the same call with the key runs to completion 
   assert.equal(events.at(-1)?.outcome, 'completed')
   assert.deepEqual(events[0]?.actor, { kind: 'api-key', name: 'desk' })
   assert.ok(!JSON.stringify(events).includes(key))
+})
+
+const zendesk = (body: string, id: string, value = signingValue): Promise<Response> => {
+  const stamp = new Date().toISOString().replace(/\.\d+Z$/, 'Z')
+  const signature = createHmac('sha256', value)
+    .update(stamp + body)
+    .digest('base64')
+  return fetch(`${view}/webhooks/zendesk`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-zendesk-webhook-signature': signature,
+      'x-zendesk-webhook-signature-timestamp': stamp,
+      'x-zendesk-webhook-invocation-id': id,
+    },
+    body,
+  })
+}
+
+const holdsSecret = (folder: string): string[] =>
+  readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .filter((file) => readFileSync(file, 'utf8').includes(signingValue))
+
+void test('AC-11, AC-19: a signed Zendesk delivery starts refund, the approval holds, a retry answers the same run, and the secret is nowhere', async () => {
+  const body = JSON.stringify({ ...ticket, id: 'T-hook' })
+  const forged = await zendesk(body, 'inv-fixture-1', 'fake-forged-value')
+  assert.equal(forged.status, 401)
+  const first = await zendesk(body, 'inv-fixture-1')
+  assert.equal(first.status, 202)
+  const { runId } = (await first.json()) as { runId: string }
+  const events = await eventsUntil(`${view}/api/runs/${runId}/events`, asked)
+  assert.deepEqual(events[0]?.actor, { kind: 'system', name: 'webhook:zendesk' })
+  const retry = await zendesk(body, 'inv-fixture-1')
+  assert.equal(retry.status, 202)
+  assert.equal(retry.headers.get('idempotent-replayed'), 'true')
+  assert.deepEqual(await retry.json(), { runId })
+  const hooked = (await runs()).filter((row) => row.actor?.name === 'webhook:zendesk')
+  assert.equal(hooked.length, 1)
+  const answers = JSON.stringify(events) + (await forged.text()) + dev.lines().join('\n')
+  assert.equal(answers.includes(signingValue), false)
+  assert.deepEqual(holdsSecret(join(shop, '.baori')), [])
 })
 
 void test('AC-4: the MCP listing with that key shows exactly the agents routed mcp', async () => {
@@ -186,6 +240,8 @@ void test('AC-6, AC-7: the test clock at 06:00 starts one nightly report with th
   }
   assert.equal(reports.length, 1)
   assert.deepEqual(reports[0]?.actor, { kind: 'system', name: 'schedule:nightly-report' })
-  const keyedRow = (await runs()).find((row) => row.agent === 'refund')
+  const keyedRow = (await runs()).find(
+    (row) => row.agent === 'refund' && row.actor?.kind !== 'system',
+  )
   assert.deepEqual(keyedRow?.actor, { kind: 'api-key', name: 'desk' })
 })
