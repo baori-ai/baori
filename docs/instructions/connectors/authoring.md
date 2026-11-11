@@ -45,6 +45,7 @@ Run the connector suite on it: npm test --prefix connector-tickets
       "operation": "getItem",
       "access": "read",
       "scopes": ["items:read"],
+      "required": ["id"],
       "fields": { "id": "public", "name": "internal" }
     }
   }
@@ -60,7 +61,7 @@ Run the connector suite on it: npm test --prefix connector-tickets
 | `description`, `fake` | The API description file and the fake file |
 | `version`, `encoding` | The API version the schemas were written against, and how a body is encoded (`json` or `form`) |
 | `suite` | The version of the suite the package passes |
-| `tools` | Each tool: its `operation` in the description, its `access`, and a data class for each field in `fields` |
+| `tools` | Each tool: its `operation` in the description, its `access`, and a data class for each field in `fields`. An optional `required` lists input field names the build adds to the tool's input schema as required; a name the operation does not take stops the build, and the suite fails it as wrong shape. `make:connector` writes `required: ['id']` |
 
 A write also states its idempotency. The Stripe refund does it like this:
 
