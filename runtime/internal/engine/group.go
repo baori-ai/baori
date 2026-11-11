@@ -285,6 +285,9 @@ func (r *runner) runGrantedTool(ctx context.Context, a at) store.StepResult {
 		if err := grant.HostRefusal(r.e.options.Connections, a.step); err != nil {
 			return failureOf(err, 0)
 		}
+		if err := grant.ToolRefusal(r.e.options.Tools, a.step, a.input); err != nil {
+			return failureOf(err, 0)
+		}
 	}
 	return r.runTool(ctx, a)
 }

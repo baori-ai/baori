@@ -62,3 +62,18 @@ The guard reaches the MCP server of an `mcp` connection itself, for `baori build
 | `malformed` | `connection <name>: the server gave an answer that is not MCP: <what>` | A status that is no answer, a body that is not JSON-RPC, a tool list that cannot be read or has more than 100 pages, or an answer to another call | Check that the address is an MCP server |
 
 A usage problem of `guard mcp` (no connection named, arguments that are not a JSON object, a connections file that cannot be read) ends the command with one sentence that names the right form.
+
+## Connector tools in live mode
+
+A tool step whose name carries a connection prefix, `<connection>/<tool>`, is a connector tool. In live mode, after the grant and the hosts, it runs only as `.baori/tools.json` compiled it: the tool is in the table under the step's connection, at the step's access, and the input passes the tool's own input schema. Each refusal comes before any call to a server or the worker. The sentence names where an input breaks the schema and never its value. Fakes mode asks the worker, which answers from the test's fake, the recorded answers or the schema.
+
+| Sentence | Cause | Fix |
+| --- | --- | --- |
+| `the connector tool is refused: tool <name> is not among the compiled tools of connection <connection>, so it never runs. Run baori build and start the guard again` | The plan names a tool the build did not compile: the plan was edited, or the tools file is older than the plan | Build again |
+| `the connector tool is refused: the plan runs tool <name> as a <access>, and the build compiled it as a <access>. Run baori build and start the guard again` | The plan calls a write as a read, or a read as a write | Build again |
+| `the connector tool is refused: tool <name> belongs to connection <prefix>, but its step runs on <connection>. Run baori build and start the guard again` | The step's connection is not the one in the tool's name | Build again |
+| `the connector tool is refused: tool <name> is a connector tool, but the guard holds no tools file. Run baori build and start the guard with --tools` | The tools file could not be read at start | Build, and start the guard with `--tools` |
+| `the connector tool is refused: tool <name> was given an input its schema refuses: <where> <how>` | The input the flow mapped does not pass the tool's input schema | Map an input the schema accepts |
+| `the connector tool is refused: the input schema of tool <name> cannot be read: <why>. Run baori build and start the guard again` | The compiled schema uses a keyword the guard does not check | Build again with the baori that matches this guard |
+
+At start, a tools file that cannot be read in live mode holds no tool and logs one sentence: `no connector tool runs, as the tools file cannot be read: run baori build`. A missing tools file is the empty table.
