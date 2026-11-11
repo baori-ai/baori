@@ -32,7 +32,7 @@
         "driver": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$",
-          "description": "The driver: a built-in one (fakes, http, mcp, openapi) or the driver id of an installed driver package."
+          "description": "The driver: a built-in one (fakes, http, mcp, openapi, webhook) or the driver id of an installed driver package."
         },
         "settings": {
           "type": "object",
@@ -55,8 +55,59 @@
             "type": "string"
           },
           "uniqueItems": true
+        },
+        "signing": {
+          "$ref": "#/$defs/connectionSigning"
         }
       }
+    },
+    "connectionSigning": {
+      "type": "object",
+      "required": ["scheme", "secret", "deliveryId"],
+      "additionalProperties": false,
+      "description": "How a webhook signed for this connection is verified. It holds names only: the env key of the signing secret, never its value.",
+      "properties": {
+        "scheme": {
+          "type": "string",
+          "enum": ["stripe", "slack", "hmac-sha256"]
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "The env key the guard reads the signing secret from."
+        },
+        "deliveryId": {
+          "$ref": "#/$defs/deliveryId"
+        },
+        "signatureHeader": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+$"
+        },
+        "timestampHeader": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+$"
+        },
+        "encoding": {
+          "type": "string",
+          "enum": ["hex", "base64"]
+        }
+      }
+    },
+    "deliveryId": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where a delivery carries its id: a header, or a top-level field of the JSON body.",
+      "properties": {
+        "header": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+$"
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        }
+      },
+      "minProperties": 1
     },
     "envKey": {
       "type": "object",

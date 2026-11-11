@@ -7,7 +7,9 @@
       "agent": "order-status",
       "module": "support",
       "file": "entries/agents.ts",
-      "auth": { "kind": "none" },
+      "auth": {
+        "kind": "none"
+      },
       "public": true
     },
     {
@@ -17,9 +19,16 @@
       "module": "support",
       "file": "entries/agents.ts",
       "group": "support",
-      "auth": { "kind": "api-key", "scope": "support" },
+      "auth": {
+        "kind": "api-key",
+        "scope": "support"
+      },
       "public": false,
-      "rateLimit": { "count": 60, "per": "min" }
+      "rateLimit": {
+        "count": 60,
+        "per": "min",
+        "burst": 120
+      }
     },
     {
       "kind": "mcp",
@@ -28,9 +37,15 @@
       "module": "support",
       "file": "entries/agents.ts",
       "group": "support",
-      "auth": { "kind": "api-key", "scope": "support" },
+      "auth": {
+        "kind": "api-key",
+        "scope": "support"
+      },
       "public": false,
-      "rateLimit": { "count": 1, "per": "sec" }
+      "rateLimit": {
+        "count": 1,
+        "per": "sec"
+      }
     },
     {
       "kind": "schedule",
@@ -38,29 +53,128 @@
       "agent": "nightly-report",
       "module": "support",
       "file": "entries/agents.ts",
-      "auth": { "kind": "api-key" },
+      "auth": {
+        "kind": "api-key"
+      },
       "public": false,
-      "schedule": { "cadence": "daily", "hour": 6, "minute": 0, "zone": "Europe/Amsterdam" }
+      "schedule": {
+        "cadence": "daily",
+        "hour": 6,
+        "minute": 0,
+        "zone": "Europe/Amsterdam"
+      }
     },
     {
       "kind": "schedule",
       "address": "every 15 minutes UTC",
       "agent": "nightly-report",
       "file": "entries/agents.ts",
-      "auth": { "kind": "api-key" },
+      "auth": {
+        "kind": "api-key"
+      },
       "public": false,
-      "rateLimit": { "count": 2, "per": "hour" },
-      "schedule": { "cadence": "everyMinutes", "every": 15, "zone": "UTC" }
+      "rateLimit": {
+        "count": 2,
+        "per": "hour"
+      },
+      "schedule": {
+        "cadence": "everyMinutes",
+        "every": 15,
+        "zone": "UTC"
+      }
     },
     {
       "kind": "schedule",
       "address": "hourly UTC",
       "agent": "nightly-report",
       "file": "entries/agents.ts",
-      "auth": { "kind": "api-key" },
+      "auth": {
+        "kind": "api-key"
+      },
       "public": false,
-      "rateLimit": { "count": 3, "per": "day" },
-      "schedule": { "cadence": "hourly", "zone": "UTC" }
+      "rateLimit": {
+        "count": 3,
+        "per": "day"
+      },
+      "schedule": {
+        "cadence": "hourly",
+        "zone": "UTC"
+      }
+    },
+    {
+      "kind": "webhook",
+      "source": "slack",
+      "address": "/webhooks/slack",
+      "agent": "refund",
+      "module": "support",
+      "file": "entries/agents.ts",
+      "auth": {
+        "kind": "signature",
+        "connection": "chat"
+      },
+      "public": false,
+      "signing": {
+        "scheme": "slack",
+        "connection": "chat",
+        "secret": "SLACK_SIGNING_SECRET",
+        "tolerance": 300,
+        "deliveryId": {
+          "field": "event_id"
+        }
+      }
+    },
+    {
+      "kind": "webhook",
+      "source": "stripe",
+      "address": "/webhooks/stripe",
+      "agent": "refund",
+      "module": "support",
+      "file": "entries/agents.ts",
+      "auth": {
+        "kind": "signature",
+        "connection": "payments"
+      },
+      "public": false,
+      "signing": {
+        "scheme": "stripe",
+        "connection": "payments",
+        "secret": "STRIPE_WEBHOOK_SECRET",
+        "tolerance": 300,
+        "deliveryId": {
+          "field": "id"
+        }
+      },
+      "repeatWindow": 86400
+    },
+    {
+      "kind": "webhook",
+      "source": "zendesk",
+      "address": "/webhooks/zendesk",
+      "agent": "refund",
+      "module": "support",
+      "file": "entries/agents.ts",
+      "auth": {
+        "kind": "signature",
+        "connection": "zendesk"
+      },
+      "public": false,
+      "rateLimit": {
+        "count": 30,
+        "per": "min",
+        "burst": 60
+      },
+      "signing": {
+        "scheme": "hmac-sha256",
+        "connection": "zendesk",
+        "secret": "ZENDESK_WEBHOOK_SECRET",
+        "tolerance": 300,
+        "deliveryId": {
+          "header": "X-Zendesk-Webhook-Invocation-Id"
+        },
+        "signatureHeader": "X-Zendesk-Webhook-Signature",
+        "timestampHeader": "X-Zendesk-Webhook-Signature-Timestamp",
+        "encoding": "base64"
+      }
     }
   ]
 }
