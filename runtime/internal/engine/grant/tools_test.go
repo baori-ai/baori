@@ -25,7 +25,8 @@ func trackerTools() *connections.Tools {
 			Connection: tracker, Source: connections.SourceMCP, Access: plan.AccessWrite, Name: "create_issue",
 			Input: json.RawMessage(titleInput), Output: json.RawMessage(`{"type":"object"}`),
 		},
-		"desk/get-ticket": {Connection: "desk", Source: connections.SourceOpenAPI, Access: read},
+		"desk/get-ticket":            {Connection: "desk", Source: connections.SourceOpenAPI, Access: read},
+		"payments/retrieve-customer": {Connection: "payments", Source: connections.SourcePackage, Access: read},
 	}}
 }
 
@@ -114,5 +115,19 @@ func TestAnInputSchemaTheGuardCannotReadRefusesTheTool(t *testing.T) {
 	err := grant.ToolRefusal(tools, connectorStep(createIssue, tracker, plan.AccessWrite), map[string]any{})
 	if !errors.Is(err, grant.ErrToolRefused) || !strings.Contains(err.Error(), "cannot be read") {
 		t.Fatalf("a schema that does not compile must refuse the tool, got %v", err)
+	}
+}
+
+// @obligation AC-41
+func TestAc41AToolOfAnApiDescriptionOrAPackageIsRefusedLiveNamingItsConnection(t *testing.T) {
+	cases := map[string]string{"desk/get-ticket": "desk", "payments/retrieve-customer": "payments"}
+	for tool, connection := range cases {
+		err := grant.ToolRefusal(trackerTools(), connectorStep(tool, connection, read), map[string]any{})
+		want := "live HTTP calls are not built yet: tool " + tool + " of connection " + connection +
+			" plays on fakes only in this version, so it was not called, no key was read and no host was reached. " +
+			"Play it with baori dev"
+		if !errors.Is(err, grant.ErrNotBuilt) || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
 	}
 }

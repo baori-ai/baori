@@ -13,6 +13,10 @@ import (
 // ErrToolRefused marks a live connector tool step the guard refused before any call left.
 var ErrToolRefused = errors.New("the connector tool is refused")
 
+// ErrNotBuilt marks a live step on a tool of an API description or a connector package: this guard plays those on
+// fakes only.
+var ErrNotBuilt = errors.New("live HTTP calls are not built yet")
+
 const buildAgain = "Run baori build and start the guard again"
 
 // IsConnector says whether a tool step names a connector tool: its name carries a connection prefix.
@@ -69,7 +73,8 @@ func InputRefusal(name string, tool connections.Tool, input any) error {
 }
 
 // ToolRefusal is the live check of a tool step against the compiled connector tools: nothing for a tool the project
-// wrote, and for a connector tool the table, the access and the input.
+// wrote, and for a connector tool the table, the access and the input. A tool of an API description or a connector
+// package is refused here, before any key is read and before any network contact.
 func ToolRefusal(tools *connections.Tools, s *plan.Step, input any) error {
 	if !IsConnector(s) {
 		return nil
@@ -77,6 +82,10 @@ func ToolRefusal(tools *connections.Tools, s *plan.Step, input any) error {
 	found, err := Tool(tools, s)
 	if err != nil {
 		return err
+	}
+	if found.Source != connections.SourceMCP {
+		return fmt.Errorf("%w: tool %s of connection %s plays on fakes only in this version, so it was not called, "+
+			"no key was read and no host was reached. Play it with baori dev", ErrNotBuilt, s.Tool, s.Connection)
 	}
 	return InputRefusal(s.Tool, found, input)
 }

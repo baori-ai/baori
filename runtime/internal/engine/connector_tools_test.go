@@ -18,6 +18,10 @@ import (
 
 const (
 	trackerName   = "tracker"
+	deskName      = "desk"
+	paymentsName  = "payments"
+	trackerHost   = "mcp.tracker.example"
+	readAccess    = "read"
 	createIssue   = "tracker/create-issue"
 	searchIssues  = "tracker/search-issues"
 	createPath    = "create"
@@ -35,10 +39,11 @@ func connectorStep(tool, connection, access string) string {
 func trackerConnections() *connections.Table {
 	return &connections.Table{Format: connections.Format, Connections: map[string]connections.Connection{
 		trackerName: {
-			Driver: connections.DriverMCP, Hosts: []string{"mcp.tracker.example"},
+			Driver: connections.DriverMCP, Hosts: []string{trackerHost},
 			Settings: map[string]any{"url": "https://mcp.tracker.example/mcp"},
 		},
-		"desk": {Driver: "openapi", Hosts: []string{"mcp.tracker.example"}},
+		deskName:     {Driver: "openapi", Hosts: []string{trackerHost}},
+		paymentsName: {Driver: paymentsName, Hosts: []string{trackerHost}},
 	}}
 }
 
@@ -49,8 +54,12 @@ func trackerTools() *connections.Tools {
 			Connection: trackerName, Source: connections.SourceMCP, Access: plan.AccessWrite, Name: "create_issue",
 			Input: json.RawMessage(titleSchema), Output: json.RawMessage(issueSchema), Hash: "sha256:create",
 		},
+		"desk/get-ticket": {Connection: deskName, Source: connections.SourceOpenAPI, Access: readAccess, Input: object},
+		"payments/retrieve-customer": {
+			Connection: paymentsName, Source: connections.SourcePackage, Access: readAccess, Input: object,
+		},
 		searchIssues: {
-			Connection: trackerName, Source: connections.SourceMCP, Access: "read", Name: "search_issues",
+			Connection: trackerName, Source: connections.SourceMCP, Access: readAccess, Name: "search_issues",
 			Input: object, Output: object, Hash: "sha256:search",
 		},
 	}}
@@ -80,7 +89,7 @@ func refusedTools() []refusedTool {
 		},
 		{
 			"granted read while the tool is a write", `["tracker:read"]`,
-			connectorStep(createIssue, trackerName, "read"), "x",
+			connectorStep(createIssue, trackerName, readAccess), "x",
 			"the plan runs tool tracker/create-issue as a read, and the build compiled it as a write",
 		},
 		{

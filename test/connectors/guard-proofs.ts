@@ -30,4 +30,8 @@ export const connectorProofs: Record<string, string[]> = {
     `${connector}TestAc33AnAnswerThatFailsThePinnedOutputSchemaIsRefusedWithoutItsBody`,
     `${engine}TestAc33AStatedFailureOfTheServerFailsTheStepAndMarksItsTextUntrusted`,
   ],
+  'AC-41': [
+    `${grant}TestAc41AToolOfAnApiDescriptionOrAPackageIsRefusedLiveNamingItsConnection`,
+    `${engine}TestAc41ALiveGuardRefusesAnApiDescriptionToolAndAPackageToolWithNoCallAndNoKeyRead`,
+  ],
 }
