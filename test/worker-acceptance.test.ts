@@ -135,10 +135,15 @@ const git = (...args: string[]): { readonly ok: boolean; readonly out: string } 
 const mergeBase = git('merge-base', 'HEAD', 'main')
 const noBase = { skip: mergeBase.ok ? false : 'this checkout has no main to compare with' }
 const rulingA = /"stepName":"(type|unlessType)","type":"STEP_FINISHED","untrusted":true/
+const citedReply = /"stepName":"reply","type":"STEP_FINISHED","untrusted":true/
+const replyReadsPolicies =
+  /^(\{"input":\{[^}]*),"policies":\[[^\]]*\]\},"reads":\["order\.id","policies"\],(.*"stepName":"reply","type":"STEP_STARTED")/
 const withoutActor = (line: string): string =>
   line
     .replace('{"actor":{"kind":"none"},', '{')
     .replace(rulingA, '"stepName":"$1","type":"STEP_FINISHED"')
+    .replace(citedReply, '"stepName":"reply","type":"STEP_FINISHED"')
+    .replace(replyReadsPolicies, '$1},"reads":["order.id"],$2')
 const keptLine =
   /"(customerNotes|policies|rememberCustomerNotes|secondContact)"|"knowledge\.synced"/
 const withoutKept = (lines: string[]): string[] =>
@@ -159,7 +164,7 @@ const now = (file: string): string[] =>
   )
 
 void test(
-  'AC-34: total-40.json is byte-identical to main but for the actor, INV-7, and the ruling A mark',
+  'AC-34: total-40.json is byte-identical to main but for the actor, INV-7, the ruling A mark and the cited reply',
   noBase,
   () => {
     assert.deepEqual(now('total-40.json'), onMain('total-40.json'))
