@@ -17,7 +17,7 @@ const (
 func TestMemoryGuard8TheDigestHidesTheIDAndIsTheSameForTheSameSubject(t *testing.T) {
 	key := []byte("guard key")
 	digest := memory.Digest(key, customer, c42)
-	if strings.Contains(digest, c42) || len(digest) != 64 {
+	if strings.Contains(digest, c42) || len(digest) != 76 || !strings.HasPrefix(digest, "hmac-sha256:") {
 		t.Fatalf("got digest %q", digest)
 	}
 	if memory.Digest(key, customer, c42) != digest {

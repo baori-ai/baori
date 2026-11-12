@@ -27,7 +27,7 @@ var ErrSubject = errors.New("the memory subject is refused")
 func Digest(key []byte, kind, id string) string {
 	mac := hmac.New(sha256.New, key)
 	mac.Write([]byte(kind + "\x00" + id))
-	return hex.EncodeToString(mac.Sum(nil))
+	return "hmac-sha256:" + hex.EncodeToString(mac.Sum(nil))
 }
 
 // KeyOf is the key of a record, the tenant stamped by the guard.
