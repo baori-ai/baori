@@ -37,5 +37,10 @@ export {
   type ConnectionSpec,
   type Setting,
 } from './connections/define-connections.js'
+export {
+  defineApprovers,
+  type ApproverSpec,
+  type ApproverSpecs,
+} from './approvers/define-approvers.js'
 export type { ConfigKeys } from './connections/config-keys.js'
 export { env, type EnvRead } from './connections/env.js'

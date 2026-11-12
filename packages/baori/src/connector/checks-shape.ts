@@ -3,6 +3,7 @@ import { join } from 'node:path'
 
 import { checkConnector, explain, type ConnectorMetadata } from '@baori/contract'
 
+import { approvalFindings } from './checks-approvals.js'
 import { serverHosts } from '../connectors/openapi/hosts.js'
 import { operationsOf, toolOf, type Operation } from '../connectors/openapi/operations.js'
 import { readSpec, type ApiSpec } from '../connectors/openapi/read-spec.js'
@@ -11,7 +12,7 @@ import { unknownRequired } from '../connectors/package/package-tools.js'
 import { connectorDriverOf } from '../connectors/package/registry.js'
 
 /** The version of the suite: what a package records as `suite` in its baori block once it passes. */
-export const suiteVersion = 2
+export const suiteVersion = 3
 
 /** The rules of the suite, each by the words a failed check names it with. */
 export const rules = {
@@ -22,6 +23,7 @@ export const rules = {
   fake: 'fake does not answer',
   secret: 'secret in output',
   signing: 'events with no signing method',
+  approvals: 'approval channel not usable',
 } as const
 
 /** One rule of the suite. */
@@ -137,8 +139,15 @@ function toolFindings(pack: Checked, tool: string): Finding[] {
   return [finding(rules.idempotency, about, why)]
 }
 
-/** The checks that read data only: hosts declared, every write marked, every write's idempotency stated. */
+/**
+ * The checks that read data only: hosts declared, every write marked, every write's idempotency
+ * stated, and an approval channel that can be answered.
+ */
 export function shapeFindings(pack: Checked): Finding[] {
   const tools = Object.keys(pack.block.tools).sort()
-  return [...hostFindings(pack), ...tools.flatMap((tool) => toolFindings(pack, tool))]
+  return [
+    ...hostFindings(pack),
+    ...tools.flatMap((tool) => toolFindings(pack, tool)),
+    ...approvalFindings(pack),
+  ]
 }

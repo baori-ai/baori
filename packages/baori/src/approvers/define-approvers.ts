@@ -1,0 +1,33 @@
+import { approversOutsideFile } from '../errors/config/approvers.js'
+
+/** One approver: the roles they answer for, and their user id in each channel connection by name. */
+export interface ApproverSpec {
+  readonly roles?: readonly string[]
+  readonly [connection: string]: string | readonly string[] | undefined
+}
+
+/** Approvers by identity, the name an approval slot or a role names. */
+export type ApproverSpecs = Readonly<Record<string, ApproverSpec>>
+
+/** The one file approvers are declared in. */
+export const approversFile = 'config/approvers.ts'
+
+const recorded: ApproverSpecs[] = []
+
+/**
+ * Declares who may answer an approval from a channel, in config/approvers.ts: per identity, its
+ * roles and its user id in each channel connection, such as slack: 'U01SUPPORT1'. A user id is
+ * matched exactly and never taken from a display name or an email.
+ */
+export function defineApprovers<const T extends ApproverSpecs>(approvers: T): T {
+  recorded.push(approvers)
+  return approvers
+}
+
+/** The approvers a config file declared, refused outside config/approvers.ts, none when it declared none. */
+export function takeApprovers(file: string): ApproverSpecs | undefined {
+  const calls = recorded.splice(0)
+  if (calls.length === 0) return undefined
+  if (file !== approversFile) throw approversOutsideFile(file)
+  return Object.assign({}, ...calls) as ApproverSpecs
+}

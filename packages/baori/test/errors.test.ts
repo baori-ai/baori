@@ -15,6 +15,7 @@ import { mcpCases } from './connectors/mcp-error-cases.js'
 import { hostCases, operationCases, specCases } from './connectors/openapi-error-cases.js'
 import { packageCases, recordCases } from './connectors/record-error-cases.js'
 import { entryCases } from './entry-error-cases.js'
+import { approverCases } from './cases/approver-error-cases.js'
 import { webhookCases } from './cases/webhook-error-cases.js'
 import { keyCases } from './key-error-cases.js'
 import { compile, refuses, rootOf } from './__fixtures__/compile.js'
@@ -172,6 +173,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...operationCases,
   ...hostCases,
   ...packageCases,
+  ...approverCases,
 ]
 
 const acs: Partial<Record<CatalogCode, string>> = {
