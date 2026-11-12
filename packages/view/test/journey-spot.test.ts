@@ -36,7 +36,7 @@ void test('AC-2: dive, inner and surface frame the sub-agent and its steps', () 
 })
 
 void test('AC-2: a completed finish frames the last two steps and the output', () => {
-  assert.deepEqual(ids('finish', 'end'), ['output', 'refundIssued', 'rememberCustomerNotes'])
+  assert.deepEqual(ids('finish', 'end'), ['output', 'refundIssued', 'secondContact'])
 })
 
 void test('AC-2: a stopped finish frames the step that stopped the run', () => {
