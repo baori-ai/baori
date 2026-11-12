@@ -2,6 +2,8 @@
   "files": [],
   "references": [
     { "path": "packages/contract" },
+    { "path": "packages/contract/test" },
+    { "path": "packages/contract/scripts" },
     { "path": "packages/baori" },
     { "path": "packages/view" },
     { "path": "examples/acme-shop" }
