@@ -56,3 +56,15 @@ func TestAc20MemoryGuard8NoEventOrLogLineOfAFakesRunCarriesTheSubjectId(t *testi
 		}
 	})
 }
+
+func TestMemoryRule13TheGuardTagsARunWithTheSubjectItTouched(t *testing.T) {
+	withMemory(t, engine.ModeFakes, func(b *bench, store *memorystep.Store) {
+		aboutReads(b, recallID, "input.customerId")
+		aboutReads(b, keepID, "input.customerId")
+		runID := b.runToRest(decodePlan(t, notesPlan(bothGrants)), map[string]any{customerKey: customerID})
+		tagged, err := b.store.RunsAbout("customer:" + memory.Digest(store.Key, "customer", customerID))
+		if err != nil || len(tagged) != 1 || tagged[0].ID != runID {
+			t.Fatalf("got %v %v", tagged, err)
+		}
+	})
+}

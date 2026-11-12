@@ -14,6 +14,7 @@ import (
 	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
 // engineParts are the parts of the engine read from the guard's options and environment: the live models, the month
@@ -66,4 +67,13 @@ func memoryOf(s serving) (*memorystep.Store, error) {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
 	return &memorystep.Store{Driver: fake.New(), Name: fake.Name, Key: key, Sealer: sealer}, nil
+}
+
+// subjectsOf is the show and erase service over every place this guard keeps a subject.
+func subjectsOf(s serving, runs store.Store, p engineParts) *subjects.Service {
+	service := &subjects.Service{Store: runs, Memory: p.memory, Knowledge: p.knowledge}
+	if s.clock != nil {
+		service.Now = s.clock.Now
+	}
+	return service
 }

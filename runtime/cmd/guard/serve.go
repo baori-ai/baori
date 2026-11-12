@@ -176,6 +176,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 		Answers:   cards.Desk(e, approvers.File{Path: s.options.approvers}),
+		Subjects:  subjectsOf(s, memoryStore, p),
 	})
 	return e, api, nil
 }

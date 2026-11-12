@@ -45,6 +45,13 @@ type Store interface {
 	SaveCard(Card) error
 	// Cards lists the cards of an approval, oldest first.
 	Cards(approvalID string) ([]Card, error)
+	// TagSubject records that a run touched a subject, named by its kind and digest, never its id (rule 13).
+	TagSubject(runID, subject string) error
+	// RunsAbout lists the runs tagged with a subject, oldest first.
+	RunsAbout(subject string) ([]Run, error)
+	// EraseContent removes the stored content of a run: its input and result, what each step took and gave, and the
+	// content its events carry. What ran and when stays.
+	EraseContent(runID string) error
 }
 
 // The errors a store reports; match them with errors.Is.
