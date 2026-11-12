@@ -19,6 +19,8 @@ import (
 const (
 	fakeEUR     = "EUR"
 	policiesKey = "policies"
+	subjectKey  = "subject"
+	orderIDRead = "order.id"
 )
 
 // citation is the line the example's fake reply adds for the first passage it is given, as its address and source.
@@ -49,7 +51,7 @@ func refundPlan(t *testing.T) *plan.Plan {
 
 func refundTicket() map[string]any {
 	return map[string]any{
-		"id": "4812", "subject": "Refund for order 1042", "body": "The jacket arrived torn.",
+		"id": "4812", subjectKey: "Refund for order 1042", freeTextKey: "The jacket arrived torn.",
 		orderKey: "1042", customerKey: customerID,
 	}
 }
@@ -70,9 +72,9 @@ func numberAt(c map[string]any, key, field string) float64 {
 func scriptRefund(b *bench, total float64) {
 	s := b.stub
 	s.On("type", workertest.Script{
-		Map: mapTo(map[string]any{"subject": "s", "body": "b"}, "input.subject", bodyRead),
+		Map: mapTo(map[string]any{subjectKey: "s", freeTextKey: "b"}, "input.subject", bodyRead),
 		Fake: func(wire.FakeRequest) (wire.FakeResponse, error) {
-			return wire.FakeResponse{Output: map[string]any{"type": "refund"}, Cost: &events.Cost{
+			return wire.FakeResponse{Output: map[string]any{answerKey: refundTopic}, Cost: &events.Cost{
 				Money: &plan.Money{Amount: 0.0004, Currency: fakeEUR}, TokensIn: 310, TokensOut: 12,
 			}}, nil
 		},
@@ -105,7 +107,7 @@ func scriptKept(s *workertest.Stub) {
 		return wire.MapResponse{Input: customerID, Reads: []string{customerIDRead}}, nil
 	}})
 	s.On("secondContact", workertest.Script{
-		Map: mapTo(map[string]any{orderKey: "1042"}, "order.id"),
+		Map: mapTo(map[string]any{orderKey: "1042"}, orderIDRead),
 		Condition: func(req wire.ConditionRequest) (wire.ConditionResponse, error) {
 			return wire.ConditionResponse{Result: numberAt(req.Context, "customerNotes", "contacts") > 0}, nil
 		},
@@ -133,7 +135,7 @@ func cleanVerdict() map[string]any {
 func scriptDecision(s *workertest.Stub, total float64) {
 	shown := map[string]any{orderKey: "1042", amountKey: total, subjectKind: customerName}
 	s.On("largeRefund", workertest.Script{
-		Map: mapTo(shown, orderTotalRead, "order.id", "customer.name"),
+		Map: mapTo(shown, orderTotalRead, orderIDRead, "customer.name"),
 		Condition: func(req wire.ConditionRequest) (wire.ConditionResponse, error) {
 			return wire.ConditionResponse{Result: numberAt(req.Context, "order", totalKey) > 100}, nil
 		},
@@ -154,7 +156,7 @@ func scriptDecision(s *workertest.Stub, total float64) {
 			amount := numberAt(req.Context, "largeRefund", amountKey)
 			return wire.MapResponse{
 				Input: map[string]any{orderKey: "1042", amountKey: amount},
-				Reads: []string{"order.id", "largeRefund.amount"},
+				Reads: []string{orderIDRead, "largeRefund.amount"},
 			}, nil
 		},
 		Execute: func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
@@ -173,7 +175,7 @@ func scriptEnd(s *workertest.Stub) {
 				Input: map[string]any{
 					"name": customerName, orderKey: "1042", amountKey: 120.0, policiesKey: req.Context[policiesKey],
 				},
-				Reads: []string{"order.id", policiesKey},
+				Reads: []string{orderIDRead, policiesKey},
 			}, nil
 		},
 		Fake: func(req wire.FakeRequest) (wire.FakeResponse, error) {
@@ -183,7 +185,7 @@ func scriptEnd(s *workertest.Stub) {
 		},
 	})
 	s.On("refundIssued", workertest.Script{
-		Map: mapTo(map[string]any{orderKey: "1042"}, "order.id", "refund.amount"),
+		Map: mapTo(map[string]any{orderKey: "1042"}, orderIDRead, "refund.amount"),
 		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 			return wire.ExecuteResponse{Preview: "Refunded on order 1042"}, nil
 		},
@@ -215,7 +217,7 @@ func exampleStartedPaths(t *testing.T) []string {
 
 func withKeptLines(paths []string) []string {
 	notify := slices.Index(paths, "refundIssued")
-	kept := append([]string{"customerNotes", "policies"}, paths[:notify]...)
+	kept := append([]string{"customerNotes", policiesKey}, paths[:notify]...)
 	kept = append(kept, "rememberCustomerNotes", "secondContact")
 	return append(kept, paths[notify:]...)
 }

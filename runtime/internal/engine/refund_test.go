@@ -84,7 +84,7 @@ func TestAResumedRunMakesNoSecondCallForFinishedSteps(t *testing.T) {
 		}
 		fresh.Wait()
 		expect(t, "status", b.status(runID), store.RunCompleted)
-		finished := []string{"type", "unlessType", "lookups.order", "lookups.customer", "fraud", "fraud.history"}
+		finished := []string{topicRead, "unlessType", "lookups.order", "lookups.customer", "fraud", "fraud.history"}
 		for _, call := range b.stub.Calls()[before:] {
 			if slices.Contains(finished, call.Path) {
 				t.Errorf("a finished step was called again: %+v", call)
