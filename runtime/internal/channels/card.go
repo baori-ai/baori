@@ -61,7 +61,10 @@ func Compose(note engine.ChannelNote, console string) Card {
 		RunLink: strings.TrimRight(console, "/") + "/?run=" + approval.RunID,
 	}
 	for _, answer := range approval.Answers {
-		card.Answers = append(card.Answers, Answered{By: answer.By, Decision: answer.Decision, Via: viaOf(answer), At: answer.At})
+		card.Answers = append(card.Answers, Answered{
+			By: answer.By, Decision: answer.Decision, Via: viaOf(answer),
+			At: answer.At,
+		})
 	}
 	if approval.Status == store.ApprovalApproved || approval.Status == store.ApprovalDeclined {
 		card.Decision = approval.Status

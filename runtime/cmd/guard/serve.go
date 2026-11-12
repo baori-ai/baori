@@ -163,10 +163,9 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	}
 	routes := entries.NewSource(s.options.entries)
 	loadEntries(routes, s)
-	if s.options.allowRemote && routes.Table().Open() {
+	if err := refuseOpenRemote(s, routes); err != nil {
 		e.Close()
-		return nil, nil, errors.New("guard serve: --allow-remote is refused while entries.json holds an open route, " +
-			"since a proxy on this machine makes outside callers look local; remove .public() and build again")
+		return nil, nil, err
 	}
 	api := server.New(server.Options{
 		Entries: routes, Clock: s.clock, Env: s.env,
@@ -179,6 +178,15 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Answers:   cards.Desk(e, approvers.File{Path: s.options.approvers}),
 	})
 	return e, api, nil
+}
+
+// refuseOpenRemote refuses --allow-remote while an open route is held, since a proxy makes outside callers look local.
+func refuseOpenRemote(s serving, routes *entries.Source) error {
+	if s.options.allowRemote && routes.Table().Open() {
+		return errors.New("guard serve: --allow-remote is refused while entries.json holds an open route, " +
+			"since a proxy on this machine makes outside callers look local; remove .public() and build again")
+	}
+	return nil
 }
 
 // loadConnections reads the compiled connections, or holds none and says so: a live tool step then reaches nothing.

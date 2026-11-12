@@ -15,6 +15,13 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
+// The approval, field and message reference the assertions use more than once.
+const (
+	firstApproval = "apr_1"
+	amountField   = "amount"
+	cardRef       = "C1:1.2"
+)
+
 // Harness is a driver under test and how its channel would send a press of one of its cards.
 type Harness struct {
 	Driver channels.Driver
@@ -24,8 +31,8 @@ type Harness struct {
 // Card is the open card the assertions post: a medium-risk refund with an amount a person may change.
 func Card() channels.Card {
 	return channels.Card{
-		ApprovalID: "apr_1", Revision: 1, Agent: "refund", RunID: "run_1", Title: "Approve the refund",
-		Values: []channels.Value{{Name: "amount", Proposed: 140.0, Approved: 140.0}}, Risk: "medium",
+		ApprovalID: firstApproval, Revision: 1, Agent: "refund", RunID: "run_1", Title: "Approve the refund",
+		Values: []channels.Value{{Name: amountField, Proposed: 140.0, Approved: 140.0}}, Risk: "medium",
 		Approvers: []string{"support-lead"}, Count: 1, Deadline: time.Unix(1793800800, 0), State: store.CardOpen,
 		RunLink: "http://127.0.0.1:4317/?run=run_1",
 	}
@@ -52,7 +59,7 @@ func Problems(h Harness) []string {
 	if _, err := h.Driver.Pressed(other); !errors.Is(err, channels.ErrNotAPress) {
 		problems = append(problems, fmt.Sprintf("another payload: got %v, want ErrNotAPress", err))
 	}
-	if len(h.Driver.FieldErrors(map[string]string{"amount": "Give a number."})) == 0 {
+	if len(h.Driver.FieldErrors(map[string]string{amountField: "Give a number."})) == 0 {
 		problems = append(problems, "field errors: got no answer, want a sentence per field")
 	}
 	return problems
@@ -61,11 +68,14 @@ func Problems(h Harness) []string {
 func presses() []channels.Press {
 	user := "U01SUPPORT1"
 	return []channels.Press{
-		{Kind: channels.PressApprove, User: user, Approval: "apr_1", Revision: 1, Trigger: "t1", Ref: "C1:1.2"},
-		{Kind: channels.PressRefuse, User: user, Approval: "apr_1", Revision: 1, Trigger: "t1", Ref: "C1:1.2"},
-		{Kind: channels.PressChange, User: user, Approval: "apr_1", Revision: 2, Trigger: "t2", Ref: "C1:1.2"},
-		{Kind: channels.PressSubmit, User: user, Approval: "apr_1", Revision: 2, Change: map[string]string{"amount": "120"}},
-		{Kind: channels.PressClosed, User: user, Approval: "apr_1", Revision: 2},
+		{Kind: channels.PressApprove, User: user, Approval: firstApproval, Revision: 1, Trigger: "t1", Ref: cardRef},
+		{Kind: channels.PressRefuse, User: user, Approval: firstApproval, Revision: 1, Trigger: "t1", Ref: cardRef},
+		{Kind: channels.PressChange, User: user, Approval: firstApproval, Revision: 2, Trigger: "t2", Ref: cardRef},
+		{
+			Kind: channels.PressSubmit, User: user, Approval: firstApproval, Revision: 2,
+			Change: map[string]string{amountField: "120"},
+		},
+		{Kind: channels.PressClosed, User: user, Approval: firstApproval, Revision: 2},
 	}
 }
 

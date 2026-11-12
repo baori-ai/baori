@@ -40,7 +40,7 @@ func lateSite(t *testing.T) (*site, *movedClock) {
 	if err != nil {
 		t.Fatalf("reading the example plan: %v", err)
 	}
-	s := &site{t: t, stub: workertest.New(), store: memory.New(), files: fstest.MapFS{"refund.json": {Data: data}}}
+	s := &site{t: t, stub: workertest.New(), store: memory.New(), files: fstest.MapFS{refundFile: {Data: data}}}
 	clock := &movedClock{}
 	hub := events.NewHub()
 	logger := slog.New(slog.DiscardHandler)

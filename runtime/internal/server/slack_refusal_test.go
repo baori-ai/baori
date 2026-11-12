@@ -20,8 +20,8 @@ func TestARefusedPressRecordsNothingAndRepliesOnlyToThePresser(t *testing.T) {
 	cases := []struct {
 		name, user, reason, reply string
 	}{
-		{"AC-4: an unmapped user", nobodySlack, "unmapped", "You are not set up to answer approvals here"},
-		{"AC-41: a user whose name matches but whose id does not", "sara", "unmapped", "You are not set up"},
+		{"AC-4: an unmapped user", nobodySlack, unmappedReason, "You are not set up to answer approvals here"},
+		{"AC-41: a user whose name matches but whose id does not", saraName, unmappedReason, "You are not set up"},
 		{"AC-5: an identity whose roles match no slot", kimSlack, "ineligible", "needs someone in another role"},
 	}
 	for _, c := range cases {
@@ -47,13 +47,16 @@ func TestARefusedPressRecordsNothingAndRepliesOnlyToThePresser(t *testing.T) {
 
 func TestAC6TheRunsOwnStarterIsRefusedInTheStyleOfIneligible(t *testing.T) {
 	s := newSlackSite(t, shape{})
-	p, err := plan.Decode(strings.NewReader(string(s.files["refund.json"].Data)))
+	p, err := plan.Decode(strings.NewReader(string(s.files[refundFile].Data)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var input any
 	_ = json.Unmarshal([]byte(ticketInput()), &input)
-	runID, err := s.engine.Start(engine.StartRequest{Plan: p, Input: input, Actor: events.Actor{Kind: events.ActorKey, Name: "sara"}})
+	runID, err := s.engine.Start(engine.StartRequest{Plan: p, Input: input, Actor: events.Actor{
+		Kind: events.ActorKey,
+		Name: saraName,
+	}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +80,7 @@ func TestAC23AMappingRemovedAfterTheCardPostedIsUnmapped(t *testing.T) {
 	runID, approval := s.waiting()
 	s.writeApprovers(`{"format":1,"people":{}}`)
 	s.pressAs(button(channels.PressApprove, saraSlack, approval))
-	if got := s.refusals(runID); len(got) != 1 || got[0] != "unmapped" || s.answers(approval.ID) != 0 {
+	if got := s.refusals(runID); len(got) != 1 || got[0] != unmappedReason || s.answers(approval.ID) != 0 {
 		t.Errorf("got %v, want unmapped", got)
 	}
 }
@@ -86,8 +89,8 @@ func TestAC15APressThatDoesNotVerifyReachesNothing(t *testing.T) {
 	s := newSlackSite(t, shape{})
 	runID, approval := s.waiting()
 	body := slack.Body(button(channels.PressApprove, saraSlack, approval))
-	stale := slack.Sign(sentinelSecret, s.clock.Now().Add(-10*time.Minute), body)
-	unsigned := slack.Sign(sentinelSecret, s.clock.Now(), body)
+	stale := slack.Sign(signingSentinel, s.clock.Now().Add(-10*time.Minute), body)
+	unsigned := slack.Sign(signingSentinel, s.clock.Now(), body)
 	unsigned.Del("X-Slack-Signature")
 	cases := map[string]http.Header{
 		"a wrong secret": slack.Sign("guess", s.clock.Now(), body), "a stale timestamp": stale, "no signature": unsigned,
@@ -115,7 +118,8 @@ func TestAC16APressAtTheDeadlineIsLateAndOneTickBeforeCounts(t *testing.T) {
 			s.moveTo(approval.ExpiresAt.Add(-c.before))
 			s.pressAs(button(channels.PressApprove, saraSlack, approval))
 			expect(t, "status", s.engineStatus(runID), c.outcome)
-			if c.outcome == store.RunStopped && (!hasText(s.sent("chat.update"), "The time to answer ran out") || s.refusals(runID)[0] != "late") {
+			if c.outcome == store.RunStopped && (!hasText(s.sent("chat.update"), "The time to answer ran out") ||
+				s.refusals(runID)[0] != "late") {
 				t.Errorf("AC-27: got %v %v, want refused as late and the card expired", s.refusals(runID), s.sent("chat.update"))
 			}
 		})
@@ -131,16 +135,25 @@ func TestAC17TheConsoleMeetsTheSameDeadline(t *testing.T) {
 			s := newSlackSite(t, shape{})
 			_, approval := s.waiting()
 			s.moveTo(approval.ExpiresAt.Add(-c.before))
-			s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"sara","revision":1}`, c.status)
+			s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID,
+				`{"decision":"approved","by":"sara","revision":1}`, c.status)
 		})
 	}
 }
 
 func TestAC19AChangeOutsideWhatMayChangeIsRefusedServerSide(t *testing.T) {
-	for _, change := range []map[string]string{{"email": "x@y"}, {"amount": "abc"}, {"amount": "99999"}, {"amount": "NaN"}} {
+	for _, change := range []map[string]string{
+		{"email": "x@y"},
+		{amountKey: "abc"},
+		{amountKey: "99999"},
+		{amountKey: "NaN"},
+	} {
 		s := newSlackSite(t, shape{})
 		runID, approval := s.waiting()
-		submit := channels.Press{Kind: channels.PressSubmit, User: saraSlack, Approval: approval.ID, Revision: approval.Revision, Change: change}
+		submit := channels.Press{
+			Kind: channels.PressSubmit, User: saraSlack, Approval: approval.ID,
+			Revision: approval.Revision, Change: change,
+		}
 		status, body := s.pressAs(submit)
 		if status != http.StatusOK || !strings.Contains(body, `"response_action":"errors"`) {
 			t.Errorf("%v: got %d %s, want the field errors", change, status, body)
@@ -158,11 +171,16 @@ func TestAC21AHighRiskCardHasNoButtonsAndAForgedAnswerIsRefused(t *testing.T) {
 		t.Fatalf("got %v, want a card with no buttons", posted)
 	}
 	s.pressAs(button(channels.PressApprove, saraSlack, approval))
-	s.pressAs(channels.Press{Kind: channels.PressSubmit, User: saraSlack, Approval: approval.ID, Revision: 1, Change: map[string]string{"amount": "10"}})
-	if got := s.refusals(runID); len(got) != 2 || got[0] != "high-risk" || got[1] != "high-risk" || s.answers(approval.ID) != 0 {
+	s.pressAs(channels.Press{
+		Kind: channels.PressSubmit, User: saraSlack, Approval: approval.ID, Revision: 1,
+		Change: map[string]string{amountKey: "10"},
+	})
+	if got := s.refusals(runID); len(got) != 2 || got[0] != "high-risk" || got[1] != "high-risk" ||
+		s.answers(approval.ID) != 0 {
 		t.Fatalf("AC-22: got %v, want both forged answers refused by the engine", got)
 	}
-	s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"sara","revision":1}`, http.StatusOK)
+	s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"sara","revision":1}`,
+		http.StatusOK)
 	s.settle()
 	if !hasText(s.sent("chat.update"), "Approved by sara through console") {
 		t.Errorf("AC-28: got %v, want the card answered from the console", s.sent("chat.update"))
@@ -185,7 +203,8 @@ func TestAC28AnUnansweredHighRiskCardExpires(t *testing.T) {
 func TestAC39AConsoleAnswerStaysAnUnverifiedName(t *testing.T) {
 	s := newSlackSite(t, shape{})
 	runID, approval := s.waiting()
-	s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"kim","revision":1}`, http.StatusOK)
+	s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"kim","revision":1}`,
+		http.StatusOK)
 	s.settle()
 	answered, _ := s.store.Approval(approval.ID)
 	if !answered.Answers[0].Unverified || answered.Answers[0].By != "kim" || len(s.refusals(runID)) != 0 {
@@ -215,7 +234,10 @@ func TestAC12NoTokenOrSecretInEventsCardsOrLogs(t *testing.T) {
 	runID, approval := s.waiting()
 	s.pressAs(button(channels.PressApprove, nobodySlack, approval))
 	s.pressAs(button(channels.PressChange, saraSlack, approval))
-	s.pressAs(channels.Press{Kind: channels.PressSubmit, User: saraSlack, Approval: approval.ID, Revision: 1, Change: map[string]string{"amount": "120"}})
+	s.pressAs(channels.Press{
+		Kind: channels.PressSubmit, User: saraSlack, Approval: approval.ID, Revision: 1,
+		Change: map[string]string{amountKey: "120"},
+	})
 	all, _ := s.store.Events(runID, 0)
 	stream, _ := json.Marshal(all)
 	cards, _ := s.store.Cards(approval.ID)
@@ -224,8 +246,11 @@ func TestAC12NoTokenOrSecretInEventsCardsOrLogs(t *testing.T) {
 	for _, call := range s.fake.Sent() {
 		sent += string(call.Body) + call.Ref
 	}
-	for name, text := range map[string]string{"events": string(stream), "cards": string(kept), "slack": sent, "logs": s.logs.String()} {
-		for _, secret := range []string{sentinelSecret, sentinelToken, "response_url"} {
+	for name, text := range map[string]string{
+		"events": string(stream), "cards": string(kept), slackChannel: sent,
+		"logs": s.logs.String(),
+	} {
+		for _, secret := range []string{signingSentinel, botSentinel, "response_url"} {
 			if strings.Contains(text, secret) {
 				t.Errorf("got %s in the %s, want it nowhere", secret, name)
 			}

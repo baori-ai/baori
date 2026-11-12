@@ -36,7 +36,8 @@ func TestAC20AStalledPostNeverHoldsAConsoleAnswerAndShutdownStopsIt(t *testing.T
 	s.engine.Wait()
 	<-posting
 	asked := time.Now()
-	s.expectStatus(http.MethodPost, "/api/approvals/"+s.pendingID(), `{"decision":"approved","by":"sara","revision":1}`, http.StatusOK)
+	s.expectStatus(http.MethodPost, "/api/approvals/"+s.pendingID(),
+		`{"decision":"approved","by":"sara","revision":1}`, http.StatusOK)
 	s.engine.Wait()
 	if took := time.Since(asked); took > promptly {
 		t.Fatalf("the console answer took %v while a post was stalled, want it at once", took)

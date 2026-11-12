@@ -13,26 +13,37 @@ import (
 
 type block = map[string]any
 
+// The keys and the payload type Block Kit and the interactivity payload use more than once.
+const (
+	keyAction  = "action_id"
+	keyBlocks  = "blocks"
+	keyText    = "text"
+	keyType    = "type"
+	viewClosed = "view_closed"
+	keyChannel = "channel"
+	keyValue   = "value"
+)
+
 // valueOf is what a button carries: the approval and the revision of the values it shows, and nothing else.
 func valueOf(card channels.Card) string {
 	return card.ApprovalID + ":" + strconv.Itoa(card.Revision)
 }
 
 func text(kind, words string) block {
-	return block{"type": kind, "text": words}
+	return block{keyType: kind, keyText: words}
 }
 
 func section(words string) block {
-	return block{"type": "section", "text": text("mrkdwn", words)}
+	return block{keyType: "section", keyText: text("mrkdwn", words)}
 }
 
 func contextBlock(words string) block {
-	return block{"type": "context", "elements": []any{text("mrkdwn", words)}}
+	return block{keyType: "context", "elements": []any{text("mrkdwn", words)}}
 }
 
 // Message is the chat.postMessage body of a card, its fallback text first.
-func Message(channel string, card channels.Card) block {
-	return block{"channel": channel, "text": fallback(card), "blocks": Blocks(card)}
+func Message(channel string, card channels.Card) map[string]any {
+	return block{keyChannel: channel, keyText: fallback(card), keyBlocks: Blocks(card)}
 }
 
 func fallback(card channels.Card) string {
@@ -61,7 +72,8 @@ func valueLines(card channels.Card) string {
 	lines := make([]string, 0, len(card.Values))
 	for _, value := range card.Values {
 		if value.Changed {
-			lines = append(lines, fmt.Sprintf("*%s*: proposed %v, approved %v", label(value.Name), value.Proposed, value.Approved))
+			lines = append(lines, fmt.Sprintf("*%s*: proposed %v, approved %v", label(value.Name), value.Proposed,
+				value.Approved))
 			continue
 		}
 		lines = append(lines, fmt.Sprintf("*%s*: %v", label(value.Name), value.Proposed))
@@ -70,7 +82,8 @@ func valueLines(card channels.Card) string {
 }
 
 func facts(card channels.Card) string {
-	lines := []string{"*Risk*: " + orWord(card.Risk, "not stated"), "*Who may answer*: " + strings.Join(card.Approvers, ", ")}
+	lines := []string{"*Risk*: " + orWord(card.Risk, "not stated"), "*Who may answer*: " + strings.Join(card.Approvers,
+		", ")}
 	if !card.Deadline.IsZero() {
 		at := card.Deadline.Unix()
 		lines = append(lines, fmt.Sprintf("*Answer by*: <!date^%d^{date_short_pretty} at {time}|%s>", at,
@@ -130,19 +143,23 @@ func actions(card channels.Card) block {
 	for _, name := range card.Buttons() {
 		elements = append(elements, button(card, name))
 	}
-	return block{"type": "actions", "block_id": "baori_answer", "elements": elements}
+	return block{keyType: "actions", "block_id": "baori_answer", "elements": elements}
 }
 
 func button(card channels.Card, name string) block {
-	words := map[string]string{channels.PressApprove: "Approve", channels.PressRefuse: "Refuse", channels.PressChange: "Change"}
-	b := block{"type": "button", "action_id": name, "value": valueOf(card), "text": text("plain_text", words[name])}
+	words := map[string]string{
+		channels.PressApprove: "Approve", channels.PressRefuse: "Refuse",
+		channels.PressChange: "Change",
+	}
+	b := block{keyType: "button", keyAction: name, keyValue: valueOf(card), keyText: text("plain_text", words[name])}
 	switch name {
 	case channels.PressApprove:
 		b["style"] = "primary"
 	case channels.PressRefuse:
 		b["style"] = "danger"
 		b["confirm"] = block{
-			"title": text("plain_text", "Refuse this approval?"), "text": text("plain_text", "The run stops and nothing is sent."),
+			"title": text("plain_text", "Refuse this approval?"), keyText: text("plain_text",
+				"The run stops and nothing is sent."),
 			"confirm": text("plain_text", "Refuse"), "deny": text("plain_text", "Keep it open"),
 		}
 	}

@@ -31,7 +31,7 @@ func modelsServing(t *testing.T, env map[string]string, flags ...string) serving
 
 func anthropicTable(driver string) *connections.Table {
 	return &connections.Table{Format: 1, Connections: map[string]connections.Connection{
-		"anthropic": {Driver: driver, Env: []connections.EnvKey{{Setting: "key", Key: keyName}}},
+		"anthropic": {Driver: driver, Env: []connections.EnvKey{{Setting: keySetting, Key: keyName}}},
 	}}
 }
 
@@ -131,7 +131,7 @@ func TestAC28TheGuardCallsTheOpenAIAndTheLocalDriverThroughOneTable(t *testing.T
 		env   map[string]string
 	}{
 		"openai": {
-			tableOf("openai", connections.EnvKey{Setting: "key", Key: "OPENAI_API_KEY"}),
+			tableOf("openai", connections.EnvKey{Setting: keySetting, Key: "OPENAI_API_KEY"}),
 			map[string]string{"OPENAI_API_KEY": "sk-proj-fake-key"},
 		},
 		"local": {

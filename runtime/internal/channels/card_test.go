@@ -15,19 +15,28 @@ import (
 func refundNote() engine.ChannelNote {
 	return engine.ChannelNote{
 		Kind: engine.NoteRequested, Agent: "refund", Title: "Approve the refund", Risk: "medium",
-		Via: map[string]any{"slack": "#refund-approvals", "email": true},
+		Via: map[string]any{slackChannel: "#refund-approvals", "email": true},
 		Approval: store.Approval{
-			ID: "apr_1", RunID: "run_1", Approvers: []string{"support-lead"}, Count: 1, CanChange: []string{"amount", "note"},
+			ID: firstApproval, RunID: "run_1", Approvers: []string{supportLead}, Count: 1, CanChange: []string{
+				amountField,
+				noteField,
+			},
 			Status: store.ApprovalPending, Revision: 1, ExpiresAt: time.Unix(1793800800, 0),
-			Shows:    map[string]any{"order.id": "1042", "customer.name": "Ada Lovelace", "customer.email": "ada@example.com", "note": "x"},
-			Proposed: map[string]any{"amount": 140, "orderId": "1042"},
+			Shows: map[string]any{
+				"order.id": "1042", "customer.name": "Ada Lovelace",
+				"customer.email": "ada@example.com", noteField: "x",
+			},
+			Proposed: map[string]any{amountField: 140, "orderId": "1042"},
 		},
 	}
 }
 
 func TestAC38TheCardShowsOnlyWhatAPersonMayChange(t *testing.T) {
 	card := channels.Compose(refundNote(), "http://127.0.0.1:4317/")
-	want := []channels.Value{{Name: "amount", Proposed: 140, Approved: 140}, {Name: "note", Proposed: "x", Approved: "x"}}
+	want := []channels.Value{{Name: amountField, Proposed: 140, Approved: 140}, {
+		Name: noteField, Proposed: "x",
+		Approved: "x",
+	}}
 	if !reflect.DeepEqual(card.Values, want) || card.RunLink != "http://127.0.0.1:4317/?run=run_1" {
 		t.Errorf("got %+v %s, want the amount and note only, and the run page link", card.Values, card.RunLink)
 	}
@@ -69,8 +78,8 @@ func TestACardMovesThroughItsStates(t *testing.T) {
 
 func TestAC3AChangedValueShowsBothAndAnEqualOneDoesNot(t *testing.T) {
 	note := refundNote()
-	note.Approval.Agreed = map[string]any{"amount": 120.0, "note": "x"}
-	note.Approval.Answers = []store.Answer{{By: "sara", Decision: store.ApprovalApproved}}
+	note.Approval.Agreed = map[string]any{amountField: 120.0, noteField: "x"}
+	note.Approval.Answers = []store.Answer{{By: saraName, Decision: store.ApprovalApproved}}
 	card := channels.Compose(note, "")
 	if !card.Values[0].Changed || card.Values[0].Approved != 120.0 || card.Values[1].Changed {
 		t.Errorf("got %+v, want only the amount changed", card.Values)
@@ -78,14 +87,14 @@ func TestAC3AChangedValueShowsBothAndAnEqualOneDoesNot(t *testing.T) {
 	if card.Answers[0].Via != "console" {
 		t.Errorf("got %q, want an answer with no channel read as the console", card.Answers[0].Via)
 	}
-	note.Approval.Agreed = map[string]any{"amount": 140.0}
+	note.Approval.Agreed = map[string]any{amountField: 140.0}
 	if channels.Compose(note, "").Values[0].Changed {
 		t.Error("got 140.0 over 140 read as a change")
 	}
 }
 
 func TestAC20AFailureIsNamedByItsReasonOnly(t *testing.T) {
-	err := &channels.SendError{Reason: "ratelimited"}
+	err := &channels.SendError{Reason: rateLimited}
 	if err.Error() != "the channel refused the call: ratelimited" {
 		t.Errorf("got %q", err.Error())
 	}

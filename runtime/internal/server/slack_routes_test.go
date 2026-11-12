@@ -15,7 +15,7 @@ func TestAC15AnAnswersRouteNeedsAChannelAndAPressNeedsFakes(t *testing.T) {
 	s := newSlackSite(t, shape{})
 	_, approval := s.waiting()
 	body := slack.Body(button(channels.PressApprove, saraSlack, approval))
-	header := slack.Sign(sentinelSecret, s.clock.Now(), body)
+	header := slack.Sign(signingSentinel, s.clock.Now(), body)
 	if status, _ := s.postTo("/webhooks/teams/answers", header, body); status != http.StatusNotFound {
 		t.Errorf("got %d, want 404 for a connection with no channel", status)
 	}

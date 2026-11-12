@@ -3,7 +3,7 @@ id: "TD-01M77BT4DY074J38HPQNFTNVYM"
 title: "golangci-lint findings in the L9 channel code and tests"
 kind: "debt"
 severity: "low"
-status: "open"
+status: "closed"
 files: []
 found_in:
   change: "01M778JVM53HGXA10T5MRD83RG"
@@ -14,7 +14,7 @@ session: "c0aee51e-6903-4ec4-9444-a380e68c7661"
 created_at: "2026-11-12T07:50:59.752Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "npm run lint:go reports 0 issues: repeated strings are constants, long lines are wrapped, slack.Message and slack.Modal return a map, sentinels have plain names, and the long functions are split."
 ---
 
 ## What

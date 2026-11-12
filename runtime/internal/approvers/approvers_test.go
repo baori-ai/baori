@@ -28,12 +28,12 @@ func TestLookupMapsOnlyAnExactUserID(t *testing.T) {
 	cases := []struct {
 		name, connection, user, want string
 	}{
-		{"AC-41: the exact Slack user id maps sara", "slack", "U01SUPPORT1", "sara"},
-		{"AC-41: a display name maps nobody", "slack", "sara", ""},
-		{"AC-41: an email maps nobody", "slack", "sara@acme.example", ""},
-		{"AC-4: an unknown user id maps nobody", "slack", "U09NOBODY1", ""},
+		{"AC-41: the exact Slack user id maps sara", slackChannel, "U01SUPPORT1", saraName},
+		{"AC-41: a display name maps nobody", slackChannel, saraName, ""},
+		{"AC-41: an email maps nobody", slackChannel, "sara@acme.example", ""},
+		{"AC-4: an unknown user id maps nobody", slackChannel, "U09NOBODY1", ""},
 		{"AC-41: the id under another connection maps nobody", "teams", "U01SUPPORT1", ""},
-		{"an empty user maps nobody", "slack", "", ""},
+		{"an empty user maps nobody", slackChannel, "", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -50,13 +50,13 @@ func TestLookupMapsOnlyAnExactUserID(t *testing.T) {
 
 func TestAC23ARemovedEntryStopsMappingAtOnce(t *testing.T) {
 	f := written(t, file)
-	if _, found, _ := f.Lookup("slack", "U01SUPPORT1"); !found {
+	if _, found, _ := f.Lookup(slackChannel, "U01SUPPORT1"); !found {
 		t.Fatal("got unmapped before the removal, want sara")
 	}
 	if err := os.WriteFile(f.Path, []byte(`{"format":1,"people":{}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, found, _ := f.Lookup("slack", "U01SUPPORT1"); found {
+	if _, found, _ := f.Lookup(slackChannel, "U01SUPPORT1"); found {
 		t.Error("got mapped after the removal, want unmapped")
 	}
 }
@@ -70,12 +70,13 @@ func TestAFileThatCannotBeTrustedMapsNobody(t *testing.T) {
 		{"no path", File{}, false},
 		{"a missing file", File{Path: filepath.Join(t.TempDir(), "none.json")}, false},
 		{"not JSON", written(t, "{"), true},
-		{"a display name in place of an id", written(t, `{"format":1,"people":{"sara":{"roles":[],"channels":{"slack":"Sara"}}}}`), true},
+		{"a display name in place of an id", written(t,
+			`{"format":1,"people":{"sara":{"roles":[],"channels":{"slack":"Sara"}}}}`), true},
 		{"a directory", File{Path: t.TempDir()}, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, found, err := c.file.Lookup("slack", "Sara")
+			_, found, err := c.file.Lookup(slackChannel, "Sara")
 			if found || (err != nil) != c.err {
 				t.Errorf("got %v %v, want unmapped with error %v", found, err, c.err)
 			}
@@ -96,12 +97,12 @@ func TestASchemaThatDoesNotCompileMapsNobody(t *testing.T) {
 }
 
 func TestSlotJudgesAVerifiedIdentity(t *testing.T) {
-	open := store.Approval{Approvers: []string{"support-lead", "finance"}, Count: 2}
+	open := store.Approval{Approvers: []string{supportLead, financeRole}, Count: 2}
 	answered := open
-	answered.Answers = []store.Answer{{Slot: "support-lead", By: "sara"}}
+	answered.Answers = []store.Answer{{Slot: supportLead, By: saraName}}
 	other := open
-	other.Answers = []store.Answer{{Slot: "finance", By: "olu"}}
-	sara := Identity{Name: "sara", Roles: []string{"support-lead"}}
+	other.Answers = []store.Answer{{Slot: financeRole, By: "olu"}}
+	sara := Identity{Name: saraName, Roles: []string{supportLead}}
 	cases := []struct {
 		name     string
 		approval store.Approval
@@ -110,12 +111,23 @@ func TestSlotJudgesAVerifiedIdentity(t *testing.T) {
 		slot     string
 		err      error
 	}{
-		{"a role names the slot", open, sara, events.Actor{}, "support-lead", nil},
-		{"the identity names the slot", open, Identity{Name: "finance"}, events.Actor{}, "finance", nil},
-		{"AC-5: no slot for the roles", open, Identity{Name: "kim", Roles: []string{"warehouse"}}, events.Actor{}, "", ErrIneligible},
-		{"AC-6: the run's own starter", open, sara, events.Actor{Kind: events.ActorKey, Name: "sara"}, "", ErrStarter},
+		{"a role names the slot", open, sara, events.Actor{}, supportLead, nil},
+		{"the identity names the slot", open, Identity{Name: financeRole}, events.Actor{}, financeRole, nil},
+		{
+			"AC-5: no slot for the roles", open,
+			Identity{Name: "kim", Roles: []string{"warehouse"}},
+			events.Actor{},
+			"",
+			ErrIneligible,
+		},
+		{"AC-6: the run's own starter", open, sara, events.Actor{Kind: events.ActorKey, Name: saraName}, "", ErrStarter},
 		{"AC-7: an identity that answered already", answered, sara, events.Actor{}, "", store.ErrAlreadyAnswered},
-		{"AC-18: its slot taken by another", other, Identity{Name: "maya", Roles: []string{"finance"}}, events.Actor{}, "", store.ErrAlreadyAnswered},
+		{
+			"AC-18: its slot taken by another", other,
+			Identity{Name: "maya", Roles: []string{financeRole}},
+			events.Actor{},
+			"", store.ErrAlreadyAnswered,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -126,3 +138,10 @@ func TestSlotJudgesAVerifiedIdentity(t *testing.T) {
 		})
 	}
 }
+
+const (
+	financeRole  = "finance"
+	saraName     = "sara"
+	slackChannel = "slack"
+	supportLead  = "support-lead"
+)
