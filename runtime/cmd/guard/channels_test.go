@@ -9,6 +9,18 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
+func TestAC38TheRunPageLinkReachesTheConsoleWhateverTheListenAddress(t *testing.T) {
+	cases := map[string]string{
+		":8080": "http://localhost:8080", "0.0.0.0:4317": "http://localhost:4317", "[::]:4317": "http://localhost:4317",
+		"127.0.0.1:9": "http://127.0.0.1:9", "http://guard.local:80": "http://guard.local:80", "nohost": "http://nohost",
+	}
+	for addr, want := range cases {
+		if got := consoleOf(serveOptions{addr: addr}); got != want {
+			t.Errorf("%s: got %s, want %s", addr, got, want)
+		}
+	}
+}
+
 func TestAC35TheGuardHoldsAChannelForEachSignedSlackConnection(t *testing.T) {
 	table := &connections.Table{Connections: map[string]connections.Connection{
 		driverSlack: {
