@@ -2,6 +2,8 @@ import { Approval } from '../../steps/Approval.js'
 import { Notification } from '../../steps/Notification.js'
 import { notAStep } from '../../errors/declarations.js'
 import type { NodeKind } from '../../flow/nodes.js'
+import { resolveKnowledge } from '../memory/resolve-knowledge.js'
+import { resolveMemory } from '../memory/resolve-memory.js'
 import { resolveApproval } from './approval.js'
 import { resolveGate } from './gate.js'
 import { resolveNotify } from './notify.js'
@@ -24,10 +26,6 @@ function notify(request: Request): Resolved {
   throw notAStep(where.cls)
 }
 
-function unresolved(request: Request): Resolved {
-  throw notAStep(request.line.where.cls)
-}
-
 const resolvers: Readonly<Record<NodeKind, Resolver>> = {
   step: resolveStep,
   parallel: resolveParallel,
@@ -35,8 +33,8 @@ const resolvers: Readonly<Record<NodeKind, Resolver>> = {
   wait: resolveWait,
   approval,
   notify,
-  memory: unresolved,
-  knowledge: unresolved,
+  memory: resolveMemory,
+  knowledge: resolveKnowledge,
 }
 
 /** Resolves one line of the flow by its kind. */

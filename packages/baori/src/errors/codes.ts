@@ -1,5 +1,6 @@
 import { approverCodes } from './config/approvers.js'
 import { connectorCodes } from './connectors/codes.js'
+import { memoryCodes } from './memory/codes.js'
 
 /** Every entry of the framework error catalog, one per sentence. */
 export const catalogCodes = [
@@ -140,6 +141,7 @@ export const catalogCodes = [
   'connection-bad-address',
   'connection-insecure-address',
   ...connectorCodes,
+  ...memoryCodes,
   ...approverCodes,
 ] as const
 

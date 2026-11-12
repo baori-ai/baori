@@ -232,4 +232,23 @@ These stop the build before `baori.config.ts` is imported, except `missing-class
 | `approvers-outside-file` | `<file> calls defineApprovers. Declare approvers in config/approvers.ts only.` | `defineApprovers` in another config file | Move it to `config/approvers.ts` |
 | `approver-bad-entry` | `Approver <identity> in config/approvers.ts <why>. Fix the entry and build again.`, where why names a value that is not a Slack user id, a user id two people share, a channel no connection declares, a connection whose package declares no approval channel, or an identity not in kebab-case | A wrong entry in `config/approvers.ts` | Give the member id from the person's Slack profile and a connection whose package declares an approval channel |
 
+## Memory and knowledge
+
+| Code | Sentence | Cause | Fix |
+| --- | --- | --- | --- |
+| `memory-wrong-class` | `<Class> is used with .<verb>() <place>, but it does not extend Memory. Make it extend Memory.` | A recall, remember or forget line names a class that is not a Memory | Extend Memory |
+| `knowledge-wrong-class` | `<Class> is searched <place>, but it does not extend Knowledge. Make it extend Knowledge.` | A search line names a class that is not a Knowledge set | Extend Knowledge |
+| `memory-no-about` | `<Class> keeps one record per <kind>, but the line <place> does not say which <kind>, and no earlier line of <Class> does. Add .about((c) => c.input.<id>) to it; the subject is never chosen for you, not even the actor.` | A memory with a subject on a line with no `.about()` and no earlier line of the same memory that names it (ruling D) | Add `.about(...)` |
+| `memory-about-no-subject` | `<Class> has no subject, so it keeps one record for the installation, and .about() <place> names nothing. Remove .about(), or give the class a subject such as subject = 'customer'.` | `.about()` on a memory with no subject | Remove it, or add a subject |
+| `memory-bad-subject` | `<Class> has the subject '<kind>', which is not a kind Baori can keep a record under. Write one lower-case word such as customer or order; thread and installation are reserved.` | A subject that is not a lower-case kind, or a reserved one | Rename the subject |
+| `store-bad-name` | `<Class> would be granted as <name>, which is not a name Baori can grant. Name the class as a noun for what is kept, such as CustomerNotes; the name conversation is reserved.` | The kebab-case name with its package prefix is not a grant name, or is `conversation` | Rename the class |
+| `store-bad-number` | `<Class> has <property> = <value>, but <property> is a whole number above 0. Write it as a number, such as <property> = 30.` | `keepDays` or `maxKb` is not a whole number above 0 | Write a whole number |
+| `memory-misplaced-part` | `.<part>() <place> applies to a remember line, but the line is a <verb>. Move .<part>() to the .remember(<Class>) line.` | `.with`, `.increment` or `.append` on a recall or forget line | Move it to the remember line |
+| `memory-field-unknown` | `<Class> has no field <field>, named <place>. Name only <fields>, or add the field to the shape.` | `.with`, `.increment` or `.append` names a field the shape lacks | Fix the name, or grow the shape |
+| `memory-field-type` | `.<part>('<field>') <place> needs a number (or a list), but <field> in the shape of <Class> is not one. Change the field in the shape, or name another field.` | `.increment` on a field that is not a number, or `.append` on one that is not a list | Name a field of the right type |
+| `knowledge-no-for` | `The search of <Class> <place> has no question. Add .for((c) => c.input.question) to the line.` | A search line with no `.for()` | Add `.for(...)` |
+| `knowledge-no-sources` | `<Class> names no source in from. Add from = 'knowledge/<folder>', or a list of folder(...) and source(...).` | A knowledge class with no `from`, or only empty paths | Add a source |
+| `knowledge-source-looser` | `<Class> is <set>, but its source <source> says <class>, which is looser. A source may be stricter than its set, never looser: write .dataClass('<set>') or a stricter class.` | A source's `.dataClass()` is looser than the set's (public, internal, personal, secret from loosest) | Make the source as strict or stricter |
+| `knowledge-unknown-connection` | `<Class> reads source('<connection>', ...), but config/connections.ts has no connection <connection>. Add it there, or name a connection it has.` | A connection source names a connection the project does not have | Add or fix the connection |
+
 An error inside a sub-agent keeps its code and is prefixed with the parent line: `In <Class> <place>: <sentence>`.

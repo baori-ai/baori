@@ -5,7 +5,8 @@ const guards = ['optional', 'condition', 'after'] as const
 export const keyOrders: Readonly<Record<string, readonly string[]>> = {
   root: [
     ...['plan', 'agent', 'namespace', 'module', 'version', 'title', 'risk', 'manifest'],
-    ...['connections', 'input', 'output', 'outputReads', 'budget', 'steps', 'onFailed'],
+    ...['connections', 'memory', 'knowledge', 'input', 'output', 'outputReads', 'budget'],
+    ...['steps', 'onFailed'],
   ],
   tool: [
     ...[
@@ -38,6 +39,14 @@ export const keyOrders: Readonly<Record<string, readonly string[]>> = {
   wait: [...head, 'for', 'until'],
   agent: [...head, 'agent', ...guards, 'reads', 'plan', 'otherwise'],
   parallel: [...head, 'steps'],
+  memory: [
+    ...[...head, 'memory', 'verb', 'subjectKind', ...guards, 'aboutReads', 'reads', 'fields'],
+    ...['increment', 'append', 'shape', 'keepDays', 'maxKb', 'purpose', 'otherwise'],
+  ],
+  knowledge: [
+    ...[...head, 'set', 'verb', 'subjectKind', ...guards, 'forReads', 'aboutReads', 'reads'],
+    ...['dataClass', 'sources', 'maxKb', 'embedding', 'modelShaping', 'purpose', 'otherwise'],
+  ],
   condition: ['reads', 'label', 'check'],
   otherwise: ['action', 'to', 'via', 'reason'],
   retry: ['tries', 'backoff', 'timeout'],
