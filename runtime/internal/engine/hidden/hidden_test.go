@@ -94,3 +94,31 @@ func TestASetWithNothingToHideOrNoSetAtAllChangesNothing(t *testing.T) {
 		t.Errorf("no set changed the text: %q", got)
 	}
 }
+
+func TestAc60APersonalValueAMemoryLineRecallsOrRemembersIsHiddenInEveryLaterEventAndLogLine(t *testing.T) {
+	shape := []byte(`{"type":"object","properties":{"name":{"type":"string","dataClass":"personal"},` +
+		`"lastTopic":{"type":"string"}}}`)
+	kept := &plan.Plan{Steps: []plan.Step{
+		{ID: "notes", Kind: plan.KindMemory, Shape: shape},
+		{ID: "rememberNotes", Kind: plan.KindMemory, Shape: shape},
+	}}
+	set := hidden.New(kept, []byte(secret), nil)
+	set.Kept("notes", map[string]any{"name": "Saskia Verhoeven", "lastTopic": "refund"})
+	set.Kept("rememberNotes", map[string]any{"name": "Joris Bakker"})
+	got := set.Event(events.Event{
+		Input: map[string]any{"name": "Saskia Verhoeven", "topic": "refund"}, Content: "Hi Joris Bakker",
+	})
+	expectText(t, got.Input.(map[string]any)["name"].(string), "hidden:personal")
+	expectText(t, got.Input.(map[string]any)["topic"].(string), "refund")
+	expectText(t, got.Content, "Hi hidden:personal")
+	expectText(t, set.Text("draft for Saskia Verhoeven failed"), "draft for hidden:personal failed")
+	set.Kept("other", map[string]any{"name": "Nadia"})
+	expectText(t, set.Text("Nadia"), "Nadia")
+}
+
+func expectText(t *testing.T, got, want string) {
+	t.Helper()
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

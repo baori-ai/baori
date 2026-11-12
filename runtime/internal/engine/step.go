@@ -169,6 +169,8 @@ func (r *runner) conclude(ctx context.Context, a at, res store.StepResult) flow 
 	final.Input = a.input
 	final.Untrusted = res.Untrusted || a.step.Untrusted || a.frame.scope.ReadsUntrusted(a.reads)
 	r.hidden.Learn(a.key, final.Output)
+	r.hidden.Kept(a.key, final.Output)
+	r.hidden.Kept(a.key, a.input)
 	r.emitFinished(a, final)
 	r.save(a.path, final)
 	r.emitCost(a, final)
@@ -182,6 +184,7 @@ func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 	case events.StatusDone, events.StatusSkipped:
 		if !isContainer(a.step.Kind) {
 			r.hidden.Learn(a.key, res.Output)
+			r.hidden.Kept(a.key, res.Output)
 			a.frame.scope.Set(a.key, res.Output, res.Untrusted, res.UntrustedFields...)
 		}
 		return flow{}

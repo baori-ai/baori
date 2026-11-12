@@ -1,5 +1,6 @@
-// Package hidden keeps what a run's events and logs never carry in clear (rule 5): every subject id a memory or
-// knowledge line of the plan names, each shown as its digest instead.
+// Package hidden keeps what a run's events and logs never carry in clear: every subject id a memory or knowledge line
+// of the plan names, each shown as its digest instead (rule 5), and every personal field value a memory line recalls or
+// remembers, shown as hidden:personal.
 package hidden
 
 import (
@@ -26,16 +27,18 @@ type aboutRead struct {
 // shown as its digest instead. Captured content follows the same rule, so the run input and the outputs of steps show
 // the digest where the id was.
 type Set struct {
-	mu    sync.Mutex
-	key   []byte
-	reads []aboutRead
-	ids   map[string]string
+	mu       sync.Mutex
+	key      []byte
+	reads    []aboutRead
+	ids      map[string]string
+	personal map[string][]string
 }
 
 // New starts the set of a run from the lines of its plan, the key subject ids are digested under and the run input.
 func New(top *plan.Plan, key []byte, input any) *Set {
-	h := &Set{key: key, ids: map[string]string{}}
+	h := &Set{key: key, ids: map[string]string{}, personal: map[string][]string{}}
 	collectAbout(top.Steps, &h.reads)
+	collectPersonal(top.Steps, h.personal)
 	h.Learn(plan.InputRoot, input)
 	return h
 }
