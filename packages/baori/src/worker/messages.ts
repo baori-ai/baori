@@ -14,6 +14,9 @@ export const callRoutes = [
 
 export type CallRoute = (typeof callRoutes)[number]
 
+/** The route the guard tells the front what a memory or search line did on, outside a live run. */
+export const reportRoute = '/report'
+
 /** The part of a memory or knowledge line a /map call asks for: what .about, .with or .for reads. */
 export const mapParts = ['about', 'with', 'for'] as const
 
