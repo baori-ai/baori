@@ -38,7 +38,7 @@ func refundTicket() map[string]any {
 	}
 }
 
-func mapTo(input map[string]any, reads ...string) func(wire.MapRequest) (wire.MapResponse, error) {
+func mapTo(input any, reads ...string) func(wire.MapRequest) (wire.MapResponse, error) {
 	return func(wire.MapRequest) (wire.MapResponse, error) {
 		return wire.MapResponse{Input: input, Reads: reads}, nil
 	}
@@ -73,9 +73,21 @@ func scriptRefund(b *bench, total float64) {
 			"id": customerID, "name": customerName, "email": "n@x.example", "since": "2023",
 		}).Execute,
 	})
+	scriptKept(s)
 	scriptFraud(s)
 	scriptDecision(s, total)
 	scriptEnd(s)
+}
+
+func scriptKept(s *workertest.Stub) {
+	s.On("customerNotes", workertest.Script{Map: mapTo(customerID, "input.customerId")})
+	s.On("policies", workertest.Script{Map: mapTo("The jacket arrived torn.", bodyRead)})
+	s.On("rememberCustomerNotes", workertest.Script{Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+		if req.Part == wire.PartWith {
+			return wire.MapResponse{Input: map[string]any{"lastTopic": "refund"}, Reads: []string{"type"}}, nil
+		}
+		return wire.MapResponse{Input: customerID, Reads: []string{"input.customerId"}}, nil
+	}})
 }
 
 func scriptFraud(s *workertest.Stub) {
@@ -167,6 +179,13 @@ func exampleStartedPaths(t *testing.T) []string {
 		}
 	}
 	return paths
+}
+
+func withKeptLines(paths []string) []string {
+	notify := slices.Index(paths, "refundIssued")
+	kept := append([]string{"customerNotes", "policies"}, paths[:notify]...)
+	kept = append(kept, "rememberCustomerNotes")
+	return append(kept, paths[notify:]...)
 }
 
 // groupOrderFree sorts each run of paths under the parallel group, whose children start in no fixed order.
