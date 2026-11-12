@@ -197,3 +197,12 @@ func listCheck(inner func(list []any, at string) []Problem) check {
 		return inner(list, at)
 	}
 }
+
+// buildUntrusted reads the trust mark of a run input field (ruling A). It is an annotation the guard reads to mark the
+// field's value untrusted, so it checks nothing about the value; it must be a boolean.
+func buildUntrusted(_ *compiler, _ source, value any) (check, error) {
+	if _, ok := value.(bool); !ok {
+		return nil, fmt.Errorf("must be a boolean")
+	}
+	return func(any, string) []Problem { return nil }, nil
+}

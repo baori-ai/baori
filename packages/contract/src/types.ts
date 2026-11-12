@@ -620,7 +620,7 @@ export interface Retry {
   timeout?: Duration
 }
 /**
- * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
  */
 export interface Schema2 {
   [k: string]: unknown
@@ -637,7 +637,7 @@ export interface Retry1 {
   timeout?: Duration
 }
 /**
- * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
  */
 export interface Schema3 {
   [k: string]: unknown
@@ -667,7 +667,7 @@ export interface FailureAction1 {
   reason?: string
 }
 /**
- * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
  */
 export interface Schema4 {
   [k: string]: unknown
@@ -1501,7 +1501,7 @@ export interface ConnectorTool {
   path?: string
 }
 /**
- * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
  */
 /**
  * The pinned tool list of one mcp connection, .baori/pinned/<connection>.json, written by baori build and baori connections:accept and committed. A build compares the server's list with it and stops on any difference. It never holds a key, a token or a request header.
@@ -1548,7 +1548,7 @@ export interface PinnedTool {
   hash: string
 }
 /**
- * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
  */
 /**
  * The recorded answers of one connection, .baori/pinned/<connection>.answers.json, written by baori connections:record and committed. On fakes a recorded answer answers the same call of the same tool. It never holds a key, a token or a request header.
