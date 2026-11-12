@@ -80,3 +80,7 @@ Runs one call of a pinned MCP tool once, through the guard, and stores the answe
 Writes a new connector package from fixed templates into `connector-<name>/` under the working directory: `@baori/connector-<name>`, or `@<scope>/baori-connector-<name>` with `--scope`. A folder that is already there stops it and is not touched. The package passes the connector suite with one example tool.
 
 These three are described on [the connectors page](../../../../instructions/connectors/README.md) and [the authoring page](../../../../instructions/connectors/authoring.md).
+
+## `baori make:memory <Name> [--module <module>] [--agent <agent>] [--subject <kind>]` and `baori make:knowledge <Name> [--module <module>] [--agent <agent>]`
+
+Writes one class into the folder of its layer: `app/memory/` or `app/knowledge/` for the whole business, `app/<module>/memory/` or `app/<module>/knowledge/` for a module, and `app/<module>/agents/<agent>/` for one agent. The name is a noun for what is kept, such as `CustomerNotes` or `Policies`; a name ending in `Memory` or `Knowledge`, or the reserved `Conversation`, is refused. A memory gets a subject (`customer` unless `--subject` names another), a purpose sentence, `keepDays = 365` and a shape whose free text has a maximum length; a knowledge set gets a purpose and `from = 'knowledge/<name>'`. A file that is already there stops it and is not touched. It then prints the flow lines and the grant: a memory is recalled before the reply and remembered after it with `.orContinue()`, so a failed note never fails the reply.

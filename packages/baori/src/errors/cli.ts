@@ -2,7 +2,8 @@ import { BuildError } from './BuildError.js'
 
 const commands =
   'Run baori build, baori dev, baori doctor, baori explain, baori story, baori entries:list, ' +
-  'baori connections:accept, baori connections:record, baori make:connector, baori key:create, ' +
+  'baori connections:accept, baori connections:record, baori make:connector, baori make:memory, ' +
+  'baori make:knowledge, baori key:create, ' +
   'baori key:list, baori key:revoke, baori subject:show or baori subject:erase.'
 
 export function badCommand(given: string | undefined): BuildError {

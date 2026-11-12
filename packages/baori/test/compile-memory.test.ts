@@ -161,7 +161,7 @@ void test('FR-14: every memory and knowledge stop sentence has a code in the lis
   )
   for (const code of memoryCodes) {
     assert.ok(catalogCodes.includes(code), `${code} is not in the codes list`)
-    const row = catalog.split('\n').find((line) => line.startsWith(`| \`${code}\` |`)) ?? ''
+    const row = catalog.split('\n').find((line) => line.startsWith(`| \`${code}\` `)) ?? ''
     assert.ok(row.split('|').length >= 6, `${code} has no catalog row`)
   }
 })
