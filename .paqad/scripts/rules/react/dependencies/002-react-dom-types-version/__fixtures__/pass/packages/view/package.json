@@ -1,0 +1,11 @@
+{
+  "name": "view-sample",
+  "dependencies": {
+    "react": "19.4.0",
+    "react-dom": "19.4.2"
+  },
+  "devDependencies": {
+    "@types/react": "^19.4.0",
+    "@types/react-dom": "~19.4.1"
+  }
+}
