@@ -46,7 +46,7 @@
         "field": "id"
       }
     },
-    "suite": 2,
+    "suite": 3,
     "baori": ">=0.1.0",
     "env": [
       "STRIPE_API_KEY",

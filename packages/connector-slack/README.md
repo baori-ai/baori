@@ -75,6 +75,10 @@ entry.webhook('slack', Agent).signedWith('slack')
 
 The guard checks the X-Slack-Signature and X-Slack-Request-Timestamp headers over the raw body and a five minute timestamp window before anything runs, and a retry with the same `event_id` answers the run it first started. Set `SLACK_SIGNING_SECRET` in `.env` or the environment; `baori doctor` shows the connection grey until it is set. See [Webhooks](../../docs/instructions/webhooks/README.md).
 
+## Approvals
+
+The package declares an approval channel: `"approvals": { "channel": "slack", "scopes": ["chat:write"] }`. An approval in `agent.yaml` that names the connection, such as `slack: '#refund-approvals'`, posts an approval card there through the customer's own Slack app, and an approver answers with its buttons. The guard composes the card, verifies every answer with the same signing secret, and maps the Slack user id to an approver through `config/approvers.ts`. Slack carries the question and the answer only; the approval rules stay in the guard. See [Approval channels](../../docs/instructions/approval-channels/README.md).
+
 ## Check it
 
 ```sh

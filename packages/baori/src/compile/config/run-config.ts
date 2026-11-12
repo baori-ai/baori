@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { connectionsFormat } from '@baori/contract'
 
+import { compileApprovers } from '../../approvers/compile-approvers.js'
 import { withSpecHosts } from '../../connectors/openapi/hosts.js'
 import { connectorPackages, withPackageHosts } from '../../connectors/package/registry.js'
 import { BuildError } from '../../errors/BuildError.js'
@@ -60,7 +61,11 @@ export async function runConfig(root: string, limitMs = 10_000): Promise<ConfigC
     const described = withSpecHosts(root, compiled.connections)
     const packages = connectorPackages(root)
     const hosted = withPackageHosts(described, packages)
-    return { ...compiled, ...withPackageSigning(hosted, compiled.keys, packages) }
+    const signed = withPackageSigning(hosted, compiled.keys, packages)
+    if (compiled.approvers === undefined) return { ...compiled, ...signed }
+    const sources = { connections: signed.connections, packages }
+    const approvers = compileApprovers(compiled.approvers, sources)
+    return { ...compiled, ...signed, compiledApprovers: approvers }
   }
   const { file, code, message } = answer.problem
   if (isCode(code)) throw new BuildError(code, message)

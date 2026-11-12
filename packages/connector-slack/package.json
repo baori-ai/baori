@@ -46,7 +46,13 @@
         "field": "event_id"
       }
     },
-    "suite": 2,
+    "approvals": {
+      "channel": "slack",
+      "scopes": [
+        "chat:write"
+      ]
+    },
+    "suite": 3,
     "baori": ">=0.1.0",
     "env": [
       "SLACK_BOT_TOKEN",
