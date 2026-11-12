@@ -4251,7 +4251,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/project/standard-schema/004-meta-not-describe.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:51:24.418Z
+        fixtures_passed: true
   - id: RL-8513
     source: docs/instructions/rules/project/standard-schema.md
     text: Call .meta() last in a Zod chain, after .refine(), .optional() and similar methods.
