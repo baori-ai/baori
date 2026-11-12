@@ -1,0 +1,59 @@
+{
+  "id": "D-01M77PQ1Z8CD2HZ9BHZA2YTHGC",
+  "category": "architecture-path",
+  "title": "RL-fed6: should validation errors list every problem or only the first?",
+  "context": "Rule RL-fed6 forbids allErrors on validators of runtime data, but newAjv in packages/contract/src/validate.ts serves both build-time declarations (manifest, plan) and runtime data (checkValue, connector answers). The contract docs promise the check* functions report every problem at once. The script flags any allErrors in a file that imports ajv.",
+  "options": [
+    {
+      "option_key": "first-only",
+      "label": "Drop allErrors everywhere: manifest, plan and runtime checks report only the first problem; update docs and tests",
+      "one_line_preview": "Drop allErrors everywhere: manifest, plan and runtime checks report only the first problem; update docs and tests",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "split",
+      "label": "Keep allErrors for declaration validators in a separate Ajv (every problem at once), runtime-data validators report the first problem, and narrow the script to the runtime Ajv",
+      "one_line_preview": "Keep allErrors for declaration validators in a separate Ajv (every problem at once), runtime-data validators report the first problem, and narrow the script to the runtime Ajv",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "held",
+      "label": "Keep 006-ajv-all-errors held for a later change",
+      "one_line_preview": "Keep 006-ajv-all-errors held for a later change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "split",
+  "created_at": "2026-11-12T11:01:33.288Z",
+  "status": "resolved",
+  "change": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "D-01M6H0BYSX3BHR975F5G5ZR0TN chose first-only for compiler BuildErrors in a flow, a different surface; the contract check* docs still promise every problem at once, so that ruling does not settle Ajv allErrors for declarations vs runtime data. Worth showing the owner as context."
+  },
+  "chosen": "split",
+  "rationale": "Owner chose this in the spec questions round",
+  "resolved_at": "2026-11-12T11:05:17.311Z",
+  "decision_id": "D-01M77PQ1Z8CD2HZ9BHZA2YTHGC",
+  "fingerprint": "sha256:7031ea803a1f6443fcf9f50a04e494a2c33d7d8e0fe7ef7bc7b57d8cab9e0ad0",
+  "question": "RL-fed6: should validation errors list every problem or only the first?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "ttl_until": "2027-02-10T11:01:33.288Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "split",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T11:05:17.311Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose this in the spec questions round"
+  }
+}
