@@ -43,5 +43,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: add --no-experimental-sqlite to the sealed flags, prove it, close the TD"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-ae66",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

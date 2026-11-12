@@ -18,7 +18,7 @@ import { entryCases } from './entry-error-cases.js'
 import { approverCases } from './cases/approver-error-cases.js'
 import { webhookCases } from './cases/webhook-error-cases.js'
 import { keyCases } from './key-error-cases.js'
-import { compile, refuses, rootOf } from './__fixtures__/compile.js'
+import { compile, refuses, rootOf, stepsOf } from './__fixtures__/compile.js'
 import { Unfaked } from './__fixtures__/worker-shop/app/tools/steps.js'
 import { shopPlan, shopRoot } from './worker-support.js'
 
@@ -79,7 +79,11 @@ async function brokenStart(): Promise<void> {
 
 async function misfit(): Promise<void> {
   const whole = await plan()
-  await startWorker({ root: shopRoot, plan: { ...whole, steps: whole.steps.slice(1) }, port: 0 })
+  await startWorker({
+    root: shopRoot,
+    plan: { ...whole, steps: stepsOf(whole.steps.slice(1)) },
+    port: 0,
+  })
 }
 
 const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[] = [

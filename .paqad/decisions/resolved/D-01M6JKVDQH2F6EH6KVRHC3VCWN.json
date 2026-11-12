@@ -50,5 +50,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner chose in chat: root TS test runs each tagged Go test plus lint and coverage; removable once paqad reads _test.go."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-07da",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

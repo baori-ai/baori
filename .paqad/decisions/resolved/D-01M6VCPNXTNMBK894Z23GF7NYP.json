@@ -48,5 +48,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: its work shipped on main; close it, record no stages"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261112-100935",
+    "reason": "A one-time choice about running one change.",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

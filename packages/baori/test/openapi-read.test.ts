@@ -137,3 +137,10 @@ void test('a setting that names no file is refused as a missing description', ()
       )
     }
   }))
+
+void test('AC-5: a YAML description that does not parse names its file, line and column', () =>
+  within({ 'specs/desk.yaml': 'openapi: 3.1.0\npaths: {a: 1\n' }, async (root) => {
+    const message = await refuses(reading(root, 'specs/desk.yaml'), 'connector-spec-unreadable')
+    assert.match(message, /specs\/desk\.yaml of connection desk/)
+    assert.match(message, /does not parse as YAML at line 3, column 1\./)
+  }))

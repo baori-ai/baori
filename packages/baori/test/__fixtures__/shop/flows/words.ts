@@ -91,7 +91,7 @@ const outside = { limit: 1 }
 const big = (total: number): boolean => total > outside.limit
 const limit = (): number => outside.limit
 
-const refused: Readonly<Record<string, (c: never) => unknown>> = {
+const refused: Readonly<Record<string, (c: { order: { total: number } }) => unknown>> = {
   Nothing: () => true,
   Helper: (c: { order: { total: number } }) => big(c.order.total),
   Block: (c: { order: { total: number } }) => {
@@ -104,7 +104,8 @@ const refused: Readonly<Record<string, (c: never) => unknown>> = {
   CallRight: (c: { order: { total: number } }) => c.order.total > limit(),
 }
 
-const asked = (name: string): ((c: never) => unknown) => refused[name] ?? (() => true)
+const asked = (name: string): ((c: { order: { total: number } }) => unknown) =>
+  refused[name] ?? (() => true)
 const unlabelled = (name: string) =>
   flowed(`Unlabelled${name}`, (base) => base.step(FindOrder).step(Flag).when(asked(name)))
 const labelled = (name: string) =>

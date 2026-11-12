@@ -44,5 +44,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner picked the recommended option in the spec questions round (AskUserQuestion, 2026-11-10)."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-9d1e",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

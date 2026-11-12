@@ -1,0 +1,59 @@
+{
+  "id": "D-01M77PQ2C9ZADC4KXSDEKY6GE4",
+  "category": "architecture-path",
+  "title": "RL-b6a9 + RL-63e3: Ajv strict mode and an explicit format list vs connector and OpenAPI tool schemas",
+  "context": "checkValue compiles connector and OpenAPI-derived tool schemas with newAjv. Under strict mode the kept OpenAPI keyword example (and x-* extensions) stop compiling; under a narrowed format list connector-slack's format email and user specs' int32, int64, uuid and others stop compiling, so checks-fake, record and connector-tool steps would say the schema cannot be read. This also decides what happens to an unknown format in a user's connected API description. Scripts: contract/005-ajv-strict-mode and contract/007-format-list.",
+  "options": [
+    {
+      "option_key": "register",
+      "label": "Register example, x-* keywords and the OpenAPI formats explicitly (addKeyword/addFormat) and fail compile on any other unknown keyword or format",
+      "one_line_preview": "Register example, x-* keywords and the OpenAPI formats explicitly (addKeyword/addFormat) and fail compile on any other unknown keyword or format",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "own-ajv",
+      "label": "Give checkValue its own looser Ajv and narrow both scripts to the contract validators",
+      "one_line_preview": "Give checkValue its own looser Ajv and narrow both scripts to the contract validators",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "strip",
+      "label": "Strip unknown keywords and formats in openapi/schema.ts before compiling, so strict mode and the short list hold everywhere",
+      "one_line_preview": "Strip unknown keywords and formats in openapi/schema.ts before compiling, so strict mode and the short list hold everywhere",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "register",
+  "created_at": "2026-11-12T11:01:33.705Z",
+  "status": "resolved",
+  "change": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title covers this rule's install path or validation/accessibility trade-off; the closest (rules sign-off D-01M77MJR16E0NDK3NFWR5B3KH8) accepted the rule text, not how to meet it here."
+  },
+  "chosen": "register",
+  "rationale": "Owner chose this in the spec questions round",
+  "resolved_at": "2026-11-12T11:05:17.723Z",
+  "decision_id": "D-01M77PQ2C9ZADC4KXSDEKY6GE4",
+  "fingerprint": "sha256:1ad4f16309ef3dd46cdae6e48aca1d4e16d9aab057740b4e504b26cf8529eb8d",
+  "question": "RL-b6a9 + RL-63e3: Ajv strict mode and an explicit format list vs connector and OpenAPI tool schemas",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "ttl_until": "2027-02-10T11:01:33.705Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "register",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T11:05:17.723Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose this in the spec questions round"
+  }
+}

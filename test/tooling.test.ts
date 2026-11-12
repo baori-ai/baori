@@ -146,13 +146,13 @@ void test('test:tap runs the whole test suite with the TAP reporter paqad reads'
   assert.match(read('.paqad/project-profile.yaml'), /^ {2}test: npm run test:tap$/m)
 })
 
-void test('typecheck references only the workspaces that have a tsconfig.json', () => {
+void test('RL-b084: typecheck references each workspace and its test and scripts folders that have a tsconfig.json', () => {
   const config = JSON.parse(read('tsconfig.json')) as References
   const referenced = config.references.map((reference) => reference.path)
-  const withConfig = workspaces.filter((workspace) =>
-    existsSync(join(root, workspace, 'tsconfig.json')),
-  )
-  assert.deepEqual(referenced, withConfig)
+  const withConfig = workspaces
+    .flatMap((workspace) => [workspace, `${workspace}/test`, `${workspace}/scripts`])
+    .filter((folder) => existsSync(join(root, folder, 'tsconfig.json')))
+  assert.deepEqual(referenced, [...withConfig, 'test'])
   assert.ok(referenced.includes('packages/contract'))
   assert.deepEqual(manifest().workspaces, workspaces)
 })
@@ -250,8 +250,8 @@ void test('a temporary project a CLI test makes is outside lint, format and the 
   assert.equal(await new ESLint({ cwd: root }).isPathIgnored(file), true)
   const ignorePath = join(root, '.prettierignore')
   assert.equal((await getFileInfo(file, { ignorePath })).ignored, true)
-  const { exclude } = JSON.parse(read('tsconfig.eslint.json')) as { exclude: string[] }
-  assert.ok(exclude.includes('test/__fixtures__/tmp-*'))
+  const { exclude } = JSON.parse(read('test/tsconfig.json')) as { exclude: string[] }
+  assert.ok(exclude.includes('__fixtures__/tmp-*'))
 })
 
 void test('AC-15: the demo extends the starter and turns none of its flags off', () => {

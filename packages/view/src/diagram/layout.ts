@@ -1,21 +1,4 @@
-import * as dagre from '@dagrejs/dagre'
-
-interface DagreGraph {
-  readonly setGraph: (label: object) => void
-  readonly setDefaultEdgeLabel: (make: () => object) => void
-  readonly setNode: (id: string, size: object) => void
-  readonly setEdge: (from: string, to: string) => void
-  readonly graph: () => { readonly width: number; readonly height: number }
-  readonly node: (id: string) => { readonly x: number; readonly y: number }
-  readonly edge: (from: string, to: string) => { readonly points: readonly Point[] }
-}
-
-interface DagreApi {
-  readonly graphlib: { readonly Graph: new () => DagreGraph }
-  readonly layout: (graph: DagreGraph) => void
-}
-
-const library = dagre as unknown as DagreApi
+import { Graph, layout, type EdgeLabel, type GraphLabel, type NodeLabel } from '@dagrejs/dagre'
 
 export interface Point {
   readonly x: number
@@ -57,7 +40,7 @@ export interface Layout<N extends SizedNode = SizedNode> {
 }
 
 export function layoutGraph<N extends SizedNode>(input: LayoutInput<N>): Layout<N> {
-  const graph = new library.graphlib.Graph()
+  const graph = new Graph<GraphLabel, NodeLabel, EdgeLabel>()
   graph.setGraph({
     rankdir: 'LR',
     ranksep: input.rankGap,
@@ -68,19 +51,19 @@ export function layoutGraph<N extends SizedNode>(input: LayoutInput<N>): Layout<
   graph.setDefaultEdgeLabel(() => ({}))
   for (const { id, width, height } of input.nodes) graph.setNode(id, { width, height })
   for (const { from, to } of input.edges) graph.setEdge(from, to)
-  library.layout(graph)
-  const size = graph.graph()
+  layout(graph)
+  const { width = 0, height = 0 } = graph.graph()
   return {
     nodes: input.nodes.map((node) => {
-      const { x, y } = graph.node(node.id)
+      const { x = 0, y = 0 } = graph.node(node.id)
       return { ...node, x: x - node.width / 2, y: y - node.height / 2 }
     }),
     edges: input.edges.map(({ from, to }) => ({
       from,
       to,
-      points: graph.edge(from, to).points,
+      points: graph.edge(from, to).points ?? [],
     })),
-    width: size.width,
-    height: size.height,
+    width,
+    height,
   }
 }

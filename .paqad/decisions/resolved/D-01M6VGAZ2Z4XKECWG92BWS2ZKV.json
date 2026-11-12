@@ -48,5 +48,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: fix the AC-34 comparison in this branch as its own small commit"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261112-100935",
+    "reason": "A fix choice for one finding.",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

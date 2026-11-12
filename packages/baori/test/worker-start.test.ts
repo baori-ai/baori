@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import { BuildError } from '../src/index.js'
 import { startWorker } from '../src/worker/index.js'
+import { stepsOf } from './__fixtures__/compile.js'
 import { context, post, shopPlan, shopRoot, startShop } from './worker-support.js'
 
 const refusedWith = (code: string) => (error: unknown) => {
@@ -51,7 +52,7 @@ void test('port 0 gives a url with the real port', async () => {
 
 void test('a plan that does not fit its flow stops the start, naming the step', async () => {
   const plan = await shopPlan()
-  const dropped = { ...plan, steps: plan.steps.filter((step) => step.id !== 'told') }
+  const dropped = { ...plan, steps: stepsOf(plan.steps.filter((step) => step.id !== 'told')) }
   await assert.rejects(startWorker({ root: shopRoot, plan: dropped, port: 0 }), (error) => {
     assert.ok(error instanceof BuildError)
     assert.equal(error.code, 'worker-plan-mismatch')
@@ -64,7 +65,9 @@ void test('a plan whose step has another id stops the start, naming it', async (
   const plan = await shopPlan()
   const renamed = {
     ...plan,
-    steps: plan.steps.map((step) => (step.id === 'told' ? { ...step, id: 'other' } : step)),
+    steps: stepsOf(
+      plan.steps.map((step) => (step.id === 'told' ? { ...step, id: 'other' } : step)),
+    ),
   }
   await assert.rejects(startWorker({ root: shopRoot, plan: renamed, port: 0 }), (error) => {
     assert.ok(error instanceof BuildError)

@@ -1,15 +1,17 @@
-import { newAjv, run, type Checked } from './validate.js'
+import { runtimeAjv } from './runtime-ajv.js'
+import { run, type Checked } from './validate.js'
 
 const UNREADABLE = 'the schema itself cannot be read'
 
 /**
  * Checks one value against a JSON Schema 2020-12 document, such as a tool's output schema.
- * A schema that does not compile gives one problem and never throws.
+ * It stops at the first problem. A schema that does not compile gives one problem and never throws.
  */
 export function checkValue(schema: object, value: unknown): Checked<unknown> {
   try {
-    return run(newAjv().compile(schema), value)
-  } catch {
-    return { ok: false, problems: [{ path: '/', message: UNREADABLE }] }
+    return run(runtimeAjv(schema).compile(schema), value)
+  } catch (error) {
+    const why = error instanceof Error ? error.message : String(error)
+    return { ok: false, problems: [{ path: '/', message: `${UNREADABLE}: ${why}` }] }
   }
 }

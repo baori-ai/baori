@@ -18,8 +18,16 @@ const driverAt = (name: string): ModelDriver =>
 const both: Connections = {
   format: 1,
   connections: {
-    openai: { driver: 'openai', env: [{ setting: 'key', key: 'OPENAI_API_KEY' }] },
-    local: { driver: 'local', env: [{ setting: 'url', key: 'LOCAL_MODEL_URL' }] },
+    openai: {
+      driver: 'openai',
+      settings: {},
+      env: [{ setting: 'key', key: 'OPENAI_API_KEY', fallback: false }],
+    },
+    local: {
+      driver: 'local',
+      settings: {},
+      env: [{ setting: 'url', key: 'LOCAL_MODEL_URL', fallback: false }],
+    },
   },
 }
 

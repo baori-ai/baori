@@ -1,3 +1,5 @@
+import type { Plan } from '@baori/contract'
+
 import { entry, type CatalogCode } from '../src/index.js'
 import { checkedEntries } from '../src/compile/entries/compile-entries.js'
 import { crossCheck } from '../src/compile/entries/cross-check.js'
@@ -5,7 +7,7 @@ import { openRouteWarnings } from '../src/compile/entries/open-routes.js'
 import { readEntries } from '../src/compile/entries/run-entries.js'
 import { accessOf } from '../src/entries/group.js'
 import { loadProject } from '../src/project/load-project.js'
-import { rootOf } from './__fixtures__/compile.js'
+import { oneStep, rootOf } from './__fixtures__/compile.js'
 import { Base } from './__fixtures__/shop/base.js'
 
 export const registers = (body: () => unknown) => async (): Promise<void> => {
@@ -36,13 +38,13 @@ export const http = {
   public: false,
 }
 
-export const crossOf = (routes: object[], input?: object) => async (): Promise<unknown> => {
+export const crossOf = (routes: object[], input?: Plan['input']) => async (): Promise<unknown> => {
   const project = await loadProject(rootOf('entries-shop'))
   const plan = {
     plan: 1 as const,
     agent: 'beta',
     version: '1.0.0',
-    steps: [],
+    steps: oneStep,
     ...(input === undefined ? {} : { input }),
   }
   return crossCheck(project, { entries: 1, routes: routes as never }, new Map([['beta', plan]]))

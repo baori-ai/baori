@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
-import type { ConnectorTools } from '@baori/contract'
+import type { Connections, ConnectorTools } from '@baori/contract'
 
 import { convertSchema } from '../src/compile/convert-schema.js'
 import { mcpTools, toolsTable } from '../src/connectors/compile-tools.js'
@@ -19,10 +19,10 @@ import { refuses } from './__fixtures__/compile.js'
 import { create, search } from './connectors/support.js'
 
 const fixtures = fileURLToPath(new URL('./__fixtures__/', import.meta.url))
-const connections = {
+const connections: Connections = {
   format: 1,
   connections: { tracker: { driver: 'mcp', settings: { read: ['search-issues'] }, env: [] } },
-} as const
+}
 const pin = pinOf('tracker', { protocol: '2025-06-18', tools: [search, create] })
 const table: ConnectorTools = toolsTable(mcpTools(connections, [pin]))
 

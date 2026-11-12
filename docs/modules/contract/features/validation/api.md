@@ -23,7 +23,7 @@ The types `Plan`, `Step`, `AgentManifest` and `Event` are generated from the sch
 
 ## Behaviour
 
-- The `check*` functions never throw on bad input; they return every problem at once (Ajv `allErrors`).
+- The `check*` functions never throw on bad input; they return every problem at once (Ajv `allErrors`). `checkValue`, which checks runtime data, stops at the first problem and returns one.
 - `walkPlan` descends into the `steps` of `parallel`, `sequence` and `each`, into a sub-agent's `plan`, and into `orUse`. A child's path is its parent's path, a dot, and its `id`.
 - Breaking change (3 November 2026): `walkPlan` took `prefix` and `depth` as positional parameters; they are now fields of `options`.
 

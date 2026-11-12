@@ -5,8 +5,8 @@ export class BuildError extends Error {
   override readonly name = 'BuildError'
   readonly code: CatalogCode
 
-  constructor(code: CatalogCode, message: string) {
-    super(message)
+  constructor(code: CatalogCode, message: string, options?: ErrorOptions) {
+    super(message, options)
     this.code = code
   }
 }

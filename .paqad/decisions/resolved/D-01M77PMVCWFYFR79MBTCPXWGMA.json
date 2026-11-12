@@ -1,0 +1,76 @@
+{
+  "id": "D-01M77PMVCWFYFR79MBTCPXWGMA",
+  "category": "fix.proof_method",
+  "title": "How should we confirm this problem is fixed?",
+  "context": "This change is a fix that changes behaviour, so paqad wants proof the problem is gone. A test that fails before the fix and passes after it is the strongest proof; pick another method only when no test can reach the problem.",
+  "options": [
+    {
+      "option_key": "failing-test",
+      "label": "Write a test that fails before the fix",
+      "one_line_preview": "If you pick this, a test fails on the old code and passes after the fix, recorded with `paqad-ai fix prove`.",
+      "trade_off": "You give up: nothing for code a test can reach; it needs a runnable test.",
+      "evidence": {
+        "findings": [
+          "EX-qa-engineer-1: Given a schema with an unknown keyword, when the validator compiles it, then compilation throws; and every shipped manifest and plan schema still compiles with custom keywords added via addKeyword (unit test).",
+          "EX-qa-engineer-2: Turning allErrors off changes the error list for a document with several faults to only the first fault; existing contract and CLI tests that assert several errors must be updated and one test must pin the single-error outcome.",
+          "EX-qa-engineer-3: Fast mode and an explicit format list accept or reject differently than full mode; add boundary cases per format the schemas use (a valid and an invalid date-time, uri, email) and a case proving an unlisted format is refused under strict mode.",
+          "EX-qa-engineer-4: Given a project file with malformed YAML, when the project loads, then a declaration error names the file path, line and column; negative cases: an empty file and a file with only a yaml warning do not raise (unit test).",
+          "EX-qa-engineer-5: A malformed OpenAPI spec file needs its own error-path criterion naming file, line and column, separate from the project file case.",
+          "EX-qa-engineer-6: Given a page whose axe run returns an incomplete result, the helper fails or reports it; negative case: zero incomplete results passes. Incomplete results such as color-contrast depend on rendering in jsdom and can make the view walk tests flaky.",
+          "EX-qa-engineer-7: onUncaughtError and onCaughtError need an observable outcome (what the reader of the living view sees or what is logged) and a proof_type; a unit test that renders a throwing component is the realistic proof.",
+          "EX-qa-engineer-8: After moving to .meta({ description }), the generated schema must still carry the same description text, proven by refund-plan.test.ts asserting it.",
+          "EX-qa-engineer-9: Bringing the 13 test and scripts folders under tsc may surface latent type errors in tests; the acceptance is npm run typecheck green and a deliberate type error in one test file being caught.",
+          "EX-qa-engineer-10: Each of the 20 moved scripts reports no finding over the tracked tree and still passes its own fixtures after the move; the three Playwright scripts stay held and unregistered.",
+          "EX-qa-engineer-11: Given a staged rule script fixture eslint.config.js, when committing, then the eslint job skips it; a staged file under packages/ is still linted (manual proof)."
+        ]
+      }
+    },
+    {
+      "option_key": "human-verification-step",
+      "label": "Use a manual check",
+      "one_line_preview": "If you pick this, a person runs a set check to confirm the fix.",
+      "trade_off": "You give up: a fully automated check.",
+      "evidence": {}
+    },
+    {
+      "option_key": "recorded-baseline-snapshot",
+      "label": "Keep an approved snapshot",
+      "one_line_preview": "If you pick this, we save an approved snapshot and compare later runs to it.",
+      "trade_off": "You give up: free changes without re-approving the snapshot.",
+      "evidence": {}
+    },
+    {
+      "option_key": "measured-threshold",
+      "label": "Use a measured limit",
+      "one_line_preview": "If you pick this, we check a measured value against a set limit.",
+      "trade_off": "You give up: cases the chosen value does not catch.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "failing-test",
+  "created_at": "2026-11-12T11:00:21.020Z",
+  "status": "resolved",
+  "origin": "fix-proof",
+  "change": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "chosen": "failing-test",
+  "rationale": "Owner chose this in the spec questions round",
+  "resolved_at": "2026-11-12T11:05:16.080Z",
+  "decision_id": "D-01M77PMVCWFYFR79MBTCPXWGMA",
+  "fingerprint": "sha256:75028677f2af5f8eeea86c9cc81ce48f0c68ebe32323be51082489b5f1deb522",
+  "question": "How should we confirm this problem is fixed?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-fix-proof",
+  "task_session_id": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "ttl_until": "2026-12-12T11:00:21.020Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "failing-test",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T11:05:16.080Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose this in the spec questions round"
+  }
+}

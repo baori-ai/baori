@@ -50,5 +50,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner allowed both tests to change: AC-5 keeps commit-msg out and requires a pre-push job running both checks; AC-46 lets the engine-folder debt record close. Separately the owner chose to record the paqad-ai update hook hazard as tracked tech debt."
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261112-100935",
+    "reason": "Decided product behaviour or a choice for one change, recorded in the spec and docs, not a lasting coding practice.",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

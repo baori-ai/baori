@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 
 import { decisionAt } from '../../state/story/player/segments.js'
 import type { Reel } from './telling-types.js'
@@ -67,15 +67,15 @@ const actOf = (event: KeyboardEvent): Act | undefined =>
 
 /** The player's keys while a story is told: arrows, D, Home, and F for presenter mode. */
 export function usePlayerKeys(keys: PlayerKeys | undefined): void {
-  const held = useRef(keys)
-  held.current = keys
+  const answer = useEffectEvent((event: KeyboardEvent): void => {
+    const act = actOf(event)
+    if (keys === undefined || act === undefined || !free(event)) return
+    if (event.repeat && event.key.length === 1) return
+    if (act(keys)) event.preventDefault()
+  })
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      const now = held.current
-      const act = actOf(event)
-      if (now === undefined || act === undefined || !free(event)) return
-      if (event.repeat && event.key.length === 1) return
-      if (act(now)) event.preventDefault()
+      answer(event)
     }
     document.addEventListener('keydown', onKey)
     return () => {

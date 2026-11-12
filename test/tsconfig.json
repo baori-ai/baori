@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "..",
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["__fixtures__/tmp-*"],
+  "references": [
+    { "path": "../packages/contract" },
+    { "path": "../packages/baori" },
+    { "path": "../packages/view" }
+  ]
+}

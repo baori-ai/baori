@@ -15,10 +15,13 @@ void test('a value its schema accepts is given back', () => {
   assert.deepEqual(result.value, { id: 'T-1', email: 'ada@example.com' })
 })
 
-void test('a value its schema refuses comes back with the path of each problem', () => {
-  const result = checkValue(ticket, { id: 7, extra: true })
+void test('AC-8: a value its schema refuses comes back with the path of its first problem', () => {
+  const result = checkValue(ticket, { id: 7 })
   const problems = result.ok ? [] : result.problems
-  assert.ok(problems.some((problem) => problem.path === '/id'))
+  assert.deepEqual(
+    problems.map((problem) => problem.path),
+    ['/id'],
+  )
 })
 
 void test('the same schema checks two values in a row', () => {
@@ -28,8 +31,9 @@ void test('the same schema checks two values in a row', () => {
 
 void test('a schema that cannot be read is one problem and not a throw', () => {
   const result = checkValue({ type: 7 }, 'anything')
-  assert.deepEqual(result, {
-    ok: false,
-    problems: [{ path: '/', message: 'the schema itself cannot be read' }],
-  })
+  assert.equal(result.ok, false)
+  const [problem, ...rest] = result.problems
+  assert.deepEqual(rest, [])
+  assert.equal(problem?.path, '/')
+  assert.match(problem.message, /^the schema itself cannot be read: /)
 })

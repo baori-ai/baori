@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+} from 'react'
 
 import type { Clock } from '../data/clock.js'
 import { drawnPlan, type ViewAction } from '../state/reduce-view.js'
@@ -55,13 +63,6 @@ const useRestart = (
     document.querySelector<HTMLElement>(`[data-run="${CSS.escape(runId)}"]`)?.focus()
   }, [runId, runPlan, dispatch, again])
 
-/** A value read from inside an effect without restarting it. */
-const useLatest = <T>(value: T): { readonly current: T } => {
-  const held = useRef(value)
-  held.current = value
-  return held
-}
-
 /** What a telling hands back: the beat shown, the reel and, for a replay, the player. */
 const useSeen = () => {
   const [shown, onShown] = useState<Shown>(NOTHING)
@@ -74,12 +75,12 @@ const useSeen = () => {
 /** Watch again: a new round of the same story, played as soon as it can be. */
 const useAgain = (state: ViewState, dispatch: Dispatch<ViewAction>) => {
   const [round, setRound] = useState(0)
-  const again = useRef(false)
+  const againRef = useRef(false)
   const playAgain = useCallback(() => {
-    again.current = true
+    againRef.current = true
     setRound((count) => count + 1)
   }, [])
-  return { round, again, restart: useRestart(state, dispatch, playAgain) }
+  return { round, againRef, restart: useRestart(state, dispatch, playAgain) }
 }
 
 export function useStory(
@@ -93,29 +94,29 @@ export function useStory(
 ): StoryModel {
   const { shown, reel, player, seen } = useSeen()
   const settings = usePlayerSettings()
-  const held = useLatest(settings.held)
-  const { round, again, restart } = useAgain(state, dispatch)
-  const plan = useLatest(drawnPlan(state))
+  const heldNow = useEffectEvent(() => settings.held)
+  const { round, againRef, restart } = useAgain(state, dispatch)
+  const planNow = useEffectEvent(() => drawnPlan(state))
   const toggled = useRef(untaken)
   const { runId, replay, runPlan } = state
   useEffect(() => {
     if (runId === undefined || (!replay && !live)) return undefined
-    const onToggle = takerOf(again.current, (next) => {
+    const onToggle = takerOf(againRef.current, (next) => {
       toggled.current = next
     })
-    again.current = false
+    againRef.current = false
     const told = {
       ...seen,
       runId,
       clock,
       dispatch,
       onToggle,
-      plan: () => plan.current,
-      settings: () => held.current,
+      plan: () => planNow(),
+      settings: () => heldNow(),
       refresh: () => void refresh(),
     }
     return replay ? replayRun(told) : liveRun(told)
-  }, [runId, replay, live, runPlan, round, clock, dispatch, refresh, seen, plan, held, again])
+  }, [runId, replay, live, runPlan, round, clock, dispatch, refresh, seen, againRef])
   const toggleStory = (): boolean => toggled.current()
   return { ...shown, reel, toggle: toggleStory, restart, player: playerModel(player, settings) }
 }

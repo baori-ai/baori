@@ -43,5 +43,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Developer chose key and title on the Agent"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261112-100935",
+    "reason": "Decided product behaviour or a choice for one change, recorded in the spec and docs, not a lasting coding practice.",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

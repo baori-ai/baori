@@ -50,5 +50,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner ran the command; paqad-ai config show reads enforcement: warn at 17:08"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261112-100935",
+    "reason": "A one-time choice about running one change.",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

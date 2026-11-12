@@ -43,5 +43,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner chose in chat: ask a person when an approval condition reads a failed step; a failure before a gate in an optional sub-agent stays as debt; keep the decisions log on 4xx and correct FR-29."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-0671",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

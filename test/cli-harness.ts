@@ -17,7 +17,7 @@ export const devHeaders: Readonly<Record<string, string>> = { authorization: 'Be
 export const keyed: RequestInit = { headers: devHeaders }
 
 /** How a process ended. */
-export interface Ended {
+interface Ended {
   readonly code: number | null
   readonly signal: NodeJS.Signals | null
 }

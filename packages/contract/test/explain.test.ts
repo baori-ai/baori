@@ -33,7 +33,7 @@ void test('FR-50: the sentences of a plan come in flow order with their depth, f
   )
   assert.equal(steps[0]?.title, 'Classify the ticket')
   assert.equal(steps[0].depth, 0)
-  assert.equal(steps[3].depth, 1)
+  assert.equal(steps[3]?.depth, 1)
 })
 
 void test('FR-50: a step with no title has none, and no sentence is composed', () => {

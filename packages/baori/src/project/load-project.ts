@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { parse } from 'yaml'
 
 import {
   checkManifest,
@@ -16,6 +15,7 @@ import { invalidManifest, missingManifest } from '../errors/declarations.js'
 import { connectionCalls, type ConnectionCalls } from './connection-calls.js'
 import type { BaoriConfig } from './define-config.js'
 import { classFileOf, entryFilesOf, manifestFileOf, scanLayout, type AgentHome } from './layout.js'
+import { yamlOf } from './yaml-text.js'
 
 /**
  * The project as the compiler sees it. The only way compile code reaches project files and the
@@ -46,7 +46,10 @@ export interface Project {
 const noConnections: Connections = { format: connectionsFormat, connections: {} }
 
 function manifestOf(root: string, file: string): AgentManifest {
-  const checked = checkManifest(parse(readFileSync(join(root, file), 'utf8')))
+  const text = readFileSync(join(root, file), 'utf8')
+  const checked = checkManifest(
+    yamlOf(text, (problem, cause) => invalidManifest(file, problem, cause)),
+  )
   if (!checked.ok) throw invalidManifest(file, explain(checked.problems).replace(/\n/g, '; '))
   return checked.value
 }

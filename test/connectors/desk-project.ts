@@ -6,7 +6,7 @@ import { bin } from '../cli-harness.js'
 import { repoProject, type Project } from '../cli-projects.js'
 
 /** What a baori command did: its exit code and everything it printed. */
-export interface Ran {
+interface Ran {
   readonly status: number | null
   readonly text: string
 }
@@ -27,7 +27,7 @@ const config = (url: string, more: string): string =>
   `  desk: { driver: 'openapi', spec: 'specs/desk.json' },\n${more}})\n`
 
 /** The process environment with no key of the fixture's connections in it. */
-export function bareEnv(): NodeJS.ProcessEnv {
+function bareEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env }
   for (const key of ['TRACKER_TOKEN', 'SLACK_BOT_TOKEN', 'STRIPE_API_KEY']) {
     Reflect.deleteProperty(env, key)

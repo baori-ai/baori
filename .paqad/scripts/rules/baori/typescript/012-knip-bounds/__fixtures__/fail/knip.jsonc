@@ -1,0 +1,7 @@
+{
+  "workspaces": {
+    ".": {
+      "entry": ["test/*.test.ts"]
+    }
+  }
+}

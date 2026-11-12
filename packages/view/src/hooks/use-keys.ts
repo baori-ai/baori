@@ -1,4 +1,4 @@
-import { useEffect, useRef, type Dispatch } from 'react'
+import { useEffect, useEffectEvent, type Dispatch } from 'react'
 
 import type { ViewAction } from '../state/reduce-view.js'
 
@@ -57,13 +57,15 @@ export function useKeys(
   keys: SpaceKeys,
   dispatch: Dispatch<ViewAction>,
 ): void {
-  const held = useRef<Held>({ panel, keys })
-  held.current = { panel, keys }
+  const space = useEffectEvent((event: KeyboardEvent): boolean => onSpace(event, keys))
+  const escape = useEffectEvent((): void => {
+    onEscape({ panel, keys }, dispatch)
+  })
   useEffect(() => {
     let taken = false
     const onKey = (event: KeyboardEvent): void => {
-      if (event.code === 'Space') taken = onSpace(event, held.current.keys)
-      if (event.key === 'Escape') onEscape(held.current, dispatch)
+      if (event.code === 'Space') taken = space(event)
+      if (event.key === 'Escape') escape()
     }
     const onKeyUp = (event: KeyboardEvent): void => {
       if (event.code !== 'Space' || !taken) return
@@ -76,5 +78,5 @@ export function useKeys(
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('keyup', onKeyUp)
     }
-  }, [dispatch])
+  }, [])
 }
