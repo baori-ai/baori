@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"net"
 	"net/http"
 	"strings"
 
@@ -65,11 +66,21 @@ func tokenKey(connection connections.Connection) string {
 	return ""
 }
 
+// consoleOf is the console address a card links to: --console, else the listening address, with localhost for a
+// host left empty or unspecified, since no browser opens http://:8080.
 func consoleOf(options serveOptions) string {
 	if options.console != "" {
 		return options.console
 	}
-	return "http://" + strings.TrimPrefix(options.addr, "http://")
+	addr := strings.TrimPrefix(options.addr, "http://")
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return "http://" + addr
+	}
+	if host == "" || net.ParseIP(host).IsUnspecified() {
+		host = "localhost"
+	}
+	return "http://" + net.JoinHostPort(host, port)
 }
 
 func freshSecret() string {
