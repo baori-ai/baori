@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { Plan, Step } from '@baori/contract'
 
 import { Agent, AiStep, Approval, CodeStep, Event, Notification, Tool } from '../src/index.js'
-import { compile, refuses } from './__fixtures__/compile.js'
+import { compile, kindOf, refuses } from './__fixtures__/compile.js'
 
 const stepOf = (plan: Plan, id: string): Step | undefined =>
   plan.steps
@@ -135,15 +135,9 @@ void test('the class wins over agent.yaml for approvers, count and channels', as
 void test('an AI step model comes from the class, then agent.yaml, then default', async () => {
   const happy = await compile('flows/happy.ts', 'Happy')
   const defaults = await compile('flows/happy.ts', 'Defaults')
-  assert.equal(
-    stepOf(happy, 'text')?.kind === 'ai' && stepOf(happy, 'text')?.model,
-    'pinned:model-1',
-  )
-  assert.equal(stepOf(happy, 'kind')?.kind === 'ai' && stepOf(happy, 'kind')?.model, 'cheap')
-  assert.equal(
-    stepOf(defaults, 'guess')?.kind === 'ai' && stepOf(defaults, 'guess')?.model,
-    'default',
-  )
+  assert.equal(kindOf(happy, 'text', 'ai').model, 'pinned:model-1')
+  assert.equal(kindOf(happy, 'kind', 'ai').model, 'cheap')
+  assert.equal(kindOf(defaults, 'guess', 'ai').model, 'default')
 })
 
 void test('a notification class channel wins over agent.yaml', async () => {

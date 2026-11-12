@@ -141,7 +141,7 @@ void test('an answer over 16 MiB from a write is an empty 500', async () => {
 })
 
 void test('a connection stays open longer than the 90 seconds the guard keeps it idle', async () => {
-  const seconds = await new Promise<string | undefined>((resolve, reject) => {
+  const seconds = await new Promise<string | string[] | undefined>((resolve, reject) => {
     const req = request({ host: '127.0.0.1', port: front.port, path: '/health' }, (response) => {
       response.resume()
       resolve(response.headers['keep-alive'])

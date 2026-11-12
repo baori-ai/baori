@@ -8,7 +8,7 @@ import { crossCheck } from '../src/compile/entries/cross-check.js'
 import type { FoundRoute } from '../src/compile/entries/run-entries.js'
 import { BuildError, type CatalogCode } from '../src/index.js'
 import { loadProject, type Project } from '../src/project/load-project.js'
-import { rootOf } from './__fixtures__/compile.js'
+import { oneStep, rootOf } from './__fixtures__/compile.js'
 
 const shop = (): Promise<Project> => loadProject(rootOf('entries-shop'))
 
@@ -124,14 +124,17 @@ void test('FR-9: a schedule on an agent whose input has required fields stops th
         plan: 1,
         agent: 'beta',
         version: '1.0.0',
-        steps: [],
+        steps: oneStep,
         input: { type: 'object', required: ['note'] },
       },
     ],
   ])
   stops(() => crossCheck(project, doc(scheduled), plans), 'entry-schedule-input', /requires note/)
   const optional = new Map<string, Plan>([
-    ['beta', { plan: 1, agent: 'beta', version: '1.0.0', steps: [], input: { type: 'object' } }],
+    [
+      'beta',
+      { plan: 1, agent: 'beta', version: '1.0.0', steps: oneStep, input: { type: 'object' } },
+    ],
   ])
   assert.equal(crossCheck(project, doc(route({}), scheduled), optional).length, 1)
 })

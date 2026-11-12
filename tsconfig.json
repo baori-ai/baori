@@ -5,6 +5,7 @@
     { "path": "packages/contract/test" },
     { "path": "packages/contract/scripts" },
     { "path": "packages/baori" },
+    { "path": "packages/baori/test" },
     { "path": "packages/view" },
     { "path": "examples/acme-shop" }
   ]
