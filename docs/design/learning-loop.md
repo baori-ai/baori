@@ -15,7 +15,7 @@ A new employee keeps a notebook; that is memory. The company only gets better wh
 ## 2. In the owner's words
 
 - "More context is also not good, not for cost and efficiency."
-- "Recording the records is just data."
+- "Recording the records is [only] data."
 - "What I want to do to make it learning, from every run we learn something and make the context smarter, better by time, kind of mapping the whole business model bit by bit, every run teach and make the model strong, but that is an agent itself which is enabled for any agent (business intelligence)."
 - "Lesson with reason, rationale and data behind it." "Always approved by a person."
 - On whether "100 agents" means one company or many: "One business of course."
@@ -27,9 +27,9 @@ A new employee keeps a notebook; that is memory. The company only gets better wh
 - On where learned knowledge is stored: "Default to the server I agree but they can change to google drive as well." And right after: "Not literally only google drive but any connection."
 - On what to take from competitors: "Yes add all, good ones."
 - On setup: "But I do not want this become hours of setup. Max 5 mins, click click done."
-- On whether the five-minute rule also holds for memory and knowledge: "Yes memory and knowledge, no config, you simply start using it, but you can configure any driver and go complex RAG, sync etc."
+- On whether the five-minute rule also holds for memory and knowledge: "Yes memory and knowledge, no config, you [...] start using it, but you can configure any driver and go complex RAG, sync etc."
 - On consent for observing staff decisions: "Consent is there, not our. If they turn it on they are doing that, not us."
-- On whether the learner may rewrite knowledge (12 Nov, 10:59): "Just like creating a ticket, out of 10, 8 are agreed, then you rewrite using AI, and maybe the same agent, making sense and where to put, after all 8 are considered well."
+- On whether the learner may rewrite knowledge (12 Nov, 10:59): "[As with] creating a ticket, out of 10, 8 are agreed, then you rewrite using AI, and maybe the same agent, making sense and where to put, after all 8 are considered well."
 - On whether the written result goes live at once (12 Nov, 11:01): "A: because when a person is approving it, then basically he agrees to go live."
 - On what "better" is measured against (12 Nov, 11:08): "Start from B, but if they connect a system then C as well, so C is optional to make it more smart, but we always start from B."
 - On whether a lesson may name a person (12 Nov, 11:26): "A, never a name."
@@ -66,7 +66,7 @@ Level 6 feeds level 0, so it is a loop: each round starts from a better base.
 12. **The hooks are free, the learner is paid.** What the learner plugs into stays in the free, open framework.
 13. **Setup takes five minutes at most.** Click, click, done. Never hours.
 14. **Consent is the customer's.** Whoever switches the learner on is responsible for any consent their own organisation needs, for example from a works council. It is their decision and their duty, not ours.
-15. **Memory and knowledge need no configuration to start.** You simply start using them. Any driver can be configured later, as deep as the business wants: full RAG, sync and more.
+15. **Memory and knowledge need no configuration to start.** You start using them at once. Any driver can be configured later, as deep as the business wants: full RAG, sync and more.
 16. **Approve first, then write.** A person approves the lessons one by one. After that, AI (possibly the same learner agent) considers all the approved lessons together, makes sense of them, decides where each belongs and writes them into the knowledge. It mirrors the ticket path: approval comes first, the build comes after.
 17. **"Better" always starts from the agent's own measures,** and real outcomes from a connected system are added when the business connects one.
 18. **Never a name.** A lesson never names, counts or ranks a person. Its evidence shows the role, such as "support lead", and how many different people the pattern came from.
@@ -341,7 +341,7 @@ No configuration to start. Depth is there for whoever wants it, by configuring a
 
 How that looks (proposed in the design session):
 
-| | Simply start | Go deeper, only if wanted |
+| | Start at once | Go deeper, only if wanted |
 | --- | --- | --- |
 | Memory | Write a memory class and use it in a flow. It is stored in the application's own store | Point a memory at another driver |
 | Knowledge | Put files in the project's `knowledge/` folder. They are searchable at once, by keyword, with no key | Connect a source and choose how often it syncs. Turn on embeddings, reranking and chunking settings. Or connect a search the business already runs |

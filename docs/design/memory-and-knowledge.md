@@ -57,7 +57,7 @@ Read aloud: "Recall the customer notes about this ticket's customer. Classify th
 ### Shape
 
 1. **A typed record per subject, looked up exactly.** No model call and no embedding inside memory, so recalling costs zero tokens.
-2. **Shapes only grow.** A new field is optional or has a default. A rename or a change of type stops the build until the memory is given a new name. Recall returns the record with the shape's defaults filled in, never nothing; a subject seen for the first time is simply the defaults.
+2. **Shapes only grow.** A new field is optional or has a default. A rename or a change of type stops the build until the memory is given a new name. Recall returns the record with the shape's defaults filled in, never nothing; a subject seen for the first time gets the defaults.
 3. **A hard size cap,** 2 KB by default. A write that would pass it is refused, never cut short. The cap is also the cost control: about 500 tokens in a prompt.
 4. **A memory may have no subject:** one record for the whole installation.
 
@@ -148,7 +148,7 @@ memory:
 - The clock restarts each time the agent writes about that subject. Reading does not extend it.
 - A memory without personal fields is kept until it is forgotten.
 - The default is stated on the memory class as a number of days and can be overridden per environment in config. The property name is the build run's choice (proposed: `keepDays`); durations in code are numbers, never strings (decision 43.6).
-- The general line behind it, in the owner's words: the servers are the customer's, so what they keep is their responsibility. Baori gives a sensible default and an easy way to change it.
+- The general line behind it, in the owner's words: the servers are the customer's, so what they keep is their responsibility. Baori gives a sensible default and a plain way to change it.
 
 ### 5.3 Memory in the plan (ruled 10:52: "A")
 
@@ -527,7 +527,7 @@ Source: https://docs.mistral.ai/resources/migration-guides
 
 The launch scope says L6 is done when "the support triage example remembers a returning customer and answers from a small set of documents, on fakes and live, and the living view shows both."
 
-The owner's direction (14:05): "Make it more daily use and easy to understand even for small business, but it should give them an idea this we can adopt immediately." So each demo has two layers: a story a small business recognises, and the checks the build run must pass. He accepted the story below at 14:06 ("yes").
+The owner's direction (14:05): "Make it more daily use and [clear] to understand even for small business, but it should give them an idea this we can adopt immediately." So each demo has two layers: a story a small business recognises, and the checks the build run must pass. He accepted the story below at 14:06 ("yes").
 
 **The business:** a small online shoe shop. One person answers the customer mail, next to everything else. It fits the refund example (Acme Shop), so the three examples tell one story about one business.
 
