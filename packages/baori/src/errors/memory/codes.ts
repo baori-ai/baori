@@ -24,4 +24,6 @@ export const memoryCodes = [
   'memory-field-required',
   'memory-shape-changed',
   'memory-record-unreadable',
+  'store-make-bad-name',
+  'store-make-exists',
 ] as const
