@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M77TS1T0DBYY7BHRZEXFDQ0K](TD-01M77TS1T0DBYY7BHRZEXFDQ0K.md) (follow-up, low): Three Playwright rule scripts held for their own change
+- [TD-01M77TS1A72KHP6NPM2FX9KXPA](TD-01M77TS1A72KHP6NPM2FX9KXPA.md) (follow-up, medium): RL-d85d held: axe cannot judge contrast in the diagram SVG
 - [TD-01M77BT3Z7N42MJQVF5GQ5R8T3](TD-01M77BT3Z7N42MJQVF5GQ5R8T3.md) (gap, medium): Console approval answers skip eligibility and starter checks
 - [TD-01M77BT3GQEHGDQKMHFVDBCZNC](TD-01M77BT3GQEHGDQKMHFVDBCZNC.md) (follow-up, medium): High-risk approvals need identity re-confirmation after sign-in
 - [TD-01M77BT3214FWK9ABX7A34PQBY](TD-01M77BT3214FWK9ABX7A34PQBY.md) (follow-up, medium): The Teams approval channel driver on the same seam
