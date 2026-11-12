@@ -103,6 +103,10 @@ void test('AC-25: with the card open approval.expired disables Approve, shows it
 void test('AC-26: escape closes the panel, returns focus to the node, keeps it pending and a click reopens it', async () => {
   const { page, guard, done } = await holdOpen(browser)
   try {
+    await page.waitForFunction(() => {
+      const box = document.querySelector('[data-step="largeRefund"]')?.getBoundingClientRect()
+      return box !== undefined && box.left >= 0 && box.right <= window.innerWidth
+    })
     await page.focus(amount)
     await page.keyboard.press('Escape')
     await page.waitForFunction(

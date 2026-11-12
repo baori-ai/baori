@@ -87,7 +87,7 @@ void test('AC-5: no step is next before the run starts or after it finishes', ()
 })
 
 void test('AC-5: once the run starts the first step is next', () => {
-  assert.equal(nextPath(plan, upTo(1)), 'type')
+  assert.equal(nextPath(plan, upTo(1)), 'customerNotes')
 })
 
 void test('AC-5: the step after a finished one is next, and none while a step is working', () => {
