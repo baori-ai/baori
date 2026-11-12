@@ -40,6 +40,11 @@ type Store interface {
 	Repeat(scope, key string, now time.Time) (Repeat, bool, error)
 	// SaveRepeat remembers the run a repeat key started until the record expires.
 	SaveRepeat(Repeat) error
+	// SaveCard records an approval card a channel posted, or its new state: one record per approval, connection and
+	// revision.
+	SaveCard(Card) error
+	// Cards lists the cards of an approval, oldest first.
+	Cards(approvalID string) ([]Card, error)
 }
 
 // The errors a store reports; match them with errors.Is.

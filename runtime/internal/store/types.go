@@ -212,3 +212,25 @@ type Repeat struct {
 	RunID   string
 	Expires time.Time
 }
+
+// The states of an approval card, in the order a card moves through them. A card never moves back.
+const (
+	CardOpen     = "open"
+	CardAnswered = "answered"
+	CardExpired  = "expired"
+	CardVoided   = "voided"
+)
+
+// Card is one approval card a channel posted: the connection and channel it went to, the channel's own reference of
+// the message, opaque to the guard, the revision of the values it shows, its state, the nudges already posted in its
+// thread, and the card that replaced it after a material edit. It never holds a token or a reply address.
+type Card struct {
+	ApprovalID string   `json:"approvalId"`
+	Connection string   `json:"connection"`
+	Channel    string   `json:"channel"`
+	Ref        string   `json:"ref"`
+	Revision   int      `json:"revision"`
+	State      string   `json:"state"`
+	Nudged     []string `json:"nudged,omitempty"`
+	ReplacedBy string   `json:"replacedBy,omitempty"`
+}
