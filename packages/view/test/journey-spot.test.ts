@@ -15,7 +15,7 @@ const ids = (kind: string, focus: string, run: RunState = done): readonly string
   [...spotOf(graph, { kind, focus }, run).ids].sort()
 
 void test('AC-2: the enter beat frames the entry and the first step', () => {
-  assert.deepEqual(ids('enter', 'entry'), ['entry', 'type'])
+  assert.deepEqual(ids('enter', 'entry'), ['customerNotes', 'entry'])
 })
 
 void test('AC-2: a step, a gate and a decision frame their own node', () => {
@@ -36,7 +36,7 @@ void test('AC-2: dive, inner and surface frame the sub-agent and its steps', () 
 })
 
 void test('AC-2: a completed finish frames the last two steps and the output', () => {
-  assert.deepEqual(ids('finish', 'end'), ['output', 'refundIssued', 'reply'])
+  assert.deepEqual(ids('finish', 'end'), ['output', 'refundIssued', 'rememberCustomerNotes'])
 })
 
 void test('AC-2: a stopped finish frames the step that stopped the run', () => {
@@ -56,10 +56,10 @@ void test('AC-2: a focus on all, or on a path with no node, frames the whole dra
 void test('AC-2: the rectangle wraps every node in the spot', () => {
   const rect = spotOf(graph, { kind: 'enter', focus: 'entry' }, done).rect
   const entry = graph.nodes.find(({ id }) => id === 'entry')
-  const type = graph.nodes.find(({ id }) => id === 'type')
-  assert.ok(rect !== undefined && entry !== undefined && type !== undefined)
+  const first = graph.nodes.find(({ id }) => id === 'customerNotes')
+  assert.ok(rect !== undefined && entry !== undefined && first !== undefined)
   assert.equal(rect.x, entry.x)
-  assert.equal(rect.x + rect.width, type.x + type.width)
+  assert.equal(rect.x + rect.width, first.x + first.width)
 })
 
 void test('a node is in the spot, around it as its frame, dimmed, or plain with no spot', () => {
