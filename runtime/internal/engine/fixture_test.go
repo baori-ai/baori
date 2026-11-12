@@ -88,6 +88,15 @@ func scriptKept(s *workertest.Stub) {
 		}
 		return wire.MapResponse{Input: customerID, Reads: []string{"input.customerId"}}, nil
 	}})
+	s.On("secondContact", workertest.Script{
+		Map: mapTo(map[string]any{orderKey: "1042"}, "order.id"),
+		Condition: func(req wire.ConditionRequest) (wire.ConditionResponse, error) {
+			return wire.ConditionResponse{Result: numberAt(req.Context, "customerNotes", "contacts") > 0}, nil
+		},
+		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			return wire.ExecuteResponse{Preview: "Second time about order 1042"}, nil
+		},
+	})
 }
 
 func scriptFraud(s *workertest.Stub) {
@@ -184,7 +193,7 @@ func exampleStartedPaths(t *testing.T) []string {
 func withKeptLines(paths []string) []string {
 	notify := slices.Index(paths, "refundIssued")
 	kept := append([]string{"customerNotes", "policies"}, paths[:notify]...)
-	kept = append(kept, "rememberCustomerNotes")
+	kept = append(kept, "rememberCustomerNotes", "secondContact")
 	return append(kept, paths[notify:]...)
 }
 
