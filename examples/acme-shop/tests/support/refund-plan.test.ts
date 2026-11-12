@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { checkPlan, explain, walkPlan, type Plan, type Step } from '@baori/contract'
+import { approvers } from '../../config/approvers.js'
 import { compileShop, lineDiff } from './fixtures/project.js'
 
 const target = fileURLToPath(
@@ -213,4 +214,13 @@ void test('AC-36: only the two approvals carry a check, as data the guard can re
     ['largeRefund', { read: 'order.total', op: '>', value: 100 }],
     ['fourEyes', { read: 'order.total', op: '>', value: 1000 }],
   ])
+})
+
+void test('AC-43: the large refund asks through the slack connection beside the console', async () => {
+  const plan = await compileShop('refund')
+  assert.deepEqual((stepOf(plan, 'largeRefund') as { via?: unknown } | undefined)?.via, {
+    email: true,
+    slack: '#refund-approvals',
+  })
+  assert.deepEqual(approvers.sara, { roles: ['support-lead'], slack: 'U01SUPPORT1' })
 })

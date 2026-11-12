@@ -26,6 +26,14 @@ type Connection struct {
 	Settings map[string]any `json:"settings"`
 	Env      []EnvKey       `json:"env"`
 	Hosts    []string       `json:"hosts,omitempty"`
+	Signing  *Signing       `json:"signing,omitempty"`
+}
+
+// Signing is how what a connection's far side sends is verified, by name only: the scheme and the env key of the
+// signing secret, never its value.
+type Signing struct {
+	Scheme string `json:"scheme"`
+	Secret string `json:"secret"`
 }
 
 // Table is every connection of the project. The empty table knows no connection, so it reaches nothing.

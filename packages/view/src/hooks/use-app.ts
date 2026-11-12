@@ -10,7 +10,7 @@ import type { Spot } from '../diagram/journey/spot.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
 import { planGraph } from '../diagram/plan-picture.js'
 import { drawnPlan, reduceView, type ViewAction } from '../state/reduce-view.js'
-import { liveCardRun } from '../state/replay.js'
+import { runAsked, runToOpen } from '../state/replay.js'
 import { railRows, type RailRow } from '../state/run-rows.js'
 import { emptyView, type ViewState } from '../state/view-state.js'
 import { useActions, type Actions } from './use-actions.js'
@@ -44,15 +44,17 @@ export interface AppModel {
   readonly save: SaveStory | undefined
 }
 
-/** On page load a live run opens by itself, so a reload rebuilds the screen; a story file opens its run. */
+/**
+ * On page load the run the address names opens, else a live run, so a reload rebuilds the screen; a story file
+ * opens its run.
+ */
 const useResume = (state: ViewState, rows: readonly RailRow[], select: Actions['select']): void => {
   const resumed = useRef(false)
   const { runId, mode } = state
   useEffect(() => {
     if (resumed.current || rows.length === 0) return
     resumed.current = true
-    const live = rows.find((row) => liveCardRun(row.state, row.pendingApprovals))
-    const opened = live ?? (mode === 'story' ? rows[0] : undefined)
+    const opened = runToOpen(rows, mode, runAsked(globalThis.location.search))
     if (opened !== undefined && runId === undefined) void select(opened)
   }, [rows, runId, mode, select])
 }

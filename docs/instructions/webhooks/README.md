@@ -61,6 +61,10 @@ A sender retries a delivery it did not see acknowledged. A retry with the same d
 
 The compiled `.baori/connections.json` and `.baori/entries.json` name the secret's env key, never its value; `.env.example` lists the key. The guard reads it from its environment when a delivery arrives. When it is not set, every delivery is refused with a sentence naming the key, and `baori doctor` shows the connection grey. A connection holds one secret: rotating it means a short window of refused deliveries, which the sender retries.
 
+## Answers from an approval channel
+
+A press of a Slack approval card arrives at `POST /webhooks/<connection>/answers` and is verified the same way, before it is read. See [Approval channels](../approval-channels/README.md).
+
 ## Known limits
 
 Delivery ids and rate limit buckets live in the guard's memory: a restart forgets them and two guards do not share them. Both are recorded as tech debt.

@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { environmentWith } from '../src/config.js'
 import { compileAgent } from '../src/index.js'
 import type { RunningWorker } from '../src/worker/index.js'
 import { refuses } from './__fixtures__/compile.js'
@@ -83,6 +84,7 @@ void test('inspector.open is denied by Node on a worker started without coverage
   const file = fileURLToPath(new URL('./__fixtures__/worker-inspector.ts', import.meta.url))
   const script = spawnSync(process.execPath, ['--import', 'tsx', file], {
     encoding: 'utf8',
+    env: environmentWith({ NODE_V8_COVERAGE: '' }),
     timeout: 60_000,
   })
   assert.equal(script.status, 0, script.stderr)

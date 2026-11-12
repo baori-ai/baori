@@ -1,6 +1,8 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M77BT3Z7N42MJQVF5GQ5R8T3](TD-01M77BT3Z7N42MJQVF5GQ5R8T3.md) (gap, medium): Console approval answers skip eligibility and starter checks
+- [TD-01M77BT3GQEHGDQKMHFVDBCZNC](TD-01M77BT3GQEHGDQKMHFVDBCZNC.md) (follow-up, medium): High-risk approvals need identity re-confirmation after sign-in
+- [TD-01M77BT3214FWK9ABX7A34PQBY](TD-01M77BT3214FWK9ABX7A34PQBY.md) (follow-up, medium): The Teams approval channel driver on the same seam
 - [TD-01M75WAAN0CK93VPY07MDTYH2X](TD-01M75WAAN0CK93VPY07MDTYH2X.md) (follow-up, medium): Connector event triggers
-- [TD-01M75WAA3T1F9T682W9NNS7XRT](TD-01M75WAA3T1F9T682W9NNS7XRT.md) (follow-up, medium): L9 approval channel drivers call the signing package
 - [TD-01M75WA9GXY3DEDHNY4TN1RQQT](TD-01M75WA9GXY3DEDHNY4TN1RQQT.md) (gap, medium): One signing secret per connection, no rotation overlap
 - [TD-01M75WA8Y1R3WV5D95TST6MTC5](TD-01M75WA8Y1R3WV5D95TST6MTC5.md) (debt, medium): Rate limit buckets live in guard memory only
 - [TD-01M75WA8BMMABQ66B0V5DMB5M1](TD-01M75WA8BMMABQ66B0V5DMB5M1.md) (debt, medium): Repeat records live in guard memory only

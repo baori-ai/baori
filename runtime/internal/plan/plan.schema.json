@@ -743,7 +743,7 @@
         },
         "via": {
           "$ref": "#/$defs/via",
-          "description": "Where the request goes; the console inbox is always included."
+          "description": "Where the request goes; the console inbox is always included. A key naming a connection whose connector package declares an approval channel, such as slack, posts an answerable card there through the customer's own app; any other key is a notify-only outbox target."
         },
         "shows": {
           "$ref": "#/$defs/reads",

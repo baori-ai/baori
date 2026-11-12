@@ -67,6 +67,7 @@ approvals:
   largeRefund:
     approvers: [support-lead]
     email: true # the approver's own address
+    slack: '#refund-approvals' # an answerable card in the slack connection's channel
     canChange: [amount]
     remindAfter: 4h
     escalateAfter: 1d

@@ -1,0 +1,52 @@
+{
+  "id": "D-01M779A4FWKDX9F8YVHC1NMC9N",
+  "category": "ux-pattern",
+  "title": "When someone who may not answer clicks a button on the approval card, who sees the polite reply?",
+  "context": "A reply everyone sees tells the channel who tried and clutters the thread; a private one keeps it clean. The attempt is recorded in the run's events either way.",
+  "options": [
+    {
+      "option_key": "private",
+      "label": "Only the person who clicked sees it",
+      "one_line_preview": "Only the person who clicked sees it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "thread",
+      "label": "Everyone in the thread sees it",
+      "one_line_preview": "Everyone in the thread sees it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "private",
+  "created_at": "2026-11-12T07:07:18.396Z",
+  "status": "resolved",
+  "change": "01M778JVM53HGXA10T5MRD83RG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet decided who sees a refusal reply in a chat thread."
+  },
+  "chosen": "private",
+  "rationale": "Owner chose private reply",
+  "resolved_at": "2026-11-12T07:10:36.694Z",
+  "decision_id": "D-01M779A4FWKDX9F8YVHC1NMC9N",
+  "fingerprint": "sha256:f015b1898640ae30f6df509d06f1afe9ce86f267e52b7bf94f3f1a4c06ae56cc",
+  "question": "When someone who may not answer clicks a button on the approval card, who sees the polite reply?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M778JVM53HGXA10T5MRD83RG",
+  "ttl_until": "2026-12-12T07:07:18.396Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "private",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T07:10:36.694Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose private reply"
+  }
+}

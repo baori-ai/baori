@@ -32,6 +32,13 @@ const tolerated: readonly Tolerated[] = [
   },
   {
     side: 'real',
+    matches: (line, before) =>
+      line.name === 'notify.sent' && line.path === 'largeRefund' && before?.name === 'notify.sent',
+    count: 1,
+    what: 'the outbox notify.sent of the slack via on largeRefund',
+  },
+  {
+    side: 'real',
     matches: (line, before) => line.name === 'approval.bound' && before?.path === 'largeRefund',
     count: 1,
     what: 'approval.bound on largeRefund',
