@@ -1037,7 +1037,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/framework-surface/003-yaml-parse-try.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:43:08.292Z
+        fixtures_passed: true
   - id: RL-9a22
     source: docs/instructions/rules/baori/framework-surface.md
     text: Require yaml ^2.9.1 or later in every package that depends on it.
@@ -2081,7 +2087,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/015-yaml-log-level.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:43:08.831Z
+        fixtures_passed: true
   - id: RL-759e
     source: docs/instructions/rules/baori/typescript.md
     text: Lint packages/view with the eslint-plugin-react-hooks recommended flat config.
