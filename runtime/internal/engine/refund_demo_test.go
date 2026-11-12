@@ -84,9 +84,9 @@ func (d *demo) ask(body, kind string) string {
 	scriptRefund(d.bench, 40)
 	d.stub.On(searchID, workertest.Script{Map: mapTo(body, bodyRead)})
 	d.stub.On("type", workertest.Script{
-		Map: mapTo(map[string]any{"subject": "s", "body": body}, "input.subject", bodyRead),
+		Map: mapTo(map[string]any{subjectKey: "s", freeTextKey: body}, "input.subject", bodyRead),
 		Fake: func(wire.FakeRequest) (wire.FakeResponse, error) {
-			return wire.FakeResponse{Output: map[string]any{"type": kind}}, nil
+			return wire.FakeResponse{Output: map[string]any{answerKey: kind}}, nil
 		},
 	})
 	d.stub.On("unlessType", workertest.Script{
@@ -160,7 +160,7 @@ func TestAc52Demo1Check6EraseGivesTheDefaultsDropsTheRunsMarksAndSparesTheOtherT
 			t.Fatal(err)
 		}
 		service := &subjects.Service{Store: d.store, Memory: d.memory, Knowledge: d.knowledge}
-		erased, err := service.Erase(ctx, subjects.Asked{Kind: "customer", ID: sara})
+		erased, err := service.Erase(ctx, subjects.Asked{Kind: subjectKind, ID: sara})
 		if err != nil || erased.Records != 1 || erased.Runs != 2 {
 			t.Fatalf("erase gave %+v, %v", erased, err)
 		}
@@ -185,7 +185,7 @@ func TestAc54Demo2Check1FakesReadsTheFivePolicyDocumentsInWithNoKey(t *testing.T
 		expect(t, "the knowledge key", len(d.knowledge.Key), 0)
 		runID := d.ask("Can I return shoes I wore once?", "question")
 		synced := named(d.events(runID), events.NameKnowledgeSynced)
-		if len(synced) != 1 || synced[0].Value["documents"] != 5.0 || synced[0].Value["set"] != "policies" {
+		if len(synced) != 1 || synced[0].Value["documents"] != 5.0 || synced[0].Value["set"] != policiesKey {
 			t.Fatalf("got %v, want the five policy documents read in", synced)
 		}
 	})
@@ -211,7 +211,8 @@ func TestAc55Demo2Check2WornShoesFindTheReturnsPassageAndTheReplyCitesIt(t *test
 		decodeRaw(t, maps[len(maps)-1].Raw, &req)
 		given, _ := asList(req.Context[policiesKey])[0].(map[string]any)
 		expect(t, "the passage the reply receives", given["address"], passages[0]["address"])
-		expect(t, "the reply", d.stepResult(runID, "reply").Output, any("Hi Nadia See Returns > Worn shoes (knowledge/policies)."))
+		cited := "Hi Nadia See Returns > Worn shoes (knowledge/policies)."
+		expect(t, "the reply", d.stepResult(runID, "reply").Output, any(cited))
 	})
 }
 
@@ -272,7 +273,7 @@ func TestAc60TheStoryKeepsTheSubjectIDAndThePersonalValueOutOfEventsAndLogsAndTh
 		service := &subjects.Service{
 			Store: d.store, Memory: d.memory, Knowledge: d.knowledge, Audit: slog.New(slog.NewJSONHandler(d.logs, nil)),
 		}
-		if _, err := service.Erase(context.Background(), subjects.Asked{Kind: "customer", ID: sara}); err != nil {
+		if _, err := service.Erase(context.Background(), subjects.Asked{Kind: subjectKind, ID: sara}); err != nil {
 			t.Fatal(err)
 		}
 		personal := refundTicket()["body"].(string)

@@ -13,6 +13,7 @@ import (
 const (
 	secret = "subject-key"
 	cust   = "cust-1042"
+	name   = "name"
 )
 
 func notesPlan() *plan.Plan {
@@ -103,16 +104,16 @@ func TestAc60APersonalValueAMemoryLineRecallsOrRemembersIsHiddenInEveryLaterEven
 		{ID: "rememberNotes", Kind: plan.KindMemory, Shape: shape},
 	}}
 	set := hidden.New(kept, []byte(secret), nil)
-	set.Kept("notes", map[string]any{"name": "Saskia Verhoeven", "lastTopic": "refund"})
-	set.Kept("rememberNotes", map[string]any{"name": "Joris Bakker"})
+	set.Kept("notes", map[string]any{name: "Saskia Verhoeven", "lastTopic": "refund"})
+	set.Kept("rememberNotes", map[string]any{name: "Joris Bakker"})
 	got := set.Event(events.Event{
-		Input: map[string]any{"name": "Saskia Verhoeven", "topic": "refund"}, Content: "Hi Joris Bakker",
+		Input: map[string]any{name: "Saskia Verhoeven", "topic": "refund"}, Content: "Hi Joris Bakker",
 	})
-	expectText(t, got.Input.(map[string]any)["name"].(string), "hidden:personal")
+	expectText(t, got.Input.(map[string]any)[name].(string), "hidden:personal")
 	expectText(t, got.Input.(map[string]any)["topic"].(string), "refund")
 	expectText(t, got.Content, "Hi hidden:personal")
 	expectText(t, set.Text("draft for Saskia Verhoeven failed"), "draft for hidden:personal failed")
-	set.Kept("other", map[string]any{"name": "Nadia"})
+	set.Kept("other", map[string]any{name: "Nadia"})
 	expectText(t, set.Text("Nadia"), "Nadia")
 }
 

@@ -26,8 +26,8 @@ func aboutKey() []byte {
 func contractOf(t *testing.T, driver *fake.Driver, id, text string) {
 	t.Helper()
 	_, _, err := driver.StoreDocument(context.Background(), memory.DefaultTenant, kwire.Document{
-		Set: "policies", Source: "contracts", Document: id + ".md", Version: "1", SubjectKind: "customer",
-		SubjectDigest: memory.Digest(aboutKey(), "customer", id),
+		Set: "policies", Source: "contracts", Document: id + ".md", Version: "1", SubjectKind: subjectKind,
+		SubjectDigest: memory.Digest(aboutKey(), subjectKind, id),
 		Passages: []kwire.Passage{{
 			Text: text, Address: id + ".md#1", Document: id + ".md", DataClass: "internal",
 			Version: "1",
