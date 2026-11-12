@@ -2067,7 +2067,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/008-explicit-types.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:28:31.842Z
+        fixtures_passed: true
   - id: RL-108f
     source: docs/instructions/rules/baori/typescript.md
     text: Parse YAML with logLevel 'error' or surface document warnings through Baori's own errors, so the yaml library never writes to console.warn.
@@ -2122,7 +2128,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/013-project-service.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:28:31.221Z
+        fixtures_passed: true
   - id: RL-9a95
     source: docs/instructions/rules/baori/typescript.md
     text: eslint.config.js applies tseslint.configs.disableTypeChecked to every .js and .mjs file.
