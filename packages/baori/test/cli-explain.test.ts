@@ -40,7 +40,11 @@ void test('AC-35: it prints the sentences in flow order as one paragraph and exi
   const { code, out } = await run(projectWith({ 'refund.json': example }), ['explain', 'refund'])
   assert.equal(code, 0)
   assert.equal(out.length, 1)
-  assert.ok((out[0] ?? '').startsWith('Classify the ticket. Stop unless type is refund'))
+  assert.ok(
+    (out[0] ?? '').startsWith(
+      'Recall customer notes. Search policies. Classify the ticket. Stop unless type is refund',
+    ),
+  )
   assert.ok((out[0] ?? '').includes('Tell the team.'))
 })
 

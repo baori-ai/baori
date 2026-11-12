@@ -14,6 +14,8 @@ void test('FR-50: the sentences of a plan come in flow order with their depth, f
   assert.deepEqual(
     steps.map(({ path }) => path),
     [
+      'customerNotes',
+      'policies',
       'type',
       'unlessType',
       'lookups',
@@ -28,12 +30,13 @@ void test('FR-50: the sentences of a plan come in flow order with their depth, f
       'wait',
       'refund',
       'reply',
+      'rememberCustomerNotes',
       'refundIssued',
     ],
   )
-  assert.equal(steps[0]?.title, 'Classify the ticket')
-  assert.equal(steps[0].depth, 0)
-  assert.equal(steps[3]?.depth, 1)
+  assert.equal(steps[2]?.title, 'Classify the ticket')
+  assert.equal(steps[2].depth, 0)
+  assert.equal(steps[5]?.depth, 1)
 })
 
 void test('FR-50: a step with no title has none, and no sentence is composed', () => {
