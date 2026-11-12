@@ -274,12 +274,16 @@ type cardsShown struct {
 	approvalID string
 }
 
-// recordCards writes notify.sent for each card a channel reports, under the run's lock.
+// recordCards writes notify.sent for each card a channel reports, under the run's lock. A report that comes after the
+// run ended is left to the card's own record, so RUN_FINISHED stays the last event of the stream.
 func (e *Engine) recordCards(shown cardsShown, sent []CardSent) {
 	if len(sent) == 0 {
 		return
 	}
 	defer e.lockRun(shown.runID)()
+	if run, _, err := e.options.Store.LoadRun(shown.runID); err == nil && finalStatus(run.Status) {
+		return
+	}
 	for _, card := range sent {
 		value := map[string]any{
 			keyStep: shown.step, "channel": card.Connection, "to": card.To, keyApproval: shown.approvalID,

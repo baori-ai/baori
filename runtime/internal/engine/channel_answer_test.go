@@ -32,7 +32,7 @@ func (r *recordedCards) Send(note engine.ChannelNote, report func([]engine.CardS
 	r.mu.Unlock()
 	r.reports.Go(func() {
 		report([]engine.CardSent{{
-			Connection: slackChannel, To: "#refund-approvals", Card: outcomeFailed, Thread: "C1:1", Reason: "ratelimited",
+			Connection: slackChannel, To: "#refund-approvals", Card: outcomeFailed, Thread: cardThread, Reason: "ratelimited",
 		}})
 	})
 }
@@ -67,7 +67,7 @@ func TestAC2TheEngineTellsTheChannelsAndWritesWhatTheyDid(t *testing.T) {
 		t.Fatalf("got %+v and %d events, want one requested note and its notify.sent", cards.notes, len(sent))
 	}
 	if sent[0].Value["card"] != outcomeFailed || sent[0].Value["reason"] != "ratelimited" ||
-		sent[0].Value["thread"] != "C1:1" {
+		sent[0].Value["thread"] != cardThread {
 		t.Errorf("got %v, want the card's outcome on notify.sent", sent[0].Value)
 	}
 	b.expectValidStream(runID)
@@ -122,7 +122,60 @@ func TestAC22AHighRiskApprovalRefusesEveryVerifiedAnswer(t *testing.T) {
 	b.expectValidStream(runID)
 }
 
+type heldCards struct {
+	recordedCards
+	held []func([]engine.CardSent)
+}
+
+func (h *heldCards) Send(note engine.ChannelNote, report func([]engine.CardSent)) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.notes = append(h.notes, note)
+	h.held = append(h.held, report)
+}
+
+func (h *heldCards) report(t *testing.T, index int, card string) {
+	t.Helper()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if len(h.held) <= index {
+		t.Fatalf("got %d reports held, want report %d", len(h.held), index)
+	}
+	h.held[index]([]engine.CardSent{{Connection: slackChannel, To: "#refund-approvals", Card: card, Thread: cardThread}})
+}
+
+func TestAC36ACardReportedAfterItsRunEndedLeavesRunFinishedLast(t *testing.T) {
+	b := newBench(t)
+	cards := &heldCards{}
+	b.engine = engine.New(engine.Options{
+		Store: b.store, Worker: b.stub, Hub: b.hub, IDs: b.ids, Logger: slog.New(slog.DiscardHandler), Channels: cards,
+	})
+	t.Cleanup(b.engine.Close)
+	runID := b.runToRest(decodePlan(t, planHead+cardAsk+`]}`), nil)
+	cards.report(t, 0, cardPosted)
+	approval := pendingOf(t, b)
+	sara := approvers.Identity{Name: personName, Roles: []string{supportLead}}
+	answer := store.Answer{Decision: store.ApprovalApproved, Revision: approval.Revision, Via: slackChannel}
+	if _, err := b.engine.AnswerVerified(approval.ID, engine.Verified{Answer: answer, Identity: sara}); err != nil {
+		t.Fatal(err)
+	}
+	b.engine.Wait()
+	expect(t, "status", b.status(runID), store.RunCompleted)
+	cards.report(t, 1, "answered")
+	stream := b.events(runID)
+	if last := stream[len(stream)-1]; last.Type != events.TypeRunFinished {
+		t.Errorf("got %s last, want RUN_FINISHED last", last.Type)
+	}
+	sent := named(stream, events.NameNotifySent)
+	if len(sent) != 1 || sent[0].Value["card"] != cardPosted {
+		t.Errorf("got %v, want only the posted card recorded on the stream", sent)
+	}
+	b.expectValidStream(runID)
+}
+
 const (
+	cardThread   = "C1:1"
+	cardPosted   = "posted"
 	slackChannel = "slack"
 	supportLead  = "support-lead"
 )
