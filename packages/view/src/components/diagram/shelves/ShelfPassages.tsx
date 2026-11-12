@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import type { ShelfPassage } from '../../state/notebook/reduce-memory.js'
+import type { ShelfPassage } from '../../../state/notebook/reduce-memory.js'
 
 /** The passages one search used, each with its source, or a line saying none was found. */
 export const ShelfPassages = ({

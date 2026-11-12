@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import type { NotebookLine } from '../../state/notebook/reduce-memory.js'
+import type { NotebookLine } from '../../../state/notebook/reduce-memory.js'
 
 /** The fields of one notebook line, each with its data class and an untrusted mark. */
 export const NotebookFields = ({ line }: { readonly line: NotebookLine }): ReactElement | null =>
