@@ -1,0 +1,8 @@
+name: notebook
+version: 1.0.0
+job: Recall, search and remember, and report what the sealed process was given.
+risk: low
+memory: [notes:read, notes:write]
+knowledge: [faq:read]
+tools:
+  sees: read

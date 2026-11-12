@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { finished, startCanary, startRig, type Rig, type StreamEvent } from './worker-harness.js'
+import { startGuard } from './worker-guard.js'
+import {
+  finished,
+  framework,
+  startCanary,
+  startRig,
+  type Rig,
+  type StreamEvent,
+} from './worker-harness.js'
+import { startTap } from './worker-tap.js'
 
 const root = fileURLToPath(new URL('./__fixtures__/sealed-shop/', import.meta.url))
 const outside = mkdtempSync(join(tmpdir(), 'baori-outside-'))
@@ -130,4 +139,48 @@ void test('AC-26: a denial on a step with orUse runs the fallback', async () => 
   assert.ok(events.some((event) => event.name === 'fallback.used'))
   assert.equal(finishedSteps(events).get('readsNetwork.catchesDenial'), 'done')
   assert.equal(canary.count(), 0)
+})
+
+const memoryKey = 'canary-memory-key-7Qd2'
+const tenant = 'default'
+const customerId = 'cust-canary-5521'
+const personal = 'Saskia Verhoeven-Canary'
+
+async function tappedNotebook(): Promise<{ heard: readonly string[]; events: StreamEvent[] }> {
+  const { compileAgent, startWorker } = await framework()
+  const plan = await compileAgent({ root, agent: 'notebook' })
+  const worker = await startWorker({ root, plan, port: 0 })
+  const tap = await startTap(worker.url)
+  const plans = mkdtempSync(join(tmpdir(), 'baori-plans-'))
+  writeFileSync(join(plans, 'notebook.json'), JSON.stringify(plan))
+  process.env.BAORI_MEMORY_KEY = memoryKey
+  const guard = await startGuard(plans, tap.url, root).finally(() => {
+    Reflect.deleteProperty(process.env, 'BAORI_MEMORY_KEY')
+  })
+  const input = { customerId, name: personal, question: 'When do you answer mail?' }
+  const first = await guard.start('notebook', input)
+  const events = await guard.events(first, finished)
+  events.push(...(await guard.events(await guard.start('notebook', input), finished)))
+  await guard.stop()
+  await worker.stop()
+  tap.stop()
+  return { heard: tap.heard(), events }
+}
+
+void test('AC-60: the sealed child never receives the memory key or the tenant on any message', async () => {
+  const { heard, events } = await tappedNotebook()
+  assert.deepEqual(
+    events.filter((event) => event.type === 'RUN_FINISHED').map((event) => event.outcome),
+    ['completed', 'completed'],
+  )
+  for (const message of heard) {
+    assert.ok(!message.includes(memoryKey), `the key on ${message}`)
+    assert.ok(!message.includes(`"${tenant}"`), `the tenant on ${message}`)
+    assert.ok(!message.includes('"tenant"'), `a tenant field on ${message}`)
+  }
+  const seen = events.filter((event) => event.stepName === 'sees' && event.type === 'STEP_FINISHED')
+  const { env, given } = seen.at(-1)?.output as { env: Record<string, string>; given: string }
+  assert.deepEqual(Object.keys(env), ['TMPDIR'])
+  assert.ok(given.includes(personal) && given.includes('nine to five'), given)
+  assert.ok(!given.includes(memoryKey) && !given.includes(`"${tenant}"`), given)
 })
