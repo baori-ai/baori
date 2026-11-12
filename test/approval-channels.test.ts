@@ -25,7 +25,11 @@ void test('AC-13: the approval channel folders hold at most 12 source files and 
     assert.ok(files.length <= 12, `${folder} holds ${String(files.length)} source files`)
     for (const file of files) {
       const text = readFileSync(join(root, folder, file), 'utf8')
-      assert.equal(text.includes('—'), false, `${folder}/${file} holds an em dash`)
+      assert.equal(
+        text.includes(String.fromCodePoint(0x2014)),
+        false,
+        `${folder}/${file} holds an em dash`,
+      )
     }
   }
 })

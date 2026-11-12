@@ -15,7 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/channels/channeltest"
 )
 
-const sentinelToken = "xoxb-sentinel-token-1"
+const sentinelToken = "fake-key-sentinel-token-1"
 
 type slackServer struct {
 	mu      sync.Mutex
