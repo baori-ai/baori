@@ -22,7 +22,7 @@ func readerOf(b *bench, step string, reads ...string) {
 
 func TestAc2RulingAAStepReadingFreeTextInputIsUntrustedAndAnIdIsNot(t *testing.T) {
 	inBubble(t, func(b *bench) {
-		readerOf(b, freeTextKey, "input.body")
+		readerOf(b, freeTextKey, bodyRead)
 		readerOf(b, "id", "input.customerId")
 		readerOf(b, "whole", "input")
 		steps := `{"id":"body","kind":"code","step":"body"},{"id":"id","kind":"code","step":"id"},` +
@@ -49,7 +49,7 @@ func TestAc2RulingAAPlanWithNoInputSchemaHasItsWholeInputUntrusted(t *testing.T)
 
 func TestAc2RulingASubAgentInputMappedFromUntrustedTextIsUntrusted(t *testing.T) {
 	inBubble(t, func(b *bench) {
-		readerOf(b, "mapped", "input.body")
+		readerOf(b, "mapped", bodyRead)
 		readerOf(b, "mapped.inner", "input.note")
 		inner := `{"plan":1,"agent":"helper","version":"1.0.0","input":{"type":"object","properties":` +
 			`{"note":{"type":"string","format":"uuid"}}},"steps":[{"id":"inner","kind":"code","step":"inner"}]}`

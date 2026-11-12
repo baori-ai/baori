@@ -43,7 +43,7 @@ func withKnowledge(t *testing.T, body func(b *bench)) {
 			if req.Part != wire.PartFor {
 				t.Errorf("the search asked for part %q", req.Part)
 			}
-			return wire.MapResponse{Input: "refund for digital goods", Reads: []string{"input.body"}}, nil
+			return wire.MapResponse{Input: digitalRefund, Reads: []string{bodyRead}}, nil
 		}})
 		body(b)
 	})
@@ -52,7 +52,7 @@ func withKnowledge(t *testing.T, body func(b *bench)) {
 func TestKnowledgeGuard4ASearchInARunGivesUntrustedPassagesAndAValidStream(t *testing.T) {
 	withKnowledge(t, func(b *bench) {
 		runID := b.runToRest(decodePlan(t, searchPlan(`["policies:read"]`)), map[string]any{
-			customerKey: customerID, freeTextKey: "refund for digital goods",
+			customerKey: customerID, freeTextKey: digitalRefund,
 		})
 		expect(t, "the run", b.status(runID), "completed")
 		result := b.stepResult(runID, searchID)

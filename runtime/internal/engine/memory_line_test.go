@@ -24,7 +24,8 @@ const (
 
 func notesLine(id, verb string) string {
 	return `{"id":"` + id + `","kind":"memory","memory":"` + notesName + `","verb":"` + verb +
-		`","subjectKind":"customer","aboutReads":["input.customerId"],"shape":{"type":"object","properties":{"lastTopic":{"type":"string"},` +
+		`","subjectKind":"customer","aboutReads":["input.customerId"],` +
+		`"shape":{"type":"object","properties":{"lastTopic":{"type":"string"},` +
 		`"contacts":{"type":"number","default":0}}},"increment":["contacts"]}`
 }
 
@@ -34,6 +35,12 @@ func notesPlan(grants string) string {
 }
 
 const bothGrants = `["customer-notes:read","customer-notes:write"]`
+
+const (
+	parcelLate    = "my parcel is late"
+	bodyRead      = "input.body"
+	digitalRefund = "refund for digital goods"
+)
 
 // withMemory runs a test on a bench whose engine keeps memory in a session-lived fake store.
 func withMemory(t *testing.T, mode string, body func(b *bench, store *memorystep.Store)) {
@@ -62,7 +69,7 @@ func withMemoryLogged(t *testing.T, mode string, logger *slog.Logger, body func(
 func aboutReads(b *bench, path, read string) {
 	b.stub.On(path, workertest.Script{Map: func(req wire.MapRequest) (wire.MapResponse, error) {
 		if req.Part == wire.PartWith {
-			return wire.MapResponse{Input: map[string]any{"lastTopic": "delivery"}, Reads: []string{"input.body"}}, nil
+			return wire.MapResponse{Input: map[string]any{"lastTopic": "delivery"}, Reads: []string{bodyRead}}, nil
 		}
 		value, _ := json.Marshal(req.Context["input"])
 		var input map[string]any
@@ -76,7 +83,7 @@ func TestMemoryGuard8ARunThatRecallsAndRemembersCarriesOnlyTheDigest(t *testing.
 		aboutReads(b, recallID, "input.customerId")
 		aboutReads(b, keepID, "input.customerId")
 		runID := b.runToRest(decodePlan(t, notesPlan(bothGrants)), map[string]any{
-			customerKey: customerID, freeTextKey: "my parcel is late",
+			customerKey: customerID, freeTextKey: parcelLate,
 		})
 		expect(t, "the run", b.status(runID), "completed")
 		found := b.events(runID)
@@ -110,7 +117,7 @@ func TestMemoryGuard7AFakesRunSaysWouldRememberAndTheTopicIsUntrusted(t *testing
 
 func TestMemoryGuard4ARunWhoseAboutReadsFreeTextIsRefusedWithTheRulingBSentence(t *testing.T) {
 	withMemory(t, engine.ModeLive, func(b *bench, _ *memorystep.Store) {
-		aboutReads(b, recallID, "input.body")
+		aboutReads(b, recallID, bodyRead)
 		runID := b.runToRest(decodePlan(t, notesPlan(bothGrants)), map[string]any{
 			customerKey: customerID, freeTextKey: "c-1",
 		})

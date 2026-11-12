@@ -58,3 +58,10 @@ func (c *Client) Reconcile(ctx context.Context, req wire.ReconcileRequest) (wire
 	err := c.post(ctx, call{path: "/reconcile", body: req, into: &resp})
 	return resp, err
 }
+
+// Report tells the worker what a memory or search line did in a run that is not live.
+func (c *Client) Report(ctx context.Context, req wire.ReportRequest) (wire.ReportResponse, error) {
+	var resp wire.ReportResponse
+	err := c.post(ctx, call{path: "/report", body: req, into: &resp})
+	return resp, err
+}

@@ -18,13 +18,17 @@ func (r *runner) runKnowledge(ctx context.Context, a at) store.StepResult {
 	if err := grant.KnowledgeRefusal(r.planAround(a.path), a.step); err != nil {
 		return failureOf(err, 0)
 	}
+	if err := r.fakeKnowledge(ctx, a); err != nil {
+		return failureOf(err, 0)
+	}
 	var outcome knowledgestep.Outcome
+	var line knowledgestep.Line
 	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		question, err := r.mapPart(ctx, a, wire.PartFor)
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		line := knowledgestep.Line{Step: a.step, Question: question.Input}
+		line = knowledgestep.Line{Step: a.step, Question: question.Input}
 		if err := r.knowledgeAbout(ctx, a, &line); err != nil {
 			return store.StepResult{}, err
 		}
@@ -44,6 +48,7 @@ func (r *runner) runKnowledge(ctx context.Context, a at) store.StepResult {
 		r.tagSubject(outcome.Value)
 		outcome.Value[keyStep] = ref(a)
 		r.custom(a, events.NameKnowledgeSearched, outcome.Value)
+		r.report(ctx, a, searchReport(line, len(outcome.Output)))
 	}
 	return res
 }
@@ -61,4 +66,18 @@ func (r *runner) knowledgeAbout(ctx context.Context, a at, line *knowledgestep.L
 	line.Subject, line.SubjectReads = about.Input, about.Reads
 	line.SubjectUntrusted = about.ReadsPartial || a.frame.scope.ReadsUntrusted(about.Reads)
 	return nil
+}
+
+// fakeKnowledge asks the worker once a session for the documents Knowledge.fake gave a set with a connection source,
+// and reads them in before its first search. A real store is never given them.
+func (r *runner) fakeKnowledge(ctx context.Context, a at) error {
+	kept := r.e.options.Knowledge
+	if !kept.FakesWanted(a.step) {
+		return nil
+	}
+	answer, err := r.worker().Fake(ctx, wire.FakeRequest{Agent: r.top.Agent, Path: a.path, Step: a.step.Set})
+	if err != nil {
+		return err
+	}
+	return kept.ReadFakes(ctx, a.step, answer.Output, r.e.options.Clock.Now())
 }

@@ -18,6 +18,7 @@ const (
 	EndpointOutput    = "/output"
 	EndpointFake      = "/fake"
 	EndpointReconcile = "/reconcile"
+	EndpointReport    = "/report"
 )
 
 // Call is one recorded request.
@@ -145,4 +146,10 @@ func (s *Stub) Reconcile(_ context.Context, req wire.ReconcileRequest) (wire.Rec
 		return wire.ReconcileResponse{Outcome: "unknown"}, nil
 	}
 	return script.Reconcile(req)
+}
+
+// Report records /report and acknowledges it.
+func (s *Stub) Report(_ context.Context, req wire.ReportRequest) (wire.ReportResponse, error) {
+	s.record(Call{Endpoint: EndpointReport, Path: req.Path}, req)
+	return wire.ReportResponse{}, nil
 }
