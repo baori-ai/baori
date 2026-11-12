@@ -77,6 +77,9 @@
     "approvals": {
       "$ref": "#/$defs/approvals"
     },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
     "suite": {
       "type": "integer",
       "minimum": 1,
@@ -258,6 +261,66 @@
         }
       },
       "minProperties": 1
+    },
+    "source": {
+      "type": "object",
+      "required": ["changes", "read"],
+      "additionalProperties": false,
+      "description": "The source ability: the package can feed a knowledge set. It names the read tool that lists what changed since a resume marker, deletions included, and the read tool that reads one document. Names only; the guard calls the tools.",
+      "properties": {
+        "changes": {
+          "type": "object",
+          "required": ["tool", "marker", "next", "items", "id", "deleted"],
+          "additionalProperties": false,
+          "description": "The tool that lists what changed: it takes the resume marker of the last call, and answers the changed documents and the marker to send next time.",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "maxLength": 64,
+              "description": "A read tool of this package, by name."
+            },
+            "marker": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The input field that takes the resume marker; left out on the first call."
+            },
+            "next": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The output field that holds the marker to send next time."
+            },
+            "items": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The output field that holds the list of changed documents."
+            },
+            "id": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The field of each listed document that holds its id."
+            },
+            "deleted": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The field of each listed document that is true when it was deleted at the source."
+            }
+          }
+        },
+        "read": {
+          "type": "object",
+          "required": ["tool", "id"],
+          "additionalProperties": false,
+          "description": "The tool that reads one document by its id.",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "maxLength": 64,
+              "description": "A read tool of this package, by name."
+            },
+            "id": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The input field that takes the document id."
+            }
+          }
+        }
+      }
     }
   }
 }
