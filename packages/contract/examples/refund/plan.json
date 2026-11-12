@@ -38,11 +38,13 @@
         "type": "string"
       },
       "subject": {
-        "type": "string"
+        "type": "string",
+        "untrusted": true
       },
       "body": {
         "type": "string",
-        "dataClass": "personal"
+        "dataClass": "personal",
+        "untrusted": true
       },
       "orderId": {
         "type": "string"

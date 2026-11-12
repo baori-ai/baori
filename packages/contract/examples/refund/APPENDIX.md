@@ -119,8 +119,8 @@ compliance:
     "type": "object",
     "properties": {
       "id": { "type": "string" },
-      "subject": { "type": "string" },
-      "body": { "type": "string", "dataClass": "personal" },
+      "subject": { "type": "string", "untrusted": true },
+      "body": { "type": "string", "dataClass": "personal", "untrusted": true },
       "orderId": { "type": "string" },
       "customerId": { "type": "string" }
     },
