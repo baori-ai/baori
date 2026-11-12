@@ -10,6 +10,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
@@ -38,15 +39,7 @@ func TestAc20MemoryGuard8NoEventOrLogLineOfAFakesRunCarriesTheSubjectId(t *testi
 		expect(t, "the second run", b.status(failed), "failed")
 		digest := memory.Digest(store.Key, "customer", customerID)
 		for _, runID := range []string{done, failed} {
-			found := b.events(runID)
-			for _, event := range found {
-				if data, _ := json.Marshal(event); strings.Contains(string(data), customerID) {
-					t.Fatalf("an event carries the subject id: %s", data)
-				}
-			}
-			if !strings.Contains(asText(t, found[0]), digest) {
-				t.Fatalf("the run input shows %s, want the digest in place of the id", asText(t, found[0]))
-			}
+			assertDigestOnly(t, b.events(runID), digest)
 		}
 		if logs.Len() == 0 || strings.Contains(logs.String(), customerID) {
 			t.Fatalf("the log lines carry the subject id or are empty: %s", logs.String())
@@ -67,4 +60,16 @@ func TestMemoryRule13TheGuardTagsARunWithTheSubjectItTouched(t *testing.T) {
 			t.Fatalf("got %v %v", tagged, err)
 		}
 	})
+}
+
+func assertDigestOnly(t *testing.T, found []events.Event, digest string) {
+	t.Helper()
+	for _, event := range found {
+		if data, _ := json.Marshal(event); strings.Contains(string(data), customerID) {
+			t.Fatalf("an event carries the subject id: %s", data)
+		}
+	}
+	if !strings.Contains(asText(t, found[0]), digest) {
+		t.Fatalf("the run input shows %s, want the digest in place of the id", asText(t, found[0]))
+	}
 }

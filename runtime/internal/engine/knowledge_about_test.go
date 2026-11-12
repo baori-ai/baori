@@ -19,13 +19,15 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
-var aboutKey = []byte("session key")
+func aboutKey() []byte {
+	return []byte("session key")
+}
 
 func contractOf(t *testing.T, driver *fake.Driver, id, text string) {
 	t.Helper()
 	_, _, err := driver.StoreDocument(context.Background(), memory.DefaultTenant, kwire.Document{
 		Set: "policies", Source: "contracts", Document: id + ".md", Version: "1", SubjectKind: "customer",
-		SubjectDigest: memory.Digest(aboutKey, "customer", id),
+		SubjectDigest: memory.Digest(aboutKey(), "customer", id),
 		Passages: []kwire.Passage{{
 			Text: text, Address: id + ".md#1", Document: id + ".md", DataClass: "internal",
 			Version: "1",
@@ -56,7 +58,7 @@ func withAbout(t *testing.T, read string, body func(b *bench, runID string)) {
 		b.engine = engine.New(engine.Options{
 			Store: b.store, Worker: b.stub, Hub: b.hub, Mode: engine.ModeFakes, IDs: b.ids,
 			Logger: slog.New(slog.DiscardHandler), Knowledge: &knowledgestep.Store{
-				Driver: driver, Name: fake.Name, Folders: folder, Key: aboutKey,
+				Driver: driver, Name: fake.Name, Folders: folder, Key: aboutKey(),
 			},
 		})
 		defer b.engine.Close()
@@ -81,7 +83,7 @@ func TestKnowledgeDriver8ASearchAboutASubjectFindsOnlyThatSubjectsPassages(t *te
 			t.Fatalf("the search about %s gave %s", customerID, data)
 		}
 		searched := asText(t, named(b.events(runID), events.NameKnowledgeSearched)[0])
-		if !strings.Contains(searched, memory.Digest(aboutKey, "customer", customerID)) {
+		if !strings.Contains(searched, memory.Digest(aboutKey(), "customer", customerID)) {
 			t.Fatalf("knowledge.searched carries %s", searched)
 		}
 		for _, event := range b.events(runID) {

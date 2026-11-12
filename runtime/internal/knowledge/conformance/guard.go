@@ -23,7 +23,7 @@ const (
 )
 
 func folderOf() fstest.MapFS {
-	file := func(text string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(text), ModTime: day} }
+	file := func(text string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(text), ModTime: dayOf()} }
 	return fstest.MapFS{
 		refunds: file("# Refund policy\n\n## Digital goods\n\nDigital goods get a refund within 14 days. " +
 			"After 14 days digital goods get store credit.\n"),
@@ -34,7 +34,7 @@ func folderOf() fstest.MapFS {
 
 func setOf() *plan.Step {
 	return &plan.Step{
-		ID: policies, Kind: plan.KindKnowledge, Set: policies, Verb: plan.VerbSearch, DataClass: "internal",
+		ID: policies, Kind: plan.KindKnowledge, Set: policies, Verb: plan.VerbSearch, DataClass: internal,
 		Sources: []plan.KnowledgeSource{{Kind: plan.SourceFolder, Location: shelf}},
 	}
 }
@@ -73,6 +73,7 @@ func many(n int) []wire.Passage {
 
 // Guard runs the fifteen guard checks against a driver, the fake in this run.
 func Guard(t *testing.T, fresh func() wire.Driver) {
+	t.Helper()
 	g := func() *knowledgestep.Store { return storeOf(fresh(), folderOf()) }
 	t.Run("1 a result never exceeds the budget", func(t *testing.T) { budget(t, fresh()) })
 	t.Run("2 a passage is never cut and the weakest is dropped whole", func(t *testing.T) { neverCut(t, fresh()) })
@@ -104,6 +105,7 @@ func Guard(t *testing.T, fresh func() wire.Driver) {
 }
 
 func budget(t *testing.T, d wire.Driver) {
+	t.Helper()
 	stored(t, d, knowledge.Tenant, wire.Document{
 		Set: policies, Source: "folder", Document: "big.md", Version: "v1",
 		Passages: many(8),
@@ -131,6 +133,7 @@ func boolInt(b bool) int {
 }
 
 func neverCut(t *testing.T, d wire.Driver) {
+	t.Helper()
 	all := many(8)
 	stored(t, d, knowledge.Tenant, wire.Document{
 		Set: policies, Source: "folder", Document: "big.md", Version: "v1",
@@ -154,6 +157,7 @@ func neverCut(t *testing.T, d wire.Driver) {
 }
 
 func carries(t *testing.T, s *knowledgestep.Store) {
+	t.Helper()
 	for _, each := range passagesOf(t, searched(t, s, setOf(), question)) {
 		if each.Source.Name == "" || each.Address == "" || each.DataClass == "" || each.Date.IsZero() {
 			t.Fatalf("a passage lacks its place: %+v", each)
@@ -162,6 +166,7 @@ func carries(t *testing.T, s *knowledgestep.Store) {
 }
 
 func untrusted(t *testing.T, s *knowledgestep.Store) {
+	t.Helper()
 	passages := passagesOf(t, searched(t, s, setOf(), question))
 	for _, each := range passages {
 		if !each.Untrusted {
@@ -174,7 +179,9 @@ func untrusted(t *testing.T, s *knowledgestep.Store) {
 }
 
 func looser(t *testing.T, d wire.Driver) {
-	if _, err := knowledge.ClassOf(knowledge.Placement{Set: "personal", Source: "internal", Name: "drive"}); !errors.Is(err, knowledge.ErrLooser) {
+	t.Helper()
+	looser := knowledge.Placement{Set: "personal", Source: internal, Name: "drive"}
+	if _, err := knowledge.ClassOf(looser); !errors.Is(err, knowledge.ErrLooser) {
 		t.Fatalf("a looser source gave %v", err)
 	}
 	set := setOf()
@@ -186,12 +193,14 @@ func looser(t *testing.T, d wire.Driver) {
 }
 
 func nothingFits(t *testing.T, s *knowledgestep.Store) {
+	t.Helper()
 	if passages := passagesOf(t, searched(t, s, setOf(), "warranty for a laptop battery")); len(passages) != 0 {
 		t.Fatalf("a question nothing fits gave %d passages", len(passages))
 	}
 }
 
 func once(t *testing.T) {
+	t.Helper()
 	a := passage("a.md", "a.md#1", "digital goods get a refund within 14 days")
 	b := passage("b.md", "b.md#1", "digital goods get a refund within 14 days.")
 	if taken := knowledge.Fill([]wire.Passage{a, b}, 2); len(taken) != 1 {
@@ -200,6 +209,7 @@ func once(t *testing.T) {
 }
 
 func byWords(t *testing.T, d wire.Driver) {
+	t.Helper()
 	s := storeOf(meaningless{Driver: d, t: t}, folderOf())
 	outcome := searched(t, s, setOf(), question)
 	if outcome.Value["search"] != "words" || len(passagesOf(t, outcome)) == 0 {
@@ -221,6 +231,7 @@ func (v vectorless) StoreDocument(ctx context.Context, tenant string, document w
 }
 
 func noKeyInWorker(t *testing.T, d wire.Driver) {
+	t.Helper()
 	searched(t, storeOf(vectorless{Driver: meaningless{Driver: d, t: t}, t: t}, folderOf()), setOf(), question)
 	for _, shape := range []reflect.Type{reflect.TypeFor[workerwire.MapRequest](), reflect.TypeFor[knowledgestep.Line]()} {
 		for i := range shape.NumField() {

@@ -29,6 +29,7 @@ func subjectSet() *plan.Step {
 }
 
 func eventShape(t *testing.T, d wire.Driver) {
+	t.Helper()
 	s := &knowledgestep.Store{Driver: d, Name: d.Declare().Driver, Key: []byte("session key")}
 	digest := memory.Digest(s.Key, kind, c42)
 	stored(t, d, knowledge.Tenant, about(documentOf(contract, "drive", "c42.md", "the refund contract text"), digest))
@@ -47,6 +48,7 @@ func eventShape(t *testing.T, d wire.Driver) {
 }
 
 func deletedAtSource(t *testing.T, d wire.Driver) {
+	t.Helper()
 	folder := folderOf()
 	s := storeOf(d, folder)
 	if len(passagesOf(t, searched(t, s, setOf(), question))) == 0 {
@@ -77,6 +79,7 @@ func (p pinned) Declare() wire.Declaration {
 }
 
 func changedModel(t *testing.T, d wire.Driver) {
+	t.Helper()
 	set := setOf()
 	set.Embedding = "voyage-3"
 	_, err := knowledgestep.Run(context.Background(), storeOf(pinned{Driver: d, model: "voyage-2"}, folderOf()),
@@ -88,6 +91,7 @@ func changedModel(t *testing.T, d wire.Driver) {
 }
 
 func granted(t *testing.T) {
+	t.Helper()
 	set := setOf()
 	if err := grant.KnowledgeRefusal(&plan.Plan{Agent: "refund"}, set); !errors.Is(err, grant.ErrNotGranted) {
 		t.Fatalf("a search with no grant gave %v", err)
@@ -104,6 +108,7 @@ func granted(t *testing.T) {
 }
 
 func erased(t *testing.T, d wire.Driver) {
+	t.Helper()
 	key, err := memory.SessionKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -124,6 +129,7 @@ func erased(t *testing.T, d wire.Driver) {
 }
 
 func shapedByCode(t *testing.T, s *knowledgestep.Store) {
+	t.Helper()
 	set := setOf()
 	outcome := searched(t, s, set, question)
 	passages := passagesOf(t, outcome)

@@ -17,13 +17,13 @@ const Refused = "showing or erasing a subject needs the dev key in fakes mode or
 func Handler(s *Service, allowed func(*http.Request) bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !allowed(r) {
-			write(w, http.StatusForbidden, map[string]string{"error": Refused})
+			write(w, http.StatusForbidden, sentence(Refused))
 			return
 		}
 		var asked Asked
 		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxAsked))
 		if err != nil || json.Unmarshal(data, &asked) != nil {
-			write(w, http.StatusBadRequest, map[string]string{"error": "the request is not a subject's kind and id"})
+			write(w, http.StatusBadRequest, sentence("the request is not a subject's kind and id"))
 			return
 		}
 		var answer any
@@ -33,11 +33,11 @@ func Handler(s *Service, allowed func(*http.Request) bool) http.Handler {
 		case "erase":
 			answer, err = s.Erase(r.Context(), asked)
 		default:
-			write(w, http.StatusNotFound, map[string]string{"error": "a subject can be shown or erased"})
+			write(w, http.StatusNotFound, sentence("a subject can be shown or erased"))
 			return
 		}
 		if err != nil {
-			write(w, statusOf(err), map[string]string{"error": err.Error()})
+			write(w, statusOf(err), sentence(err.Error()))
 			return
 		}
 		write(w, http.StatusOK, answer)
@@ -59,4 +59,8 @@ func write(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
+}
+
+func sentence(text string) map[string]string {
+	return map[string]string{"error": text}
 }
