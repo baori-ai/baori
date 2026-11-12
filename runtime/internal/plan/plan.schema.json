@@ -182,7 +182,7 @@
     "schema": {
       "type": "object",
       "additionalProperties": true,
-      "description": "A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret."
+      "description": "A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted."
     },
     "reads": {
       "type": "array",

@@ -50,6 +50,8 @@ const keywordCases = `[
 {"name":"true and false","schema":{"properties":{"a":true,"b":false}},"pass":{"a":1},"fail":{"b":1}},
 {"name":"annotations ignored","schema":{"title":"t","description":"d","default":1,"examples":[],"format":"x",
   "dataClass":"personal","$schema":"s","type":"string"},"pass":"a","fail":1},
+{"name":"untrusted beside dataClass","schema":{"properties":{"body":{"type":"string","dataClass":"personal",
+  "untrusted":true},"id":{"type":"string","untrusted":false}}},"pass":{"body":"a","id":"b"},"fail":{"body":1}},
 {"name":"recursive ref","schema":{"properties":{"next":{"$ref":"#"},"v":{"type":"string"}}},
   "pass":{"next":{"v":"a"}},"fail":{"next":{"v":1}}}
 ]`
@@ -125,6 +127,7 @@ const refusalCases = `[
 {"name":"pattern not a regexp","schema":{"pattern":"("},"want":"regular expression"},
 {"name":"minimum not a number","schema":{"minimum":"a"},"want":"must be a number"},
 {"name":"uniqueItems not boolean","schema":{"uniqueItems":1},"want":"must be a boolean"},
+{"name":"untrusted not boolean","schema":{"untrusted":"yes"},"want":"must be a boolean"},
 {"name":"ref not text","schema":{"$ref":1},"want":"must be a string"},
 {"name":"ref to nothing","schema":{"$ref":"#/$defs/nope"},"want":"nothing at"},
 {"name":"ref to another document","schema":{"$ref":"other.json#/a"},"want":"not loaded"},

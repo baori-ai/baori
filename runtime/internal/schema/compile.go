@@ -71,6 +71,7 @@ func newCompiler() *compiler {
 			"maxLength": buildMaxLength, "pattern": buildPattern, "minimum": buildMinimum,
 			"maximum": buildMaximum, "oneOf": buildOneOf,
 			"anyOf": buildAnyOf, "allOf": buildAllOf, "if": buildIf, "unevaluatedProperties": buildUnevaluated,
+			"untrusted": buildUntrusted,
 		},
 		skipped: map[string]bool{
 			"$schema": true, "$id": true, "$defs": true, "title": true, "description": true, "default": true,
