@@ -60,10 +60,19 @@ func (d *Door) overLimit(route entries.Route, now time.Time, spend bool) (Receiv
 	return over, true
 }
 
-// Receive checks a webhook delivery in order: the source's bucket, the signature and timestamp over the raw bytes, a
-// token spent, Slack's challenge, then the delivery id. Nothing is parsed before the signature verifies, and only a
-// verified delivery spends a token.
+// Receive checks a webhook delivery in order: Verify, then Slack's challenge and the delivery id. Nothing is parsed
+// before the signature verifies.
 func (d *Door) Receive(delivery Delivery) Received {
+	if checked := d.Verify(delivery); !checked.Passed() {
+		return checked
+	}
+	return verified(delivery)
+}
+
+// Verify checks a signed delivery before anything reads it: the source's bucket, the signature and timestamp over the
+// raw bytes, then a token spent, which only a verified delivery spends. The answers of an approval channel are checked
+// here too.
+func (d *Door) Verify(delivery Delivery) Received {
 	route, signed := delivery.Route, delivery.Route.Signing
 	if over, refusedNow := d.overLimit(route, delivery.Now, false); refusedNow {
 		return over
@@ -85,7 +94,7 @@ func (d *Door) Receive(delivery Delivery) Received {
 	if over, refusedNow := d.overLimit(route, delivery.Now, true); refusedNow {
 		return over
 	}
-	return verified(delivery)
+	return Received{}
 }
 
 func verified(delivery Delivery) Received {
