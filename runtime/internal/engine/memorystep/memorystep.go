@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
@@ -32,6 +33,9 @@ type Store struct {
 	Key    []byte
 	Sealer *memory.Sealer
 	Real   bool
+
+	mu     sync.Mutex
+	seeded map[string]bool
 }
 
 // Line is one memory line as the worker mapped it: the subject .about gave and whether it read anything untrusted,

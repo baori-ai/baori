@@ -21,6 +21,9 @@ func (r *runner) runMemory(ctx context.Context, a at) store.StepResult {
 	if err := grant.MemoryRefusal(r.planAround(a.path), a.step); err != nil {
 		return failureOf(err, 0)
 	}
+	if err := r.seedMemory(ctx, a); err != nil {
+		return failureOf(err, 0)
+	}
 	var outcome memorystep.Outcome
 	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
 		line, err := r.memoryLine(ctx, a)
@@ -95,5 +98,21 @@ func (r *runner) memoryLine(ctx context.Context, a at) (memorystep.Line, error) 
 func (r *runner) mapPart(ctx context.Context, a at, part string) (wire.MapResponse, error) {
 	return r.worker().Map(ctx, wire.MapRequest{
 		Agent: r.top.Agent, Path: a.path, Part: part, Context: a.frame.scope.Snapshot(),
+	})
+}
+
+// seedMemory asks the worker once a session for the records Memory.fake gave a memory, and writes them into the
+// session store before its first line runs. A real store is never seeded.
+func (r *runner) seedMemory(ctx context.Context, a at) error {
+	store := r.e.options.Memory
+	if !store.Seeds(a.step.Memory) {
+		return nil
+	}
+	answer, err := r.worker().Fake(ctx, wire.FakeRequest{Agent: r.top.Agent, Path: a.path, Step: a.step.Memory})
+	if err != nil {
+		return err
+	}
+	return store.Seed(ctx, a.step, answer.Output, memory.Writer{
+		Now: r.e.options.Clock.Now(), Run: r.run.ID, Agent: r.top.Agent, AgentVersion: r.top.Version,
 	})
 }
