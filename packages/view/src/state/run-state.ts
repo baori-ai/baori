@@ -1,5 +1,6 @@
 import type { Actor } from './actor.js'
 import type { BudgetPark } from './budget/park.js'
+import type { NotebookLine, ShelfSearch, ShelfSync } from './reduce-memory.js'
 import type { StreamText } from './stream/text.js'
 export const stepStatuses = [
   'running',
@@ -98,6 +99,9 @@ export interface RunState {
   readonly snapshot?: unknown
   readonly messages: number
   readonly budget?: BudgetPark
+  readonly notebook?: readonly NotebookLine[]
+  readonly bookshelf?: readonly ShelfSearch[]
+  readonly shelfSynced?: readonly ShelfSync[]
 }
 
 export const emptyRun: RunState = {
