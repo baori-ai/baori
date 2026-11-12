@@ -71,7 +71,7 @@ export async function startRig(
   const worker = await startWorker({ root, plan, port: 0 })
   const plans = mkdtempSync(join(tmpdir(), 'baori-plans-'))
   writeFileSync(join(plans, `${agent}.json`), JSON.stringify(edit(plan)))
-  const guard = await startGuard(plans, worker.url)
+  const guard = await startGuard(plans, worker.url, root)
   return {
     plan,
     worker,
