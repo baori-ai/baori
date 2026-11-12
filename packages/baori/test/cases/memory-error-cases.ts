@@ -95,4 +95,33 @@ export const memoryCases: readonly Case[] = [
     'a source on a connection the project lacks',
     withPolicies(`  override readonly from = source('notion', 'Help')`),
   ],
+  [
+    'memory-not-granted',
+    'a recall with no grant',
+    (): Promise<unknown> => compileMemoryDesk({ flow: recall }),
+  ],
+  [
+    'knowledge-not-granted',
+    'a search with no grant',
+    (): Promise<unknown> =>
+      compileMemoryDesk({ flow: '.search(Policies).for((c) => c.input.question)' }),
+  ],
+  [
+    'store-other-agent',
+    "a grant on another agent's own memory",
+    run({
+      flow: recall,
+      memory: ['customer-notes:read', 'diary:read'],
+      files: {
+        'app/support/agents/other/agent.yaml':
+          'name: other\nversion: 1.0.0\njob: Other.\nrisk: low\n',
+        'app/support/agents/other/memory/Diary.ts': notes(''),
+      },
+    }),
+  ],
+  [
+    'store-name-clash',
+    'two memory classes of one name at two layers',
+    run({ flow: recall, files: { 'app/memory/CustomerNotes.ts': notes('') } }),
+  ],
 ]

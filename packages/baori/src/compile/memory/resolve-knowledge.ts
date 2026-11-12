@@ -8,6 +8,7 @@ import { checkReads } from '../reads.js'
 import { common, conditionOf, type Request, type Resolved } from '../resolve/request.js'
 import { compact } from '../scope.js'
 import { slotOf } from '../unit.js'
+import { checkGranted } from './grants.js'
 import { storeName, wholeNumber } from './store.js'
 
 const strictness: readonly DataClass[] = ['public', 'internal', 'personal', 'secret']
@@ -63,6 +64,7 @@ export function resolveKnowledge(request: Request): Resolved {
     name: cls,
     packageName: (set.constructor as typeof Knowledge).packageName,
   })
+  checkGranted(request, name, 'search')
   if (line.node.question === undefined) throw noFor(line.where)
   const question = slotOf(unit, line, 'for')
   checkReads(line.where, question.reads, scope)
