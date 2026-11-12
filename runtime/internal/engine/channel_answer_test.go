@@ -22,7 +22,7 @@ type recordedCards struct {
 	reports sync.WaitGroup
 }
 
-func (*recordedCards) Holds(connection string) bool { return connection == "slack" }
+func (*recordedCards) Holds(connection string) bool { return connection == slackChannel }
 
 func (*recordedCards) Close() {}
 
@@ -32,7 +32,7 @@ func (r *recordedCards) Send(note engine.ChannelNote, report func([]engine.CardS
 	r.mu.Unlock()
 	r.reports.Go(func() {
 		report([]engine.CardSent{{
-			Connection: "slack", To: "#refund-approvals", Card: "failed", Thread: "C1:1", Reason: "ratelimited",
+			Connection: slackChannel, To: "#refund-approvals", Card: outcomeFailed, Thread: "C1:1", Reason: "ratelimited",
 		}})
 	})
 }
@@ -66,7 +66,8 @@ func TestAC2TheEngineTellsTheChannelsAndWritesWhatTheyDid(t *testing.T) {
 	if len(cards.notes) != 1 || cards.notes[0].Kind != engine.NoteRequested || len(sent) != 1 {
 		t.Fatalf("got %+v and %d events, want one requested note and its notify.sent", cards.notes, len(sent))
 	}
-	if sent[0].Value["card"] != "failed" || sent[0].Value["reason"] != "ratelimited" || sent[0].Value["thread"] != "C1:1" {
+	if sent[0].Value["card"] != outcomeFailed || sent[0].Value["reason"] != "ratelimited" ||
+		sent[0].Value["thread"] != "C1:1" {
 		t.Errorf("got %v, want the card's outcome on notify.sent", sent[0].Value)
 	}
 	b.expectValidStream(runID)
@@ -76,13 +77,16 @@ func TestAC9AVerifiedAnswerTakesTheSameStorePath(t *testing.T) {
 	b, cards, p := cardBench(t, "medium")
 	runID := b.runToRest(p, nil)
 	approval := pendingOf(t, b)
-	sara := approvers.Identity{Name: "sara", Roles: []string{"support-lead"}}
-	answer := store.Answer{Decision: store.ApprovalApproved, Revision: approval.Revision, Via: "slack"}
-	if _, err := b.engine.AnswerVerified(approval.ID, engine.Verified{Answer: answer, Identity: approvers.Identity{Name: "kim"}}); !errors.Is(err, approvers.ErrIneligible) {
+	sara := approvers.Identity{Name: personName, Roles: []string{supportLead}}
+	answer := store.Answer{Decision: store.ApprovalApproved, Revision: approval.Revision, Via: slackChannel}
+	if _, err := b.engine.AnswerVerified(approval.ID, engine.Verified{
+		Answer:   answer,
+		Identity: approvers.Identity{Name: "kim"},
+	}); !errors.Is(err, approvers.ErrIneligible) {
 		t.Fatalf("AC-5: got %v, want ineligible", err)
 	}
 	got, err := b.engine.AnswerVerified(approval.ID, engine.Verified{Answer: answer, Identity: sara})
-	if err != nil || got.Answers[0].Unverified || got.Answers[0].By != "sara" || got.Answers[0].Slot != "support-lead" {
+	if err != nil || got.Answers[0].Unverified || got.Answers[0].By != personName || got.Answers[0].Slot != supportLead {
 		t.Fatalf("got %+v %v, want sara verified in the support-lead slot", got.Answers, err)
 	}
 	b.engine.Wait()
@@ -99,17 +103,17 @@ func TestAC22AHighRiskApprovalRefusesEveryVerifiedAnswer(t *testing.T) {
 	b, _, p := cardBench(t, "high")
 	runID := b.runToRest(p, nil)
 	approval := pendingOf(t, b)
-	sara := approvers.Identity{Name: "sara", Roles: []string{"support-lead"}}
+	sara := approvers.Identity{Name: personName, Roles: []string{supportLead}}
 	_, err := b.engine.AnswerVerified(approval.ID, engine.Verified{Answer: store.Answer{Revision: 1}, Identity: sara})
 	if !errors.Is(err, engine.ErrHighRisk) {
 		t.Fatalf("got %v, want refused as high risk", err)
 	}
-	refusal := engine.Refusal{Via: "slack", Reason: "high-risk", User: "U01", Identity: "sara"}
+	refusal := engine.Refusal{Via: slackChannel, Reason: "high-risk", User: "U01", Identity: personName}
 	if err := b.engine.RefuseAnswer(approval.ID, refusal); err != nil {
 		t.Fatal(err)
 	}
 	refused := named(b.events(runID), events.NameApprovalAnswerRefused)
-	if len(refused) != 1 || refused[0].Value["identity"] != "sara" || refused[0].Value["channelUser"] != "U01" {
+	if len(refused) != 1 || refused[0].Value["identity"] != personName || refused[0].Value["channelUser"] != "U01" {
 		t.Errorf("got %v, want the refused answer recorded", refused)
 	}
 	if err := b.engine.RefuseAnswer("apr_none", refusal); !errors.Is(err, store.ErrNotFound) {
@@ -117,3 +121,8 @@ func TestAC22AHighRiskApprovalRefusesEveryVerifiedAnswer(t *testing.T) {
 	}
 	b.expectValidStream(runID)
 }
+
+const (
+	slackChannel = "slack"
+	supportLead  = "support-lead"
+)

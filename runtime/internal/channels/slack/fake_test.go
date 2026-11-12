@@ -58,9 +58,15 @@ func TestAC34TheFakeFailsAsSet(t *testing.T) {
 
 func TestAC15AFixturePressIsSignedAsSlackSignsIt(t *testing.T) {
 	at := time.Unix(1793714400, 0)
-	header, body := NewFake().Fixture(channels.Press{Kind: channels.PressApprove, User: "U01", Approval: "apr_1", Revision: 1}, "s3cret", at)
+	header, body := NewFake().Fixture(channels.Press{
+		Kind: channels.PressApprove, User: "U01", Approval: "apr_1",
+		Revision: 1,
+	}, "s3cret", at)
 	verify := func(secret string) error {
-		return signing.Verify(signing.Request{Scheme: signing.SchemeSlack, Secret: secret, Header: header, Body: body, Now: at})
+		return signing.Verify(signing.Request{
+			Scheme: signing.SchemeSlack, Secret: secret, Header: header, Body: body,
+			Now: at,
+		})
 	}
 	if err := verify("s3cret"); err != nil {
 		t.Errorf("got %v, want it verified", err)

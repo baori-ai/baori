@@ -45,7 +45,10 @@ func TestCardStatesShowNoStaleButton(t *testing.T) {
 	answered := channeltest.Card()
 	answered.State, answered.Decision = store.CardAnswered, store.ApprovalApproved
 	answered.Values[0].Approved, answered.Values[0].Changed = 120.0, true
-	answered.Answers = []channels.Answered{{By: "sara", Decision: store.ApprovalApproved, Via: "slack", At: time.Unix(1793714460, 0)}}
+	answered.Answers = []channels.Answered{{
+		By: "sara", Decision: store.ApprovalApproved, Via: "slack",
+		At: time.Unix(1793714460, 0),
+	}}
 	refused := channeltest.Card()
 	refused.State, refused.Decision = store.CardAnswered, store.ApprovalDeclined
 	bare := channeltest.Card()
@@ -57,7 +60,10 @@ func TestCardStatesShowNoStaleButton(t *testing.T) {
 	}{
 		{"AC-21: a high-risk card has the run page only", high, "answered on the run page in the console"},
 		{"AC-27: an expired card says so", expired, "The time to answer ran out, so nothing was sent."},
-		{"AC-27: a voided card says replaced and links the new card", voided, "https://slack.com/archives/C0FAKE/p1793714400000002"},
+		{
+			"AC-27: a voided card says replaced and links the new card", voided,
+			"https://slack.com/archives/C0FAKE/p1793714400000002",
+		},
 		{"AC-3: an answered card shows proposed beside approved", answered, "*Amount*: proposed 140, approved 120"},
 		{"FR-11: an answered card says by whom and through which channel", answered, "Approved by sara through slack"},
 		{"a refused card says refused", refused, "Refused"},
@@ -100,7 +106,10 @@ func TestAValueIsNeverReadAsMarkup(t *testing.T) {
 
 func TestFR14TheModalHoldsExactlyTheFieldsAPersonMayChange(t *testing.T) {
 	data := string(encoded(Modal("t1", channeltest.Card())))
-	for _, want := range []string{`"block_id":"amount"`, `"initial_value":"140"`, `"private_metadata":"apr_1:1"`, `"trigger_id":"t1"`} {
+	for _, want := range []string{
+		`"block_id":"amount"`, `"initial_value":"140"`, `"private_metadata":"apr_1:1"`,
+		`"trigger_id":"t1"`,
+	} {
 		if !strings.Contains(data, want) {
 			t.Errorf("got %s, want %s", data, want)
 		}
@@ -108,7 +117,8 @@ func TestFR14TheModalHoldsExactlyTheFieldsAPersonMayChange(t *testing.T) {
 	if strings.Count(data, `"type":"input"`) != 1 {
 		t.Errorf("got %s, want one input", data)
 	}
-	if got := string(FieldErrors(map[string]string{"amount": "Give a number."})); got != `{"errors":{"amount":"Give a number."},"response_action":"errors"}` {
+	want := `{"errors":{"amount":"Give a number."},"response_action":"errors"}`
+	if got := string(FieldErrors(map[string]string{"amount": "Give a number."})); got != want {
 		t.Errorf("got %s", got)
 	}
 }

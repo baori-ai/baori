@@ -32,12 +32,19 @@ import (
 
 // The sentinels a leak test looks for: the bot token and the signing secret of the fake connection.
 const (
-	sentinelSecret = "slack-signing-sentinel-7f3a"
-	sentinelToken  = "fake-key-bot-token-sentinel-9c2e"
-	saraSlack      = "U01SUPPORT1"
-	mayaSlack      = "U02FINANCE1"
-	kimSlack       = "U03WAREHOUSE"
-	nobodySlack    = "U09NOBODY1"
+	signingSentinel = "slack-signing-sentinel-7f3a"
+	botSentinel     = "fake-key-bot-token-sentinel-9c2e"
+	saraSlack       = "U01SUPPORT1"
+	mayaSlack       = "U02FINANCE1"
+	kimSlack        = "U03WAREHOUSE"
+	nobodySlack     = "U09NOBODY1"
+	postedCard      = "posted"
+	failedCard      = "failed"
+	saraName        = "sara"
+	refundChannel   = "#refund-approvals"
+	slackChannel    = "slack"
+	unmappedReason  = "unmapped"
+	signingEnv      = "SLACK_SIGNING_SECRET"
 )
 
 const approversFile = `{"format":1,"people":{
@@ -100,7 +107,7 @@ func slackPlan(t *testing.T, sh shape) []byte {
 		if s["id"] != "largeRefund" {
 			continue
 		}
-		s["via"] = map[string]any{"email": true, "slack": "#refund-approvals"}
+		s["via"] = map[string]any{"email": true, slackChannel: refundChannel}
 		if len(sh.approvers) > 0 {
 			s["approvers"], s["count"] = sh.approvers, len(sh.approvers)
 		}
@@ -115,25 +122,16 @@ func slackPlan(t *testing.T, sh shape) []byte {
 func newSlackSite(t *testing.T, sh shape) *slackSite {
 	t.Helper()
 	s := &slackSite{
-		site:  &site{t: t, stub: workertest.New(), store: memory.New(), files: fstest.MapFS{"refund.json": {Data: slackPlan(t, sh)}}},
+		site: &site{
+			t: t, stub: workertest.New(), store: memory.New(),
+			files: fstest.MapFS{refundFile: {Data: slackPlan(t, sh)}},
+		},
 		clock: &movedClock{}, fake: slack.NewFake(), logs: &lockedBuffer{},
 		approvers: filepath.Join(t.TempDir(), "approvers.json"),
 	}
 	s.writeApprovers(approversFile)
 	logger := slog.New(slog.NewTextHandler(s.logs, nil))
-	fakeSecret := ""
-	if sh.fake {
-		fakeSecret = sentinelSecret
-	}
-	var driver channels.Driver = s.fake
-	if sh.driver != nil {
-		driver = sh.driver(s.fake)
-	}
-	s.cards = channels.New(channels.Options{
-		Store: s.store, Drivers: map[string]channels.Driver{"slack": driver}, Console: "http://127.0.0.1:4317",
-		Clock: s.clock, Logger: logger, Signings: map[string]channels.Signing{"slack": {Scheme: "slack", Secret: "SLACK_SIGNING_SECRET"}},
-		Env: secretEnv, FakeSecret: fakeSecret,
-	})
+	s.cards = s.channelsOf(sh, logger)
 	s.hub = events.NewHub()
 	s.engine = engine.New(engine.Options{
 		Store: s.store, Worker: s.stub, Hub: s.hub, Clock: s.clock, Logger: logger, Channels: s.cards,
@@ -143,15 +141,9 @@ func newSlackSite(t *testing.T, sh shape) *slackSite {
 	if err := plans.Reload(); err != nil {
 		t.Fatal(err)
 	}
-	var front *door.Door
-	if sh.keyed {
-		var keyPath string
-		keyPath, s.keys = keysFile(t, t.TempDir())
-		front = &door.Door{Keys: keys.NewStore(keyPath), Limiter: door.NewLimiter()}
-	}
 	s.server = server.New(server.Options{
-		Door: front, Entries: refundRoutes(t), Engine: s.engine, Store: s.store, Hub: s.hub, Plans: plans, Logger: logger,
-		Clock: s.clock, Env: secretEnv,
+		Door: s.frontOf(sh), Entries: refundRoutes(t), Engine: s.engine, Store: s.store, Hub: s.hub, Plans: plans,
+		Logger: logger, Clock: s.clock, Env: secretEnv,
 		Answers: s.cards.Desk(s.engine, approvers.File{Path: s.approvers}), Mode: engine.ModeFakes,
 	})
 	web := httptest.NewServer(s.server.Handler())
@@ -162,12 +154,38 @@ func newSlackSite(t *testing.T, sh shape) *slackSite {
 	return s
 }
 
+func (s *slackSite) channelsOf(sh shape, logger *slog.Logger) *channels.Service {
+	fakeSecret := ""
+	if sh.fake {
+		fakeSecret = signingSentinel
+	}
+	var driver channels.Driver = s.fake
+	if sh.driver != nil {
+		driver = sh.driver(s.fake)
+	}
+	signings := map[string]channels.Signing{slackChannel: {Scheme: slackChannel, Secret: signingEnv}}
+	return channels.New(channels.Options{
+		Store: s.store, Drivers: map[string]channels.Driver{slackChannel: driver}, Console: "http://127.0.0.1:4317",
+		Clock: s.clock, Logger: logger, Signings: signings, Env: secretEnv, FakeSecret: fakeSecret,
+	})
+}
+
+// frontOf is the door of a keyed site, with the shared test keys; nil is the default door with the dev key only.
+func (s *slackSite) frontOf(sh shape) *door.Door {
+	if !sh.keyed {
+		return nil
+	}
+	keyPath, made := keysFile(s.t, s.t.TempDir())
+	s.keys = made
+	return &door.Door{Keys: keys.NewStore(keyPath), Limiter: door.NewLimiter()}
+}
+
 func secretEnv(key string) string {
-	if key == "SLACK_SIGNING_SECRET" {
-		return sentinelSecret
+	if key == signingEnv {
+		return signingSentinel
 	}
 	if key == "SLACK_BOT_TOKEN" {
-		return sentinelToken
+		return botSentinel
 	}
 	return ""
 }
@@ -195,7 +213,7 @@ func (s *slackSite) waiting() (string, store.Approval) {
 func (s *slackSite) pressAs(press channels.Press) (int, string) {
 	s.t.Helper()
 	body := slack.Body(press)
-	return s.post(slack.Sign(sentinelSecret, s.clock.Now(), body), body)
+	return s.post(slack.Sign(signingSentinel, s.clock.Now(), body), body)
 }
 
 func (s *slackSite) post(header http.Header, body []byte) (int, string) {
@@ -229,7 +247,10 @@ func (s *slackSite) settle() {
 }
 
 func button(kind, user string, approval store.Approval) channels.Press {
-	return channels.Press{Kind: kind, User: user, Approval: approval.ID, Revision: approval.Revision, Trigger: "t1", Ref: "C0FAKE:1793714400.000001"}
+	return channels.Press{
+		Kind: kind, User: user, Approval: approval.ID, Revision: approval.Revision, Trigger: "t1",
+		Ref: "C0FAKE:1793714400.000001",
+	}
 }
 
 // named lists the values of the events of a run by name.

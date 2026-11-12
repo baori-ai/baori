@@ -40,7 +40,10 @@ func TestAC35ADriverThatBreaksTheContractIsNamed(t *testing.T) {
 		h    channeltest.Harness
 		want int
 	}{
-		{"a post that fails stops the sends", channeltest.Harness{Driver: broken{Fake: slack.NewFake(), post: true}, Body: slack.Body}, 8},
+		{"a post that fails stops the sends", channeltest.Harness{
+			Driver: broken{Fake: slack.NewFake(), post: true},
+			Body:   slack.Body,
+		}, 8},
 		{"every call and press wrong", channeltest.Harness{Driver: broken{Fake: slack.NewFake()}, Body: slack.Body}, 8},
 	}
 	for _, c := range cases {

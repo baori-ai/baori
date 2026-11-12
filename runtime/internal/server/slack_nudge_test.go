@@ -44,11 +44,12 @@ func TestAC11RemindersAndEscalationPostInTheThreadOnce(t *testing.T) {
 		}
 	}
 	restarted := channels.New(channels.Options{
-		Store: s.store, Drivers: map[string]channels.Driver{"slack": s.fake}, Clock: s.clock, Logger: slog.New(slog.DiscardHandler),
+		Store: s.store, Drivers: map[string]channels.Driver{slackChannel: s.fake}, Clock: s.clock,
+		Logger: slog.New(slog.DiscardHandler),
 	})
 	pending, _ := s.store.Approval(approval.ID)
 	for _, kind := range []string{engine.NoteReminded, engine.NoteEscalated} {
-		note := engine.ChannelNote{Kind: kind, Approval: pending, Via: map[string]any{"slack": "#refund-approvals"}}
+		note := engine.ChannelNote{Kind: kind, Approval: pending, Via: map[string]any{slackChannel: refundChannel}}
 		if sent := restarted.Tell(note); len(sent) != 0 {
 			t.Errorf("AC-31: got %v after a restart, want nothing posted again", sent)
 		}
@@ -60,24 +61,30 @@ func TestAC30AnAnsweredCardGetsNoMoreNudges(t *testing.T) {
 	_, approval := s.waiting()
 	s.pressAs(button(channels.PressApprove, saraSlack, approval))
 	s.sweepAt(approval.EscalateAt)
-	note := engine.ChannelNote{Kind: engine.NoteReminded, Approval: approval, Via: map[string]any{"slack": "#refund-approvals"}}
+	note := engine.ChannelNote{
+		Kind: engine.NoteReminded, Approval: approval,
+		Via: map[string]any{slackChannel: refundChannel},
+	}
 	if sent := s.cards.Tell(note); len(sent) != 0 || len(s.sent("chat.postMessage")) != 1 {
 		t.Errorf("got %v, want no reminder on an answered card", sent)
 	}
 }
 
 func TestAC20AFailedPostRetriesOrStopsAndTheConsoleStillAnswers(t *testing.T) {
+	stop := func(reason string) []error { return []error{&channels.SendError{Reason: reason, Permanent: true}} }
+	x := errors.New("x")
+	limited := []error{&channels.SendError{Reason: "ratelimited", RetryAfter: 3 * time.Second}}
 	cases := []struct {
 		name     string
 		failures []error
 		card     string
 		reason   string
 	}{
-		{"a rate limit then a post", []error{&channels.SendError{Reason: "ratelimited", RetryAfter: 3 * time.Second}}, "posted", ""},
-		{"a timeout then a post", []error{context.DeadlineExceeded}, "posted", ""},
-		{"a revoked token stops", []error{&channels.SendError{Reason: "token_revoked", Permanent: true}}, "failed", "token_revoked"},
-		{"a removed app stops", []error{&channels.SendError{Reason: "app_uninstalled", Permanent: true}}, "failed", "app_uninstalled"},
-		{"four transient failures give up", []error{errors.New("x"), errors.New("x"), errors.New("x"), errors.New("x")}, "failed", "unreachable"},
+		{"a rate limit then a post", limited, postedCard, ""},
+		{"a timeout then a post", []error{context.DeadlineExceeded}, postedCard, ""},
+		{"a revoked token stops", stop("token_revoked"), failedCard, "token_revoked"},
+		{"a removed app stops", stop("app_uninstalled"), failedCard, "app_uninstalled"},
+		{"four transient failures give up", []error{x, x, x, x}, failedCard, "unreachable"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -90,7 +97,8 @@ func TestAC20AFailedPostRetriesOrStopsAndTheConsoleStillAnswers(t *testing.T) {
 				t.Fatalf("got %v, want %s %s", last, c.card, c.reason)
 			}
 			expect(t, "status", s.engineStatus(runID), store.RunWaiting)
-			s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"sara","revision":1}`, http.StatusOK)
+			s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID,
+				`{"decision":"approved","by":"sara","revision":1}`, http.StatusOK)
 			s.settle()
 			expect(t, "status", s.engineStatus(runID), store.RunCompleted)
 		})

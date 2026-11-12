@@ -187,7 +187,7 @@ func TestAFourEyesApprovalWithOneAnswerSaysWhoAnsweredAndWhoDidNot(t *testing.T)
 	inBubble(t, func(b *bench) {
 		t := b.t
 		runID := b.runToRest(planOf(t, timedTwoAsk), nil)
-		b.answer(pendingApproval(b).ID, store.Answer{By: "sara", Slot: leadSlot, Decision: store.ApprovalApproved})
+		b.answer(pendingApproval(b).ID, store.Answer{By: personName, Slot: leadSlot, Decision: store.ApprovalApproved})
 		pass(time.Hour)
 		b.sweep()
 		value := named(b.events(runID), events.NameApprovalExpired)[0].Value

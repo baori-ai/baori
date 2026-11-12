@@ -24,12 +24,12 @@ func TestANotifyStepWritesOneOutboxMessageAndEmitsNotifySent(t *testing.T) {
 		if err != nil {
 			t.Fatalf("outbox: %v", err)
 		}
-		if len(messages) != 1 || messages[0].Channel != "slack" || messages[0].To != "#support" ||
+		if len(messages) != 1 || messages[0].Channel != slackChannel || messages[0].To != "#support" ||
 			messages[0].Text != "Refunded 120 EUR" {
 			t.Errorf("got %+v, want one message to #support", messages)
 		}
 		found := b.events(runID)
-		if got := named(found, events.NameNotifySent); len(got) != 1 || got[0].Value["channel"] != "slack" {
+		if got := named(found, events.NameNotifySent); len(got) != 1 || got[0].Value["channel"] != slackChannel {
 			t.Errorf("got %+v, want one notify.sent on slack", got)
 		}
 		b.expectValidStream(runID)

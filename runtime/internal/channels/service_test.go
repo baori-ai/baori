@@ -49,34 +49,35 @@ func (failing) Update(context.Context, string, channels.Card) error {
 }
 
 func (failing) Reply(context.Context, string, string) error {
-	return &channels.SendError{Reason: "ratelimited"}
+	return &channels.SendError{Reason: rateLimited}
 }
 
 func (failing) Ephemeral(context.Context, string, string, string) error {
-	return &channels.SendError{Reason: "ratelimited"}
+	return &channels.SendError{Reason: rateLimited}
 }
 
 func serviceOf(st store.Store, driver channels.Driver, logs *bytes.Buffer) (*channels.Service, *stillClock) {
 	clock := &stillClock{}
 	return channels.New(channels.Options{
-		Store: st, Drivers: map[string]channels.Driver{"slack": driver}, Clock: clock,
+		Store: st, Drivers: map[string]channels.Driver{slackChannel: driver}, Clock: clock,
 		Logger: slog.New(slog.NewTextHandler(logs, nil)),
 	}), clock
 }
 
 func TestAC20RetriesWaitAsSlackSaysAndDouble(t *testing.T) {
 	fake := slack.NewFake()
-	fake.FailPosts(&channels.SendError{Reason: "ratelimited", RetryAfter: 90 * time.Second}, errors.New("x"), errors.New("y"))
+	fake.FailPosts(&channels.SendError{Reason: rateLimited, RetryAfter: 90 * time.Second}, errors.New("x"),
+		errors.New("y"))
 	service, clock := serviceOf(memory.New(), fake, &bytes.Buffer{})
 	sent := service.Tell(refundNote())
-	if len(sent) != 1 || sent[0].Card != "posted" || sent[0].Connection != "slack" {
+	if len(sent) != 1 || sent[0].Card != postedCard || sent[0].Connection != slackChannel {
 		t.Fatalf("got %+v, want the card posted on the fourth try", sent)
 	}
 	want := []time.Duration{30 * time.Second, 30 * time.Second, 30 * time.Second}
 	if len(clock.slept) != 3 || clock.slept[0] != want[0] || clock.slept[2] != want[2] {
 		t.Errorf("got %v, want waits held to the most", clock.slept)
 	}
-	if got := service.Connections(); len(got) != 1 || got[0] != "slack" {
+	if got := service.Connections(); len(got) != 1 || got[0] != slackChannel {
 		t.Errorf("got %v", got)
 	}
 }
@@ -86,10 +87,10 @@ func TestAC20AStoppedClockEndsTheRetries(t *testing.T) {
 	fake.FailPosts(errors.New("x"))
 	clock := &stillClock{}
 	service := channels.New(channels.Options{
-		Store: memory.New(), Drivers: map[string]channels.Driver{"slack": fake}, Logger: slog.New(slog.DiscardHandler),
+		Store: memory.New(), Drivers: map[string]channels.Driver{slackChannel: fake}, Logger: slog.New(slog.DiscardHandler),
 		Clock: stoppedClock{clock},
 	})
-	if sent := service.Tell(refundNote()); sent[0].Card != "failed" || sent[0].Reason != "unreachable" {
+	if sent := service.Tell(refundNote()); sent[0].Card != failedCard || sent[0].Reason != "unreachable" {
 		t.Errorf("got %+v, want it failed", sent)
 	}
 }
@@ -108,12 +109,12 @@ func TestAC28AFailedUpdateOrReplyIsReportedNotFatal(t *testing.T) {
 	note := refundNote()
 	note.Kind = engine.NoteExpired
 	note.Approval.Status = store.ApprovalExpired
-	if sent := service.Tell(note); len(sent) != 1 || sent[0].Card != "failed" || sent[0].Reason != "message_not_found" {
+	if sent := service.Tell(note); len(sent) != 1 || sent[0].Card != failedCard || sent[0].Reason != "message_not_found" {
 		t.Errorf("got %+v, want the update failure reported", sent)
 	}
 	note.Kind = engine.NoteReminded
 	note.Approval.ExpiresAt = time.Time{}
-	if sent := service.Tell(note); len(sent) != 1 || sent[0].Card != "failed" {
+	if sent := service.Tell(note); len(sent) != 1 || sent[0].Card != failedCard {
 		t.Errorf("got %+v, want the reply failure reported", sent)
 	}
 	if !strings.Contains(logs.String(), "reason=message_not_found") {
@@ -124,7 +125,7 @@ func TestAC28AFailedUpdateOrReplyIsReportedNotFatal(t *testing.T) {
 func TestAStoreThatFailsLosesNoRun(t *testing.T) {
 	logs := &bytes.Buffer{}
 	service, _ := serviceOf(brokenStore{memory.New()}, slack.NewFake(), logs)
-	if sent := service.Tell(refundNote()); len(sent) != 1 || sent[0].Card != "posted" {
+	if sent := service.Tell(refundNote()); len(sent) != 1 || sent[0].Card != postedCard {
 		t.Errorf("got %+v, want the card posted", sent)
 	}
 	note := refundNote()
@@ -160,3 +161,20 @@ func TestAC20SendShowsNotesInOrderAwayFromTheCallerAndNothingAfterClose(t *testi
 	service.Send(refundNote(), func([]engine.CardSent) { t.Error("got a report after close") })
 	service.Wait()
 }
+
+const (
+	slackChannel    = "slack"
+	saraName        = "sara"
+	amountField     = "amount"
+	rateLimited     = "ratelimited"
+	saraUser        = "U01"
+	answeredCard    = "answered"
+	firstApproval   = "apr_1"
+	unknownApproval = "apr_9"
+	changeRefused   = "change-refused"
+	postedCard      = "posted"
+	failedCard      = "failed"
+	supportLead     = "support-lead"
+	noteField       = "note"
+	signingEnv      = "SLACK_SIGNING_SECRET"
+)

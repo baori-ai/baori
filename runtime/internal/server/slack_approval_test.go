@@ -11,15 +11,21 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
+func (s *slackSite) expectOneCard(approval store.Approval) {
+	s.t.Helper()
+	posted := s.sent("chat.postMessage")
+	if len(posted) != 1 || !strings.Contains(posted[0], `"channel":"#refund-approvals"`) ||
+		!strings.Contains(posted[0], `"value":"`+approval.ID+`:1"`) {
+		s.t.Fatalf("got %v, want one card with its buttons", posted)
+	}
+}
+
 func TestAC2ACardPostsAndASignedApproveResumesTheRun(t *testing.T) {
 	s := newSlackSite(t, shape{})
 	runID, approval := s.waiting()
-	posted := s.sent("chat.postMessage")
-	if len(posted) != 1 || !strings.Contains(posted[0], `"channel":"#refund-approvals"`) || !strings.Contains(posted[0], `"value":"`+approval.ID+`:1"`) {
-		t.Fatalf("got %v, want one card with its buttons", posted)
-	}
+	s.expectOneCard(approval)
 	cards := s.named(runID, events.NameNotifySent)
-	if cards[len(cards)-1]["card"] != "posted" || cards[len(cards)-1]["thread"] != "C0FAKE:1793714400.000001" {
+	if cards[len(cards)-1]["card"] != postedCard || cards[len(cards)-1]["thread"] != "C0FAKE:1793714400.000001" {
 		t.Errorf("got %v, want notify.sent of the posted card and its thread", cards)
 	}
 	if status, _ := s.pressAs(button(channels.PressApprove, saraSlack, approval)); status != http.StatusOK {
@@ -27,7 +33,7 @@ func TestAC2ACardPostsAndASignedApproveResumesTheRun(t *testing.T) {
 	}
 	expect(t, "status", s.engineStatus(runID), store.RunCompleted)
 	answered := s.named(runID, events.NameApprovalAnswered)
-	if len(answered) != 1 || answered[0]["by"] != "sara" || answered[0]["via"] != "slack" {
+	if len(answered) != 1 || answered[0]["by"] != saraName || answered[0]["via"] != slackChannel {
 		t.Errorf("AC-36: got %v, want answered by sara through slack", answered)
 	}
 	if !hasText(s.sent("chat.update"), "Approved by sara through slack") {
@@ -47,7 +53,7 @@ func TestAC3TheChangeModalApprovesADifferentAmount(t *testing.T) {
 	}
 	submit := channels.Press{
 		Kind: channels.PressSubmit, User: saraSlack, Approval: approval.ID, Revision: approval.Revision,
-		Change: map[string]string{"amount": "120"},
+		Change: map[string]string{amountKey: "120"},
 	}
 	if status, body := s.pressAs(submit); status != http.StatusOK || body != "" {
 		t.Fatalf("got %d %q, want 200 that closes the modal", status, body)
@@ -62,7 +68,10 @@ func TestAC32AModalClosedWithoutSubmitLeavesTheCardOpen(t *testing.T) {
 	s := newSlackSite(t, shape{})
 	runID, approval := s.waiting()
 	s.pressAs(button(channels.PressChange, saraSlack, approval))
-	closed := channels.Press{Kind: channels.PressClosed, User: saraSlack, Approval: approval.ID, Revision: approval.Revision}
+	closed := channels.Press{
+		Kind: channels.PressClosed, User: saraSlack, Approval: approval.ID,
+		Revision: approval.Revision,
+	}
 	if status, _ := s.pressAs(closed); status != http.StatusOK {
 		t.Fatalf("got %d, want 200", status)
 	}
@@ -110,7 +119,8 @@ func TestAC7OneIdentityInSlackAndTheConsoleCountsOnce(t *testing.T) {
 func TestAC29AConsoleAnswerUpdatesTheCardAndASlackPressCountsOnce(t *testing.T) {
 	s := newSlackSite(t, shape{})
 	runID, approval := s.waiting()
-	s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"sara","revision":1}`, http.StatusOK)
+	s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"sara","revision":1}`,
+		http.StatusOK)
 	s.settle()
 	if !hasText(s.sent("chat.update"), "Approved by sara through console") {
 		t.Fatalf("got %v, want the card answered from the console", s.sent("chat.update"))
@@ -127,13 +137,15 @@ func TestAC10AMaterialEditVoidsTheCardAndPostsANewOne(t *testing.T) {
 	s.pressAs(button(channels.PressApprove, saraSlack, approval))
 	submit := channels.Press{
 		Kind: channels.PressSubmit, User: mayaSlack, Approval: approval.ID, Revision: approval.Revision,
-		Change: map[string]string{"amount": "100"},
+		Change: map[string]string{amountKey: "100"},
 	}
 	s.pressAs(submit)
-	if posted := s.sent("chat.postMessage"); len(posted) != 2 || !strings.Contains(posted[1], `"value":"`+approval.ID+`:2"`) {
+	if posted := s.sent("chat.postMessage"); len(posted) != 2 || !strings.Contains(posted[1],
+		`"value":"`+approval.ID+`:2"`) {
 		t.Fatalf("got %v, want a new card at revision 2", posted)
 	}
-	if !hasText(s.sent("chat.update"), "Replaced: a value changed") || !hasText(s.sent("chat.update"), "p1793714400000002") {
+	if !hasText(s.sent("chat.update"), "Replaced: a value changed") || !hasText(s.sent("chat.update"),
+		"p1793714400000002") {
 		t.Errorf("got %v, want the old card voided with a link to the new one", s.sent("chat.update"))
 	}
 	s.pressAs(button(channels.PressApprove, saraSlack, approval))
@@ -168,7 +180,7 @@ func TestAC36APressPlayedOnFakesGoesThroughTheSameEntry(t *testing.T) {
 	s.settle()
 	expect(t, "status", s.engineStatus(runID), store.RunCompleted)
 	answered := s.named(runID, events.NameApprovalAnswered)
-	if len(answered) != 1 || answered[0]["via"] != "slack" || answered[0]["by"] != "sara" {
+	if len(answered) != 1 || answered[0]["via"] != slackChannel || answered[0]["by"] != saraName {
 		t.Errorf("got %v, want the run's events to show sara answered from Slack", answered)
 	}
 	s.expectStatus(http.MethodPost, "/api/channels/teams/press", body, http.StatusNotFound)

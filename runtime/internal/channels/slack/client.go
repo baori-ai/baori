@@ -142,15 +142,15 @@ func cutRef(ref string) (string, string, bool) {
 
 func updateOf(ref string, card channels.Card) block {
 	channel, ts, _ := cutRef(ref)
-	return block{"channel": channel, "ts": ts, "text": fallback(card), "blocks": Blocks(card)}
+	return block{keyChannel: channel, "ts": ts, keyText: fallback(card), keyBlocks: Blocks(card)}
 }
 
 func replyOf(ref, words string) block {
 	channel, ts, _ := cutRef(ref)
-	return block{"channel": channel, "thread_ts": ts, "text": words}
+	return block{keyChannel: channel, "thread_ts": ts, keyText: words}
 }
 
 func ephemeralOf(ref, user, words string) block {
 	channel, _, _ := cutRef(ref)
-	return block{"channel": channel, "user": user, "text": words}
+	return block{keyChannel: channel, "user": user, keyText: words}
 }

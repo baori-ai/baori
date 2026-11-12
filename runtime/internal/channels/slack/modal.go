@@ -11,20 +11,20 @@ const changeCallback = "baori_change"
 
 // Modal is the views.open body of the change form: exactly the fields a person may change, each prefilled with its
 // proposed value and a plain label. The approval and revision ride in private_metadata, nothing else.
-func Modal(trigger string, card channels.Card) block {
+func Modal(trigger string, card channels.Card) map[string]any {
 	inputs := make([]any, 0, len(card.Values))
 	for _, value := range card.Values {
 		inputs = append(inputs, block{
-			"type": "input", "block_id": value.Name, "label": text("plain_text", label(value.Name)),
+			keyType: "input", "block_id": value.Name, "label": text("plain_text", label(value.Name)),
 			"element": block{
-				"type": "plain_text_input", "action_id": "value", "initial_value": fmt.Sprint(value.Approved),
+				keyType: "plain_text_input", keyAction: keyValue, "initial_value": fmt.Sprint(value.Approved),
 			},
 		})
 	}
 	return block{"trigger_id": trigger, "view": block{
-		"type": "modal", "callback_id": changeCallback, "private_metadata": valueOf(card), "notify_on_close": true,
+		keyType: "modal", "callback_id": changeCallback, "private_metadata": valueOf(card), "notify_on_close": true,
 		"title": text("plain_text", "Change and approve"), "submit": text("plain_text", "Approve"),
-		"close": text("plain_text", "Cancel"), "blocks": inputs,
+		"close": text("plain_text", "Cancel"), keyBlocks: inputs,
 	}}
 }
 

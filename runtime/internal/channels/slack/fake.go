@@ -141,15 +141,15 @@ func Body(press channels.Press) []byte {
 	case channels.PressSubmit, channels.PressClosed:
 		values := block{}
 		for field, given := range press.Change {
-			values[field] = block{"value": block{"type": "plain_text_input", "value": given}}
+			values[field] = block{keyValue: block{keyType: "plain_text_input", keyValue: given}}
 		}
-		p["type"] = map[bool]string{true: "view_submission", false: "view_closed"}[press.Kind == channels.PressSubmit]
+		p[keyType] = map[bool]string{true: "view_submission", false: viewClosed}[press.Kind == channels.PressSubmit]
 		p["view"] = block{"callback_id": changeCallback, "private_metadata": value, "state": block{"values": values}}
 	default:
 		channel, ts, _ := cutRef(press.Ref)
-		p["type"] = "block_actions"
+		p[keyType] = "block_actions"
 		p["container"] = block{"channel_id": channel, "message_ts": ts}
-		p["actions"] = []any{block{"action_id": press.Kind, "value": value}}
+		p["actions"] = []any{block{keyAction: press.Kind, keyValue: value}}
 	}
 	return []byte(url.Values{"payload": {string(encoded(p))}}.Encode())
 }

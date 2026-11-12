@@ -118,7 +118,7 @@ func TestARetryThatAnswersWithAFailureEndsTheUnknownAsFailed(t *testing.T) {
 		b.stub.On(manualPath, outputs(map[string]any{"ok": true}))
 		runID := b.runToRest(planOf(t, idempotent), nil)
 		reconciled := named(b.events(runID), events.NameWriteReconciled)
-		if len(reconciled) != 1 || reconciled[0].Value["outcome"] != "failed" {
+		if len(reconciled) != 1 || reconciled[0].Value["outcome"] != outcomeFailed {
 			t.Errorf("got %+v, want write.reconciled failed", reconciled)
 		}
 		if got := len(b.stub.CallsTo(workertest.EndpointExecute, manualPath)); got != 1 {

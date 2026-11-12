@@ -52,7 +52,7 @@ func Pressed(body []byte) (channels.Press, error) {
 	switch p.Type {
 	case "block_actions":
 		return buttonPress(p)
-	case "view_submission", "view_closed":
+	case "view_submission", viewClosed:
 		return viewPress(p)
 	default:
 		return channels.Press{}, channels.ErrNotAPress
@@ -82,7 +82,7 @@ func viewPress(p payload) (channels.Press, error) {
 	if p.View.Callback != changeCallback || !ok {
 		return channels.Press{}, channels.ErrNotAPress
 	}
-	if p.Type == "view_closed" {
+	if p.Type == viewClosed {
 		return channels.Press{Kind: channels.PressClosed, User: p.User.ID, Approval: approval, Revision: revision}, nil
 	}
 	change := map[string]string{}

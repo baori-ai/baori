@@ -20,7 +20,11 @@ func TestINV5APressNamesOnlyItsApprovalAndRevision(t *testing.T) {
 		{"not a form", []byte("%zz")},
 		{"not JSON", form("{")},
 		{"another type", form(`{"type":"shortcut"}`)},
-		{"two actions", form(`{"type":"block_actions","actions":[{"action_id":"approve","value":"apr_1:1"},{"action_id":"approve","value":"apr_1:1"}]}`)},
+		{
+			"two actions",
+			form(`{"type":"block_actions","actions":[{"action_id":"approve","value":"apr_1:1"},` +
+				`{"action_id":"approve","value":"apr_1:1"}]}`),
+		},
 		{"another action", form(`{"type":"block_actions","actions":[{"action_id":"delete","value":"apr_1:1"}]}`)},
 		{"a value with no revision", form(`{"type":"block_actions","actions":[{"action_id":"approve","value":"apr_1"}]}`)},
 		{"a value with no approval", form(`{"type":"block_actions","actions":[{"action_id":"approve","value":":1"}]}`)},
@@ -38,7 +42,8 @@ func TestINV5APressNamesOnlyItsApprovalAndRevision(t *testing.T) {
 
 func TestAC19ASubmissionCarriesEveryFieldItHolds(t *testing.T) {
 	press, err := Pressed(form(`{"type":"view_submission","user":{"id":"U01"},"view":{"callback_id":"baori_change",` +
-		`"private_metadata":"apr_1:2","state":{"values":{"amount":{"value":{"value":" 120 "}},"email":{"value":{"value":"x"}}}}}}`))
+		`"private_metadata":"apr_1:2","state":{"values":{"amount":{"value":{"value":" 120 "}},` +
+		`"email":{"value":{"value":"x"}}}}}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
