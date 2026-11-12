@@ -24,7 +24,7 @@ const (
 
 func notesLine(id, verb string) string {
 	return `{"id":"` + id + `","kind":"memory","memory":"` + notesName + `","verb":"` + verb +
-		`","subjectKind":"customer","shape":{"type":"object","properties":{"lastTopic":{"type":"string"},` +
+		`","subjectKind":"customer","aboutReads":["input.customerId"],"shape":{"type":"object","properties":{"lastTopic":{"type":"string"},` +
 		`"contacts":{"type":"number","default":0}}},"increment":["contacts"]}`
 }
 
@@ -38,6 +38,12 @@ const bothGrants = `["customer-notes:read","customer-notes:write"]`
 // withMemory runs a test on a bench whose engine keeps memory in a session-lived fake store.
 func withMemory(t *testing.T, mode string, body func(b *bench, store *memorystep.Store)) {
 	t.Helper()
+	withMemoryLogged(t, mode, slog.New(slog.DiscardHandler), body)
+}
+
+// withMemoryLogged is withMemory with the engine writing its log lines to the logger given.
+func withMemoryLogged(t *testing.T, mode string, logger *slog.Logger, body func(b *bench, store *memorystep.Store)) {
+	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		b := newBench(t)
 		b.engine.Close()
@@ -46,8 +52,7 @@ func withMemory(t *testing.T, mode string, body func(b *bench, store *memorystep
 			store.Real = true
 		}
 		b.engine = engine.New(engine.Options{
-			Store: b.store, Worker: b.stub, Hub: b.hub, Mode: mode, IDs: b.ids, Logger: slog.New(slog.DiscardHandler),
-			Memory: store,
+			Store: b.store, Worker: b.stub, Hub: b.hub, Mode: mode, IDs: b.ids, Logger: logger, Memory: store,
 		})
 		defer b.engine.Close()
 		body(b, store)
