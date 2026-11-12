@@ -131,3 +131,10 @@ void test(
   'AC-82: the Go plan reader refuses an unknown step kind with a sentence',
   goProof('internal/plan/TestAc82TheReaderRefusesAStepKindTheContractDoesNotHave'),
 )
+
+void test(
+  'tech debt TD-01M78JRK7D7DTW6N4B8BVQ41AN: with shaping off a search gives the unshaped passages, run 2 adds shaping on',
+  goProof(
+    `${knowledgeGuard}15_with_model_shaping_off_the_output_is_the_original_passages,_in_budget,_with_their_sources`,
+  ),
+)

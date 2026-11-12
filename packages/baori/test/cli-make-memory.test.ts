@@ -125,3 +125,8 @@ void test('AC-75: make:memory never writes over a file and refuses flags it does
     ]
     for (const [args, sentence] of flags) assert.match(await refused(args, root), sentence)
   }))
+
+void test('tech debt TD-01M78NVHWRVQ3RBA6HT2H5KF7B: baori knowledge:sync is not a command yet, the guard reads folders in itself', async () => {
+  const said = await refused(['knowledge:sync'], process.cwd())
+  assert.match(said, /knowledge:sync is not a baori command\./u)
+})
