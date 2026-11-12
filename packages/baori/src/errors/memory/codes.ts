@@ -14,4 +14,8 @@ export const memoryCodes = [
   'knowledge-no-sources',
   'knowledge-source-looser',
   'knowledge-unknown-connection',
+  'memory-not-granted',
+  'knowledge-not-granted',
+  'store-other-agent',
+  'store-name-clash',
 ] as const
