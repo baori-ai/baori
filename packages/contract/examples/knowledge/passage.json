@@ -1,0 +1,14 @@
+{
+  "text": "Shoes worn once can be returned within 30 days if the soles are clean.",
+  "address": "Returns > Worn shoes",
+  "document": "returns.md",
+  "source": {
+    "name": "knowledge/policies",
+    "link": "knowledge/policies/returns.md"
+  },
+  "dataClass": "public",
+  "date": "2026-11-01T09:00:00Z",
+  "version": "v1",
+  "untrusted": true,
+  "score": 0.82
+}

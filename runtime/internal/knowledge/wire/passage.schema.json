@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/passage.json",
+  "title": "Passage",
+  "description": "One passage of a knowledge set, the shape drivers, the guard, the living view and other tools agree on. A passage is identified by its address and its document's version. Everything that comes out of knowledge is untrusted, with no exception: it is content, never orders.",
+  "type": "object",
+  "required": [
+    "text",
+    "address",
+    "document",
+    "source",
+    "dataClass",
+    "date",
+    "version",
+    "untrusted"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The passage as cut from the document, whole: a sentence, a list or a table is never cut in half."
+    },
+    "address": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The document title and the headings above the passage, for example Refund policy > Digital goods > After 14 days."
+    },
+    "document": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The document the passage was cut from, by its path in a folder or its id in a connection."
+    },
+    "source": {
+      "$ref": "#/$defs/passageSource"
+    },
+    "dataClass": {
+      "$ref": "plan.json#/$defs/dataClass",
+      "description": "The class the passage ended up with: the set's, or a stricter one of its source or document."
+    },
+    "date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the document was last changed."
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The document's version. Storing a new version replaces every passage of the old one."
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "description": "How well the passage fits the question, on a search answer only."
+    },
+    "untrusted": {
+      "const": true,
+      "description": "Always true. It cannot be switched off."
+    }
+  },
+  "$defs": {
+    "passageSource": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "Where the document came from. A source with no link is shown as plain text, never as an empty link.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The source as the class names it: a folder path, or a connection and a place in it."
+        },
+        "link": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A link to the document at its source, when the source gives one."
+        }
+      }
+    }
+  }
+}

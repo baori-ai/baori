@@ -2095,6 +2095,358 @@ export interface MemoryFailed {
 }
 
 /**
+ * One passage of a knowledge set, the shape drivers, the guard, the living view and other tools agree on. A passage is identified by its address and its document's version. Everything that comes out of knowledge is untrusted, with no exception: it is content, never orders.
+ */
+export interface Passage {
+  /**
+   * The passage as cut from the document, whole: a sentence, a list or a table is never cut in half.
+   */
+  text: string
+  /**
+   * The document title and the headings above the passage, for example Refund policy > Digital goods > After 14 days.
+   */
+  address: string
+  /**
+   * The document the passage was cut from, by its path in a folder or its id in a connection.
+   */
+  document: string
+  source: PassageSource
+  /**
+   * The class the passage ended up with: the set's, or a stricter one of its source or document.
+   */
+  dataClass: 'public' | 'internal' | 'personal' | 'secret'
+  /**
+   * When the document was last changed.
+   */
+  date: string
+  /**
+   * The document's version. Storing a new version replaces every passage of the old one.
+   */
+  version: string
+  /**
+   * How well the passage fits the question, on a search answer only.
+   */
+  score?: number
+  /**
+   * Always true. It cannot be switched off.
+   */
+  untrusted: true
+}
+/**
+ * Where the document came from. A source with no link is shown as plain text, never as an empty link.
+ */
+export interface PassageSource {
+  /**
+   * The source as the class names it: a folder path, or a connection and a place in it.
+   */
+  name: string
+  /**
+   * A link to the document at its source, when the source gives one.
+   */
+  link?: string
+}
+
+/**
+ * The wire between the guard and a knowledge driver, version knowledge: 1. A driver is a simple store of passages with seven calls. Every rule lives in the guard: it cuts documents by structure, keeps addresses, resolves the data class, stamps the tenant, ranks, fills the budget and marks everything untrusted. The conformance suite tests this wire.
+ */
+export type KnowledgeWire = KnowledgeDriver | KnowledgeRequest | KnowledgeAnswer
+/**
+ * A call the guard sends to a driver.
+ */
+export type KnowledgeRequest =
+  | KnowledgeStoreDocument
+  | KnowledgeDeleteDocument
+  | KnowledgeDeleteSubject
+  | KnowledgeSearchWords
+  | KnowledgeSearchMeaning
+  | KnowledgeListDocuments
+  | KnowledgeCount
+/**
+ * What a driver answers to one call.
+ */
+export type KnowledgeAnswer =
+  | KnowledgeStored
+  | KnowledgeDocumentDeleted
+  | KnowledgeSubjectDeleted
+  | KnowledgeFound
+  | KnowledgeListed
+  | KnowledgeCounted
+  | KnowledgeFailed
+/**
+ * The seven calls of the wire. searchMeaning is sent only to a driver that declares it.
+ */
+export type KnowledgeCall =
+  'storeDocument' | 'deleteDocument' | 'deleteSubject' | 'searchWords' | 'searchMeaning' | 'listDocuments' | 'count'
+
+/**
+ * What a driver declares when the guard starts it: the wire version it speaks, its name, whether it keeps documents across a restart, and what it can search by.
+ */
+export interface KnowledgeDriver {
+  knowledge: 1
+  driver: string
+  durable: boolean
+  /**
+   * Every driver searches by words. Search by meaning is optional; the guard never asks a driver that does not declare it.
+   */
+  abilities: {
+    words: true
+    meaning: boolean
+  }
+  embedding?: KnowledgeEmbedding
+}
+/**
+ * The embedding model the stored vectors were made with, pinned per set. Changing it means reading everything in again, a planned step, never a silent switch.
+ */
+export interface KnowledgeEmbedding {
+  model: string
+  dimensions: number
+}
+/**
+ * Store one document's passages, replacing every passage of any version stored before.
+ */
+export interface KnowledgeStoreDocument {
+  knowledge: 1
+  call: 'storeDocument'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  document: KnowledgeDocument
+}
+/**
+ * One document's passages, as the guard cut them. The document and its version are the replace key: storing it again replaces every old passage, so a resent read-in changes nothing.
+ */
+export interface KnowledgeDocument {
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set: string
+  source: string
+  document: string
+  version: string
+  /**
+   * The kind of subject the document is about, for a document about one subject.
+   */
+  subjectKind?: string
+  /**
+   * The subject the document is about, as the guard keys it.
+   */
+  subjectDigest?: string
+  passages: Passage[]
+  /**
+   * One vector per passage, in order, when the set has an embedding model.
+   */
+  vectors?: [number, ...number[]][]
+}
+/**
+ * One passage of a knowledge set, the shape drivers, the guard, the living view and other tools agree on. A passage is identified by its address and its document's version. Everything that comes out of knowledge is untrusted, with no exception: it is content, never orders.
+ */
+export interface KnowledgeDeleteDocument {
+  knowledge: 1
+  call: 'deleteDocument'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set: string
+  source: string
+  document: string
+}
+/**
+ * Remove every document about one subject, in one tenant only.
+ */
+export interface KnowledgeDeleteSubject {
+  knowledge: 1
+  call: 'deleteSubject'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest: string
+}
+/**
+ * Find the passages of a set that contain the words, each with a score.
+ */
+export interface KnowledgeSearchWords {
+  knowledge: 1
+  call: 'searchWords'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set: string
+  words: string
+  limit: number
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind?: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest?: string
+}
+/**
+ * Find the passages of a set nearest to the vector of the question. Only for a driver that declares search by meaning.
+ */
+export interface KnowledgeSearchMeaning {
+  knowledge: 1
+  call: 'searchMeaning'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set: string
+  /**
+   * @minItems 1
+   */
+  vector: [number, ...number[]]
+  limit: number
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind?: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest?: string
+}
+/**
+ * List the stored documents of a tenant, of one set or one source when given.
+ */
+export interface KnowledgeListDocuments {
+  knowledge: 1
+  call: 'listDocuments'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set?: string
+  source?: string
+}
+/**
+ * Count documents and passages, per tenant, set or source.
+ */
+export interface KnowledgeCount {
+  knowledge: 1
+  call: 'count'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set?: string
+  source?: string
+}
+/**
+ * The answer to storeDocument.
+ */
+export interface KnowledgeStored {
+  knowledge: 1
+  call: 'storeDocument'
+  stored: number
+  /**
+   * Passages of an earlier version removed.
+   */
+  replaced: number
+}
+/**
+ * The answer to deleteDocument.
+ */
+export interface KnowledgeDocumentDeleted {
+  knowledge: 1
+  call: 'deleteDocument'
+  /**
+   * Passages removed.
+   */
+  deleted: number
+}
+/**
+ * The answer to deleteSubject.
+ */
+export interface KnowledgeSubjectDeleted {
+  knowledge: 1
+  call: 'deleteSubject'
+  /**
+   * Documents removed.
+   */
+  deleted: number
+}
+/**
+ * The answer to a search: the passages found, each with its score.
+ */
+export interface KnowledgeFound {
+  knowledge: 1
+  call: 'searchWords' | 'searchMeaning'
+  passages: Passage[]
+}
+/**
+ * The answer to listDocuments.
+ */
+export interface KnowledgeListed {
+  knowledge: 1
+  call: 'listDocuments'
+  documents: KnowledgeDocumentRef[]
+}
+/**
+ * One stored document as listDocuments gives it: where it is, its version and how many passages it holds.
+ */
+export interface KnowledgeDocumentRef {
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set: string
+  source: string
+  document: string
+  version: string
+  passages: number
+}
+/**
+ * The answer to count.
+ */
+export interface KnowledgeCounted {
+  knowledge: 1
+  call: 'count'
+  documents: number
+  passages: number
+}
+/**
+ * A call the driver could not do. A failed search is a failed step, never an empty result.
+ */
+export interface KnowledgeFailed {
+  knowledge: 1
+  call: KnowledgeCall
+  error: {
+    /**
+     * Unavailable when the store cannot be reached, invalid when it refused the call, unsupported when it was asked for a search it does not declare.
+     */
+    reason: 'unavailable' | 'invalid' | 'unsupported'
+    message: string
+  }
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [

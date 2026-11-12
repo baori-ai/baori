@@ -1,0 +1,657 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/knowledge-driver.json",
+  "title": "Baori knowledge driver wire",
+  "description": "The wire between the guard and a knowledge driver, version knowledge: 1. A driver is a simple store of passages with seven calls. Every rule lives in the guard: it cuts documents by structure, keeps addresses, resolves the data class, stamps the tenant, ranks, fills the budget and marks everything untrusted. The conformance suite tests this wire.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/knowledgeDriver"
+    },
+    {
+      "$ref": "#/$defs/knowledgeRequest"
+    },
+    {
+      "$ref": "#/$defs/knowledgeAnswer"
+    }
+  ],
+  "$defs": {
+    "knowledgeDriver": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "driver",
+        "durable",
+        "abilities"
+      ],
+      "additionalProperties": false,
+      "description": "What a driver declares when the guard starts it: the wire version it speaks, its name, whether it keeps documents across a restart, and what it can search by.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "driver": {
+          "$ref": "plan.json#/$defs/shortName"
+        },
+        "durable": {
+          "type": "boolean"
+        },
+        "abilities": {
+          "type": "object",
+          "required": [
+            "words",
+            "meaning"
+          ],
+          "additionalProperties": false,
+          "description": "Every driver searches by words. Search by meaning is optional; the guard never asks a driver that does not declare it.",
+          "properties": {
+            "words": {
+              "const": true
+            },
+            "meaning": {
+              "type": "boolean"
+            }
+          }
+        },
+        "embedding": {
+          "$ref": "#/$defs/knowledgeEmbedding"
+        }
+      }
+    },
+    "knowledgeEmbedding": {
+      "type": "object",
+      "required": [
+        "model",
+        "dimensions"
+      ],
+      "additionalProperties": false,
+      "description": "The embedding model the stored vectors were made with, pinned per set. Changing it means reading everything in again, a planned step, never a silent switch.",
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimensions": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "knowledgeCall": {
+      "type": "string",
+      "enum": [
+        "storeDocument",
+        "deleteDocument",
+        "deleteSubject",
+        "searchWords",
+        "searchMeaning",
+        "listDocuments",
+        "count"
+      ],
+      "description": "The seven calls of the wire. searchMeaning is sent only to a driver that declares it."
+    },
+    "knowledgeDocument": {
+      "type": "object",
+      "required": [
+        "set",
+        "source",
+        "document",
+        "version",
+        "passages"
+      ],
+      "additionalProperties": false,
+      "description": "One document's passages, as the guard cut them. The document and its version are the replace key: storing it again replaces every old passage, so a resent read-in changes nothing.",
+      "properties": {
+        "set": {
+          "$ref": "plan.json#/$defs/knowledgeName"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subjectKind": {
+          "$ref": "plan.json#/$defs/subjectKind",
+          "description": "The kind of subject the document is about, for a document about one subject."
+        },
+        "subjectDigest": {
+          "$ref": "plan.json#/$defs/subjectDigest",
+          "description": "The subject the document is about, as the guard keys it."
+        },
+        "passages": {
+          "type": "array",
+          "items": {
+            "$ref": "passage.json"
+          }
+        },
+        "vectors": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 1
+          },
+          "description": "One vector per passage, in order, when the set has an embedding model."
+        }
+      }
+    },
+    "knowledgeDocumentRef": {
+      "type": "object",
+      "required": [
+        "set",
+        "source",
+        "document",
+        "version",
+        "passages"
+      ],
+      "additionalProperties": false,
+      "description": "One stored document as listDocuments gives it: where it is, its version and how many passages it holds.",
+      "properties": {
+        "set": {
+          "$ref": "plan.json#/$defs/knowledgeName"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "passages": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "knowledgeStoreDocument": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "tenant",
+        "document"
+      ],
+      "additionalProperties": false,
+      "description": "Store one document's passages, replacing every passage of any version stored before.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "storeDocument"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "document": {
+          "$ref": "#/$defs/knowledgeDocument"
+        }
+      }
+    },
+    "knowledgeDeleteDocument": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "tenant",
+        "set",
+        "source",
+        "document"
+      ],
+      "additionalProperties": false,
+      "description": "Remove every passage of one document, in one tenant only.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "deleteDocument"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "set": {
+          "$ref": "plan.json#/$defs/knowledgeName"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "document": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "knowledgeDeleteSubject": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "tenant",
+        "subjectKind",
+        "subjectDigest"
+      ],
+      "additionalProperties": false,
+      "description": "Remove every document about one subject, in one tenant only.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "deleteSubject"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "subjectKind": {
+          "$ref": "plan.json#/$defs/subjectKind"
+        },
+        "subjectDigest": {
+          "$ref": "plan.json#/$defs/subjectDigest"
+        }
+      }
+    },
+    "knowledgeSearchWords": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "tenant",
+        "set",
+        "words",
+        "limit"
+      ],
+      "additionalProperties": false,
+      "description": "Find the passages of a set that contain the words, each with a score.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "searchWords"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "set": {
+          "$ref": "plan.json#/$defs/knowledgeName"
+        },
+        "words": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "subjectKind": {
+          "$ref": "plan.json#/$defs/subjectKind",
+          "description": "Search only the documents about this subject."
+        },
+        "subjectDigest": {
+          "$ref": "plan.json#/$defs/subjectDigest"
+        }
+      }
+    },
+    "knowledgeSearchMeaning": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "tenant",
+        "set",
+        "vector",
+        "limit"
+      ],
+      "additionalProperties": false,
+      "description": "Find the passages of a set nearest to the vector of the question. Only for a driver that declares search by meaning.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "searchMeaning"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "set": {
+          "$ref": "plan.json#/$defs/knowledgeName"
+        },
+        "vector": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "subjectKind": {
+          "$ref": "plan.json#/$defs/subjectKind",
+          "description": "Search only the documents about this subject."
+        },
+        "subjectDigest": {
+          "$ref": "plan.json#/$defs/subjectDigest"
+        }
+      }
+    },
+    "knowledgeListDocuments": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "tenant"
+      ],
+      "additionalProperties": false,
+      "description": "List the stored documents of a tenant, of one set or one source when given.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "listDocuments"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "set": {
+          "$ref": "plan.json#/$defs/knowledgeName"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "knowledgeCount": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "tenant"
+      ],
+      "additionalProperties": false,
+      "description": "Count documents and passages, per tenant, set or source.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "count"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "set": {
+          "$ref": "plan.json#/$defs/knowledgeName"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "knowledgeRequest": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/knowledgeStoreDocument"
+        },
+        {
+          "$ref": "#/$defs/knowledgeDeleteDocument"
+        },
+        {
+          "$ref": "#/$defs/knowledgeDeleteSubject"
+        },
+        {
+          "$ref": "#/$defs/knowledgeSearchWords"
+        },
+        {
+          "$ref": "#/$defs/knowledgeSearchMeaning"
+        },
+        {
+          "$ref": "#/$defs/knowledgeListDocuments"
+        },
+        {
+          "$ref": "#/$defs/knowledgeCount"
+        }
+      ],
+      "description": "A call the guard sends to a driver."
+    },
+    "knowledgeStored": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "stored",
+        "replaced"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to storeDocument.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "storeDocument"
+        },
+        "stored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "replaced": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Passages of an earlier version removed."
+        }
+      }
+    },
+    "knowledgeDocumentDeleted": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "deleted"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to deleteDocument.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "deleteDocument"
+        },
+        "deleted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Passages removed."
+        }
+      }
+    },
+    "knowledgeSubjectDeleted": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "deleted"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to deleteSubject.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "deleteSubject"
+        },
+        "deleted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Documents removed."
+        }
+      }
+    },
+    "knowledgeFound": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "passages"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to a search: the passages found, each with its score.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "type": "string",
+          "enum": [
+            "searchWords",
+            "searchMeaning"
+          ]
+        },
+        "passages": {
+          "type": "array",
+          "items": {
+            "$ref": "passage.json"
+          }
+        }
+      }
+    },
+    "knowledgeListed": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "documents"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to listDocuments.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "listDocuments"
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/knowledgeDocumentRef"
+          }
+        }
+      }
+    },
+    "knowledgeCounted": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "documents",
+        "passages"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to count.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "const": "count"
+        },
+        "documents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passages": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "knowledgeFailed": {
+      "type": "object",
+      "required": [
+        "knowledge",
+        "call",
+        "error"
+      ],
+      "additionalProperties": false,
+      "description": "A call the driver could not do. A failed search is a failed step, never an empty result.",
+      "properties": {
+        "knowledge": {
+          "const": 1
+        },
+        "call": {
+          "$ref": "#/$defs/knowledgeCall"
+        },
+        "error": {
+          "type": "object",
+          "required": [
+            "reason",
+            "message"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "type": "string",
+              "enum": [
+                "unavailable",
+                "invalid",
+                "unsupported"
+              ],
+              "description": "Unavailable when the store cannot be reached, invalid when it refused the call, unsupported when it was asked for a search it does not declare."
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "knowledgeAnswer": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/knowledgeStored"
+        },
+        {
+          "$ref": "#/$defs/knowledgeDocumentDeleted"
+        },
+        {
+          "$ref": "#/$defs/knowledgeSubjectDeleted"
+        },
+        {
+          "$ref": "#/$defs/knowledgeFound"
+        },
+        {
+          "$ref": "#/$defs/knowledgeListed"
+        },
+        {
+          "$ref": "#/$defs/knowledgeCounted"
+        },
+        {
+          "$ref": "#/$defs/knowledgeFailed"
+        }
+      ],
+      "description": "What a driver answers to one call."
+    }
+  }
+}
