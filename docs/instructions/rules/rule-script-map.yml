@@ -836,7 +836,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/005-ajv-strict-mode.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:49:34.438Z
+        fixtures_passed: true
   - id: RL-fed6
     source: docs/instructions/rules/baori/contract.md
     text: Do not enable allErrors on Ajv validators that check runtime data from connectors, models or webhooks.
@@ -844,7 +850,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/006-ajv-all-errors.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:49:35.122Z
+        fixtures_passed: true
   - id: RL-63e3
     source: docs/instructions/rules/baori/contract.md
     text: Register only the formats the contract schemas use by passing an explicit format list to addFormats.
@@ -852,7 +864,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/007-format-list.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:49:35.660Z
+        fixtures_passed: true
   - id: RL-79c6
     source: docs/instructions/rules/baori/contract.md
     text: Validate untrusted runtime data with ajv-formats in fast mode or with project-defined formats, not the default full mode.
@@ -860,7 +878,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/008-formats-fast-mode.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:49:36.194Z
+        fixtures_passed: true
   - id: RL-aa08
     source: docs/instructions/rules/baori/contract.md
     text: "Contract schemas that feed generate-types.ts must not use keywords the generator errors on or ignores: $anchor, $id inside a subschema, $dynamicRef, prefixItems, dependentRequired, dependentSchemas or unevaluatedItems."
