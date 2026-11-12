@@ -48,7 +48,7 @@ void test('AC-2: AC-25: each enforced script sits under rules/ with its fixtures
   }
 })
 
-void test('AC-2: rules-held keeps only the three Playwright scripts and the axe incomplete script', () => {
+void test('AC-2: AC-23 held: rules-held keeps the three Playwright scripts and the axe incomplete script, which axe cannot meet yet', () => {
   assert.deepEqual(heldScripts('.paqad/scripts/rules-held').sort(), [
     'baori/testing/007-locator-actions.mjs',
     'baori/testing/008-no-wait-for-selector.mjs',
