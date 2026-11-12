@@ -49,6 +49,8 @@ export type Step =
   | WaitStep
   | WaitForStep
   | AgentStep
+  | MemoryStep
+  | KnowledgeStep
   | ParallelStep
   | SequenceStep
   | EachStep
@@ -291,6 +293,108 @@ export type AgentStep = Common & {
   }
 }
 export type ShortName = string
+/**
+ * A flow line that reaches a memory: .recall, .remember or .forget. The guard does the work: it stamps the tenant, keys the subject, merges, counts, appends, caps, labels trust, encrypts personal fields and dates the record. The worker only maps the about and with parts.
+ */
+export type MemoryStep = Common & {
+  kind: 'memory'
+  /**
+   * The memory by its grant name.
+   */
+  memory: string
+  /**
+   * Recall returns the record with the shape's defaults filled in, remember merges fields and returns nothing, forget removes the subject's record.
+   */
+  verb: 'recall' | 'remember' | 'forget'
+  /**
+   * The kind of subject the memory is about, from the class. Absent for a memory with no subject: one record for the whole installation.
+   */
+  subjectKind?: string
+  aboutReads?: Reads4
+  fields?: FieldNames
+  increment?: FieldNames1
+  append?: FieldNames2
+  shape?: Schema4
+  /**
+   * How many days a record is kept after its last write. Reading does not extend it. Absent means kept until forgotten.
+   */
+  keepDays?: number
+  /**
+   * The size cap of one stored record in KB, envelope included. A write past it is refused, never cut. Default 2.
+   */
+  maxKb?: number
+  /**
+   * One sentence saying why the memory exists, for the evidence pack.
+   */
+  purpose?: string
+}
+/**
+ * Context paths a mapping or condition reads, for example input.orderId or order.total. Recorded by the compiler, drawn by the living view as data lines.
+ */
+export type Reads4 = string[]
+/**
+ * The fields this line touches: those remember writes through .with, or those recall returns.
+ */
+export type FieldNames = string[]
+/**
+ * Number fields remember counts up by one, atomically. An incremented field is always trusted.
+ */
+export type FieldNames1 = string[]
+/**
+ * List fields remember appends to, capped at the shape's maximum, each item dated by the guard.
+ */
+export type FieldNames2 = string[]
+/**
+ * A flow line that searches a knowledge set: .search(...).for(...). The guard searches, fills the budget with whole passages, and marks everything it returns untrusted.
+ */
+export type KnowledgeStep = Common & {
+  kind: 'knowledge'
+  /**
+   * The knowledge set by its grant name.
+   */
+  set: string
+  verb: 'search'
+  forReads: Reads5
+  /**
+   * The kind of subject a filtered search is limited to, when the line says .about().
+   */
+  subjectKind?: string
+  aboutReads?: Reads6
+  /**
+   * The set's data class, the default for every source and document in it. Default internal.
+   */
+  dataClass?: 'public' | 'internal' | 'personal' | 'secret'
+  /**
+   * Where the set's documents come from, as the class names them in from.
+   *
+   * @minItems 1
+   */
+  sources?: [KnowledgeSource, ...KnowledgeSource[]]
+  /**
+   * The budget of one search in KB. Default 2.
+   */
+  maxKb?: number
+  /**
+   * The embedding model pinned to the set. Changing it means a planned re-read, never a silent switch. Absent means search by words only.
+   */
+  embedding?: string
+  /**
+   * Shaping by a model is switched on for this set. Off by default: code shapes the result.
+   */
+  modelShaping?: boolean
+  /**
+   * One sentence saying why the set exists, for the evidence pack.
+   */
+  purpose?: string
+}
+/**
+ * Context paths a mapping or condition reads, for example input.orderId or order.total. Recorded by the compiler, drawn by the living view as data lines.
+ */
+export type Reads5 = string[]
+/**
+ * Context paths a mapping or condition reads, for example input.orderId or order.total. Recorded by the compiler, drawn by the living view as data lines.
+ */
+export type Reads6 = string[]
 export type ParallelStep = Common & {
   kind: 'parallel'
   steps: Steps1
@@ -561,6 +665,30 @@ export interface FailureAction1 {
   to?: string
   via?: Via
   reason?: string
+}
+/**
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ */
+export interface Schema4 {
+  [k: string]: unknown
+}
+/**
+ * One source of a knowledge set: a folder in the app, or a connection whose connector offers the source ability.
+ */
+export interface KnowledgeSource {
+  kind: 'folder' | 'connection'
+  /**
+   * The folder path relative to the app, or the place inside the connection, such as a folder name.
+   */
+  location: string
+  /**
+   * The connection, for a connection source.
+   */
+  connection?: string
+  /**
+   * A class stricter than the set's. A looser one is refused.
+   */
+  dataClass?: 'public' | 'internal' | 'personal' | 'secret'
 }
 
 export type SchemaRef = string | Schema
