@@ -967,6 +967,11 @@ export type Custom = {
     | 'model.text'
     | 'connector.called'
     | 'approval.answer_refused'
+    | 'memory.recalled'
+    | 'memory.remembered'
+    | 'memory.forgotten'
+    | 'knowledge.searched'
+    | 'knowledge.synced'
   value: {
     [k: string]: unknown
   }
@@ -1803,6 +1808,11 @@ export const customEventNames = [
   'model.text',
   'connector.called',
   'approval.answer_refused',
+  'memory.recalled',
+  'memory.remembered',
+  'memory.forgotten',
+  'knowledge.searched',
+  'knowledge.synced',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]
