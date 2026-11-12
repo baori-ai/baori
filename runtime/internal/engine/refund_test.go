@@ -8,6 +8,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
@@ -29,7 +30,7 @@ func TestTheRefundPlanRunsInTheOrderOfTheExampleStream(t *testing.T) {
 		runID := runRefundToApproval(b, 140)
 		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
 		got := groupOrderFree(startedPaths(b.events(runID)))
-		want := groupOrderFree(exampleStartedPaths(t))
+		want := groupOrderFree(withKeptLines(exampleStartedPaths(t)))
 		if !slices.Equal(got, want) {
 			t.Errorf("got %v, want %v", got, want)
 		}
@@ -46,8 +47,9 @@ func TestTheRefundIsApprovedWithAChangeAndFinishesWithIt(t *testing.T) {
 		if len(requested) != 1 {
 			t.Fatalf("got %d approval.requested, want 1", len(requested))
 		}
-		binds, _ := requested[0].Value["binds"].(*events.StepRef)
-		if binds == nil || binds.Path != refundPath {
+		var binds events.StepRef
+		decodeRaw(t, []byte(asText(t, requested[0].Value["binds"])), &binds)
+		if binds.Path != refundPath {
 			t.Errorf("binds: got %+v, want refund", binds)
 		}
 		b.answer(pendingApproval(b).ID, approveWith(map[string]any{amountKey: 120.0}))
@@ -249,7 +251,8 @@ func expectFraudOnTheTicket(b *bench, runID string) {
 	decodeRaw(b.t, calls[0].Raw, &req)
 	expect(b.t, "customer in the context", req.Context["customer"], any(nil))
 	fraud := startedStep(b.t, b.events(runID), "fraud")
-	expect(b.t, "input", asText(b.t, fraud.Input), asText(b.t, map[string]any{customerKey: customerID, totalKey: 140.0}))
+	hidden := memory.Digest([]byte(benchKey), "customer", customerID)
+	expect(b.t, "input", asText(b.t, fraud.Input), asText(b.t, map[string]any{customerKey: hidden, totalKey: 140.0}))
 }
 
 func TestARefundWhoseCustomerLookupFailsChecksFraudOnTheTicketsCustomerID(t *testing.T) {
