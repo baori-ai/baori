@@ -152,7 +152,8 @@ const broken: readonly [string, (lines: StreamEvent[]) => void][] = [
   [
     'two events outside lookups swapped',
     (lines) => {
-      lines.splice(41, 2, eventAt(lines, 42), eventAt(lines, 41))
+      const at = lines.findIndex((event) => event.stepName === 'fourEyes')
+      lines.splice(at - 1, 2, eventAt(lines, at), eventAt(lines, at - 1))
     },
   ],
   [
