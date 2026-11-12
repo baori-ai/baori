@@ -41,7 +41,7 @@ The `Narrator` is the player: `controls()` gives toggle, seek, step, to and spee
 
 ## What it reads
 
-Code draws the screen from the compiled plan and the event stream, and nothing else. A selected run draws the plan it started on, from `GET /api/runs/{id}`. A new digest redraws when no run or a finished one is selected; a live or held run keeps its plan and one sentence says a new plan is ready for the next run.
+Code draws the screen from the compiled plan and the event stream, and nothing else. A selected run draws the plan it started on, from `GET /api/runs/{id}`. The run named by `?run=` in the page address opens on load, before any live run, which is how a channel card's run link opens that run. A new digest redraws when no run or a finished one is selected; a live or held run keeps its plan and one sentence says a new plan is ready for the next run.
 
 ## Limits
 
