@@ -10,6 +10,9 @@ export { entry, type EntryHandle, type WebhookHandle } from './entries/entry.js'
 export type { GroupOptions } from './entries/group.js'
 export type { Schedule } from './entries/Schedule.js'
 export { Tool } from './steps/Tool.js'
+export { Memory } from './memory/Memory.js'
+export { Knowledge } from './knowledge/Knowledge.js'
+export { folder, source, Source, type SourceLine } from './knowledge/sources.js'
 export {
   tool,
   type ConnectorToolClass,
