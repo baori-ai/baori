@@ -129,3 +129,9 @@ void test('AC-12: the test script runs the per file floor after the tests', () =
   assert.match(scripts.test, /--test-reporter=lcov/)
   assert.match(scripts.test, /&& tsx scripts\/coverage-floor\.ts /)
 })
+
+void test('AC-12: a function declaration that ran keeps its signature out, and one never called keeps it in', () => {
+  const source = 'export function f(error: unknown): void {\n  report(error)\n}\n'
+  assert.deepEqual([...erasedLines(source, new Map([[1, 2]]))].sort(), [1, 4])
+  assert.deepEqual([...erasedLines(source, new Map([[1, 0]]))].sort(), [4])
+})

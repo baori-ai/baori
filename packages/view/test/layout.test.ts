@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { layoutGraph } from '../src/diagram/layout.js'
+import { layoutGraph, pointsOf } from '../src/diagram/layout.js'
 import { GRID } from '../src/diagram/sizes.js'
 import { packageRoot } from './bundle-support.js'
 import { tokenValue } from './tokens-support.js'
@@ -105,4 +105,9 @@ void test('AC-19: the layout through dagre bundled types gives the same places a
     ],
   )
   assert.deepEqual([placed.width, placed.height], [110, 50])
+})
+
+void test('an edge dagre leaves without points is drawn with none, and one with points keeps them', () => {
+  assert.deepEqual(pointsOf({}), [])
+  assert.deepEqual(pointsOf({ points: [{ x: 1, y: 2 }] }), [{ x: 1, y: 2 }])
 })
