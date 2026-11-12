@@ -74,7 +74,7 @@ const cases: readonly (readonly [string, object, unknown])[] = [
   ['a null example', { type: ['string', 'null'], example: null }, null],
   ['a string of the least length', { type: 'string', minLength: 6 }, 'textxx'],
   ['a date and time', { type: 'string', format: 'date-time' }, '2026-01-01T00:00:00Z'],
-  ['a string of a format it does not know', { type: 'string', format: 'odd' }, 'text'],
+  ['a string of a format with no example', { type: 'string', format: 'password' }, 'text'],
   ['zero', { type: 'number' }, 0],
   ['its least number', { type: 'integer', minimum: 5 }, 5],
   ['the number after an exclusive least', { type: 'integer', exclusiveMinimum: 5 }, 6],
@@ -116,6 +116,9 @@ void test('AC-39: an example is the stated value, else one fixed value for the t
     assert.deepEqual(exampleOf(schema), made)
   }
   assert.equal(exampleOf(7), null)
+  const odd = { type: 'string', format: 'odd' }
+  assert.equal(exampleOf(odd), 'text')
+  assert.equal(checkValue(odd, 'text').ok, false)
   const nested = (depth: number): object =>
     depth === 0 ? { type: 'string' } : { type: 'array', items: nested(depth - 1) }
   assert.equal(JSON.stringify(exampleOf(nested(20))).includes('text'), false)

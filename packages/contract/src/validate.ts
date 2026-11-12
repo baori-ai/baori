@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js'
+import { Ajv2020, type ErrorObject, type Options, type ValidateFunction } from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -19,10 +19,9 @@ export function loadSchema(name: string): Record<string, unknown> {
   return JSON.parse(readFileSync(join(schemaDir, name), 'utf8')) as Record<string, unknown>
 }
 
-/** A validator set up the way the contract reads every schema: the dataClass keyword is known. */
-export function newAjv(): Ajv2020 {
-  const ajv = new Ajv2020({ allErrors: true, strict: false, allowUnionTypes: true })
-  addFormats.default(ajv)
+export function newAjv(options: Options = {}): Ajv2020 {
+  const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true, ...options })
+  addFormats.default(ajv, { mode: 'fast', formats: ['date-time'] })
   ajv.addKeyword({ keyword: 'dataClass', schemaType: 'string', valid: true })
   return ajv
 }

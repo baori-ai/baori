@@ -27,8 +27,10 @@ type Checked<T> = { ok: true; value: T } | { ok: false; problems: Problem[] }
 
 ## How it works
 
-- One Ajv 2020-12 instance, created on first use, with `allErrors` (every problem is reported), `strict: false`, `allowUnionTypes`, and `ajv-formats`.
-- `dataClass` is registered as a keyword so it is allowed on schema properties without effect on validation; the guard and the view read it.
+- Two Ajv 2020-12 setups, both in strict mode, so an unknown keyword or format fails when the schema compiles:
+  - The declaration Ajv (`newAjv` in `validate.ts`) behind the `check*` functions: `allErrors`, so every problem in a manifest, a plan or another contract document is reported at once, `allowUnionTypes`, and `ajv-formats` in fast mode with exactly the formats the contract schemas use, `date-time`.
+  - The runtime-data Ajv (`runtimeAjv` in `runtime-ajv.ts`) behind `checkValue`, which checks connector answers and tool inputs and outputs: no `allErrors`, so it stops at the first problem, `allowUnionTypes`, and `ajv-formats` in fast mode with the formats a connector or OpenAPI spec may name: `int32`, `int64`, `float`, `double`, `byte`, `binary`, `password`, `date-time`, `email`, `uri` and `uuid`. It also registers the OpenAPI `example` keyword and every `x-` vendor key the schema carries. A schema that does not compile is one problem, `the schema itself cannot be read: <why>`, naming the keyword or format.
+- `dataClass` is registered as a keyword in both setups so it is allowed on schema properties without effect on validation; the guard and the view read it.
 - All three schemas are added by id, so `agent.json` and `events.json` can reference `plan.json` definitions.
 - Schemas load from `../schema/` relative to the compiled file, so they ship in the package's `files`.
 
