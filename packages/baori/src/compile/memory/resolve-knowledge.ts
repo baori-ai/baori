@@ -9,6 +9,7 @@ import { common, conditionOf, type Request, type Resolved } from '../resolve/req
 import { compact } from '../scope.js'
 import { slotOf } from '../unit.js'
 import { checkGranted } from './grants.js'
+import { checkPurpose } from './shape-rules.js'
 import { storeName, wholeNumber } from './store.js'
 
 const strictness: readonly DataClass[] = ['public', 'internal', 'personal', 'secret']
@@ -81,7 +82,7 @@ export function resolveKnowledge(request: Request): Resolved {
     dataClass: set.dataClass,
     sources: sourcesOf(request, set),
     maxKb: wholeNumber(cls, 'maxKb', set.maxKb),
-    purpose: set.purpose,
+    purpose: checkPurpose(cls, 'Knowledge', set.purpose),
   })
   return { step, keys: [[line.where.key, undefined]] }
 }

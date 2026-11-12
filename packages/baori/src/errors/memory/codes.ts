@@ -18,4 +18,9 @@ export const memoryCodes = [
   'knowledge-not-granted',
   'store-other-agent',
   'store-name-clash',
+  'store-no-purpose',
+  'memory-free-text',
+  'memory-field-required',
+  'memory-shape-changed',
+  'memory-record-unreadable',
 ] as const

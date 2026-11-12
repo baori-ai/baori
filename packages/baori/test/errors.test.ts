@@ -17,6 +17,7 @@ import { packageCases, recordCases } from './connectors/record-error-cases.js'
 import { entryCases } from './entry-error-cases.js'
 import { approverCases } from './cases/approver-error-cases.js'
 import { memoryCases } from './cases/memory-error-cases.js'
+import { memoryShapeCases } from './cases/memory-shape-cases.js'
 import { webhookCases } from './cases/webhook-error-cases.js'
 import { keyCases } from './key-error-cases.js'
 import { compile, refuses, rootOf, stepsOf } from './__fixtures__/compile.js'
@@ -180,6 +181,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...packageCases,
   ...approverCases,
   ...memoryCases,
+  ...memoryShapeCases,
 ]
 
 const acs: Partial<Record<CatalogCode, string>> = {
