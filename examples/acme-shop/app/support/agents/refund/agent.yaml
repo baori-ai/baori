@@ -80,6 +80,9 @@ approvals:
     email: true
 
 notifications:
+  second-contact:
+    slack: '#support'
+    dataClasses: [internal]
   refund-issued:
     slack: '#support'
     dataClasses: [internal]

@@ -76,6 +76,7 @@ const paragraph = [
   'Issue the refund, 2 tries, or queue a manual refund',
   'Draft the reply, or use the template reply',
   'Remember customer notes',
+  'Put a returning customer first',
   'Tell the team',
 ]
 
@@ -137,6 +138,7 @@ void test('AC-19: the fraud gate label is the only refund label with new words',
     'unless it looks clean',
     'when order total is over 100',
     'when order total is over 1000',
+    'when customer notes contacts is over 0',
   ])
 })
 
@@ -171,6 +173,7 @@ void test('the refund flow keeps its steps in order', async () => {
       'refund',
       'reply',
       'rememberCustomerNotes',
+      'secondContact',
       'refundIssued',
     ],
   )

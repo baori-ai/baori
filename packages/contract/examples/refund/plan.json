@@ -740,7 +740,8 @@
       "reads": [
         "customer.name",
         "order.id",
-        "refund.amount"
+        "refund.amount",
+        "customerNotes.contacts"
       ],
       "input": {
         "type": "object",
@@ -754,12 +755,16 @@
           },
           "amount": {
             "type": "number"
+          },
+          "contacts": {
+            "type": "number"
           }
         },
         "required": [
           "name",
           "orderId",
-          "amount"
+          "amount",
+          "contacts"
         ],
         "additionalProperties": false
       },
@@ -783,7 +788,8 @@
         "reads": [
           "customer.name",
           "order.id",
-          "refund.amount"
+          "refund.amount",
+          "customerNotes.contacts"
         ],
         "output": {
           "type": "object",
@@ -842,6 +848,27 @@
       "keepDays": 365,
       "maxKb": 2,
       "purpose": "Knows a returning customer between tickets."
+    },
+    {
+      "id": "secondContact",
+      "kind": "notify",
+      "title": "Put a returning customer first",
+      "notification": "second-contact",
+      "condition": {
+        "reads": [
+          "customerNotes.contacts"
+        ],
+        "label": "when customer notes contacts is over 0"
+      },
+      "via": {
+        "slack": "#support"
+      },
+      "dataClasses": [
+        "internal"
+      ],
+      "reads": [
+        "order.id"
+      ]
     },
     {
       "id": "refundIssued",
