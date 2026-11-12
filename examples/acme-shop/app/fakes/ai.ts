@@ -2,7 +2,7 @@ import { AI } from 'baori/testing'
 
 import { ClassifyTicket } from '../support/steps/ClassifyTicket.js'
 import { DraftRefundReply } from '../support/steps/DraftRefundReply.js'
-import { citation } from '../support/steps/TemplateReply.js'
+import { citation } from '../support/steps/citation.js'
 
 AI.fake(ClassifyTicket, { type: 'refund' })
 
