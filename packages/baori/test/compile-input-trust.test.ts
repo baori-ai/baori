@@ -93,4 +93,9 @@ void test('AC-62: paths outside the input and paths the input does not hold read
   assert.equal(readsUntrusted(input, 'input.body.length'), true)
   assert.equal(readsUntrusted(input, 'input.deep'), true)
   assert.equal(readsUntrusted(input, 'input.deep.inner'), true)
+  const held = (field: Record<string, unknown>): boolean =>
+    readsUntrusted({ type: 'object', properties: { field } }, 'input')
+  assert.equal(held({ type: 'array', items: { type: 'string', untrusted: true } }), true)
+  assert.equal(held({ anyOf: [{ type: 'number' }, { type: 'string', untrusted: true }] }), true)
+  assert.equal(held({ type: 'array', items: { type: 'number' } }), false)
 })
