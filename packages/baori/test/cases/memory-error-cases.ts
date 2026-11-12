@@ -1,4 +1,8 @@
 import type { CatalogCode } from '../../src/index.js'
+import { storeScaffoldOf } from '../../src/cli/make/class-files.js'
+import { makeMemoryCommand } from '../../src/cli/make/memory-command.js'
+import { keep } from '../cli-support.js'
+import { within } from '../config-support.js'
 import { allGrants, compileMemoryDesk, type MemoryDesk } from './memory-support.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
@@ -131,5 +135,19 @@ export const memoryCases: readonly Case[] = [
     'store-name-clash',
     'two memory classes of one name at two layers',
     run({ flow: recall, files: { 'app/memory/CustomerNotes.ts': notes('') } }),
+  ],
+  [
+    'store-make-bad-name',
+    'baori make:memory given a name that ends in Memory',
+    (): Promise<unknown> =>
+      Promise.resolve().then(() => storeScaffoldOf('memory', ['CustomerMemory'])),
+  ],
+  [
+    'store-make-exists',
+    'baori make:memory over a class file that is there',
+    (): Promise<unknown> =>
+      within({ 'app/memory/CustomerNotes.ts': '' }, (root) =>
+        Promise.resolve().then(() => makeMemoryCommand(['CustomerNotes'], keep(root))),
+      ),
   ],
 ]
