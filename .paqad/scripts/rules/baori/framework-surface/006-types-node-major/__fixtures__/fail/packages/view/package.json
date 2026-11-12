@@ -1,0 +1,9 @@
+{
+  "name": "@shop/view",
+  "engines": {
+    "node": ">=25"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0"
+  }
+}

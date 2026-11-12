@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^22.0.0",
+    "@types/node": "^25.0.0",
     "eslint": "^10.14.0",
     "jscpd": "^5.4.2",
     "knip": "^6.44.1",

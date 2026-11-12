@@ -17,8 +17,8 @@
 | @dagrejs/dagre | node | 3.1.3 | 3.1.3 | no |
 | @eslint/js | node | ^10.0.1 | 10.0.1 | yes |
 | @standard-schema/spec | node | ^1.0.0 | 1.1.0 | no |
-| @types/node | node | ^22.0.0 | 22.20.5 | yes |
-| @types/node | node | ^22.0.0 | 22.20.5 | yes |
+| @types/node | node | ^25.0.0 | 25.9.9 | yes |
+| @types/node | node | ^25.0.0 | 25.9.9 | yes |
 | @types/react | node | ^19.3.0 | 19.3.0 | yes |
 | @types/react-dom | node | ^19.3.0 | 19.3.0 | yes |
 | ajv | node | ^8.20.0 | 8.20.0 | no |

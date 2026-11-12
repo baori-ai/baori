@@ -1023,7 +1023,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/framework-surface/006-types-node-major.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:15:20.986Z
+        fixtures_passed: true
   - id: RL-71a0
     source: docs/instructions/rules/baori/framework-surface.md
     text: Wrap every yaml parse of a project file in try/catch and report the parse error with the file name and line and column as a declaration error.
