@@ -30,4 +30,6 @@ export const schemaIds = {
   recorded: 'https://baori.ai/schema/recorded.json',
   connector: 'https://baori.ai/schema/connector.json',
   memoryDriver: 'https://baori.ai/schema/memory-driver.json',
+  passage: 'https://baori.ai/schema/passage.json',
+  knowledgeDriver: 'https://baori.ai/schema/knowledge-driver.json',
 } as const
