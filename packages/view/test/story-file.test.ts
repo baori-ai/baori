@@ -101,7 +101,10 @@ void test('AC-3: the story answers each route the view reads, and refuses the re
 
 void test('AC-3: the story fetch answers a string, a URL and a request alike', async () => {
   const story = storyOf()
-  const bare: StoryData = { ...story, plan: { ...story.plan, title: undefined, module: undefined } }
+  const plan = { ...story.plan }
+  delete plan.title
+  delete plan.module
+  const bare: StoryData = { ...story, plan }
   const fetched = storyFetch(bare)
   const fromString = await fetched('/api/agents')
   assert.deepEqual(((await fromString.json()) as { agents: unknown[] }).agents, [

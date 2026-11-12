@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import type { Event, Step } from '@baori/contract'
+import type { Event, Plan, Step } from '@baori/contract'
 
 import { reduceAll } from '../src/state/reduce-run.js'
 import { buildBeats } from '../src/state/story/beats.js'
@@ -11,7 +11,7 @@ import { PACES } from '../src/state/story/timing.js'
 import { made, stepRef } from './events-support.js'
 import { begin, custom, end, finished, planOf, started, unframed } from './story-support.js'
 
-const sub = {
+const sub: Plan = {
   plan: 1,
   agent: 'sub',
   version: '1',

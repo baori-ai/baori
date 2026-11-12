@@ -8,7 +8,6 @@ import { Countdown } from '../src/components/panel/card/Countdown.js'
 import { SidePanel } from '../src/components/panel/SidePanel.js'
 import { StepDetail } from '../src/components/panel/detail/StepDetail.js'
 import type { Clock } from '../src/data/clock.js'
-import { findStep } from '../src/diagram/plan-steps.js'
 import type { Actions } from '../src/hooks/use-actions.js'
 import { reduceAll } from '../src/state/reduce-run.js'
 import type { ApprovalState } from '../src/state/run-state.js'
@@ -213,6 +212,8 @@ void test('FR-45: an approved card beside a run that then failed does not read a
     shows: {},
     proposed: {},
     canChange: [],
+    bound: false,
+    notes: [],
   } as const
   const failed = render(AnsweredCard, { approval, runEnded: 'already done once for order A-1001' })
   assert.ok(!failed.includes('card-title-done'))
