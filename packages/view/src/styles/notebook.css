@@ -1,0 +1,115 @@
+.shelves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  inline-size: min(20rem, 32%);
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  max-block-size: calc(100% - var(--space-6));
+  overflow: auto;
+  position: absolute;
+}
+
+.shelf {
+  background: var(--color-surface-raised);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  padding: var(--space-3);
+}
+
+.shelf-title {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-display-medium);
+  line-height: var(--leading-tight);
+  margin: 0 0 var(--space-2);
+}
+
+.shelf-lines,
+.notebook-fields,
+.shelf-passages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notebook-fields {
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-block-start: var(--space-1);
+}
+
+.shelf-line {
+  border-inline-start: var(--border-thick) solid var(--color-line);
+  padding-inline-start: var(--space-2);
+}
+
+.shelf-line.is-remember {
+  border-inline-start-color: var(--color-accent);
+}
+
+.shelf-line.is-recall,
+.shelf-line.is-search {
+  border-inline-start-color: var(--color-data-internal);
+}
+
+.shelf-head {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.shelf-arrow {
+  color: var(--color-muted);
+}
+
+.shelf-name {
+  font-family: var(--font-data);
+  font-weight: var(--weight-data-medium);
+  overflow-wrap: anywhere;
+}
+
+.shelf-verb {
+  font-weight: var(--weight-ui-medium);
+}
+
+.shelf-meta,
+.shelf-source,
+.shelf-none {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+.notebook-field {
+  font-family: var(--font-data);
+}
+
+.chip-plain {
+  color: var(--color-text);
+}
+
+.notebook-class {
+  margin-inline-start: var(--space-1);
+}
+
+.notebook-untrusted,
+.shelf-untrusted {
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+  margin-inline-start: var(--space-1);
+}
+
+.shelf-passage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

@@ -66,3 +66,13 @@ export const cutNear = (text: string, limit: number): string => {
 }
 
 export const quoted = (text: string): string => `“${text}”`
+
+/** How long ago a record was last written, in whole days: today, 1 day ago, 12 days ago. */
+export const daysAgoWords = (then: number, now: number): string => {
+  const days = Math.max(0, Math.floor((now - then) / DAY))
+  return days === 0 ? 'today' : `${counted(days, 'day')} ago`
+}
+
+/** How long a memory keeps a record after its last write, or that it keeps it until it is forgotten. */
+export const keptForWords = (keepDays: number | undefined): string =>
+  keepDays === undefined ? 'kept until forgotten' : `kept for ${counted(keepDays, 'day')}`

@@ -8,6 +8,7 @@ import { EmptyState } from './EmptyState.js'
 import { Header } from './Header.js'
 import { Notices } from './Notices.js'
 import { PlayerBar } from './player/PlayerBar.js'
+import { Shelves } from './diagram/Shelves.js'
 import { Stage } from './Stage.js'
 import { StageApproval } from './story/StageApproval.js'
 import { FRAMES, StageFrame } from './story/StageFrame.js'
@@ -80,6 +81,7 @@ const stageOf = (model: AppModel): ReactNode => {
         next={nextOf(model)}
         reel={model.reel}
       />
+      <Shelves run={state.run} rehearsal={model.reel !== undefined || state.run.mode !== 'live'} />
       {overlaysOf(model)}
     </div>
   )
