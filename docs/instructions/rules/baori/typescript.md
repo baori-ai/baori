@@ -30,4 +30,12 @@ The language and toolchain rules for every TypeScript file. Lint is ESLint with 
 - The formatter owns the layout. MUST NOT hand-format code against it. <!-- @rule RL-00a0 -->
 - `eslint-disable` names the rule and gives a reason after `--`, on the next line only, and a file holds at most one. <!-- @rule RL-6298 -->
 - `knip` reports zero unused files, exports, types and dependencies. <!-- @rule RL-b3e2 -->
-- `npm run typecheck` (`tsc -b` across the workspace) passes before work is called done. <!-- @rule RL-b084 -->
+- `npm run typecheck` (`tsc -b` across the workspace) passes before work is called done, and every TypeScript file tsx runs, tests and scripts included, is type checked by it or by `tsc --noEmit` in a git hook. <!-- @rule RL-b084 -->
+- Set compilerOptions.types explicitly (for example ['node']) in every root tsconfig instead of relying on automatic @types inclusion. <!-- @rule RL-6cf7 discovered:rd-20261112-100935 -->
+- Parse YAML with logLevel 'error' or surface document warnings through Baori's own errors, so the yaml library never writes to console.warn. <!-- @rule RL-108f discovered:rd-20261112-100935 -->
+- Lint packages/view with the eslint-plugin-react-hooks recommended flat config. <!-- @rule RL-759e discovered:rd-20261112-100935 -->
+- A catch block that throws a new error binds the caught error and passes it as the cause option. <!-- @rule RL-0854 discovered:rd-20261112-100935 -->
+- eslint.config.js keeps js.configs.recommended in the config chain so no-unassigned-vars, no-useless-assignment and preserve-caught-error stay enabled. <!-- @rule RL-381f discovered:rd-20261112-100935 -->
+- knip.json uses project and entry patterns to bound analysis and keeps ignore only for generated files such as packages/contract/src/types.ts. <!-- @rule RL-8d62 discovered:rd-20261112-100935 -->
+- eslint.config.js enables typed linting with parserOptions.projectService instead of parserOptions.project. <!-- @rule RL-de6b discovered:rd-20261112-100935 -->
+- eslint.config.js applies tseslint.configs.disableTypeChecked to every .js and .mjs file. <!-- @rule RL-9a95 discovered:rd-20261112-100935 -->

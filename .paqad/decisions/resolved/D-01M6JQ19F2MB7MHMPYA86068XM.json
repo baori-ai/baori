@@ -50,5 +50,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner chose in chat: a fallback runs only if it carries the approved values for the fields the approved write has; otherwise refused. Review continues as an open review until one finds nothing to fix now."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-0dd2",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

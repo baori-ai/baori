@@ -43,5 +43,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Developer chose the fewest extra lines, each logged"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-1340",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

@@ -50,5 +50,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Developer chose to update the design text in this change"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-1340",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

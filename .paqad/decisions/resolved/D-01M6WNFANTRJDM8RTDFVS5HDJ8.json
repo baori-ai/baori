@@ -55,5 +55,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "The owner chose a repo script that records the poster, video and trailer from the refund story file into a git-ignored folder; nothing binary is committed."
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261112-100935",
+    "reason": "A one-time choice about running one change.",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

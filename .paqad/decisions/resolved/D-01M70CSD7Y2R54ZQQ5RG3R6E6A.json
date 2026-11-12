@@ -48,5 +48,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner picked \"Separate grants (Recommended)\": shop:read and shop:write are granted separately; a read tool needs a read grant even when write is granted."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-5359",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

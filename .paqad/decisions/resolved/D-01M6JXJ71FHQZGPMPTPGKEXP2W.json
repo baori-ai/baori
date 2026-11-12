@@ -43,5 +43,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner chose in chat: a group holding a gate fails the run on an unreadable condition; gate timing accepted as debt. Remaining reviews count as fix-now only a compiled plan on a contract-following worker sending an unapproved write, or wrong spec behaviour; misbehaving-worker faults go to debt."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-0671",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

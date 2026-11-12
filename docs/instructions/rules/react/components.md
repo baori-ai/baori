@@ -9,3 +9,9 @@ How a component in the living view is shaped. These rules hold for view code.
 - Props are typed and named `<Component>Props`. No script checks this: it is read and followed in review. <!-- @rule RL-0f4e -->
 - A component renders state. It MUST NOT fetch or own a connection. No script checks this as its own rule: the network script under RL-80f5 catches the calls, and the rest is read and followed in review. <!-- @rule RL-0a9c -->
 - No component goes over the file limit of RL-8fa9; split it by concern. No script here checks this: it is read and followed in review. <!-- @rule RL-fae6 -->
+- Pass an initial value to every useRef call, using useRef(null) for DOM refs and useRef(undefined) when there is no value yet. <!-- @rule RL-dffe discovered:rd-20261112-100935 -->
+- Write ref callbacks with a block body that returns nothing or a cleanup function, never an implicit return. <!-- @rule RL-b455 discovered:rd-20261112-100935 -->
+- Augment JSX types only inside declare module 'react' (or the jsx runtime module) via React.JSX, never through the global JSX namespace. <!-- @rule RL-9962 discovered:rd-20261112-100935 -->
+- Import createRoot from react-dom/client and render-to-string APIs from react-dom/server, and never use ReactDOM.render or react-dom/test-utils. <!-- @rule RL-b140 discovered:rd-20261112-100935 -->
+- Use useId only for DOM id and accessibility attributes, never for list keys, and do not depend on its generated format in tests or selectors. <!-- @rule RL-c94a discovered:rd-20261112-100935 -->
+- packages/view/src/main.tsx passes onUncaughtError and onCaughtError to createRoot. <!-- @rule RL-2494 discovered:rd-20261112-100935 -->

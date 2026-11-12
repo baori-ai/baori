@@ -48,5 +48,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "The owner chose: a live run on fakes becomes a story now, in real time (each beat as long as it really took, 400 ms floor, 30 s cap), with the real card in the middle of the stage; the walk and milestone tests move to the stage card and the faded steps get an accessibility fix."
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261112-100935",
+    "reason": "Decided product behaviour or a choice for one change, recorded in the spec and docs, not a lasting coding practice.",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }
