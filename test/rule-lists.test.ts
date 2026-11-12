@@ -27,9 +27,14 @@ const kinds = (): string[] => listIn(layoutFile, LAYOUT_KINDS)
 const bases = (): string[] =>
   listIn(read(`${scripts}naming-grammar/001-no-class-suffix.mjs`), BASES)
 
-void test('AC-24: rule 004 holds the base classes of the naming rule', () => {
+const KEPT = ['Memory', 'Knowledge']
+
+void test('AC-24: rule 004 holds the base classes of the naming rule and the two kept kinds', () => {
   assert.ok(bases().length > 0)
-  assert.deepEqual(listIn(read(`${scripts}code-shape/004-code-under-app.mjs`), BASES), bases())
+  assert.deepEqual(listIn(read(`${scripts}code-shape/004-code-under-app.mjs`), BASES), [
+    ...bases(),
+    ...KEPT,
+  ])
 })
 
 void test('AC-24: rule 005 holds all fourteen kind folders of project/layout.ts', () => {
@@ -75,8 +80,13 @@ const IMPORT_RULE = 'code-shape/005-cross-module-import'
 const EXPORT_RULE = 'typescript/002-named-exports'
 const TEST_RULE = 'testing/003-test-location'
 
-void test('AC-17: rule 004 flags a class at the root and a same-named class not from Baori', () => {
-  assert.deepEqual(flaggedBy(CODE_RULE), ['lib/Lookup.ts', 'tools/LookupOrder.ts'])
+void test('AC-17: rule 004 flags a class at the root, a kept kind at the root and a same-named class not from Baori', () => {
+  assert.deepEqual(flaggedBy(CODE_RULE), [
+    'knowledge/Policies.ts',
+    'lib/Lookup.ts',
+    'memory/CustomerNotes.ts',
+    'tools/LookupOrder.ts',
+  ])
 })
 
 void test('AC-17: rule 004 passes app, packages, runtime and fixtures', () => {
