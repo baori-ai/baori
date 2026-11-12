@@ -247,12 +247,12 @@ void test('AC-15: a rule that says Enforced by has that script in the map under 
 })
 
 void test('AC-15: the axe and bundle tests are named, and transform-and-opacity reads as review', () => {
-  assert.match(ruleText('accessibility'), /axe checks\.[^\n]*test\/walk\.test\.ts/)
+  assert.match(ruleText('accessibility'), /axe checks:[^\n]*test\/walk\.test\.ts/)
   assert.match(ruleText('dependencies'), /300KB gzipped[^\n]*test\/bundle-size\.test\.ts/)
   assert.match(ruleText('motion'), /`opacity` only\. No script checks this/)
 })
 
-void test('FR-33: every React rule is in the map, and axe and bundle size have no script', () => {
+void test('FR-33: every React rule is in the map, axe has only its runOnly tag script and bundle size none', () => {
   const map = parse(read('docs/instructions/rules/rule-script-map.yml')) as {
     rules: { id: string; text: string; scripts: unknown[] }[]
   }
@@ -264,7 +264,13 @@ void test('FR-33: every React rule is in the map, and axe and bundle size have n
       )
     }
   }
-  const later = map.rules.filter((rule) => /axe checks|300KB gzipped/.test(rule.text))
-  assert.equal(later.length, 2)
-  for (const rule of later) assert.deepEqual(rule.scripts, [])
+  const axe = map.rules.filter((rule) => rule.text.includes('axe checks'))
+  const bundle = map.rules.filter((rule) => rule.text.includes('300KB gzipped'))
+  assert.equal(axe.length, 1)
+  assert.equal(bundle.length, 1)
+  assert.deepEqual(
+    axe[0]?.scripts.map((script) => (script as { path: string }).path),
+    ['.paqad/scripts/rules/react/accessibility/001-axe-runonly-tags.mjs'],
+  )
+  assert.deepEqual(bundle[0]?.scripts, [])
 })
