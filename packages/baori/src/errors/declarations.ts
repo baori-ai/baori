@@ -141,9 +141,10 @@ export function missingManifest(agent: string): BuildError {
   )
 }
 
-export function invalidManifest(file: string, problems: string): BuildError {
+export function invalidManifest(file: string, problems: string, cause?: unknown): BuildError {
   return new BuildError(
     'invalid-manifest',
     `${file} is not a valid manifest: ${problems}. Fix the field the path points to.`,
+    { cause },
   )
 }

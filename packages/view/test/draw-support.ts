@@ -1,7 +1,7 @@
 import { createElement, type FunctionComponent } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import type { Plan, Step } from '@baori/contract'
+import type { Plan } from '@baori/contract'
 
 import { refundPlan } from './events-support.js'
 
@@ -10,7 +10,7 @@ export const render = <P extends object>(component: FunctionComponent<P>, props:
 
 const code = { id: 'inner', kind: 'code', step: 'x', title: 'Inner' }
 
-export const kindRows: readonly Step[] = [
+export const kindRows: Plan['steps'] = [
   { id: 'a', kind: 'tool', title: 'A tool', tool: 't', service: 's', access: 'write' },
   {
     id: 'b',
@@ -38,6 +38,6 @@ export const kindRows: readonly Step[] = [
   { id: 'j', kind: 'parallel', title: 'A parallel', steps: [code] },
   { id: 'k', kind: 'sequence', title: 'A sequence', steps: [code] },
   { id: 'l', kind: 'each', title: 'An each', steps: [code] },
-] as unknown as readonly Step[]
+] as unknown as Plan['steps']
 
 export const planOfKinds = (): Plan => ({ ...refundPlan(), steps: [...kindRows] })

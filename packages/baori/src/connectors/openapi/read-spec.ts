@@ -1,14 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { extname, isAbsolute, relative, resolve } from 'node:path'
 
-import { parse } from 'yaml'
-
 import {
   specMissing,
   specOutside,
   specUnreadable,
   specVersion,
 } from '../../errors/connectors/openapi.js'
+import { yamlOf } from '../../project/yaml-text.js'
 import { inlined, inside, projectFile, type RefContext } from './refs.js'
 
 /** An API description as read from the project: where it is and how its parts are read whole. */
@@ -23,8 +22,17 @@ export interface ApiSpec {
 
 const VERSION = /^3\.[01](?:\.\d+)?(?:-[\w.-]+)?$/u
 
-function parsed(text: string, path: string): unknown {
-  return extname(path) === '.json' ? (JSON.parse(text) as unknown) : (parse(text) as unknown)
+function parsed(
+  text: string,
+  path: string,
+  refuse: (why: string, cause: unknown) => never,
+): unknown {
+  if (extname(path) !== '.json') return yamlOf(text, refuse)
+  try {
+    return JSON.parse(text) as unknown
+  } catch (error) {
+    return refuse('it is not a valid document', error)
+  }
 }
 
 function loader(connection: string, root: string): (path: string) => unknown {
@@ -35,11 +43,10 @@ function loader(connection: string, root: string): (path: string) => unknown {
       if (!['.json', '.yaml', '.yml'].includes(extname(path))) {
         throw specUnreadable(connection, shown, 'its name does not say whether it is JSON or YAML')
       }
-      try {
-        read.set(path, parsed(readFileSync(path, 'utf8'), path))
-      } catch {
-        throw specUnreadable(connection, shown, 'it is not a valid document')
+      const refuse = (why: string, cause: unknown): never => {
+        throw specUnreadable(connection, shown, { why, cause })
       }
+      read.set(path, parsed(readFileSync(path, 'utf8'), path, refuse))
     }
     return read.get(path)
   }

@@ -15,7 +15,7 @@ The `baori` command builds agents into plans, runs the dev loop and explains a f
 | Entry points | `baori` (main), `baori/testing` (fakes) and `baori/worker` (`startWorker`) |
 | CLI | `bin/baori.js` |
 | Depends on | `@baori/contract`, `@standard-schema/spec`, `yaml` |
-| Schema library | `zod` 4 as an optional peer; any Standard Schema library works |
+| Schema library | `zod` 4.2 or later as an optional peer; any Standard Schema library works |
 | Tests | `tsx --test test/*.test.ts` |
 
 ## Planned scope in the first slice

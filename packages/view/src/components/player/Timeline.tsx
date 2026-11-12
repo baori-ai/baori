@@ -33,7 +33,7 @@ const useFollow = (reel: Reel, total: number) => {
       cancelAnimationFrame(frame)
     }
   }, [reel, total])
-  return { fill, range, time, pressed }
+  return { fill, range, time, pressedRef: pressed }
 }
 
 const onArrow = (player: PlayerModel) => (event: KeyboardEvent<HTMLInputElement>) => {
@@ -49,7 +49,7 @@ const valueText = (reel: Reel, index: number): string =>
 
 export const Timeline = ({ reel, player, index }: TimelineProps): ReactElement => {
   const total = Math.max(1, totalOf(reel.beats))
-  const { fill, range, time, pressed } = useFollow(reel, total)
+  const { fill, range, time, pressedRef } = useFollow(reel, total)
   return (
     <div className="player-line">
       <div className="timeline">
@@ -65,13 +65,13 @@ export const Timeline = ({ reel, player, index }: TimelineProps): ReactElement =
           aria-label="Story position"
           aria-valuetext={valueText(reel, index)}
           onPointerDown={() => {
-            pressed.current = true
+            pressedRef.current = true
           }}
           onPointerUp={() => {
-            pressed.current = false
+            pressedRef.current = false
           }}
           onPointerCancel={() => {
-            pressed.current = false
+            pressedRef.current = false
           }}
           onChange={(event) => {
             player.seek(Number(event.currentTarget.value))

@@ -1,0 +1,9 @@
+{
+  "workspaces": {
+    "packages/core": {
+      "entry": ["src/main.ts", "test/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    }
+  },
+  "ignore": ["packages/core/src/generated.ts"]
+}

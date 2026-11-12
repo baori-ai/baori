@@ -1,0 +1,58 @@
+{
+  "decision_id": "D-01M77MJR16E0NDK3NFWR5B3KH8",
+  "fingerprint": "sha256:347584f7389089ab005f2778040df1106884ce9999921882c296b0728a895f02",
+  "category": "rules.proposal",
+  "question": "Sign off 58 new, 5 changed, 0 removed rules?",
+  "context": "Rules discovery run rd-20261112-100935. Every row of .paqad/ledger/rules-discovery/rd-20261112-100935/proposal.md has a verdict; its full text is the set you sign off. proposal.json sha256: 347584f7389089ab005f2778040df1106884ce9999921882c296b0728a895f02",
+  "options": [
+    {
+      "option_key": "sign_off",
+      "label": "Take these rule changes",
+      "one_line_preview": "If you pick this, paqad writes the signed-off rules and tags their decisions.",
+      "trade_off": "You give up: nothing beyond the rule changes listed in the proposal.",
+      "evidence": {
+        "file": ".paqad/ledger/rules-discovery/rd-20261112-100935/proposal.md"
+      }
+    },
+    {
+      "option_key": "not_now",
+      "label": "Keep the rules unchanged",
+      "one_line_preview": "If you pick this, no rule file changes and the proposal waits for you.",
+      "trade_off": "You give up: the new rules until you come back to the proposal.",
+      "evidence": {}
+    }
+  ],
+  "confidence": 0.5,
+  "requested_by": "rules-discovery",
+  "task_session_id": "rules-discovery:rd-20261112-100935",
+  "linked_requirements": [],
+  "created_at": "2026-11-12T10:24:14.884Z",
+  "status": "resolved",
+  "ttl_until": "2026-12-12T10:24:14.884Z",
+  "invalidation_watch": [
+    "docs/instructions/rules/baori/constitution.md",
+    "docs/instructions/rules/baori/contract.md",
+    "docs/instructions/rules/baori/framework-surface.md",
+    "docs/instructions/rules/baori/go.md",
+    "docs/instructions/rules/baori/living-view.md",
+    "docs/instructions/rules/baori/security-by-default.md",
+    "docs/instructions/rules/baori/testing.md",
+    "docs/instructions/rules/baori/typescript.md",
+    "docs/instructions/rules/coding/stacks/react/conventions.md",
+    "docs/instructions/rules/project/standard-schema.md",
+    "docs/instructions/rules/react/accessibility.md",
+    "docs/instructions/rules/react/components.md",
+    "docs/instructions/rules/react/dependencies.md",
+    "docs/instructions/rules/react/motion.md",
+    "docs/instructions/rules/react/state.md"
+  ],
+  "human_response": {
+    "chosen_option_key": "sign_off",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T10:28:46.356Z",
+    "responded_by": "paqad-decision-cli",
+    "carry_over_scope": "session",
+    "note": "Owner signed off the rules proposal"
+  }
+}

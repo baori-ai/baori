@@ -1,0 +1,6 @@
+{
+  // single package repo
+  "entry": ["src/index.ts"],
+  "project": ["src/**/*.ts"],
+  "ignore": ["src/schema-types.ts"]
+}

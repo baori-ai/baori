@@ -1,0 +1,52 @@
+{
+  "id": "D-01M77PQ3K17AWJ5CGM7HQNFM4V",
+  "category": "intake.requirement",
+  "title": "If one rule has to stay held, do the other rules still ship in this PR?",
+  "context": "The request asks for all 20 rules to be enforced in one PR. Some rules depend on decisions (an install that is not available offline, a behaviour trade-off). If any rule ends up held, the question is whether the rest still merge now, with the held script left in .paqad/scripts/rules-held/ beside the three Playwright scripts.",
+  "options": [
+    {
+      "option_key": "yes",
+      "label": "Yes, ship the others; the held ones stay in rules-held/ and are named in the PR",
+      "one_line_preview": "Yes, ship the others; the held ones stay in rules-held/ and are named in the PR",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "no",
+      "label": "No, the PR waits until all 20 can be enforced",
+      "one_line_preview": "No, the PR waits until all 20 can be enforced",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "yes",
+  "created_at": "2026-11-12T11:01:34.945Z",
+  "status": "resolved",
+  "change": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "D-01M6R9V8JGYX3ATBTYGZN6C2YN decided that npm run rules must be literally green and existing findings fixed; it did not decide whether a rule that cannot be met can stay held while the rest ship."
+  },
+  "chosen": "yes",
+  "rationale": "Owner chose this in the spec questions round",
+  "resolved_at": "2026-11-12T11:05:18.963Z",
+  "decision_id": "D-01M77PQ3K17AWJ5CGM7HQNFM4V",
+  "fingerprint": "sha256:9be1bd14bb8e27ed3275ea11c41d800b9f9e80fc116db45490759c4762cb3140",
+  "question": "If one rule has to stay held, do the other rules still ship in this PR?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "ttl_until": "2026-11-26T11:01:34.945Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "yes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T11:05:18.963Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose this in the spec questions round"
+  }
+}

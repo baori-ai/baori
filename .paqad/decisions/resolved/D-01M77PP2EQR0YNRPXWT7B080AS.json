@@ -1,0 +1,59 @@
+{
+  "id": "D-01M77PP2EQR0YNRPXWT7B080AS",
+  "category": "workflow-or-tool",
+  "title": "RL-2a56: @types/node 25 cannot be installed offline; how do we meet the rule?",
+  "context": "Rule RL-2a56 wants the @types/node major to equal the lowest Node major in engines (25). The npm cache has only the 22.20.5 and 26.6.6 tarballs, and the request says no download beyond the cache. Affects package.json, packages/view/package.json, package-lock.json and script baori/framework-surface/006-types-node-major.",
+  "options": [
+    {
+      "option_key": "network",
+      "label": "Allow one network install of @types/node ^25 and register the script",
+      "one_line_preview": "Allow one network install of @types/node ^25 and register the script",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "node26",
+      "label": "Raise engines.node to >=26 and use the cached @types/node ^26 (users then need Node 26)",
+      "one_line_preview": "Raise engines.node to >=26 and use the cached @types/node ^26 (users then need Node 26)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "held",
+      "label": "Keep 006-types-node-major held for a later change",
+      "one_line_preview": "Keep 006-types-node-major held for a later change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "network",
+  "created_at": "2026-11-12T11:01:01.015Z",
+  "status": "resolved",
+  "change": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "D-01M6H4TFAE4TKQ7PSCCSPMP4HH set the engines floor to 25 for the mapping sandbox (network refusal from Node 25); it explains why the floor is 25 but does not decide how to get @types/node 25 offline. The rules sign-off took the rule text but not this install path."
+  },
+  "chosen": "network",
+  "rationale": "Owner chose this in the spec questions round",
+  "resolved_at": "2026-11-12T11:05:16.492Z",
+  "decision_id": "D-01M77PP2EQR0YNRPXWT7B080AS",
+  "fingerprint": "sha256:395c93162e28238752b3e999710eb83fb30c034bfb5055b4e71df0f9c4b8b355",
+  "question": "RL-2a56: @types/node 25 cannot be installed offline; how do we meet the rule?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "ttl_until": "2026-11-19T11:01:01.015Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "network",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T11:05:16.492Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose this in the spec questions round"
+  }
+}

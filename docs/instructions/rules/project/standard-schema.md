@@ -1,0 +1,10 @@
+- Convert a schema that checks values a step, agent or tool receives with ~standard.jsonSchema.input, and use jsonSchema.output only for schemas that describe values it produces. <!-- @rule RL-d010 discovered:rd-20261112-100935 -->
+- Await the result of every ~standard.validate call, since it may return a Promise, before reading issues or value. <!-- @rule RL-642f discovered:rd-20261112-100935 -->
+- After a successful Standard Schema validation, continue with result.value and never with the original input. <!-- @rule RL-bf7b discovered:rd-20261112-100935 -->
+- When turning Standard Schema issues into an error message, include each issue's path, reading both plain PropertyKey segments and { key } segments. <!-- @rule RL-a8ff discovered:rd-20261112-100935 -->
+- A Standard JSON Schema object Baori builds itself must read options.target and throw for any target it does not support. <!-- @rule RL-d60b discovered:rd-20261112-100935 -->
+- Wrap every jsonSchema.input or jsonSchema.output call in try/catch and turn a throw into a named declaration error. <!-- @rule RL-4013 discovered:rd-20261112-100935 -->
+- Baori library source under packages/baori/src must accept user schemas through Standard Schema and never import zod at runtime; if Zod-specific code is ever needed it imports from zod/v4/core. <!-- @rule RL-7e2a discovered:rd-20261112-100935 -->
+- Use .meta({ description }) instead of .describe() on Zod schemas. <!-- @rule RL-249b discovered:rd-20261112-100935 -->
+- Call .meta() last in a Zod chain, after .refine(), .optional() and similar methods. <!-- @rule RL-8513 discovered:rd-20261112-100935 -->
+- Do not use Zod types JSON Schema cannot represent (date, bigint, map, set, symbol, transform, custom and similar) in step, agent or tool schemas. <!-- @rule RL-0985 discovered:rd-20261112-100935 -->

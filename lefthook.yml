@@ -8,7 +8,12 @@ pre-commit:
       run: npx prettier --check {staged_files}
     - name: eslint
       glob: "*.{ts,tsx,js,mjs}"
+      exclude:
+        - ".paqad/**"
       run: npx eslint --no-warn-ignored {staged_files}
+    - name: typecheck
+      glob: "*.{ts,tsx}"
+      run: npm run typecheck
     - name: gofumpt
       root: runtime/
       glob: "*.go"

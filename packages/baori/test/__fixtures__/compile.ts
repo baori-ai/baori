@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 
-import type { Plan } from '@baori/contract'
+import type { Plan, Step } from '@baori/contract'
 
 import { BuildError, compileAgent, type CatalogCode, type CompileOptions } from '../../src/index.js'
 
@@ -29,3 +29,23 @@ export async function refuses(run: Promise<unknown>, code: CatalogCode): Promise
   }
   return assert.fail(`compiling did not refuse with ${code}`)
 }
+
+export function kindOf<K extends Step['kind']>(
+  plan: Plan,
+  id: string,
+  kind: K,
+): Extract<Step, { kind: K }> {
+  const found = plan.steps
+    .flatMap((step) => (step.kind === 'parallel' ? step.steps : [step]))
+    .find((step) => step.id === id)
+  assert.equal(found?.kind, kind, `step ${id} is a ${kind} step`)
+  return found as Extract<Step, { kind: K }>
+}
+
+export function stepsOf(list: readonly Step[]): Plan['steps'] {
+  const [first, ...rest] = list
+  assert.ok(first, 'the plan keeps at least one step')
+  return [first, ...rest]
+}
+
+export const oneStep: Plan['steps'] = [{ id: 'only', kind: 'code' }]

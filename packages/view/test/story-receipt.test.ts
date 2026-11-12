@@ -59,12 +59,13 @@ void test('the ticket is named from its id and subject, or plainly when the inpu
 })
 
 void test('AC-39: the receipt rows fall back to plain words when the events say little', () => {
-  const told = (value: object): Event =>
-    ({
-      type: 'CUSTOM',
-      name: 'notify.sent',
-      value: { step: { kind: 'notify' }, ...value },
-    }) as Event
+  const told = (value: object): Event => ({
+    type: 'CUSTOM',
+    timestamp: 0,
+    runId: 'run-1',
+    name: 'notify.sent',
+    value: { step: { kind: 'notify' }, ...value },
+  })
   assert.deepEqual(
     toldWords([told({ channel: '#ops' }), told({}), told({ to: 'a', preview: 'Hi' })]),
     ['#ops', 'the channel', 'a: “Hi”'],

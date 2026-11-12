@@ -48,5 +48,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "The owner chose: reword AC-35 so that after a completed run the poured dot stays gone on the credits; after a stopped run it still rests where it stopped. Fix it now with its test."
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261112-100935",
+    "reason": "Decided product behaviour or a choice for one change, recorded in the spec and docs, not a lasting coding practice.",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

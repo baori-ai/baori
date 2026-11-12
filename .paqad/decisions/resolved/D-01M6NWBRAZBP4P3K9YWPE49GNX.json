@@ -43,5 +43,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: close it; wrap cp, cpSync and promises.cp in the sealed child and test all three"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-ae66",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

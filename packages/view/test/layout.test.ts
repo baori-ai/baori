@@ -65,3 +65,44 @@ void test('AC-43: unlinked nodes share a column with no overlap', () => {
 void test('AC-43: the grid constant equals --space-8', () => {
   assert.equal(`${String(GRID / 16)}rem`, tokenValue('--space-8'))
 })
+
+void test('AC-19: the layout through dagre bundled types gives the same places and routes', () => {
+  const box = { width: 40, height: 20 }
+  const placed = layoutGraph({
+    nodes: [
+      { id: 'a', ...box },
+      { id: 'b', ...box },
+      { id: 'c', ...box },
+    ],
+    edges: [
+      { from: 'a', to: 'b' },
+      { from: 'a', to: 'c' },
+    ],
+    rankGap: 30,
+    nodeGap: 10,
+  })
+  assert.deepEqual(
+    placed.nodes.map(({ id, x, y }) => [id, x, y]),
+    [
+      ['a', 0, 15],
+      ['b', 70, 30],
+      ['c', 70, 0],
+    ],
+  )
+  assert.deepEqual(
+    placed.edges.map(({ points }) => points.map(({ x, y }) => [x, Math.round(y)])),
+    [
+      [
+        [40, 34],
+        [55, 40],
+        [70, 40],
+      ],
+      [
+        [40, 16],
+        [55, 10],
+        [70, 10],
+      ],
+    ],
+  )
+  assert.deepEqual([placed.width, placed.height], [110, 50])
+})

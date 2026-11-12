@@ -62,5 +62,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "The owner chose Both in chat: in live mode a false never skips asking, the six code-visible routes are refused in both modes, the misdeclared read stays open with its reason."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-0dd2",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

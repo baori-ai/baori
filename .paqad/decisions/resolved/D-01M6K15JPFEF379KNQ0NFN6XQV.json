@@ -50,5 +50,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner chose in chat: if any step in the run has failed so far, a false no longer skips an approval and the approvers are asked, accepting that a 40 EUR refund with the customer lookup down waits for a person. GET /api/approvals shows the failed steps."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261112-100935",
+    "rule_id": "RL-0dd2",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }

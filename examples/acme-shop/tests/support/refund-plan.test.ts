@@ -121,8 +121,9 @@ void test('AC-13: the example plan carries the description of the fraud result',
   assert.match(plan, /"type": "boolean",\s+"description": "it looks clean"/)
 })
 
-void test('AC-13: the fraud result supplies its words from a description', () => {
-  assert.ok(verdictSource.includes(".describe('it looks clean')"))
+void test('AC-18: the fraud result supplies its words through meta, not describe', () => {
+  assert.ok(verdictSource.includes(".meta({ description: 'it looks clean' })"))
+  assert.equal(verdictSource.includes('.describe('), false)
 })
 
 void test('AC-19: the fraud gate label is the only refund label with new words', async () => {

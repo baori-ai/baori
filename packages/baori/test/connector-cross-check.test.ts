@@ -24,8 +24,8 @@ async function built(ticket: Ticket, body?: (root: string, ran: Ran) => void): P
   }
 }
 
-void test('a granted connector tool compiles to a step that carries its name, connection, access, hosts and schemas', () =>
-  built(
+void test('a granted connector tool compiles to a step that carries its name, connection, access, hosts and schemas', async () => {
+  await built(
     {
       tools: ['tracker/search-issues: read', 'tracker/create-issue: write'],
       connections: ['tracker:read', 'tracker:write'],
@@ -46,7 +46,8 @@ void test('a granted connector tool compiles to a step that carries its name, co
       assert.deepEqual([made.tool, made.access], ['tracker/create-issue', 'write'])
       assert.deepEqual(made.reads, ['input.title'])
     },
-  ))
+  )
+})
 
 void test('a compile outside baori build takes the connector tools from the committed pin', async () => {
   const project = trackerProject()

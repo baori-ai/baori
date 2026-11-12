@@ -41,7 +41,7 @@ interface Fields {
   properties: Record<string, Shape>
 }
 
-const agentCopy = (): Fields => structuredClone(schemas.agent) as Fields
+const agentCopy = (): Fields => structuredClone(schemas.agent) as unknown as Fields
 const ownerCopy = (plan: { $defs: Record<string, Fields> }): Fields =>
   plan.$defs.manifest?.properties.owner as unknown as Fields
 

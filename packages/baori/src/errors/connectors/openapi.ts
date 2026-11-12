@@ -21,11 +21,17 @@ export function specOutside(connection: string, file: string): BuildError {
   )
 }
 
-export function specUnreadable(connection: string, file: string, why: string): BuildError {
+export function specUnreadable(
+  connection: string,
+  file: string,
+  reason: string | { readonly why: string; readonly cause: unknown },
+): BuildError {
+  const { why, cause } = typeof reason === 'string' ? { why: reason, cause: undefined } : reason
   return new BuildError(
     'connector-spec-unreadable',
     `The API description ${file} of connection ${connection} cannot be read: ${why}. Write it ` +
       'as one JSON or YAML document, in a file that ends with .json, .yaml or .yml.',
+    { cause },
   )
 }
 

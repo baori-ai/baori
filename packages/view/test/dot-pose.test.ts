@@ -201,7 +201,7 @@ void test('AC-6: through the refund story the level rises with the stamps and is
       camera: 1,
       reduced: false,
       completed: true,
-      tokens: TOKENS,
+      tokens: REEL_TOKENS,
     }),
     [],
   )
