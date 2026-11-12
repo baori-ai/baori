@@ -19,25 +19,32 @@ type Writer struct {
 	AgentVersion string
 }
 
-// Shape is what the guard reads of a memory's shape: each field's default, and the most items a list field holds.
+// Shape is what the guard reads of a memory's shape: each field's default, the most items a list field holds and the
+// fields whose data class is personal. MaxKb is the size cap of one record the memory step carries, 0 meaning 2 KB.
 type Shape struct {
 	Defaults map[string]any
 	MaxItems map[string]int
+	Personal map[string]bool
+	MaxKb    int
 }
 
 // ShapeOf reads the shape the plan carries on a memory step.
 func ShapeOf(schema json.RawMessage) (Shape, error) {
 	var parsed struct {
 		Properties map[string]struct {
-			Default  any  `json:"default"`
-			MaxItems *int `json:"maxItems"`
+			Default   any    `json:"default"`
+			MaxItems  *int   `json:"maxItems"`
+			DataClass string `json:"dataClass"`
 		} `json:"properties"`
 	}
 	if err := json.Unmarshal(schema, &parsed); err != nil {
 		return Shape{}, fmt.Errorf("the memory shape cannot be read: %w", err)
 	}
-	shape := Shape{Defaults: map[string]any{}, MaxItems: map[string]int{}}
+	shape := Shape{Defaults: map[string]any{}, MaxItems: map[string]int{}, Personal: map[string]bool{}}
 	for name, field := range parsed.Properties {
+		if field.DataClass == personal {
+			shape.Personal[name] = true
+		}
 		if field.Default != nil {
 			shape.Defaults[name] = field.Default
 		}
