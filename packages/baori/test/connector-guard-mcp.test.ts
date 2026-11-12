@@ -57,7 +57,10 @@ for (const [kind, code] of kinds) {
 
 void test('a guard that fails, prints no JSON or holds no answer is one sentence', async () => {
   const guard = fake.guard()
-  const failed = (script: object, run = listTools(guard, 'tracker')): Promise<string> => {
+  const failed = (
+    script: Readonly<Record<string, unknown>>,
+    run = listTools(guard, 'tracker'),
+  ): Promise<string> => {
     fake.answers(script)
     return refuses(run, 'connector-guard-failed')
   }

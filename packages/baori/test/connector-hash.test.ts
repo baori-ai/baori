@@ -53,14 +53,14 @@ void test('AC-3: reordered schema keys give the same hash and the same canonical
 void test('AC-2: a change to only the name, the description or one schema changes the hash', () => {
   const tool = { name: 'search', description: 'Finds.', input: { type: 'object' }, output: {} }
   const changes = [
-    { name: 'find' },
-    { description: 'Finds everything.' },
-    { input: { type: 'string' } },
-    { output: { type: 'object' } },
-    { output: undefined },
+    { ...tool, name: 'find' },
+    { ...tool, description: 'Finds everything.' },
+    { ...tool, input: { type: 'string' } },
+    { ...tool, output: { type: 'object' } },
+    { name: tool.name, description: tool.description, input: tool.input },
   ]
   for (const change of changes) {
-    assert.notEqual(toolHash({ ...tool, ...change }), toolHash(tool), JSON.stringify(change))
+    assert.notEqual(toolHash(change), toolHash(tool), JSON.stringify(change))
   }
 })
 

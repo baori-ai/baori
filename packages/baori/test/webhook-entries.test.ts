@@ -177,6 +177,7 @@ void test('FR-2: a group gives a webhook only its rate limit, never its prefix o
   const route = routeOf(project, {
     ...found,
     ...recorded,
+    open: recorded?.open ?? false,
     agent: 'alpha',
     file: 'entries/a.ts',
     cls: 'Alpha',

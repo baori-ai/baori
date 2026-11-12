@@ -135,7 +135,7 @@ for (const [name, id, title] of tried) {
 }
 
 void test('AC-14: an AI step says no tries, since its plan step has no retry', async () => {
-  assert.equal((await words('AiStepTries')).steps[1].title, 'Guess')
+  assert.equal((await words('AiStepTries')).steps[1]?.title, 'Guess')
 })
 
 void test('AC-14: a sub-agent line names no fallback the plan leaves out', async () => {
@@ -204,7 +204,7 @@ for (const name of ['Nothing', 'Helper', 'Block', 'Plain', 'Closure', 'CallRight
 
   void test(`AC-12: a ${name} condition with a label compiles and uses it`, async () => {
     const line = (await words(`Labelled${name}`)).steps[1]
-    assert.equal(line.condition?.label, 'in words')
+    assert.equal(line?.condition?.label, 'in words')
   })
 }
 

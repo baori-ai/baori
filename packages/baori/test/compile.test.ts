@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { checkPlan, type Plan, type Step } from '@baori/contract'
 
 import { compileAgent } from '../src/index.js'
-import { compile, refuses, rootOf } from './__fixtures__/compile.js'
+import { compile, kindOf, refuses, rootOf } from './__fixtures__/compile.js'
 
 const stepOf = (plan: Plan, id: string): Step | undefined =>
   plan.steps.find((step) => step.id === id)
@@ -66,11 +66,8 @@ void test('gate ids and labels are derived from what the condition reads', async
 
 void test('each approval binds the next write after it', async () => {
   const plan = await compile('flows/happy.ts', 'Happy')
-  assert.equal(
-    stepOf(plan, 'shown')?.kind === 'approval' && stepOf(plan, 'shown')?.binds,
-    'payment',
-  )
-  assert.equal(stepOf(plan, 'lead')?.kind === 'approval' && stepOf(plan, 'lead')?.binds, 'payment')
+  assert.equal(kindOf(plan, 'shown', 'approval').binds, 'payment')
+  assert.equal(kindOf(plan, 'lead', 'approval').binds, 'payment')
 })
 
 void test('an approval shows what show(c) reads and holds those fields', async () => {
@@ -109,9 +106,9 @@ void test('a sub-agent compiles inline without namespace, budget and onFailed', 
 
 void test('a one-field AI or code output is unwrapped and a several-field one is not', async () => {
   const plan = await compile('flows/happy.ts', 'Happy')
-  assert.equal(stepOf(plan, 'kind')?.kind === 'ai' && stepOf(plan, 'kind')?.unwrap, 'kind')
-  assert.equal(stepOf(plan, 'tally')?.kind === 'code' && stepOf(plan, 'tally')?.unwrap, 'sum')
-  assert.equal(stepOf(plan, 'text')?.kind === 'ai' && stepOf(plan, 'text')?.unwrap, undefined)
+  assert.equal(kindOf(plan, 'kind', 'ai').unwrap, 'kind')
+  assert.equal(kindOf(plan, 'tally', 'code').unwrap, 'sum')
+  assert.equal(kindOf(plan, 'text', 'ai').unwrap, undefined)
 })
 
 void test('an alert target with an @ goes to email', async () => {

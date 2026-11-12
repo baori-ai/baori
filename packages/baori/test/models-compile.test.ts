@@ -25,6 +25,7 @@ void test('FR-2: config/models.ts compiles to a valid models file with each step
 void test('FR-1: the project reads the anthropic driver from its package metadata only', () => {
   const [anthropic, ...others] = modelDrivers(shopRoot)
   assert.equal(others.length, 0)
+  assert.ok(anthropic)
   assert.equal(anthropic.driver, 'anthropic')
   assert.equal(anthropic.version, '2023-06-01')
   for (const id of Object.keys(anthropic.models)) assert.doesNotMatch(id, /-latest$/u)
@@ -54,12 +55,14 @@ void test('FR-10, AC-16: doctor shows a model connection grey without its key an
   assert.ok(drivers.has('anthropic'))
   const granted = new Set(['anthropic'])
   const [grey] = connectionHealth(modelConnections, { granted, present: new Set() })
+  assert.ok(grey)
   assert.equal(grey.state, 'grey')
   assert.deepEqual(grey.missing, ['ANTHROPIC_API_KEY not set'])
   const [green] = connectionHealth(modelConnections, {
     granted,
     present: new Set(['ANTHROPIC_API_KEY']),
   })
+  assert.ok(green)
   assert.equal(green.state, 'green')
 })
 
