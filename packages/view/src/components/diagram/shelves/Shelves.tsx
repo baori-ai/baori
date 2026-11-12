@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import type { RunState } from '../../state/run-state.js'
+import type { RunState } from '../../../state/run-state.js'
 import { Bookshelf } from './Bookshelf.js'
 import { Notebook } from './Notebook.js'
 

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { Bookshelf } from '../src/components/diagram/Bookshelf.js'
-import { Notebook } from '../src/components/diagram/Notebook.js'
-import { Shelves } from '../src/components/diagram/Shelves.js'
+import { Bookshelf } from '../src/components/diagram/shelves/Bookshelf.js'
+import { Notebook } from '../src/components/diagram/shelves/Notebook.js'
+import { Shelves } from '../src/components/diagram/shelves/Shelves.js'
 import {
   notebookMeta,
   searchWords,

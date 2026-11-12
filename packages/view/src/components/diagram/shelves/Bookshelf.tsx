@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 
-import { searchWords, syncWords } from '../../state/notebook/notebook-words.js'
-import type { ShelfSearch, ShelfSync } from '../../state/notebook/reduce-memory.js'
+import { searchWords, syncWords } from '../../../state/notebook/notebook-words.js'
+import type { ShelfSearch, ShelfSync } from '../../../state/notebook/reduce-memory.js'
 import { ShelfPassages } from './ShelfPassages.js'
 
 export interface BookshelfProps {
