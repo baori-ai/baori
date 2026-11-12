@@ -1,5 +1,16 @@
 import { Flow } from '../flow/Flow.js'
-import type { Entries, EntriesCtx, Grow, KeyOf, Start, StepClass } from '../flow/context.js'
+import type {
+  Entries,
+  EntriesCtx,
+  Grow,
+  KeyOf,
+  KnowledgeClass,
+  MemoryClass,
+  Recalled,
+  Searched,
+  Start,
+  StepClass,
+} from '../flow/context.js'
 import type { FlowCore } from '../flow/FlowCore.js'
 import { camelCase, sentenceCase } from '../names.js'
 import type { Schema } from './types.js'
@@ -22,6 +33,16 @@ export class Agent {
   /** Starts the flow with a step. */
   step<S extends StepClass>(cls: S): Flow<Grow<Start<this>, S>, KeyOf<S>> {
     return new Flow<Start<this>, never>().step(cls)
+  }
+
+  /** Starts the flow with a recall. */
+  recall<M extends MemoryClass>(cls: M): Flow<Recalled<Start<this>, M>, KeyOf<M>> {
+    return new Flow<Start<this>, never>().recall(cls)
+  }
+
+  /** Starts the flow with a search. */
+  search<K extends KnowledgeClass>(cls: K): Flow<Searched<Start<this>, K>, KeyOf<K>> {
+    return new Flow<Start<this>, never>().search(cls)
   }
 
   /** Starts the flow with a parallel group. */

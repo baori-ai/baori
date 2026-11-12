@@ -1,5 +1,7 @@
-import type { Actor } from '@baori/contract'
+import type { Actor, Passage } from '@baori/contract'
 
+import type { Knowledge } from '../knowledge/Knowledge.js'
+import type { Memory } from '../memory/Memory.js'
 import type { Agent } from '../steps/Agent.js'
 import type { AiStep } from '../steps/AiStep.js'
 import type { Approval } from '../steps/Approval.js'
@@ -45,6 +47,20 @@ export type OutOf<I> = I extends Approval
 
 /** The context after a line: the line's key holds its output. */
 export type Grow<C, S extends Keyed> = C & Readonly<Record<KeyOf<S>, OutOf<InstanceType<S>>>>
+
+/** A class that can be a memory line. */
+export type MemoryClass = new () => Memory
+
+/** A class that can be a search line. */
+export type KnowledgeClass = new () => Knowledge
+
+/** The context after a recall: the memory's key holds the record, the shape's defaults filled in. */
+export type Recalled<C, M extends MemoryClass> = C &
+  Readonly<Record<KeyOf<M>, Infer<InstanceType<M>['shape']>>>
+
+/** The context after a search: the set's key holds the passages found, each untrusted. */
+export type Searched<C, K extends KnowledgeClass> = C &
+  Readonly<Record<KeyOf<K>, readonly Passage[]>>
 
 /** The context the first line sees. */
 export interface Start<A extends Agent> {

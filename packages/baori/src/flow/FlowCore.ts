@@ -80,7 +80,27 @@ export class FlowCore<C> {
     return this.amend('escalateAfter', { escalateAfter: duration(amount, unit) })
   }
 
-  protected append(node: Omit<FlowNode, 'line'>): this {
+  /** Who the memory or knowledge line before is about: an id the guard trusts, never free text. */
+  about(subject: (c: C) => unknown): this {
+    return this.amend('about', { about: subject })
+  }
+
+  /** Number fields the remember line before counts up by one. */
+  increment(...fields: readonly string[]): this {
+    return this.amend('increment', { increment: fields })
+  }
+
+  /** List fields the remember line before appends its .with values to, up to the shape's maximum. */
+  append(...fields: readonly string[]): this {
+    return this.amend('append', { appendTo: fields })
+  }
+
+  /** The question the search line before looks up. */
+  for(question: (c: C) => unknown): this {
+    return this.amend('for', { question })
+  }
+
+  protected addLine(node: Omit<FlowNode, 'line'>): this {
     this.nodes = [...this.nodes, { ...node, line: this.nodes.length + 1 }]
     return this
   }
