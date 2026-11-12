@@ -173,3 +173,23 @@ func TestAC36APressPlayedOnFakesGoesThroughTheSameEntry(t *testing.T) {
 	}
 	s.expectStatus(http.MethodPost, "/api/channels/teams/press", body, http.StatusNotFound)
 }
+
+func TestAC36APressOnFakesNeedsTheDevKeyOrOperator(t *testing.T) {
+	s := newSlackSite(t, shape{fake: true, keyed: true})
+	runID, approval := s.waiting()
+	body := `{"approvalId":"` + approval.ID + `","revision":1,"user":"` + saraSlack + `","action":"approve"}`
+	for _, key := range []string{s.keys.refundOnly, s.keys.desk} {
+		if got := s.fetch(http.MethodPost, "/api/channels/slack/press", key, body); got.status != http.StatusForbidden {
+			t.Fatalf("got %d %s, want a key without operator refused", got.status, got.body)
+		}
+	}
+	s.settle()
+	if s.answers(approval.ID) != 0 {
+		t.Fatal("got an answer from a refused press, want none")
+	}
+	if got := s.fetch(http.MethodPost, "/api/channels/slack/press", s.keys.ops, body); got.status != http.StatusOK {
+		t.Fatalf("got %d %s, want an operator key to press", got.status, got.body)
+	}
+	s.settle()
+	expect(t, "status", s.engineStatus(runID), store.RunCompleted)
+}

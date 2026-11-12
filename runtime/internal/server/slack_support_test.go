@@ -20,8 +20,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/channels/slack"
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
@@ -49,6 +51,7 @@ type shape struct {
 	approvers []string
 	fake      bool
 	driver    func(*slack.Fake) channels.Driver
+	keyed     bool
 }
 
 // slackSite is the example refund plan with its large refund approval naming the Slack channel beside the console,
@@ -140,8 +143,14 @@ func newSlackSite(t *testing.T, sh shape) *slackSite {
 	if err := plans.Reload(); err != nil {
 		t.Fatal(err)
 	}
+	var front *door.Door
+	if sh.keyed {
+		var keyPath string
+		keyPath, s.keys = keysFile(t, t.TempDir())
+		front = &door.Door{Keys: keys.NewStore(keyPath), Limiter: door.NewLimiter()}
+	}
 	s.server = server.New(server.Options{
-		Entries: refundRoutes(t), Engine: s.engine, Store: s.store, Hub: s.hub, Plans: plans, Logger: logger,
+		Door: front, Entries: refundRoutes(t), Engine: s.engine, Store: s.store, Hub: s.hub, Plans: plans, Logger: logger,
 		Clock: s.clock, Env: secretEnv,
 		Answers: s.cards.Desk(s.engine, approvers.File{Path: s.approvers}), Mode: engine.ModeFakes,
 	})
