@@ -67,6 +67,7 @@ export const TOOLS = [
   'manual-refund',
   'recent-refunds',
   'slack',
+  'slack',
 ]
 
 const assertWhole = (stubs: readonly StubSeen[], width: number): void => {
