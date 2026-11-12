@@ -109,3 +109,34 @@ void test('AC-29: a broken agent.yaml and a broken OpenAPI spec name file, line 
       assert.ok(row?.includes('line') === true && row.includes('column'), code)
     }
   }))
+
+const chainOf = (error: unknown): string[] => {
+  const texts: string[] = []
+  let current: unknown = error
+  while (current instanceof Error) {
+    texts.push(current.message, String(current.stack))
+    current = current.cause
+  }
+  return texts
+}
+
+void test('AC-3: a broken agent.yaml or OpenAPI spec echoes no source text in the message or cause', () => {
+  const secretManifest = 'agent: solo\ntoken: sk-live-SECRET\nsteps: [a, b\n'
+  const secretSpec = 'openapi: 3.1.0\napiKey: sk-live-SECRET\npaths: {a: 1\n'
+  return within({ [manifestFile]: secretManifest, 'specs/desk.yaml': secretSpec }, async (root) => {
+    const project = await loadProject(root)
+    const manifest = thrown(() => project.manifest('solo'), 'invalid-manifest')
+    const spec = thrown(
+      () => readSpec(root, 'desk', 'specs/desk.yaml'),
+      'connector-spec-unreadable',
+    )
+    for (const error of [manifest, spec]) {
+      assert.ok(error.cause instanceof YAMLParseError)
+      for (const text of chainOf(error)) {
+        assert.equal(text.includes('SECRET'), false, text)
+        assert.equal(text.includes('[a, b'), false, text)
+        assert.equal(text.includes('{a: 1'), false, text)
+      }
+    }
+  })
+})

@@ -11,6 +11,7 @@ export function yamlOf(text: string, refuse: YamlRefusal): unknown {
     if (!(error instanceof YAMLParseError)) throw error
     const [start] = error.linePos ?? []
     const place = `line ${String(start?.line ?? 1)}, column ${String(start?.col ?? 1)}`
-    throw refuse(`it does not parse as YAML at ${place}`, error)
+    const cause = new YAMLParseError(error.pos, error.code, `YAML ${error.code} at ${place}`)
+    throw refuse(`it does not parse as YAML at ${place}`, cause)
   }
 }
