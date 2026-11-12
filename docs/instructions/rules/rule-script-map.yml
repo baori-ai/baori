@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-12T21:28:58.849Z
-rule_files_hash: sha256-6ae1605f411875a4b8555249628a3db5a01933efb67174d22563c69c22be548e
+generated_at: 2026-11-12T22:12:27.667Z
+rule_files_hash: sha256-f62b4123bd58e54dbaf5b7c227e3eb69d8392f92bc1cefa064aebec97c5ee85b
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
