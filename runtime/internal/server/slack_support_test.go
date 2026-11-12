@@ -31,7 +31,7 @@ import (
 // The sentinels a leak test looks for: the bot token and the signing secret of the fake connection.
 const (
 	sentinelSecret = "slack-signing-sentinel-7f3a"
-	sentinelToken  = "xoxb-bot-token-sentinel-9c2e"
+	sentinelToken  = "fake-key-bot-token-sentinel-9c2e"
 	saraSlack      = "U01SUPPORT1"
 	mayaSlack      = "U02FINANCE1"
 	kimSlack       = "U03WAREHOUSE"
