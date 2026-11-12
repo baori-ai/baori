@@ -7,7 +7,7 @@ export class Notes extends Memory {
   override readonly subject = 'customer'
   override readonly purpose = 'Proves the sealed child never sees the memory key or the tenant.'
   override readonly shape = z.object({
-    name: z.string().max(80).meta({ dataClass: 'personal' }).optional(),
+    name: z.string().max(80).optional().meta({ dataClass: 'personal' }),
     contacts: z.number().default(0),
   })
 }

@@ -10,10 +10,10 @@ import { flowed } from './sentences.js'
 class Check extends CodeStep {
   override readonly key = 'check'
   override readonly output = z.object({
-    clean: z.boolean().describe('it looks clean'),
-    blank: z.boolean().describe(' '),
+    clean: z.boolean().meta({ description: 'it looks clean' }),
+    blank: z.boolean().meta({ description: ' ' }),
     ok: z.boolean(),
-    note: z.string().describe('a note'),
+    note: z.string().meta({ description: 'a note' }),
     total: z.number(),
   })
 }
