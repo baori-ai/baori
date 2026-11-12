@@ -54,3 +54,20 @@ export function goProofs(proofs: Readonly<Record<string, readonly string[]>>): v
     })
   }
 }
+
+const named = new Set<string>()
+let batch: Promise<Map<string, string>> | undefined
+
+/**
+ * Gives a test body that passes only when each named Go test ran and passed. Every name given in
+ * one file joins one batched go test run, started when the first such test runs.
+ */
+export function goProof(...proving: readonly string[]): () => Promise<void> {
+  for (const name of proving) named.add(name)
+  return async () => {
+    batch ??= resultsOf([...named])
+    const found = await batch
+    for (const name of proving)
+      assert.equal(found.get(name), 'pass', `${name} did not run and pass`)
+  }
+}

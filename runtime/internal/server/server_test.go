@@ -68,7 +68,7 @@ func newSiteWith(t *testing.T, change func(*server.Options)) *site {
 	}
 	s := &site{
 		t: t, stub: workertest.New(), store: memory.New(),
-		files: fstest.MapFS{"refund.json": {Data: data}},
+		files: fstest.MapFS{refundFile: {Data: data}},
 	}
 	s.stub.On("", workertestOutput(refundOutput(true)))
 	hub := events.NewHub()

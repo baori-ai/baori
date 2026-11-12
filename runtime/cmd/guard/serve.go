@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/door"
@@ -50,6 +51,8 @@ type serveOptions struct {
 	models      string
 	modelsLive  bool
 	spend       string
+	approvers   string
+	console     string
 }
 
 func parseServe(args []string) (serveOptions, error) {
@@ -69,11 +72,13 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.StringVar(&options.models, "models", ".baori/models.json", "the compiled models")
 	flags.BoolVar(&options.modelsLive, "models-live", false, "call the models AI steps name, tools stay as the mode says")
 	flags.StringVar(&options.spend, "spend", ".baori/spend.jsonl", "the month spend record, kept with --models-live")
+	flags.StringVar(&options.approvers, "approvers", ".baori/approvers.json", "who may answer from a channel")
+	flags.StringVar(&options.console, "console", "", "the console address a card's run page link opens")
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
 			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --connections, --tools, --worker, --mode, --view, "+
-				"--samples, --models, --models-live, --spend and --allow-remote", err)
+				"--samples, --models, --models-live, --spend, --approvers, --console and --allow-remote", err)
 	}
 	if flags.NArg() > 0 {
 		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
@@ -145,10 +150,11 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	checkWorker(ctx, client, s)
 	memoryStore := memory.New()
 	hub := events.NewHub()
+	cards := channelsOf(s, table, memoryStore)
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: loadTools(s), Connector: connectorOf(s, table),
-		Models: live, Spend: record,
+		Models: live, Spend: record, Channels: cards,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	if err := plans.Reload(); err != nil {
@@ -157,10 +163,9 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	}
 	routes := entries.NewSource(s.options.entries)
 	loadEntries(routes, s)
-	if s.options.allowRemote && routes.Table().Open() {
+	if err := refuseOpenRemote(s, routes); err != nil {
 		e.Close()
-		return nil, nil, errors.New("guard serve: --allow-remote is refused while entries.json holds an open route, " +
-			"since a proxy on this machine makes outside callers look local; remove .public() and build again")
+		return nil, nil, err
 	}
 	api := server.New(server.Options{
 		Entries: routes, Clock: s.clock, Env: s.env,
@@ -170,8 +175,18 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
+		Answers:   cards.Desk(e, approvers.File{Path: s.options.approvers}),
 	})
 	return e, api, nil
+}
+
+// refuseOpenRemote refuses --allow-remote while an open route is held, since a proxy makes outside callers look local.
+func refuseOpenRemote(s serving, routes *entries.Source) error {
+	if s.options.allowRemote && routes.Table().Open() {
+		return errors.New("guard serve: --allow-remote is refused while entries.json holds an open route, " +
+			"since a proxy on this machine makes outside callers look local; remove .public() and build again")
+	}
+	return nil
 }
 
 // loadConnections reads the compiled connections, or holds none and says so: a live tool step then reaches nothing.

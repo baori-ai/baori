@@ -96,12 +96,12 @@ void test('AC-28: the webhooks and idempotency pages exist, link each other and 
   for (const page of [webhooks, idempotency]) assert.equal(page.includes('\u2014'), false)
 })
 
-void test('AC-1, AC-24: the Stripe and Slack packages pass suite version 2 with their signing declared', () => {
+void test('AC-1, AC-24: the Stripe and Slack packages pass suite version 3 with their signing declared', () => {
   for (const name of ['stripe', 'slack']) {
     const manifest = JSON.parse(read(`packages/connector-${name}/package.json`)) as {
       baori: { suite: number; webhook?: { signing: string } }
     }
-    assert.equal(manifest.baori.suite, 2)
+    assert.equal(manifest.baori.suite, 3)
     assert.equal(manifest.baori.webhook?.signing, name)
   }
 })

@@ -151,6 +151,13 @@ const withoutDeadline = (line: string): string =>
 
 for (const file of ['total-140.json', 'total-1200.json']) {
   void test(`AC-34: ${file} differs from main only by what FR-48 names`, noBase, () => {
-    assert.deepEqual(now(file).map(withoutDeadline), onMain(file).map(withoutDeadline))
+    const withoutSlack = (lines: string[]): string[] =>
+      lines
+        .filter((line) => !line.includes('"channel":"slack","outbox":true'))
+        .map((line) => line.replace(',"slack":"#refund-approvals"', ''))
+    assert.deepEqual(
+      withoutSlack(now(file)).map(withoutDeadline),
+      withoutSlack(onMain(file)).map(withoutDeadline),
+    )
   })
 }

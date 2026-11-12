@@ -23,6 +23,8 @@
 | `--models` | `.baori/models.json` | The compiled models |
 | `--models-live` | off | Call the models AI steps name, with the key read from the environment and held only by the adapter; tools stay as `--mode` says. Without it AI steps are answered by fakes. See [models](../../../../instructions/models/README.md) |
 | `--spend` | `.baori/spend.jsonl` | The month spend record a guard with `--models-live` keeps across runs and restarts. See [models](../../../../instructions/models/README.md) |
+| `--approvers` | `.baori/approvers.json` | Who may answer an approval from a channel, by role and channel user id. See [approval channels](../../../../instructions/approval-channels/README.md) |
+| `--console` | the listening address | The console address a channel card's run page link opens. With no flag it is the `--addr` the guard listens on, with `localhost` used when the host is empty, `0.0.0.0` or `::` |
 | `--allow-remote` | off | Allow a non-loopback `--addr`; without it, such an address is refused. Reported by `GET /api/agents` as `allowRemote` |
 | `--view` | none | Folder of the built view, read from disk per request with no `go:embed`, so `npm run test:go` needs no build |
 | `--samples` | none | Dev-only folder of `<agent>.json` sample lists for a loaded agent name; samples never enter `plan.metadata` |

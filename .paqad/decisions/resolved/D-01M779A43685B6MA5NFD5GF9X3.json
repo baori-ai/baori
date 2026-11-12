@@ -1,0 +1,59 @@
+{
+  "id": "D-01M779A43685B6MA5NFD5GF9X3",
+  "category": "intake.requirement",
+  "title": "Should the Slack approval card show the customer's details, or only the amount and risk with a link to the run page?",
+  "context": "Everyone in the Slack channel sees the card, including people who are not approvers, and a refund card can hold customer names and order details.",
+  "options": [
+    {
+      "option_key": "full",
+      "label": "Show full details on the card",
+      "one_line_preview": "Show full details on the card",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "minimal",
+      "label": "Show amount and risk only, details behind the run page link",
+      "one_line_preview": "Show amount and risk only, details behind the run page link",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "manifest",
+      "label": "Let each agent's manifest decide",
+      "one_line_preview": "Let each agent's manifest decide",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "minimal",
+  "created_at": "2026-11-12T07:07:17.990Z",
+  "status": "resolved",
+  "change": "01M778JVM53HGXA10T5MRD83RG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "D-01M73FK88 was about customer details in committed recorded answers, not what a shared Slack channel sees on a card; its reason does not carry over."
+  },
+  "chosen": "minimal",
+  "rationale": "Owner chose minimal card",
+  "resolved_at": "2026-11-12T07:10:36.290Z",
+  "decision_id": "D-01M779A43685B6MA5NFD5GF9X3",
+  "fingerprint": "sha256:f9fe0a86195b63574b626f6f4b3bc36d43ca494645ba53e944c63f0b30e5a26a",
+  "question": "Should the Slack approval card show the customer's details, or only the amount and risk with a link to the run page?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M778JVM53HGXA10T5MRD83RG",
+  "ttl_until": "2026-11-26T07:07:17.990Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "minimal",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T07:10:36.290Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose minimal card"
+  }
+}

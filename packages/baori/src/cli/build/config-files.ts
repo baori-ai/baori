@@ -14,6 +14,9 @@ import { writeWhole } from './write-whole.js'
 /** The compiled connections, beside the plans folder: the file the guard and doctor read. */
 export const connectionsFile = '.baori/connections.json'
 
+/** The compiled approvers, beside the plans folder: the file the guard reads read-only. */
+export const approversFile = '.baori/approvers.json'
+
 /** The compiled models, beside the plans folder: the file the guard reads with --models-live. */
 export const modelsFile = '.baori/models.json'
 
@@ -43,6 +46,11 @@ export function writeConfigFiles(root: string, compiled: ConfigCompiled): void {
   writeChanged(join(root, connectionsFile), `${JSON.stringify(compiled.connections, null, 2)}\n`)
   writeChanged(join(root, configTypesFile), configTypesText(compiled))
   writeChanged(join(root, envExampleFile), envExampleText(compiled.keys))
+  if (compiled.compiledApprovers === undefined) return
+  writeChanged(
+    join(root, approversFile),
+    `${JSON.stringify(compiled.compiledApprovers, null, 2)}\n`,
+  )
 }
 
 /** The compiled connector tools, beside the plans folder: the file the worker, doctor and the guard read. */

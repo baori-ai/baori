@@ -519,7 +519,7 @@ export interface Schema3 {
   [k: string]: unknown
 }
 /**
- * Where the request goes; the console inbox is always included.
+ * Where the request goes; the console inbox is always included. A key naming a connection whose connector package declares an approval channel, such as slack, posts an answerable card there through the customer's own app; any other key is a notify-only outbox target.
  */
 export interface Via1 {
   [k: string]: unknown
@@ -666,7 +666,7 @@ export interface AgentManifest {
   }
   budget?: Budget
   /**
-   * Per approval key: who, how many, and the channels as driver ids (email: true means the approver's own address).
+   * Per approval key: who, how many, and the channels as driver ids (email: true means the approver's own address). A channel key naming a connection whose connector package declares an approval channel, such as slack: '#refund-approvals', posts an answerable card there; any other key stays a notify-only target.
    */
   approvals?: {
     [k: string]: {
@@ -819,6 +819,7 @@ export type Custom = {
     | 'budget.raised'
     | 'model.text'
     | 'connector.called'
+    | 'approval.answer_refused'
   value: {
     [k: string]: unknown
   }
@@ -1498,6 +1499,7 @@ export interface ConnectorMetadata {
    */
   encoding?: 'json' | 'form'
   webhook?: Webhook
+  approvals?: Approvals
   /**
    * The version of the conformance suite the package passed.
    */
@@ -1526,6 +1528,21 @@ export interface Webhook {
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
+ */
+export interface Approvals {
+  /**
+   * The guard's channel driver id, such as slack.
+   */
+  channel: string
+  /**
+   * The token scopes the channel needs; each is listed under scopes too.
+   *
+   * @minItems 1
+   */
+  scopes: [Scope, ...Scope[]]
+}
+/**
+ * One tool of the package.
  */
 export interface PackageTool {
   /**
@@ -1573,6 +1590,42 @@ export interface Failed {
 }
 
 /**
+ * The name an approval slot names, such as support-lead or sara.
+ */
+export type Identity = string
+
+/**
+ * Who may answer an approval from a channel, compiled from config/approvers.ts by the build to .baori/approvers.json. Each person is keyed by the identity an approval slot or a role names, with the roles they hold and, per connection, the channel's own user id. A channel user id is matched exactly; it is never a display name or an email. The guard reads this document read-only.
+ */
+export interface Approvers {
+  /**
+   * Approvers format version.
+   */
+  format: 1
+  /**
+   * Each person by identity, sorted.
+   */
+  people: {
+    [k: string]: Person
+  }
+}
+/**
+ * One approver: the roles they answer for and their user id in each channel connection.
+ */
+export interface Person {
+  /**
+   * The approver slots this person may answer besides their own identity.
+   */
+  roles: Identity[]
+  /**
+   * Per connection name, the person's user id in that channel: for Slack, U or W then capitals and digits.
+   */
+  channels: {
+    [k: string]: string
+  }
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -1602,6 +1655,7 @@ export const customEventNames = [
   'budget.raised',
   'model.text',
   'connector.called',
+  'approval.answer_refused',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/approvers.json",
+  "title": "Baori approvers",
+  "description": "Who may answer an approval from a channel, compiled from config/approvers.ts by the build to .baori/approvers.json. Each person is keyed by the identity an approval slot or a role names, with the roles they hold and, per connection, the channel's own user id. A channel user id is matched exactly; it is never a display name or an email. The guard reads this document read-only.",
+  "type": "object",
+  "required": ["format", "people"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "Approvers format version."
+    },
+    "people": {
+      "type": "object",
+      "description": "Each person by identity, sorted.",
+      "propertyNames": {
+        "$ref": "#/$defs/identity"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/person"
+      }
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "maxLength": 64,
+      "description": "The name an approval slot names, such as support-lead or sara."
+    },
+    "person": {
+      "type": "object",
+      "required": ["roles", "channels"],
+      "additionalProperties": false,
+      "description": "One approver: the roles they answer for and their user id in each channel connection.",
+      "properties": {
+        "roles": {
+          "type": "array",
+          "description": "The approver slots this person may answer besides their own identity.",
+          "items": {
+            "$ref": "#/$defs/identity"
+          },
+          "uniqueItems": true
+        },
+        "channels": {
+          "type": "object",
+          "description": "Per connection name, the person's user id in that channel: for Slack, U or W then capitals and digits.",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[UW][A-Z0-9]+$"
+          }
+        }
+      }
+    }
+  }
+}

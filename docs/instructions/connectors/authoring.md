@@ -83,7 +83,9 @@ A far side that sends events declares how it signs them, once, as data in a `web
 "webhook": { "signing": "stripe", "secret": "STRIPE_WEBHOOK_SECRET", "deliveryId": { "field": "id" } }
 ```
 
-The build copies it onto each connection of the package as names only. A project then routes events in with `entry.webhook('<source>', Agent).signedWith('<connection>')`; see [Webhooks](../webhooks/README.md). The block covers checking what arrives; subscribing to the far side's events is not built yet. The suite is version 2: a package that passes it records `"suite": 2`.
+The build copies it onto each connection of the package as names only. A project then routes events in with `entry.webhook('<source>', Agent).signedWith('<connection>')`; see [Webhooks](../webhooks/README.md). The block covers checking what arrives; subscribing to the far side's events is not built yet. The suite is version 3: a package that passes it records `"suite": 3`.
+
+A package that carries an approval channel declares `"approvals": { "channel": "slack", "scopes": ["chat:write"] }`. The suite's approval channel rule checks that it also declares a webhook block, since every answer arrives signed, and that each scope the channel needs is in `scopes`. See [Approval channels](../approval-channels/README.md).
 
 ## The fake
 

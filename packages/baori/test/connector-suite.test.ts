@@ -22,7 +22,7 @@ const shapes: readonly (readonly [string, Change, string])[] = [
   [
     'a later suite version',
     { block: (block) => ({ ...block, suite: 9 }) },
-    'it records suite version 9, and this suite is version 2. Update baori.',
+    'it records suite version 9, and this suite is version 3. Update baori.',
   ],
   ['a missing fake', { fake: null }, 'names the file fake.js, which is not in the package.'],
   [
@@ -76,7 +76,7 @@ void test('FR-54: the sentences of one rule are the ones a failed check shows', 
 })
 
 void test('FR-52: the suite has a version, and a read may sit on a HEAD', async () => {
-  assert.equal(suiteVersion, 2)
+  assert.equal(suiteVersion, 3)
   const spec = (document: Record<string, unknown>): Record<string, unknown> => {
     const paths = document.paths as Record<string, Record<string, unknown>>
     const note = paths['/notes/{id}'] ?? {}
@@ -94,4 +94,37 @@ void test('AC-43: an undeclared host and an unmarked write are both named when a
     findings.map(({ rule }) => rule),
     [rules.host, rules.write],
   )
+})
+
+void test('AC-42: an approval channel without chat:write among its scopes fails, naming the scope', async () => {
+  const findings = await findingsWith({
+    block: (block) => ({
+      ...block,
+      approvals: { channel: 'chat', scopes: ['chat:write'] },
+      scopes: [],
+    }),
+  })
+  const sentences = brokenBy(findings, rules.approvals).join('\n')
+  assert.match(sentences, /needs the scope chat:write, which its scopes do not list/u)
+  const unsigned = await findingsWith({
+    block: (block) => ({
+      ...block,
+      webhook: undefined,
+      approvals: { channel: 'chat', scopes: ['chat:write'] },
+      scopes: ['chat:write'],
+    }),
+  })
+  assert.match(brokenBy(unsigned, rules.approvals).join('\n'), /no webhook block/u)
+})
+
+void test('AC-35: a package declaring an approval channel with signing and its scopes passes', async () => {
+  const findings = await findingsWith({
+    block: (block) => ({
+      ...block,
+      approvals: { channel: 'chat', scopes: ['chat:write'] },
+      scopes: ['chat:write'],
+      webhook: { signing: 'slack', secret: 'CHAT_SIGNING_SECRET' },
+    }),
+  })
+  assert.deepEqual(brokenBy(findings, rules.approvals), [])
 })

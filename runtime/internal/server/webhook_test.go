@@ -88,7 +88,7 @@ func newHookSite(t *testing.T) *hookSite {
 	source.Set(table)
 	h := &hookSite{
 		clock: &pinnedClock{at: time.Date(2026, 11, 11, 9, 0, 0, 0, time.UTC)}, log: &bytes.Buffer{},
-		env: map[string]string{"ZENDESK_WEBHOOK_SECRET": hookValue, "SLACK_SIGNING_SECRET": slackValue},
+		env: map[string]string{"ZENDESK_WEBHOOK_SECRET": hookValue, signingEnv: slackValue},
 	}
 	var mu sync.Mutex
 	h.site = newSiteWith(t, func(options *server.Options) {

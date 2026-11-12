@@ -26,7 +26,7 @@ const namedBy = (operation) => [
 
 void test('AC-42: the connector suite passes on @baori/connector-stripe', async () => {
   assert.deepEqual(await connectorFindings(folder), [])
-  assert.equal(connector.suite, 2)
+  assert.equal(connector.suite, 3)
 })
 
 void test('AC-24: the package declares how Stripe signs the events it sends, by name only', () => {

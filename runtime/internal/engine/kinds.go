@@ -361,6 +361,38 @@ func (r *runner) tellChannels(a at, via map[string]any, text string) []any {
 	return sent
 }
 
+// outboxOnly leaves out of an approval's via the keys that name an approval channel's connection: those show a card
+// there instead, so they are no outbox target.
+func (r *runner) outboxOnly(via map[string]any) map[string]any {
+	if r.e.options.Channels == nil {
+		return via
+	}
+	kept := map[string]any{}
+	for key, to := range via {
+		if !r.e.options.Channels.Holds(key) {
+			kept[key] = to
+		}
+	}
+	return kept
+}
+
+// tellCards tells the approval channels of a note, with the approval as the store holds it now. They show it away
+// from the run's lock, and recordCards writes notify.sent for each card they report.
+func (r *runner) tellCards(a at, kind string, given store.Approval) {
+	if r.e.options.Channels == nil {
+		return
+	}
+	approval := given
+	if current, err := r.e.options.Store.Approval(given.ID); err == nil {
+		approval = current
+	}
+	note := ChannelNote{
+		Kind: kind, Approval: approval, Agent: r.top.Agent, Title: approvalText(a), Risk: r.top.Risk, Via: a.step.Via,
+	}
+	shown := cardsShown{runID: r.run.ID, step: ref(a), trace: r.stepTrace(a), approvalID: approval.ID}
+	r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.recordCards(shown, sent) })
+}
+
 // heldToTheLineOfASkip holds a read fallback's whole input to the line of each upper check that cleared a skip of the
 // write it falls back from. Nobody answered that skip, so a field of the fallback's own has only the line to answer
 // to. A fallback under an approval a person answered is left to what the person approved.

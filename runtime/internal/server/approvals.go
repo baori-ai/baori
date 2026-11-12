@@ -1,11 +1,16 @@
 package server
 
 import (
+	"bytes"
+	"io"
 	"net/http"
 	"slices"
 
+	"github.com/baori-ai/baori/runtime/internal/channels"
+
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -165,4 +170,74 @@ func (s *Server) liveAnswerAllowed(w http.ResponseWriter, r *http.Request) bool 
 	}
 	writeSentence(w, http.StatusForbidden, door.NotForKey)
 	return false
+}
+
+// answers takes a signed answer of an approval channel. The signature and timestamp are checked over the raw body
+// before anything reads it; a refused one is answered with no engine call, no event and no reply.
+func (s *Server) answers(w http.ResponseWriter, r *http.Request) {
+	connection := r.PathValue("connection")
+	if s.options.Answers == nil {
+		s.noRoute(w, r)
+		return
+	}
+	signed, secret, known := s.options.Answers.Verification(connection)
+	if !known {
+		s.noRoute(w, r)
+		return
+	}
+	body, read := readBody(w, r)
+	if !read {
+		return
+	}
+	route := entries.Route{Source: connection + "/answers", Signing: &entries.Signing{
+		Scheme: signed.Scheme, Connection: connection, Secret: signed.Secret,
+	}}
+	got := s.options.Door.Verify(door.Delivery{
+		Route: route, Header: r.Header, Body: body, Now: s.now(), Env: func(string) string { return secret },
+	})
+	if !got.Passed() {
+		s.refuseDelivery(w, route, got)
+		return
+	}
+	s.options.Answers.Answer(w, connection, body)
+}
+
+// pressRequest is a press of a card the fakes play, as a person would make it in the channel.
+type pressRequest struct {
+	Approval string            `json:"approvalId"`
+	Revision int               `json:"revision"`
+	User     string            `json:"user"`
+	Action   string            `json:"action"`
+	Change   map[string]string `json:"change"`
+}
+
+// press plays a press of a card on fakes: the channel's fake signs it with the fake secret, and it goes through the
+// same answers entry as one from the channel. Only the dev key or a key holding operator may play one, since it presses
+// as any person the approvers file maps. A live guard has no such route.
+func (s *Server) press(w http.ResponseWriter, r *http.Request) {
+	var req pressRequest
+	if !decodeBody(w, r, &req) {
+		return
+	}
+	connection := r.PathValue("connection")
+	if s.options.Answers == nil || s.options.Mode == engine.ModeLive {
+		s.noRoute(w, r)
+		return
+	}
+	if who := callerOf(r); !who.full() {
+		s.refuse(w, r, door.Verdict{Status: http.StatusForbidden, Sentence: door.NotForKey, Key: who.verdict.Key})
+		return
+	}
+	header, body, played := s.options.Answers.Fixture(connection, channels.Press{
+		Kind: req.Action, User: req.User, Approval: req.Approval, Revision: req.Revision, Change: req.Change,
+		Trigger: "fake-trigger",
+	})
+	if !played {
+		s.noRoute(w, r)
+		return
+	}
+	inner := r.Clone(r.Context())
+	inner.Header, inner.Body = header, io.NopCloser(bytes.NewReader(body))
+	inner.SetPathValue("connection", connection)
+	s.answers(w, inner)
 }

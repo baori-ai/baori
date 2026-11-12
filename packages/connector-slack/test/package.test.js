@@ -27,7 +27,7 @@ const namedBy = (operation) => [
 
 void test('AC-42: the connector suite passes on @baori/connector-slack', async () => {
   assert.deepEqual(await connectorFindings(folder), [])
-  assert.equal(connector.suite, 2)
+  assert.equal(connector.suite, 3)
 })
 
 void test('AC-24: the package declares how Slack signs the events it sends, by name only', () => {
@@ -125,4 +125,9 @@ void test('the package runs nothing on install and is private', () => {
   assert.deepEqual(scripts, ['test'])
   assert.equal(manifest.private, true)
   assert.equal(manifest.type, 'module')
+})
+
+void test('AC-35: the package declares its Slack approval channel with the chat:write scope', () => {
+  assert.deepEqual(connector.approvals, { channel: 'slack', scopes: ['chat:write'] })
+  assert.ok(connector.scopes.includes('chat:write'))
 })

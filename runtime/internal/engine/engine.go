@@ -90,6 +90,50 @@ type Options struct {
 	Models *Models
 	// Spend keeps each agent's month spend across runs and restarts. Nil enforces no month envelope.
 	Spend store.Spend
+	// Channels shows approvals as answerable cards in the channels their via names. Nil shows none.
+	Channels Channels
+}
+
+// The notes the engine gives approval channels.
+const (
+	NoteRequested = "requested"
+	NoteAnswered  = "answered"
+	NoteReopened  = "reopened"
+	NoteExpired   = "expired"
+	NoteReminded  = "reminded"
+	NoteEscalated = "escalated"
+)
+
+// Channels is the outbound seam to approval channels, a driver seam: internal/channels satisfies it. The engine tells
+// it what happened to an approval under the run's lock and never waits on a channel: Send returns at once, and the
+// engine writes notify.sent for each card the report names, under the run's lock again. It never asks a channel for a
+// decision; answers come back through AnswerVerified.
+type Channels interface {
+	Send(note ChannelNote, report func([]CardSent))
+	// Holds says a via key names one of its connections, which then shows a card and is no outbox target.
+	Holds(connection string) bool
+	// Close stops what is in flight and waits for it. The engine closes its channels when it closes.
+	Close()
+}
+
+// ChannelNote is one thing that happened to an approval, with what a card needs to show it.
+type ChannelNote struct {
+	Kind     string
+	Approval store.Approval
+	Agent    string
+	Title    string
+	Risk     string
+	Via      map[string]any
+}
+
+// CardSent is what a channel did with a card: the connection and channel, the card state or nudge, the channel's own
+// reference of the message, and the reason code when it failed.
+type CardSent struct {
+	Connection string
+	To         string
+	Card       string
+	Thread     string
+	Reason     string
 }
 
 // Models is what a guard with live models calls; see modelcall.Models.
@@ -150,6 +194,9 @@ func (e *Engine) Wait() {
 func (e *Engine) Close() {
 	e.cancel()
 	e.owner.Wait()
+	if e.options.Channels != nil {
+		e.options.Channels.Close()
+	}
 }
 
 func (e *Engine) runLock(runID string) *sync.Mutex {

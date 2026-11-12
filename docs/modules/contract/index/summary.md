@@ -1,6 +1,6 @@
 # The contract
 
-**State:** built. **Package:** `@baori/contract` (`packages/contract`). **Proven by:** the 97 tests in `packages/contract/test/`, counted on 9 November 2026.
+**State:** built. **Package:** `@baori/contract` (`packages/contract`). **Proven by:** the tests in `packages/contract/test/`, `approvers.test.ts` among them.
 
 ## What it is for
 
@@ -20,6 +20,7 @@ Every part of Baori agrees on three documents: the plan (what an agent will do),
 | The connections | `connections.json`, what `config/connections.ts` compiles to: each connection's kind, exact hosts and env key names, never a value, with `checkConnections`. Plans and manifests carry `connections` grants, read and write apart | [connections and config](../../../instructions/connections/README.md) |
 | The models | `models.json`, what `config/models.ts` compiles to: each model name's pinned `driver:model-id` entries in fallback order with connection, price and most output tokens, never a key, with `checkModels`. Plans carry the agent's budget, its `park` setting included. Runs emit `model.attempt`, `budget.stopped`, `budget.raised`, `run.parked` with the reason `budget`, and the live-only `model.text` | [models](../../../instructions/models/README.md) |
 | The connector tools | `tools.json`, every connector tool the build compiled, by grant name; `pinned.json`, the pinned tool list of an MCP connection with a hash per tool; `recorded.json`, its recorded answers; and `connector.json`, the `baori` block of a connector package. Each has a format version and a check: `checkTools`, `checkPinned`, `checkRecorded`, `checkConnector`. None holds a key | [connectors](../../../instructions/connectors/README.md) |
+| The approvers | `approvers.json`, what `config/approvers.ts` compiles to: each person by identity with their roles and their user id per channel, never a token, with `checkApprovers`. A connector's `baori` block may carry `approvals`, the channel it serves and its scopes. Runs emit `approval.answer_refused` when a channel answer is refused | [approval channels](../../../instructions/approval-channels/README.md) |
 | Types generated from the schemas | TypeScript types that always match the schemas | [business](../features/generated-types/business.md), [technical](../features/generated-types/technical.md) |
 | The hand-written refund example | The refund agent written out by hand in all three documents | [business](../features/refund-example/business.md), [technical](../features/refund-example/technical.md), [api](../features/refund-example/api.md) |
 

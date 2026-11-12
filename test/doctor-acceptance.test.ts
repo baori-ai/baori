@@ -19,13 +19,11 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
   try {
     cpSync(join(shop, '.baori'), join(root, '.baori'), { recursive: true })
     cpSync(join(shop, 'package.json'), join(root, 'package.json'))
-    cpSync(
-      join(repo, 'packages/model-anthropic'),
-      join(root, 'node_modules/@baori/model-anthropic'),
-      {
+    for (const name of ['model-anthropic', 'connector-slack']) {
+      cpSync(join(repo, 'packages', name), join(root, 'node_modules/@baori', name), {
         recursive: true,
-      },
-    )
+      })
+    }
     writeFileSync(join(root, '.env'), '')
     const grey = doctor(root)
     assert.equal(grey.status, 1, grey.stderr)
@@ -38,11 +36,16 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       '  Fix: Set CARRIER_TOKEN in .env or the environment, then run baori doctor again.',
       '● green  payments (fakes, granted): ready',
       '● green  shop (fakes, granted): ready',
+      '○ grey  slack (slack, not granted): SLACK_BOT_TOKEN not set',
+      '  Fix: Set SLACK_BOT_TOKEN in .env or the environment, then run baori doctor again.',
+      '○ grey  zendesk (webhook, granted): ZENDESK_WEBHOOK_SECRET not set',
+      '  Fix: Set ZENDESK_WEBHOOK_SECRET in .env or the environment, then run baori doctor again.',
       'A granted connection is grey, so live mode is not ready.',
     ])
     writeFileSync(
       join(root, '.env'),
-      'CARRIER_TOKEN=set-for-the-test\nANTHROPIC_API_KEY=set-for-the-test\n',
+      'CARRIER_TOKEN=set-for-the-test\nANTHROPIC_API_KEY=set-for-the-test\n' +
+        'ZENDESK_WEBHOOK_SECRET=set-for-the-test\n',
     )
     const green = doctor(root)
     assert.equal(green.status, 0, green.stderr)
@@ -50,7 +53,8 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       rows[0],
       '● green  anthropic (anthropic, granted): ready',
       '● green  carrier (http, not granted): ready',
-      ...rows.slice(5, -1),
+      ...rows.slice(5, 9),
+      '● green  zendesk (webhook, granted): ready',
     ])
   } finally {
     rmSync(root, { recursive: true, force: true })
