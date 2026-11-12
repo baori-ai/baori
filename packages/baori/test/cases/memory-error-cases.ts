@@ -1,5 +1,5 @@
 import type { CatalogCode } from '../../src/index.js'
-import { allGrants, compileMemoryDesk, type MemoryDesk } from '../memory-support.js'
+import { allGrants, compileMemoryDesk, type MemoryDesk } from './memory-support.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
 

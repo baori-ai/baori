@@ -5,7 +5,7 @@ import { test } from 'node:test'
 
 import { compileWithWarnings } from '../src/compile/compile-agent.js'
 import { BuildError, type CatalogCode } from '../src/index.js'
-import { allGrants, memoryDeskProject, usualFlow } from './memory-support.js'
+import { allGrants, memoryDeskProject, usualFlow } from './cases/memory-support.js'
 
 const notesFile = 'app/support/memory/CustomerNotes.ts'
 const recordFile = '.baori/memory/customer-notes.json'

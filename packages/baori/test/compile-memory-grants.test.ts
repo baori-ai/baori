@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { BuildError, type CatalogCode } from '../src/index.js'
-import { allGrants, compileMemoryDesk, notesClass, usualFlow } from './memory-support.js'
+import { allGrants, compileMemoryDesk, notesClass, usualFlow } from './cases/memory-support.js'
 
 async function refusal(run: Promise<unknown>, code: CatalogCode): Promise<string> {
   try {
