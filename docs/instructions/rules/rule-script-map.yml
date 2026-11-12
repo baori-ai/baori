@@ -4487,7 +4487,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/dependencies/003-dagre-bundled-types.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:54:03.993Z
+        fixtures_passed: true
   - id: RL-6373
     source: docs/instructions/rules/react/dependencies.md
     text: Code imports @dagrejs/dagre only through its package entry point, never through a dist/ file path.
