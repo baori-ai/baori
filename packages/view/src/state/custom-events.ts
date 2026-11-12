@@ -155,4 +155,9 @@ export const customHandlers: Readonly<
   'run.parked': parked,
   'connector.called': same,
   'approval.answer_refused': answerRefused,
+  'memory.recalled': same,
+  'memory.remembered': same,
+  'memory.forgotten': same,
+  'knowledge.searched': same,
+  'knowledge.synced': same,
 }

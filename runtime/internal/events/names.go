@@ -64,6 +64,17 @@ const (
 	NameConnectorCalled = "connector.called"
 	// NameApprovalAnswerRefused is an answer from a channel the guard refused, with nothing recorded on the approval.
 	NameApprovalAnswerRefused = "approval.answer_refused"
+	// NameMemoryRecalled is a recall the guard ran: the memory, the subject's kind and digest and the fields, never the
+	// subject id or a value.
+	NameMemoryRecalled = "memory.recalled"
+	// NameMemoryRemembered is a remember the guard ran, or would have run in a fakes, replay or test run.
+	NameMemoryRemembered = "memory.remembered"
+	// NameMemoryForgotten is a forget the guard ran.
+	NameMemoryForgotten = "memory.forgotten"
+	// NameKnowledgeSearched is a search the guard ran, with the passages used by id and version and never their text.
+	NameKnowledgeSearched = "knowledge.searched"
+	// NameKnowledgeSynced is a knowledge set read in from its sources, as counts.
+	NameKnowledgeSynced = "knowledge.synced"
 )
 
 // The keys of a model.text value besides its step.
