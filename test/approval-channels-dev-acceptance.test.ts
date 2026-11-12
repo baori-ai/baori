@@ -59,8 +59,8 @@ void test('AC-36: on fakes a Slack press answers the large refund, and the run e
   const events = await eventsUntil(`${api}/${runId}/events`, finished)
   const answered = named(events, 'approval.answered')
   assert.equal(answered.length, 1, JSON.stringify(events.map((event) => event.name ?? event.type)))
-  assert.equal(answered[0]?.value?.via, 'slack')
-  assert.equal(answered[0]?.value?.by, 'sara')
+  const value = answered[0]?.value
+  assert.deepEqual([value?.via, value?.by], ['slack', 'sara'])
   const cards = named(events, 'notify.sent').filter((event) => event.value?.channel === 'slack')
   assert.ok(
     cards.some((event) => event.value?.card === 'posted'),
