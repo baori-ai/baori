@@ -59,8 +59,37 @@ void test('AC-11: the listed formats are checked and an unlisted one fails at co
   }
   assert.ok(checkValue({ type: 'integer', format: 'int32' }, 7).ok)
   assert.equal(checkValue({ type: 'integer', format: 'int32' }, 2 ** 40).ok, false)
-  const [unlisted] = problemsOf({ type: 'string', format: 'hostname' }, 'example.com')
-  assert.match(unlisted ?? '', /^the schema itself cannot be read: .*hostname/)
+  const [unlisted] = problemsOf({ type: 'string', format: 'colour' }, 'blue')
+  assert.match(unlisted ?? '', /^the schema itself cannot be read: .*colour/)
+})
+
+void test('AC-11: a tool schema with the standard date format compiles and checks a value', () => {
+  const schema = {
+    type: 'object',
+    properties: { due: { type: 'string', format: 'date' } },
+  }
+  assert.ok(checkValue(schema, { due: '2026-11-12' }).ok)
+  assert.equal(checkValue(schema, { due: '12 November' }).ok, false)
+})
+
+void test('AC-11: the standard formats ajv-formats knows are all registered', () => {
+  const cases: [string, string, string][] = [
+    ['date', '2026-11-12', '2026-13-45x'],
+    ['time', '10:00:00Z', 'ten oclock'],
+    ['duration', 'P1D', 'one day'],
+    ['uri-reference', '/a/b', 'a b\\c'],
+    ['uri-template', '/a/{id}', '/a/{id'],
+    ['hostname', 'example.com', 'not a host'],
+    ['ipv4', '192.168.0.1', '999.1'],
+    ['ipv6', '::1', 'not:an:ip:x'],
+    ['regex', '^a+$', '('],
+    ['json-pointer', '/a/b', 'a/b'],
+    ['relative-json-pointer', '0/a', '/a'],
+  ]
+  for (const [format, good, bad] of cases) {
+    assert.equal(accepts(format, good), true, format)
+    assert.equal(accepts(format, bad), false, format)
+  }
 })
 
 void test('AC-12: fast format mode still refuses a malformed date-time', () => {
