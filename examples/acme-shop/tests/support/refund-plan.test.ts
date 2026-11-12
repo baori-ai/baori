@@ -57,11 +57,14 @@ void test('AC-4: the refund agent writes no .title, Begin, .as, override, or lab
   }
 })
 
-void test('AC-2: the refund agent writes at most two .with lines', () => {
-  assert.equal(source.split('.with(').length - 1, 2)
+void test('AC-2: the refund agent writes at most two .with lines for its steps', () => {
+  const remembers = source.split('.remember(').length - 1
+  assert.equal(source.split('.with(').length - 1 - remembers, 2)
 })
 
 const paragraph = [
+  'Recall customer notes',
+  'Search policies',
   'Classify the ticket',
   'Stop unless type is refund, otherwise hand it to support',
   'Look up the order and customer, if you can',
@@ -72,6 +75,7 @@ const paragraph = [
   'Wait 10 minutes',
   'Issue the refund, 2 tries, or queue a manual refund',
   'Draft the reply, or use the template reply',
+  'Remember customer notes',
   'Tell the team',
 ]
 
@@ -154,6 +158,8 @@ void test('the refund flow keeps its steps in order', async () => {
   assert.deepEqual(
     plan.steps.map((step) => step.id),
     [
+      'customerNotes',
+      'policies',
       'type',
       'unlessType',
       'lookups',
@@ -164,6 +170,7 @@ void test('the refund flow keeps its steps in order', async () => {
       'wait',
       'refund',
       'reply',
+      'rememberCustomerNotes',
       'refundIssued',
     ],
   )

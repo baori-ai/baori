@@ -31,6 +31,13 @@
     "payments:write",
     "anthropic:read"
   ],
+  "memory": [
+    "customer-notes:read",
+    "customer-notes:write"
+  ],
+  "knowledge": [
+    "policies:read"
+  ],
   "input": {
     "type": "object",
     "properties": {
@@ -104,6 +111,71 @@
     }
   },
   "steps": [
+    {
+      "id": "customerNotes",
+      "kind": "memory",
+      "title": "Recall customer notes",
+      "memory": "customer-notes",
+      "verb": "recall",
+      "subjectKind": "customer",
+      "aboutReads": [
+        "input.customerId"
+      ],
+      "reads": [
+        "input.customerId"
+      ],
+      "fields": [
+        "lastTopic",
+        "contacts"
+      ],
+      "shape": {
+        "type": "object",
+        "properties": {
+          "lastTopic": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "contacts": {
+            "default": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "contacts"
+        ],
+        "additionalProperties": false
+      },
+      "keepDays": 365,
+      "maxKb": 2,
+      "purpose": "Knows a returning customer between tickets."
+    },
+    {
+      "id": "policies",
+      "kind": "knowledge",
+      "title": "Search policies",
+      "set": "policies",
+      "verb": "search",
+      "forReads": [
+        "input.body"
+      ],
+      "reads": [
+        "input.body"
+      ],
+      "dataClass": "internal",
+      "sources": [
+        {
+          "kind": "folder",
+          "location": "knowledge/policies"
+        },
+        {
+          "kind": "connection",
+          "location": "Policies",
+          "connection": "drive"
+        }
+      ],
+      "maxKb": 2,
+      "purpose": "Answers from what the shop wrote down."
+    },
     {
       "id": "type",
       "kind": "ai",
@@ -728,6 +800,48 @@
         "unwrap": "text"
       },
       "unwrap": "text"
+    },
+    {
+      "id": "rememberCustomerNotes",
+      "kind": "memory",
+      "title": "Remember customer notes",
+      "memory": "customer-notes",
+      "verb": "remember",
+      "subjectKind": "customer",
+      "optional": true,
+      "aboutReads": [
+        "input.customerId"
+      ],
+      "reads": [
+        "input.customerId",
+        "type"
+      ],
+      "fields": [
+        "lastTopic"
+      ],
+      "increment": [
+        "contacts"
+      ],
+      "shape": {
+        "type": "object",
+        "properties": {
+          "lastTopic": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "contacts": {
+            "default": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "contacts"
+        ],
+        "additionalProperties": false
+      },
+      "keepDays": 365,
+      "maxKb": 2,
+      "purpose": "Knows a returning customer between tickets."
     },
     {
       "id": "refundIssued",
