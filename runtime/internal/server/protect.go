@@ -28,12 +28,20 @@ func (s *Server) protect(next http.Handler) http.Handler {
 
 func requireJSON(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost && !isJSON(r.Header.Get("Content-Type")) {
+		if r.Method == http.MethodPost && !isJSON(r.Header.Get("Content-Type")) && !isAnswer(r) {
 			writeSentence(w, http.StatusUnsupportedMediaType, "a POST must have the content type application/json")
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// isAnswer says a POST is a form-encoded answer of an approval channel, the one way Slack sends a press.
+func isAnswer(r *http.Request) bool {
+	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	return err == nil && media == "application/x-www-form-urlencoded" && len(parts) == 3 && parts[0] == "webhooks" &&
+		parts[2] == "answers"
 }
 
 func isJSON(contentType string) bool {

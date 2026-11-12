@@ -1,0 +1,38 @@
+package main
+
+import (
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/channels/slack"
+	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
+)
+
+func TestAC35TheGuardHoldsAChannelForEachSignedSlackConnection(t *testing.T) {
+	table := &connections.Table{Connections: map[string]connections.Connection{
+		"slack":  {Driver: "slack", Env: []connections.EnvKey{{Setting: "key", Key: "SLACK_BOT_TOKEN"}}, Signing: &connections.Signing{Scheme: "slack", Secret: "SLACK_SIGNING_SECRET"}},
+		"loose":  {Driver: "slack"},
+		"orders": {Driver: "http"},
+	}}
+	for _, mode := range []string{engine.ModeFakes, engine.ModeLive} {
+		s := serving{options: serveOptions{mode: mode, addr: "127.0.0.1:4317"}, env: func(string) string { return "" }}
+		cards := channelsOf(s, table, memory.New())
+		if got := cards.Connections(); len(got) != 1 || got[0] != "slack" {
+			t.Errorf("%s: got %v, want slack only", mode, got)
+		}
+		_, secret, _ := cards.Desk(nil, nil).Verification("slack")
+		if (secret != "") != (mode == engine.ModeFakes) {
+			t.Errorf("%s: got secret %q, want a fake one on fakes only", mode, secret)
+		}
+	}
+	if _, isFake := slackDriver(serving{options: serveOptions{mode: engine.ModeFakes}}, table, "slack").(*slack.Fake); !isFake {
+		t.Error("got another driver on fakes, want the fake")
+	}
+	if tokenKey(connections.Connection{}) != "" || consoleOf(serveOptions{console: "http://x"}) != "http://x" {
+		t.Error("got a token key or console it was not given")
+	}
+	if len(channelsOf(serving{}, nil, memory.New()).Connections()) != 0 {
+		t.Error("got channels from no table")
+	}
+}

@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -54,6 +55,8 @@ type Options struct {
 	Clock engine.Clock
 	// Env reads a webhook's signing secret from the guard's environment by its key name. Nil reads the process.
 	Env func(string) string
+	// Answers takes the signed answers of approval channels. Nil serves no answers route.
+	Answers *channels.Desk
 }
 
 // Server holds what the handlers need.
@@ -103,6 +106,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/outbox", s.outbox)
 	mux.HandleFunc("POST /mcp", s.mcpHandler())
 	mux.HandleFunc("POST /webhooks/{source}", s.webhook)
+	mux.HandleFunc("POST /webhooks/{connection}/answers", s.answers)
+	mux.HandleFunc("POST /api/channels/{connection}/press", s.press)
 	mux.HandleFunc("/", s.front)
 	return s.protect(refuseLeaving(s.locked(mux)))
 }
