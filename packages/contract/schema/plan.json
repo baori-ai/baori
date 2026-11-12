@@ -63,6 +63,14 @@
       "$ref": "#/$defs/connectionGrants",
       "description": "The connections the agent may use and at which access, copied from agent.yaml by the compiler. An inlined sub-agent plan carries its own agent's grants. The guard refuses a tool step whose connection is not granted here at the step's access."
     },
+    "memory": {
+      "$ref": "#/$defs/memoryGrants",
+      "description": "The memories the agent may recall or write, copied from agent.yaml by the compiler. The guard refuses a memory step whose memory is not granted here at the step's verb: recall and forget need read or write as the verb needs, remember needs write."
+    },
+    "knowledge": {
+      "$ref": "#/$defs/knowledgeGrants",
+      "description": "The knowledge sets the agent may search, copied from agent.yaml by the compiler. The guard refuses a knowledge step whose set is not granted here."
+    },
     "steps": {
       "$ref": "#/$defs/steps",
       "description": "The steps, in order. The top level is a sequence."
@@ -105,6 +113,61 @@
       },
       "uniqueItems": true,
       "description": "The connections granted, each with its access."
+    },
+    "memoryName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?$",
+      "maxLength": 96,
+      "description": "A memory by its class name in kebab-case, with one package prefix when it comes from a package: customer-notes, jira/customer-notes. The name conversation is reserved for the first-party Conversation memory a chat entry fills."
+    },
+    "knowledgeName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?$",
+      "maxLength": 96,
+      "description": "A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies."
+    },
+    "subjectKind": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?$",
+      "maxLength": 96,
+      "description": "What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject."
+    },
+    "subjectDigest": {
+      "type": "string",
+      "pattern": "^hmac-sha256:[0-9a-f]{64}$",
+      "description": "A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id."
+    },
+    "tenant": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "maxLength": 64,
+      "description": "The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker."
+    },
+    "memoryGrant": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?:(read|write)$",
+      "description": "A memory and the access granted on it, as name:read or name:write. Read and write are separate grants, and a write grant reads nothing, since remember returns nothing."
+    },
+    "memoryGrants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/memoryGrant"
+      },
+      "uniqueItems": true,
+      "description": "The memories granted, each with its access."
+    },
+    "knowledgeGrant": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?:read$",
+      "description": "A knowledge set granted for search, as name:read. No agent writes knowledge, so there is no write grant."
+    },
+    "knowledgeGrants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/knowledgeGrant"
+      },
+      "uniqueItems": true,
+      "description": "The knowledge sets granted, each as name:read."
     },
     "stepId": {
       "type": "string",

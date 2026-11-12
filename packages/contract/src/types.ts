@@ -18,6 +18,22 @@ export type ConnectionGrant = string
  */
 export type ConnectionGrants = ConnectionGrant[]
 /**
+ * A memory and the access granted on it, as name:read or name:write. Read and write are separate grants, and a write grant reads nothing, since remember returns nothing.
+ */
+export type MemoryGrant = string
+/**
+ * The memories the agent may recall or write, copied from agent.yaml by the compiler. The guard refuses a memory step whose memory is not granted here at the step's verb: recall and forget need read or write as the verb needs, remember needs write.
+ */
+export type MemoryGrants = MemoryGrant[]
+/**
+ * A knowledge set granted for search, as name:read. No agent writes knowledge, so there is no write grant.
+ */
+export type KnowledgeGrant = string
+/**
+ * The knowledge sets the agent may search, copied from agent.yaml by the compiler. The guard refuses a knowledge step whose set is not granted here.
+ */
+export type KnowledgeGrants = KnowledgeGrant[]
+/**
  * The steps, in order. The top level is a sequence.
  *
  * @minItems 1
@@ -262,6 +278,8 @@ export type AgentStep = Common & {
     risk?: Risk
     manifest?: PlanManifest
     connections?: ConnectionGrants
+    memory?: MemoryGrants
+    knowledge?: KnowledgeGrants
     steps: Steps
     onFailed?: FailureAction1
     /**
@@ -329,6 +347,8 @@ export interface Plan {
   risk?: Risk
   manifest?: PlanManifest
   connections?: ConnectionGrants
+  memory?: MemoryGrants
+  knowledge?: KnowledgeGrants
   steps: Steps
   onFailed?: FailureAction1
   /**
@@ -548,9 +568,8 @@ export type SchemaRef = string | Schema
  * The connections from config/connections.ts this agent's tools may use, each as name:read or name:write. Read and write are separate grants. A tool whose connection is not granted at its access fails the build; a grant no tool uses warns.
  */
 export type SecretName = string
-
 /**
- * What the agent is and what it may do. Written in YAML next to the agent's code, checked by code on every build. The manifest declares; the code is checked against it; the runtime refuses anything undeclared. Reads like a permission slip.
+ * The knowledge sets this agent may search, each as name:read. A set searched in the flow but not granted fails the build; a grant no flow line uses warns.
  */
 export interface AgentManifest {
   /**
@@ -714,8 +733,8 @@ export interface AgentManifest {
           hosts?: [string, ...string[]]
         }
       }
-  knowledge?: {}[]
-  memory?: {}
+  knowledge?: KnowledgeGrants
+  memory?: MemoryGrants
   evals?: {
     reliability?: number
     /**
