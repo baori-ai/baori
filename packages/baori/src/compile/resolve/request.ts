@@ -26,6 +26,8 @@ export interface Resolved {
   readonly step: Fields
   readonly keys: readonly KeyEntry[]
   readonly wiring?: Wiring
+  /** A memory and what its .about() reads, for the memory lines after it. */
+  readonly subject?: readonly [string, readonly string[]]
 }
 
 /** The words of a line's condition: its given label, else read from its source, else refused. */

@@ -13,11 +13,18 @@ export interface Scope {
   readonly flowKeys: ReadonlySet<string>
   /** Inside a parallel group: the keys of the other entries, each with the id of the group. */
   readonly siblings?: ReadonlyMap<string, string>
+  /** What an earlier .about() of each memory read, so remember reuses the subject recall named. */
+  readonly subjects?: ReadonlyMap<string, readonly string[]>
 }
 
 /** The scope with one more key. */
 export function withKey(scope: Scope, key: string, schema: JsonSchema | undefined): Scope {
   return { ...scope, keys: new Map([...scope.keys, [key, schema]]) }
+}
+
+/** The scope with the subject a memory's .about() named. */
+export function withSubject(scope: Scope, subject: readonly [string, readonly string[]]): Scope {
+  return { ...scope, subjects: new Map([...(scope.subjects ?? []), subject]) }
 }
 
 /** The properties of an object schema. */
