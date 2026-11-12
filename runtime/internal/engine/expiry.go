@@ -335,6 +335,7 @@ func (r *runner) noteHanded(h handed) {
 		return
 	}
 	r.custom(a, events.NameApprovalExpired, expiredValue(a, h.approval))
+	r.tellCards(a, NoteExpired, h.approval)
 	saved.Answered = &h.approval
 	r.save(h.approval.Path, saved)
 }
@@ -345,13 +346,14 @@ func (r *runner) noteNudge(a at, h handed) {
 	if current, err := r.e.options.Store.Approval(h.approval.ID); err != nil || current.Status != store.ApprovalPending {
 		return
 	}
-	name, words := events.NameApprovalReminded, "Reminder: "
+	name, words, note := events.NameApprovalReminded, "Reminder: ", NoteReminded
 	value := map[string]any{keyApproval: h.approval.ID, keyStep: ref(a), "waitingFor": waitingFor(h.approval)}
 	if h.nudge == store.NudgeEscalate {
 		escalateTo := append([]string{}, a.step.EscalateTo...)
-		name, words = events.NameApprovalEscalated, "Escalated to "+strings.Join(escalateTo, ", ")+": "
+		name, words, note = events.NameApprovalEscalated, "Escalated to "+strings.Join(escalateTo, ", ")+": ", NoteEscalated
 		value["escalateTo"] = escalateTo
 	}
 	r.custom(a, name, value)
 	r.tellChannels(a, a.step.Via, words+approvalText(a)+deadlineWords(h.approval))
+	r.tellCards(a, note, h.approval)
 }

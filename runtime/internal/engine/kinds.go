@@ -348,10 +348,11 @@ func (r *runner) runNotify(ctx context.Context, a at) store.StepResult {
 	return res
 }
 
-// tellChannels writes one outbox message per channel and emits notify.sent for each.
+// tellChannels writes one outbox message per channel and emits notify.sent for each. A key that names an approval
+// channel's connection shows a card there instead, so it is no outbox target.
 func (r *runner) tellChannels(a at, via map[string]any, text string) []any {
 	sent := make([]any, 0, len(via))
-	for _, channel := range r.saveOutbox(via, a.path, text) {
+	for _, channel := range r.saveOutbox(r.outboxOnly(via), a.path, text) {
 		to, _ := via[channel].(string)
 		r.custom(a, events.NameNotifySent, map[string]any{
 			keyStep: ref(a), "channel": channel, "to": to, "preview": text, "outbox": true,
@@ -359,6 +360,46 @@ func (r *runner) tellChannels(a at, via map[string]any, text string) []any {
 		sent = append(sent, channel)
 	}
 	return sent
+}
+
+func (r *runner) outboxOnly(via map[string]any) map[string]any {
+	if r.e.options.Channels == nil {
+		return via
+	}
+	kept := map[string]any{}
+	for key, to := range via {
+		if !r.e.options.Channels.Holds(key) {
+			kept[key] = to
+		}
+	}
+	return kept
+}
+
+// tellCards tells the approval channels of a note, with the approval as the store holds it now, and writes
+// notify.sent for each card they report.
+func (r *runner) tellCards(a at, kind string, given store.Approval) {
+	if r.e.options.Channels == nil {
+		return
+	}
+	approval := given
+	if current, err := r.e.options.Store.Approval(given.ID); err == nil {
+		approval = current
+	}
+	note := ChannelNote{
+		Kind: kind, Approval: approval, Agent: r.top.Agent, Title: approvalText(a), Risk: r.top.Risk, Via: a.step.Via,
+	}
+	for _, sent := range r.e.options.Channels.Tell(note) {
+		value := map[string]any{
+			keyStep: ref(a), "channel": sent.Connection, "to": sent.To, keyApproval: approval.ID, "card": sent.Card,
+		}
+		if sent.Thread != "" {
+			value["thread"] = sent.Thread
+		}
+		if sent.Reason != "" {
+			value[keyReason] = sent.Reason
+		}
+		r.custom(a, events.NameNotifySent, value)
+	}
 }
 
 // heldToTheLineOfASkip holds a read fallback's whole input to the line of each upper check that cleared a skip of the

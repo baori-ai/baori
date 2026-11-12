@@ -1,0 +1,111 @@
+package engine_test
+
+import (
+	"errors"
+	"log/slog"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/approvers"
+	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+const cardAsk = `{"id":"approval","kind":"approval","approvers":["support-lead"],"via":{"slack":"#refund-approvals"}}`
+
+type recordedCards struct {
+	mu    sync.Mutex
+	notes []engine.ChannelNote
+}
+
+func (*recordedCards) Holds(connection string) bool { return connection == "slack" }
+
+func (r *recordedCards) Tell(note engine.ChannelNote) []engine.CardSent {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.notes = append(r.notes, note)
+	return []engine.CardSent{{Connection: "slack", To: "#refund-approvals", Card: "failed", Thread: "C1:1", Reason: "ratelimited"}}
+}
+
+func cardBench(t *testing.T, risk string) (*bench, *recordedCards, *plan.Plan) {
+	t.Helper()
+	b := newBench(t)
+	cards := &recordedCards{}
+	b.engine = engine.New(engine.Options{
+		Store: b.store, Worker: b.stub, Hub: b.hub, IDs: b.ids, Logger: slog.New(slog.DiscardHandler), Channels: cards,
+	})
+	t.Cleanup(b.engine.Close)
+	head := strings.Replace(planHead, `"version":"1.0.0",`, `"version":"1.0.0","risk":"`+risk+`",`, 1)
+	return b, cards, decodePlan(t, head+cardAsk+`]}`)
+}
+
+func pendingOf(t *testing.T, b *bench) store.Approval {
+	t.Helper()
+	pending, err := b.store.PendingApprovals()
+	if err != nil || len(pending) != 1 {
+		t.Fatalf("got %v %v, want one approval", pending, err)
+	}
+	return pending[0]
+}
+
+func TestAC2TheEngineTellsTheChannelsAndWritesWhatTheyDid(t *testing.T) {
+	b, cards, p := cardBench(t, "medium")
+	runID := b.runToRest(p, nil)
+	sent := named(b.events(runID), events.NameNotifySent)
+	if len(cards.notes) != 1 || cards.notes[0].Kind != engine.NoteRequested || len(sent) != 1 {
+		t.Fatalf("got %+v and %d events, want one requested note and its notify.sent", cards.notes, len(sent))
+	}
+	if sent[0].Value["card"] != "failed" || sent[0].Value["reason"] != "ratelimited" || sent[0].Value["thread"] != "C1:1" {
+		t.Errorf("got %v, want the card's outcome on notify.sent", sent[0].Value)
+	}
+	b.expectValidStream(runID)
+}
+
+func TestAC9AVerifiedAnswerTakesTheSameStorePath(t *testing.T) {
+	b, cards, p := cardBench(t, "medium")
+	runID := b.runToRest(p, nil)
+	approval := pendingOf(t, b)
+	sara := approvers.Identity{Name: "sara", Roles: []string{"support-lead"}}
+	answer := store.Answer{Decision: store.ApprovalApproved, Revision: approval.Revision, Via: "slack"}
+	if _, err := b.engine.AnswerVerified(approval.ID, engine.Verified{Answer: answer, Identity: approvers.Identity{Name: "kim"}}); !errors.Is(err, approvers.ErrIneligible) {
+		t.Fatalf("AC-5: got %v, want ineligible", err)
+	}
+	got, err := b.engine.AnswerVerified(approval.ID, engine.Verified{Answer: answer, Identity: sara})
+	if err != nil || got.Answers[0].Unverified || got.Answers[0].By != "sara" || got.Answers[0].Slot != "support-lead" {
+		t.Fatalf("got %+v %v, want sara verified in the support-lead slot", got.Answers, err)
+	}
+	b.engine.Wait()
+	expect(t, "status", b.status(runID), store.RunCompleted)
+	if cards.notes[len(cards.notes)-1].Kind != engine.NoteAnswered {
+		t.Errorf("got %+v, want the answer told", cards.notes)
+	}
+	if _, err := b.engine.AnswerVerified("apr_none", engine.Verified{Identity: sara}); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("got %v, want not found", err)
+	}
+}
+
+func TestAC22AHighRiskApprovalRefusesEveryVerifiedAnswer(t *testing.T) {
+	b, _, p := cardBench(t, "high")
+	runID := b.runToRest(p, nil)
+	approval := pendingOf(t, b)
+	sara := approvers.Identity{Name: "sara", Roles: []string{"support-lead"}}
+	_, err := b.engine.AnswerVerified(approval.ID, engine.Verified{Answer: store.Answer{Revision: 1}, Identity: sara})
+	if !errors.Is(err, engine.ErrHighRisk) {
+		t.Fatalf("got %v, want refused as high risk", err)
+	}
+	refusal := engine.Refusal{Via: "slack", Reason: "high-risk", User: "U01", Identity: "sara"}
+	if err := b.engine.RefuseAnswer(approval.ID, refusal); err != nil {
+		t.Fatal(err)
+	}
+	refused := named(b.events(runID), events.NameApprovalAnswerRefused)
+	if len(refused) != 1 || refused[0].Value["identity"] != "sara" || refused[0].Value["channelUser"] != "U01" {
+		t.Errorf("got %v, want the refused answer recorded", refused)
+	}
+	if err := b.engine.RefuseAnswer("apr_none", refusal); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("got %v, want not found", err)
+	}
+	b.expectValidStream(runID)
+}
