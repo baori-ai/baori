@@ -52,7 +52,7 @@ const strip = (text) => {
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SOURCE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
-const SKIP = /(^|\/)(node_modules|dist|test|tests)\/|(^|\/)__fixtures__\/|\.(test|spec)\.[cm]?[jt]sx?$/;
+const SKIP = /(^|\/)(node_modules|dist|test|tests)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|\.(test|spec)\.[cm]?[jt]sx?$/;
 const IMPORTS_AJV = /(from\s*|require\(\s*|import\(\s*)['"]ajv(\/[^'"]*)?['"]/;
 const ALL = /\ballErrors\s*:\s*true\b/;
 const DECLARATIONS = /(^|\/)packages\/contract\/src\/validate\.ts$/;

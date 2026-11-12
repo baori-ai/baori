@@ -88,7 +88,7 @@ const addFormatsCalls = (text) => {
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SOURCE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
-const SKIP = /(^|\/)(node_modules|dist|test|tests)\/|(^|\/)__fixtures__\/|\.(test|spec)\.[cm]?[jt]sx?$/;
+const SKIP = /(^|\/)(node_modules|dist|test|tests)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|\.(test|spec)\.[cm]?[jt]sx?$/;
 const FAST = /\bmode\s*:\s*['"]fast['"]/;
 
 for (const file of files) {

@@ -36,7 +36,7 @@ const lineOfDep = (lines, name, range) => {
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const MANIFEST = /(^|\/)package\.json$/;
-const SKIP = /(^|\/)node_modules\/|(^|\/)__fixtures__\//;
+const SKIP = /(^|\/)node_modules\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//;
 const SECTIONS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 
 for (const file of files) {

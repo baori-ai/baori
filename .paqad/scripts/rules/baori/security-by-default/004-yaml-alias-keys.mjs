@@ -52,7 +52,7 @@ const strip = (text) => {
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SOURCE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
-const SKIP = /(^|\/)(node_modules|dist)\/|(^|\/)__fixtures__\//;
+const SKIP = /(^|\/)(node_modules|dist)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//;
 const IMPORTS_YAML = /(from\s*|require\(\s*|import\(\s*)['"]yaml['"]/;
 const UNSAFE = [
   [/\bmaxAliasCount\s*:\s*-\s*1\b/, 'maxAliasCount: -1 removes the alias limit that stops a billion laughs document'],
