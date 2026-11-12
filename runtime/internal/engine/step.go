@@ -182,7 +182,7 @@ func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 	case events.StatusDone, events.StatusSkipped:
 		if !isContainer(a.step.Kind) {
 			r.hidden.learn(a.key, res.Output)
-			a.frame.scope.Set(a.key, res.Output, res.Untrusted)
+			a.frame.scope.Set(a.key, res.Output, res.Untrusted, res.UntrustedFields...)
 		}
 		return flow{}
 	case events.StatusWaiting:

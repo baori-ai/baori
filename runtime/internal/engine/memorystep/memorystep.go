@@ -47,12 +47,13 @@ type Line struct {
 	Op               string
 }
 
-// Outcome is what a memory line gives the run: the output, whether it is untrusted, and the event with its value.
+// Outcome is what a memory line gives the run: the output, the fields of it that are untrusted, and the event with its
+// value.
 type Outcome struct {
-	Output    map[string]any
-	Untrusted bool
-	Event     string
-	Value     map[string]any
+	Output          map[string]any
+	UntrustedFields []string
+	Event           string
+	Value           map[string]any
 }
 
 // line is a memory line ready to run: its shape and the key of its record.
@@ -143,7 +144,7 @@ func (s *Store) recall(ctx context.Context, l line) (Outcome, error) {
 	} else {
 		value["lastWritten"] = record.Body.Envelope.Written
 	}
-	return Outcome{Output: fields, Untrusted: len(untrusted) > 0, Event: eventRecalled, Value: value}, nil
+	return Outcome{Output: fields, UntrustedFields: untrusted, Event: eventRecalled, Value: value}, nil
 }
 
 func (s *Store) forget(ctx context.Context, l line) (Outcome, error) {

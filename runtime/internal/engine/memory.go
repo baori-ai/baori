@@ -34,7 +34,9 @@ func (r *runner) runMemory(ctx context.Context, a at) store.StepResult {
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		return store.StepResult{Status: events.StatusDone, Output: outcome.Output, Untrusted: outcome.Untrusted}, nil
+		return store.StepResult{
+			Status: events.StatusDone, Output: outcome.Output, UntrustedFields: outcome.UntrustedFields,
+		}, nil
 	})
 	if res.Status == events.StatusDone {
 		outcome.Value[keyStep] = ref(a)
