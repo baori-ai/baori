@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import type { Passage } from '@baori/contract'
 import { z } from 'zod'
+
+import type { Passage } from '@baori/contract'
 
 import { Agent, BuildError, Knowledge, Memory } from '../src/index.js'
 import { FindOrder } from './__fixtures__/shop/app/tools/FindOrder.js'
