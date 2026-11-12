@@ -1,16 +1,11 @@
-import { toolSchemas } from './connectors.js'
-import {
-  loadSchema as load,
-  planSchema,
-  run,
-  validator,
-  type Checked,
-  type Problem,
-} from './validate.js'
+import { schemas } from './schemas.js'
+import { run, validator, type Checked, type Problem } from './validate.js'
 import type * as T from './types.js'
 
 export type { Checked, Problem } from './validate.js'
 export * from './connectors.js'
+export * from './stores.js'
+export { schemas, schemaIds } from './schemas.js'
 export { checkValue } from './check-value.js'
 
 export type {
@@ -48,34 +43,6 @@ export type {
   Person,
 } from './types.js'
 export type { DriverMetadata, DriverModel } from './driver.js'
-
-/** The raw JSON Schemas, for editors, docs and other languages. */
-export const schemas = {
-  plan: planSchema,
-  agent: load('agent.json'),
-  events: load('events.json'),
-  entries: load('entries.json'),
-  keys: load('keys.json'),
-  connections: load('connections.json'),
-  models: load('models.json'),
-  approvers: load('approvers.json'),
-  ...toolSchemas,
-} as const
-
-export const schemaIds = {
-  plan: 'https://baori.ai/schema/plan.json',
-  agent: 'https://baori.ai/schema/agent.json',
-  events: 'https://baori.ai/schema/events.json',
-  entries: 'https://baori.ai/schema/entries.json',
-  keys: 'https://baori.ai/schema/keys.json',
-  connections: 'https://baori.ai/schema/connections.json',
-  models: 'https://baori.ai/schema/models.json',
-  approvers: 'https://baori.ai/schema/approvers.json',
-  tools: 'https://baori.ai/schema/tools.json',
-  pinned: 'https://baori.ai/schema/pinned.json',
-  recorded: 'https://baori.ai/schema/recorded.json',
-  connector: 'https://baori.ai/schema/connector.json',
-} as const
 
 /**
  * The built-in dev key. It is public on purpose: a guard accepts it in fakes mode only and refuses it in live mode,

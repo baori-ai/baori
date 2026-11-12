@@ -1778,6 +1778,323 @@ export interface Person {
 }
 
 /**
+ * The wire between the guard and a memory driver, version memory: 1. A driver is simple storage: a versioned key-value store with seven calls. Every rule lives in the guard: it merges, counts, appends, caps, labels trust, stamps the tenant, encrypts personal fields and dates the record before a driver sees it. The conformance suite tests this wire.
+ */
+export type MemoryWire = MemoryDriver | MemoryRequest | MemoryAnswer
+/**
+ * A call the guard sends to a driver.
+ */
+export type MemoryRequest =
+  | MemoryGet
+  | MemoryPutIfVersion
+  | MemoryDelete
+  | MemoryDeleteSubject
+  | MemoryListSubject
+  | MemoryScanExpired
+  | MemoryCount
+/**
+ * The personal fields the guard encrypted, bound to the tenant, the memory, the subject digest and the field name.
+ */
+export type MemoryAnswer =
+  | MemoryGotten
+  | MemoryPut
+  | MemoryDeleted
+  | MemorySubjectDeleted
+  | MemoryListed
+  | MemoryExpired
+  | MemoryCounted
+  | MemoryFailed
+/**
+ * The seven calls of the wire.
+ */
+export type MemoryCall = 'get' | 'putIfVersion' | 'delete' | 'deleteSubject' | 'listSubject' | 'scanExpired' | 'count'
+
+/**
+ * What a driver declares when the guard starts it: the wire version it speaks, its name, and whether it keeps records across a restart. The guard refuses a driver whose version it does not know.
+ */
+export interface MemoryDriver {
+  memory: 1
+  driver: string
+  /**
+   * Records survive a restart. A driver that is not durable skips the restart check of the conformance suite.
+   */
+  durable: boolean
+}
+/**
+ * Read one record by its key.
+ */
+export interface MemoryGet {
+  memory: 1
+  call: 'get'
+  key: MemoryKey
+}
+/**
+ * What makes a record unique: the tenant the guard stamps, the memory by its grant name, and the subject's kind and digest. A memory with no subject uses the reserved kind installation.
+ */
+export interface MemoryKey {
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A memory by its class name in kebab-case, with one package prefix when it comes from a package: customer-notes, jira/customer-notes. The name conversation is reserved for the first-party Conversation memory a chat entry fills.
+   */
+  memory: string
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest: string
+}
+/**
+ * Store a record only when its version is still the expected one. Of two writers on one version, exactly one wins.
+ */
+export interface MemoryPutIfVersion {
+  memory: 1
+  call: 'putIfVersion'
+  key: MemoryKey
+  /**
+   * The version the writer read; 0 when the record must not exist yet.
+   */
+  expected: number
+  expires?: string
+  body: MemoryBody
+}
+/**
+ * What the driver stores for a record, opaque to it: the developer's fields, personal ones sealed, and the guard's envelope.
+ */
+export interface MemoryBody {
+  /**
+   * The fields of the memory's shape, by name. A sealed field holds the guard's ciphertext.
+   */
+  fields: {
+    [k: string]: unknown
+  }
+  envelope: MemoryEnvelope
+}
+/**
+ * What the guard keeps beside the fields: when, which run and which agent version last wrote the record, the trust of each field, the recent operation ids, and the guard's date on each appended item. A driver stores it as it is and never reads it.
+ */
+export interface MemoryEnvelope {
+  written: string
+  run: string
+  agent: string
+  agentVersion: string
+  /**
+   * The person who corrected the record on the console, when a person wrote it.
+   */
+  writtenBy?: string
+  /**
+   * The trust of each field, one level deep, as the flow line that wrote it was.
+   */
+  trust: {
+    [k: string]: 'trusted' | 'untrusted'
+  }
+  /**
+   * The recent operation ids written, the last 8 at most, so a retried write counts once. The guard keeps the list short; it counts toward the size cap.
+   */
+  ops: string[]
+  /**
+   * For each appended list field, the guard's date of each item, in order.
+   */
+  dates?: {
+    [k: string]: string[]
+  }
+  sealed?: FieldNames
+  learning?: MemoryLearning
+}
+/**
+ * The hooks of the learning loop, reserved: an entry can be learned, with its evidence and who approved it, can wait unreadable until approved, and has versions.
+ */
+export interface MemoryLearning {
+  state: 'approved' | 'waiting'
+  evidence?: string[]
+  approvedBy?: string
+  entryVersion?: number
+}
+/**
+ * Remove one record.
+ */
+export interface MemoryDelete {
+  memory: 1
+  call: 'delete'
+  key: MemoryKey
+}
+/**
+ * Remove every record about one subject, in one tenant only.
+ */
+export interface MemoryDeleteSubject {
+  memory: 1
+  call: 'deleteSubject'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest: string
+}
+/**
+ * List every record about one subject, in one tenant only.
+ */
+export interface MemoryListSubject {
+  memory: 1
+  call: 'listSubject'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest: string
+}
+/**
+ * List the keys of the records past their date, in one tenant.
+ */
+export interface MemoryScanExpired {
+  memory: 1
+  call: 'scanExpired'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * The guard's clock. A record whose expiry is before now is returned; one exactly at now is not.
+   */
+  now: string
+  limit?: number
+}
+/**
+ * Count records, per tenant or per memory in a tenant.
+ */
+export interface MemoryCount {
+  memory: 1
+  call: 'count'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A memory by its class name in kebab-case, with one package prefix when it comes from a package: customer-notes, jira/customer-notes. The name conversation is reserved for the first-party Conversation memory a chat entry fills.
+   */
+  of?: string
+}
+/**
+ * The answer to get.
+ */
+export interface MemoryGotten {
+  memory: 1
+  call: 'get'
+  record?: MemoryRecord
+}
+/**
+ * Absent when there is no record.
+ */
+export interface MemoryRecord {
+  key: MemoryKey
+  version: number
+  /**
+   * When the record is past its date. Absent means kept until forgotten.
+   */
+  expires?: string
+  body: MemoryBody
+}
+/**
+ * The answer to putIfVersion.
+ */
+export interface MemoryPut {
+  memory: 1
+  call: 'putIfVersion'
+  /**
+   * Stored, or conflict when the version was no longer the expected one; then nothing was written.
+   */
+  outcome: 'stored' | 'conflict'
+  /**
+   * The version now stored.
+   */
+  version: number
+}
+/**
+ * The answer to delete.
+ */
+export interface MemoryDeleted {
+  memory: 1
+  call: 'delete'
+  deleted: number
+}
+/**
+ * The answer to deleteSubject: how many records were removed.
+ */
+export interface MemorySubjectDeleted {
+  memory: 1
+  call: 'deleteSubject'
+  deleted: number
+}
+/**
+ * The answer to listSubject.
+ */
+export interface MemoryListed {
+  memory: 1
+  call: 'listSubject'
+  records: MemoryRecord1[]
+}
+/**
+ * One stored record with its version. The version goes up by one on every put.
+ */
+export interface MemoryRecord1 {
+  key: MemoryKey
+  version: number
+  /**
+   * When the record is past its date. Absent means kept until forgotten.
+   */
+  expires?: string
+  body: MemoryBody
+}
+/**
+ * The answer to scanExpired.
+ */
+export interface MemoryExpired {
+  memory: 1
+  call: 'scanExpired'
+  keys: MemoryKey[]
+}
+/**
+ * The answer to count.
+ */
+export interface MemoryCounted {
+  memory: 1
+  call: 'count'
+  count: number
+}
+/**
+ * A call the driver could not do. The guard retries it like any step and never takes it as an empty answer.
+ */
+export interface MemoryFailed {
+  memory: 1
+  call: MemoryCall
+  error: {
+    /**
+     * Unavailable when the store cannot be reached, invalid when it refused the call.
+     */
+    reason: 'unavailable' | 'invalid'
+    message: string
+  }
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
