@@ -532,8 +532,8 @@ rules:
     scripts: []
   - id: RL-dfe9
     source: docs/instructions/rules/baori/code-shape.md
-    text: A class that extends a Baori base class (`Tool`, `AiStep`, `CodeStep`, `Approval`, `Notification`, `Event` or `Agent`) lives under an `app/` folder. `packages/`, `runtime/` and any `fixtures` or `__fixtures__` path are exempt.
-    text_hash: 3c4a18c20326cfe22e2ac5ec48c87350c8cd493724413fb48d9fce6d1a9d9dfb
+    text: A class that extends a Baori base class (`Tool`, `AiStep`, `CodeStep`, `Approval`, `Notification`, `Event`, `Agent`, `Memory` or `Knowledge`) lives under an `app/` folder. `packages/`, `runtime/` and any `fixtures` or `__fixtures__` path are exempt.
+    text_hash: 65b99081d674ab0606d160e0b4146f8527698f26dd7584480b91ff22e83f3d7a
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -542,7 +542,7 @@ rules:
         kind: heuristic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-04T21:12:04.976Z
+        last_validated_at: 2026-11-12T21:46:03.503Z
         fixtures_passed: true
   - id: RL-268f
     source: docs/instructions/rules/baori/code-shape.md
