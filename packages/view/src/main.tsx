@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { App } from './components/App.js'
+import { reportRootError } from './data/root-errors.js'
 import { tellFromPage } from './data/story-fetch.js'
 import './tokens.css'
 import './styles/base.css'
@@ -22,7 +23,10 @@ if (story !== undefined) {
 
 const root = document.getElementById('root')
 if (root !== null) {
-  createRoot(root).render(
+  createRoot(root, {
+    onUncaughtError: reportRootError,
+    onCaughtError: reportRootError,
+  }).render(
     <StrictMode>
       <App />
     </StrictMode>,
