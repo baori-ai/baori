@@ -1,13 +1,14 @@
 // Package subjects shows everything the guard keeps about one subject and erases it (rule 13): the memory
 // records about it, the stored content of the runs tagged with it and its knowledge documents. Erase then sets the
 // do-not-remember marker, so the subject is not remembered again (rule 14). Only a caller with full access reaches
-// either.
+// either, and each one run writes an audit record that names the subject by its digest only.
 package subjects
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -30,6 +31,8 @@ type Service struct {
 	Memory    *memorystep.Store
 	Knowledge *knowledgestep.Store
 	Now       func() time.Time
+	// Audit is the log every show and erase writes its audit record to. Nil writes to the default logger.
+	Audit *slog.Logger
 }
 
 // Asked names a subject by its kind and its id, as the application knows it.
