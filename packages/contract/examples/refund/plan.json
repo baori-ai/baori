@@ -741,7 +741,8 @@
         "customer.name",
         "order.id",
         "refund.amount",
-        "customerNotes.contacts"
+        "customerNotes.contacts",
+        "policies"
       ],
       "input": {
         "type": "object",
@@ -758,13 +759,46 @@
           },
           "contacts": {
             "type": "number"
+          },
+          "policies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "address": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "text",
+                "address",
+                "source"
+              ],
+              "additionalProperties": {}
+            }
           }
         },
         "required": [
           "name",
           "orderId",
           "amount",
-          "contacts"
+          "contacts",
+          "policies"
         ],
         "additionalProperties": false
       },
@@ -789,7 +823,8 @@
           "customer.name",
           "order.id",
           "refund.amount",
-          "customerNotes.contacts"
+          "customerNotes.contacts",
+          "policies"
         ],
         "output": {
           "type": "object",

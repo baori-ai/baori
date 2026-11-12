@@ -177,8 +177,8 @@ void test(
 )
 
 void test(
-  'AC-55: demo 2 check 2, worn shoes find the returns passage with its address and source',
-  goProof(`${engine}TestAc55Demo2Check2WornShoesFindTheReturnsPassageWithItsAddressAndSource`),
+  'AC-55: demo 2 check 2, worn shoes find the returns passage with its address and source, and the reply cites it',
+  goProof(`${engine}TestAc55Demo2Check2WornShoesFindTheReturnsPassageAndTheReplyCitesIt`),
 )
 
 void test(

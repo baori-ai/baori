@@ -191,9 +191,9 @@ func TestAc54Demo2Check1FakesReadsTheFivePolicyDocumentsInWithNoKey(t *testing.T
 	})
 }
 
-func TestAc55Demo2Check2WornShoesFindTheReturnsPassageWithItsAddressAndSource(t *testing.T) {
+func TestAc55Demo2Check2WornShoesFindTheReturnsPassageAndTheReplyCitesIt(t *testing.T) {
 	inDemo(t, shopFolders(), func(d *demo) {
-		runID := d.ask("Can I return shoes I wore once?", "question")
+		runID := d.ask("Can I return shoes I wore once?", "refund")
 		passages := passagesOf(d, runID)
 		if len(passages) == 0 || !strings.Contains(textOf(passages[0]), "Shoes worn once indoors") {
 			t.Fatalf("got %v, want the worn shoes passage first", passages)
@@ -206,6 +206,12 @@ func TestAc55Demo2Check2WornShoesFindTheReturnsPassageWithItsAddressAndSource(t 
 		first, _ := asList(searched[0].Value["passages"])[0].(map[string]any)
 		expect(t, "the cited passage on knowledge.searched", first["id"], passages[0]["address"])
 		expect(t, "the source on knowledge.searched", first["source"], any("knowledge/policies"))
+		maps := d.stub.CallsTo(workertest.EndpointMap, "reply")
+		var req wire.MapRequest
+		decodeRaw(t, maps[len(maps)-1].Raw, &req)
+		given, _ := asList(req.Context[policiesKey])[0].(map[string]any)
+		expect(t, "the passage the reply receives", given["address"], passages[0]["address"])
+		expect(t, "the reply", d.stepResult(runID, "reply").Output, any("Hi Nadia See Returns > Worn shoes (knowledge/policies)."))
 	})
 }
 

@@ -3,6 +3,7 @@ package engine_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"slices"
@@ -15,7 +16,22 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
-const fakeEUR = "EUR"
+const (
+	fakeEUR     = "EUR"
+	policiesKey = "policies"
+)
+
+// citation is the line the example's fake reply adds for the first passage it is given, as its address and source.
+func citation(input any) string {
+	facts, _ := input.(map[string]any)
+	found, _ := facts[policiesKey].([]any)
+	if len(found) == 0 {
+		return ""
+	}
+	first, _ := found[0].(map[string]any)
+	source, _ := first["source"].(map[string]any)
+	return fmt.Sprintf(" See %v (%v).", first["address"], source["name"])
+}
 
 func contractFile(t *testing.T, name string) []byte {
 	t.Helper()
@@ -152,9 +168,16 @@ func scriptDecision(s *workertest.Stub, total float64) {
 
 func scriptEnd(s *workertest.Stub) {
 	s.On("reply", workertest.Script{
-		Map: mapTo(map[string]any{"name": customerName, orderKey: "1042", amountKey: 120.0}, "order.id"),
-		Fake: func(wire.FakeRequest) (wire.FakeResponse, error) {
-			return wire.FakeResponse{Output: map[string]any{textKey: "Hi Nadia"}, Cost: &events.Cost{
+		Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+			return wire.MapResponse{
+				Input: map[string]any{
+					"name": customerName, orderKey: "1042", amountKey: 120.0, policiesKey: req.Context[policiesKey],
+				},
+				Reads: []string{"order.id", policiesKey},
+			}, nil
+		},
+		Fake: func(req wire.FakeRequest) (wire.FakeResponse, error) {
+			return wire.FakeResponse{Output: map[string]any{textKey: "Hi Nadia" + citation(req.Input)}, Cost: &events.Cost{
 				Money: &plan.Money{Amount: 0.0031, Currency: fakeEUR}, TokensIn: 820, TokensOut: 64,
 			}}, nil
 		},
