@@ -70,7 +70,7 @@ Every press is verified with the signing secret over the raw body before anythin
 
 On fakes the Slack fake records every card, update and thread reply, and `POST /api/channels/<connection>/press` plays a signed press through the same entry, so the whole loop runs with no workspace. It needs the dev key or a key with `operator`, and any other key gets 403. A post that fails is tried again with backoff, honouring Slack's Retry-After, and stops on a revoked token, a removed app or a missing scope. Either way the run waits, and the console stays the place to answer.
 
-Cards are posted away from the run lock, in order for each approval, and a card's `notify.sent` event is recorded once its post finishes, so it can land after other events of the run. Shutting the guard down stops a stalled post.
+Cards are posted away from the run lock, in order for each approval, and a card's `notify.sent` event is recorded once its post finishes, so it can land after other events of the run, though never after `RUN_FINISHED`: a card that changes once its run has ended keeps that state in its own record only. Shutting the guard down stops a stalled post.
 
 ## Not built yet
 
