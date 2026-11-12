@@ -1,7 +1,6 @@
 .stage-wrap {
   display: flex;
   flex: 1;
-  flex-direction: column;
   min-block-size: 0;
   position: relative;
 }
