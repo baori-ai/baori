@@ -18,6 +18,16 @@ The `baori` command builds agents into plans, runs the dev loop and explains a f
 | Schema library | `zod` 4.2 or later as an optional peer; any Standard Schema library works |
 | Tests | `tsx --test test/*.test.ts` |
 
+## Memory and knowledge
+
+What the source page `docs/design/memory-and-knowledge.md` gives the framework, run 1:
+
+- `Memory` and `Knowledge` (`src/memory`, `src/knowledge`), classes named as a noun for what is kept, each with a required `purpose` sentence. A memory has `subject`, `shape`, `keepDays` and `maxKb`; a knowledge set has `from` (a folder, `folder(...)` or `source(connection, location)`), `dataClass` and `maxKb`.
+- The flow lines `recall`, `remember`, `forget` and `search`, with `about`, `with`, `increment`, `append` and `for`, compiled into the plan's `memory` and `knowledge` steps (`src/compile/memory`). The build checks the grants in `agent.yaml`, keeps the accepted shape and refuses a rename or retype, and refuses an `.about()` that reads untrusted input.
+- `baori make:memory`, `baori make:knowledge`, `baori subject:show` and `baori subject:erase` (`src/cli`).
+- The fakes and assertions in `baori/testing` (`Memory.fake`, `Knowledge.fake` and their `assert...` calls).
+- The worker only maps: it computes `.about()`, `.with()` and `.for()` and never holds the memory key or the tenant.
+
 ## Planned scope in the first slice
 
 From `docs/requirements.md` section 14, step 2 and step 3:
