@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -96,6 +97,8 @@ type Options struct {
 	Channels Channels
 	// Memory is the memory store the guard keeps for memory lines. Nil fails every memory line with a sentence.
 	Memory *memorystep.Store
+	// Knowledge is the knowledge store the guard searches for search lines. Nil fails every search with a sentence.
+	Knowledge *knowledgestep.Store
 }
 
 // The notes the engine gives approval channels.

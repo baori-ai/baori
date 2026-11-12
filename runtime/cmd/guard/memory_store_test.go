@@ -31,3 +31,13 @@ func TestMemoryLiveReadsItsKeyFromTheEnvironmentAndRefusesABadOne(t *testing.T) 
 		t.Fatalf("a bad key gave %v", err)
 	}
 }
+
+func TestKnowledgeFakesSearchesFoldersOfTheProjectAndLiveHasNoDriverYet(t *testing.T) {
+	if store := knowledgeOf(serving{options: serveOptions{mode: engine.ModeFakes}}); store == nil ||
+		store.Folders == nil || store.Name != "fake" {
+		t.Fatalf("got %+v", store)
+	}
+	if store := knowledgeOf(serving{options: serveOptions{mode: engine.ModeLive}}); store != nil {
+		t.Fatalf("live got %+v", store)
+	}
+}
