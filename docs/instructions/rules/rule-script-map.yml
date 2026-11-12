@@ -1039,7 +1039,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/framework-surface/004-yaml-version.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:12:33.340Z
+        fixtures_passed: true
   - id: RL-4d1f
     source: docs/instructions/rules/baori/framework-surface.md
     text: Declare baori's zod peer dependency range as ^4.2.0 or later.

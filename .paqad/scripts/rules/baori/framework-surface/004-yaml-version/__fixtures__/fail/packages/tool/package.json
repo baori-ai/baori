@@ -1,0 +1,9 @@
+{
+  "name": "@shop/tool",
+  "peerDependencies": {
+    "yaml": ">=2.0.0"
+  },
+  "devDependencies": {
+    "yaml": "~2.9.0"
+  }
+}
