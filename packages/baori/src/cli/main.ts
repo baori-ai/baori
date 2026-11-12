@@ -25,6 +25,7 @@ import {
 } from './parse-flags.js'
 import { makeConnectorCommand, scaffoldOf } from './make/connector-command.js'
 import { storyCommand } from './story/story-command.js'
+import { subjectCommand, subjectFlagsOf } from './subject/subject-command.js'
 
 /** The boundaries a test replaces: how the guard's binary is made, and the person at the terminal. */
 export interface CliSeams {
@@ -48,6 +49,8 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['key:create', (rest, io) => keyCreateCommand(createFlagsOf(rest), io)],
   ['key:list', (rest, io) => keyListCommand({ json: rest.includes('--json') }, io)],
   ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
+  ['subject:show', (rest, io) => subjectCommand(subjectFlagsOf('show', rest), io)],
+  ['subject:erase', (rest, io) => subjectCommand(subjectFlagsOf('erase', rest), io)],
 ])
 
 async function dispatch(args: readonly string[], io: Io, seams: CliSeams): Promise<number> {
