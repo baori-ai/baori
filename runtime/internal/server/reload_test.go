@@ -39,7 +39,7 @@ func newSwapSite(t *testing.T) *swapSite {
 	logger := slog.New(slog.DiscardHandler)
 	s.engine = engine.New(engine.Options{
 		Store: s.store, Workers: engine.NewWorkers("http://127.0.0.1:5000", s.stub), Hub: hub, Clock: instantClock{},
-		Logger: logger,
+		Logger: logger, Memory: shopMemory(), Knowledge: shopKnowledge(),
 	})
 	t.Cleanup(s.engine.Close)
 	plans := server.NewPlans(s.files, s.engine.Check)

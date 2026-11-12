@@ -21,8 +21,8 @@ const (
 	runsPath     = "/api/runs"
 	agentsPath   = "/api/agents"
 	otherPlan    = `{"plan":1,"agent":"other","version":"1.0.0","steps":[{"id":"a","kind":"code"}]}`
-	wirteRefusal = `/steps/8/access is \"wirte\", it must be one of \"read\", \"write\"`
-	refundIndex  = 8
+	wirteRefusal = `/steps/10/access is \"wirte\", it must be one of \"read\", \"write\"`
+	refundIndex  = 10
 	refundFile   = "refund.json"
 )
 
@@ -105,7 +105,7 @@ func TestAMissingRequiredFieldIsRefusedNamingTheParentAndTheField(t *testing.T) 
 	s := newSite(t)
 	s.files[refundFile] = &fstest.MapFile{Data: refundWith(t, func(step map[string]any) { delete(step, "access") })}
 	s.expectStatus(http.MethodPost, reloadPath, "", http.StatusOK)
-	s.expectNoRunStarts(`/steps/8 is missing the required field \"access\"`)
+	s.expectNoRunStarts(`/steps/10 is missing the required field \"access\"`)
 }
 
 func TestAToolFieldOnACodeStepIsRefused(t *testing.T) {

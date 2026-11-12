@@ -44,7 +44,10 @@ func lateSite(t *testing.T) (*site, *movedClock) {
 	clock := &movedClock{}
 	hub := events.NewHub()
 	logger := slog.New(slog.DiscardHandler)
-	s.engine = engine.New(engine.Options{Store: s.store, Worker: s.stub, Hub: hub, Clock: clock, Logger: logger})
+	s.engine = engine.New(engine.Options{
+		Store: s.store, Worker: s.stub, Hub: hub, Clock: clock, Logger: logger,
+		Memory: shopMemory(), Knowledge: shopKnowledge(),
+	})
 	t.Cleanup(s.engine.Close)
 	plans := server.NewPlans(s.files, s.engine.Check)
 	if err := plans.Reload(); err != nil {
