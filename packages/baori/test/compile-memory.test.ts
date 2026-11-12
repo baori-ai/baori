@@ -3,27 +3,22 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { BuildError, catalogCodes, type CatalogCode } from '../src/index.js'
+import { catalogCodes, type CatalogCode } from '../src/index.js'
 import { memoryCodes } from '../src/errors/memory/codes.js'
 import { kindOf } from './__fixtures__/compile.js'
-import { allGrants, compileMemoryDesk, usualFlow, type MemoryDesk } from './cases/memory-support.js'
+import {
+  allGrants,
+  compileMemoryDesk,
+  refusal,
+  usualFlow,
+  type MemoryDesk,
+} from './cases/memory-support.js'
 
 const desk = (flow: string, extra: Partial<MemoryDesk> = {}): MemoryDesk => ({
   flow,
   ...allGrants,
   ...extra,
 })
-
-async function refusal(run: Promise<unknown>, code: CatalogCode): Promise<string> {
-  try {
-    await run
-  } catch (error) {
-    assert.ok(error instanceof BuildError, String(error))
-    assert.equal(error.code, code, error.message)
-    return error.message
-  }
-  return assert.fail(`the build did not refuse with ${code}`)
-}
 
 void test('FR-14: memory and knowledge lines compile to memory and knowledge steps with their reads', async () => {
   const { plan } = await compileMemoryDesk(desk(usualFlow))

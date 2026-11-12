@@ -8,6 +8,7 @@ import { checkReads } from '../reads.js'
 import { common, conditionOf, type Request, type Resolved } from '../resolve/request.js'
 import { compact } from '../scope.js'
 import { slotOf } from '../unit.js'
+import { checkAboutTrust } from './about-trust.js'
 import { checkGranted } from './grants.js'
 import { checkPurpose } from './shape-rules.js'
 import { storeName, wholeNumber } from './store.js'
@@ -53,6 +54,7 @@ function aboutOf(request: Request): readonly string[] | undefined {
   if (line.node.about === undefined) return undefined
   const { reads } = slotOf(unit, line, 'about')
   checkReads(line.where, reads, scope)
+  checkAboutTrust(line.where, reads, scope.input)
   return reads
 }
 

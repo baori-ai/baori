@@ -4,22 +4,10 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { compileWithWarnings } from '../src/compile/compile-agent.js'
-import { BuildError, type CatalogCode } from '../src/index.js'
-import { allGrants, memoryDeskProject, usualFlow } from './cases/memory-support.js'
+import { allGrants, memoryDeskProject, refusal, usualFlow } from './cases/memory-support.js'
 
 const notesFile = 'app/support/memory/CustomerNotes.ts'
 const recordFile = '.baori/memory/customer-notes.json'
-
-async function refusal(run: Promise<unknown>, code: CatalogCode): Promise<string> {
-  try {
-    await run
-  } catch (error) {
-    assert.ok(error instanceof BuildError, String(error))
-    assert.equal(error.code, code, error.message)
-    return error.message
-  }
-  return assert.fail(`the build did not refuse with ${code}`)
-}
 
 async function withProject(
   body: (root: string, edit: (from: string, to: string) => void) => Promise<void>,

@@ -7,6 +7,7 @@ import type { Agent } from '../steps/Agent.js'
 import { bindApprovals } from './binds.js'
 import { convertSchema } from './convert-schema.js'
 import { flatLines, linesOf } from './lines.js'
+import { stampInputTrust } from './memory/input-trust.js'
 import { outputReadsOf } from './output.js'
 import { resolveLine } from './resolve/line.js'
 import type { Inline } from './resolve/request.js'
@@ -46,7 +47,7 @@ function promiseOf(manifest: AgentManifest): Fields | undefined {
 /** Builds the plan fields of one agent; the serializer puts the keys in order. */
 export function buildPlan(unit: Unit, agent: Agent): Fields {
   const record = agent.flow().record()
-  const input = convertSchema(agent.input, { cls: unit.cls, property: 'input' })
+  const input = stampInputTrust(convertSchema(agent.input, { cls: unit.cls, property: 'input' }))
   const output = convertSchema(agent.output, { cls: unit.cls, property: 'output' })
   const lines = linesOf(unit, record.nodes)
   const flowKeys = new Set(flatLines(lines).map((line) => line.where.key))

@@ -5,6 +5,7 @@ export const memoryCodes = [
   'memory-no-about',
   'memory-about-no-subject',
   'memory-bad-subject',
+  'memory-about-untrusted',
   'store-bad-name',
   'store-bad-number',
   'memory-misplaced-part',

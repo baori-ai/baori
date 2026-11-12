@@ -13,6 +13,7 @@ import { checkReads } from '../reads.js'
 import { common, conditionOf, type Request, type Resolved } from '../resolve/request.js'
 import { compact, propertiesOf, type JsonSchema } from '../scope.js'
 import { slotOf } from '../unit.js'
+import { checkAboutTrust } from './about-trust.js'
 import { checkGranted } from './grants.js'
 import { checkPurpose, checkShape } from './shape-rules.js'
 import { kindPattern, storeName, wholeNumber } from './store.js'
@@ -48,6 +49,7 @@ function subjectOf(request: Request, memory: Memory, name: string): Subject {
   }
   const { reads } = slotOf(unit, line, 'about')
   checkReads(line.where, reads, scope)
+  checkAboutTrust(line.where, reads, scope.input)
   return { kind, reads }
 }
 
