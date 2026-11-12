@@ -1,3 +1,5 @@
 export { AI, Agent, Tool, type Fake } from './fakes.js'
 export { resetFakes } from './registry.js'
 export { useConnections } from './connections.js'
+export { Memory } from './memory.js'
+export { Knowledge } from './knowledge.js'
