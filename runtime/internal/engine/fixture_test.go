@@ -64,11 +64,11 @@ func scriptRefund(b *bench, total float64) {
 	s.On("lookups.order", workertest.Script{
 		Map: mapTo(map[string]any{orderKey: "1042"}, "input.orderId"),
 		Execute: outputs(map[string]any{
-			"id": "1042", totalKey: total, "currency": fakeEUR, "status": "delivered",
+			"id": "1042", totalKey: total, currencyKey: fakeEUR, "status": "delivered",
 		}).Execute,
 	})
 	s.On("lookups.customer", workertest.Script{
-		Map: mapTo(map[string]any{customerKey: customerID}, "input.customerId"),
+		Map: mapTo(map[string]any{customerKey: customerID}, customerIDRead),
 		Execute: outputs(map[string]any{
 			"id": customerID, "name": customerName, "email": "n@x.example", "since": "2023",
 		}).Execute,
@@ -80,13 +80,13 @@ func scriptRefund(b *bench, total float64) {
 }
 
 func scriptKept(s *workertest.Stub) {
-	s.On("customerNotes", workertest.Script{Map: mapTo(customerID, "input.customerId")})
+	s.On("customerNotes", workertest.Script{Map: mapTo(customerID, customerIDRead)})
 	s.On("policies", workertest.Script{Map: mapTo("The jacket arrived torn.", bodyRead)})
 	s.On("rememberCustomerNotes", workertest.Script{Map: func(req wire.MapRequest) (wire.MapResponse, error) {
 		if req.Part == wire.PartWith {
-			return wire.MapResponse{Input: map[string]any{"lastTopic": "refund"}, Reads: []string{"type"}}, nil
+			return wire.MapResponse{Input: map[string]any{lastTopicKey: refundTopic}, Reads: []string{topicRead}}, nil
 		}
-		return wire.MapResponse{Input: customerID, Reads: []string{"input.customerId"}}, nil
+		return wire.MapResponse{Input: customerID, Reads: []string{customerIDRead}}, nil
 	}})
 	s.On("secondContact", workertest.Script{
 		Map: mapTo(map[string]any{orderKey: "1042"}, "order.id"),
@@ -101,7 +101,7 @@ func scriptKept(s *workertest.Stub) {
 
 func scriptFraud(s *workertest.Stub) {
 	s.On("fraud", workertest.Script{
-		Map: mapTo(map[string]any{customerKey: customerID, totalKey: 140.0}, "input.customerId", orderTotalRead),
+		Map: mapTo(map[string]any{customerKey: customerID, totalKey: 140.0}, customerIDRead, orderTotalRead),
 		Output: func(wire.OutputRequest) (wire.OutputResponse, error) {
 			return wire.OutputResponse{Output: cleanVerdict()}, nil
 		},
@@ -115,7 +115,7 @@ func cleanVerdict() map[string]any {
 }
 
 func scriptDecision(s *workertest.Stub, total float64) {
-	shown := map[string]any{orderKey: "1042", amountKey: total, "customer": customerName}
+	shown := map[string]any{orderKey: "1042", amountKey: total, subjectKind: customerName}
 	s.On("largeRefund", workertest.Script{
 		Map: mapTo(shown, orderTotalRead, "order.id", "customer.name"),
 		Condition: func(req wire.ConditionRequest) (wire.ConditionResponse, error) {

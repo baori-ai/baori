@@ -49,8 +49,13 @@ func newBench(t *testing.T) *bench {
 }
 
 const (
-	shopFolder = "../../../examples/acme-shop"
-	benchKey   = "bench key"
+	shopFolder     = "../../../examples/acme-shop"
+	benchKey       = "bench key"
+	customerIDRead = "input.customerId"
+	lastTopicKey   = "lastTopic"
+	currencyKey    = "currency"
+	refundTopic    = "refund"
+	topicRead      = "type"
 )
 
 func (b *bench) newEngine(mode string) *engine.Engine {
