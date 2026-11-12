@@ -104,6 +104,9 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	if !ok || strings.TrimSpace(question) == "" {
 		return Outcome{}, fmt.Errorf("%w: the .for() of %s gave no text to search for", ErrQuestion, line.Step.Set)
 	}
+	if err := checkEmbedding(line.Step, store.Driver.Declare()); err != nil {
+		return Outcome{}, err
+	}
 	query := knowledge.Query{Set: line.Step.Set, Question: question, MaxKb: line.Step.MaxKb}
 	if err := store.about(line, &query); err != nil {
 		return Outcome{}, err
