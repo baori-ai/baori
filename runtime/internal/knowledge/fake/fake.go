@@ -84,7 +84,8 @@ func (d *Driver) remove(gone func(held) bool) int {
 	return removed
 }
 
-// SearchWords gives the passages of a set that share a word with the question; the guard ranks them.
+// SearchWords gives the passages of a set that share a word with the question, each scored by the share of the
+// question's words it holds; the guard ranks them again.
 func (d *Driver) SearchWords(_ context.Context, search wire.Search) ([]wire.Passage, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -95,7 +96,9 @@ func (d *Driver) SearchWords(_ context.Context, search wire.Search) ([]wire.Pass
 			continue
 		}
 		for _, passage := range each.document.Passages {
-			if shares(strings.ToLower(passage.Address+" "+passage.Text), asked) {
+			if shared := shares(strings.ToLower(passage.Address+" "+passage.Text), asked); shared > 0 {
+				score := float64(shared) / float64(len(asked))
+				passage.Score = &score
 				found = append(found, passage)
 			}
 		}
@@ -147,11 +150,13 @@ func subjectFits(each held, search wire.Search) bool {
 		each.document.SubjectDigest == search.SubjectDigest)
 }
 
-func shares(text string, asked []string) bool {
+// shares counts the asked words a text holds; the share of them is the score the fake gives.
+func shares(text string, asked []string) int {
+	shared := 0
 	for _, word := range asked {
 		if strings.Contains(text, strings.Trim(word, "?.,!")) {
-			return true
+			shared++
 		}
 	}
-	return false
+	return shared
 }
