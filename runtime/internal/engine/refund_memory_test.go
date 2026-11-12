@@ -23,19 +23,19 @@ func ticketFrom(b *bench, customer string) string {
 	scriptRefund(b, 40)
 	about := func(req wire.MapRequest) (wire.MapResponse, error) {
 		if req.Part == wire.PartWith {
-			return wire.MapResponse{Input: map[string]any{"lastTopic": "refund"}, Reads: []string{"type"}}, nil
+			return wire.MapResponse{Input: map[string]any{lastTopicKey: refundTopic}, Reads: []string{topicRead}}, nil
 		}
-		return wire.MapResponse{Input: customer, Reads: []string{"input.customerId"}}, nil
+		return wire.MapResponse{Input: customer, Reads: []string{customerIDRead}}, nil
 	}
 	order := fmt.Sprintf("20%02d", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)))
 	b.stub.On("lookups.order", workertest.Script{
 		Map: mapTo(map[string]any{orderKey: order}, "input.orderId"),
 		Execute: outputs(map[string]any{
-			"id": order, totalKey: 40.0, "currency": fakeEUR, "status": "delivered",
+			"id": order, totalKey: 40.0, currencyKey: fakeEUR, "status": "delivered",
 		}).Execute,
 	})
 	b.stub.On("largeRefund", workertest.Script{
-		Map: mapTo(map[string]any{orderKey: order, amountKey: 40.0, "customer": customerName},
+		Map: mapTo(map[string]any{orderKey: order, amountKey: 40.0, subjectKind: customerName},
 			orderTotalRead, "order.id", "customer.name"),
 		Condition: func(wire.ConditionRequest) (wire.ConditionResponse, error) {
 			return wire.ConditionResponse{Result: false}, nil
@@ -89,7 +89,8 @@ func TestAc49Demo1Check2ASecondTicketGivesTheDraftTheNoteAndTakesTheSecondContac
 		maps := b.stub.CallsTo(workertest.EndpointMap, "reply")
 		var req wire.MapRequest
 		decodeRaw(t, maps[len(maps)-1].Raw, &req)
-		expect(t, "the note the draft step receives", asText(t, req.Context[notesPath]), `{"contacts":1,"lastTopic":"refund"}`)
+		received := asText(t, req.Context[notesPath])
+		expect(t, "the note the draft step receives", received, `{"contacts":1,"lastTopic":"refund"}`)
 		expect(t, "the second contact path", b.stepResult(second, flagPath).Status, events.StatusDone)
 		sent := named(b.events(second), events.NameNotifySent)
 		expect(t, "the line on the owner's list", len(sent) > 0 && sent[0].Value["to"] == "#support", true)

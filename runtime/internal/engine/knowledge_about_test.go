@@ -76,7 +76,7 @@ func withAbout(t *testing.T, read string, body func(b *bench, runID string)) {
 }
 
 func TestKnowledgeDriver8ASearchAboutASubjectFindsOnlyThatSubjectsPassages(t *testing.T) {
-	withAbout(t, "input.customerId", func(b *bench, runID string) {
+	withAbout(t, customerIDRead, func(b *bench, runID string) {
 		expect(t, "the run", b.status(runID), "completed")
 		data, _ := json.Marshal(b.stepResult(runID, searchID).Output)
 		if !strings.Contains(string(data), customerID+".md#1") || strings.Contains(string(data), "c-88") {
@@ -105,7 +105,7 @@ func TestKnowledgeGuardASearchAboutAnUntrustedValueIsRefused(t *testing.T) {
 }
 
 func TestKnowledgeSyncedIsSaidWithCountsWhenASetIsReadIn(t *testing.T) {
-	withAbout(t, "input.customerId", func(b *bench, runID string) {
+	withAbout(t, customerIDRead, func(b *bench, runID string) {
 		synced := named(b.events(runID), events.NameKnowledgeSynced)
 		if len(synced) != 1 || !strings.Contains(asText(t, synced[0]), `"documents":1`) ||
 			strings.Contains(asText(t, synced[0]), "Refund policy") {

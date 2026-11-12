@@ -69,7 +69,7 @@ func withMemoryLogged(t *testing.T, mode string, logger *slog.Logger, body func(
 func aboutReads(b *bench, path, read string) {
 	b.stub.On(path, workertest.Script{Map: func(req wire.MapRequest) (wire.MapResponse, error) {
 		if req.Part == wire.PartWith {
-			return wire.MapResponse{Input: map[string]any{"lastTopic": "delivery"}, Reads: []string{bodyRead}}, nil
+			return wire.MapResponse{Input: map[string]any{lastTopicKey: "delivery"}, Reads: []string{bodyRead}}, nil
 		}
 		value, _ := json.Marshal(req.Context["input"])
 		var input map[string]any
@@ -80,8 +80,8 @@ func aboutReads(b *bench, path, read string) {
 
 func TestMemoryGuard8ARunThatRecallsAndRemembersCarriesOnlyTheDigest(t *testing.T) {
 	withMemory(t, engine.ModeFakes, func(b *bench, _ *memorystep.Store) {
-		aboutReads(b, recallID, "input.customerId")
-		aboutReads(b, keepID, "input.customerId")
+		aboutReads(b, recallID, customerIDRead)
+		aboutReads(b, keepID, customerIDRead)
 		runID := b.runToRest(decodePlan(t, notesPlan(bothGrants)), map[string]any{
 			customerKey: customerID, freeTextKey: parcelLate,
 		})
@@ -103,8 +103,8 @@ func TestMemoryGuard8ARunThatRecallsAndRemembersCarriesOnlyTheDigest(t *testing.
 
 func TestMemoryGuard7AFakesRunSaysWouldRememberAndTheTopicIsUntrusted(t *testing.T) {
 	withMemory(t, engine.ModeFakes, func(b *bench, _ *memorystep.Store) {
-		aboutReads(b, recallID, "input.customerId")
-		aboutReads(b, keepID, "input.customerId")
+		aboutReads(b, recallID, customerIDRead)
+		aboutReads(b, keepID, customerIDRead)
 		runID := b.runToRest(decodePlan(t, notesPlan(bothGrants)), map[string]any{
 			customerKey: customerID, freeTextKey: "refund please",
 		})
@@ -131,8 +131,8 @@ func TestMemoryGuard4ARunWhoseAboutReadsFreeTextIsRefusedWithTheRulingBSentence(
 
 func TestMemoryALineItsPlanDoesNotGrantIsRefused(t *testing.T) {
 	withMemory(t, engine.ModeFakes, func(b *bench, _ *memorystep.Store) {
-		aboutReads(b, recallID, "input.customerId")
-		aboutReads(b, keepID, "input.customerId")
+		aboutReads(b, recallID, customerIDRead)
+		aboutReads(b, keepID, customerIDRead)
 		runID := b.runToRest(decodePlan(t, notesPlan(`["customer-notes:write"]`)), map[string]any{
 			customerKey: customerID, freeTextKey: "x",
 		})
