@@ -47,7 +47,7 @@
     "@baori/contract": "*",
     "@baori/view": "*",
     "@standard-schema/spec": "^1.0.0",
-    "yaml": "^2.8.0"
+    "yaml": "^2.9.1"
   },
   "peerDependencies": {
     "zod": "^4.0.0"

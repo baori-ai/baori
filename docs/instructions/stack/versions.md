@@ -42,9 +42,9 @@
 | typescript | node | ^5.9.0 | 5.9.3 | yes |
 | typescript-eslint | node | ^8.72.1 | 8.72.1 | yes |
 | vite | node | 8.3.6 | 8.3.6 | yes |
-| yaml | node | ^2.8.0 | 2.9.1 | yes |
-| yaml | node | ^2.8.0 | 2.9.1 | no |
-| yaml | node | ^2.8.0 | 2.9.1 | yes |
+| yaml | node | ^2.9.1 | 2.9.1 | yes |
+| yaml | node | ^2.9.1 | 2.9.1 | no |
+| yaml | node | ^2.9.1 | 2.9.1 | yes |
 | zod | node | ^4.6.0 | 4.6.7 | no |
 | zod | node | ^4.6.0 | 4.6.7 | yes |
 <!-- paqad:stack:versions:end -->
