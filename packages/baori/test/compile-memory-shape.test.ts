@@ -41,7 +41,7 @@ void test('FR-17: the first build writes the accepted shape to .baori/memory/<na
   })
 })
 
-void test('AC-22: a shape that renames a field stops the build until the memory has a new name', async () => {
+void test('AC-22, memory guard 10: a shape that renames a field stops the build until the memory has a new name', async () => {
   await withProject(async (root, edit) => {
     await build(root)
     edit('topics:', 'themes:')
@@ -54,7 +54,7 @@ void test('AC-22: a shape that renames a field stops the build until the memory 
   })
 })
 
-void test('AC-22: a shape that retypes a field stops the build with a sentence', async () => {
+void test('AC-22, memory guard 10: a shape that retypes a field stops the build with a sentence', async () => {
   await withProject(async (root, edit) => {
     await build(root)
     edit('z.string().max(200).optional()', 'z.number().optional()')
