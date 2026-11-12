@@ -12,11 +12,12 @@ type Scope struct {
 	mu        sync.Mutex
 	values    map[string]any
 	untrusted map[string]bool
+	input     []string
 }
 
-// New starts a scope with the run input.
-func New(input any) *Scope {
-	return &Scope{values: map[string]any{"input": input}, untrusted: map[string]bool{}}
+// New starts a scope with the run input and the input paths whose values are untrusted (ruling A), such as input.body.
+func New(input any, untrusted []string) *Scope {
+	return &Scope{values: map[string]any{"input": input}, untrusted: map[string]bool{}, input: untrusted}
 }
 
 // Set saves a step's output under its key.
@@ -40,7 +41,18 @@ func (s *Scope) ReadsUntrusted(reads []string) bool {
 	defer s.mu.Unlock()
 	for _, read := range reads {
 		head, _, _ := strings.Cut(read, ".")
-		if s.untrusted[head] {
+		if s.untrusted[head] || (head == "input" && s.readsUntrustedInput(read)) {
+			return true
+		}
+	}
+	return false
+}
+
+// readsUntrustedInput tells whether an input read reaches an untrusted field: the field itself, a part of it, or a
+// part of the input that holds it.
+func (s *Scope) readsUntrustedInput(read string) bool {
+	for _, path := range s.input {
+		if read == path || strings.HasPrefix(read, path+".") || strings.HasPrefix(path, read+".") {
 			return true
 		}
 	}

@@ -60,7 +60,7 @@ func inBubble(t *testing.T, body func(b *bench)) {
 	})
 }
 
-const planHead = `{"plan":1,"agent":"demo","version":"1.0.0","steps":[`
+const planHead = `{"plan":1,"agent":"demo","version":"1.0.0","input":{},"steps":[`
 
 func planOf(t *testing.T, steps ...string) *plan.Plan {
 	t.Helper()
