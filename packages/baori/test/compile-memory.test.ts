@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { BuildError, catalogCodes, type CatalogCode } from '../src/index.js'
 import { memoryCodes } from '../src/errors/memory/codes.js'
 import { kindOf } from './__fixtures__/compile.js'
-import { allGrants, compileMemoryDesk, usualFlow, type MemoryDesk } from './memory-support.js'
+import { allGrants, compileMemoryDesk, usualFlow, type MemoryDesk } from './cases/memory-support.js'
 
 const desk = (flow: string, extra: Partial<MemoryDesk> = {}): MemoryDesk => ({
   flow,

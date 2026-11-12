@@ -1,5 +1,5 @@
-import { compileWithWarnings, type Compiled } from '../src/compile/compile-agent.js'
-import { connectionsFile, projectWith, within } from './config-support.js'
+import { compileWithWarnings, type Compiled } from '../../src/compile/compile-agent.js'
+import { connectionsFile, projectWith, within } from '../config-support.js'
 
 /** The default CustomerNotes class file, under app/support/memory/. */
 export const notesClass = [
