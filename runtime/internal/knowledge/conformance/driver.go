@@ -226,11 +226,16 @@ func listed(t *testing.T, d wire.Driver) {
 func restarted(t *testing.T, h Harness) {
 	t.Helper()
 	d := h.Fresh()
-	if !d.Declare().Durable || h.Restart == nil {
-		t.Skip("skipped: not durable")
-	}
+	skipUnlessDurable(t, d.Declare().Durable && h.Restart != nil)
 	stored(t, d, tenantA, documentOf(policies, "folder", "refunds.md", "refund"))
 	if found := words(t, h.Restart(d), tenantA, policies, "refund", ""); len(found) != 1 {
 		t.Fatalf("after a restart %d passages are left", len(found))
+	}
+}
+
+func skipUnlessDurable(t *testing.T, durable bool) {
+	t.Helper()
+	if !durable {
+		t.Skip("skipped: not durable")
 	}
 }
