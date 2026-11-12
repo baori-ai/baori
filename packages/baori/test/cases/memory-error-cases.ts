@@ -3,7 +3,8 @@ import { allGrants, compileMemoryDesk, type MemoryDesk } from '../memory-support
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
 
-const recall = '.recall(CustomerNotes).about((c) => c.input.customerId)'
+/** The recall line about the customer. */
+export const recall = '.recall(CustomerNotes).about((c) => c.input.customerId)'
 const remember = `${recall}.remember(CustomerNotes)`
 
 const notes = (body: string): string =>
@@ -12,10 +13,12 @@ const notes = (body: string): string =>
 const policies = (body: string): string =>
   `import { Knowledge, folder, source } from 'BAORI'\nvoid folder\nvoid source\nexport class Policies extends Knowledge {\n${body}\n}\n`
 
-const run = (desk: Partial<MemoryDesk> & Pick<MemoryDesk, 'flow'>) => (): Promise<unknown> =>
+/** Compiles the desk project with every grant, unless the desk says otherwise. */
+export const run = (desk: Partial<MemoryDesk> & Pick<MemoryDesk, 'flow'>) => (): Promise<unknown> =>
   compileMemoryDesk({ ...allGrants, ...desk })
 
-const withNotes = (body: string, flow = recall): (() => Promise<unknown>) =>
+/** Compiles the desk with CustomerNotes given the class body. */
+export const withNotes = (body: string, flow = recall): (() => Promise<unknown>) =>
   run({ flow, files: { 'app/support/memory/CustomerNotes.ts': notes(body) } })
 
 const withPolicies = (body: string): (() => Promise<unknown>) =>

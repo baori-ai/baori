@@ -14,6 +14,7 @@ import { common, conditionOf, type Request, type Resolved } from '../resolve/req
 import { compact, propertiesOf, type JsonSchema } from '../scope.js'
 import { slotOf } from '../unit.js'
 import { checkGranted } from './grants.js'
+import { checkPurpose, checkShape } from './shape-rules.js'
 import { kindPattern, storeName, wholeNumber } from './store.js'
 
 const reservedKinds = ['thread', 'installation']
@@ -114,6 +115,9 @@ export function resolveMemory(request: Request): Resolved {
   const subject = subjectOf(request, memory, name)
   const parts = partsOf(request, shape)
   const keepDays = wholeNumber(cls, 'keepDays', memory.keepDays)
+  const maxKb = wholeNumber(cls, 'maxKb', memory.maxKb)
+  checkShape(cls, shape)
+  const purpose = checkPurpose(cls, 'Memory', memory.purpose)
   const step = compact({
     ...common(line),
     kind: 'memory',
@@ -128,8 +132,8 @@ export function resolveMemory(request: Request): Resolved {
     append: line.node.appendTo,
     shape,
     keepDays: keepDays ?? (hasPersonal(shape) ? DEFAULT_KEEP_DAYS : undefined),
-    maxKb: wholeNumber(cls, 'maxKb', memory.maxKb),
-    purpose: memory.purpose,
+    maxKb,
+    purpose,
   })
   const keys = line.node.verb === 'recall' ? [[line.where.key, shape] as const] : []
   const remembered = subject.reads === undefined ? undefined : ([name, subject.reads] as const)
