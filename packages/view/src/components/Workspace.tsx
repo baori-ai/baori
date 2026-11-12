@@ -81,7 +81,12 @@ const stageOf = (model: AppModel): ReactNode => {
         next={nextOf(model)}
         reel={model.reel}
       />
-      <Shelves run={state.run} rehearsal={model.reel !== undefined || state.run.mode !== 'live'} />
+      {state.panel === undefined ? (
+        <Shelves
+          run={state.run}
+          rehearsal={model.reel !== undefined || state.run.mode !== 'live'}
+        />
+      ) : null}
       {overlaysOf(model)}
     </div>
   )
