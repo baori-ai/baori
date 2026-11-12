@@ -31,6 +31,7 @@ void test('FR-50: the sentences of a plan come in flow order with their depth, f
       'refund',
       'reply',
       'rememberCustomerNotes',
+      'secondContact',
       'refundIssued',
     ],
   )

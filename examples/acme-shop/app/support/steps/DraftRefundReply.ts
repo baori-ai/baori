@@ -11,6 +11,7 @@ export class DraftRefundReply extends AiStep {
     name: z.string().meta({ dataClass: 'personal' }),
     orderId: z.string(),
     amount: z.number(),
+    contacts: z.number(),
   })
   readonly output = Reply
 }
