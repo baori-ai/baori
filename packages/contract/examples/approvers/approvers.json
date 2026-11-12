@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "people": {
+    "maya": {
+      "roles": ["finance"],
+      "channels": {
+        "slack": "U02FINANCE1"
+      }
+    },
+    "sara": {
+      "roles": ["support-lead"],
+      "channels": {
+        "slack": "U01SUPPORT1"
+      }
+    }
+  }
+}

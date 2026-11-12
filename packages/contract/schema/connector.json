@@ -74,6 +74,9 @@
     "webhook": {
       "$ref": "#/$defs/webhook"
     },
+    "approvals": {
+      "$ref": "#/$defs/approvals"
+    },
     "suite": {
       "type": "integer",
       "minimum": 1,
@@ -195,6 +198,28 @@
         "field": {
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        }
+      }
+    },
+    "approvals": {
+      "type": "object",
+      "required": ["channel", "scopes"],
+      "additionalProperties": false,
+      "description": "The approval channel the package carries: the guard's channel driver id, and the token scopes posting and updating a card needs. A package declaring it also declares webhook signing, since every answer arrives signed.",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "The guard's channel driver id, such as slack."
+        },
+        "scopes": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The token scopes the channel needs; each is listed under scopes too.",
+          "items": {
+            "$ref": "#/$defs/scope"
+          },
+          "uniqueItems": true
         }
       }
     },

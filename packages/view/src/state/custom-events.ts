@@ -120,6 +120,11 @@ const budgetStopped = (run: RunState, value: Value): RunState => ({
 
 const same = (run: RunState): RunState => run
 
+const answerRefused = (run: RunState, value: Value): RunState =>
+  noted(
+    `a ${stringOf(value, 'via') ?? 'channel'} answer was refused: ${stringOf(value, 'reason') ?? ''}`,
+  )(run, value)
+
 export const customHandlers: Readonly<
   Record<CustomName, (run: RunState, value: Value) => RunState>
 > = {
@@ -149,4 +154,5 @@ export const customHandlers: Readonly<
   'write.reconciled': written,
   'run.parked': parked,
   'connector.called': same,
+  'approval.answer_refused': answerRefused,
 }

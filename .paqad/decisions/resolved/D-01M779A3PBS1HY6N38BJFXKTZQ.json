@@ -1,0 +1,59 @@
+{
+  "id": "D-01M779A3PBS1HY6N38BJFXKTZQ",
+  "category": "architecture-path",
+  "title": "Where should the owner keep the list that says which Slack person is which approver?",
+  "context": "It decides whether adding or removing an approver needs a new release or takes effect at once, and how a change to the list is traced later, since whoever edits it decides who can approve. Planning recommends config: reviewable in git, released and rolled back like every setting, and no new signed-in write path before the sign-in package exists.",
+  "options": [
+    {
+      "option_key": "config",
+      "label": "In the project config files (config/approvers.ts compiled to approvers.json), checked in and reviewed with every release; the file history traces changes",
+      "one_line_preview": "In the project config files (config/approvers.ts compiled to approvers.json), checked in and reviewed with every release; the file history traces changes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "store",
+      "label": "In the running service's saved data, edited from the console without a release; every change recorded with who and when",
+      "one_line_preview": "In the running service's saved data, edited from the console without a release; every change recorded with who and when",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "config-then-console",
+      "label": "In the config files now, with console editing recorded as a later follow-up",
+      "one_line_preview": "In the config files now, with console editing recorded as a later follow-up",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "config",
+  "created_at": "2026-11-12T07:07:17.580Z",
+  "status": "resolved",
+  "change": "01M778JVM53HGXA10T5MRD83RG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet decided where an approver identity mapping lives; earlier approval answers only settled single-use and who may raise a budget."
+  },
+  "chosen": "config",
+  "rationale": "Owner chose config files",
+  "resolved_at": "2026-11-12T07:10:35.885Z",
+  "decision_id": "D-01M779A3PBS1HY6N38BJFXKTZQ",
+  "fingerprint": "sha256:835758167bde1bd9297e4f84bc018b5bde37e39fa5a759641aa1acb830f459b3",
+  "question": "Where should the owner keep the list that says which Slack person is which approver?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M778JVM53HGXA10T5MRD83RG",
+  "ttl_until": "2027-02-10T07:07:17.580Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "config",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T07:10:35.885Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose config files"
+  }
+}

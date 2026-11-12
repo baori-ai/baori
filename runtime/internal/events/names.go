@@ -62,6 +62,8 @@ const (
 	// NameConnectorCalled is one connector tool the guard ran, refused or tried without a usable answer, with no input
 	// and no answer on it.
 	NameConnectorCalled = "connector.called"
+	// NameApprovalAnswerRefused is an answer from a channel the guard refused, with nothing recorded on the approval.
+	NameApprovalAnswerRefused = "approval.answer_refused"
 )
 
 // The keys of a model.text value besides its step.

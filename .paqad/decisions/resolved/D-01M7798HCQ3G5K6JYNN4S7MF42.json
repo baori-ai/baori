@@ -1,0 +1,48 @@
+{
+  "id": "D-01M7798HCQ3G5K6JYNN4S7MF42",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new Slack approver mapping",
+  "context": "Chief architect: The two claims mostly fit, but the security claim is a must-level rule on how an approver is resolved, so the owner decides. The key shape (workspace id plus user id, workspace checked against the connection) must hold wherever the mapping lives. Where it lives (project config read like connections, or the runtime store) is the separate owner question below, which three seats asked.\n\nTarget: new Slack approver mapping\n- security-auditor: The mapping is keyed by Slack workspace (team) id plus Slack user id, and an answer whose team id does not match the connection's workspace is refused; display names and emails are never used to resolve an approver.\n- application-architect: The Slack user id to approver identity mapping is one config or store shape chosen at spec freeze, read the way connections are read (.baori/connections.json and config/*.ts), with its technical page section added.\n\n[expert-conflict-fork:bb7dffc855e8e939]",
+  "options": [
+    {
+      "option_key": "the-mapping-is-keyed-by-slack-workspace-",
+      "label": "The mapping is keyed by Slack workspace (team) id plus Slack user id, and an answer whose team id does not match the connection's workspace is refused; display names and emails are never used to resolve an approver. — security-auditor",
+      "one_line_preview": "The mapping is keyed by Slack workspace (team) id plus Slack user id, and an answer whose team id does not match the connection's workspace is refused; display names and emails are never used to resolve an approver. — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "the-slack-user-id-to-approver-identity-m",
+      "label": "The Slack user id to approver identity mapping is one config or store shape chosen at spec freeze, read the way connections are read (.baori/connections.json and config/*.ts), with its technical page section added. — application-architect",
+      "one_line_preview": "The Slack user id to approver identity mapping is one config or store shape chosen at spec freeze, read the way connections are read (.baori/connections.json and config/*.ts), with its technical page section added. — application-architect",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "the-mapping-is-keyed-by-slack-workspace-",
+  "created_at": "2026-11-12T07:06:26.071Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M778JVM53HGXA10T5MRD83RG",
+  "chosen": "the-slack-user-id-to-approver-identity-m",
+  "rationale": "Owner chose user id only, no workspace check",
+  "resolved_at": "2026-11-12T07:10:35.478Z",
+  "decision_id": "D-01M7798HCQ3G5K6JYNN4S7MF42",
+  "fingerprint": "sha256:8af57904ef0f7f4a36e5e816889dcd3443633a6a4526e36f785698404625dc76",
+  "question": "Experts disagree on new Slack approver mapping",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M778JVM53HGXA10T5MRD83RG",
+  "ttl_until": "2026-12-12T07:06:26.071Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "the-slack-user-id-to-approver-identity-m",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T07:10:35.478Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose user id only, no workspace check"
+  }
+}
