@@ -83,7 +83,7 @@ const closeOf = (code, open) => {
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SOURCE = /^packages\/[^/]+\/src\/.*\.(ts|mts|js|mjs)$/;
-const SKIP = /(^|\/)__fixtures__\/|\.(test|spec)\.[cm]?[jt]s$/;
+const SKIP = /^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|\.(test|spec)\.[cm]?[jt]s$/;
 const QUIET = /\blogLevel\s*:\s*['"](error|silent)['"]/;
 
 for (const file of files) {
