@@ -3,12 +3,15 @@ package main
 import (
 	"crypto/rand"
 	"fmt"
+	"os"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/store"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
+	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
 )
@@ -16,9 +19,10 @@ import (
 // engineParts are the parts of the engine read from the guard's options and environment: the live models, the month
 // spend record they keep and the memory store.
 type engineParts struct {
-	live   *engine.Models
-	spend  store.Spend
-	memory *memorystep.Store
+	live      *engine.Models
+	spend     store.Spend
+	memory    *memorystep.Store
+	knowledge *knowledgestep.Store
 }
 
 func enginePartsOf(s serving, table *connections.Table) (engineParts, error) {
@@ -27,7 +31,17 @@ func enginePartsOf(s serving, table *connections.Table) (engineParts, error) {
 		return engineParts{}, err
 	}
 	remembered, err := memoryOf(s)
-	return engineParts{live: models, spend: spend, memory: remembered}, err
+	return engineParts{live: models, spend: spend, memory: remembered, knowledge: knowledgeOf(s)}, err
+}
+
+// knowledgeOf is the knowledge store search lines run on. Fakes mode keeps documents for the dev session in the fake
+// driver and reads folder sources in from the project the guard runs in, with no key and no model. Live mode has no
+// driver until one is configured, so a search there fails with a sentence.
+func knowledgeOf(s serving) *knowledgestep.Store {
+	if s.options.mode == engine.ModeLive {
+		return nil
+	}
+	return &knowledgestep.Store{Driver: knowledgefake.New(), Name: knowledgefake.Name, Folders: os.DirFS(".")}
 }
 
 // memoryOf is the memory store memory lines run on. Fakes mode keeps memory for the dev session in the fake driver,

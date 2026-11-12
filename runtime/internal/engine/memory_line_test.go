@@ -57,7 +57,7 @@ func withMemory(t *testing.T, mode string, body func(b *bench, store *memorystep
 func aboutReads(b *bench, path, read string) {
 	b.stub.On(path, workertest.Script{Map: func(req wire.MapRequest) (wire.MapResponse, error) {
 		if req.Part == wire.PartWith {
-			return wire.MapResponse{Input: map[string]any{"lastTopic": "refund"}, Reads: []string{"input.body"}}, nil
+			return wire.MapResponse{Input: map[string]any{"lastTopic": "delivery"}, Reads: []string{"input.body"}}, nil
 		}
 		value, _ := json.Marshal(req.Context["input"])
 		var input map[string]any

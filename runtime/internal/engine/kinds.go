@@ -20,18 +20,19 @@ import (
 
 func kindTable() map[string]kind {
 	return map[string]kind{
-		plan.KindTool:     {mapped: true, leaf: (*runner).runGrantedTool},
-		plan.KindCode:     {mapped: true, leaf: (*runner).runCode},
-		plan.KindAI:       {mapped: true, leaf: (*runner).runAI},
-		plan.KindGate:     {ownCondition: true, leaf: (*runner).runGate},
-		plan.KindApproval: {mapped: true, ownCondition: true, leaf: (*runner).runApproval},
-		plan.KindNotify:   {mapped: true, leaf: (*runner).runNotify},
-		plan.KindWait:     {leaf: (*runner).runWait},
-		plan.KindWaitFor:  {leaf: (*runner).runWaitFor},
-		plan.KindSequence: {group: (*runner).runSequence},
-		plan.KindParallel: {group: (*runner).runParallel},
-		plan.KindAgent:    {mapped: true, group: (*runner).runAgent, announce: (*runner).announceAgent},
-		plan.KindMemory:   {leaf: (*runner).runMemory},
+		plan.KindTool:      {mapped: true, leaf: (*runner).runGrantedTool},
+		plan.KindCode:      {mapped: true, leaf: (*runner).runCode},
+		plan.KindAI:        {mapped: true, leaf: (*runner).runAI},
+		plan.KindGate:      {ownCondition: true, leaf: (*runner).runGate},
+		plan.KindApproval:  {mapped: true, ownCondition: true, leaf: (*runner).runApproval},
+		plan.KindNotify:    {mapped: true, leaf: (*runner).runNotify},
+		plan.KindWait:      {leaf: (*runner).runWait},
+		plan.KindWaitFor:   {leaf: (*runner).runWaitFor},
+		plan.KindSequence:  {group: (*runner).runSequence},
+		plan.KindParallel:  {group: (*runner).runParallel},
+		plan.KindAgent:     {mapped: true, group: (*runner).runAgent, announce: (*runner).announceAgent},
+		plan.KindMemory:    {leaf: (*runner).runMemory},
+		plan.KindKnowledge: {leaf: (*runner).runKnowledge},
 	}
 }
 
