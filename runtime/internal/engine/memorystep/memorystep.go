@@ -38,6 +38,15 @@ type Store struct {
 	seeded map[string]bool
 }
 
+// SubjectKey is the key subject ids are digested under, so a digest in an event matches the key of the record. A
+// guard with no memory store has none.
+func (s *Store) SubjectKey() []byte {
+	if s == nil {
+		return nil
+	}
+	return s.Key
+}
+
 // Line is one memory line as the worker mapped it: the subject .about gave and whether it read anything untrusted,
 // the fields .with gave and those it read from untrusted input, who writes, and the operation id of a remember.
 type Line struct {

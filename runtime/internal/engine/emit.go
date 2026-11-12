@@ -35,7 +35,7 @@ const (
 func (r *runner) append(e events.Event, trace *events.Trace) {
 	stamped := e
 	if r.hidden != nil {
-		stamped = r.hidden.event(e)
+		stamped = r.hidden.Event(e)
 	}
 	stamped.RunID = r.run.ID
 	stamped.Timestamp = events.Stamp{Time: r.e.options.Clock.Now()}
@@ -75,7 +75,7 @@ func refAt(a at, attempt int) *events.StepRef {
 
 func (r *runner) emitStarted(a at, attempt int) {
 	if a.step.Kind == plan.KindAgent {
-		r.hidden.learn(plan.InputRoot, a.input)
+		r.hidden.Learn(plan.InputRoot, a.input)
 	}
 	r.emit(a, events.Event{
 		Type: events.TypeStepStarted, StepName: a.path, Step: refAt(a, attempt),
@@ -99,7 +99,7 @@ func (r *runner) emitFinished(a at, res store.StepResult) {
 	})
 	if res.Status == events.StatusFailed || res.Status == store.StepRefused {
 		r.e.options.Logger.Warn("a step did not finish",
-			slog.String("runId", r.run.ID), slog.String("stepId", a.path), slog.String("error", r.hidden.text(res.Error)))
+			slog.String("runId", r.run.ID), slog.String("stepId", a.path), slog.String("error", r.hidden.Text(res.Error)))
 	}
 }
 
