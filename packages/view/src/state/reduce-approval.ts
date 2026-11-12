@@ -23,7 +23,7 @@ const stringsOf = (value: Value, key: string): readonly string[] => {
   return Array.isArray(found) ? found.filter((item) => typeof item === 'string') : []
 }
 
-const numberOf = (value: Value, key: string): number | undefined => {
+export const numberOf = (value: Value, key: string): number | undefined => {
   const found = value[key]
   return typeof found === 'number' ? found : undefined
 }
