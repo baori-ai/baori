@@ -93,7 +93,8 @@ func wireStatus(status string) string {
 func (r *runner) emitFinished(a at, res store.StepResult) {
 	r.emit(a, events.Event{
 		Type: events.TypeStepFinished, StepName: a.path, Step: refAt(a, res.Attempt), Status: wireStatus(res.Status),
-		Output: shownOutput(a.step, res.Output), Error: res.Error, Cost: res.Cost, Untrusted: res.Untrusted,
+		Output: shownOutput(a.step, res.Output), Error: res.Error, Cost: res.Cost,
+		Untrusted:  res.Untrusted || len(res.UntrustedFields) > 0,
 		DurationMs: events.Millis(r.e.options.Clock.Now().Sub(a.started)),
 	})
 	if res.Status == events.StatusFailed || res.Status == store.StepRefused {

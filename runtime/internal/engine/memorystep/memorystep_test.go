@@ -150,7 +150,7 @@ func TestMemoryRuleCTheDriverNeverHoldsAPersonalFieldInClearAndAChangedKeyKeepsT
 func TestMemoryRecallOfASubjectSeenForTheFirstTimeGivesTheDefaults(t *testing.T) {
 	outcome := run(t, storeOn(t, fake.New(), false), line(plan.VerbRecall, ""))
 	if !reflect.DeepEqual(outcome.Output, map[string]any{contacts: 0.0}) || outcome.Value["defaults"] != true ||
-		outcome.Untrusted {
+		len(outcome.UntrustedFields) > 0 {
 		t.Fatalf("got %+v", outcome)
 	}
 }
@@ -161,7 +161,7 @@ func TestMemoryGuard5AFieldRememberedFromUntrustedInputRecallsUntrusted(t *testi
 	given.Untrusted = []string{topic}
 	run(t, store, given)
 	recalled := run(t, store, line(plan.VerbRecall, ""))
-	if !recalled.Untrusted || !reflect.DeepEqual(recalled.Value["untrusted"], []string{topic}) {
+	if !reflect.DeepEqual(recalled.UntrustedFields, []string{topic}) || !reflect.DeepEqual(recalled.Value["untrusted"], []string{topic}) {
 		t.Fatalf("got %+v", recalled)
 	}
 }
