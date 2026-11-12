@@ -26,8 +26,11 @@ const stubNamed = (label: string, from: readonly GraphStub[] = stubs): GraphStub
 
 void test('AC-55: every tool and channel of the refund plan has a stub, a lock only on tools', () => {
   const ends = closed.nodes.filter(({ kind }) => kind === 'tool' || kind === 'channel')
-  assert.deepEqual(stubs.map(({ label }) => label).sort(), ends.map(({ label }) => label).sort())
+  const labels = [...new Set(stubs.map(({ label }) => label))].sort()
+  assert.deepEqual(labels, ends.map(({ label }) => label).sort())
   for (const stub of stubs) assert.equal(stub.lock, stub.word === 'tool', stub.label)
+  const slack = stubs.filter(({ label }) => label === 'slack').map(({ from }) => from)
+  assert.deepEqual(slack.sort(), ['refundIssued', 'secondContact'])
 })
 
 void test('AC-55: with the panel open no line runs to the right edge, and nothing else moves', () => {
