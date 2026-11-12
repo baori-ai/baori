@@ -11,9 +11,11 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
+	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -85,13 +87,21 @@ func wireStatus(status string) string {
 func (r *runner) emitFinished(a at, res store.StepResult) {
 	r.emit(a, events.Event{
 		Type: events.TypeStepFinished, StepName: a.path, Step: refAt(a, res.Attempt), Status: wireStatus(res.Status),
-		Output: res.Output, Error: res.Error, Cost: res.Cost, Untrusted: res.Untrusted,
+		Output: shownOutput(a.step, res.Output), Error: res.Error, Cost: res.Cost, Untrusted: res.Untrusted,
 		DurationMs: events.Millis(r.e.options.Clock.Now().Sub(a.started)),
 	})
 	if res.Status == events.StatusFailed || res.Status == store.StepRefused {
 		r.e.options.Logger.Warn("a step did not finish",
 			slog.String("runId", r.run.ID), slog.String("stepId", a.path), slog.String("error", res.Error))
 	}
+}
+
+// shownOutput is a step's output as an event may carry it: a memory line's without its personal fields.
+func shownOutput(s *plan.Step, output any) any {
+	if s.Kind == plan.KindMemory {
+		return memorystep.Shown(s, output)
+	}
+	return output
 }
 
 func (r *runner) emitCost(a at, res store.StepResult) {
