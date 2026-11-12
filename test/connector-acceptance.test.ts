@@ -203,10 +203,11 @@ void test('AC-10: with a committed pin and no key the build passes and says in o
   ])
 })
 
-void test('AC-51: acme-shop names no connector tool and no connector driver, so its agents play as before', () => {
+void test('AC-51: acme-shop names no connector tool and no connector driver but the Slack approval channel, so its agents play as before', () => {
   const shop = join(repo, 'examples/acme-shop')
   const config = readFileSync(join(shop, 'config/connections.ts'), 'utf8')
-  assert.doesNotMatch(config, /driver: '(mcp|openapi|stripe|slack)'/u)
+  assert.doesNotMatch(config, /driver: '(mcp|openapi|stripe)'/u)
+  assert.deepEqual(config.match(/driver: 'slack'/gu), ["driver: 'slack'"])
   const refund = readFileSync(join(shop, 'app/support/agents/refund/agent.yaml'), 'utf8')
   assert.doesNotMatch(refund, /^ {2}[a-z-]+\/[a-z-]+:/mu)
   assert.match(refund, /^ {2}issue-refund:\n {4}access: write\n/mu)

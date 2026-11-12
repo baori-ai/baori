@@ -22,15 +22,15 @@ const baori = (cwd: string, ...args: string[]) =>
 const planIn = (root: string, agent: string): string =>
   readFileSync(join(root, '.baori/plans', `${agent}.json`), 'utf8')
 
-/** Installs the Anthropic driver's metadata package in a project and lists it, as acme-shop does. */
-function installModelDriver(root: string): void {
-  const name = '@baori/model-anthropic'
-  cpSync(join(repo, 'packages/model-anthropic'), join(root, 'node_modules', name), {
-    recursive: true,
-  })
+/** Installs the Anthropic and Slack metadata packages in a project and lists them, as acme-shop does. */
+function installDriverPackages(root: string): void {
   const file = join(root, 'package.json')
   const manifest = JSON.parse(readFileSync(file, 'utf8')) as { dependencies?: object }
-  manifest.dependencies = { ...manifest.dependencies, [name]: '*' }
+  for (const folder of ['model-anthropic', 'connector-slack']) {
+    const name = `@baori/${folder}`
+    cpSync(join(repo, 'packages', folder), join(root, 'node_modules', name), { recursive: true })
+    manifest.dependencies = { ...manifest.dependencies, [name]: '*' }
+  }
   writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n')
 }
 
@@ -52,7 +52,7 @@ void test('AC-18: plans land in .baori/plans, and two builds and a copy elsewher
   cpSync(join(shop, 'baori.config.ts'), join(elsewhere.root, 'baori.config.ts'))
   cpSync(join(shop, 'config'), join(elsewhere.root, 'config'), { recursive: true })
   cpSync(join(shop, 'entries'), join(elsewhere.root, 'entries'), { recursive: true })
-  installModelDriver(elsewhere.root)
+  installDriverPackages(elsewhere.root)
   const run = spawnSync(process.execPath, [elsewhere.bin, 'build'], {
     cwd: elsewhere.root,
     encoding: 'utf8',
@@ -161,7 +161,7 @@ const pins: readonly [string, string][] = [
   ],
   [
     'packages/contract/examples/refund/plan.json',
-    'cc8edc37d8b806e0c41a1c92a880e422b42a41c727d288a4151e1708f31ca939',
+    '7c001a8cd2c407eb6445ef3cc8eb68e3fc2d55190a3b92bc1c9ad04b91f646dc',
   ],
 ]
 
