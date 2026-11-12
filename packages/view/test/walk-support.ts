@@ -22,16 +22,20 @@ export interface Violation {
   readonly help: string
 }
 
+export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] as const
+
 export const axeViolations = async (page: Page): Promise<readonly Violation[]> => {
   await page.evaluate(axeSource)
-  return page.evaluate(async () => {
-    const found = await (
-      globalThis as unknown as {
-        axe: { run: () => Promise<{ violations: { id: string; help: string }[] }> }
+  return page.evaluate(
+    async (tags) => {
+      const { axe } = globalThis as unknown as {
+        axe: { run: (context: Document, options: object) => Promise<{ violations: Violation[] }> }
       }
-    ).axe.run()
-    return found.violations.map(({ id, help }) => ({ id, help }))
-  })
+      const { violations } = await axe.run(document, { runOnly: { type: 'tag', values: tags } })
+      return violations.map(({ id, help }) => ({ id, help }))
+    },
+    [...AXE_TAGS],
+  )
 }
 
 export const liveWord = (page: Page, word: string): Promise<unknown> =>
