@@ -140,3 +140,24 @@ void test('AC-3: a broken agent.yaml or OpenAPI spec echoes no source text in th
     }
   })
 })
+
+void test('AC-3: an alias with no anchor names the file, line and column and echoes no source text', () => {
+  const aliasManifest = 'agent: solo\nsteps:\n  - *sk-live-SECRET\n'
+  const aliasSpec = 'openapi: 3.1.0\npaths:\n  /a: *sk-live-SECRET\n'
+  return within({ [manifestFile]: aliasManifest, 'specs/desk.yaml': aliasSpec }, async (root) => {
+    const project = await loadProject(root)
+    const manifest = thrown(() => project.manifest('solo'), 'invalid-manifest')
+    const spec = thrown(
+      () => readSpec(root, 'desk', 'specs/desk.yaml'),
+      'connector-spec-unreadable',
+    )
+    assert.ok(manifest.message.includes(`${manifestFile} `), manifest.message)
+    assert.ok(spec.message.includes('specs/desk.yaml '), spec.message)
+    assert.match(manifest.message, /does not parse as YAML at line 3, column 5\b/)
+    assert.match(spec.message, /does not parse as YAML at line 3, column 7\b/)
+    for (const error of [manifest, spec]) {
+      assert.ok(error.cause instanceof YAMLParseError)
+      for (const text of chainOf(error)) assert.equal(text.includes('SECRET'), false, text)
+    }
+  })
+})
