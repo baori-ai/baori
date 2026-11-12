@@ -55,6 +55,11 @@ export const memoryCases: readonly Case[] = [
     withNotes(`  override readonly subject = 'thread'\n  override readonly shape = z.object({})`),
   ],
   [
+    'memory-about-untrusted',
+    'an about that reads free text of the input',
+    run({ flow: '.recall(CustomerNotes).about((c) => c.input.question)' }),
+  ],
+  [
     'store-bad-name',
     'a package prefix that is not a name',
     withNotes(

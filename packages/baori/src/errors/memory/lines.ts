@@ -82,3 +82,14 @@ export function fieldType(where: Where, field: string, part: string): BuildError
       `${where.cls} is not one. Change the field in the shape, or name another field.`,
   )
 }
+
+/** Ruling B: an .about() that reads a value the caller wrote as free text. */
+export function aboutUntrusted(where: Where, path: string): BuildError {
+  return new BuildError(
+    'memory-about-untrusted',
+    `.about() ${place(where)} reads ${path}, which is untrusted, and only a trusted value may ` +
+      'name the subject (ruling B), so a caller cannot ask for someone else. Read an id, a ' +
+      'number or a fixed choice instead, or mark the input field .meta({ trusted: true }) when ' +
+      'it is an id the caller cannot choose freely.',
+  )
+}

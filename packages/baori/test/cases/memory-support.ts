@@ -1,4 +1,7 @@
+import assert from 'node:assert/strict'
+
 import { compileWithWarnings, type Compiled } from '../../src/compile/compile-agent.js'
+import { BuildError, type CatalogCode } from '../../src/index.js'
 import { connectionsFile, projectWith, within } from '../config-support.js'
 
 /** The default CustomerNotes class file, under app/support/memory/. */
@@ -103,3 +106,15 @@ export const allGrants = {
   memory: ['customer-notes:read', 'customer-notes:write'],
   knowledge: ['policies:read'],
 } as const
+
+/** The message of the build error a run stops with, checked against its catalog code. */
+export async function refusal(run: Promise<unknown>, code: CatalogCode): Promise<string> {
+  try {
+    await run
+  } catch (error) {
+    assert.ok(error instanceof BuildError, String(error))
+    assert.equal(error.code, code, error.message)
+    return error.message
+  }
+  return assert.fail(`the build did not refuse with ${code}`)
+}

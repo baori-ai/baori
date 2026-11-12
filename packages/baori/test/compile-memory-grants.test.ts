@@ -1,19 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { BuildError, type CatalogCode } from '../src/index.js'
-import { allGrants, compileMemoryDesk, notesClass, usualFlow } from './cases/memory-support.js'
-
-async function refusal(run: Promise<unknown>, code: CatalogCode): Promise<string> {
-  try {
-    await run
-  } catch (error) {
-    assert.ok(error instanceof BuildError, String(error))
-    assert.equal(error.code, code, error.message)
-    return error.message
-  }
-  return assert.fail(`the build did not refuse with ${code}`)
-}
+import {
+  allGrants,
+  compileMemoryDesk,
+  notesClass,
+  refusal,
+  usualFlow,
+} from './cases/memory-support.js'
 
 const recall = '.recall(CustomerNotes).about((c) => c.input.customerId)'
 
