@@ -32,8 +32,8 @@ void test('AC-24: rule 004 holds the base classes of the naming rule', () => {
   assert.deepEqual(listIn(read(`${scripts}code-shape/004-code-under-app.mjs`), BASES), bases())
 })
 
-void test('AC-24: rule 005 holds all twelve kind folders of project/layout.ts', () => {
-  assert.equal(kinds().length, 12)
+void test('AC-24: rule 005 holds all fourteen kind folders of project/layout.ts', () => {
+  assert.equal(kinds().length, 14)
   assert.deepEqual(listIn(read(`${scripts}code-shape/005-cross-module-import.mjs`), KINDS), kinds())
 })
 
