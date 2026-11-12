@@ -37,7 +37,7 @@ func lineOf(verb, op string) memorystep.Line {
 			Shape: json.RawMessage(guardShape), MaxKb: 1,
 		},
 		Subject: c42, Op: op, With: map[string]any{},
-		Writer: memory.Writer{Now: noon, Run: runID, Agent: "refund"},
+		Writer: memory.Writer{Now: noonOf(), Run: runID, Agent: agentName},
 	}
 }
 
@@ -57,7 +57,11 @@ func recalled(t *testing.T, s *memorystep.Store) memorystep.Outcome {
 
 // Guard runs the ten guard checks against a driver, the fake in this run.
 func Guard(t *testing.T, fresh func() wire.Driver) {
-	g := func(t *testing.T) *memorystep.Store { return storeOver(t, fresh(), false) }
+	t.Helper()
+	g := func(t *testing.T) *memorystep.Store {
+		t.Helper()
+		return storeOver(t, fresh(), false)
+	}
 	t.Run("1 increment counts once when the write is retried", func(t *testing.T) { incrementOnce(t, g(t)) })
 	t.Run("2 append stops at the shape's maximum and each item carries the guard's date", func(t *testing.T) {
 		appendCapped(t, g(t))
@@ -80,6 +84,7 @@ func Guard(t *testing.T, fresh func() wire.Driver) {
 }
 
 func incrementOnce(t *testing.T, s *memorystep.Store) {
+	t.Helper()
 	line := lineOf(remember, "op-1")
 	line.Step.Increment = []string{"contacts"}
 	run(t, s, line)
@@ -90,34 +95,37 @@ func incrementOnce(t *testing.T, s *memorystep.Store) {
 }
 
 func appendCapped(t *testing.T, s *memorystep.Store) {
+	t.Helper()
 	for i, topic := range []string{"a", "b", "c"} {
 		line := lineOf(remember, "op-"+topic)
 		line.Step.Append = []string{"topics"}
 		line.With = map[string]any{"topics": []any{topic}}
-		line.Writer.Now = noon.Add(time.Duration(i) * time.Hour)
+		line.Writer.Now = noonOf().Add(time.Duration(i) * time.Hour)
 		run(t, s, line)
 	}
 	record, _, _ := s.Driver.Get(context.Background(), memory.KeyOf(notes, kind, memory.Digest(s.Key, kind, c42)))
 	dates := record.Body.Envelope.Dates["topics"]
 	if got := recalled(t, s).Output["topics"]; !reflect.DeepEqual(got, []any{"a", "b"}) || len(dates) != 2 ||
-		!dates[1].Equal(noon.Add(time.Hour)) {
+		!dates[1].Equal(noonOf().Add(time.Hour)) {
 		t.Fatalf("topics %v dated %v", got, dates)
 	}
 }
 
 func pastCap(t *testing.T, s *memorystep.Store) {
+	t.Helper()
 	line := lineOf(remember, "op-1")
-	line.With = map[string]any{"lastTopic": strings.Repeat("x", 1500)}
+	line.With = map[string]any{topicField: strings.Repeat("x", 1500)}
 	_, err := memorystep.Run(context.Background(), s, line)
 	if err == nil {
 		t.Fatal("a write past the cap was taken")
 	}
-	if got := recalled(t, s).Output["lastTopic"]; got != nil {
+	if got := recalled(t, s).Output[topicField]; got != nil {
 		t.Fatalf("the refused write left %v", got)
 	}
 }
 
 func untrustedSubject(t *testing.T, s *memorystep.Store) {
+	t.Helper()
 	line := lineOf(recall, "")
 	line.SubjectUntrusted, line.SubjectReads = true, []string{"input.body"}
 	if _, err := memorystep.Run(context.Background(), s, line); !errors.Is(err, memory.ErrSubject) {
@@ -126,46 +134,51 @@ func untrustedSubject(t *testing.T, s *memorystep.Store) {
 }
 
 func untrustedField(t *testing.T, s *memorystep.Store) {
+	t.Helper()
 	line := lineOf(remember, "op-1")
-	line.With = map[string]any{"lastTopic": "refund"}
-	line.Untrusted = []string{"lastTopic"}
+	line.With = map[string]any{topicField: agentName}
+	line.Untrusted = []string{topicField}
 	line.Step.Increment = []string{"contacts"}
 	run(t, s, line)
-	if got := recalled(t, s).UntrustedFields; !reflect.DeepEqual(got, []string{"lastTopic"}) {
+	if got := recalled(t, s).UntrustedFields; !reflect.DeepEqual(got, []string{topicField}) {
 		t.Fatalf("untrusted fields %v, want lastTopic alone", got)
 	}
 }
 
 func marked(t *testing.T, s *memorystep.Store) {
-	subject := wire.Subject{Tenant: memory.DefaultTenant, SubjectKind: kind, SubjectDigest: memory.Digest(s.Key, kind, c42)}
-	if err := memory.Mark(context.Background(), s.Driver, subject, noon); err != nil {
+	t.Helper()
+	digest := memory.Digest(s.Key, kind, c42)
+	subject := wire.Subject{Tenant: memory.DefaultTenant, SubjectKind: kind, SubjectDigest: digest}
+	if err := memory.Mark(context.Background(), s.Driver, subject, noonOf()); err != nil {
 		t.Fatal(err)
 	}
 	line := lineOf(remember, "op-1")
-	line.With = map[string]any{"lastTopic": "refund"}
+	line.With = map[string]any{topicField: agentName}
 	if outcome := run(t, s, line); outcome.Value["marker"] != true {
 		t.Fatalf("the remember said %v", outcome.Value)
 	}
-	if got := recalled(t, s).Output["lastTopic"]; got != nil {
+	if got := recalled(t, s).Output[topicField]; got != nil {
 		t.Fatalf("a marked subject was written: %v", got)
 	}
 }
 
 func nothingReal(t *testing.T, session wire.Driver) {
+	t.Helper()
 	if session.Declare().Durable {
 		t.Fatal("the session store of a fakes run declares itself durable")
 	}
 	s := storeOver(t, session, false)
 	line := lineOf(remember, "op-1")
-	line.With = map[string]any{"lastTopic": "refund"}
+	line.With = map[string]any{topicField: agentName}
 	if outcome := run(t, s, line); outcome.Value["wouldRemember"] != true || outcome.Value["store"] != s.Name {
 		t.Fatalf("a fakes run said %v", outcome.Value)
 	}
 }
 
 func noSubjectID(t *testing.T, s *memorystep.Store) {
+	t.Helper()
 	line := lineOf(remember, "op-1")
-	line.With = map[string]any{"lastTopic": "refund", "email": "ann@example.com"}
+	line.With = map[string]any{topicField: agentName, "email": "ann@example.com"}
 	values := []map[string]any{run(t, s, line).Value, recalled(t, s).Value}
 	data, _ := json.Marshal(values)
 	if strings.Contains(string(data), c42) || !strings.Contains(string(data), memory.Digest(s.Key, kind, c42)) {
@@ -174,18 +187,20 @@ func noSubjectID(t *testing.T, s *memorystep.Store) {
 }
 
 func erased(t *testing.T, s *memorystep.Store) {
+	t.Helper()
 	runs := storememory.New()
 	if err := runs.CreateRun(store.Run{ID: runID, Input: map[string]any{"customerId": c42}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := runs.AppendEvent(runID, events.Event{Type: events.TypeRunStarted, Input: map[string]any{"q": "x"}}); err != nil {
+	started := events.Event{Type: events.TypeRunStarted, Input: map[string]any{"q": "x"}}
+	if _, err := runs.AppendEvent(runID, started); err != nil {
 		t.Fatal(err)
 	}
 	if err := runs.TagSubject(runID, kind+":"+memory.Digest(s.Key, kind, c42)); err != nil {
 		t.Fatal(err)
 	}
 	line := lineOf(remember, "op-1")
-	line.With = map[string]any{"lastTopic": "refund"}
+	line.With = map[string]any{topicField: agentName}
 	run(t, s, line)
 	service := &subjects.Service{Store: runs, Memory: s}
 	if _, err := service.Erase(context.Background(), subjects.Asked{Kind: kind, ID: c42}); err != nil {

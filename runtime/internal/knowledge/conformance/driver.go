@@ -25,14 +25,17 @@ const (
 	policies = "policies"
 	contract = "contracts"
 	kind     = "customer"
+	internal = "internal"
 )
 
-var day = time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+func dayOf() time.Time {
+	return time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+}
 
 func passage(document, address, text string) wire.Passage {
 	return wire.Passage{
 		Text: text, Address: address, Document: document, Source: wire.PassageSource{Name: "Refund policy"},
-		DataClass: "internal", Date: day, Version: "v1", Untrusted: true,
+		DataClass: internal, Date: dayOf(), Version: "v1", Untrusted: true,
 	}
 }
 
@@ -72,6 +75,7 @@ func words(t *testing.T, d wire.Driver, tenant, set, asked, digest string) []wir
 
 // Driver runs the ten driver checks.
 func Driver(t *testing.T, h Harness) {
+	t.Helper()
 	t.Run("1 what is stored comes back whole with address, source, data class and version", func(t *testing.T) {
 		whole(t, h.Fresh())
 	})
@@ -99,6 +103,7 @@ func Driver(t *testing.T, h Harness) {
 }
 
 func whole(t *testing.T, d wire.Driver) {
+	t.Helper()
 	document := documentOf(policies, "folder", "refunds.md", "digital goods get a refund within 14 days")
 	stored(t, d, tenantA, document)
 	found := words(t, d, tenantA, policies, "refund", "")
@@ -113,6 +118,7 @@ func whole(t *testing.T, d wire.Driver) {
 }
 
 func replaced(t *testing.T, d wire.Driver) {
+	t.Helper()
 	stored(t, d, tenantA, documentOf(policies, "folder", "refunds.md", "the old refund text"))
 	newer := documentOf(policies, "folder", "refunds.md", "the new refund text")
 	newer.Version = "v2"
@@ -124,6 +130,7 @@ func replaced(t *testing.T, d wire.Driver) {
 }
 
 func deleteDocument(t *testing.T, d wire.Driver) {
+	t.Helper()
 	document := documentOf(policies, "folder", "refunds.md", "refund within 14 days")
 	stored(t, d, tenantA, document)
 	stored(t, d, tenantB, document)
@@ -135,6 +142,7 @@ func deleteDocument(t *testing.T, d wire.Driver) {
 }
 
 func deleteSubject(t *testing.T, d wire.Driver) {
+	t.Helper()
 	stored(t, d, tenantA, about(documentOf(contract, "drive", "c42.md", "refund contract"), "d42"),
 		about(documentOf(contract, "drive", "c42b.md", "refund annex"), "d42"),
 		about(documentOf(contract, "drive", "c43.md", "refund contract"), "d43"))
@@ -149,6 +157,7 @@ func deleteSubject(t *testing.T, d wire.Driver) {
 }
 
 func apart(t *testing.T, d wire.Driver) {
+	t.Helper()
 	stored(t, d, tenantA, documentOf(policies, "folder", "refunds.md", "refund within 14 days"))
 	if found := words(t, d, tenantB, policies, "refund", ""); len(found) != 0 {
 		t.Fatalf("tenant b found %d passages of tenant a", len(found))
@@ -156,6 +165,7 @@ func apart(t *testing.T, d wire.Driver) {
 }
 
 func scored(t *testing.T, d wire.Driver) {
+	t.Helper()
 	stored(t, d, tenantA, documentOf(policies, "folder", "refunds.md", "digital goods get a refund"),
 		documentOf(policies, "folder", "delivery.md", "orders ship in two days"))
 	found := words(t, d, tenantA, policies, "refund digital", "")
@@ -176,6 +186,7 @@ func (m meaningless) SearchMeaning(context.Context, wire.Search) ([]wire.Passage
 }
 
 func neverMeaning(t *testing.T, d wire.Driver) {
+	t.Helper()
 	if d.Declare().Abilities.Meaning {
 		t.Skip("the driver declares search by meaning; its nearest passages are checked by its own suite")
 	}
@@ -189,6 +200,7 @@ func neverMeaning(t *testing.T, d wire.Driver) {
 }
 
 func filtered(t *testing.T, d wire.Driver) {
+	t.Helper()
 	stored(t, d, tenantA, about(documentOf(contract, "drive", "c42.md", "refund contract"), "d42"),
 		about(documentOf(contract, "drive", "c43.md", "refund contract"), "d43"))
 	if found := words(t, d, tenantA, contract, "refund", "d42"); len(found) != 1 || found[0].Document != "c42.md" {
@@ -197,6 +209,7 @@ func filtered(t *testing.T, d wire.Driver) {
 }
 
 func listed(t *testing.T, d wire.Driver) {
+	t.Helper()
 	stored(t, d, tenantA, documentOf(policies, "folder", "refunds.md", "refund"),
 		documentOf(policies, "drive", "returns.md", "returns"), documentOf(contract, "drive", "c42.md", "contract"))
 	stored(t, d, tenantB, documentOf(policies, "folder", "refunds.md", "refund"))
@@ -211,6 +224,7 @@ func listed(t *testing.T, d wire.Driver) {
 }
 
 func restarted(t *testing.T, h Harness) {
+	t.Helper()
 	d := h.Fresh()
 	if !d.Declare().Durable || h.Restart == nil {
 		t.Skip("skipped: not durable")

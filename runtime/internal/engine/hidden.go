@@ -141,12 +141,7 @@ func hideIn(value any, ids map[string]string) any {
 		}
 		return hideText(typed, ids)
 	case float64:
-		if typed == float64(int64(typed)) {
-			if digest, held := ids[strconv.FormatInt(int64(typed), 10)]; held {
-				return digest
-			}
-		}
-		return typed
+		return hideNumber(typed, ids)
 	case map[string]any:
 		copied := make(map[string]any, len(typed))
 		for name, item := range typed {
@@ -154,11 +149,7 @@ func hideIn(value any, ids map[string]string) any {
 		}
 		return copied
 	case []any:
-		copied := make([]any, len(typed))
-		for i, item := range typed {
-			copied[i] = hideIn(item, ids)
-		}
-		return copied
+		return hideList(typed, ids)
 	case nil, bool:
 		return value
 	default:
@@ -169,6 +160,24 @@ func hideIn(value any, ids map[string]string) any {
 		}
 		return hideIn(plain, ids)
 	}
+}
+
+func hideList(list []any, ids map[string]string) []any {
+	copied := make([]any, len(list))
+	for i, item := range list {
+		copied[i] = hideIn(item, ids)
+	}
+	return copied
+}
+
+func hideNumber(number float64, ids map[string]string) any {
+	if number != float64(int64(number)) {
+		return number
+	}
+	if digest, held := ids[strconv.FormatInt(int64(number), 10)]; held {
+		return digest
+	}
+	return number
 }
 
 func hideText(text string, ids map[string]string) string {

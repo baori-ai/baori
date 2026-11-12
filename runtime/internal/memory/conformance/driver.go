@@ -24,22 +24,26 @@ type Harness struct {
 }
 
 const (
-	tenantA = "tenant-a"
-	tenantB = "tenant-b"
-	notes   = "customer-notes"
-	orders  = "order-notes"
-	kind    = "customer"
+	tenantA    = "tenant-a"
+	tenantB    = "tenant-b"
+	notes      = "customer-notes"
+	orders     = "order-notes"
+	kind       = "customer"
+	topicField = "lastTopic"
+	agentName  = "refund"
 )
 
-var noon = time.Date(2026, 11, 12, 12, 0, 0, 0, time.UTC)
+func noonOf() time.Time {
+	return time.Date(2026, 11, 12, 12, 0, 0, 0, time.UTC)
+}
 
 func keyOf(tenant, memoryName, digest string) wire.Key {
 	return wire.Key{Tenant: tenant, Memory: memoryName, SubjectKind: kind, SubjectDigest: digest}
 }
 
 func bodyOf(topic string) wire.Body {
-	return wire.Body{Fields: map[string]any{"lastTopic": topic}, Envelope: wire.Envelope{
-		Written: noon, Run: "run_1", Agent: "refund", Trust: map[string]string{"lastTopic": wire.TrustTrusted},
+	return wire.Body{Fields: map[string]any{topicField: topic}, Envelope: wire.Envelope{
+		Written: noonOf(), Run: "run_1", Agent: agentName, Trust: map[string]string{topicField: wire.TrustTrusted},
 		Ops: []string{"op-1"},
 	}}
 }
@@ -48,7 +52,7 @@ func put(t *testing.T, d wire.Driver, key wire.Key, expected int, expires *time.
 	t.Helper()
 	result, err := d.PutIfVersion(context.Background(), wire.Put{
 		Key: key, Expected: expected, Expires: expires,
-		Body: bodyOf("refund"),
+		Body: bodyOf(agentName),
 	})
 	if err != nil {
 		t.Fatalf("putIfVersion: %v", err)
@@ -58,6 +62,7 @@ func put(t *testing.T, d wire.Driver, key wire.Key, expected int, expires *time.
 
 // Driver runs the nine driver checks.
 func Driver(t *testing.T, h Harness) {
+	t.Helper()
 	t.Run("1 what is put comes back unchanged with its version", func(t *testing.T) { putComesBack(t, h.Fresh()) })
 	t.Run("2 of two writers on one version exactly one wins", func(t *testing.T) { oneWriterWins(t, h.Fresh()) })
 	t.Run("3 two tenants never see each other's records", func(t *testing.T) { tenantsApart(t, h.Fresh()) })
@@ -74,16 +79,18 @@ func Driver(t *testing.T, h Harness) {
 }
 
 func putComesBack(t *testing.T, d wire.Driver) {
+	t.Helper()
 	key := keyOf(tenantA, notes, "d1")
 	stored := put(t, d, key, 0, nil)
 	record, found, err := d.Get(context.Background(), key)
 	if err != nil || !found || stored.Outcome != wire.OutcomeStored || record.Version != stored.Version ||
-		!reflect.DeepEqual(record.Body, bodyOf("refund")) {
+		!reflect.DeepEqual(record.Body, bodyOf(agentName)) {
 		t.Fatalf("got %+v found %v err %v after %+v", record, found, err, stored)
 	}
 }
 
 func oneWriterWins(t *testing.T, d wire.Driver) {
+	t.Helper()
 	key := keyOf(tenantA, notes, "d1")
 	first := put(t, d, key, 0, nil)
 	wins, conflicts := 0, 0
@@ -101,6 +108,7 @@ func oneWriterWins(t *testing.T, d wire.Driver) {
 }
 
 func tenantsApart(t *testing.T, d wire.Driver) {
+	t.Helper()
 	put(t, d, keyOf(tenantA, notes, "d1"), 0, nil)
 	if _, found, _ := d.Get(context.Background(), keyOf(tenantB, notes, "d1")); found {
 		t.Fatal("tenant b read a record of tenant a")
@@ -116,6 +124,7 @@ func subjectOf(tenant, digest string) wire.Subject {
 }
 
 func fill(t *testing.T, d wire.Driver) {
+	t.Helper()
 	for _, key := range []wire.Key{
 		keyOf(tenantA, notes, "d1"), keyOf(tenantA, orders, "d1"), keyOf(tenantA, notes, "d2"),
 		keyOf(tenantB, notes, "d1"),
@@ -125,6 +134,7 @@ func fill(t *testing.T, d wire.Driver) {
 }
 
 func deleteSubject(t *testing.T, d wire.Driver) {
+	t.Helper()
 	fill(t, d)
 	removed, err := d.DeleteSubject(context.Background(), subjectOf(tenantA, "d1"))
 	left, _ := d.ListSubject(context.Background(), subjectOf(tenantA, "d1"))
@@ -137,6 +147,7 @@ func deleteSubject(t *testing.T, d wire.Driver) {
 }
 
 func listSubject(t *testing.T, d wire.Driver) {
+	t.Helper()
 	fill(t, d)
 	listed, err := d.ListSubject(context.Background(), subjectOf(tenantA, "d1"))
 	if err != nil || len(listed) != 2 {
@@ -150,18 +161,20 @@ func listSubject(t *testing.T, d wire.Driver) {
 }
 
 func scanExpired(t *testing.T, d wire.Driver) {
-	past, future := noon.Add(-time.Hour), noon.Add(time.Hour)
+	t.Helper()
+	past, future := noonOf().Add(-time.Hour), noonOf().Add(time.Hour)
 	put(t, d, keyOf(tenantA, notes, "old"), 0, &past)
 	put(t, d, keyOf(tenantA, notes, "new"), 0, &future)
 	put(t, d, keyOf(tenantA, notes, "kept"), 0, nil)
 	put(t, d, keyOf(tenantB, notes, "old"), 0, &past)
-	keys, err := d.ScanExpired(context.Background(), wire.Scan{Tenant: tenantA, Now: noon})
+	keys, err := d.ScanExpired(context.Background(), wire.Scan{Tenant: tenantA, Now: noonOf()})
 	if err != nil || len(keys) != 1 || keys[0] != keyOf(tenantA, notes, "old") {
 		t.Fatalf("scanned %v (%v)", keys, err)
 	}
 }
 
 func counted(t *testing.T, d wire.Driver) {
+	t.Helper()
 	fill(t, d)
 	all, errAll := d.Count(context.Background(), wire.CountOf{Tenant: tenantA})
 	one, errOne := d.Count(context.Background(), wire.CountOf{Tenant: tenantA, Memory: notes})
@@ -172,6 +185,7 @@ func counted(t *testing.T, d wire.Driver) {
 }
 
 func restarted(t *testing.T, h Harness) {
+	t.Helper()
 	d := h.Fresh()
 	if !d.Declare().Durable || h.Restart == nil {
 		t.Skip("skipped: not durable")
@@ -195,11 +209,12 @@ func (r *recorder) PutIfVersion(ctx context.Context, p wire.Put) (wire.PutResult
 }
 
 func neverClear(t *testing.T, d wire.Driver) {
+	t.Helper()
 	seen := &recorder{Driver: d}
 	store := storeOver(t, seen, false)
 	email := "ann@example.com"
 	line := lineOf(remember, "op-1")
-	line.With = map[string]any{"email": email, "lastTopic": "refund"}
+	line.With = map[string]any{"email": email, topicField: agentName}
 	if _, err := memorystep.Run(context.Background(), store, line); err != nil {
 		t.Fatal(err)
 	}

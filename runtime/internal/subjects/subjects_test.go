@@ -31,9 +31,12 @@ const (
 	ann      = "ann@example.com"
 	runID    = "run_1"
 	other    = "run_2"
+	agent    = "refund"
 )
 
-var now = time.Date(2026, 11, 12, 9, 0, 0, 0, time.UTC)
+func nowOf() time.Time {
+	return time.Date(2026, 11, 12, 9, 0, 0, 0, time.UTC)
+}
 
 type kept struct {
 	service   *subjects.Service
@@ -55,21 +58,22 @@ func keptAbout(t *testing.T) kept {
 	documents := knowledgefake.New()
 	k := kept{runs: storememory.New(), documents: documents, service: &subjects.Service{
 		Memory: notes, Knowledge: &knowledgestep.Store{Driver: documents, Name: knowledgefake.Name},
-		Now: func() time.Time { return now },
+		Now: nowOf,
 	}}
 	k.service.Store = k.runs
 	for _, id := range []string{runID, other} {
-		if err := k.runs.CreateRun(store.Run{ID: id, Agent: "refund", Input: map[string]any{"customerId": c42}}); err != nil {
+		if err := k.runs.CreateRun(store.Run{ID: id, Agent: agent, Input: map[string]any{"customerId": c42}}); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := k.runs.AppendEvent(id, events.Event{Type: events.TypeRunStarted, Input: map[string]any{"q": ann}}); err != nil {
+		started := events.Event{Type: events.TypeRunStarted, Input: map[string]any{"q": ann}}
+		if _, err := k.runs.AppendEvent(id, started); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if err := k.runs.TagSubject(runID, customer+":"+memory.Digest(key, customer, c42)); err != nil {
 		t.Fatal(err)
 	}
-	k.remember(t, map[string]any{"email": ann, "lastTopic": "refund"})
+	k.remember(t, map[string]any{"email": ann, "lastTopic": agent})
 	digest := memory.Digest(key, customer, c42)
 	_, _, err = documents.StoreDocument(context.Background(), memory.DefaultTenant, kwire.Document{
 		Set: "contracts", Source: "folder", Document: "c-42.md", Version: "1", SubjectKind: customer,
@@ -90,7 +94,7 @@ func (k kept) remember(t *testing.T, with map[string]any) memorystep.Outcome {
 				`"email":{"type":"string","dataClass":"personal"}}}`),
 		},
 		Subject: c42, With: with, Op: "op-" + with["lastTopic"].(string),
-		Writer: memory.Writer{Now: now, Run: runID, Agent: "refund"},
+		Writer: memory.Writer{Now: nowOf(), Run: runID, Agent: agent},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -130,14 +134,7 @@ func TestMemoryGuard9KnowledgeGuard14EraseRemovesRecordsRunContentAndDocumentsTh
 	if kept.Input == nil {
 		t.Fatal("erase reached a run the subject did not touch")
 	}
-	shown, _ := k.service.Show(context.Background(), subjects.Asked{Kind: customer, ID: c42})
-	if len(shown.Records) != 0 || !shown.DoNotRemember {
-		t.Fatalf("after erase %+v", shown)
-	}
-	counted, _ := k.documents.Count(context.Background(), kwire.Scope{Tenant: memory.DefaultTenant})
-	if counted.Documents != 0 {
-		t.Fatalf("the subject's documents stay: %+v", counted)
-	}
+	k.assertErasedAndMarked(t)
 	k.remember(t, map[string]any{"email": ann, "lastTopic": "again"})
 	if again, _ := k.service.Show(context.Background(), subjects.Asked{Kind: customer, ID: c42}); len(again.Records) != 0 {
 		t.Fatalf("an erased subject was remembered again: %+v", again.Records)
@@ -152,7 +149,8 @@ func TestMemoryRule13OnlyAFullAccessCallerReachesShowOrErase(t *testing.T) {
 		mux.Handle("POST /api/subjects/{action}", handler)
 		body := bytes.NewBufferString(`{"kind":"customer","id":"c-42"}`)
 		answer := httptest.NewRecorder()
-		mux.ServeHTTP(answer, httptest.NewRequest(http.MethodPost, "/api/subjects/show", body))
+		asked := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/subjects/show", body)
+		mux.ServeHTTP(answer, asked)
 		want := map[bool]int{false: http.StatusForbidden, true: http.StatusOK}[allowed]
 		if answer.Code != want || allowed == strings.Contains(answer.Body.String(), subjects.Refused) {
 			t.Fatalf("allowed %v: %d %s", allowed, answer.Code, answer.Body)
@@ -166,7 +164,20 @@ func TestMemoryRule13ASubjectWithNoIdOrNoKeyIsRefusedWithASentence(t *testing.T)
 		t.Fatalf("got %v", err)
 	}
 	k.service.Memory.Key = nil
-	if _, err := k.service.Erase(context.Background(), subjects.Asked{Kind: customer, ID: c42}); !errors.Is(err, subjects.ErrNoKey) {
+	_, err := k.service.Erase(context.Background(), subjects.Asked{Kind: customer, ID: c42})
+	if !errors.Is(err, subjects.ErrNoKey) {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func (k kept) assertErasedAndMarked(t *testing.T) {
+	t.Helper()
+	shown, _ := k.service.Show(context.Background(), subjects.Asked{Kind: customer, ID: c42})
+	if len(shown.Records) != 0 || !shown.DoNotRemember {
+		t.Fatalf("after erase %+v", shown)
+	}
+	counted, _ := k.documents.Count(context.Background(), kwire.Scope{Tenant: memory.DefaultTenant})
+	if counted.Documents != 0 {
+		t.Fatalf("the subject's documents stay: %+v", counted)
 	}
 }

@@ -161,7 +161,8 @@ func TestMemoryGuard5AFieldRememberedFromUntrustedInputRecallsUntrusted(t *testi
 	given.Untrusted = []string{topic}
 	run(t, store, given)
 	recalled := run(t, store, line(plan.VerbRecall, ""))
-	if !reflect.DeepEqual(recalled.UntrustedFields, []string{topic}) || !reflect.DeepEqual(recalled.Value["untrusted"], []string{topic}) {
+	want := []string{topic}
+	if !reflect.DeepEqual(recalled.UntrustedFields, want) || !reflect.DeepEqual(recalled.Value["untrusted"], want) {
 		t.Fatalf("got %+v", recalled)
 	}
 }
