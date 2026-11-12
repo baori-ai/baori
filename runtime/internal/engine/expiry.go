@@ -354,6 +354,6 @@ func (r *runner) noteNudge(a at, h handed) {
 		value["escalateTo"] = escalateTo
 	}
 	r.custom(a, name, value)
-	r.tellChannels(a, a.step.Via, words+approvalText(a)+deadlineWords(h.approval))
+	r.tellChannels(a, r.outboxOnly(a.step.Via), words+approvalText(a)+deadlineWords(h.approval))
 	r.tellCards(a, note, h.approval)
 }

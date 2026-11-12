@@ -348,11 +348,10 @@ func (r *runner) runNotify(ctx context.Context, a at) store.StepResult {
 	return res
 }
 
-// tellChannels writes one outbox message per channel and emits notify.sent for each. A key that names an approval
-// channel's connection shows a card there instead, so it is no outbox target.
+// tellChannels writes one outbox message per channel and emits notify.sent for each.
 func (r *runner) tellChannels(a at, via map[string]any, text string) []any {
 	sent := make([]any, 0, len(via))
-	for _, channel := range r.saveOutbox(r.outboxOnly(via), a.path, text) {
+	for _, channel := range r.saveOutbox(via, a.path, text) {
 		to, _ := via[channel].(string)
 		r.custom(a, events.NameNotifySent, map[string]any{
 			keyStep: ref(a), "channel": channel, "to": to, "preview": text, "outbox": true,
@@ -362,6 +361,8 @@ func (r *runner) tellChannels(a at, via map[string]any, text string) []any {
 	return sent
 }
 
+// outboxOnly leaves out of an approval's via the keys that name an approval channel's connection: those show a card
+// there instead, so they are no outbox target.
 func (r *runner) outboxOnly(via map[string]any) map[string]any {
 	if r.e.options.Channels == nil {
 		return via

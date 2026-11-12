@@ -39,7 +39,7 @@ func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 		return failureOf(fmt.Errorf("recording the approval: %w", err), 1)
 	}
 	r.custom(a, events.NameApprovalRequested, r.requestedValue(a, approval, read.failed))
-	r.tellChannels(a, a.step.Via, requestText(a, approval, read.failed))
+	r.tellChannels(a, r.outboxOnly(a.step.Via), requestText(a, approval, read.failed))
 	r.tellCards(a, NoteRequested, approval)
 	return store.StepResult{Status: events.StatusWaiting, Attempt: 1, Binding: binding}
 }

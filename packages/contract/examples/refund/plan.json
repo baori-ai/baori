@@ -472,7 +472,8 @@
       ],
       "count": 1,
       "via": {
-        "email": true
+        "email": true,
+        "slack": "#refund-approvals"
       },
       "shows": [
         "order.id",
