@@ -39,10 +39,23 @@ func (r *runner) runMemory(ctx context.Context, a at) store.StepResult {
 		}, nil
 	})
 	if res.Status == events.StatusDone {
+		r.tagSubject(outcome.Value)
 		outcome.Value[keyStep] = ref(a)
 		r.custom(a, outcome.Event, outcome.Value)
 	}
 	return res
+}
+
+// tagSubject tags the run with the subject a line touched, by kind and digest, so show and erase find the run.
+func (r *runner) tagSubject(value map[string]any) {
+	kind, _ := value["subjectKind"].(string)
+	digest, _ := value["subjectDigest"].(string)
+	if kind == "" || digest == "" {
+		return
+	}
+	if err := r.e.options.Store.TagSubject(r.run.ID, kind+":"+digest); err != nil {
+		r.fail(fmt.Errorf("tagging the run with its subject: %w", err))
+	}
 }
 
 // memoryLine asks the worker for what .about and .with give, and reads their trust from the run's context.
