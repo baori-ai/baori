@@ -34,6 +34,7 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       '  Fix: Set ANTHROPIC_API_KEY in .env or the environment, then run baori doctor again.',
       '○ grey  carrier (http, not granted): CARRIER_TOKEN not set',
       '  Fix: Set CARRIER_TOKEN in .env or the environment, then run baori doctor again.',
+      '● green  drive (fakes, not granted): ready',
       '● green  payments (fakes, granted): ready',
       '● green  shop (fakes, granted): ready',
       '○ grey  slack (slack, not granted): SLACK_BOT_TOKEN not set',
@@ -53,7 +54,7 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       rows[0],
       '● green  anthropic (anthropic, granted): ready',
       '● green  carrier (http, not granted): ready',
-      ...rows.slice(5, 9),
+      ...rows.slice(5, 10),
       '● green  zendesk (webhook, granted): ready',
     ])
   } finally {
