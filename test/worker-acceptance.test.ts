@@ -134,7 +134,11 @@ const git = (...args: string[]): { readonly ok: boolean; readonly out: string } 
 
 const mergeBase = git('merge-base', 'HEAD', 'main')
 const noBase = { skip: mergeBase.ok ? false : 'this checkout has no main to compare with' }
-const withoutActor = (line: string): string => line.replace('{"actor":{"kind":"none"},', '{')
+const rulingA = /"stepName":"(type|unlessType)","type":"STEP_FINISHED","untrusted":true/
+const withoutActor = (line: string): string =>
+  line
+    .replace('{"actor":{"kind":"none"},', '{')
+    .replace(rulingA, '"stepName":"$1","type":"STEP_FINISHED"')
 const onMain = (file: string): string[] =>
   git('show', `${mergeBase.out.trim()}:${streams}/${file}`).out.split('\n').map(withoutActor)
 const now = (file: string): string[] =>
@@ -142,9 +146,13 @@ const now = (file: string): string[] =>
     .split('\n')
     .map(withoutActor)
 
-void test('AC-34: total-40.json is byte-identical to main but for the actor, INV-7', noBase, () => {
-  assert.deepEqual(now('total-40.json'), onMain('total-40.json'))
-})
+void test(
+  'AC-34: total-40.json is byte-identical to main but for the actor, INV-7, and the ruling A mark',
+  noBase,
+  () => {
+    assert.deepEqual(now('total-40.json'), onMain('total-40.json'))
+  },
+)
 
 const withoutDeadline = (line: string): string =>
   line.replace(/"expiresAt":\d+,/, '').replace(/ \(answer by [^)]*\)/, '')
