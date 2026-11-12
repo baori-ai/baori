@@ -111,3 +111,11 @@ void test('AC-39: with the title and credits cards the bundle stays under 300KB 
     assert.ok(sources.length <= 12, `${folder} holds ${String(sources.length)} files`)
   }
 })
+
+void test('AC-22: the view build leaves the Vite target at its default', () => {
+  const manifest = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')) as {
+    scripts: Record<string, string>
+  }
+  assert.doesNotMatch(manifest.scripts.build ?? '', /--target\b/)
+  assert.match(manifest.scripts.build ?? '', /vite build src --outDir \.\.\/static --emptyOutDir/)
+})

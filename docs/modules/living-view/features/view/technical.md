@@ -1,6 +1,6 @@
 # The view: technical
 
-`packages/view` is a Vite, React and TypeScript single-page app with no server of its own. It builds to `packages/view/static`, ignored by git, and `baori dev` hands that folder to the guard through the `@baori/view/static/*` export. There is no Vite config file: the build line is `vite build src --outDir ../static --emptyOutDir --target esnext`.
+`packages/view` is a Vite, React and TypeScript single-page app with no server of its own. It builds to `packages/view/static`, ignored by git, and `baori dev` hands that folder to the guard through the `@baori/view/static/*` export. There is no Vite config file: the build line is `vite build src --outDir ../static --emptyOutDir`, with Vite's default `build.target` (RL-d3a8).
 
 ## State Management and data
 

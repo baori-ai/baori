@@ -1,0 +1,8 @@
+{
+  "name": "view-sample",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json && vite build src --target esnext",
+    "test": "node --test"
+  }
+}
