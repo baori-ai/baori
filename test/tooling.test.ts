@@ -250,8 +250,8 @@ void test('a temporary project a CLI test makes is outside lint, format and the 
   assert.equal(await new ESLint({ cwd: root }).isPathIgnored(file), true)
   const ignorePath = join(root, '.prettierignore')
   assert.equal((await getFileInfo(file, { ignorePath })).ignored, true)
-  const { exclude } = JSON.parse(read('tsconfig.eslint.json')) as { exclude: string[] }
-  assert.ok(exclude.includes('test/__fixtures__/tmp-*'))
+  const { exclude } = JSON.parse(read('test/tsconfig.json')) as { exclude: string[] }
+  assert.ok(exclude.includes('__fixtures__/tmp-*'))
 })
 
 void test('AC-15: the demo extends the starter and turns none of its flags off', () => {
