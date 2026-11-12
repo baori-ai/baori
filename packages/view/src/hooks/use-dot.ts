@@ -16,7 +16,7 @@ type PartName = 'roots' | 'bodies' | 'waters' | 'ripples' | 'rings' | 'layers'
 /** Hands a ref callback that keeps one painted part of one dot. */
 export type Hold = (name: PartName, at: number) => (element: Painted | null) => void
 
-export interface DotParts {
+interface DotParts {
   readonly count: number
   readonly roots: (Painted | null)[]
   readonly bodies: (Painted | null)[]
