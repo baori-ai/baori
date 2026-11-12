@@ -8,7 +8,7 @@ import { Sees } from '../../tools/Sees.js'
 export default class Notebook extends Agent {
   override readonly input = z.object({
     customerId: z.string().meta({ trusted: true }),
-    name: z.string().meta({ dataClass: 'personal' }),
+    name: z.string().meta({ dataClass: 'personal' }).optional(),
     question: z.string(),
   })
   override readonly output = z.object({})

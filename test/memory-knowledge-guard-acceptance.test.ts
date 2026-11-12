@@ -200,5 +200,6 @@ void test(
   'AC-60: the story keeps the subject id and the personal value out of events and logs, and the sealed child never sees the key or the tenant',
   goProof(
     `${engine}TestAc60TheStoryKeepsTheSubjectIDAndThePersonalValueOutOfEventsAndLogsAndTheChildNeverSeesTheKey`,
+    `${engine}hidden/TestAc60APersonalValueAMemoryLineRecallsOrRemembersIsHiddenInEveryLaterEventAndLogLine`,
   ),
 )
