@@ -61,6 +61,7 @@ interface Zipping {
   readonly top: string
   readonly steps: Map<string, StepSlot>
   readonly agents: Map<string, AgentSlot>
+  readonly abouts: Map<string, Fn>
 }
 
 const join = (prefix: string, id: string): string => (prefix === '' ? id : `${prefix}.${id}`)
@@ -103,10 +104,23 @@ function zipFallback(z: Zipping, slot: StepSlot): void {
   z.steps.set(at, { ...fallback, path: at, instance: new node.fallback(), mapping, inside })
 }
 
+/** A memory line with no .about is about what the earlier line of its memory in the agent named. */
+function withAbout(z: Zipping, node: FlowNode, where: Where): FlowNode {
+  if (node.kind !== 'memory' || node.target === undefined) return node
+  const key = `${where.inside ?? ''}:${node.target.name}`
+  if (node.about !== undefined) {
+    z.abouts.set(key, node.about)
+    return node
+  }
+  const earlier = z.abouts.get(key)
+  return earlier === undefined ? node : { ...node, about: earlier }
+}
+
 function zipLine(z: Zipping, pair: Pair, where: Where): void {
-  const [node, step] = pair
+  const [line, step] = pair
+  const node = withAbout(z, line, where)
   const path = join(where.prefix, step.id)
-  const instance = checkLine(z, pair, path)
+  const instance = checkLine(z, [node, step], path)
   const slot = { path, step, node, instance, mapping: node.map, inside: where.inside }
   z.steps.set(path, slot)
   zipFallback(z, slot)
@@ -149,7 +163,12 @@ function zipAgent(
 /** Joins a compiled plan to its agent's flow, or stops naming the step that does not fit. */
 export function buildIndex(plan: Plan, agent: Agent): PathIndex {
   const shaped = plan as unknown as AgentPlan
-  const z: Zipping = { top: agent.constructor.name, steps: new Map(), agents: new Map() }
+  const z: Zipping = {
+    top: agent.constructor.name,
+    steps: new Map(),
+    agents: new Map(),
+    abouts: new Map(),
+  }
   zipAgent(z, agent, { path: '', plan: shaped })
   return { agent: shaped.agent, steps: z.steps, agents: z.agents }
 }

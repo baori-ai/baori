@@ -53,3 +53,10 @@ void test('FR-14: a memory line asked with no part is refused with a sentence', 
   assert.match(error.message, /names no part of the line; ask for about, with or for/)
   assert.equal(error.retryable, false)
 })
+
+void test('FR-14: a remember line with no about of its own maps the about of the recall before it', async () => {
+  assert.deepEqual(await map('rememberNotes', 'about'), {
+    input: 'c-42',
+    reads: ['input.customerId'],
+  })
+})
