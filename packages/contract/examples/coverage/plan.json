@@ -29,7 +29,95 @@
     ],
     "additionalProperties": false
   },
+  "memory": [
+    "customer-notes:read",
+    "customer-notes:write"
+  ],
+  "knowledge": [
+    "policies:read"
+  ],
   "steps": [
+    {
+      "id": "notes",
+      "kind": "memory",
+      "title": "Recall the customer notes",
+      "memory": "customer-notes",
+      "verb": "recall",
+      "subjectKind": "customer",
+      "aboutReads": [
+        "input.card"
+      ],
+      "reads": [
+        "input.card"
+      ],
+      "fields": [
+        "lastTopic",
+        "contacts",
+        "email",
+        "topics"
+      ],
+      "shape": {
+        "type": "object",
+        "properties": {
+          "lastTopic": {
+            "type": "string",
+            "maxLength": 200,
+            "dataClass": "internal"
+          },
+          "contacts": {
+            "type": "number",
+            "default": 0
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 120,
+            "dataClass": "personal"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "maxItems": 5
+          }
+        },
+        "additionalProperties": false
+      },
+      "keepDays": 365,
+      "maxKb": 2,
+      "purpose": "Know a returning customer without asking again."
+    },
+    {
+      "id": "policies",
+      "kind": "knowledge",
+      "title": "Search the policies",
+      "set": "policies",
+      "verb": "search",
+      "forReads": [
+        "input.items"
+      ],
+      "reads": [
+        "input.items"
+      ],
+      "dataClass": "public",
+      "sources": [
+        {
+          "kind": "folder",
+          "location": "knowledge/policies",
+          "dataClass": "internal"
+        },
+        {
+          "kind": "connection",
+          "location": "Policies",
+          "connection": "drive"
+        }
+      ],
+      "maxKb": 2,
+      "embedding": "mistral:mistral-embed",
+      "modelShaping": false,
+      "purpose": "Answer from what the shop has written down."
+    },
     {
       "id": "atLeast",
       "kind": "gate",
@@ -207,6 +295,45 @@
         "retention": "1w",
         "scope": "global"
       }
+    },
+    {
+      "id": "note",
+      "kind": "memory",
+      "title": "Remember the customer notes",
+      "memory": "customer-notes",
+      "verb": "remember",
+      "subjectKind": "customer",
+      "aboutReads": [
+        "input.card"
+      ],
+      "reads": [
+        "input.card",
+        "input.items"
+      ],
+      "fields": [
+        "lastTopic"
+      ],
+      "increment": [
+        "contacts"
+      ],
+      "append": [
+        "topics"
+      ],
+      "optional": true
+    },
+    {
+      "id": "forgetNotes",
+      "kind": "memory",
+      "title": "Forget the customer notes",
+      "memory": "customer-notes",
+      "verb": "forget",
+      "subjectKind": "customer",
+      "aboutReads": [
+        "input.card"
+      ],
+      "reads": [
+        "input.card"
+      ]
     }
   ]
 }
