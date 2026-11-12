@@ -144,7 +144,7 @@ func TestMemoryGuard9KnowledgeGuard14EraseRemovesRecordsRunContentAndDocumentsTh
 func TestMemoryRule13OnlyAFullAccessCallerReachesShowOrErase(t *testing.T) {
 	k := keptAbout(t)
 	for _, allowed := range []bool{false, true} {
-		handler := subjects.Handler(k.service, func(*http.Request) bool { return allowed })
+		handler := subjects.Handler(k.service, func(*http.Request) (string, bool) { return "key:ops", allowed })
 		mux := http.NewServeMux()
 		mux.Handle("POST /api/subjects/{action}", handler)
 		body := bytes.NewBufferString(`{"kind":"customer","id":"c-42"}`)

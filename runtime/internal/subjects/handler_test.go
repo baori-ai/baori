@@ -59,7 +59,8 @@ func (undeleted) DeleteSubject(context.Context, string, string, string) (int, er
 func ask(t *testing.T, service *subjects.Service, action, body string) int {
 	t.Helper()
 	mux := http.NewServeMux()
-	mux.Handle("POST /api/subjects/{action}", subjects.Handler(service, func(*http.Request) bool { return true }))
+	full := func(*http.Request) (string, bool) { return "key:ops", true }
+	mux.Handle("POST /api/subjects/{action}", subjects.Handler(service, full))
 	answer := httptest.NewRecorder()
 	asked := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/subjects/"+action,
 		bytes.NewBufferString(body))

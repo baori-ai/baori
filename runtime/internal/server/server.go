@@ -113,7 +113,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/channels/{connection}/press", s.press)
 	if s.options.Subjects != nil {
 		mux.Handle("POST /api/subjects/{action}",
-			subjects.Handler(s.options.Subjects, func(r *http.Request) bool { return callerOf(r).full() }))
+			subjects.Handler(s.options.Subjects, func(r *http.Request) (string, bool) {
+				found := callerOf(r)
+				return found.who(), found.full()
+			}))
 	}
 	mux.HandleFunc("/", s.front)
 	return s.protect(refuseLeaving(s.locked(mux)))

@@ -13,10 +13,15 @@ const maxAsked = 4 << 10
 // Refused is the sentence a caller without full access reads.
 const Refused = "showing or erasing a subject needs the dev key in fakes mode or a key holding operator"
 
-// Handler serves show and erase for callers that pass allowed. The path value action is show or erase.
-func Handler(s *Service, allowed func(*http.Request) bool) http.Handler {
+// Caller names who sent a request and says whether that caller has full access.
+type Caller func(r *http.Request) (who string, full bool)
+
+// Handler serves show and erase for callers with full access, and writes an audit record of each one it runs. The
+// path value action is show or erase.
+func Handler(s *Service, caller Caller) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !allowed(r) {
+		who, full := caller(r)
+		if !full {
 			write(w, http.StatusForbidden, sentence(Refused))
 			return
 		}
@@ -26,16 +31,18 @@ func Handler(s *Service, allowed func(*http.Request) bool) http.Handler {
 			write(w, http.StatusBadRequest, sentence("the request is not a subject's kind and id"))
 			return
 		}
+		action := r.PathValue("action")
 		var answer any
-		switch r.PathValue("action") {
-		case "show":
+		switch action {
+		case actionShow:
 			answer, err = s.Show(r.Context(), asked)
-		case "erase":
+		case actionErase:
 			answer, err = s.Erase(r.Context(), asked)
 		default:
 			write(w, http.StatusNotFound, sentence("a subject can be shown or erased"))
 			return
 		}
+		s.audit(r.Context(), Audited{Action: action, Who: who, Done: err == nil}, asked)
 		if err != nil {
 			write(w, statusOf(err), sentence(err.Error()))
 			return

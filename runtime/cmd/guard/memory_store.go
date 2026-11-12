@@ -75,7 +75,7 @@ func memoryOf(s serving) (*memorystep.Store, error) {
 
 // subjectsOf is the show and erase service over every place this guard keeps a subject.
 func subjectsOf(s serving, runs store.Store, p engineParts) *subjects.Service {
-	service := &subjects.Service{Store: runs, Memory: p.memory, Knowledge: p.knowledge}
+	service := &subjects.Service{Store: runs, Memory: p.memory, Knowledge: p.knowledge, Audit: s.logger}
 	if s.clock != nil {
 		service.Now = s.clock.Now
 	}

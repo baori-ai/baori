@@ -115,6 +115,14 @@ void test(
 )
 
 void test(
+  'AC-69: show and erase refuse a key without operator and audit each run by the digest only',
+  goProof(
+    'internal/server/TestAc69ShowAndEraseRefuseANonAdminKeyAndAuditEachRunByTheDigestOnly',
+    'internal/subjects/TestMemoryRule13OnlyAFullAccessCallerReachesShowOrErase',
+  ),
+)
+
+void test(
   'AC-78: a memory or knowledge driver of an unknown wire version is refused with a sentence',
   goProof(
     'internal/memory/wire/TestAc78ADriverOfAnotherWireVersionIsRefusedWithASentence',
