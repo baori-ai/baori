@@ -14,7 +14,7 @@ const vendorKeys = (schema: unknown, found = new Set<string>()): Set<string> => 
 }
 
 export function runtimeAjv(schema: object): Ajv2020 {
-  const ajv = new Ajv2020({ allowUnionTypes: true })
+  const ajv = new Ajv2020({ allowUnionTypes: true, strictTypes: false })
   addFormats.default(ajv, {
     mode: 'fast',
     formats: [

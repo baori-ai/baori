@@ -92,6 +92,16 @@ void test('AC-11: the standard formats ajv-formats knows are all registered', ()
   }
 })
 
+void test('AC-11: a user schema that leaves out a type logs nothing on each check', (t) => {
+  const warn = t.mock.method(console, 'warn', () => undefined)
+  const log = t.mock.method(console, 'log', () => undefined)
+  const schema = { properties: { id: { minLength: 1 } }, required: ['id'] }
+  assert.ok(checkValue(schema, { id: 'T-1' }).ok)
+  assert.ok(checkValue(schema, { id: 'T-2' }).ok)
+  assert.equal(warn.mock.callCount(), 0)
+  assert.equal(log.mock.callCount(), 0)
+})
+
 void test('AC-12: fast format mode still refuses a malformed date-time', () => {
   assert.equal(accepts('date-time', 'not-a-date'), false)
   assert.equal(accepts('date-time', '2026-11-12T10:00:00Z'), true)
