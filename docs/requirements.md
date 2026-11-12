@@ -1,6 +1,6 @@
 # Baori: requirements
 
-Version 1.2, 10 November 2026 (v1 revised after two outside validation rounds, see section 17; the launch scope added, see section 18). One self-contained document of what Baori is, what it must do, how it must feel, and what is built first. Written so that a reader with no other context, person or AI, can stress test it. It states requirements and decisions, not research.
+Version 1.3, 12 November 2026 (v1 revised after two outside validation rounds, see section 17; the launch scope added, see section 18; the memory and knowledge contracts designed, see section 19). One self-contained document of what Baori is, what it must do, how it must feel, and what is built first. Written so that a reader with no other context, person or AI, can stress test it. It states requirements and decisions, not research.
 
 ## 1. What Baori is
 
@@ -367,7 +367,7 @@ Then, in order: model adapters with keys held in Go and budgets with hard stops;
 - Which frameworks wrap mode supports first.
 - Transaction tokens and SPIFFE for identity per hop; the signed A2A card.
 - How a person re-confirms identity for high-risk approvals in a chat channel.
-- Files and voice, multi-tenancy, browser and computer use, payments (missing pieces, all after launch). Memory and knowledge moved before launch on 10 November 2026 (section 18).
+- Files and voice, multi-tenancy, browser and computer use, payments (missing pieces, all after launch). Memory and knowledge moved before launch on 10 November 2026 (section 18) and were designed on 12 November 2026 (section 19).
 - The platform name; the marketing plan before launch; the revenue share and source-code policy for the marketplace.
 - Undo for writes and own containers per step: v1 or later.
 
@@ -391,3 +391,22 @@ On 10 November 2026 the owner ruled that ten items ship before the public launch
 10. Sign-in for tools per end user.
 
 This changes section 16: memory and knowledge are no longer "after launch". It adds to the build order of section 14 and does not change a fixed decision of section 15.
+
+## 19. Memory and knowledge: the contracts (v1.3)
+
+On 11 and 12 November 2026 the owner ruled the two contracts of launch item L4, the picks that were open in L1 and L2, and the acceptance demos of L6. `docs/design/memory-and-knowledge.md` is the specification; `docs/design/decisions-47-51.md` is the summary. Nothing of it is built yet. In short:
+
+1. **Memory** is a typed record per subject, looked up exactly, with no model call and a hard cap of 2 KB. A flow reads it with `.recall(CustomerNotes).about(...)` and writes it with `.remember(CustomerNotes).with(...)`. Memory is reached through flow lines only. All rules live in the guard; a driver is simple storage on a wire contract.
+2. **Knowledge** is one set fed by many sources, searched with `.search(Policies).for(...)`. A folder in the app needs no configuration, and connections are sources too. Search works by words with no key, and by meaning as well when an embedding model is configured. One search returns at most 2 KB of whole passages, each with its source and data class.
+3. **Everything that comes out of knowledge is untrusted,** and so is free text in a run's input. Only trusted values may name the subject of a memory.
+4. **People's data:** a memory with personal fields is kept one year after the last write by default; one command shows everything about a subject and one erases it, run history and knowledge included.
+5. **Connectors and models:** Zendesk then Intercom; HubSpot, then GoHighLevel, then Perspective as a lead source; one driver for hosted services in the OpenAI format, with Mistral first.
+6. **The L6 demos** are told as one week in a small online shoe shop, with checks behind each story that code can verify.
+
+What this changes in this document:
+
+- **Section 5:** the manifest's `memory` and `knowledge` lines become lists of grants in the shape connections already use (`customer-notes:read`, `policies:read`). The schema change belongs to the build run.
+- **Section 16:** multi-tenancy stays after launch, but the tenant is already in every memory and knowledge key, one fixed value per installation. The store spike listed there is what the L6 drivers wait for.
+- **Section 14:** two build runs are added, the contracts and then the drivers. The drivers need the durable store first.
+
+It does not change a fixed decision of section 15. The learning loop that was shaped in the same session (`docs/design/learning-loop.md`) is a concept and is not part of the launch scope.
