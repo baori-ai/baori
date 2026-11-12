@@ -13,11 +13,13 @@ const KeptOps = 8
 
 // Write is one remember: the fields its .with gave, a nil value removing one; the fields it increments by one; and
 // the fields whose given value is appended rather than set. Op is the operation id, the same on every retry.
+// Untrusted names the fields whose value the flow line read from untrusted input.
 type Write struct {
 	Op        string
 	Fields    map[string]any
 	Increment []string
 	Append    []string
+	Untrusted []string
 }
 
 // Merge applies one write to the stored body, found or not, and says whether it changed anything. Plain fields are last
@@ -53,6 +55,7 @@ func Merge(stored wire.Body, found bool, write Write, shape Shape, by Writer) (w
 			shape, by.Now)
 	}
 	envelope.Ops = keptOps(envelope.Ops, write.Op)
+	envelope.Trust = labelled(envelope.Trust, write)
 	return wire.Body{Fields: fields, Envelope: stamped(envelope, by)}, true
 }
 
