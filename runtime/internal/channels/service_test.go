@@ -135,3 +135,24 @@ func TestAStoreThatFailsLosesNoRun(t *testing.T) {
 		t.Errorf("got %s, want both failures logged", logs)
 	}
 }
+
+func TestAC20SendShowsNotesInOrderAwayFromTheCallerAndNothingAfterClose(t *testing.T) {
+	service, _ := serviceOf(memory.New(), slack.NewFake(), &bytes.Buffer{})
+	reported := make(chan string, 2)
+	report := func(sent []engine.CardSent) {
+		for _, card := range sent {
+			reported <- card.Card
+		}
+	}
+	service.Send(refundNote(), report)
+	answered := refundNote()
+	answered.Kind = engine.NoteAnswered
+	service.Send(answered, report)
+	service.Wait()
+	if first, second := <-reported, <-reported; first != "posted" || second != "answered" {
+		t.Fatalf("got %s then %s, want the card posted then answered", first, second)
+	}
+	service.Close()
+	service.Send(refundNote(), func([]engine.CardSent) { t.Error("got a report after close") })
+	service.Wait()
+}

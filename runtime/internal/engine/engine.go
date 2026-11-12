@@ -105,12 +105,15 @@ const (
 )
 
 // Channels is the outbound seam to approval channels, a driver seam: internal/channels satisfies it. The engine tells
-// it what happened to an approval under the run's lock and writes notify.sent for each card it reports. It never asks
-// a channel for a decision; answers come back through AnswerVerified.
+// it what happened to an approval under the run's lock and never waits on a channel: Send returns at once, and the
+// engine writes notify.sent for each card the report names, under the run's lock again. It never asks a channel for a
+// decision; answers come back through AnswerVerified.
 type Channels interface {
-	Tell(note ChannelNote) []CardSent
+	Send(note ChannelNote, report func([]CardSent))
 	// Holds says a via key names one of its connections, which then shows a card and is no outbox target.
 	Holds(connection string) bool
+	// Close stops what is in flight and waits for it. The engine closes its channels when it closes.
+	Close()
 }
 
 // ChannelNote is one thing that happened to an approval, with what a card needs to show it.
@@ -191,6 +194,9 @@ func (e *Engine) Wait() {
 func (e *Engine) Close() {
 	e.cancel()
 	e.owner.Wait()
+	if e.options.Channels != nil {
+		e.options.Channels.Close()
+	}
 }
 
 func (e *Engine) runLock(runID string) *sync.Mutex {

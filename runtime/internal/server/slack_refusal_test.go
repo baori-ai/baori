@@ -57,7 +57,7 @@ func TestAC6TheRunsOwnStarterIsRefusedInTheStyleOfIneligible(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.engine.Wait()
+	s.settle()
 	approval, _ := s.store.Approval(s.pendingID())
 	s.pressAs(button(channels.PressApprove, saraSlack, approval))
 	if got := s.refusals(runID); len(got) != 1 || got[0] != "starter" || s.answers(approval.ID) != 0 {
@@ -163,7 +163,7 @@ func TestAC21AHighRiskCardHasNoButtonsAndAForgedAnswerIsRefused(t *testing.T) {
 		t.Fatalf("AC-22: got %v, want both forged answers refused by the engine", got)
 	}
 	s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"sara","revision":1}`, http.StatusOK)
-	s.engine.Wait()
+	s.settle()
 	if !hasText(s.sent("chat.update"), "Approved by sara through console") {
 		t.Errorf("AC-28: got %v, want the card answered from the console", s.sent("chat.update"))
 	}
@@ -176,7 +176,7 @@ func TestAC28AnUnansweredHighRiskCardExpires(t *testing.T) {
 	if err := s.engine.ExpireDue(); err != nil {
 		t.Fatal(err)
 	}
-	s.engine.Wait()
+	s.settle()
 	if !hasText(s.sent("chat.update"), "The time to answer ran out") {
 		t.Errorf("got %v, want the card expired", s.sent("chat.update"))
 	}
@@ -186,7 +186,7 @@ func TestAC39AConsoleAnswerStaysAnUnverifiedName(t *testing.T) {
 	s := newSlackSite(t, shape{})
 	runID, approval := s.waiting()
 	s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"kim","revision":1}`, http.StatusOK)
-	s.engine.Wait()
+	s.settle()
 	answered, _ := s.store.Approval(approval.ID)
 	if !answered.Answers[0].Unverified || answered.Answers[0].By != "kim" || len(s.refusals(runID)) != 0 {
 		t.Errorf("got %+v, want kim recorded unverified with no check", answered.Answers)

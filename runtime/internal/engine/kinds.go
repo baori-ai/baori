@@ -376,8 +376,8 @@ func (r *runner) outboxOnly(via map[string]any) map[string]any {
 	return kept
 }
 
-// tellCards tells the approval channels of a note, with the approval as the store holds it now, and writes
-// notify.sent for each card they report.
+// tellCards tells the approval channels of a note, with the approval as the store holds it now. They show it away
+// from the run's lock, and recordCards writes notify.sent for each card they report.
 func (r *runner) tellCards(a at, kind string, given store.Approval) {
 	if r.e.options.Channels == nil {
 		return
@@ -389,18 +389,8 @@ func (r *runner) tellCards(a at, kind string, given store.Approval) {
 	note := ChannelNote{
 		Kind: kind, Approval: approval, Agent: r.top.Agent, Title: approvalText(a), Risk: r.top.Risk, Via: a.step.Via,
 	}
-	for _, sent := range r.e.options.Channels.Tell(note) {
-		value := map[string]any{
-			keyStep: ref(a), "channel": sent.Connection, "to": sent.To, keyApproval: approval.ID, "card": sent.Card,
-		}
-		if sent.Thread != "" {
-			value["thread"] = sent.Thread
-		}
-		if sent.Reason != "" {
-			value[keyReason] = sent.Reason
-		}
-		r.custom(a, events.NameNotifySent, value)
-	}
+	shown := cardsShown{runID: r.run.ID, step: ref(a), trace: r.stepTrace(a), approvalID: approval.ID}
+	r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.recordCards(shown, sent) })
 }
 
 // heldToTheLineOfASkip holds a read fallback's whole input to the line of each upper check that cleared a skip of the

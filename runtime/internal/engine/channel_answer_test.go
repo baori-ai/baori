@@ -17,17 +17,24 @@ import (
 const cardAsk = `{"id":"approval","kind":"approval","approvers":["support-lead"],"via":{"slack":"#refund-approvals"}}`
 
 type recordedCards struct {
-	mu    sync.Mutex
-	notes []engine.ChannelNote
+	mu      sync.Mutex
+	notes   []engine.ChannelNote
+	reports sync.WaitGroup
 }
 
 func (*recordedCards) Holds(connection string) bool { return connection == "slack" }
 
-func (r *recordedCards) Tell(note engine.ChannelNote) []engine.CardSent {
+func (*recordedCards) Close() {}
+
+func (r *recordedCards) Send(note engine.ChannelNote, report func([]engine.CardSent)) {
 	r.mu.Lock()
-	defer r.mu.Unlock()
 	r.notes = append(r.notes, note)
-	return []engine.CardSent{{Connection: "slack", To: "#refund-approvals", Card: "failed", Thread: "C1:1", Reason: "ratelimited"}}
+	r.mu.Unlock()
+	r.reports.Go(func() {
+		report([]engine.CardSent{{
+			Connection: "slack", To: "#refund-approvals", Card: "failed", Thread: "C1:1", Reason: "ratelimited",
+		}})
+	})
 }
 
 func cardBench(t *testing.T, risk string) (*bench, *recordedCards, *plan.Plan) {
@@ -54,6 +61,7 @@ func pendingOf(t *testing.T, b *bench) store.Approval {
 func TestAC2TheEngineTellsTheChannelsAndWritesWhatTheyDid(t *testing.T) {
 	b, cards, p := cardBench(t, "medium")
 	runID := b.runToRest(p, nil)
+	cards.reports.Wait()
 	sent := named(b.events(runID), events.NameNotifySent)
 	if len(cards.notes) != 1 || cards.notes[0].Kind != engine.NoteRequested || len(sent) != 1 {
 		t.Fatalf("got %+v and %d events, want one requested note and its notify.sent", cards.notes, len(sent))
