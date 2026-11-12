@@ -1,5 +1,5 @@
 import type { NotebookLine, ShelfSearch, ShelfSync } from './reduce-memory.js'
-import { daysAgoWords, keptForWords } from './story/words.js'
+import { daysAgoWords, keptForWords } from '../story/words.js'
 
 /**
  * What a notebook line says it did. A remember in a fakes, replay or test run wrote nothing to a

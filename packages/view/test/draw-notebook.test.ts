@@ -4,8 +4,13 @@ import { test } from 'node:test'
 import { Bookshelf } from '../src/components/diagram/Bookshelf.js'
 import { Notebook } from '../src/components/diagram/Notebook.js'
 import { Shelves } from '../src/components/diagram/Shelves.js'
-import { notebookMeta, searchWords, syncWords, verbWords } from '../src/state/notebook-words.js'
-import type { NotebookLine } from '../src/state/reduce-memory.js'
+import {
+  notebookMeta,
+  searchWords,
+  syncWords,
+  verbWords,
+} from '../src/state/notebook/notebook-words.js'
+import type { NotebookLine } from '../src/state/notebook/reduce-memory.js'
 import { reduceAll } from '../src/state/reduce-run.js'
 import { render } from './draw-support.js'
 import { custom, made, refundEvents, stepRef } from './events-support.js'
