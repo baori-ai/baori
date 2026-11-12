@@ -15,6 +15,9 @@ const worn = {
   address: 'Returns > Worn shoes',
   document: 'knowledge/policies/returns.md',
   source: { name: 'knowledge/policies' },
+  dataClass: 'internal',
+  date: '2026-11-01T09:00:00Z',
+  version: '1',
   untrusted: true,
 }
 const facts = { name: 'Nadia', orderId: '1042', amount: 40, contacts: 0, policies: [worn] }
