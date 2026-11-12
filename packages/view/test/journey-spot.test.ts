@@ -64,7 +64,7 @@ void test('AC-2: the rectangle wraps every node in the spot', () => {
 
 void test('a node is in the spot, around it as its frame, dimmed, or plain with no spot', () => {
   const spotlit = spotOf(graph, { kind: 'inner', focus: 'fraud.history' }, done)
-  const inner = { ids: new Set(['fraud.history']), rect: spotlit.rect }
+  const inner = { ids: new Set(['fraud.history']), ...(spotlit.rect && { rect: spotlit.rect }) }
   assert.equal(spotClass('fraud.history', inner), 'is-spot')
   assert.equal(spotClass('fraud', inner), 'is-around')
   assert.equal(spotClass('type', inner), 'is-dim')
