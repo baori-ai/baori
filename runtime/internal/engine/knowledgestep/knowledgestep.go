@@ -31,21 +31,28 @@ type Store struct {
 	Driver  wire.Driver
 	Name    string
 	Folders fs.FS
+	Key     []byte
 
 	mu   sync.Mutex
 	read map[string]bool
 }
 
-// Line is one search as the worker mapped it: the step and the question .for gave.
+// Line is one search as the worker mapped it: the step, the question .for gave, and the subject .about gave with
+// what it read and whether that was untrusted.
 type Line struct {
-	Step     *plan.Step
-	Question any
+	Step             *plan.Step
+	Question         any
+	Subject          any
+	SubjectUntrusted bool
+	SubjectReads     []string
 }
 
-// Outcome is what a search gives the run: the passages, always untrusted, and the knowledge.searched value.
+// Outcome is what a search gives the run: the passages, always untrusted, the knowledge.searched value, and the
+// knowledge.synced value when the set was read in for this search.
 type Outcome struct {
 	Output []any
 	Value  map[string]any
+	Synced map[string]any
 }
 
 // ReadIn reads a set's folder sources into the driver now, so a document deleted from its folder is gone after it.
@@ -70,14 +77,21 @@ func (s *Store) readIn(ctx context.Context, set *plan.Step) (knowledge.Synced, e
 	return synced, nil
 }
 
-func (s *Store) readOnce(ctx context.Context, set *plan.Step) error {
+// readOnce reads a set in the first time it is searched in the session, and gives the knowledge.synced value then.
+func (s *Store) readOnce(ctx context.Context, set *plan.Step) (map[string]any, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.read[set.Set] {
-		return nil
+	if s.read[set.Set] || s.Folders == nil {
+		return nil, nil
 	}
-	_, err := s.readIn(ctx, set)
-	return err
+	synced, err := s.readIn(ctx, set)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"set": set.Set, "documents": synced.Documents, "passages": synced.Passages, "removed": synced.Removed,
+		"unstructured": synced.Unstructured,
+	}, nil
 }
 
 // Run runs one search.
@@ -90,16 +104,23 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	if !ok || strings.TrimSpace(question) == "" {
 		return Outcome{}, fmt.Errorf("%w: the .for() of %s gave no text to search for", ErrQuestion, line.Step.Set)
 	}
-	if err := store.readOnce(ctx, line.Step); err != nil {
+	query := knowledge.Query{Set: line.Step.Set, Question: question, MaxKb: line.Step.MaxKb}
+	if err := store.about(line, &query); err != nil {
 		return Outcome{}, err
 	}
-	passages, err := knowledge.Search(ctx, store.Driver, knowledge.Query{
-		Set: line.Step.Set, Question: question, MaxKb: line.Step.MaxKb,
-	})
+	synced, err := store.readOnce(ctx, line.Step)
+	if err != nil {
+		return Outcome{}, err
+	}
+	passages, err := knowledge.Search(ctx, store.Driver, query)
 	if err != nil {
 		return Outcome{}, fmt.Errorf("%w: %w", ErrStore, err)
 	}
-	return Outcome{Output: outputOf(passages), Value: store.value(line.Step, passages)}, nil
+	value := store.value(line.Step, passages)
+	if query.SubjectKind != "" {
+		value["subjectKind"], value["subjectDigest"] = query.SubjectKind, query.SubjectDigest
+	}
+	return Outcome{Output: outputOf(passages), Value: value, Synced: synced}, nil
 }
 
 func outputOf(passages []wire.Passage) []any {

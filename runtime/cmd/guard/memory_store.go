@@ -32,7 +32,11 @@ func enginePartsOf(s serving, table *connections.Table) (engineParts, error) {
 		return engineParts{}, err
 	}
 	remembered, err := memoryOf(s)
-	return engineParts{live: models, spend: spend, memory: remembered, knowledge: knowledgeOf(s)}, err
+	known := knowledgeOf(s)
+	if known != nil && remembered != nil {
+		known.Key = remembered.Key
+	}
+	return engineParts{live: models, spend: spend, memory: remembered, knowledge: known}, err
 }
 
 // knowledgeOf is the knowledge store search lines run on. Fakes mode keeps documents for the dev session in the fake
