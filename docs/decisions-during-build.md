@@ -978,6 +978,19 @@ Known limits, stated plainly:
 - Connector event triggers (TD-01M75WAAN0CK93VPY07MDTYH2X) are not built. The L9 Slack approval channel is built; see below.
 - At the repeat or bucket cap, the oldest record or an arbitrary bucket is dropped to make room.
 
+## 2026-11-12: Enforcing the 20 discovered rules (change 01M77P1C4PNSY5B1DHB9H1T52D)
+
+Status: accepted by the owner, one packet each.
+
+- **Each fix is proven by a test that failed before it** (D-01M77PMVCWFYFR79MBTCPXWGMA).
+- **RL-2a56: `@types/node` 25 is installed from the network** (D-01M77PP2EQR0YNRPXWT7B080AS).
+- **RL-759e: `eslint-plugin-react-hooks` is installed from the network now** (D-01M77PQ1JAWFRG1HZRYFG6HYHR).
+- **RL-fed6: validation errors are split, listing every problem where the caller needs them** (D-01M77PQ1Z8CD2HZ9BHZA2YTHGC).
+- **RL-b6a9 and RL-63e3: Ajv runs strict with an explicit format list, and connector and OpenAPI tool schemas register their keywords and formats** (D-01M77PQ2C9ZADC4KXSDEKY6GE4).
+- **RL-79c6: `ajv-formats` runs in fast mode on runtime data** (D-01M77PQ2S5GW7Q938E92WSJ8C1).
+- **RL-d85d: axe incomplete results fail the view check** (D-01M77PQ362XG6Y0H37WZ47YT50). As built, the script is held because axe cannot judge contrast inside the diagram SVG, see TD-01M77TS1A72KHP6NPM2FX9KXPA.
+- **The other rules ship even when one stays held** (D-01M77PQ3K17AWJ5CGM7HQNFM4V). The three Playwright scripts are held too, see TD-01M77TS1T0DBYY7BHRZEXFDQ0K.
+
 ## L9: approval channels, Slack first
 
 - **The approver mapping lives in config, `config/approvers.ts` compiled to `.baori/approvers.json`** (owner, D-01M779A3PBS1HY6N38BJFXKTZQ). It is reviewed in git and released and rolled back like every setting, needs no authenticated write path before the sign-in package exists, and the guard reads it read-only, again on each press.
