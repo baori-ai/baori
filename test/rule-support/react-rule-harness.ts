@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 export const root = fileURLToPath(new URL('../..', import.meta.url))
 export const base = '.paqad/scripts/rules/react/'
-export const src = 'packages/view/src/'
+const src = 'packages/view/src/'
 
 export interface Finding {
   readonly file: string
@@ -24,7 +24,7 @@ export const findingsOf = (script: string, projectRoot: string, files: string[])
   return (JSON.parse(output) as { findings: Finding[] }).findings
 }
 
-export const filesIn = (folder: string): string[] =>
+const filesIn = (folder: string): string[] =>
   readdirSync(folder, { withFileTypes: true, recursive: true })
     .filter((entry) => entry.isFile())
     .map((entry) => relative(folder, join(entry.parentPath, entry.name)))
