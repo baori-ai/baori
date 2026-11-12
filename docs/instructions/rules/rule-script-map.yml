@@ -2053,7 +2053,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/009-typecheck-coverage.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:25:34.040Z
+        fixtures_passed: true
   - id: RL-6cf7
     source: docs/instructions/rules/baori/typescript.md
     text: Set compilerOptions.types explicitly (for example ['node']) in every root tsconfig instead of relying on automatic @types inclusion.

@@ -9,6 +9,7 @@
     { "path": "packages/view" },
     { "path": "packages/view/test" },
     { "path": "packages/view/scripts" },
-    { "path": "examples/acme-shop" }
+    { "path": "examples/acme-shop" },
+    { "path": "test" }
   ]
 }
