@@ -49,7 +49,7 @@ func findStep(t *testing.T, p *plan.Plan, path string) *plan.Step {
 // @obligation AC-1
 func TestExamplePlanDecodesWithTheFieldsTheGuardUses(t *testing.T) {
 	p := decodeExample(t)
-	if got, want := len(p.Steps), 11; got != want {
+	if got, want := len(p.Steps), 15; got != want {
 		t.Fatalf("top-level steps: got %d, want %d", got, want)
 	}
 	refund := findStep(t, p, "refund")
