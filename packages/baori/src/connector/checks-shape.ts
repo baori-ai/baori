@@ -4,12 +4,13 @@ import { join } from 'node:path'
 import { checkConnector, explain, type ConnectorMetadata } from '@baori/contract'
 
 import { approvalFindings } from './checks-approvals.js'
+import { sourceFindings } from './checks-source.js'
 import { serverHosts } from '../connectors/openapi/hosts.js'
 import { operationsOf, toolOf, type Operation } from '../connectors/openapi/operations.js'
 import { readSpec, type ApiSpec } from '../connectors/openapi/read-spec.js'
 import { manifestAt } from '../connectors/package/package-reader.js'
 import { unknownRequired } from '../connectors/package/package-tools.js'
-import { connectorDriverOf } from '../connectors/package/registry.js'
+import { connectorDriverOf, sourceProblem } from '../connectors/package/registry.js'
 
 /** The version of the suite: what a package records as `suite` in its baori block once it passes. */
 export const suiteVersion = 3
@@ -68,9 +69,10 @@ function blockProblem(name: string, block: ConnectorMetadata, folder: string): s
     return `it records suite version ${String(block.suite)}, and this suite is version ${String(suiteVersion)}. Update baori.`
   }
   const gone = [block.description, block.fake].find((file) => !existsSync(join(folder, file)))
-  return gone === undefined
-    ? undefined
-    : `its baori block names the file ${gone}, which is not in the package.`
+  if (gone !== undefined)
+    return `its baori block names the file ${gone}, which is not in the package.`
+  const source = sourceProblem(block)
+  return source === undefined ? undefined : `${source}. Name a read tool the package declares.`
 }
 
 /** Reads a package folder as data. A package the suite cannot read at all is one wrong shape finding. */
@@ -141,7 +143,7 @@ function toolFindings(pack: Checked, tool: string): Finding[] {
 
 /**
  * The checks that read data only: hosts declared, every write marked, every write's idempotency
- * stated, and an approval channel that can be answered.
+ * stated, an approval channel that can be answered, and a source whose tools take its fields.
  */
 export function shapeFindings(pack: Checked): Finding[] {
   const tools = Object.keys(pack.block.tools).sort()
@@ -149,5 +151,6 @@ export function shapeFindings(pack: Checked): Finding[] {
     ...hostFindings(pack),
     ...tools.flatMap((tool) => toolFindings(pack, tool)),
     ...approvalFindings(pack),
+    ...sourceFindings(pack),
   ]
 }

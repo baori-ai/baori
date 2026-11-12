@@ -1,0 +1,48 @@
+{
+  "driver": "docs",
+  "kind": "connector",
+  "env": ["DOCS_TOKEN"],
+  "hosts": ["api.docs.example"],
+  "scopes": ["files:read"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "version": "3",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "source": {
+    "changes": {
+      "tool": "list-changes",
+      "marker": "cursor",
+      "next": "nextCursor",
+      "items": "changes",
+      "id": "fileId",
+      "deleted": "removed"
+    },
+    "read": {
+      "tool": "read-file",
+      "id": "fileId"
+    }
+  },
+  "tools": {
+    "list-changes": {
+      "operation": "listChanges",
+      "access": "read",
+      "scopes": ["files:read"],
+      "fields": {
+        "cursor": "public",
+        "nextCursor": "public",
+        "changes": "internal"
+      }
+    },
+    "read-file": {
+      "operation": "readFile",
+      "access": "read",
+      "scopes": ["files:read"],
+      "fields": {
+        "fileId": "public",
+        "title": "internal",
+        "content": "internal"
+      }
+    }
+  }
+}

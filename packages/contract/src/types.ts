@@ -1652,6 +1652,7 @@ export interface ConnectorMetadata {
   encoding?: 'json' | 'form'
   webhook?: Webhook
   approvals?: Approvals
+  source?: Source
   /**
    * The version of the conformance suite the package passed.
    */
@@ -1692,6 +1693,53 @@ export interface Approvals {
    * @minItems 1
    */
   scopes: [Scope, ...Scope[]]
+}
+/**
+ * The source ability: the package can feed a knowledge set. It names the read tool that lists what changed since a resume marker, deletions included, and the read tool that reads one document. Names only; the guard calls the tools.
+ */
+export interface Source {
+  /**
+   * The tool that lists what changed: it takes the resume marker of the last call, and answers the changed documents and the marker to send next time.
+   */
+  changes: {
+    /**
+     * A read tool of this package, by name.
+     */
+    tool: string
+    /**
+     * The input field that takes the resume marker; left out on the first call.
+     */
+    marker: string
+    /**
+     * The output field that holds the marker to send next time.
+     */
+    next: string
+    /**
+     * The output field that holds the list of changed documents.
+     */
+    items: string
+    /**
+     * The field of each listed document that holds its id.
+     */
+    id: string
+    /**
+     * The field of each listed document that is true when it was deleted at the source.
+     */
+    deleted: string
+  }
+  /**
+   * The tool that reads one document by its id.
+   */
+  read: {
+    /**
+     * A read tool of this package, by name.
+     */
+    tool: string
+    /**
+     * The input field that takes the document id.
+     */
+    id: string
+  }
 }
 /**
  * One tool of the package.
