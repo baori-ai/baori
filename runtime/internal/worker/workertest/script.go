@@ -30,6 +30,7 @@ func (s *Stub) Handler() http.Handler {
 	mux.HandleFunc("POST "+EndpointOutput, serve(s.Output))
 	mux.HandleFunc("POST "+EndpointFake, serve(s.Fake))
 	mux.HandleFunc("POST "+EndpointReconcile, serve(s.Reconcile))
+	mux.HandleFunc("POST "+EndpointReport, serve(s.Report))
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	return mux
 }

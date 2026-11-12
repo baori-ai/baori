@@ -54,7 +54,7 @@ func numberAt(c map[string]any, key, field string) float64 {
 func scriptRefund(b *bench, total float64) {
 	s := b.stub
 	s.On("type", workertest.Script{
-		Map: mapTo(map[string]any{"subject": "s", "body": "b"}, "input.subject", "input.body"),
+		Map: mapTo(map[string]any{"subject": "s", "body": "b"}, "input.subject", bodyRead),
 		Fake: func(wire.FakeRequest) (wire.FakeResponse, error) {
 			return wire.FakeResponse{Output: map[string]any{"type": "refund"}, Cost: &events.Cost{
 				Money: &plan.Money{Amount: 0.0004, Currency: fakeEUR}, TokensIn: 310, TokensOut: 12,

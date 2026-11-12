@@ -33,8 +33,9 @@ type Store struct {
 	Folders fs.FS
 	Key     []byte
 
-	mu   sync.Mutex
-	read map[string]bool
+	mu    sync.Mutex
+	read  map[string]bool
+	faked map[string]bool
 }
 
 // Line is one search as the worker mapped it: the step, the question .for gave, and the subject .about gave with

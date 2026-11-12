@@ -46,6 +46,7 @@ type Worker interface {
 	Output(ctx context.Context, req wire.OutputRequest) (wire.OutputResponse, error)
 	Fake(ctx context.Context, req wire.FakeRequest) (wire.FakeResponse, error)
 	Reconcile(ctx context.Context, req wire.ReconcileRequest) (wire.ReconcileResponse, error)
+	Report(ctx context.Context, req wire.ReportRequest) (wire.ReportResponse, error)
 }
 
 // Clock is the seam for reading and spending time.

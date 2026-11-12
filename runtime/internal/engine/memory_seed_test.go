@@ -12,7 +12,7 @@ import (
 
 func seededBy(b *bench, topic string, asked *int) {
 	b.stub.On(recallID, workertest.Script{
-		Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+		Map: func(wire.MapRequest) (wire.MapResponse, error) {
 			return wire.MapResponse{Input: customerID, Reads: []string{"input.customerId"}}, nil
 		},
 		Fake: func(wire.FakeRequest) (wire.FakeResponse, error) {
@@ -29,7 +29,7 @@ func TestMemoryFakeRecordsSeedTheSessionStoreOnceAndASecondPlayKeepsWhatWasRemem
 		asked := 0
 		seededBy(b, "delivery", &asked)
 		aboutReads(b, keepID, "input.customerId")
-		input := map[string]any{customerKey: customerID, freeTextKey: "my parcel is late"}
+		input := map[string]any{customerKey: customerID, freeTextKey: parcelLate}
 		first := b.runToRest(decodePlan(t, notesPlan(bothGrants)), input)
 		recalled, _ := json.Marshal(b.stepResult(first, recallID).Output)
 		expect(t, "the first recall", string(recalled), `{"contacts":3,"lastTopic":"delivery"}`)

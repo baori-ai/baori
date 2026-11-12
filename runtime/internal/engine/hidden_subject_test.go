@@ -30,7 +30,7 @@ func TestAc20MemoryGuard8NoEventOrLogLineOfAFakesRunCarriesTheSubjectId(t *testi
 	withMemoryLogged(t, engine.ModeFakes, logger, func(b *bench, store *memorystep.Store) {
 		aboutReads(b, recallID, "input.customerId")
 		aboutReads(b, keepID, "input.customerId")
-		input := map[string]any{customerKey: customerID, freeTextKey: "my parcel is late"}
+		input := map[string]any{customerKey: customerID, freeTextKey: parcelLate}
 		done := b.runToRest(decodePlan(t, notesPlan(bothGrants)), input)
 		expect(t, "the first run", b.status(done), "completed")
 		failingWith(b, keepID)

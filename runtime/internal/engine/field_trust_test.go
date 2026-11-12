@@ -11,7 +11,7 @@ func TestMemoryGuard5ATrustedAndAnUntrustedFieldWrittenTogetherStayDistinctInThe
 	withMemory(t, engine.ModeFakes, func(b *bench, _ *memorystep.Store) {
 		aboutReads(b, recallID, "input.customerId")
 		aboutReads(b, keepID, "input.customerId")
-		input := map[string]any{customerKey: customerID, freeTextKey: "my parcel is late"}
+		input := map[string]any{customerKey: customerID, freeTextKey: parcelLate}
 		first := b.runToRest(decodePlan(t, notesPlan(bothGrants)), input)
 		expect(t, "the first run", b.status(first), "completed")
 		readerOf(b, "count", recallID+".contacts")

@@ -25,8 +25,10 @@ func (r *runner) runMemory(ctx context.Context, a at) store.StepResult {
 		return failureOf(err, 0)
 	}
 	var outcome memorystep.Outcome
+	var line memorystep.Line
 	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
-		line, err := r.memoryLine(ctx, a)
+		var err error
+		line, err = r.memoryLine(ctx, a)
 		if err != nil {
 			return store.StepResult{}, err
 		}
@@ -45,6 +47,7 @@ func (r *runner) runMemory(ctx context.Context, a at) store.StepResult {
 		r.tagSubject(outcome.Value)
 		outcome.Value[keyStep] = ref(a)
 		r.custom(a, outcome.Event, outcome.Value)
+		r.report(ctx, a, memoryReport(line, outcome.Output))
 	}
 	return res
 }

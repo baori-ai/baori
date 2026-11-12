@@ -113,6 +113,24 @@ type FakeResponse struct {
 	Cost   *events.Cost `json:"cost,omitempty"`
 }
 
+// ReportRequest tells the worker what a memory or search line did in a fakes, replay or test run, so a test can
+// assert on it: the memory or set by its plan name, the verb, the subject id, the fields recalled or written and the
+// question searched for. A live run never reports.
+type ReportRequest struct {
+	Agent    string `json:"agent"`
+	Path     string `json:"path"`
+	Memory   string `json:"memory,omitempty"`
+	Set      string `json:"set,omitempty"`
+	Verb     string `json:"verb"`
+	Subject  any    `json:"subject,omitempty"`
+	Fields   any    `json:"fields,omitempty"`
+	Question any    `json:"question,omitempty"`
+	Passages int    `json:"passages,omitempty"`
+}
+
+// ReportResponse is the worker's empty acknowledgement of a report.
+type ReportResponse struct{}
+
 // ReconcileRequest asks a tool what happened to an operation.
 type ReconcileRequest struct {
 	Agent       string `json:"agent"`

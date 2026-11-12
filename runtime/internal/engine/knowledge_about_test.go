@@ -64,7 +64,7 @@ func withAbout(t *testing.T, read string, body func(b *bench, runID string)) {
 			if req.Part == wire.PartAbout {
 				return wire.MapResponse{Input: customerID, Reads: []string{read}}, nil
 			}
-			return wire.MapResponse{Input: "refund contract", Reads: []string{"input.body"}}, nil
+			return wire.MapResponse{Input: "refund contract", Reads: []string{bodyRead}}, nil
 		}})
 		runID := b.runToRest(decodePlan(t, aboutPlan(read)), map[string]any{
 			customerKey: customerID, freeTextKey: "refund contract",
@@ -94,7 +94,7 @@ func TestKnowledgeDriver8ASearchAboutASubjectFindsOnlyThatSubjectsPassages(t *te
 }
 
 func TestKnowledgeGuardASearchAboutAnUntrustedValueIsRefused(t *testing.T) {
-	withAbout(t, "input.body", func(b *bench, runID string) {
+	withAbout(t, bodyRead, func(b *bench, runID string) {
 		expect(t, "the run", b.status(runID), "failed")
 		if failed := b.stepResult(runID, searchID); !strings.Contains(failed.Error, "only a trusted value may name") {
 			t.Fatalf("the search failed with %q", failed.Error)
