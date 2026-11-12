@@ -20,9 +20,7 @@ closed_reason: null
 
 ## What
 
-## What
-
-Section 6.11 guard check 15 is proven in run 1 with model shaping switched off only (decision D-01M783Q9DC40DKG99XKK07WZPD): the output is the original passages, inside the budget, each with its source. Shaping by a model belongs to run 2.
+Section 6.11 guard check 15 is proven in run 1 with model shaping switched off only (decision D-01M783Q9DC40DKG99XKK07WZPD): the output is the original passages, inside the budget, each with its source. Shaping by a model belongs to run 2. The test "tech debt TD-01M78JRK7D7DTW6N4B8BVQ41AN" in test/memory-knowledge-guard-acceptance.test.ts pins today's behaviour.
 
 ## Why it matters
 
