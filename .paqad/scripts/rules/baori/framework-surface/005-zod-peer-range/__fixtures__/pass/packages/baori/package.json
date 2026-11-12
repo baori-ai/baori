@@ -1,0 +1,10 @@
+{
+  "name": "baori",
+  "version": "0.1.0",
+  "peerDependencies": {
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "zod": "^4.6.0"
+  }
+}

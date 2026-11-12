@@ -1053,7 +1053,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/framework-surface/005-zod-peer-range.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:14:02.124Z
+        fixtures_passed: true
   - id: RL-0abb
     source: docs/instructions/rules/baori/go.md
     text: Code is formatted with `gofumpt` and `goimports`, and passes `go vet` and `golangci-lint` with `errcheck`, `govet`, `staticcheck`, `unused`, `ineffassign`, `gosec`, `errorlint`, `exhaustive`, `nilerr`, `bodyclose`, `noctx`, `gocritic`, `revive`, `gocyclo`, `gocognit`, `funlen`, `nestif`, `lll`, `misspell`, `nolintlint`, `depguard`, `forbidigo`, `nakedret`, `thelper`, `tparallel`, `dupl`, `goconst`, `gochecknoinits`, `gochecknoglobals` and `musttag` enabled.
