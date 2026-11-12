@@ -281,6 +281,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 		return "", fmt.Errorf("recording the run: %w", err)
 	}
 	r := &runner{e: e, run: run, top: req.Plan, saved: map[string]store.StepResult{}}
+	r.hidden = newHidden(req.Plan, e.subjectKey(), req.Input)
 	r.append(events.Event{
 		Type: events.TypeRunStarted, ThreadID: run.ThreadID, Agent: req.Plan.Agent, Version: req.Plan.Version,
 		Mode: run.Mode, Entry: req.Entry, Actor: &run.Actor, Input: req.Input,

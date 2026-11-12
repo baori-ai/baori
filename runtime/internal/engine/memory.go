@@ -57,6 +57,7 @@ func (r *runner) memoryLine(ctx context.Context, a at) (memorystep.Line, error) 
 			return line, err
 		}
 		line.Subject = about.Input
+		r.hidden.add(a.step.SubjectKind, about.Input)
 		line.SubjectReads = about.Reads
 		line.SubjectUntrusted = about.ReadsPartial || a.frame.scope.ReadsUntrusted(about.Reads)
 	}

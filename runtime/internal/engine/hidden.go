@@ -1,0 +1,190 @@
+package engine
+
+import (
+	"encoding/json"
+	"strconv"
+	"strings"
+	"sync"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+)
+
+// shortest is the length from which a subject id is also hidden inside a longer text, such as an error sentence.
+const shortest = 4
+
+// aboutRead is one context path a memory or knowledge line of the plan names its subject from.
+type aboutRead struct {
+	head, rest, kind string
+}
+
+// hidden is what a run's events and logs never carry in clear (rule 5): every subject id a line of the plan names, each
+// shown as its digest instead. Captured content follows the same rule, so the run input and the outputs of steps show
+// the digest where the id was.
+type hidden struct {
+	mu    sync.Mutex
+	key   []byte
+	reads []aboutRead
+	ids   map[string]string
+}
+
+func newHidden(top *plan.Plan, key []byte, input any) *hidden {
+	h := &hidden{key: key, ids: map[string]string{}}
+	collectAbout(top.Steps, &h.reads)
+	h.learn(plan.InputRoot, input)
+	return h
+}
+
+func collectAbout(steps []plan.Step, reads *[]aboutRead) {
+	for i := range steps {
+		s := &steps[i]
+		if (s.Kind == plan.KindMemory || s.Kind == plan.KindKnowledge) && s.SubjectKind != "" {
+			for _, read := range s.AboutReads {
+				head, rest, _ := strings.Cut(read, ".")
+				*reads = append(*reads, aboutRead{head: head, rest: rest, kind: s.SubjectKind})
+			}
+		}
+		collectAbout(s.Steps, reads)
+		if s.Plan != nil {
+			collectAbout(s.Plan.Steps, reads)
+		}
+	}
+}
+
+// learn takes the subject ids a value holds under a context key, before anything carries that value.
+func (h *hidden) learn(key string, value any) {
+	if h == nil {
+		return
+	}
+	for _, read := range h.reads {
+		if read.head != key {
+			continue
+		}
+		found, ok := value, true
+		if read.rest != "" {
+			found, ok = scope.LookupIn(map[string]any{key: value}, key+"."+read.rest)
+		}
+		if ok {
+			h.add(read.kind, found)
+		}
+	}
+}
+
+// add takes one subject id a line resolved.
+func (h *hidden) add(kind string, value any) {
+	if h == nil {
+		return
+	}
+	id, err := memory.SubjectOf("", value)
+	if err != nil {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if _, held := h.ids[id]; held {
+		return
+	}
+	if len(h.key) == 0 {
+		h.ids[id] = "hidden:" + kind
+		return
+	}
+	h.ids[id] = memory.Digest(h.key, kind, id)
+}
+
+func (h *hidden) known() map[string]string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if len(h.ids) == 0 {
+		return nil
+	}
+	copied := make(map[string]string, len(h.ids))
+	for id, digest := range h.ids {
+		copied[id] = digest
+	}
+	return copied
+}
+
+// event is an event with every subject id it carries shown as its digest.
+func (h *hidden) event(e events.Event) events.Event {
+	ids := h.known()
+	if ids == nil {
+		return e
+	}
+	e.Input = hideIn(e.Input, ids)
+	e.Output = hideIn(e.Output, ids)
+	e.Result = hideIn(e.Result, ids)
+	if e.Value != nil {
+		e.Value, _ = hideIn(e.Value, ids).(map[string]any)
+	}
+	e.Error = hideText(e.Error, ids)
+	e.Message = hideText(e.Message, ids)
+	e.Content = hideText(e.Content, ids)
+	e.Delta = hideText(e.Delta, ids)
+	return e
+}
+
+// text is a log or event sentence with every subject id shown as its digest.
+func (h *hidden) text(sentence string) string {
+	if h == nil {
+		return sentence
+	}
+	return hideText(sentence, h.known())
+}
+
+func hideIn(value any, ids map[string]string) any {
+	switch typed := value.(type) {
+	case string:
+		if digest, held := ids[typed]; held {
+			return digest
+		}
+		return hideText(typed, ids)
+	case float64:
+		if typed == float64(int64(typed)) {
+			if digest, held := ids[strconv.FormatInt(int64(typed), 10)]; held {
+				return digest
+			}
+		}
+		return typed
+	case map[string]any:
+		copied := make(map[string]any, len(typed))
+		for name, item := range typed {
+			copied[name] = hideIn(item, ids)
+		}
+		return copied
+	case []any:
+		copied := make([]any, len(typed))
+		for i, item := range typed {
+			copied[i] = hideIn(item, ids)
+		}
+		return copied
+	case nil, bool:
+		return value
+	default:
+		data, err := json.Marshal(value)
+		var plain any
+		if err != nil || json.Unmarshal(data, &plain) != nil {
+			return value
+		}
+		return hideIn(plain, ids)
+	}
+}
+
+func hideText(text string, ids map[string]string) string {
+	for id, digest := range ids {
+		if len(id) >= shortest {
+			text = strings.ReplaceAll(text, id, digest)
+		}
+	}
+	return text
+}
+
+// subjectKey is the key subject ids are digested under: the memory store's, so a digest in an event matches the key of
+// the record.
+func (e *Engine) subjectKey() []byte {
+	if e.options.Memory == nil {
+		return nil
+	}
+	return e.options.Memory.Key
+}

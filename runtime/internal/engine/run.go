@@ -66,6 +66,8 @@ type runner struct {
 	stretch time.Time
 	// parked is set once an AI step parked at its budget in this stretch.
 	parked bool
+	// hidden holds the subject ids no event or log of the run carries in clear.
+	hidden *hidden
 }
 
 // worker gives the worker this run started on, including after a resume, an answer or a settlement.
@@ -84,6 +86,7 @@ func (e *Engine) load(runID string) (*runner, error) {
 	}
 	top.Budget = raised(top.Budget, run.Raised)
 	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
+	r.hidden = newHidden(top, e.subjectKey(), run.Input)
 	r.month = r.monthOf()
 	r.steps = run.Steps
 	if r.month != nil {
@@ -225,7 +228,7 @@ func (r *runner) endWithError(final flow) {
 	r.setStatus(store.RunFailed)
 	r.alert()
 	r.e.options.Logger.Error("a run ended with an error",
-		slog.String("runId", r.run.ID), slog.String("code", final.code), slog.String("error", final.message))
+		slog.String("runId", r.run.ID), slog.String("code", final.code), slog.String("error", r.hidden.text(final.message)))
 	r.append(events.Event{Type: events.TypeRunError, Message: final.message, Code: final.code}, r.rootTrace())
 }
 
