@@ -1,16 +1,20 @@
 import type { JsonSchema } from '../scope.js'
 
-const fixed = ['format', 'pattern', 'enum', 'const']
+const plainTypes = ['number', 'integer', 'boolean', 'null']
 const branches = ['anyOf', 'oneOf', 'allOf'] as const
+const inside = ['items', 'additionalProperties'] as const
 
 const isObject = (value: unknown): value is JsonSchema =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const holdsText = (node: JsonSchema): boolean =>
-  node.type === 'string' || (Array.isArray(node.type) && node.type.includes('string'))
-
-const isFreeText = (node: JsonSchema): boolean =>
-  holdsText(node) && !fixed.some((key) => key in node)
+/** A value the caller cannot write freely: a number, a fixed choice, or text held to a format or pattern. */
+function isTrustedLeaf(node: JsonSchema): boolean {
+  if ('enum' in node || 'const' in node) return true
+  const types: unknown[] = Array.isArray(node.type) ? node.type : [node.type]
+  if (types.every((type) => plainTypes.includes(String(type)))) return true
+  const bounded = 'format' in node || 'pattern' in node
+  return bounded && types.every((type) => type === 'string' || plainTypes.includes(String(type)))
+}
 
 const mapValues = (record: JsonSchema, trusted: boolean): Readonly<Record<string, JsonSchema>> =>
   Object.fromEntries(
@@ -20,9 +24,31 @@ const mapValues = (record: JsonSchema, trusted: boolean): Readonly<Record<string
     ]),
   ) as Readonly<Record<string, JsonSchema>>
 
+/** The schemas a node holds its values in, other than named properties, each stamped. */
+function innerOf(node: JsonSchema, trusted: boolean): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const key of inside) {
+    const value = node[key]
+    if (isObject(value)) out[key] = stamp(value, trusted)
+  }
+  for (const branch of branches) {
+    const list = node[branch]
+    if (Array.isArray(list)) {
+      out[branch] = list.map((entry: unknown) => (isObject(entry) ? stamp(entry, trusted) : entry))
+    }
+  }
+  return out
+}
+
+const carriesUntrusted = (inner: Record<string, unknown>): boolean =>
+  Object.values(inner)
+    .flat()
+    .some((entry) => isObject(entry) && entry.untrusted === true)
+
 /**
- * One node with its trust stamped: free text not marked trusted carries untrusted: true, and so
- * does a list or choice holding it. The trusted keyword is spent here and never reaches the plan.
+ * One node with its trust stamped: a value not marked trusted that is free text, or of no declared
+ * kind, carries untrusted: true, and so does a list, map or choice holding one. The trusted keyword
+ * is spent here and never reaches the plan.
  */
 function stamp(node: JsonSchema, inherited: boolean): JsonSchema {
   const trusted = inherited || node.trusted === true
@@ -31,23 +57,17 @@ function stamp(node: JsonSchema, inherited: boolean): JsonSchema {
   )
   if (isObject(node.properties)) out.properties = mapValues(node.properties, trusted)
   if (isObject(node.$defs)) out.$defs = mapValues(node.$defs, trusted)
-  if (isObject(node.items)) out.items = stamp(node.items, trusted)
-  for (const branch of branches) {
-    const list = node[branch]
-    if (Array.isArray(list)) {
-      out[branch] = list.map((entry: unknown) => (isObject(entry) ? stamp(entry, trusted) : entry))
-    }
-  }
-  const lists = branches.map((branch) => out[branch]).filter((list) => Array.isArray(list))
-  const inner: unknown[] = [out.items, ...(lists as unknown[][]).flat()]
-  const carries = inner.some((entry) => isObject(entry) && entry.untrusted === true)
-  if (!trusted && (isFreeText(node) || carries)) out.untrusted = true
+  const inner = innerOf(node, trusted)
+  Object.assign(out, inner)
+  const container = isObject(node.properties) || Object.keys(inner).length > 0
+  const untrusted = carriesUntrusted(inner) || (!container && !isTrustedLeaf(node))
+  if (!trusted && untrusted) out.untrusted = true
   return out
 }
 
 /**
- * Ruling A: every free-text field of the run input is untrusted unless it is marked
- * .meta({ trusted: true }). Ids with a format or pattern, numbers and fixed choices stay trusted.
+ * Ruling A, failing closed: every field of the run input is untrusted unless it is marked
+ * .meta({ trusted: true }) or is an id with a format or pattern, a number or a fixed choice.
  */
 export function stampInputTrust(input: JsonSchema): JsonSchema {
   return stamp(input, false)

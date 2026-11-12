@@ -25,7 +25,7 @@ void test('AC-68: free-text input fields are stamped untrusted and a field marke
   assert.equal(JSON.stringify(plan.input).includes('"trusted"'), false)
 })
 
-void test('AC-68: a list of text, a nullable text and text inside an object are untrusted', () => {
+void test('AC-68: a list or map of text, a nullable text, text inside an object and a field of no kind are untrusted', () => {
   const stamped = stampInputTrust({
     type: 'object',
     properties: {
@@ -36,6 +36,11 @@ void test('AC-68: a list of text, a nullable text and text inside an object are 
         properties: { id: { type: 'string', format: 'uuid' }, text: { type: 'string' } },
       },
       shared: { type: 'object', trusted: true, properties: { name: { type: 'string' } } },
+      anything: {},
+      notes: { type: 'object', additionalProperties: { type: 'string' } },
+      scores: { type: 'object', additionalProperties: { type: 'number' } },
+      flag: { type: ['boolean', 'null'] },
+      code: { type: ['string', 'null'], pattern: '^[A-Z]+$' },
     },
     $defs: { line: { type: 'string' } },
   })
@@ -46,6 +51,11 @@ void test('AC-68: a list of text, a nullable text and text inside an object are 
   assert.equal(field(order, 'text').untrusted, true)
   assert.equal(field(order, 'id').untrusted, undefined)
   assert.equal(field(field(stamped, 'shared'), 'name').untrusted, undefined)
+  assert.equal(field(stamped, 'anything').untrusted, true)
+  assert.equal(field(stamped, 'notes').untrusted, true)
+  for (const name of ['scores', 'flag', 'code']) {
+    assert.equal(field(stamped, name).untrusted, undefined, name)
+  }
   assert.deepEqual(stamped.$defs, { line: { type: 'string', untrusted: true } })
 })
 
