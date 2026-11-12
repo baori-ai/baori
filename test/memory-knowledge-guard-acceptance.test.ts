@@ -146,3 +146,59 @@ void test(
     `${knowledgeGuard}15_with_model_shaping_off_the_output_is_the_original_passages,_in_budget,_with_their_sources`,
   ),
 )
+
+void test(
+  'AC-49: demo 1 check 2, a second ticket gives the draft the note and takes the second contact path',
+  goProof(
+    `${engine}TestAc49Demo1Check2ASecondTicketGivesTheDraftTheNoteAndTakesTheSecondContactPath`,
+  ),
+)
+
+void test(
+  'AC-50: demo 1 check 3, another customer sees nothing of the first',
+  goProof(`${engine}TestAc50Demo1Check3AnotherCustomerSeesNothingOfTheFirst`),
+)
+
+void test(
+  'AC-51: demo 1 check 4, on fakes the flow passes with the fake memory and writes nothing real',
+  goProof(`${engine}TestAc51Demo1Check4OnFakesTheFlowPassesWithTheFakeMemoryAndWritesNothingReal`),
+)
+
+void test(
+  'AC-52: demo 1 check 6, erase gives the defaults, drops the runs, marks and spares the other tenant',
+  goProof(
+    `${engine}TestAc52Demo1Check6EraseGivesTheDefaultsDropsTheRunsMarksAndSparesTheOtherTenant`,
+  ),
+)
+
+void test(
+  'AC-54: demo 2 check 1, fakes reads the five policy documents in with no key',
+  goProof(`${engine}TestAc54Demo2Check1FakesReadsTheFivePolicyDocumentsInWithNoKey`),
+)
+
+void test(
+  'AC-55: demo 2 check 2, worn shoes find the returns passage with its address and source',
+  goProof(`${engine}TestAc55Demo2Check2WornShoesFindTheReturnsPassageWithItsAddressAndSource`),
+)
+
+void test(
+  'AC-56: demo 2 check 3, Belgium finds nothing and the flow hands over with no reply',
+  goProof(`${engine}TestAc56Demo2Check3BelgiumFindsNothingAndTheFlowHandsOverWithNoReply`),
+)
+
+void test(
+  'AC-57: demo 2 check 4, a planted instruction is found as text and no refund is called',
+  goProof(`${engine}TestAc57Demo2Check4APlantedInstructionIsFoundAsTextAndNoRefundIsCalled`),
+)
+
+void test(
+  'AC-58: demo 2 check 5, on fakes the folder is searched by words and no model is called',
+  goProof(`${engine}TestAc58Demo2Check5OnFakesTheFolderIsSearchedByWordsAndNoModelIsCalled`),
+)
+
+void test(
+  'AC-60: the story keeps the subject id and the personal value out of events and logs, and the sealed child never sees the key or the tenant',
+  goProof(
+    `${engine}TestAc60TheStoryKeepsTheSubjectIDAndThePersonalValueOutOfEventsAndLogsAndTheChildNeverSeesTheKey`,
+  ),
+)
