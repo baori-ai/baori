@@ -44,6 +44,8 @@ export type {
   Models,
   Model,
   Price,
+  Approvers,
+  Person,
 } from './types.js'
 export type { DriverMetadata, DriverModel } from './driver.js'
 
@@ -56,6 +58,7 @@ export const schemas = {
   keys: load('keys.json'),
   connections: load('connections.json'),
   models: load('models.json'),
+  approvers: load('approvers.json'),
   ...toolSchemas,
 } as const
 
@@ -67,6 +70,7 @@ export const schemaIds = {
   keys: 'https://baori.ai/schema/keys.json',
   connections: 'https://baori.ai/schema/connections.json',
   models: 'https://baori.ai/schema/models.json',
+  approvers: 'https://baori.ai/schema/approvers.json',
   tools: 'https://baori.ai/schema/tools.json',
   pinned: 'https://baori.ai/schema/pinned.json',
   recorded: 'https://baori.ai/schema/recorded.json',
@@ -84,6 +88,9 @@ export const entriesFormat = 1
 
 /** The connections format version the build writes and the guard reads. */
 export const connectionsFormat = 1
+
+/** The approvers format version the build writes and the guard reads. */
+export const approversFormat = 1
 
 /** The models format version the build writes and the guard reads. */
 export const modelsFormat = 1
@@ -111,6 +118,7 @@ function compileValidators() {
     keys: validator<T.Keys>(schemas.keys),
     connections: validator<T.Connections>(schemas.connections),
     models: validator<T.Models>(schemas.models),
+    approvers: validator<T.Approvers>(schemas.approvers),
   }
 }
 
@@ -149,6 +157,11 @@ export function checkConnections(value: unknown): Checked<T.Connections> {
 /** Checks a compiled .baori/models.json. */
 export function checkModels(value: unknown): Checked<T.Models> {
   return run(validators.models, value)
+}
+
+/** Checks a compiled .baori/approvers.json. */
+export function checkApprovers(value: unknown): Checked<T.Approvers> {
+  return run(validators.approvers, value)
 }
 
 /** Turns problems into one readable message, the way the build prints them. */

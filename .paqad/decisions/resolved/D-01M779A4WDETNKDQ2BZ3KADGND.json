@@ -1,0 +1,52 @@
+{
+  "id": "D-01M779A4WDETNKDQ2BZ3KADGND",
+  "category": "intake.requirement",
+  "title": "Where should the new 'right role' and 'not the person who started the run' checks apply?",
+  "context": "Today the engine has no role check and no refusal of the run's own starter; console approver names are taken as typed and marked unverified (docs/design/first-slice-v3.md). The request's acceptance needs Go tests for an ineligible role refused and the run's own starter refused. Slack answers carry a verified identity through the owner's mapping; console answers do not until the sign-in package exists.",
+  "options": [
+    {
+      "option_key": "verified-only",
+      "label": "Apply the checks in the engine to every answer that carries a verified identity (Slack now, others later); console answers stay unverified names, recorded as a TD until sign-in exists",
+      "one_line_preview": "Apply the checks in the engine to every answer that carries a verified identity (Slack now, others later); console answers stay unverified names, recorded as a TD until sign-in exists",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "console-too",
+      "label": "Also apply them to console answers on the typed name, as unverified best effort",
+      "one_line_preview": "Also apply them to console answers on the typed name, as unverified best effort",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "verified-only",
+  "created_at": "2026-11-12T07:07:18.798Z",
+  "status": "resolved",
+  "change": "01M778JVM53HGXA10T5MRD83RG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "D-01M72BB8 noted approver names are unverified and let anyone who can answer raise a budget; it never decided role or starter checks for verified identities."
+  },
+  "chosen": "verified-only",
+  "rationale": "Owner chose verified-only checks",
+  "resolved_at": "2026-11-12T07:10:37.105Z",
+  "decision_id": "D-01M779A4WDETNKDQ2BZ3KADGND",
+  "fingerprint": "sha256:e16eeb574d8c4b8e21642476d9e53811ab04e003cc53e61a792a1a5e38fc932c",
+  "question": "Where should the new 'right role' and 'not the person who started the run' checks apply?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M778JVM53HGXA10T5MRD83RG",
+  "ttl_until": "2026-11-26T07:07:18.798Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "verified-only",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T07:10:37.105Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose verified-only checks"
+  }
+}

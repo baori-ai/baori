@@ -296,7 +296,7 @@
     },
     "approvals": {
       "type": "object",
-      "description": "Per approval key: who, how many, and the channels as driver ids (email: true means the approver's own address).",
+      "description": "Per approval key: who, how many, and the channels as driver ids (email: true means the approver's own address). A channel key naming a connection whose connector package declares an approval channel, such as slack: '#refund-approvals', posts an answerable card there; any other key stays a notify-only target.",
       "propertyNames": {
         "$ref": "plan.json#/$defs/stepId"
       },

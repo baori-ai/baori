@@ -512,7 +512,8 @@
             "approval.expired",
             "budget.raised",
             "model.text",
-            "connector.called"
+            "connector.called",
+            "approval.answer_refused"
           ]
         },
         "value": {
@@ -633,6 +634,22 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/notifySent"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "approval.answer_refused"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/approvalAnswerRefused"
               }
             }
           }
@@ -1073,6 +1090,54 @@
         "outbox": {
           "type": "boolean",
           "description": "True when the message landed in the local outbox instead of a real channel."
+        },
+        "approvalId": {
+          "type": "string",
+          "description": "The approval an approval card belongs to."
+        },
+        "card": {
+          "type": "string",
+          "enum": ["posted", "answered", "expired", "voided", "reminded", "escalated", "failed"],
+          "description": "What happened to an approval card in its channel: posted, updated to answered, expired or voided, a reminder or an escalation in its thread, or a post that failed."
+        },
+        "thread": {
+          "type": "string",
+          "description": "The channel's own reference of the card's message, opaque to the guard. Never a token or a reply address."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why a card post or update failed, by the channel's reason code only."
+        }
+      }
+    },
+    "approvalAnswerRefused": {
+      "type": "object",
+      "required": ["approvalId", "step", "via", "reason", "channelUser"],
+      "additionalProperties": false,
+      "description": "An answer from a channel was refused and nothing was recorded on the approval. The person who pressed saw a reply only they can read.",
+      "properties": {
+        "approvalId": {
+          "type": "string"
+        },
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "via": {
+          "type": "string",
+          "description": "The connection the answer came through, for example slack."
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["unmapped", "ineligible", "starter", "answered", "late", "replaced", "high-risk", "change-refused"],
+          "description": "Why: no approver mapped to the user, no open slot for the identity, the run's own starter, already answered, past the deadline, a card replaced by a later one, a high-risk approval answered outside the console, or a change outside canChange or out of range."
+        },
+        "channelUser": {
+          "type": "string",
+          "description": "The user id the channel gave, never a name or an email."
+        },
+        "identity": {
+          "type": "string",
+          "description": "The approver identity the user maps to, when mapped."
         }
       }
     },
