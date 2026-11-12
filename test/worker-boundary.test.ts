@@ -11,10 +11,10 @@ import {
   framework,
   startCanary,
   startRig,
+  startTap,
   type Rig,
   type StreamEvent,
 } from './worker-harness.js'
-import { startTap } from './worker-tap.js'
 
 const root = fileURLToPath(new URL('./__fixtures__/sealed-shop/', import.meta.url))
 const outside = mkdtempSync(join(tmpdir(), 'baori-outside-'))
