@@ -975,5 +975,17 @@ Status: accepted by the owner, one packet each, and by the High Table where note
 Known limits, stated plainly:
 
 - One signing secret per connection, no overlap when rotating (TD-01M75WA9GXY3DEDHNY4TN1RQQT).
-- The L9 approval channel drivers (TD-01M75WAA3T1F9T682W9NNS7XRT) and connector event triggers (TD-01M75WAAN0CK93VPY07MDTYH2X) are not built.
+- Connector event triggers (TD-01M75WAAN0CK93VPY07MDTYH2X) are not built. The L9 Slack approval channel is built; see below.
 - At the repeat or bucket cap, the oldest record or an arbitrary bucket is dropped to make room.
+
+## L9: approval channels, Slack first
+
+- **The approver mapping lives in config, `config/approvers.ts` compiled to `.baori/approvers.json`** (owner, D-01M779A3PBS1HY6N38BJFXKTZQ). It is reviewed in git and released and rolled back like every setting, needs no authenticated write path before the sign-in package exists, and the guard reads it read-only, again on each press.
+- **A Slack person maps by Slack user id only** (owner, D-01M7798HCQ3G5K6JYNN4S7MF42): never a display name or an email, and no workspace id check.
+- **A channel key names a connection.** An approval key naming a connection whose connector package declares an approval channel shows a card there and is no outbox target; any other key stays a notify-only outbox target, so no existing project changes.
+- **Eligibility and the starter check apply to verified identities only** (owner, D-01M779A4WDETNKDQ2BZ3KADGND). The engine did not have them; `AnswerVerified` adds them for Slack answers, and console answers stay unverified names (TD-01M77BT3Z7N42MJQVF5GQ5R8T3).
+- **The card is minimal** (owner, D-01M779A43685B6MA5NFD5GF9X3): the values a person may change, what will change and the risk; customer details stay behind the run page link.
+- **Refusal replies are ephemeral** (owner, D-01M779A4FWKDX9F8YVHC1NMC9N), at most three a minute per person, and every attempt is an `approval.answer_refused` event. A second press by the person who already answered is a repeat and writes nothing.
+- **A failed card post is retried with backoff that honours Retry-After, up to four tries, and stops on a permanent failure** (FR-27). This supersedes the plan's one-attempt line. The run never fails or is approved by it, and the console stays the answer path.
+- **The engine stays at 12 files.** The budget answer moved from `answer.go` to `wait.go`; cards, drivers and eligibility live in `channels`, `channels/slack` and `approvers`.
+- The Teams driver is the next run on the same seam (TD-01M77BT3214FWK9ABX7A34PQBY), and high-risk re-confirmation waits for the sign-in package (TD-01M77BT3GQEHGDQKMHFVDBCZNC).

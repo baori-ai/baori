@@ -16,7 +16,7 @@ A `CUSTOM` event requires `name` and `value` (an object). `name` is one of 26 va
 
 | Area | Names |
 | --- | --- |
-| Approvals | `approval.requested`, `approval.reminded`, `approval.escalated`, `approval.answered`, `approval.skipped`, `approval.bound`, `approval.refused`, `approval.expired` |
+| Approvals | `approval.requested`, `approval.reminded`, `approval.escalated`, `approval.answered`, `approval.skipped`, `approval.bound`, `approval.refused`, `approval.expired`, `approval.answer_refused` (an answer from a channel refused before it was recorded, with the reason and the channel's user id, never a token; `notify.sent` of an approval card carries `approvalId`, `card`, `thread` and, when it failed, `reason`) |
 | Live only | `model.text`, never in the event log |
 | Flow | `gate.stopped`, `wait.started`, `wait.ended`, `fallback.used`, `agent.started`, `agent.finished`, `run.parked` |
 | Writes | `write.sent`, `write.reconciled` |
