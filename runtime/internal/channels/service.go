@@ -48,18 +48,30 @@ type Signing struct {
 // the customer's own app on each connection, and answers presses through the Answers desk.
 type Service struct {
 	options Options
+	ctx     context.Context
+	stop    context.CancelFunc
 	owner   sync.WaitGroup
 	mu      sync.Mutex
 	replies map[string][]time.Time
+	queued  map[string][]sending
 }
 
 // New returns a service over its drivers.
 func New(options Options) *Service {
-	return &Service{options: options, replies: map[string][]time.Time{}}
+	ctx, stop := context.WithCancel(context.Background())
+	return &Service{
+		options: options, ctx: ctx, stop: stop, replies: map[string][]time.Time{}, queued: map[string][]sending{},
+	}
 }
 
-// Wait blocks until every press taken so far is answered.
+// Wait blocks until every press taken so far is answered and every note sent so far is shown.
 func (s *Service) Wait() {
+	s.owner.Wait()
+}
+
+// Close stops every call and wait in flight, drops the notes not yet shown and waits for its work to stop.
+func (s *Service) Close() {
+	s.stop()
 	s.owner.Wait()
 }
 
@@ -136,7 +148,7 @@ func (s *Service) tryPost(ch channel, card Card) (string, error) {
 		if after > 0 {
 			wait = after
 		}
-		if s.options.Clock.Sleep(context.Background(), min(wait, mostWait)) != nil {
+		if s.options.Clock.Sleep(s.ctx, min(wait, mostWait)) != nil {
 			return "", err
 		}
 		wait *= 2
@@ -144,7 +156,7 @@ func (s *Service) tryPost(ch channel, card Card) (string, error) {
 }
 
 func (s *Service) call(do func(ctx context.Context) (string, error)) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
+	ctx, cancel := context.WithTimeout(s.ctx, callTimeout)
 	defer cancel()
 	return do(ctx)
 }

@@ -48,6 +48,7 @@ type shape struct {
 	risk      string
 	approvers []string
 	fake      bool
+	driver    func(*slack.Fake) channels.Driver
 }
 
 // slackSite is the example refund plan with its large refund approval naming the Slack channel beside the console,
@@ -121,8 +122,12 @@ func newSlackSite(t *testing.T, sh shape) *slackSite {
 	if sh.fake {
 		fakeSecret = sentinelSecret
 	}
+	var driver channels.Driver = s.fake
+	if sh.driver != nil {
+		driver = sh.driver(s.fake)
+	}
 	s.cards = channels.New(channels.Options{
-		Store: s.store, Drivers: map[string]channels.Driver{"slack": s.fake}, Console: "http://127.0.0.1:4317",
+		Store: s.store, Drivers: map[string]channels.Driver{"slack": driver}, Console: "http://127.0.0.1:4317",
 		Clock: s.clock, Logger: logger, Signings: map[string]channels.Signing{"slack": {Scheme: "slack", Secret: "SLACK_SIGNING_SECRET"}},
 		Env: secretEnv, FakeSecret: fakeSecret,
 	})
@@ -169,7 +174,7 @@ func (s *slackSite) writeApprovers(text string) {
 func (s *slackSite) waiting() (string, store.Approval) {
 	s.t.Helper()
 	runID := s.startRefund()
-	s.engine.Wait()
+	s.settle()
 	approval, err := s.store.Approval(s.pendingID())
 	if err != nil {
 		s.t.Fatal(err)
@@ -202,9 +207,16 @@ func (s *slackSite) postTo(path string, header http.Header, body []byte) (int, s
 	}
 	defer closeBody(resp)
 	data, _ := io.ReadAll(resp.Body)
-	s.cards.Wait()
-	s.engine.Wait()
+	s.settle()
 	return resp.StatusCode, string(data)
+}
+
+// settle waits for the runs and the channels until neither has work left that the other started.
+func (s *slackSite) settle() {
+	for range 2 {
+		s.engine.Wait()
+		s.cards.Wait()
+	}
 }
 
 func button(kind, user string, approval store.Approval) channels.Press {

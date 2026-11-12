@@ -111,7 +111,7 @@ func TestAC29AConsoleAnswerUpdatesTheCardAndASlackPressCountsOnce(t *testing.T) 
 	s := newSlackSite(t, shape{})
 	runID, approval := s.waiting()
 	s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"sara","revision":1}`, http.StatusOK)
-	s.engine.Wait()
+	s.settle()
 	if !hasText(s.sent("chat.update"), "Approved by sara through console") {
 		t.Fatalf("got %v, want the card answered from the console", s.sent("chat.update"))
 	}
@@ -154,8 +154,7 @@ func TestAC18TwoAnswersAtOnceRecordExactlyOne(t *testing.T) {
 		s.do(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"olu","revision":1}`)
 	})
 	both.Wait()
-	s.cards.Wait()
-	s.engine.Wait()
+	s.settle()
 	if got := s.answers(approval.ID); got != 1 {
 		t.Errorf("got %d answers, want exactly one", got)
 	}
@@ -166,8 +165,7 @@ func TestAC36APressPlayedOnFakesGoesThroughTheSameEntry(t *testing.T) {
 	runID, approval := s.waiting()
 	body := `{"approvalId":"` + approval.ID + `","revision":1,"user":"` + saraSlack + `","action":"approve"}`
 	s.expectStatus(http.MethodPost, "/api/channels/slack/press", body, http.StatusOK)
-	s.cards.Wait()
-	s.engine.Wait()
+	s.settle()
 	expect(t, "status", s.engineStatus(runID), store.RunCompleted)
 	answered := s.named(runID, events.NameApprovalAnswered)
 	if len(answered) != 1 || answered[0]["via"] != "slack" || answered[0]["by"] != "sara" {

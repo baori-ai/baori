@@ -21,7 +21,7 @@ func (s *slackSite) sweepAt(at time.Time) {
 	if err := s.engine.ExpireDue(); err != nil {
 		s.t.Fatal(err)
 	}
-	s.engine.Wait()
+	s.settle()
 }
 
 func TestAC11RemindersAndEscalationPostInTheThreadOnce(t *testing.T) {
@@ -91,7 +91,7 @@ func TestAC20AFailedPostRetriesOrStopsAndTheConsoleStillAnswers(t *testing.T) {
 			}
 			expect(t, "status", s.engineStatus(runID), store.RunWaiting)
 			s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"sara","revision":1}`, http.StatusOK)
-			s.engine.Wait()
+			s.settle()
 			expect(t, "status", s.engineStatus(runID), store.RunCompleted)
 		})
 	}
