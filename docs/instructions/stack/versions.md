@@ -28,6 +28,7 @@
 | baori | node | * |  | yes |
 | baori | node | * |  | yes |
 | eslint | node | ^10.14.0 | 10.14.0 | yes |
+| eslint-plugin-react-hooks | node | ^7.1.1 | 7.1.1 | yes |
 | jscpd | node | ^5.4.2 | 5.4.2 | yes |
 | json-schema-to-typescript | node | ^15.0.4 | 15.0.4 | yes |
 | knip | node | ^6.44.1 | 6.44.1 | yes |

@@ -51,6 +51,11 @@ const useIdle = (on: boolean): boolean => {
 /** Full screen, 16:9 on black; a browser that refuses full screen keeps the layout in the window. */
 export function usePresenter(allowed: boolean): Presenter {
   const [wanted, setWanted] = useState(false)
+  const [wasAllowed, setWasAllowed] = useState(allowed)
+  if (allowed !== wasAllowed) {
+    setWasAllowed(allowed)
+    if (!allowed) setWanted(false)
+  }
   const on = wanted && allowed
   const shown = useRef(false)
   useEffect(() => {
@@ -69,9 +74,6 @@ export function usePresenter(allowed: boolean): Presenter {
   useEffect(() => {
     if (!on) leaveFullScreen()
   }, [on])
-  useEffect(() => {
-    if (!allowed) setWanted(false)
-  }, [allowed])
   const toggle = useCallback(() => {
     if (!on) enterFullScreen()
     setWanted(!on)

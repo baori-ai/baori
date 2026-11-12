@@ -1,4 +1,5 @@
 import js from '@eslint/js'
+import reactHooks from 'eslint-plugin-react-hooks'
 import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
@@ -68,6 +69,10 @@ export default defineConfig(
         { 'ts-expect-error': 'allow-with-description', 'ts-ignore': true },
       ],
     },
+  },
+  {
+    files: ['packages/view/**/*.{ts,tsx}'],
+    extends: [reactHooks.configs.flat.recommended],
   },
   {
     files: ['packages/*/src/**/*.ts', 'packages/*/src/**/*.tsx'],

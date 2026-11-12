@@ -2089,7 +2089,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/010-react-hooks-view.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T11:35:51.605Z
+        fixtures_passed: true
   - id: RL-0854
     source: docs/instructions/rules/baori/typescript.md
     text: A catch block that throws a new error binds the caught error and passes it as the cause option.

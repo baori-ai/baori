@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from 'react'
 
 import { durationMs } from '../data/duration.js'
 import { dotMarks, type DotMarks } from '../diagram/journey/dot/marks.js'
@@ -120,37 +120,37 @@ export function useDot(
   graph: PlanGraph,
   reel: Reel,
   camera: number,
-): DotParts & { readonly hold: Hold } {
-  const tokens = useMemo(readTokens, [])
+): { readonly count: number; readonly hold: Hold } {
+  const tokens = useMemo(() => readTokens(), [])
   const legs = useMemo(
     () => dotLegs(graph, reel.beats, { rest: tokens.rest, completed: reel.completed }),
     [graph, reel, tokens],
   )
   const parts = useRef<DotParts>(emptyParts())
-  const latest = useRef({ legs, reel, camera })
-  latest.current = { legs, reel, camera }
+  const paint = useEffectEvent((): void => {
+    const moment = { beats: reel.beats, legs, t: reel.now(), camera }
+    const poses = reelPoses({ ...moment, ...reel, tokens })
+    parts.current.roots.forEach((_, at) => {
+      paintOne(parts.current, at, poses[at])
+    })
+    paintMarks(parts.current.layers[0], dotMarks(reel.beats, moment.t, reel.completed))
+  })
   useEffect(() => {
     let frame = 0
     const draw = (): void => {
-      const { legs: now, reel: playing, camera: scale } = latest.current
-      const moment = { beats: playing.beats, legs: now, t: playing.now(), camera: scale }
-      const poses = reelPoses({ ...moment, ...playing, tokens })
-      parts.current.roots.forEach((_, at) => {
-        paintOne(parts.current, at, poses[at])
-      })
-      paintMarks(parts.current.layers[0], dotMarks(playing.beats, moment.t, playing.completed))
+      paint()
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
     return () => {
       cancelAnimationFrame(frame)
     }
-  }, [tokens])
+  }, [])
   const hold = useCallback<Hold>(
     (name, at) => (element) => {
       parts.current[name][at] = element
     },
     [],
   )
-  return { ...parts.current, count: mostDots(legs), hold }
+  return { count: mostDots(legs), hold }
 }
