@@ -3,11 +3,7 @@ import type { Plan } from '@baori/contract'
 import { workerPlanMismatch } from '../../errors/worker.js'
 import type { FlowNode, Fn } from '../../flow/nodes.js'
 import { Agent } from '../../steps/Agent.js'
-import { AiStep } from '../../steps/AiStep.js'
-import { Approval } from '../../steps/Approval.js'
-import { CodeStep } from '../../steps/CodeStep.js'
-import { Notification } from '../../steps/Notification.js'
-import { Tool } from '../../steps/Tool.js'
+import { expectedId, expectedKind } from './line-kinds.js'
 
 /** A step of the plan, as far as the worker reads it. */
 interface PlanStep {
@@ -67,24 +63,7 @@ interface Zipping {
   readonly agents: Map<string, AgentSlot>
 }
 
-const kindsOf: readonly [new () => object, string][] = [
-  [Tool, 'tool'],
-  [AiStep, 'ai'],
-  [CodeStep, 'code'],
-  [Agent, 'agent'],
-  [Approval, 'approval'],
-  [Notification, 'notify'],
-]
-
-const expectedKind = (node: FlowNode, instance: object | undefined): string | undefined =>
-  instance === undefined ? node.kind : kindsOf.find(([cls]) => instance instanceof cls)?.[1]
-
 const join = (prefix: string, id: string): string => (prefix === '' ? id : `${prefix}.${id}`)
-
-function expectedId(node: FlowNode, instance: object | undefined): string | undefined {
-  const key: unknown = instance === undefined ? undefined : Reflect.get(instance, 'key')
-  return node.id ?? (typeof key === 'string' ? key : undefined)
-}
 
 function lineName(node: FlowNode | undefined): string {
   if (node === undefined) return 'its last line'

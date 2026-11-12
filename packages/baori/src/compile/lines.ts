@@ -1,6 +1,7 @@
 import { duplicateId, duplicateKey, reservedKey, twoWaits } from '../errors/flow.js'
 import type { Where } from '../errors/where.js'
 import type { FlowNode } from '../flow/nodes.js'
+import { storeKey } from '../memory/store-key.js'
 import { capital, pascalCase, sentenceCase, spoken } from '../names.js'
 import { conditionWords, givenWords } from './condition/words.js'
 import { refOf } from './evaluate/slots.js'
@@ -38,14 +39,13 @@ function waitNamed(node: FlowNode): Named {
   return { key: node.id ?? 'wait', title: node.title ?? `Wait ${pause}` }
 }
 
-/** A recall or a search puts its answer under the class key; remember and forget add no key. */
 function storeNamed(node: FlowNode, instance: object | undefined): Named {
-  const own = propertyOf(instance, 'key')
   const verb = node.verb ?? 'recall'
-  const keyed = verb === 'recall' || verb === 'search'
-  const key = node.id ?? (keyed ? own : `${verb}${pascalCase(own)}`)
   const cls = instance?.constructor.name ?? ''
-  return { key, title: node.title ?? `${capital(verb)} ${spoken(cls)}` }
+  return {
+    key: storeKey(node, propertyOf(instance, 'key')),
+    title: node.title ?? `${capital(verb)} ${spoken(cls)}`,
+  }
 }
 
 function named(unit: Unit, line: Omit<Line, 'where'>): Named {

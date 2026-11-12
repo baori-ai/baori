@@ -33,10 +33,19 @@ func Retryable(err error) bool {
 	return errors.As(err, &call) && call.Retryable
 }
 
-// MapRequest asks for a step's input.
+// Map parts of a memory or knowledge line: what its .about, .with or .for reads. Other steps have one mapping and
+// send no part.
+const (
+	PartAbout = "about"
+	PartWith  = "with"
+	PartFor   = "for"
+)
+
+// MapRequest asks for a step's input, or for one part of a memory or knowledge line.
 type MapRequest struct {
 	Agent   string         `json:"agent"`
 	Path    string         `json:"path"`
+	Part    string         `json:"part,omitempty"`
 	Context map[string]any `json:"context"`
 }
 

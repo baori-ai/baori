@@ -14,6 +14,11 @@ export const callRoutes = [
 
 export type CallRoute = (typeof callRoutes)[number]
 
+/** The part of a memory or knowledge line a /map call asks for: what .about, .with or .for reads. */
+export const mapParts = ['about', 'with', 'for'] as const
+
+export type MapPart = (typeof mapParts)[number]
+
 /** A JSON object off the wire. */
 export type Fields = Readonly<Record<string, unknown>>
 
