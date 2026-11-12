@@ -1,0 +1,96 @@
+package hidden_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+)
+
+const (
+	secret = "subject-key"
+	cust   = "cust-1042"
+)
+
+func notesPlan() *plan.Plan {
+	recall := plan.Step{
+		Kind: plan.KindMemory, SubjectKind: "customer", AboutReads: []string{"input.customerId", "order"},
+	}
+	search := plan.Step{Kind: plan.KindKnowledge, SubjectKind: "order", AboutReads: []string{"order.id"}}
+	nested := plan.Step{Kind: plan.KindAgent, Plan: &plan.Plan{Steps: []plan.Step{search}}}
+	return &plan.Plan{Steps: []plan.Step{{Kind: plan.KindSequence, Steps: []plan.Step{recall, nested}}}}
+}
+
+func TestTheRunInputSubjectIsShownAsItsDigestInEveryPartOfAnEvent(t *testing.T) {
+	set := hidden.New(notesPlan(), []byte(secret), map[string]any{"customerId": cust})
+	digest := memory.Digest([]byte(secret), "customer", cust)
+	got := set.Event(events.Event{
+		Input: map[string]any{"id": cust}, Output: []any{cust}, Result: cust,
+		Value: map[string]any{"who": cust}, Error: "no notes for " + cust, Message: cust,
+		Content: "about " + cust, Delta: cust,
+	})
+	for _, text := range []string{
+		got.Input.(map[string]any)["id"].(string), got.Output.([]any)[0].(string), got.Result.(string),
+		got.Value["who"].(string), got.Error, got.Message, got.Content, got.Delta,
+	} {
+		if !strings.Contains(text, digest) || strings.Contains(text, cust) {
+			t.Errorf("a part of the event carries %q, want the digest only", text)
+		}
+	}
+}
+
+func TestAWholeNumberSubjectIsHiddenAndOtherValuesPassUnchanged(t *testing.T) {
+	set := hidden.New(notesPlan(), []byte(secret), nil)
+	set.Learn("order", map[string]any{"id": float64(77123)})
+	set.Learn("other", "cust-9")
+	set.Add("customer", map[string]any{"not": "an id"})
+	digest := memory.Digest([]byte(secret), "order", "77123")
+	got := set.Event(events.Event{Output: map[string]any{
+		"id": float64(77123), "half": 1.5, "other": float64(5), "ok": true, "none": nil,
+		"typed": struct{ ID string }{ID: "77123"}, "odd": make(chan int),
+	}})
+	out := got.Output.(map[string]any)
+	if out["id"] != digest || out["half"] != 1.5 || out["other"] != float64(5) || out["ok"] != true {
+		t.Errorf("the numbers and plain values: got %v", out)
+	}
+	if out["typed"].(map[string]any)["ID"] != digest {
+		t.Errorf("a typed value is read as JSON and hidden: got %v", out["typed"])
+	}
+	if _, kept := out["odd"].(chan int); !kept {
+		t.Errorf("a value JSON cannot read is passed unchanged: got %T", out["odd"])
+	}
+}
+
+func TestAShortIdIsHiddenAloneButNotInsideALongerText(t *testing.T) {
+	set := hidden.New(notesPlan(), []byte(secret), nil)
+	set.Add("customer", "c42")
+	set.Add("customer", "c42")
+	digest := memory.Digest([]byte(secret), "customer", "c42")
+	got := set.Event(events.Event{Result: "c42", Error: "abc42 failed"})
+	if got.Result != digest || got.Error != "abc42 failed" {
+		t.Errorf("got %v and %q", got.Result, got.Error)
+	}
+}
+
+func TestWithNoKeyTheSubjectIsShownAsItsKindOnly(t *testing.T) {
+	set := hidden.New(notesPlan(), nil, map[string]any{"customerId": cust})
+	if got := set.Text("seen " + cust); got != "seen hidden:customer" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestASetWithNothingToHideOrNoSetAtAllChangesNothing(t *testing.T) {
+	event := events.Event{Error: cust}
+	if got := hidden.New(&plan.Plan{}, []byte(secret), nil).Event(event); got.Error != cust {
+		t.Errorf("an empty set changed the event: %q", got.Error)
+	}
+	var none *hidden.Set
+	none.Learn(plan.InputRoot, cust)
+	none.Add("customer", cust)
+	if got := none.Text(cust); got != cust {
+		t.Errorf("no set changed the text: %q", got)
+	}
+}

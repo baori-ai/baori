@@ -1,4 +1,6 @@
-package engine
+// Package hidden keeps what a run's events and logs never carry in clear (rule 5): every subject id a memory or
+// knowledge line of the plan names, each shown as its digest instead.
+package hidden
 
 import (
 	"encoding/json"
@@ -20,20 +22,21 @@ type aboutRead struct {
 	head, rest, kind string
 }
 
-// hidden is what a run's events and logs never carry in clear (rule 5): every subject id a line of the plan names, each
+// Set is what a run's events and logs never carry in clear (rule 5): every subject id a line of the plan names, each
 // shown as its digest instead. Captured content follows the same rule, so the run input and the outputs of steps show
 // the digest where the id was.
-type hidden struct {
+type Set struct {
 	mu    sync.Mutex
 	key   []byte
 	reads []aboutRead
 	ids   map[string]string
 }
 
-func newHidden(top *plan.Plan, key []byte, input any) *hidden {
-	h := &hidden{key: key, ids: map[string]string{}}
+// New starts the set of a run from the lines of its plan, the key subject ids are digested under and the run input.
+func New(top *plan.Plan, key []byte, input any) *Set {
+	h := &Set{key: key, ids: map[string]string{}}
 	collectAbout(top.Steps, &h.reads)
-	h.learn(plan.InputRoot, input)
+	h.Learn(plan.InputRoot, input)
 	return h
 }
 
@@ -53,8 +56,8 @@ func collectAbout(steps []plan.Step, reads *[]aboutRead) {
 	}
 }
 
-// learn takes the subject ids a value holds under a context key, before anything carries that value.
-func (h *hidden) learn(key string, value any) {
+// Learn takes the subject ids a value holds under a context key, before anything carries that value.
+func (h *Set) Learn(key string, value any) {
 	if h == nil {
 		return
 	}
@@ -67,13 +70,13 @@ func (h *hidden) learn(key string, value any) {
 			found, ok = scope.LookupIn(map[string]any{key: value}, key+"."+read.rest)
 		}
 		if ok {
-			h.add(read.kind, found)
+			h.Add(read.kind, found)
 		}
 	}
 }
 
-// add takes one subject id a line resolved.
-func (h *hidden) add(kind string, value any) {
+// Add takes one subject id a line resolved.
+func (h *Set) Add(kind string, value any) {
 	if h == nil {
 		return
 	}
@@ -93,7 +96,7 @@ func (h *hidden) add(kind string, value any) {
 	h.ids[id] = memory.Digest(h.key, kind, id)
 }
 
-func (h *hidden) known() map[string]string {
+func (h *Set) known() map[string]string {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if len(h.ids) == 0 {
@@ -106,8 +109,8 @@ func (h *hidden) known() map[string]string {
 	return copied
 }
 
-// event is an event with every subject id it carries shown as its digest.
-func (h *hidden) event(e events.Event) events.Event {
+// Event is an event with every subject id it carries shown as its digest.
+func (h *Set) Event(e events.Event) events.Event {
 	ids := h.known()
 	if ids == nil {
 		return e
@@ -125,8 +128,8 @@ func (h *hidden) event(e events.Event) events.Event {
 	return e
 }
 
-// text is a log or event sentence with every subject id shown as its digest.
-func (h *hidden) text(sentence string) string {
+// Text is a log or event sentence with every subject id shown as its digest.
+func (h *Set) Text(sentence string) string {
 	if h == nil {
 		return sentence
 	}
@@ -187,13 +190,4 @@ func hideText(text string, ids map[string]string) string {
 		}
 	}
 	return text
-}
-
-// subjectKey is the key subject ids are digested under: the memory store's, so a digest in an event matches the key of
-// the record.
-func (e *Engine) subjectKey() []byte {
-	if e.options.Memory == nil {
-		return nil
-	}
-	return e.options.Memory.Key
 }

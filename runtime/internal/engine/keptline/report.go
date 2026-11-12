@@ -1,4 +1,4 @@
-package engine
+package keptline
 
 import (
 	"context"
@@ -13,14 +13,14 @@ import (
 // report tells the worker what a memory or search line did in a run that is not live, so a test can assert on it and
 // the worker can record that a remember was only a would remember. A worker that does not take it is logged and the
 // run goes on.
-func (r *runner) report(ctx context.Context, a at, req wire.ReportRequest) {
-	if r.e.options.Mode == ModeLive {
+func (h Host) report(ctx context.Context, req wire.ReportRequest) {
+	if h.Live {
 		return
 	}
-	req.Agent, req.Path = r.top.Agent, a.path
-	if _, err := r.worker().Report(ctx, req); err != nil {
-		r.e.options.Logger.Warn("the worker did not take a report", slog.String("runId", r.run.ID),
-			slog.String("step", a.path), slog.Any("error", err))
+	req.Agent, req.Path = h.Agent, h.Path
+	if _, err := h.Report(ctx, req); err != nil {
+		h.Logger.Warn("the worker did not take a report", slog.String("runId", h.RunID),
+			slog.String("step", h.Path), slog.Any("error", err))
 	}
 }
 
