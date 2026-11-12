@@ -157,10 +157,11 @@ async function tappedNotebook(): Promise<{ heard: readonly string[]; events: Str
   const guard = await startGuard(plans, tap.url, root).finally(() => {
     Reflect.deleteProperty(process.env, 'BAORI_MEMORY_KEY')
   })
-  const input = { customerId, name: personal, question: 'When do you answer mail?' }
-  const first = await guard.start('notebook', input)
+  const question = 'When do you answer mail?'
+  const first = await guard.start('notebook', { customerId, name: personal, question })
   const events = await guard.events(first, finished)
-  events.push(...(await guard.events(await guard.start('notebook', input), finished)))
+  const second = await guard.start('notebook', { customerId, question })
+  events.push(...(await guard.events(second, finished)))
   await guard.stop()
   await worker.stop()
   tap.stop()
@@ -181,6 +182,23 @@ void test('AC-60: the sealed child never receives the memory key or the tenant o
   const seen = events.filter((event) => event.stepName === 'sees' && event.type === 'STEP_FINISHED')
   const { env, given } = seen.at(-1)?.output as { env: Record<string, string>; given: string }
   assert.deepEqual(Object.keys(env), ['TMPDIR'])
-  assert.ok(given.includes(personal) && given.includes('nine to five'), given)
+  assert.ok(given.includes('nine to five'), given)
+  const recalled = new RegExp(`"notes":\\{[^}]*"name":"${personal}"`)
+  assert.ok(
+    heard.some((message) => recalled.test(message)),
+    'the recalled note reached the child',
+  )
   assert.ok(!given.includes(memoryKey) && !given.includes(`"${tenant}"`), given)
+})
+
+void test('AC-60: a recalled personal value and the customer id reach the child but no event in clear', async () => {
+  const { events } = await tappedNotebook()
+  const later = events.slice(events.findIndex((event) => event.type === 'RUN_FINISHED') + 1)
+  const sees = later.find((event) => event.stepName === 'sees' && event.type === 'STEP_STARTED')
+  assert.deepEqual((sees?.input as { notes: unknown }).notes, {
+    name: 'hidden:personal',
+    contacts: 1,
+  })
+  assert.doesNotMatch(JSON.stringify(later), new RegExp(personal))
+  assert.doesNotMatch(JSON.stringify(events), new RegExp(customerId))
 })
