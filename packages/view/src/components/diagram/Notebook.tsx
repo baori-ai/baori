@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 
-import { notebookMeta, verbWords } from '../../state/notebook-words.js'
-import type { NotebookLine } from '../../state/reduce-memory.js'
+import { notebookMeta, verbWords } from '../../state/notebook/notebook-words.js'
+import type { NotebookLine } from '../../state/notebook/reduce-memory.js'
 
 export interface NotebookProps {
   readonly lines: readonly NotebookLine[]

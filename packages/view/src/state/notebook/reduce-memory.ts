@@ -1,5 +1,5 @@
-import { numberOf, refOf, stringOf, type Value } from './reduce-approval.js'
-import type { RunState } from './run-state.js'
+import { numberOf, refOf, stringOf, type Value } from '../reduce-approval.js'
+import type { RunState } from '../run-state.js'
 
 export type NotebookVerb = 'recall' | 'remember' | 'forget'
 

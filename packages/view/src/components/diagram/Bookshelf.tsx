@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 
-import { searchWords, syncWords } from '../../state/notebook-words.js'
-import type { ShelfPassage, ShelfSearch, ShelfSync } from '../../state/reduce-memory.js'
+import { searchWords, syncWords } from '../../state/notebook/notebook-words.js'
+import type { ShelfPassage, ShelfSearch, ShelfSync } from '../../state/notebook/reduce-memory.js'
 
 export interface BookshelfProps {
   readonly searches: readonly ShelfSearch[]

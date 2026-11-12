@@ -14,7 +14,7 @@ import {
   type Value,
 } from './reduce-approval.js'
 import { answered as budgetAnswered, answerOf, parkOf } from './budget/park.js'
-import { memoryLine, searched, synced } from './reduce-memory.js'
+import { memoryLine, searched, synced } from './notebook/reduce-memory.js'
 import { firstLine, type RunState } from './run-state.js'
 import { attemptEnded, textArrived } from './stream/text.js'
 

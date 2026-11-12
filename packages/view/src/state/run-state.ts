@@ -1,6 +1,6 @@
 import type { Actor } from './actor.js'
 import type { BudgetPark } from './budget/park.js'
-import type { NotebookLine, ShelfSearch, ShelfSync } from './reduce-memory.js'
+import type { NotebookLine, ShelfSearch, ShelfSync } from './notebook/reduce-memory.js'
 import type { StreamText } from './stream/text.js'
 export const stepStatuses = [
   'running',
