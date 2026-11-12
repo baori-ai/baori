@@ -1,4 +1,5 @@
 import { fakeAfterWorkerStart, fakeFunctionFromTest, fakeNamelessClass } from '../errors/worker.js'
+import { clearReports } from './reports.js'
 
 /** What a fake replaces. */
 export type FakeKind = 'ai' | 'tool' | 'agent' | 'memory' | 'knowledge'
@@ -42,10 +43,11 @@ export function registerFake(
   fakes.set(keyOf(kind, cls.name), { kind, name: cls.name, answer })
 }
 
-/** Clears every fake, between tests. */
+/** Clears every fake and every report a run made, between tests. */
 export function resetFakes(): void {
   refuseWhileRunning()
   fakes.clear()
+  clearReports()
 }
 
 /** The fake of one class, if it has one. */

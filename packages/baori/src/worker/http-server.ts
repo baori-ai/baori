@@ -4,7 +4,9 @@ import type { AddressInfo } from 'node:net'
 import { workerPortTaken } from '../errors/worker.js'
 import { shapeAnswer, type Shaped } from './answer-shape.js'
 import { headerRefusal, isHealth, readObject, routeRefusal, type Refusal } from './http-refusals.js'
+import { reportRoute } from './messages.js'
 import type { SealedChild } from './sealed-child.js'
+import { recordReport } from '../testing/reports.js'
 
 /** Above the 90 seconds the guard's transport keeps an idle connection. */
 const keepAliveMs = 95_000
@@ -54,6 +56,11 @@ async function answerCall(
   const read = await readObject(request)
   if ('status' in read) {
     refuse(response, read)
+    return
+  }
+  if (route === reportRoute) {
+    recordReport(read.body)
+    send(response, { status: 200, body: '{}' })
     return
   }
   const path = typeof read.body.path === 'string' ? read.body.path : ''

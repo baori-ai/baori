@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http'
 
 import { answerLimit } from './answer-shape.js'
 import { isLocalHostHeader } from './local-host.js'
-import { callRoutes, type CallRoute, type Fields } from './messages.js'
+import { callRoutes, reportRoute, type CallRoute, type Fields } from './messages.js'
 
 /** A refusal the front makes itself, before anything reaches the child. */
 export interface Refusal {
@@ -30,9 +30,9 @@ export function headerRefusal(request: IncomingMessage): Refusal | undefined {
 }
 
 /** The route of a call, or why this request is none. */
-export function routeRefusal(request: IncomingMessage): Refusal | CallRoute {
+export function routeRefusal(request: IncomingMessage): Refusal | CallRoute | typeof reportRoute {
   const route = routeOf(request)
-  if (request.method !== 'POST' || !isCallRoute(route)) {
+  if (request.method !== 'POST' || !(isCallRoute(route) || route === reportRoute)) {
     return {
       status: 404,
       sentence: `There is no ${String(request.method)} ${route} on the worker.`,
