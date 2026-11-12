@@ -4309,7 +4309,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/accessibility/001-axe-runonly-tags.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T12:03:44.680Z
+        fixtures_passed: true
   - id: RL-d85d
     source: docs/instructions/rules/react/accessibility.md
     text: The axe helper in packages/view/test/walk-support.ts fails or reports on incomplete results as well as violations.
