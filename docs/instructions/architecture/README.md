@@ -63,6 +63,8 @@ The interfaces with a reason to exist under RL-f3a4:
 | `Worker`, everything the engine asks of the agent's own code | `internal/engine` | `worker.Client`, `workertest.Stub` |
 | `Clock`, reading and spending time | `internal/engine` | the system clock, test clocks |
 | `IDs`, random ids | `internal/engine` | crypto random, test ids |
+| `engine.Channels`, approval cards in the channels an approval's via names, told under the run's lock | `internal/engine` | `channels.Service` |
+| `channels.Driver`, one approval channel: post, update, thread replies, the change modal and reading a verified press | `internal/channels` | `slack.Client`, `slack.Fake` |
 | `signing.Verify`, the signing scheme a webhook or channel driver names, chosen by the scheme name as data, standard library only | `internal/signing` | `stripe`, `slack`, `hmac-sha256` |
 
 ## The first slice, in build order
