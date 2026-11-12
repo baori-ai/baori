@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -138,10 +139,13 @@ func TestAStoreThatFailsLosesNoRun(t *testing.T) {
 
 func TestAC20SendShowsNotesInOrderAwayFromTheCallerAndNothingAfterClose(t *testing.T) {
 	service, _ := serviceOf(memory.New(), slack.NewFake(), &bytes.Buffer{})
-	reported := make(chan string, 2)
+	var mu sync.Mutex
+	reported := []string{}
 	report := func(sent []engine.CardSent) {
+		mu.Lock()
+		defer mu.Unlock()
 		for _, card := range sent {
-			reported <- card.Card
+			reported = append(reported, card.Card)
 		}
 	}
 	service.Send(refundNote(), report)
@@ -149,8 +153,8 @@ func TestAC20SendShowsNotesInOrderAwayFromTheCallerAndNothingAfterClose(t *testi
 	answered.Kind = engine.NoteAnswered
 	service.Send(answered, report)
 	service.Wait()
-	if first, second := <-reported, <-reported; first != "posted" || second != "answered" {
-		t.Fatalf("got %s then %s, want the card posted then answered", first, second)
+	if strings.Join(reported, " then ") != "posted then answered" {
+		t.Fatalf("got %v, want the card posted then answered", reported)
 	}
 	service.Close()
 	service.Send(refundNote(), func([]engine.CardSent) { t.Error("got a report after close") })
