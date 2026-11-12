@@ -1,0 +1,52 @@
+{
+  "id": "D-01M77PQ362XG6Y0H37WZ47YT50",
+  "category": "architecture-path",
+  "title": "RL-d85d: what should the view's accessibility check do with axe incomplete (needs-review) results?",
+  "context": "Rule RL-d85d wants the axe helper in packages/view/test/walk-support.ts to fail or report on incomplete results as well as violations. Five page tests assert no violations; axe may return needs-review items such as color-contrast over gradients, so failing on them could break those tests until the pages are fixed or the items are reviewed.",
+  "options": [
+    {
+      "option_key": "fail",
+      "label": "Fail the test on any incomplete result (fix or review what appears)",
+      "one_line_preview": "Fail the test on any incomplete result (fix or review what appears)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "report",
+      "label": "Report incomplete results in the test output without failing",
+      "one_line_preview": "Report incomplete results in the test output without failing",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fail",
+  "created_at": "2026-11-12T11:01:34.530Z",
+  "status": "resolved",
+  "change": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title covers this rule's install path or validation/accessibility trade-off; the closest (rules sign-off D-01M77MJR16E0NDK3NFWR5B3KH8) accepted the rule text, not how to meet it here."
+  },
+  "chosen": "fail",
+  "rationale": "Owner chose this in the spec questions round",
+  "resolved_at": "2026-11-12T11:05:18.548Z",
+  "decision_id": "D-01M77PQ362XG6Y0H37WZ47YT50",
+  "fingerprint": "sha256:14a446ef761b71a9800611bb6f8868282c70453faea8774cc180a44e5c58b6c4",
+  "question": "RL-d85d: what should the view's accessibility check do with axe incomplete (needs-review) results?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "ttl_until": "2027-02-10T11:01:34.530Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fail",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T11:05:18.548Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose this in the spec questions round"
+  }
+}

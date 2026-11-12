@@ -1,0 +1,52 @@
+{
+  "id": "D-01M77PQ1JAWFRG1HZRYFG6HYHR",
+  "category": "workflow-or-tool",
+  "title": "RL-759e: eslint-plugin-react-hooks cannot be installed offline; add it now or later?",
+  "context": "Rule RL-759e wants packages/view linted with the eslint-plugin-react-hooks recommended flat config. The plugin is in neither node_modules nor the npm cache, and the request says no download beyond the cache. Adding it also means fixing whatever hook findings it reports in packages/view (count unknown until installed). Script: baori/typescript/010-react-hooks-view.",
+  "options": [
+    {
+      "option_key": "network",
+      "label": "Allow a network install of eslint-plugin-react-hooks, fix its findings in packages/view and register the script",
+      "one_line_preview": "Allow a network install of eslint-plugin-react-hooks, fix its findings in packages/view and register the script",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "held",
+      "label": "Keep 010-react-hooks-view held for a later change",
+      "one_line_preview": "Keep 010-react-hooks-view held for a later change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "network",
+  "created_at": "2026-11-12T11:01:32.874Z",
+  "status": "resolved",
+  "change": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier title covers this rule's install path or validation/accessibility trade-off; the closest (rules sign-off D-01M77MJR16E0NDK3NFWR5B3KH8) accepted the rule text, not how to meet it here."
+  },
+  "chosen": "network",
+  "rationale": "Owner chose this in the spec questions round",
+  "resolved_at": "2026-11-12T11:05:16.902Z",
+  "decision_id": "D-01M77PQ1JAWFRG1HZRYFG6HYHR",
+  "fingerprint": "sha256:4bfb6f2cb6d5d202b8ae340ceb1a9c15c3003f8c8eef5fa5c8807594aabf3b42",
+  "question": "RL-759e: eslint-plugin-react-hooks cannot be installed offline; add it now or later?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M77P1C4PNSY5B1DHB9H1T52D",
+  "ttl_until": "2026-11-19T11:01:32.874Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "network",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T11:05:16.902Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose this in the spec questions round"
+  }
+}
