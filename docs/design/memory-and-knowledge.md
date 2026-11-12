@@ -161,7 +161,7 @@ The owner's remark with the ruling: "Memory is tool at the end, but different ve
 ### 5.4 Events and the living view (accepted with the ruling of 10:52; no choices in it)
 
 - Three events in the stream, as CUSTOM events with dotted names like the others: `memory.recalled`, `memory.remembered`, `memory.forgotten`.
-- Each carries the memory's name, the subject's kind and digest, the verb, and the names of the fields touched. Never the subject id. Field content follows the same rule as every other step's input and output (`captureContent`). A subject id inside captured content, the run input included, is shown as its digest (build note of 12 Nov 2026 in `docs/decisions-during-build.md`).
+- Each carries the memory's name, the subject's kind and digest, the verb, and the names of the fields touched. Never the subject id. Field content follows the same rule as every other step's input and output (`captureContent`). A subject id inside captured content, the run input included, is shown as its digest (build note of 12 Nov 2026 in `docs/decisions-during-build.md`). A personal field value a memory line recalls or remembers is shown as `hidden:personal` in every later event and log line of the run (build note of 12 Nov 2026).
 - On the view a memory is a notebook beside the flow: a line out on recall, a line in on remember, field names coloured by data class, the store it lives in, how long it is kept, and when it was last written ("remembered 12 days ago").
 - In a fakes, replay or test run the view shows "would remember" (rule 11).
 
