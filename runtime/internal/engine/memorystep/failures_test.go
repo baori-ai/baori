@@ -93,8 +93,7 @@ func TestMemoryGuard6ASubjectWithTheMarkerIsNotWritten(t *testing.T) {
 func TestMemoryAKeyOrShapeTheGuardCannotUseFailsTheLine(t *testing.T) {
 	store := storeOn(t, fake.New(), false)
 	run(t, store, line(plan.VerbRemember, "op-1"))
-	keyless := *store
-	keyless.Sealer = nil
+	keyless := memorystep.Store{Driver: store.Driver, Name: store.Name, Key: store.Key}
 	for _, verb := range []string{plan.VerbRecall, plan.VerbRemember} {
 		if _, err := memorystep.Run(context.Background(), &keyless, line(verb, "op-2")); !errors.Is(err, memory.ErrKey) {
 			t.Fatalf("%s with no sealer gave %v", verb, err)
