@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-12T18:28:40.967Z
-rule_files_hash: sha256-2419e1e8f2e6670d040cb25978d8c222998d22dc9327f04b89cdd38992301488
+generated_at: 2026-11-12T21:28:58.849Z
+rule_files_hash: sha256-6ae1605f411875a4b8555249628a3db5a01933efb67174d22563c69c22be548e
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1390,6 +1390,20 @@ rules:
         runtime: node
         scope: changed-files
         last_validated_at: 2026-11-03T14:10:04.422Z
+        fixtures_passed: true
+  - id: RL-475f
+    source: docs/instructions/rules/baori/naming-grammar.md
+    text: "A class that extends `Memory` or `Knowledge` is named as a noun for what is kept: `CustomerNotes`, `Policies`. It MUST NOT end in `Memory` or `Knowledge`: not `CustomerMemory`, not `PolicyKnowledge`."
+    text_hash: 219e620fe8c1b532986240edeb93ea7ff4680532b0bd0458c939741fbab26971
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/naming-grammar/003-noun-for-kept.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T21:29:33.903Z
         fixtures_passed: true
   - id: RL-0ade
     source: docs/instructions/rules/baori/naming-grammar.md
