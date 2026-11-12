@@ -24,9 +24,11 @@ func (r *runner) runKnowledge(ctx context.Context, a at) store.StepResult {
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		outcome, err = knowledgestep.Run(ctx, r.e.options.Knowledge, knowledgestep.Line{
-			Step: a.step, Question: question.Input,
-		})
+		line := knowledgestep.Line{Step: a.step, Question: question.Input}
+		if err := r.knowledgeAbout(ctx, a, &line); err != nil {
+			return store.StepResult{}, err
+		}
+		outcome, err = knowledgestep.Run(ctx, r.e.options.Knowledge, line)
 		if errors.Is(err, knowledgestep.ErrStore) {
 			return store.StepResult{}, fmt.Errorf("%w: %w", wire.ErrNoAnswer, err)
 		}
@@ -36,8 +38,27 @@ func (r *runner) runKnowledge(ctx context.Context, a at) store.StepResult {
 		return store.StepResult{Status: events.StatusDone, Output: outcome.Output, Untrusted: true}, nil
 	})
 	if res.Status == events.StatusDone {
+		if outcome.Synced != nil {
+			r.custom(a, events.NameKnowledgeSynced, outcome.Synced)
+		}
+		r.tagSubject(outcome.Value)
 		outcome.Value[keyStep] = ref(a)
 		r.custom(a, events.NameKnowledgeSearched, outcome.Value)
 	}
 	return res
+}
+
+// knowledgeAbout asks the worker for the subject .about gives a filtered search, and reads its trust from the context.
+func (r *runner) knowledgeAbout(ctx context.Context, a at, line *knowledgestep.Line) error {
+	if a.step.SubjectKind == "" {
+		return nil
+	}
+	about, err := r.mapPart(ctx, a, wire.PartAbout)
+	if err != nil {
+		return err
+	}
+	r.hidden.add(a.step.SubjectKind, about.Input)
+	line.Subject, line.SubjectReads = about.Input, about.Reads
+	line.SubjectUntrusted = about.ReadsPartial || a.frame.scope.ReadsUntrusted(about.Reads)
+	return nil
 }
