@@ -110,7 +110,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 	}
 	r.setStatus(store.RunRunning)
 	r.stretch = r.e.options.Clock.Now()
-	top := frame{scope: r.newScope(r.run.Input), parent: r.run.RootSpan}
+	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput()), parent: r.run.RootSpan}
 	if sentence := r.monthRefused(); sentence != "" {
 		r.finish(ctx, top.scope, flow{kind: flowFail, message: sentence})
 		return
@@ -118,9 +118,10 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 	r.finish(ctx, top.scope, r.runSteps(ctx, top, r.top.Steps))
 }
 
-// newScope starts a context with the input and the run's actor, which the guard alone decided and so is trusted.
-func (r *runner) newScope(input any) *scope.Scope {
-	context := scope.New(input)
+// newScope starts a context with the input, its untrusted fields as the plan states them (ruling A), and the run's
+// actor, which the guard alone decided and so is trusted.
+func (r *runner) newScope(input any, untrusted []string) *scope.Scope {
+	context := scope.New(input, untrusted)
 	actor := r.run.Actor.OrNone()
 	value := map[string]any{"kind": actor.Kind}
 	if actor.Name != "" {

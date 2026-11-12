@@ -9,7 +9,7 @@ import (
 )
 
 func TestAScopeHoldsTheInputAndEachStepsOutput(t *testing.T) {
-	s := scope.New(map[string]any{"id": "a"})
+	s := scope.New(map[string]any{"id": "a"}, nil)
 	s.Set("order", map[string]any{"total": 40.0}, false)
 	value, found := s.Lookup("order.total")
 	if !found || value != 40.0 {
@@ -21,7 +21,7 @@ func TestAScopeHoldsTheInputAndEachStepsOutput(t *testing.T) {
 }
 
 func TestASnapshotIsACopy(t *testing.T) {
-	s := scope.New(nil)
+	s := scope.New(nil, nil)
 	snapshot := s.Snapshot()
 	snapshot["later"] = true
 	if _, found := s.Lookup("later"); found {
@@ -39,7 +39,7 @@ func TestLookupStopsAtAMissingOrFlatSegment(t *testing.T) {
 }
 
 func TestReadsUntrustedFollowsTheHeadOfEachRead(t *testing.T) {
-	s := scope.New(nil)
+	s := scope.New(nil, nil)
 	s.Set("mail", "text", true)
 	s.Set("order", "text", false)
 	if !s.ReadsUntrusted([]string{"order.id", "mail.body"}) {
@@ -47,6 +47,20 @@ func TestReadsUntrustedFollowsTheHeadOfEachRead(t *testing.T) {
 	}
 	if s.ReadsUntrusted([]string{"order.id"}) {
 		t.Error("a trusted read was called outside content")
+	}
+}
+
+func TestMemoryRulingAReadsUntrustedFollowsEachUntrustedInputPath(t *testing.T) {
+	s := scope.New(map[string]any{"id": "c-42", "body": "hi"}, []string{"input.body", "input.order.note"})
+	for _, read := range []string{"input.body", "input.body.length", "input", "input.order", "input.order.note"} {
+		if !s.ReadsUntrusted([]string{read}) {
+			t.Errorf("%s reads untrusted input but was called trusted", read)
+		}
+	}
+	for _, read := range []string{"input.id", "input.bodyText", "input.order.id", "actor.kind"} {
+		if s.ReadsUntrusted([]string{read}) {
+			t.Errorf("%s reads only trusted input but was called untrusted", read)
+		}
 	}
 }
 
