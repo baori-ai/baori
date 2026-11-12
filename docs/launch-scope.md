@@ -6,6 +6,8 @@ Five items were proposed for before launch and five for right after it. The owne
 
 This page says what each item means in the framework, what exists today, and when it is done. "Today" is commit `da3dd9d` of 10 November 2026.
 
+Updated on 12 November 2026: the memory and knowledge contracts (L4) are designed and ruled, the helpdesk and CRM connectors are chosen (L1), and the driver for hosted OpenAI-format services is part of the launch (L2). The design is `docs/design/memory-and-knowledge.md`; the summary is `docs/design/decisions-47-51.md`.
+
 ## The ten items
 
 | ID | Item | What it means in the framework | Today | Done when |
@@ -13,9 +15,9 @@ This page says what each item means in the framework, what exists today, and whe
 | L1 | A first set of connectors | Three layers, below | Layers one and two and the conformance suite are built, with Stripe and Slack as the first two packages. MCP tools run live through the guard; API description and package tools play on fakes only. See [connectors](instructions/connectors/README.md) | Each example agent uses at least one connector, `baori doctor` shows every connection, and Play runs with no key |
 | L2 | More than one model provider | A second and third model driver | **Done.** `@baori/model-anthropic`, `@baori/model-openai` and `@baori/model-local` exist; answers are streamed and the budget is reserved before each call | One open point, below |
 | L3 | Three example agents to copy | Refund, support triage and lead follow-up, each a small complete project that plays on fakes | One of three: `examples/acme-shop` holds the refund agent | Each example goes from the create command to a playing run in under a minute, with no key |
-| L4 | The interface for memory and knowledge | Two small contracts in the core, each with a conformance suite, settled before any driver is written | Not started | The contracts are in the core, and a fake driver for each passes its suite |
+| L4 | The interface for memory and knowledge | Two small contracts in the core, each with a conformance suite, settled before any driver is written | Designed and ruled on 12 November 2026 ([the design](design/memory-and-knowledge.md)). Nothing is built | The contracts are in the core, and a fake driver for each passes its suite |
 | L5 | A five-minute tracing guide | The OpenTelemetry export from the guard, in the GenAI conventions, and one page that takes a reader from a running agent to traces in Langfuse or Grafana | Telemetry is in the build order of the requirements (section 14) and not built | A person who has never done it follows the page in five minutes |
-| L6 | Memory and knowledge | Remembering a customer across runs, and search over the owner's own documents, with first drivers | Not started | Below |
+| L6 | Memory and knowledge | Remembering a customer across runs, and search over the owner's own documents, with first drivers | Designed with L4. Nothing is built | Below |
 | L7 | About thirty connectors, and community publishing | The connector conformance suite, the make command for a package, the "support this with Baori" workflow of section 6, and a listing of verified packages | Section 6 of the requirements describes it; none of it is built | Thirty connectors pass the suite, and a package from outside this repository is listed |
 | L8 | Finding a bad run | The guard serves run search (by agent, status, error code and time) and cost per run. The receipt carries each eval's name, score and threshold | Run pages and cost events exist; search does not; the receipt is not built | A failed run is found by its error code in two clicks, in the console and in Egret's production view |
 | L9 | Approvals in Slack and Teams | The two channel packages of section 7.7, with buttons for low and medium risk | Partly built: Slack cards and answers through the customer's own app, on fakes end to end; Teams pending | An approval answered in each channel moves the run, and the same person in two channels counts once |
@@ -27,11 +29,15 @@ This page says what each item means in the framework, what exists today, and whe
 2. **A generic HTTP connector that reads an API description.** Given an OpenAPI description, the build writes typed tools with input and output schemas and a fake for each operation. It is code, at zero tokens. A call that changes something is marked as a write, so approvals apply to it.
 3. **Six to eight connectors of our own,** each its own package named `@baori/connector-<name>`: Stripe, Slack, email, a Postgres database, GitHub, Google Workspace, one helpdesk and one CRM. Each declares its hosts, its scopes, read or write per tool and its data classes, ships its fake, and passes the connector conformance suite.
 
+   Chosen by the owner on 12 November 2026: the helpdesk is **Zendesk**, with Intercom next. The CRM is **HubSpot**, then GoHighLevel, then Perspective as a lead source. Salesforce waits until an enterprise asks. The reasons are in section 7 of [the design](design/memory-and-knowledge.md).
+
 Nobody else ships a fake with every connector. That is what keeps "alive in one minute with no key" true once real systems are involved.
 
 ## L2: the open point
 
 The local driver accepts an address on the same machine only (localhost, 127.0.0.1 or ::1). A hosted service that follows the OpenAI format, such as Mistral, is therefore not covered. Mistral matters to European teams. Whether a driver for hosted OpenAI-format services is part of the launch is the owner's call.
+
+**Ruled on 12 November 2026:** it is part of the launch. One driver serves any hosted service that speaks the OpenAI format, with Mistral as the first one tested and named. The address is declared in the connection, so the guard only lets the key go there, and a price per model is required (or zero for the business's own server), because hard budgets reserve the whole call at a pinned rate.
 
 ## L6 in detail: memory and knowledge
 
@@ -39,6 +45,13 @@ The local driver accepts an address on the same machine only (localhost, 127.0.0
 - **Knowledge.** An agent searches the owner's own documents. A command brings documents in. Embeddings are model calls made by the guard, so they are budgeted and the worker never holds a key. Every result carries its source and its data class, and text from a document is marked untrusted.
 - **First drivers:** Postgres for both (suggested `@baori/memory-postgres` and `@baori/knowledge-postgres`), because production already runs on Postgres.
 - **Done when:** the support triage example remembers a returning customer and answers from a small set of documents, on fakes and live, and the living view shows both.
+
+Since 12 November 2026 both contracts are designed: [memory and knowledge: the contracts](design/memory-and-knowledge.md). What that design adds to the lines above:
+
+- **Memory** is a small typed record per subject, looked up exactly, with no model call. A flow reads `recall … about` and `remember … with`. All rules live in the guard; a driver is simple storage.
+- **Knowledge** is one set fed by many sources: a folder in the app with no configuration, and connections (Google Drive, then Notion, then SharePoint). A flow reads `search … for`. Search works by words with no key, and by meaning as well when an embedding model is configured. One search returns at most 2 KB of whole passages, each with its source.
+- **Done when, as two demos:** one week in a small online shoe shop. "It knows who is writing" (memory) and "it answers from the documents they already have" (knowledge). Each story has a list of checks behind it that code can verify, on fakes and live (section 8 of the design).
+- **Two build runs follow:** the contracts, then the drivers (section 10 of the design). The drivers need the durable store first: the runtime keeps runs in memory only today.
 
 ## L10 in detail: sign-in for tools per end user
 
@@ -57,7 +70,16 @@ The local driver accepts an address on the same machine only (localhost, 127.0.0
 
 ## Still to settle with the owner
 
-- The shape of the memory and knowledge contracts (L4), before any driver.
-- Which helpdesk and which CRM are in the first set (L1).
-- Whether a driver for hosted OpenAI-format services is part of the launch (L2).
-- The order of these items inside the build order of section 14 of the requirements.
+Updated 12 November 2026.
+
+Settled on 11 and 12 November 2026:
+
+- **The shape of the memory and knowledge contracts (L4).** Both are ruled, with their conformance suite outlines and acceptance demos (decisions 47, 48 and 51).
+- **Which helpdesk and which CRM are in the first set (L1).** Zendesk, then Intercom. HubSpot, then GoHighLevel, then Perspective as a lead source; Salesforce only when enterprise comes in (decision 49).
+- **Whether a driver for hosted OpenAI-format services is part of the launch (L2).** Yes, with Mistral first (decision 50).
+
+Still open:
+
+- The order of these items inside the build order of section 14 of the requirements. The owner's word on 11 November 2026 was not to worry about the sequence. One fact for whoever orders them: the runtime has no durable store yet (checked at `cf38129`), and the L6 Postgres drivers need one.
+- Which file types the Google Drive knowledge source reads at launch, and where SharePoint is tested.
+- The starting numbers for shaping a search result (the passage size, and when a passage fits well enough), to be tuned by the first evals.
