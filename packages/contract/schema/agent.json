@@ -404,15 +404,12 @@
       ]
     },
     "knowledge": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false
-      }
+      "$ref": "plan.json#/$defs/knowledgeGrants",
+      "description": "The knowledge sets this agent may search, each as name:read. A set searched in the flow but not granted fails the build; a grant no flow line uses warns."
     },
     "memory": {
-      "type": "object",
-      "additionalProperties": false
+      "$ref": "plan.json#/$defs/memoryGrants",
+      "description": "The memories this agent may use, each as name:read or name:write, in kebab-case with a package prefix when the memory comes from a package. Read and write are separate grants. A memory used in the flow but not granted fails the build; a grant no flow line uses warns. How long a memory is kept lives on the memory, not here."
     },
     "evals": {
       "type": "object",
