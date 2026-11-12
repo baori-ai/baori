@@ -6,4 +6,5 @@ The view's target is WCAG 2.2 AA. The accessible name and keyboard claims live i
 
 - Interactive means a button or a link, never a div with `onClick`. No script checks this: it is read and followed in review. <!-- @rule RL-771d -->
 - Focus is visible, using the focus token. No script checks this: it is read and followed in review. <!-- @rule RL-fc56 -->
-- Both themes pass basic axe checks. No script checks this: `packages/view/test/walk.test.ts` runs axe-core on the real page at test time. <!-- @rule RL-1642 -->
+- Both themes pass axe checks: `packages/view/test/walk.test.ts` runs axe-core on the real page at test time through the helper in `packages/view/test/walk-support.ts`, which calls `axe.run` with an explicit `runOnly` tag list that includes wcag2a, wcag2aa, wcag21aa, wcag22aa and best-practice. <!-- @rule RL-1642 -->
+- The axe helper in packages/view/test/walk-support.ts fails or reports on incomplete results as well as violations. <!-- @rule RL-d85d discovered:rd-20261112-100935 -->

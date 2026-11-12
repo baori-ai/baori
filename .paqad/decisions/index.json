@@ -1,4 +1,19 @@
 {
-  "fingerprints": {},
-  "decisions": {}
+  "fingerprints": {
+    "sha256:347584f7389089ab005f2778040df1106884ce9999921882c296b0728a895f02": "D-01M77MJR16E0NDK3NFWR5B3KH8"
+  },
+  "decisions": {
+    "D-01M77MJR16E0NDK3NFWR5B3KH8": {
+      "decision_id": "D-01M77MJR16E0NDK3NFWR5B3KH8",
+      "fingerprint": "sha256:347584f7389089ab005f2778040df1106884ce9999921882c296b0728a895f02",
+      "category": "rules.proposal",
+      "chosen_option_key": "sign_off",
+      "responded_at": "2026-11-12T10:28:46.356Z",
+      "status": "resolved",
+      "option_keys": [
+        "not_now",
+        "sign_off"
+      ]
+    }
+  }
 }

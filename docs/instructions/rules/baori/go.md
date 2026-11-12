@@ -26,3 +26,4 @@ The rules for the guard under `runtime/`. The runtime is standard library only (
 - Tests are table-driven with named cases, call `t.Helper()` in helpers and report `got` and `want`. MUST NOT import an assertion library. <!-- @rule RL-4a81 -->
 - Tests never sleep: time and concurrency are tested inside `testing/synctest`. <!-- @rule RL-d225 -->
 - The gate runs `go test -race ./...`. <!-- @rule RL-f26f -->
+- A seam only tests need lives in a test file or behind a build tag, so the shipped binary carries none. <!-- @rule RL-fd77 discovered:rd-20261112-100935 -->

@@ -17,3 +17,7 @@ What a Baori test looks like and the bar it must reach. "Done" is always a test 
 - A fake system behaves like the real one for every case the tests use and records every call it receives, so a test can assert what was sent. <!-- @rule RL-dd28 -->
 - Once Acme Shop runs, the milestone is an end-to-end test in the gate: `npm run dev`, play the 140 EUR refund with no key, approve with 120, the run finishes with 120, and the first step starts within 60 seconds. <!-- @rule RL-ab82 -->
 - The hot paths (compiling a plan, reducing the event stream, the guard's proxy) each have a benchmark, and a regression of more than 10% fails. The demo plan compiles in under 200 ms and the view renders 1,000 events in under 100 ms. <!-- @rule RL-a5f1 -->
+- An acceptance criterion proved by a Go test has a root TypeScript test with a literal title that runs that Go test, because the acceptance check cannot read _test.go files. <!-- @rule RL-07da discovered:rd-20261112-100935 -->
+- Page tests act through locators (locator.click, fill, press, hover, check) and never through page.click, page.fill, page.type, page.hover, page.press or page.check. <!-- @rule RL-9062 discovered:rd-20261112-100935 -->
+- Page tests wait with web assertions or locator.waitFor, not page.waitForSelector. <!-- @rule RL-4f20 discovered:rd-20261112-100935 -->
+- Page tests read the DOM through locator.evaluate or locator.evaluateAll, not page.$eval or page.$$eval. <!-- @rule RL-4803 discovered:rd-20261112-100935 -->

@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-09T20:47:46.263Z
-rule_files_hash: sha256-a6e7f3a4e8e81ec8385a621e34ae6a251a79f693023a4bf2dc1c00bb7b16c0b7
+generated_at: 2026-11-12T10:32:08.274Z
+rule_files_hash: sha256-2419e1e8f2e6670d040cb25978d8c222998d22dc9327f04b89cdd38992301488
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -713,6 +713,23 @@ rules:
       kind: heuristic
     enforced_by: []
     scripts: []
+  - id: RL-1340
+    source: docs/instructions/rules/baori/constitution.md
+    text: A change that departs from the design text keeps the departure as small as possible, logs it in docs/decisions-during-build.md and brings the design document in line in the same change.
+    text_hash: fcbea85bc5afa8eb1aba9528c86bbc58c2a12a97f080eaf9f4be956c815a55d0
+    verifiability:
+      kind: unverifiable
+      reason: Whether a departure is as small as possible is a judgement no script can make.
+    enforced_by: []
+    scripts: []
+  - id: RL-0671
+    source: docs/instructions/rules/baori/constitution.md
+    text: A limit accepted for now is named in the docs and recorded as a tech debt entry, with a test that pins today's behaviour.
+    text_hash: 1e151ce4f26df46b00e75360854b1af8b5fa7e328979e6a8f6d952e0dc65d7ec
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-067b
     source: docs/instructions/rules/baori/contract.md
     text: Every schema uses the JSON Schema 2020-12 dialect and has the id `https://baori.ai/schema/<name>.json`.
@@ -804,6 +821,82 @@ rules:
       reason: "Runtime behaviour, proved by a test, not a static script: a compiler test compiles twice and compares bytes."
     enforced_by: []
     scripts: []
+  - id: RL-2063
+    source: docs/instructions/rules/baori/contract.md
+    text: Compile each JSON Schema once on one shared Ajv instance and reuse the compiled function, never creating an Ajv instance or calling compile per check.
+    text_hash: f7c49dac31ce636ccf9560239c4e54a568b18a5f6bbcdb512736c74cf602b30a
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b6a9
+    source: docs/instructions/rules/baori/contract.md
+    text: "Keep Ajv strict mode on and register each custom keyword with addKeyword instead of passing strict: false."
+    text_hash: 47b85903f011b657f9ae39b8c73905015661280901d0dd7edf95b3ce1cf0f0fe
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-fed6
+    source: docs/instructions/rules/baori/contract.md
+    text: Do not enable allErrors on Ajv validators that check runtime data from connectors, models or webhooks.
+    text_hash: 3c6500e8a37facbb485e0b320f6782ead9e8a17ca842321b028400d185a6e5ec
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-63e3
+    source: docs/instructions/rules/baori/contract.md
+    text: Register only the formats the contract schemas use by passing an explicit format list to addFormats.
+    text_hash: 57f5b12a4554f8693ae7dd7ee1654067fb83777d23f23ce95c350434fcba2482
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-79c6
+    source: docs/instructions/rules/baori/contract.md
+    text: Validate untrusted runtime data with ajv-formats in fast mode or with project-defined formats, not the default full mode.
+    text_hash: 1158afa59e25ef0ea37bceb717030cf22054ca0d906706ffe14ef916960a2673
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-aa08
+    source: docs/instructions/rules/baori/contract.md
+    text: "Contract schemas that feed generate-types.ts must not use keywords the generator errors on or ignores: $anchor, $id inside a subschema, $dynamicRef, prefixItems, dependentRequired, dependentSchemas or unevaluatedItems."
+    text_hash: da7f7d2a073ea8babfb556c782819918b95f791ea8968d0ff362e6b18aba5809
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/009-generator-keywords.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:50.018Z
+        fixtures_passed: true
+  - id: RL-deb5
+    source: docs/instructions/rules/baori/contract.md
+    text: Treat generated contract types as wider than the schema wherever it uses if/then/else, pattern, minimum/maximum or oneOf, and run the Ajv validator before trusting such a value.
+    text_hash: c80918954a856054dba490050fe96fad2f5bd6da3e1f9bd6ee92f4882cb792ee
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-03f6
+    source: docs/instructions/rules/baori/contract.md
+    text: Never use both $defs and definitions in one contract schema.
+    text_hash: 0ba93af6e4c05ade6725e16ff50f6bb01fc634cbfb8dc93de466acb29d7c0ec2
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/010-one-defs-keyword.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:50.563Z
+        fixtures_passed: true
   - id: RL-65de
     source: docs/instructions/rules/baori/framework-surface.md
     text: The public API of `baori` is listed in `packages/baori/api.md`; a change to what the package exports changes that file in the same change.
@@ -913,6 +1006,46 @@ rules:
     text_hash: dec98c91a1e622415089accc9fe82ca1008348ecf0e2d8651b00f287bab3be05
     verifiability:
       kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-cc3e
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: An error sentence names the field that failed, never its value.
+    text_hash: 482a375cc6c9cedb8b5da1a65ddc87470b70ee72061254fff5bc080f39b3af5b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-2a56
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: Keep @types/node on the same major as the lowest Node version in engines (25.x for node >=25) in every package that declares it.
+    text_hash: b5f4cd6087029198493f2151b3c1f0c2cff1069ff3a8593326b50fbe482ac440
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-71a0
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: Wrap every yaml parse of a project file in try/catch and report the parse error with the file name and line and column as a declaration error.
+    text_hash: b755b950f7c3dc5576078807da3254ea065590585e418c1573b19360569a58f5
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-9a22
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: Require yaml ^2.9.1 or later in every package that depends on it.
+    text_hash: 9b3c80cffe6b3d180c9e07bae0e7c612e1f366264c674c4cd11750bc576eabe5
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-4d1f
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: Declare baori's zod peer dependency range as ^4.2.0 or later.
+    text_hash: 312f0ae3dd64a3b788aa6e92b060c701eb19f441c7b1bef87da5d54912339360
+    verifiability:
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-0abb
@@ -1139,6 +1272,14 @@ rules:
         scope: changed-files
         last_validated_at: 2026-11-03T14:17:41.352Z
         fixtures_passed: true
+  - id: RL-fd77
+    source: docs/instructions/rules/baori/go.md
+    text: A seam only tests need lives in a test file or behind a build tag, so the shipped binary carries none.
+    text_hash: 2c9b2278b7de068997e4d1677c2a4ea1cf0d752de6102edb1f1e21e6facc5d5c
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-a6a7
     source: docs/instructions/rules/baori/living-view.md
     text: The view draws from the compiled plan and plays from the event stream, and reads nothing else. MUST NOT fetch other data or call a model.
@@ -1178,6 +1319,14 @@ rules:
     verifiability:
       kind: unverifiable
       reason: "Runtime behaviour, proved by a test, not a static script: a view test checks explain mode shows each step title from the plan."
+    enforced_by: []
+    scripts: []
+  - id: RL-4fe4
+    source: docs/instructions/rules/baori/living-view.md
+    text: Every node passed to the dagre layout carries a positive width and height taken from the drawn card size.
+    text_hash: 9fce39a1bc9f1a4d05d06e139947c1b1a9b337add632129d3bfde2195ba360fb
+    verifiability:
+      kind: heuristic
     enforced_by: []
     scripts: []
   - id: RL-36d9
@@ -1329,8 +1478,8 @@ rules:
     scripts: []
   - id: RL-0dd2
     source: docs/instructions/rules/baori/security-by-default.md
-    text: An approval binds the whole action. A write declared with `approval:` is refused at execute time unless its full input digest matches the bound one, `canChange` fields excepted; a changed value reruns the approval conditions.
-    text_hash: 3d509dd58e60f283b51da1b089389bf4b1e81ffe8ed598f0a4080b4da3b2ea10
+    text: "An approval binds the whole action. A write declared with `approval:` is refused at execute time unless its full input digest matches the bound one, `canChange` fields excepted; a changed value reruns the approval conditions. The guard never lets a write pass an approval it did not get: a raise above the proposed value is refused, a fallback write runs only with the approved values, an unbound write beside an unanswered approval is refused, and in live mode a false condition never skips asking."
+    text_hash: 376e71beda1f6cd054f1a5da218b1c261f1f71811d96c7bb7169cd79aea43d41
     verifiability:
       kind: unverifiable
       reason: "Runtime behaviour, proved by a test, not a static script: runtime tests for the bound input digest."
@@ -1371,8 +1520,8 @@ rules:
     scripts: []
   - id: RL-9d1e
     source: docs/instructions/rules/baori/security-by-default.md
-    text: In an application, `process.env` and `env()` appear only in the files of `config/`; a tool reaches an outside system through `this.connection()`, and the build keeps key names, never values. Test fixtures are exempt, and `packages/` is left to RL-030b.
-    text_hash: e6447dd53bd58c56556f4fb728efd12289d26458009ed7d9dc28fc46c9142eb5
+    text: In an application, `process.env` and `env()` appear only in the files of `config/`; a tool reaches an outside system through `this.connection()`, and the build keeps key names, never values. Test fixtures are exempt, and `packages/` is left to RL-030b. No secret is written to a config file, event, record, log or error, and stored API keys are hashes in a gitignored file with mode 0600.
+    text_hash: e92725cec3c0bacbc312f81c886591364e3b9631ef599b67fc7f5fc96dfccf01
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -1381,7 +1530,53 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-09T16:02:33.610Z
+        last_validated_at: 2026-11-12T10:31:51.346Z
+        fixtures_passed: true
+  - id: RL-1b83
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: "An approval answer is single-use: it is recorded by an atomic compare-and-set in the store, and a second or late answer is refused."
+    text_hash: fcf1148449543328413c87f0b6c68f9ee33ea2c6cf7eaa3587d540b35d931fa5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-06be
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: "A channel is a surface, never an authority: identity and role checks run in the engine for every answer that carries a verified identity, and the map from channel user to approver lives in checked-in config reviewed with the code."
+    text_hash: 9c5b41ce08ed32f75b1519d465b211b2dd574bb7e887b192c8f9a88a3d96b7b4
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ae52
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: "A card posted to a third-party chat carries no personal data: amount and risk only, with the details behind the run page link."
+    text_hash: 91af320d0da0cbb94e666683441601772e021b87bdfe55afcd5ab26dd13c19ec
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-ae66
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: Every way a sealed tool or compile child could write outside its scratch folder is closed by a flag or wrapper in the sealed child, with a test for each.
+    text_hash: bcc389aaf569d5fa38e7af74a64c44c9331d0d035d587110725dd83e86e83acf
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-f250
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: Never set maxAliasCount to -1 or uniqueKeys to false when parsing agent.yaml or OpenAPI files.
+    text_hash: 49e28ca5abe4c431908e2a21b0c4bd747619b32f7450426a0c89e5bb9d9717c5
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/security-by-default/004-yaml-alias-keys.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:51.097Z
         fixtures_passed: true
   - id: RL-0b2d
     source: docs/instructions/rules/baori/testing.md
@@ -1524,6 +1719,38 @@ rules:
     verifiability:
       kind: unverifiable
       reason: "Not applicable yet: applies once the compiler, reducer and proxy exist; then a benchmark gate."
+    enforced_by: []
+    scripts: []
+  - id: RL-07da
+    source: docs/instructions/rules/baori/testing.md
+    text: An acceptance criterion proved by a Go test has a root TypeScript test with a literal title that runs that Go test, because the acceptance check cannot read _test.go files.
+    text_hash: ccb3c0b372ad8ccc5585f6650545bc22844095b27bbba2bb5213fe72b4173e09
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-9062
+    source: docs/instructions/rules/baori/testing.md
+    text: Page tests act through locators (locator.click, fill, press, hover, check) and never through page.click, page.fill, page.type, page.hover, page.press or page.check.
+    text_hash: 01b523807a661ea9d94ab74d11aef6298b6f21bb77bec80d4cc8d78328898dc3
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-4f20
+    source: docs/instructions/rules/baori/testing.md
+    text: Page tests wait with web assertions or locator.waitFor, not page.waitForSelector.
+    text_hash: a56099a61568e9af9bebae38e26c6f28c2d700e909e0fee5b48c02c8583b98c7
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-4803
+    source: docs/instructions/rules/baori/testing.md
+    text: Page tests read the DOM through locator.evaluate or locator.evaluateAll, not page.$eval or page.$$eval.
+    text_hash: 1b2a27e52a587be34573bea7f7d0de30adff1f5296adafff8d7894e8716f5b34
+    verifiability:
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-1fea
@@ -1803,13 +2030,89 @@ rules:
     scripts: []
   - id: RL-b084
     source: docs/instructions/rules/baori/typescript.md
-    text: "`npm run typecheck` (`tsc -b` across the workspace) passes before work is called done."
-    text_hash: b642afafdc3e504731373fb5a769a53d1adb7ed657626804be87929db6d98624
+    text: "`npm run typecheck` (`tsc -b` across the workspace) passes before work is called done, and every TypeScript file tsx runs, tests and scripts included, is type checked by it or by `tsc --noEmit` in a git hook."
+    text_hash: 913405b9586577656783182410b912c1ba719cb2ae54e7ce17ace25626cc0924
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-6cf7
+    source: docs/instructions/rules/baori/typescript.md
+    text: Set compilerOptions.types explicitly (for example ['node']) in every root tsconfig instead of relying on automatic @types inclusion.
+    text_hash: c57de711baf3adc38f0bd8d72721f299de49b402bb0ec17019a93d565af39515
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-108f
+    source: docs/instructions/rules/baori/typescript.md
+    text: Parse YAML with logLevel 'error' or surface document warnings through Baori's own errors, so the yaml library never writes to console.warn.
+    text_hash: ca1c9073bfc9f3a15237d308db503db32347c8fdfd1e9fcc3f3bfb6967e6f9f6
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-759e
+    source: docs/instructions/rules/baori/typescript.md
+    text: Lint packages/view with the eslint-plugin-react-hooks recommended flat config.
+    text_hash: ecca7688776c38314f663c6725857dcce4aff96af2c61d1b9ac49107dd5567f5
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-0854
+    source: docs/instructions/rules/baori/typescript.md
+    text: A catch block that throws a new error binds the caught error and passes it as the cause option.
+    text_hash: 2dbbf47a1ae10370c1e1faf0d5c4dcfbbe14c35053fdf6dd85fb114e9bb9f2fa
     verifiability:
       kind: deterministic
     enforced_by:
-      - tsc -b
+      - eslint:preserve-caught-error
     scripts: []
+  - id: RL-381f
+    source: docs/instructions/rules/baori/typescript.md
+    text: eslint.config.js keeps js.configs.recommended in the config chain so no-unassigned-vars, no-useless-assignment and preserve-caught-error stay enabled.
+    text_hash: d3a61c67d5002fd061aaa31a7016dbe5db1b08cccecfb56f477aa4a41c4aa29c
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/011-js-recommended.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:54.401Z
+        fixtures_passed: true
+  - id: RL-8d62
+    source: docs/instructions/rules/baori/typescript.md
+    text: knip.json uses project and entry patterns to bound analysis and keeps ignore only for generated files such as packages/contract/src/types.ts.
+    text_hash: 411a9e345b1f62f8bac0e60c733dddf6351b24437cd10d77f024735ed58619d9
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-de6b
+    source: docs/instructions/rules/baori/typescript.md
+    text: eslint.config.js enables typed linting with parserOptions.projectService instead of parserOptions.project.
+    text_hash: 4b93d4ff27fd8758cd667e85141e2d681960dd5d7ca6e1182f89620adb9dae3c
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-9a95
+    source: docs/instructions/rules/baori/typescript.md
+    text: eslint.config.js applies tseslint.configs.disableTypeChecked to every .js and .mjs file.
+    text_hash: c50c443b9fa43f8fa586ebf9f1f42c6a73418a120aa6e94c466b82d653f44d33
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/014-js-disable-type-checked.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:54.934Z
+        fixtures_passed: true
   - id: RL-8b44
     source: docs/instructions/rules/baori/writing.md
     text: MUST NOT write an issue or pull request number (`#123`) in code, tests or docs; that history lives in git and the tracker.
@@ -3219,12 +3522,18 @@ rules:
     scripts: []
   - id: RL-a01a
     source: docs/instructions/rules/coding/stacks/react/conventions.md
-    text: Pass `useEffect` a dependency array listing every reactive value it reads; do not disable `react-hooks/exhaustive-deps` to silence a missing dependency — fix the dependency instead.
-    text_hash: 714a894a36bdc5c9e4e684eb6f3085ee02b152c5cf807774272b930b88c1feea
+    text: "Pass `useEffect` a dependency array listing every reactive value it reads; never disable `react-hooks/exhaustive-deps` to silence a missing dependency: fix the dependency, and move event-like logic an Effect reads into `useEffectEvent`."
+    text_hash: de827cd314bc3b744b75c905c132cb2841139fcf95891828d8dfb7a374f8b28f
     verifiability:
-      kind: heuristic
+      kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/coding/stacks/react/conventions/001-effect-dependency-array.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:55.460Z
+        fixtures_passed: true
   - id: RL-a409
     source: docs/instructions/rules/coding/stacks/react/conventions.md
     text: Prefer derived values computed during render over storing redundant copies in state that must be kept in sync via effects.
@@ -3777,6 +4086,116 @@ rules:
       reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
+  - id: RL-d010
+    source: docs/instructions/rules/project/standard-schema.md
+    text: Convert a schema that checks values a step, agent or tool receives with ~standard.jsonSchema.input, and use jsonSchema.output only for schemas that describe values it produces.
+    text_hash: 56a76c547f5738142f3c7325a58462d0f1175946bca60e6d93b9b5db128b53ec
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-642f
+    source: docs/instructions/rules/project/standard-schema.md
+    text: Await the result of every ~standard.validate call, since it may return a Promise, before reading issues or value.
+    text_hash: c28c868222d1fcefbe6101acdb03ce7021162ec505e964cf836c4c3d3f289a2b
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/project/standard-schema/001-await-validate.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:51.657Z
+        fixtures_passed: true
+  - id: RL-bf7b
+    source: docs/instructions/rules/project/standard-schema.md
+    text: After a successful Standard Schema validation, continue with result.value and never with the original input.
+    text_hash: fcc12477664b667c5ddd360911193c3fdb64597aea75e0dc4295ebb334148ac0
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a8ff
+    source: docs/instructions/rules/project/standard-schema.md
+    text: When turning Standard Schema issues into an error message, include each issue's path, reading both plain PropertyKey segments and { key } segments.
+    text_hash: 104f387a97dfbfc223332e806ecfcda0af5cb6b8632f4216d6c4d2e6aad96c6b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-d60b
+    source: docs/instructions/rules/project/standard-schema.md
+    text: A Standard JSON Schema object Baori builds itself must read options.target and throw for any target it does not support.
+    text_hash: 7905e0643f8ff9361026f08a21395a4cf681143c71d9c7a57863c3acde7ab636
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-4013
+    source: docs/instructions/rules/project/standard-schema.md
+    text: Wrap every jsonSchema.input or jsonSchema.output call in try/catch and turn a throw into a named declaration error.
+    text_hash: 23d96d7c9f41b8762bde025337e53b8e7c0d3bf3c987c679e32e514e63faafba
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/project/standard-schema/002-json-schema-try.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:52.232Z
+        fixtures_passed: true
+  - id: RL-7e2a
+    source: docs/instructions/rules/project/standard-schema.md
+    text: Baori library source under packages/baori/src must accept user schemas through Standard Schema and never import zod at runtime; if Zod-specific code is ever needed it imports from zod/v4/core.
+    text_hash: 7e03b8c12436239663ca6ccb72662c74124671a143e69fd230e4d73db836901f
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/project/standard-schema/003-no-runtime-zod.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:52.777Z
+        fixtures_passed: true
+  - id: RL-249b
+    source: docs/instructions/rules/project/standard-schema.md
+    text: Use .meta({ description }) instead of .describe() on Zod schemas.
+    text_hash: 6caeb0341715f5209731e47e8f50c1414cec5e16f637fc804ae33380dd7a87e4
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-8513
+    source: docs/instructions/rules/project/standard-schema.md
+    text: Call .meta() last in a Zod chain, after .refine(), .optional() and similar methods.
+    text_hash: 2fa87103ea10f34af3b3b29dbc4c84b2d77afeb90441f12c48f2f9817ab66097
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/project/standard-schema/005-meta-last.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:53.319Z
+        fixtures_passed: true
+  - id: RL-0985
+    source: docs/instructions/rules/project/standard-schema.md
+    text: Do not use Zod types JSON Schema cannot represent (date, bigint, map, set, symbol, transform, custom and similar) in step, agent or tool schemas.
+    text_hash: 07e5d2895aad4dfb5c4277f1c5162accd171a9b5ab9599e457da948bce1bdc43
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/project/standard-schema/006-json-representable-zod.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:53.864Z
+        fixtures_passed: true
   - id: RL-771d
     source: docs/instructions/rules/react/accessibility.md
     text: "Interactive means a button or a link, never a div with `onClick`. No script checks this: it is read and followed in review."
@@ -3795,10 +4214,18 @@ rules:
     scripts: []
   - id: RL-1642
     source: docs/instructions/rules/react/accessibility.md
-    text: "Both themes pass basic axe checks. No script checks this: `packages/view/test/walk.test.ts` runs axe-core on the real page at test time."
-    text_hash: 8a0d224ca22e7f79b2e58a8b79fcfcc77470d90e280b109d5fb3bf95d8ad14cd
+    text: "Both themes pass axe checks: `packages/view/test/walk.test.ts` runs axe-core on the real page at test time through the helper in `packages/view/test/walk-support.ts`, which calls `axe.run` with an explicit `runOnly` tag list that includes wcag2a, wcag2aa, wcag21aa, wcag22aa and best-practice."
+    text_hash: 89b3d00e7ecbc38af0e237bceb666a9222c901c29a3d402a2d9b42450a8918b8
     verifiability:
-      kind: heuristic
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-d85d
+    source: docs/instructions/rules/react/accessibility.md
+    text: The axe helper in packages/view/test/walk-support.ts fails or reports on incomplete results as well as violations.
+    text_hash: 6b9ed2fffc27b3838aea6e7fcaa7dc4d2afa8952b8d7c1a76b1a5ffd38256bda
+    verifiability:
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-a9a0
@@ -3847,6 +4274,78 @@ rules:
       kind: heuristic
     enforced_by: []
     scripts: []
+  - id: RL-dffe
+    source: docs/instructions/rules/react/components.md
+    text: Pass an initial value to every useRef call, using useRef(null) for DOM refs and useRef(undefined) when there is no value yet.
+    text_hash: 550b54aa8625fef2ae6d30e0f0d5ab91d2969aaae7f3d45b0a91b61f2e4d2faa
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/components/002-useref-initial-value.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:56.033Z
+        fixtures_passed: true
+  - id: RL-b455
+    source: docs/instructions/rules/react/components.md
+    text: Write ref callbacks with a block body that returns nothing or a cleanup function, never an implicit return.
+    text_hash: 763b225bcd3e7e5ec5d5ed90822be338da1e856a4df59a0dc11bcee89a2a7f3f
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/components/003-ref-callback-block-body.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:56.582Z
+        fixtures_passed: true
+  - id: RL-9962
+    source: docs/instructions/rules/react/components.md
+    text: Augment JSX types only inside declare module 'react' (or the jsx runtime module) via React.JSX, never through the global JSX namespace.
+    text_hash: a7cbc64971443b223d1bf4727fdcfcd6d7eb0ceca56ed98d0a16f58f09e8be6d
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/components/004-jsx-types-in-react-module.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:57.156Z
+        fixtures_passed: true
+  - id: RL-b140
+    source: docs/instructions/rules/react/components.md
+    text: Import createRoot from react-dom/client and render-to-string APIs from react-dom/server, and never use ReactDOM.render or react-dom/test-utils.
+    text_hash: a8e05ee2c72833ef347c885b48ab47f210067975ed08af33422385b3c9f886a7
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/components/005-react-dom-entry-points.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:57.841Z
+        fixtures_passed: true
+  - id: RL-c94a
+    source: docs/instructions/rules/react/components.md
+    text: Use useId only for DOM id and accessibility attributes, never for list keys, and do not depend on its generated format in tests or selectors.
+    text_hash: 725abaedb0a583328506f334f4a94bddfe341c57498ac8b70656e0cc9a558546
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-2494
+    source: docs/instructions/rules/react/components.md
+    text: packages/view/src/main.tsx passes onUncaughtError and onCaughtError to createRoot.
+    text_hash: d204661eb7e841b2bef3a990e8f44267fa188b2396d7e2c2efce92651709694e
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
   - id: RL-4af6
     source: docs/instructions/rules/react/dependencies.md
     text: "The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. `devDependencies` hold only the build tools esbuild, typescript, tsx and the `@types` of node, react and react-dom, at any version of that package itself, and vite, playwright and axe-core, each pinned exact, never an npm alias or a url. `overrides` and `resolutions` are read in `packages/view/package.json` and the root `package.json`: one naming react, react-dom or @dagrejs/dagre, at any depth, is a finding, because npm's documentation says it honours overrides at the root, so one there can change what a pinned name installs. Today's root manifest has neither field. Open routes, left to review: an override of any other name, `pnpm.overrides`, and a package in the root manifest's own dependency fields, seen only when the view imports it. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`."
@@ -3875,6 +4374,50 @@ rules:
     text_hash: 59880e25e0ec039c4d1ab29258fd18c750a25625576a5d2e096bb1255d41fffe
     verifiability:
       kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-de62
+    source: docs/instructions/rules/react/dependencies.md
+    text: Keep @types/react-dom on the same major.minor as @types/react and react-dom.
+    text_hash: a9f959410d05122331cb053601ecfdb2a4a5223b52ede3884717bb64ac4d7174
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/dependencies/002-react-dom-types-version.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:58.399Z
+        fixtures_passed: true
+  - id: RL-595d
+    source: docs/instructions/rules/react/dependencies.md
+    text: packages/view/src/diagram/layout.ts uses the Graph and layout types bundled with @dagrejs/dagre instead of a hand-written DagreApi interface reached through an as unknown as cast.
+    text_hash: a75d545c524f6d09d09eb899cef3324c5f2b61e06d53b682cc7c925bd229096b
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts: []
+  - id: RL-6373
+    source: docs/instructions/rules/react/dependencies.md
+    text: Code imports @dagrejs/dagre only through its package entry point, never through a dist/ file path.
+    text_hash: be158ac4f1658164f4b9cf0cacbd1c4ae6910472aaab7eae12a44735250d8bc4
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/dependencies/004-dagre-entry-point.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:58.939Z
+        fixtures_passed: true
+  - id: RL-d3a8
+    source: docs/instructions/rules/react/dependencies.md
+    text: The view build leaves Vite's build.target at its baseline-widely-available default instead of passing --target esnext.
+    text_hash: 1cf5ae7e8804e122abb7b827428ad1b61ce618362f9d5a900d91df97e9fa6ab3
+    verifiability:
+      kind: deterministic
     enforced_by: []
     scripts: []
   - id: RL-f2d7
@@ -3907,6 +4450,20 @@ rules:
       kind: heuristic
     enforced_by: []
     scripts: []
+  - id: RL-be3b
+    source: docs/instructions/rules/react/motion.md
+    text: The view reads a duration token through one helper that accepts both s and ms.
+    text_hash: 23a8174ebbf3540da9dae8c0d8513e001df6cd42ebf35b9ab0bb5a7970ebb8c4
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/motion/002-one-duration-helper.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:41:59.591Z
+        fixtures_passed: true
   - id: RL-20e2
     source: docs/instructions/rules/react/state.md
     text: "All run and plan state lives in a pure reducer over the contract's events, tested as data without a browser. No script checks this: it is read and followed in review."
@@ -3945,6 +4502,28 @@ rules:
         scope: changed-files
         last_validated_at: 2026-11-06T18:46:51.256Z
         fixtures_passed: true
+  - id: RL-5b2f
+    source: docs/instructions/rules/react/state.md
+    text: Call useReducer without explicit type arguments and let the reducer's parameter types drive inference.
+    text_hash: d39806393a708a4a42dd7d101d38793ac0603a63dc3e873d633c9d3734ecf814
+    verifiability:
+      kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/state/002-usereducer-inferred.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T10:42:00.156Z
+        fixtures_passed: true
+  - id: RL-1e0b
+    source: docs/instructions/rules/react/state.md
+    text: Every useEffect that adds an event listener, timer or animation frame returns a cleanup that removes it.
+    text_hash: 91ed0a880dd8b98495ab49921b7458efca4db73b19ba67834b5f792544d3b1c1
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-3610
     source: docs/instructions/rules/react/styling.md
     text: Every color, font, size, radius and duration comes from `tokens.css`. No script checks this as a whole; the two scripts below check its sharpest parts, and the rest is read and followed in review.

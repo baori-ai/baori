@@ -55,5 +55,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "The owner chose: a replay opens paused on the title card and Play the story (or Space) starts it, as in the proof of concept; a live run plays straight through its title."
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261112-100935",
+    "reason": "A product behaviour of one screen, recorded in the docs, not a coding practice.",
+    "tagged_at": "2026-11-12T10:28:46.570Z"
   }
 }
