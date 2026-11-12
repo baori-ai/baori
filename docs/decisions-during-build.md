@@ -1002,3 +1002,20 @@ Status: accepted by the owner, one packet each.
 - **A failed card post is retried with backoff that honours Retry-After, up to four tries, and stops on a permanent failure** (FR-27). This supersedes the plan's one-attempt line. The run never fails or is approved by it, and the console stays the answer path.
 - **The engine stays at 12 files.** The budget answer moved from `answer.go` to `wait.go`; cards, drivers and eligibility live in `channels`, `channels/slack` and `approvers`.
 - The Teams driver is the next run on the same seam (TD-01M77BT3214FWK9ABX7A34PQBY), and high-risk re-confirmation waits for the sign-in package (TD-01M77BT3GQEHGDQKMHFVDBCZNC).
+
+## 2026-11-12: Memory and knowledge contracts, run 1 (change 01M782SV179QV8CM8S85ARHES9)
+
+Status: accepted. The source is `docs/design/memory-and-knowledge.md`; these are the names that page leaves to the build run, fixed here once before code uses them.
+
+- **On a memory class:** `subject`, `shape`, `purpose`, `keepDays` (a number of days) and `maxKb` (a number, default 2). Per environment, `baori.config.ts` overrides retention as `memory: { <name>: { keepDays } }`.
+- **On a knowledge class:** `from`, `dataClass` (default `internal`), `purpose` and `maxKb` (default 2). A source in `from` is a folder path as a string, `folder('<path>')`, or `source('<connection>', '<location>')`; either call takes `.dataClass('<class>')` to be stricter than the set.
+- **Grant names** are the class name in kebab-case with the package prefix, `customer-notes:read`, `customer-notes:write`, `jira/customer-notes:read`, `policies:read`. Knowledge has no write grant.
+- **Reserved names:** the subject kind `thread` and the memory name `conversation` exist in the contract only. A memory with no subject is stored under the reserved subject kind `installation`.
+- **The plan:** step kind `memory` with `memory`, `verb` (`recall`, `remember`, `forget`), `subjectKind`, `aboutReads`, `fields`, `increment` and `append`; step kind `knowledge` with `set`, `verb` (`search`), `forReads`, `aboutReads` and `subjectKind`. The plan carries the agent's grants as `memory` and `knowledge`.
+- **Events:** `memory.recalled`, `memory.remembered`, `memory.forgotten`, `knowledge.searched` and `knowledge.synced`. A subject appears as its kind and `subjectDigest`, an HMAC under a key the guard holds, never as its id.
+- **The wire `memory: 1`** has the calls `get`, `putIfVersion`, `delete`, `deleteSubject`, `listSubject`, `scanExpired` and `count`. A record keeps its last 8 operation ids.
+- **The wire `knowledge: 1`** has the calls `storeDocument`, `deleteDocument`, `deleteSubject`, `searchWords`, `searchMeaning` (only for a driver that declares it), `listDocuments` and `count`.
+- **The connector source ability** is a `source` block in a connector package naming the read tool that lists what changed (`changes`) and the read tool that reads one document (`read`).
+- **Fakes and assertions** in `baori/testing`: `Memory.fake`, `Memory.assertRecalled`, `Memory.assertRemembered`, `Memory.assertForgotten`, `Memory.assertNothingRemembered`, `Knowledge.fake`, `Knowledge.assertSearched` and `Knowledge.assertNotSearched`.
+- **Commands:** `baori make:memory`, `baori make:knowledge`, `baori subject:show <kind> <id>` and `baori subject:erase <kind> <id>`. The guard's key is `BAORI_MEMORY_KEY`.
+- **Owner answers for this run:** no `baori knowledge:sync` yet, the guard reads a folder source in fakes mode (D-01M783PV5EGK3A8N1WS9YV7FSK); 6.11 guard checks 9 and 12 run on fakes and 15 with shaping off (D-01M783Q9DC40DKG99XKK07WZPD); ruling A applies to every agent, with `.meta({ trusted: true })` and no switch (D-01M783Q9TKJSJ0YM058XQPH18A); show and erase need an admin key and are audited (D-01M783QQB50TBBVT62EBTHRVJW); a record sealed under another key fails the recall and is kept (D-01M783QQRESDX8RYQSYSHXKY3S); an unreachable store fails the recall after its retries unless the line says `.orContinue()` (D-01M783QR5N916CKVX4WXT8QPJN); the acme-shop refund agent also searches Policies (D-01M783QRK05ZZ0ZPWMS11PD857).
