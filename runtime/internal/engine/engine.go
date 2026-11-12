@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
+
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
@@ -92,6 +94,8 @@ type Options struct {
 	Spend store.Spend
 	// Channels shows approvals as answerable cards in the channels their via names. Nil shows none.
 	Channels Channels
+	// Memory is the memory store the guard keeps for memory lines. Nil fails every memory line with a sentence.
+	Memory *memorystep.Store
 }
 
 // The notes the engine gives approval channels.
