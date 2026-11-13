@@ -31,7 +31,7 @@ const report: SyncReport = {
   waiting: null,
   unchanged: 2,
   unstructured: ['notes.txt'],
-  personal: [{ document: 'notes.txt', Kinds: ['email address'] }],
+  personal: [{ document: 'notes.txt', kinds: ['email address'] }],
   notRead: [{ name: 'scan.pdf', reason: 'PDF is not read at launch' }],
   refused: null,
   failed: null,

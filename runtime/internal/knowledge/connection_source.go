@@ -75,7 +75,7 @@ func (c Connection) grant(tool string) string {
 // deletions. A source that lists everything each time gives a whole listing, so a document no longer listed is deleted.
 func (c Connection) Read(ctx context.Context, set *plan.Step) (Listing, error) {
 	listing := Listing{Incremental: !c.Ability.Changes.Full}
-	if refused := c.refused(set); refused != nil {
+	if refused := classRefusal(set, c.Source, c.Name()); refused != nil {
 		listing.Refused = append(listing.Refused, *refused)
 		return listing, nil
 	}
@@ -102,15 +102,6 @@ func (c Connection) Read(ctx context.Context, set *plan.Step) (Listing, error) {
 		listing.Marker = &MarkerToKeep{Markers: c.Markers, Scope: scope, Marker: marker}
 	}
 	return listing, nil
-}
-
-// refused is the skip of a source looser than its set, or nil.
-func (c Connection) refused(set *plan.Step) *Skip {
-	_, err := ClassOf(Placement{Set: set.DataClass, Source: c.Source.DataClass, Name: c.Name()})
-	if err != nil {
-		return &Skip{Name: c.Name(), Reason: err.Error()}
-	}
-	return nil
 }
 
 // page reads one page of changes and every document it lists, and gives the marker after it and whether it was the

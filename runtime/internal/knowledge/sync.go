@@ -73,7 +73,9 @@ type Pricing struct {
 // Plan reads every source of a set and compares it with the store: new, changed and deleted documents, documents with
 // no structure, possible personal data in a set not marked personal, and the passages to embed with their cost. A
 // source that fails is named and the others are still read. Nothing is written.
-func Plan(ctx context.Context, driver wire.Driver, set *plan.Step, sources []Reader, pricing *Pricing) (Planned, error) {
+func Plan(
+	ctx context.Context, driver wire.Driver, set *plan.Step, sources []Reader, pricing *Pricing,
+) (Planned, error) {
 	planned := Planned{Report: Report{Set: set.Set}, embed: map[string]bool{}}
 	embeds := pricing != nil && driver.Declare().Abilities.Meaning && !personal(set)
 	if embeds {
@@ -123,17 +125,8 @@ func (p *Planned) compare(
 	for _, doc := range listing.Docs {
 		p.flag(set, doc)
 		was, kept := versions[doc.Document]
-		waiting := embeds && was == doc.Version+wordsOnly
-		switch {
-		case !kept:
-			p.Report.New = append(p.Report.New, doc.Document)
-		case strings.TrimSuffix(was, wordsOnly) != doc.Version:
-			p.Report.Changed = append(p.Report.Changed, doc.Document)
-		case !waiting:
-			p.Report.Unchanged++
+		if !p.sort(doc, was, kept, embeds) {
 			continue
-		default:
-			p.Report.Waiting = append(p.Report.Waiting, doc.Document)
 		}
 		p.store = append(p.store, doc)
 		if embeds {
@@ -158,6 +151,22 @@ func gone(listing Listing, document string) bool {
 	return !listing.Incremental &&
 		!slices.ContainsFunc(listing.Docs, func(doc wire.Document) bool { return doc.Document == document }) &&
 		!slices.ContainsFunc(listing.Refused, func(skip Skip) bool { return skip.Name == document })
+}
+
+// sort puts a listed document in the report as new, changed, waiting or unchanged, and says whether it is stored.
+func (p *Planned) sort(doc wire.Document, was string, kept, embeds bool) bool {
+	switch {
+	case !kept:
+		p.Report.New = append(p.Report.New, doc.Document)
+	case strings.TrimSuffix(was, wordsOnly) != doc.Version:
+		p.Report.Changed = append(p.Report.Changed, doc.Document)
+	case !embeds || was != doc.Version+wordsOnly:
+		p.Report.Unchanged++
+		return false
+	default:
+		p.Report.Waiting = append(p.Report.Waiting, doc.Document)
+	}
+	return true
 }
 
 func (p *Planned) flag(set *plan.Step, doc wire.Document) {
@@ -242,7 +251,9 @@ func (p Planned) Apply(ctx context.Context, driver wire.Driver, embed Embedder) 
 	return applied, nil
 }
 
-func (p Planned) keep(ctx context.Context, driver wire.Driver, embed Embedder, doc wire.Document, applied *Applied) error {
+func (p Planned) keep(
+	ctx context.Context, driver wire.Driver, embed Embedder, doc wire.Document, applied *Applied,
+) error {
 	stored := doc
 	if p.embed[doc.Document] {
 		stored.Version += wordsOnly

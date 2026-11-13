@@ -2,6 +2,7 @@ package syncs_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -17,12 +18,18 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
+const policiesName = "policies"
+
+const triageAgent = "triage"
+
+const usd = "USD"
+
 const folder = "knowledge/policies"
 
 func service(logs *bytes.Buffer) *syncs.Service {
 	at := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	set := &plan.Step{
-		ID: "policies", Kind: plan.KindKnowledge, Set: "policies", Verb: plan.VerbSearch, DataClass: "internal",
+		ID: policiesName, Kind: plan.KindKnowledge, Set: policiesName, Verb: plan.VerbSearch, DataClass: "internal",
 		Sources: []plan.KnowledgeSource{{Kind: plan.SourceFolder, Location: folder}},
 	}
 	return &syncs.Service{
@@ -30,7 +37,7 @@ func service(logs *bytes.Buffer) *syncs.Service {
 		Folders: fstest.MapFS{folder + "/returns.md": &fstest.MapFile{
 			Data: []byte("# Returns\n\nWorn shoes come back within 30 days.\n"), ModTime: at,
 		}},
-		Sets:  func(name string) (*plan.Step, bool) { return set, name == "policies" },
+		Sets:  func(name string) (*plan.Step, bool) { return set, name == policiesName },
 		Audit: slog.New(slog.NewJSONHandler(logs, nil)),
 	}
 }
@@ -38,7 +45,9 @@ func service(logs *bytes.Buffer) *syncs.Service {
 func post(t *testing.T, h http.Handler, step, body string) (int, map[string]any) {
 	t.Helper()
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest(http.MethodPost, "/api/knowledge/sync/"+step, strings.NewReader(body))
+	r := httptest.NewRequestWithContext(
+		context.Background(), http.MethodPost, "/api/knowledge/sync/"+step, strings.NewReader(body),
+	)
 	r.SetPathValue("step", step)
 	h.ServeHTTP(w, r)
 	var answer map[string]any
@@ -85,19 +94,19 @@ func TestAC29AC46OnlyAnOperatorSyncsAKnownSetAndOneSyncOfASetRunsAtATime(t *test
 	}
 	block := make(chan struct{})
 	started := make(chan struct{})
-	s.Sources = func(set *plan.Step) []knowledge.Reader {
+	s.Sources = func(*plan.Step) []knowledge.Reader {
 		close(started)
 		<-block
 		return nil
 	}
-	go func() { _, _ = s.Plan(t.Context(), "policies") }()
+	go func() { _, _ = s.Plan(t.Context(), policiesName) }()
 	<-started
 	code, _ := post(t, h, "plan", `{"set":"policies"}`)
 	close(block)
 	if code != http.StatusConflict {
 		t.Fatalf("a second sync of a running set answered %d", code)
 	}
-	s.Skip(t.Context(), "policies")
+	s.Skip(t.Context(), policiesName)
 	if !strings.Contains(logs.String(), knowledge.OutcomeSkipped) {
 		t.Fatalf("the skipped sync was not recorded: %s", logs.String())
 	}

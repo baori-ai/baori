@@ -16,17 +16,18 @@ const (
 	MediaCSV      = "text/csv"
 )
 
-// The Google Workspace types and the type each is exported as for reading.
-var exports = map[string]string{
-	"application/vnd.google-apps.document":     MediaMarkdown,
-	"application/vnd.google-apps.presentation": MediaText,
-	"application/vnd.google-apps.spreadsheet":  MediaCSV,
-}
-
-// ExportOf is the media type a Workspace file is exported as to be read, or false for a file read as it is.
+// ExportOf is the media type a Google Workspace file is exported as to be read, or false for a file read as it is.
 func ExportOf(mediaType string) (string, bool) {
-	export, ok := exports[mediaType]
-	return export, ok
+	switch mediaType {
+	case "application/vnd.google-apps.document":
+		return MediaMarkdown, true
+	case "application/vnd.google-apps.presentation":
+		return MediaText, true
+	case "application/vnd.google-apps.spreadsheet":
+		return MediaCSV, true
+	default:
+		return "", false
+	}
 }
 
 // NotReadReason is the sentence a document of a type sync does not read is listed with.

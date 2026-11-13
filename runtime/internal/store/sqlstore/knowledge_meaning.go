@@ -38,9 +38,9 @@ func (s *Store) enableMeaning(ctx context.Context) {
 	}
 	vectors, err := s.d.Meaning.Enable(ctx, s.db)
 	if err == nil {
-		_, err = s.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS knowledge_vectors (
+		_, err = s.db.ExecContext(ctx, strings.Replace(`CREATE TABLE IF NOT EXISTS knowledge_vectors (
 			passage_id BIGINT PRIMARY KEY REFERENCES knowledge_passages (id) ON DELETE CASCADE,
-			dims INTEGER NOT NULL, embedding `+vectors.Type+` NOT NULL)`)
+			dims INTEGER NOT NULL, embedding {type} NOT NULL)`, "{type}", vectors.Type, 1))
 	}
 	if err != nil {
 		s.meaningOff = err.Error()

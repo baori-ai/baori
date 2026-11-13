@@ -61,8 +61,8 @@ func (f Folder) Read(_ context.Context, set *plan.Step) (Listing, error) {
 		listing.Refused = append(listing.Refused, Skip{Name: location, Reason: "the folder leaves the app"})
 		return listing, nil
 	}
-	if _, err := ClassOf(Placement{Set: set.DataClass, Source: f.Source.DataClass, Name: location}); err != nil {
-		listing.Refused = append(listing.Refused, Skip{Name: location, Reason: err.Error()})
+	if refused := classRefusal(set, f.Source, location); refused != nil {
+		listing.Refused = append(listing.Refused, *refused)
 		return listing, nil
 	}
 	err := fs.WalkDir(f.FS, location, func(name string, entry fs.DirEntry, err error) error {
@@ -94,4 +94,12 @@ func (f Folder) take(set *plan.Step, name string, entry fs.DirEntry, listing *Li
 		}
 		listing.Docs = append(listing.Docs, doc)
 	}
+}
+
+// classRefusal is the skip of a source looser than its set, or nil.
+func classRefusal(set *plan.Step, source plan.KnowledgeSource, name string) *Skip {
+	if _, err := ClassOf(Placement{Set: set.DataClass, Source: source.DataClass, Name: name}); err != nil {
+		return &Skip{Name: name, Reason: err.Error()}
+	}
+	return nil
 }

@@ -29,7 +29,7 @@ const rate = 0.001
 
 func priced(s *syncs.Service, model string, calls *int) {
 	cost := func(tokens int) *events.Cost {
-		return &events.Cost{TokensIn: tokens, Money: &plan.Money{Amount: float64(tokens) * rate, Currency: "USD"}}
+		return &events.Cost{TokensIn: tokens, Money: &plan.Money{Amount: float64(tokens) * rate, Currency: usd}}
 	}
 	s.Driver = withMeaning{fake.New()}
 	s.Pricing = func(*plan.Step) *knowledge.Pricing {
@@ -49,7 +49,7 @@ func priced(s *syncs.Service, model string, calls *int) {
 
 func monthOf(t *testing.T, book store.Spend) store.MonthTotal {
 	t.Helper()
-	total, err := book.Month("triage", store.MonthOf(time.Now()))
+	total, err := book.Month(triageAgent, store.MonthOf(time.Now()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,21 +62,25 @@ func TestAC7AC52AScheduledSyncOverTheMonthBudgetEmbedsNothingAndSaysWhatWaitsAnd
 	priced(s, "small", &calls)
 	book := spend.NewMemory()
 	s.Spend = book
-	tight := syncs.Payer{Agent: "triage", Month: &plan.Envelope{Money: &plan.Money{Amount: 0.001, Currency: "USD"}}}
-	done, err := s.Scheduled(t.Context(), "policies", tight)
+	tight := syncs.Payer{Agent: triageAgent, Month: &plan.Envelope{Money: &plan.Money{Amount: 0.001, Currency: usd}}}
+	done, err := s.Scheduled(t.Context(), policiesName, tight)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if calls != 0 || done.Applied.Embedded != 0 || done.Applied.OverBudget == 0 || done.Applied.Documents != 1 {
 		t.Fatalf("an over-budget scheduled sync did %+v with %d calls", done.Applied, calls)
 	}
-	line := logs.String()
+	saysWhatWaits(t, logs.String())
+	if total := monthOf(t, book); total.Cost != nil && total.Cost.Money != nil && total.Cost.Money.Amount > 0 {
+		t.Fatalf("a refused reservation was spent: %+v", total.Cost)
+	}
+}
+
+func saysWhatWaits(t *testing.T, line string) {
+	t.Helper()
 	if !strings.Contains(line, `"overBudget":`) || !strings.Contains(line, knowledge.ErrOverBudget.Error()) ||
 		!strings.Contains(line, `"trigger":"schedule"`) {
 		t.Fatalf("the audit does not say what waits and why: %s", line)
-	}
-	if total := monthOf(t, book); total.Cost != nil && total.Cost.Money != nil && total.Cost.Money.Amount > 0 {
-		t.Fatalf("a refused reservation was spent: %+v", total.Cost)
 	}
 }
 
@@ -86,18 +90,16 @@ func TestAC7AScheduledSyncWithinBudgetEmbedsTheNewAndSettlesItAndAModelChangeNev
 	priced(s, "small", &calls)
 	book := spend.NewMemory()
 	s.Spend = book
-	payer := syncs.Payer{Agent: "triage", Month: &plan.Envelope{Money: &plan.Money{Amount: 10, Currency: "USD"}}}
-	done, err := s.Scheduled(t.Context(), "policies", payer)
+	payer := syncs.Payer{Agent: triageAgent, Month: &plan.Envelope{Money: &plan.Money{Amount: 10, Currency: usd}}}
+	done, err := s.Scheduled(t.Context(), policiesName, payer)
 	if err != nil || calls != 1 || done.Applied.Embedded == 0 || done.Applied.OverBudget != 0 {
 		t.Fatalf("a scheduled sync within budget did %+v, %d calls, %v", done.Applied, calls, err)
 	}
-	if total := monthOf(t, book); total.Cost == nil || total.Cost.Money == nil || total.Cost.Money.Amount <= 0 {
-		t.Fatalf("the embedding was not counted in the month: %+v", total)
-	}
+	countedInTheMonth(t, book)
 	driver := s.Driver
 	priced(s, "large", &calls)
 	s.Driver = driver
-	again, err := s.Scheduled(t.Context(), "policies", payer)
+	again, err := s.Scheduled(t.Context(), policiesName, payer)
 	if err != nil || calls != 1 || again.Applied.Embedded != 0 || again.Report.Unchanged != 1 {
 		t.Fatalf("a changed model on the schedule re-read %+v, %d calls, %v", again, calls, err)
 	}
@@ -106,14 +108,21 @@ func TestAC7AScheduledSyncWithinBudgetEmbedsTheNewAndSettlesItAndAModelChangeNev
 func TestAScheduledSyncWithNoSpendRecordEmbedsNothingAndOneSyncOfASetRunsAtATime(t *testing.T) {
 	s, calls := service(&bytes.Buffer{}), 0
 	priced(s, "small", &calls)
-	done, err := s.Scheduled(t.Context(), "policies", syncs.Payer{Agent: "triage"})
+	done, err := s.Scheduled(t.Context(), policiesName, syncs.Payer{Agent: triageAgent})
 	if err != nil || calls != 0 || done.Applied.Waiting == 0 {
 		t.Fatalf("with no spend record a scheduled sync did %+v, %d calls, %v", done.Applied, calls, err)
 	}
-	if s.Running("policies") {
+	if s.Running(policiesName) {
 		t.Fatal("a finished sync still runs")
 	}
 	if _, err := s.Scheduled(t.Context(), "other", syncs.Payer{}); err == nil {
 		t.Fatal("a scheduled sync of an unknown set ran")
+	}
+}
+
+func countedInTheMonth(t *testing.T, book store.Spend) {
+	t.Helper()
+	if total := monthOf(t, book); total.Cost == nil || total.Cost.Money == nil || total.Cost.Money.Amount <= 0 {
+		t.Fatalf("the embedding was not counted in the month: %+v", total)
 	}
 }

@@ -25,13 +25,13 @@ func shopKnowledge() *knowledgestep.Store {
 func scriptNotes(stub *workertest.Stub) {
 	about := func(req wire.MapRequest) (wire.MapResponse, error) {
 		if req.Part == wire.PartWith {
-			return wire.MapResponse{Input: map[string]any{"lastTopic": "refund"}, Reads: []string{"type"}}, nil
+			return wire.MapResponse{Input: map[string]any{"lastTopic": agentName}, Reads: []string{"type"}}, nil
 		}
 		return wire.MapResponse{Input: "c", Reads: []string{"input.customerId"}}, nil
 	}
 	stub.On("customerNotes", workertest.Script{Map: about})
 	stub.On("rememberCustomerNotes", workertest.Script{Map: about})
-	stub.On("policies", workertest.Script{Map: func(wire.MapRequest) (wire.MapResponse, error) {
+	stub.On(policiesName, workertest.Script{Map: func(wire.MapRequest) (wire.MapResponse, error) {
 		return wire.MapResponse{Input: "b", Reads: []string{"input.body"}}, nil
 	}})
 }

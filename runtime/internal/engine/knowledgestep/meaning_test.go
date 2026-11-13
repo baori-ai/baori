@@ -13,6 +13,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
+const openaiDriver = "openai"
+
 const (
 	pinned     = "openai:text-embedding-3-small"
 	moneyBack  = "I want my money back"
@@ -85,10 +87,10 @@ func meaningStore(t *testing.T, embedder *recordingEmbedder) (*knowledgestep.Sto
 	driver := &nearDriver{Driver: fake.New()}
 	store := &knowledgestep.Store{Driver: driver, Name: fake.Name, Folders: shop(), Meaning: &knowledgestep.Meaning{
 		Models: map[string]models.Embedding{pinned: {
-			Driver: "openai", Connection: "openai", Model: "text-embedding-3-small", Dimensions: 3,
+			Driver: openaiDriver, Connection: openaiDriver, Model: "text-embedding-3-small", Dimensions: 3,
 			Price: models.Price{In: 0.02, Currency: "USD"},
 		}},
-		Embedders: map[string]models.Embedder{"openai": embedder},
+		Embedders: map[string]models.Embedder{openaiDriver: embedder},
 	}}
 	return store, driver
 }
@@ -99,7 +101,9 @@ func pinnedSet(class string) *plan.Step {
 	return set
 }
 
-func searchWith(t *testing.T, store *knowledgestep.Store, set *plan.Step, meter knowledgestep.Meter) knowledgestep.Outcome {
+func searchWith(
+	t *testing.T, store *knowledgestep.Store, set *plan.Step, meter knowledgestep.Meter,
+) knowledgestep.Outcome {
 	t.Helper()
 	outcome, err := knowledgestep.Run(context.Background(), store, knowledgestep.Line{
 		Step: set, Question: moneyBack, Meter: meter,
@@ -126,6 +130,11 @@ func TestAC17AC45ASearchByMeaningFindsTheReturnsPassageAndMetersTheEmbeddingOnce
 	if first["document"] != returnsDoc || first["untrusted"] != true {
 		t.Fatalf("the first passage is %v", first)
 	}
+	meteredOnce(t, outcome, meter)
+}
+
+func meteredOnce(t *testing.T, outcome knowledgestep.Outcome, meter *recordingMeter) {
+	t.Helper()
 	cost, _ := outcome.Value["cost"].(*events.Cost)
 	if cost == nil || cost.TokensIn != 6 || cost.Money == nil || cost.Money.Currency != "USD" {
 		t.Fatalf("the cost on knowledge.searched is %+v", outcome.Value["cost"])
@@ -165,7 +174,7 @@ func TestAC49Check8FakesModeAndWordsOnlySetsNeverCallAModelForSearch(t *testing.
 			if full.full {
 				embedder.calls = len(driver.asked)
 			}
-			if embedder.calls != 0 || len(driver.asked) != 0 || outcome.Value["search"] != "words" {
+			if embedder.calls != 0 || len(driver.asked) != 0 || outcome.Value["search"] != searchWords {
 				t.Fatalf("calls %d, asked %d, search %v", embedder.calls, len(driver.asked), outcome.Value["search"])
 			}
 		})
@@ -191,7 +200,7 @@ func TestAC33Check9AVectorOfTheWrongSizeOrAFailedCallSearchesByWords(t *testing.
 			store, driver := meaningStore(t, embedder)
 			meter := &recordingMeter{}
 			outcome := searchWith(t, store, pinnedSet("internal"), meter)
-			if len(driver.asked) != 0 || outcome.Value["search"] != "words" || len(meter.settled) != 1 {
+			if len(driver.asked) != 0 || outcome.Value["search"] != searchWords || len(meter.settled) != 1 {
 				t.Fatalf("asked %d, search %v, settled %d", len(driver.asked), outcome.Value["search"], len(meter.settled))
 			}
 		})

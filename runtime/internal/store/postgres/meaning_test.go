@@ -66,7 +66,8 @@ func TestAC2Check7APostgresStoreWithVectorsGivesTheNearestPassagesFirst(t *testi
 func TestAC31AC33VectorsOfAnotherDimensionNeverMixIntoASet(t *testing.T) {
 	d := withMeaning(t, true).Knowledge(postgres.Name)
 	ctx := context.Background()
-	if _, _, err := d.StoreDocument(ctx, tenant, documentWith("returns.md", "money back", []float64{1, 0, 0})); err != nil {
+	returns := documentWith("returns.md", "money back", []float64{1, 0, 0})
+	if _, _, err := d.StoreDocument(ctx, tenant, returns); err != nil {
 		t.Fatalf("storing: %v", err)
 	}
 	_, _, err := d.StoreDocument(ctx, tenant, documentWith("delivery.md", "parcels", []float64{1, 0}))

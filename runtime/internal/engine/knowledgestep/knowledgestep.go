@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -125,7 +126,14 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 		return Outcome{}, fmt.Errorf("%w: %w", ErrStore, err)
 	}
 	value := store.value(line.Step, passages)
-	if vector != nil {
+	described(value, vector != nil, cost, query)
+	return Outcome{Output: outputOf(passages), Value: value, Synced: synced}, nil
+}
+
+// described adds how a search ran to its knowledge.searched value: by meaning, its cost, and the subject's kind and
+// digest when it was about one.
+func described(value map[string]any, byMeaning bool, cost *events.Cost, query knowledge.Query) {
+	if byMeaning {
 		value["search"] = "meaning"
 	}
 	if cost != nil {
@@ -134,7 +142,6 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	if query.SubjectKind != "" {
 		value["subjectKind"], value["subjectDigest"] = query.SubjectKind, query.SubjectDigest
 	}
-	return Outcome{Output: outputOf(passages), Value: value, Synced: synced}, nil
 }
 
 func outputOf(passages []wire.Passage) []any {

@@ -18,6 +18,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
+const policiesName = "policies"
+
+const hourlyUTC = "hourly UTC"
+
 const waitingAgent = "waiting"
 
 func scheduledSite(t *testing.T) (*site, entries.Route) {
@@ -27,7 +31,7 @@ func scheduledSite(t *testing.T) (*site, entries.Route) {
 		`{"id":"ask","kind":"approval","approvers":["lead"],"via":{"email":true}}]}`)}
 	s.expectStatus(http.MethodPost, reloadRoute, "", http.StatusOK)
 	route := entries.Route{
-		Kind: entries.KindSchedule, Address: "hourly UTC", Agent: waitingAgent, File: "entries/agents.ts",
+		Kind: entries.KindSchedule, Address: hourlyUTC, Agent: waitingAgent, File: "entries/agents.ts",
 		Auth: entries.Auth{Kind: entries.AuthKey}, Schedule: &entries.Schedule{Cadence: "hourly", Zone: "UTC"},
 	}
 	table := *source.Table()
@@ -83,7 +87,7 @@ func TestAC7AC52ASyncRouteSyncsItsSetOnTheClockAndASyncStillRunningSkipsTheTime(
 	var logs bytes.Buffer
 	at := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	set := &plan.Step{
-		ID: "policies", Kind: plan.KindKnowledge, Set: "policies", Verb: plan.VerbSearch, DataClass: "internal",
+		ID: policiesName, Kind: plan.KindKnowledge, Set: policiesName, Verb: plan.VerbSearch, DataClass: "internal",
 		Sources: []plan.KnowledgeSource{{Kind: plan.SourceFolder, Location: "knowledge/policies"}},
 	}
 	service := &syncs.Service{
@@ -91,11 +95,11 @@ func TestAC7AC52ASyncRouteSyncsItsSetOnTheClockAndASyncStillRunningSkipsTheTime(
 		Folders: fstest.MapFS{"knowledge/policies/returns.md": &fstest.MapFile{
 			Data: []byte("# Returns\n\nWithin 30 days.\n"), ModTime: at,
 		}},
-		Sets: func(name string) (*plan.Step, bool) { return set, name == "policies" },
+		Sets: func(name string) (*plan.Step, bool) { return set, name == policiesName },
 	}
 	source := entries.NewSource("")
 	route := entries.Route{
-		Kind: entries.KindSync, Set: "policies", Address: "hourly UTC", Agent: "refund", File: "entries/sync.ts",
+		Kind: entries.KindSync, Set: policiesName, Address: hourlyUTC, Agent: agentName, File: "entries/sync.ts",
 		Auth: entries.Auth{Kind: entries.AuthKey}, Schedule: &entries.Schedule{Cadence: "hourly", Zone: "UTC"},
 	}
 	source.Set(&entries.Table{Routes: []entries.Route{route}})
