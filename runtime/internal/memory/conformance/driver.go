@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -124,19 +125,11 @@ func raceWriters(t *testing.T, d wire.Driver, key wire.Key, expected int) int {
 	started.Wait()
 	close(barrier)
 	done.Wait()
-	winner := -1
-	for who, result := range results {
-		if errs[who] != nil {
-			t.Fatalf("%s from %d: writer %d failed: %v", key.SubjectDigest, expected, who, errs[who])
-		}
-		if result.Outcome == wire.OutcomeStored {
-			if winner >= 0 {
-				t.Fatalf("%s from %d: both writers stored (%+v)", key.SubjectDigest, expected, results)
-			}
-			winner = who
-		}
+	if err := errors.Join(errs[0], errs[1]); err != nil {
+		t.Fatalf("%s from %d: a writer failed: %v", key.SubjectDigest, expected, err)
 	}
-	if winner < 0 || results[1-winner].Outcome != wire.OutcomeConflict {
+	winner, won := winnerOf(results)
+	if !won {
 		t.Fatalf("%s from %d: want one stored and one conflict, got %+v", key.SubjectDigest, expected, results)
 	}
 	record, found, err := d.Get(context.Background(), key)
@@ -146,6 +139,19 @@ func raceWriters(t *testing.T, d wire.Driver, key wire.Key, expected int) int {
 			expected, record, found, err, winner)
 	}
 	return results[winner].Version
+}
+
+// winnerOf says which of two writers stored, when exactly one stored and the other got a conflict.
+func winnerOf(results [2]wire.PutResult) (int, bool) {
+	first, second := results[0].Outcome, results[1].Outcome
+	switch {
+	case first == wire.OutcomeStored && second == wire.OutcomeConflict:
+		return 0, true
+	case first == wire.OutcomeConflict && second == wire.OutcomeStored:
+		return 1, true
+	default:
+		return 0, false
+	}
 }
 
 func tenantsApart(t *testing.T, d wire.Driver) {

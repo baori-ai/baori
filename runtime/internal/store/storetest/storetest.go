@@ -4,6 +4,7 @@ package storetest
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -19,20 +20,20 @@ const (
 )
 
 // Open gives the store the environment chooses, closed when the test ends.
-func Open(t testing.TB) store.Store {
-	t.Helper()
+func Open(tb testing.TB) store.Store {
+	tb.Helper()
 	if !OnEmbedded() {
 		return memory.New()
 	}
-	opened, err := embedded.Open(context.Background(), filepath.Join(t.TempDir(), "storage", "baori.db"))
+	opened, err := embedded.Open(context.Background(), filepath.Join(tb.TempDir(), "storage", "baori.db"))
 	if err != nil {
-		t.Fatalf("opening the embedded test store: %v", err)
+		tb.Fatalf("opening the embedded test store: %v", err)
 	}
-	t.Cleanup(func() { _ = opened.Close() })
+	tb.Cleanup(func() { _ = opened.Close() })
 	return opened
 }
 
 // OnEmbedded says whether the tests run on the embedded store.
 func OnEmbedded() bool {
-	return getenv(Variable) == Embedded
+	return os.Getenv(Variable) == Embedded
 }
