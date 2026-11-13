@@ -8,6 +8,11 @@ import { envListedIn } from './env-pattern.js'
 const whole = new Set(['.baori', '.baori/', '/.baori', '/.baori/'])
 const inside = new Set(['.baori/*', '/.baori/*'])
 
+/** The line that keeps the embedded store file, storage/baori.db, and its side files out of git. */
+export const storageLine = 'storage/'
+
+const storage = new Set(['storage', 'storage/', '/storage', '/storage/', 'storage/*', '/storage/*'])
+
 /** The two lines that ignore the build output and keep the pinned folder in git. */
 export const ignoreLines = ['.baori/*', '!.baori/pinned/'] as const
 
@@ -29,15 +34,21 @@ const linesOf = (root: string): string[] =>
     .map((line) => line.trim())
 
 /**
- * Ensures the build output under .baori/ is ignored and the pinned folder is not: it adds the two
- * lines when no line lists .baori, and nothing twice. A project's own .baori line is left as it is.
+ * Ensures the build output under .baori/ and the store folder storage/ are ignored and the pinned
+ * folder is not: it adds the two .baori lines when no line lists .baori and the storage/ line when
+ * no line lists storage, and nothing twice. A project's own lines are left as they are.
  */
 export function ensureIgnored(root: string): void {
+  const lines = linesOf(root)
+  const added = [
+    ...(lines.some((line) => whole.has(line) || inside.has(line)) ? [] : ignoreLines),
+    ...(lines.some((line) => storage.has(line)) ? [] : [storageLine]),
+  ]
+  if (added.length === 0) return
   const file = join(root, '.gitignore')
   const text = textOf(file)
-  if (linesOf(root).some((line) => whole.has(line) || inside.has(line))) return
   const joint = text === '' || text.endsWith('\n') ? '' : '\n'
-  writeFileSync(file, `${text}${joint}${ignoreLines.join('\n')}\n`)
+  writeFileSync(file, `${text}${joint}${added.join('\n')}\n`)
 }
 
 function gitIgnores(root: string, path: string): boolean | undefined {

@@ -11,6 +11,7 @@ export function guardArgs(start: GuardStart, live: readonly string[]): string[] 
     `127.0.0.1:${String(start.port)}`,
     ...['--plans', start.plans, '--entries', start.entries, '--keys', start.keys],
     ...['--connections', start.connections, '--tools', start.tools, '--worker', start.worker],
+    ...['--store', start.store, '--store-config', start.storeConfig],
     ...(view === undefined ? [] : ['--view', view]),
     ...(samples === undefined ? [] : ['--samples', samples]),
     ...live,

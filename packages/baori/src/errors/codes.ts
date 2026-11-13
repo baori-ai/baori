@@ -1,4 +1,5 @@
 import { approverCodes } from './config/approvers.js'
+import { storeCodes } from './config/store.js'
 import { connectorCodes } from './connectors/codes.js'
 import { memoryCodes } from './memory/codes.js'
 
@@ -143,6 +144,7 @@ export const catalogCodes = [
   ...connectorCodes,
   ...memoryCodes,
   ...approverCodes,
+  ...storeCodes,
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]
