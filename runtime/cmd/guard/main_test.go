@@ -18,6 +18,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/keys"
+	"github.com/baori-ai/baori/runtime/internal/store/storetest"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
@@ -135,7 +136,16 @@ func options(t *testing.T) serveOptions {
 	t.Helper()
 	gone := httptest.NewServer(http.NotFoundHandler())
 	gone.Close()
-	return serveOptions{plans: plansDir(t), worker: gone.URL, mode: "fakes", store: storeMemory}
+	return serveOptions{plans: plansDir(t), worker: gone.URL, mode: "fakes", store: testStore(t)}
+}
+
+// testStore is the --store a test guard runs on: memory, or a fresh embedded file when the suite asks for it.
+func testStore(t *testing.T) string {
+	t.Helper()
+	if storetest.OnEmbedded() {
+		return filepath.Join(t.TempDir(), "storage", "baori.db")
+	}
+	return storeMemory
 }
 
 func listen(t *testing.T) net.Listener {
