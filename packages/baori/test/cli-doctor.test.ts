@@ -160,7 +160,12 @@ void test('doctor with no build, a broken file or an unknown driver says what to
   )
   const none = keep(root)
   assert.equal(await main(['doctor'], none), 0)
-  assert.deepEqual(none.lines, ['No connections are declared in config/.'])
+  assert.equal(none.lines[0], 'No connections are declared in config/.')
+  assert.equal(none.lines[1], 'Store:')
+  assert.match(
+    none.lines[2] ?? '',
+    /^● green {2}.*storage\/baori\.db \(embedded, schema 0 of \d+\)/,
+  )
   assert.equal(await main(['doctor', '--nope'], keep(root)), 1)
   drop()
 })

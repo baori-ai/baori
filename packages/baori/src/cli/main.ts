@@ -8,6 +8,7 @@ import { recordCommand, recordedOf } from './connections/record-command.js'
 import { buildGuard, type GuardBuild } from './guard-process.js'
 import { devCommand } from './dev-command.js'
 import { doctorCommand } from './doctor/doctor-command.js'
+import { guardStore } from './doctor/doctor-store.js'
 import { entriesListCommand } from './entries-list-command.js'
 import { explainCommand } from './explain-command.js'
 import { keyCreateCommand } from './key-create-command.js'
@@ -41,7 +42,7 @@ type Handler = (rest: readonly string[], io: Io, seams: CliSeams) => Promise<num
 const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['build', (rest, io, seams) => buildCommand(buildFlagsOf(rest), io, seams)],
   ['dev', (rest, io) => devCommand({ port: devPortOf(rest), live: devLiveOf(rest) }, io)],
-  ['doctor', (rest, io) => doctorCommand(doctorFlagsOf(rest), io)],
+  ['doctor', (rest, io) => doctorCommand({ ...doctorFlagsOf(rest), readStore: guardStore }, io)],
   ['explain', (rest, io) => explainCommand(explainAgentOf(rest), io)],
   ['story', (rest, io) => storyCommand(storyFlagsOf(rest), io)],
   ['entries:list', (rest, io) => entriesListCommand({ json: rest.includes('--json') }, io)],

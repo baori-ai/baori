@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { ConnectorTools, Models } from '@baori/contract'
@@ -16,6 +16,9 @@ export const connectionsFile = '.baori/connections.json'
 
 /** The compiled approvers, beside the plans folder: the file the guard reads read-only. */
 export const approversFile = '.baori/approvers.json'
+
+/** The compiled store choice, beside the plans folder: the Postgres connection the guard keeps its store in. */
+export const storeFile = '.baori/store.json'
 
 /** The compiled models, beside the plans folder: the file the guard reads with --models-live. */
 export const modelsFile = '.baori/models.json'
@@ -46,6 +49,8 @@ export function writeConfigFiles(root: string, compiled: ConfigCompiled): void {
   writeChanged(join(root, connectionsFile), `${JSON.stringify(compiled.connections, null, 2)}\n`)
   writeChanged(join(root, configTypesFile), configTypesText(compiled))
   writeChanged(join(root, envExampleFile), envExampleText(compiled.keys))
+  if (compiled.compiledStore === undefined) rmSync(join(root, storeFile), { force: true })
+  else writeChanged(join(root, storeFile), `${JSON.stringify(compiled.compiledStore, null, 2)}\n`)
   if (compiled.compiledApprovers === undefined) return
   writeChanged(
     join(root, approversFile),

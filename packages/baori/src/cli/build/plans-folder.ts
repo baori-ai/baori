@@ -43,6 +43,8 @@ export const guardFiles = (root: string): GuardFiles => ({
   keys: join(root, keysFile),
   connections: join(root, '.baori/connections.json'),
   tools: join(root, '.baori/tools.json'),
+  store: join(root, 'storage/baori.db'),
+  storeConfig: join(root, '.baori/store.json'),
 })
 
 /** Where the guard reads the ways in, the keys, the connections and the connector tools. */
@@ -51,6 +53,9 @@ export interface GuardFiles {
   readonly keys: string
   readonly connections: string
   readonly tools: string
+  /** The embedded store file, and the compiled store choice that moves the store to Postgres. */
+  readonly store: string
+  readonly storeConfig: string
 }
 
 /** Writes .baori/entries.json whole, never through a symbolic link. */

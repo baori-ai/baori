@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import type { Approvers, Connections } from '@baori/contract'
+import type { Approvers, Connections, StoreChoice } from '@baori/contract'
 
 import {
   badConnectionName,
@@ -10,6 +10,8 @@ import {
   duplicateConnection,
 } from '../../errors/config/connections.js'
 import { takeApprovers, type ApproverSpecs } from '../../approvers/define-approvers.js'
+import { takeStore } from '../../store/define-store.js'
+import { keysOf } from './keys-of.js'
 import { compileConnections, type Declared } from '../../connections/compile-connections.js'
 import { takeConnections } from '../../connections/define-connections.js'
 import { openConfig, takeReads } from '../../connections/env.js'
@@ -43,6 +45,10 @@ export interface ConfigCompiled {
   readonly approvers?: ApproverSpecs
   /** The compiled .baori/approvers.json, filled in by the parent. */
   readonly compiledApprovers?: Approvers
+  /** What config/store.ts declared, checked once the connections are known. */
+  readonly store?: unknown
+  /** The compiled .baori/store.json, filled in by the parent. */
+  readonly compiledStore?: StoreChoice
 }
 
 /** Why the child stopped: the file, and the catalog code when the framework raised it. */
@@ -68,6 +74,7 @@ interface Loaded {
   readonly others: readonly [string, string][]
   readonly models?: ModelSpecs
   readonly approvers?: ApproverSpecs
+  readonly store?: unknown
 }
 
 async function loadOne(root: string, file: string): Promise<Loaded> {
@@ -75,12 +82,19 @@ async function loadOne(root: string, file: string): Promise<Loaded> {
   const calls = takeConnections()
   const models = takeModels()
   const approvers = takeApprovers(file)
+  const store = takeStore(file)
   const reads = takeReads().map(({ key }): [string, string] => [key, file])
   if (models.length > 0 && file !== MODELS) throw modelsOutsideFile(file)
   if (!holdsConnections(file)) {
     if (calls.length > 0) throw connectionsOutsideFile(file)
     const merged = Object.assign({}, ...models) as ModelSpecs
-    return { declared: [], others: reads, models: merged, ...(approvers && { approvers }) }
+    return {
+      declared: [],
+      others: reads,
+      models: merged,
+      ...(approvers && { approvers }),
+      ...(store !== undefined && { store }),
+    }
   }
   const entries = calls.flatMap((call) => Object.entries(call))
   if (file.startsWith(FOLDER) && entries.length !== 1) {
@@ -100,22 +114,16 @@ function checkNames(declared: readonly Declared[]): void {
   }
 }
 
-function keysOf(connections: Connections, others: readonly [string, string][]): KeyOwners[] {
-  const owners = new Map<string, Set<string>>()
-  const own = (key: string, owner: string): void => {
-    owners.set(key, (owners.get(key) ?? new Set()).add(owner))
-  }
-  for (const [name, connection] of Object.entries(connections.connections)) {
-    connection.env.forEach(({ key }) => {
-      own(key, name)
-    })
-  }
-  others.forEach(([key, file]) => {
-    own(key, file)
-  })
-  return [...owners.keys()]
-    .sort()
-    .map((key) => ({ key, owners: [...(owners.get(key) ?? [])].sort() }))
+/** The approvers and the store a config file declared, the last declaration kept. */
+interface Picked {
+  readonly approvers?: ApproverSpecs
+  readonly store?: unknown
+}
+
+const pick = (earlier: Picked, loaded: Loaded): Picked => {
+  const approvers = loaded.approvers ?? earlier.approvers
+  const store = loaded.store ?? earlier.store
+  return { ...(approvers && { approvers }), ...(store !== undefined && { store }) }
 }
 
 function problemOf(file: string, error: unknown): ConfigProblem {
@@ -131,7 +139,7 @@ export async function runConfigChild(request: ConfigRequest): Promise<string> {
   registerDrivers((request.drivers ?? []).map(asDriver))
   registerDrivers((request.connectors ?? []).map(asPackageDriver))
   let models: ModelSpecs | undefined
-  let approvers: ApproverSpecs | undefined
+  let picked: Picked = {}
   const declared: Declared[] = []
   const others: [string, string][] = []
   let file = 'config/'
@@ -140,7 +148,7 @@ export async function runConfigChild(request: ConfigRequest): Promise<string> {
       const loaded = await loadOne(request.root, file)
       declared.push(...loaded.declared)
       if (file === MODELS) models = loaded.models
-      approvers = loaded.approvers ?? approvers
+      picked = pick(picked, loaded)
       others.push(...loaded.others)
     }
     file = 'config/'
@@ -151,7 +159,7 @@ export async function runConfigChild(request: ConfigRequest): Promise<string> {
       connections,
       keys,
       ...(models && { models }),
-      ...(approvers && { approvers }),
+      ...picked,
     }
     const answer: ConfigAnswer = { compiled }
     return JSON.stringify(answer)
