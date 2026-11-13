@@ -1,0 +1,116 @@
+{
+  "name": "@baori/connector-notion",
+  "version": "0.1.0",
+  "description": "The Notion connector for Baori: a knowledge source reading the pages of a Notion database, its hosts, its sign-in and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "notion",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "NOTION_TOKEN"
+    ],
+    "hosts": [
+      "api.notion.com"
+    ],
+    "scopes": [],
+    "version": "2022-06-28",
+    "encoding": "json",
+    "signIn": {
+      "kind": "key"
+    },
+    "headers": {
+      "Notion-Version": "2022-06-28"
+    },
+    "source": {
+      "changes": {
+        "tool": "query-database",
+        "marker": "start_cursor",
+        "next": "next_cursor",
+        "items": "results",
+        "id": "id",
+        "deleted": "archived",
+        "location": "database_id",
+        "full": true
+      },
+      "read": {
+        "tool": "read-blocks",
+        "id": "block_id",
+        "body": "results",
+        "media": "type"
+      },
+      "server": "https://api.notion.com"
+    },
+    "tools": {
+      "query-database": {
+        "operation": "queryDatabase",
+        "access": "read",
+        "query": true,
+        "fields": {
+          "archived": "internal",
+          "database_id": "internal",
+          "has_more": "public",
+          "id": "internal",
+          "in_trash": "internal",
+          "last_edited_time": "internal",
+          "next_cursor": "public",
+          "object": "public",
+          "page_size": "public",
+          "results": "internal",
+          "start_cursor": "public",
+          "url": "internal"
+        }
+      },
+      "read-blocks": {
+        "operation": "listBlockChildren",
+        "access": "read",
+        "fields": {
+          "block_id": "internal",
+          "has_children": "internal",
+          "has_more": "public",
+          "id": "internal",
+          "next_cursor": "public",
+          "object": "public",
+          "page_size": "public",
+          "results": "internal",
+          "start_cursor": "public",
+          "type": "public"
+        }
+      }
+    }
+  }
+}
