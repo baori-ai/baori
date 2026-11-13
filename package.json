@@ -11,6 +11,7 @@
   "workspaces": [
     "packages/contract",
     "packages/baori",
+    "packages/connector-notion",
     "packages/connector-slack",
     "packages/connector-stripe",
     "packages/memory-postgres",
