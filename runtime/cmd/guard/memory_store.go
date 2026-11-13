@@ -78,7 +78,7 @@ func liveMemory(s serving) *memorystep.Store {
 	if s.kept == nil || s.kept.records == nil {
 		return &memorystep.Store{NoDriver: memorystep.LiveStoreLater}
 	}
-	return &memorystep.Store{Driver: s.kept.records, Name: s.kept.kind}
+	return &memorystep.Store{Driver: s.kept.records, Name: s.kept.kind, Durable: true}
 }
 
 // sealedUnder gives a store the two keys derived from its memory key: one seals personal fields, one digests subjects.
