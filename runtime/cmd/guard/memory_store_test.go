@@ -2,8 +2,10 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -11,6 +13,7 @@ import (
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
 	mwire "github.com/baori-ai/baori/runtime/internal/memory/wire"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 )
 
 func envWith(value string) func(string) string {
@@ -76,5 +79,22 @@ func TestKnowledgeFakesSearchesFoldersOfTheProjectAndLiveHasNoDriverYet(t *testi
 	}
 	if store := knowledgeOf(serving{options: serveOptions{mode: engine.ModeLive}}); store != nil {
 		t.Fatalf("live got %+v", store)
+	}
+}
+
+func TestAC58LiveKnowledgeSearchesTheKeptStoresKnowledgeTables(t *testing.T) {
+	opened, err := embedded.Open(context.Background(), filepath.Join(t.TempDir(), "storage", "baori.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = opened.Close() }()
+	held := &kept{Store: opened, knowledge: opened.Knowledge(embedded.Name), kind: embedded.Name}
+	store := knowledgeOf(serving{options: serveOptions{mode: engine.ModeLive}, kept: held})
+	if store == nil || store.Driver == nil || store.Name != embedded.Name || store.Folders != nil ||
+		!store.Driver.Declare().Durable {
+		t.Fatalf("live got %+v", store)
+	}
+	if none := knowledgeOf(serving{options: serveOptions{mode: engine.ModeLive}, kept: &kept{}}); none != nil {
+		t.Fatalf("a kept store with no knowledge driver gave %+v", none)
 	}
 }

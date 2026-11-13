@@ -40,13 +40,17 @@ func enginePartsOf(s serving, table *connections.Table) (engineParts, error) {
 }
 
 // knowledgeOf is the knowledge store search lines run on. Fakes mode keeps documents for the dev session in the fake
-// driver and reads folder sources in from the project the guard runs in, with no key and no model. Live mode has no
-// driver until one is configured, so a search there fails with a sentence.
+// driver and reads folder sources in from the project the guard runs in, with no key and no model. Live mode searches
+// the knowledge tables of the guard's durable store, filled by baori knowledge:sync; with no durable store a search
+// there fails with a sentence.
 func knowledgeOf(s serving) *knowledgestep.Store {
-	if s.options.mode == engine.ModeLive {
+	if s.options.mode != engine.ModeLive {
+		return &knowledgestep.Store{Driver: knowledgefake.New(), Name: knowledgefake.Name, Folders: os.DirFS(".")}
+	}
+	if s.kept == nil || s.kept.knowledge == nil {
 		return nil
 	}
-	return &knowledgestep.Store{Driver: knowledgefake.New(), Name: knowledgefake.Name, Folders: os.DirFS(".")}
+	return &knowledgestep.Store{Driver: s.kept.knowledge, Name: s.kept.kind}
 }
 
 // memoryOf is the memory store memory lines run on. Fakes mode keeps memory for the dev session in the fake driver,
