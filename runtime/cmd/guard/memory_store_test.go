@@ -5,9 +5,12 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"net/http"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/models"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
@@ -96,5 +99,23 @@ func TestAC58LiveKnowledgeSearchesTheKeptStoresKnowledgeTables(t *testing.T) {
 	}
 	if none := knowledgeOf(serving{options: serveOptions{mode: engine.ModeLive}, kept: &kept{}}); none != nil {
 		t.Fatalf("a kept store with no knowledge driver gave %+v", none)
+	}
+}
+
+func TestAC45OnlyTheGuardsOwnModelConnectionsEmbedAndOnlyWhenAModelIsPinned(t *testing.T) {
+	if meaningOf(nil) != nil || meaningOf(&engine.Models{Table: &models.Table{}}) != nil {
+		t.Fatalf("a guard with no pinned embedding model searches by meaning")
+	}
+	caller, err := driverTable()[driverOpenAI](map[string]string{keySetting: "sk-canary"}, &http.Client{})
+	if err != nil {
+		t.Fatalf("building the openai connection: %v", err)
+	}
+	pinned := map[string]models.Embedding{"openai:text-embedding-3-small": {Connection: "openai", Dimensions: 1536}}
+	meaning := meaningOf(&engine.Models{
+		Table:   &models.Table{Embeddings: pinned},
+		Callers: map[string]models.Caller{"openai": caller, "other": nil},
+	})
+	if meaning == nil || meaning.Embedders["openai"] == nil || len(meaning.Embedders) != 1 {
+		t.Fatalf("the live meaning is %+v", meaning)
 	}
 }

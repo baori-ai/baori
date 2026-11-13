@@ -4,6 +4,7 @@ const embedded = 'internal/store/embedded/'
 const postgres = 'internal/store/postgres/'
 const sqlstore = 'internal/store/sqlstore/'
 const guard = 'cmd/guard/'
+const step = 'internal/engine/knowledgestep/'
 
 optInProofs({
   'AC-1': [
@@ -29,6 +30,21 @@ optInProofs({
     `${embedded}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnTheEmbeddedStore`,
     `${postgres}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnPostgres`,
   ],
+  'AC-17': [`${step}TestAC17AC45ASearchByMeaningFindsTheReturnsPassageAndMetersTheEmbeddingOnce`],
+  'AC-22': [
+    `${step}TestAC49Check8FakesModeAndWordsOnlySetsNeverCallAModelForSearch`,
+    `${step}TestAC22APersonalSetWithTheOverrideIsEmbedded`,
+  ],
+  'AC-33': [
+    `${step}TestAC17AC45ASearchByMeaningFindsTheReturnsPassageAndMetersTheEmbeddingOnce`,
+    `${step}TestAC33Check9AVectorOfTheWrongSizeOrAFailedCallSearchesByWords`,
+    `?${postgres}TestAC31AC33VectorsOfAnotherDimensionNeverMixIntoASet`,
+  ],
+  'AC-45': [
+    `${step}TestAC17AC45ASearchByMeaningFindsTheReturnsPassageAndMetersTheEmbeddingOnce`,
+    `${guard}TestAC45OnlyTheGuardsOwnModelConnectionsEmbedAndOnlyWhenAModelIsPinned`,
+  ],
+  'AC-49': [`${step}TestAC49Check8FakesModeAndWordsOnlySetsNeverCallAModelForSearch`],
   'AC-43': [`${guard}TestAC43AC44GuardStoreSaysWhichDriversItGivesAndWhySearchByMeaningIsOff`],
   'AC-44': [
     `${guard}TestAC43AC44GuardStoreSaysWhichDriversItGivesAndWhySearchByMeaningIsOff`,

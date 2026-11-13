@@ -14,6 +14,7 @@ import (
 	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	modelcalls "github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
@@ -36,7 +37,25 @@ func enginePartsOf(s serving, table *connections.Table) (engineParts, error) {
 	if known != nil && remembered != nil {
 		known.Key = remembered.Key
 	}
+	if known != nil && s.options.mode == engine.ModeLive {
+		known.Meaning = meaningOf(models)
+	}
 	return engineParts{live: models, spend: spend, memory: remembered, knowledge: known}, err
+}
+
+// meaningOf gives live searches the pinned embedding models and the model connections that embed, so only the guard
+// ever calls an embedding provider. With no embedding model pinned, every search is by words.
+func meaningOf(live *engine.Models) *knowledgestep.Meaning {
+	if live == nil || live.Table == nil || len(live.Table.Embeddings) == 0 {
+		return nil
+	}
+	embedders := map[string]modelcalls.Embedder{}
+	for name, caller := range live.Callers {
+		if embedder, ok := caller.(modelcalls.Embedder); ok {
+			embedders[name] = embedder
+		}
+	}
+	return &knowledgestep.Meaning{Models: live.Table.Embeddings, Embedders: embedders}
 }
 
 // knowledgeOf is the knowledge store search lines run on. Fakes mode keeps documents for the dev session in the fake

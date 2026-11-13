@@ -28,7 +28,7 @@ func Knowledge(ctx context.Context, h Host) store.StepResult {
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		line = knowledgestep.Line{Step: h.Step, Question: question.Input}
+		line = knowledgestep.Line{Step: h.Step, Question: question.Input, Meter: h.Meter}
 		if err := h.knowledgeAbout(ctx, &line); err != nil {
 			return store.StepResult{}, err
 		}
