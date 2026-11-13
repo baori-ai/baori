@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { Ajv2020, type ErrorObject, type Options, type ValidateFunction } from 'ajv/dist/2020.js'
-import addFormats from 'ajv-formats'
+
+import { isDateTime } from './date-time.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const schemaDir = join(here, '..', 'schema')
@@ -21,7 +22,7 @@ export function loadSchema(name: string): Record<string, unknown> {
 
 export function newAjv(options: Options = {}): Ajv2020 {
   const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true, ...options })
-  addFormats.default(ajv, { mode: 'fast', formats: ['date-time'] })
+  ajv.addFormat('date-time', { type: 'string', validate: isDateTime })
   ajv.addKeyword({ keyword: 'dataClass', schemaType: 'string', valid: true })
   return ajv
 }
