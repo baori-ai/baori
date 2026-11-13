@@ -44,12 +44,17 @@ function storeGrantsUsed(steps: readonly Step[], used = new Set<string>()): Set<
     if (step.kind === 'memory') used.add(grantOf(step.memory, step.verb))
     if (step.kind === 'knowledge') used.add(grantOf(step.set, step.verb))
     if ('steps' in step && Array.isArray(step.steps)) storeGrantsUsed(step.steps, used)
+    if (step.orUse !== undefined) storeGrantsUsed([step.orUse], used)
   }
   return used
 }
 
-/** The memory and knowledge grants no line of the agent's own plan uses: each warns, none stops. */
-export function unusedStoreGrants(project: Project, agent: string, plan: Plan): CompileWarning[] {
+/** The memory and knowledge grants no line of the agent's own plan, fallbacks included, uses: each warns. */
+export function unusedStoreGrants(
+  project: Pick<Project, 'manifest' | 'manifestFile'>,
+  agent: string,
+  plan: Plan,
+): CompileWarning[] {
   const used = storeGrantsUsed(plan.steps)
   const manifest = project.manifest(agent)
   const file = project.manifestFile(agent)
