@@ -78,4 +78,6 @@ Both are versioned in `@baori/contract` and checked by a conformance suite that 
 
 ## Configuring one
 
-Run 1 builds only the fakes. A real driver (the Postgres drivers of run 2, a remote service that speaks the seven calls, or one built into the guard) is configured per installation, and the guard's key for personal fields is `BAORI_MEMORY_KEY`, read by the guard alone.
+Run 1 builds only the fakes. A real driver (the Postgres drivers of run 2, a remote service that speaks the seven calls, or one built into the guard) is configured per installation, and the guard's key for personal fields is `BAORI_MEMORY_KEY`, read by the guard alone. In live mode the key is required: a plan whose memory keeps personal fields is refused at load while `BAORI_MEMORY_KEY` is unset, with a sentence that names the key and how to set it.
+
+Each memory keeps records for its `keepDays`, which `baori.config.ts` can override per environment as `memory: { '<grant name>': { keepDays } }`. The guard's expiry sweep removes records past their date once a second, and a recall treats a record past its date as absent.
