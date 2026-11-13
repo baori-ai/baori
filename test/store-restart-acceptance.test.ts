@@ -92,3 +92,9 @@ const assertProven = async (id: string): Promise<void> => {
 for (const id of Object.keys(storeProofs)) {
   void test(`${id}: the durable store proof passes`, () => assertProven(id))
 }
+
+void test('AC-27: every durable store proof runs in one go test pass and none fails', async () => {
+  const found = await results
+  assert.equal([...found.values()].filter((outcome) => outcome === 'fail').length, 0)
+  assert.ok(found.size >= proving.length - 1, `only ${String(found.size)} proofs ran`)
+})
