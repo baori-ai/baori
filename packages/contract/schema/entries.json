@@ -24,21 +24,34 @@
       "type": "object",
       "required": ["kind", "address", "agent", "file", "auth", "public"],
       "additionalProperties": false,
+      "if": {
+        "properties": { "kind": { "const": "sync" } },
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["set", "schedule"]
+      },
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["http", "mcp", "schedule", "webhook"],
-          "description": "How a caller, a signed delivery or the clock reaches the agent."
+          "enum": ["http", "mcp", "schedule", "sync", "webhook"],
+          "description": "How a caller, a signed delivery or the clock reaches the agent; a sync route is the clock syncing a knowledge set the agent searches, its embeddings counted against the agent's month budget."
         },
         "source": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9-]*$",
           "description": "For a webhook: the sender it is named for, as in webhook:<source> in agent.yaml."
         },
+        "set": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?$",
+          "maxLength": 96,
+          "description": "For a sync route: the knowledge set the clock syncs, by its grant name."
+        },
         "address": {
           "type": "string",
           "minLength": 1,
-          "description": "Where it is reached: the http path, /mcp, /webhooks/<source>, or the schedule in words."
+          "description": "Where it is reached: the http path, /mcp, /webhooks/<source>, or the schedule in words for a schedule or sync route."
         },
         "agent": {
           "type": "string",

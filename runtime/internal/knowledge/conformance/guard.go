@@ -102,6 +102,8 @@ func Guard(t *testing.T, fresh func() wire.Driver) {
 	t.Run("14 erase removes the subject's documents", func(t *testing.T) { erased(t, fresh()) })
 	t.Run("15 with model shaping off the output is the original passages, in budget, with their sources",
 		func(t *testing.T) { shapedByCode(t, g()) })
+	t.Run("15 with model shaping on the output fits the budget, is shaped, lists its sources and keeps the originals",
+		func(t *testing.T) { shapedByModel(t, fresh) })
 }
 
 func budget(t *testing.T, d wire.Driver) {

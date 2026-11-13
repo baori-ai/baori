@@ -14,6 +14,7 @@ import { hostNotices } from '../../connectors/openapi/hosts.js'
 import { noAgents } from '../../errors/cli.js'
 import { loadProject, type Project } from '../../project/load-project.js'
 import { modelDrivers } from '../../models/registry.js'
+import { checkStorageDrivers, storageDrivers } from '../../store/storage-drivers.js'
 import { compileModels } from '../../models/compile-models.js'
 import { writeConfigFiles, writeModelsFile, writeToolsFile } from './config-files.js'
 import { projectTools, type BuildSeams } from './connectors.js'
@@ -88,6 +89,7 @@ export interface BuildOptions extends BuildSeams {
 async function openProject(root: string, seams: BuildSeams) {
   checkEnvIgnored(root)
   const config = await runConfig(root)
+  checkStorageDrivers(storageDrivers(root), config.compiledStore)
   for (const line of hostNotices(root, config.connections)) (seams.warn ?? quiet)(line)
   const project = await loadProject(root, config.connections)
   const tools = await projectTools(project, config.connections, seams)

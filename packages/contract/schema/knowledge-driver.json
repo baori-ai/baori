@@ -140,6 +140,11 @@
             "minItems": 1
           },
           "description": "One vector per passage, in order, when the set has an embedding model."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The embedding model the vectors were made with. A store refuses vectors of another model than the one its set holds."
         }
       }
     },
@@ -342,6 +347,11 @@
         "limit": {
           "type": "integer",
           "minimum": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The embedding model the vector was made with. A store refuses it when the set holds vectors of another model."
         },
         "subjectKind": {
           "$ref": "plan.json#/$defs/subjectKind",

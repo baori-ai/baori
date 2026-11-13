@@ -13,6 +13,7 @@ export default defineConfig(
       'packages/contract/src/types.ts',
       'runtime/**',
       'test/__fixtures__/tmp-*',
+      'examples/tmp-*',
       '.paqad/**',
       '.claude/**',
       '.codex/**',
@@ -28,10 +29,7 @@ export default defineConfig(
   {
     languageOptions: {
       parserOptions: {
-        projectService: {
-          allowDefaultProject: ['packages/*/index.d.ts'],
-          defaultProject: 'tsconfig.base.json',
-        },
+        projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
     },

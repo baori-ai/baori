@@ -76,7 +76,7 @@ func TestAC36AScheduledOnlyAgentCannotBeStartedOnDemandByAnyKey(t *testing.T) {
 	s.expectStatus(http.MethodPost, reloadRoute, "", http.StatusOK)
 	table := *source.Table()
 	table.Routes = append(table.Routes, entries.Route{
-		Kind: entries.KindSchedule, Address: "hourly UTC", Agent: otherAgent, File: "entries/agents.ts",
+		Kind: entries.KindSchedule, Address: hourlyUTC, Agent: otherAgent, File: "entries/agents.ts",
 		Auth: entries.Auth{Kind: entries.AuthKey},
 	})
 	source.Set(&table)

@@ -28,7 +28,7 @@ func TestAC4MCPListsExactlyTheAgentsRoutedMCPThatTheKeyMayRun(t *testing.T) {
 			t.Errorf("got %d %s, want refund alone", got.status, got.body)
 		}
 	}
-	if got := s.call(mcpPath, s.keys.other, listTool); strings.Contains(got.body, "refund") {
+	if got := s.call(mcpPath, s.keys.other, listTool); strings.Contains(got.body, agentName) {
 		t.Errorf("a key that may not run refund saw it: %s", got.body)
 	}
 	if got := s.call(mcpPath, "", listTool); !strings.Contains(got.body, `"tools":[]`) {
@@ -70,7 +70,7 @@ func TestFR57NoKeyFromThisMachineListsOnlyPublicMCPRoutes(t *testing.T) {
 	source.Set(&table)
 	got := s.call(mcpPath, "", listTool)
 	listed := strings.Contains(got.body, `"name":"other","inputSchema":{"type":"object"}`)
-	if !listed || strings.Contains(got.body, "refund") {
+	if !listed || strings.Contains(got.body, agentName) {
 		t.Errorf("got %s, want the public tool alone", got.body)
 	}
 }

@@ -1,5 +1,12 @@
 import { groupSettings, type GroupOptions } from './group.js'
-import { record, withGroup, type AgentClass, type Recorded } from './recorder.js'
+import { kebabCase } from '../names.js'
+import {
+  record,
+  withGroup,
+  type AgentClass,
+  type KnowledgeClass,
+  type Recorded,
+} from './recorder.js'
 import { Schedule } from './Schedule.js'
 import { parseRepeatWindow } from './rate-limit.js'
 import { checkedPath, checkedSource, parseWay } from './ways.js'
@@ -70,9 +77,22 @@ function webhook(source: string, agent: AgentClass): WebhookHandle {
   return signed
 }
 
-function schedule(agent: AgentClass): Schedule {
+function isKnowledge(cls: AgentClass | KnowledgeClass): cls is KnowledgeClass {
+  for (let at: unknown = cls; typeof at === 'function'; at = Object.getPrototypeOf(at)) {
+    if (at.name === 'Knowledge') return true
+  }
+  return false
+}
+
+function setOf(cls: KnowledgeClass): string {
+  const own = kebabCase(cls.name)
+  return cls.packageName === undefined ? own : `${cls.packageName}/${own}`
+}
+
+function schedule(agent: AgentClass | KnowledgeClass): Schedule {
   const draft = {}
-  record({ kind: 'schedule', agent, schedule: draft })
+  if (isKnowledge(agent)) record({ kind: 'sync', agent, set: setOf(agent), schedule: draft })
+  else record({ kind: 'schedule', agent, schedule: draft })
   return new Schedule(draft)
 }
 
@@ -84,7 +104,8 @@ function group(options: GroupOptions, body: () => void): EntryHandle {
  * Registers ways into an agent from a file in entries/: entry(['http:/refunds', 'mcp'], Refund),
  * entry.http('/refunds', Refund), entry.mcp(Refund),
  * entry.webhook('zendesk', Refund).signedWith('zendesk') or
- * entry.schedule(NightlyReport).daily().at(6).in('Europe/Amsterdam'); entry.group({ prefix, by,
+ * entry.schedule(NightlyReport).daily().at(6).in('Europe/Amsterdam'), the same verbs syncing a knowledge
+ * set as entry.schedule(Policies).daily().at(3); entry.group({ prefix, by,
  * rateLimit, burst }, () => { ... }) shares its settings with every way its body registers.
  */
 export const entry = Object.assign(ways, { http, mcp, webhook, schedule, group })

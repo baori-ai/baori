@@ -3,7 +3,12 @@ import { fileURLToPath } from 'node:url'
 
 import { catalogCodes, type CatalogCode } from '../../errors/codes.js'
 import { BuildError } from '../../errors/BuildError.js'
-import { entriesFileFailed, entriesFolderMissing, unknownEntryAgent } from '../../errors/entries.js'
+import {
+  entriesFileFailed,
+  entriesFolderMissing,
+  syncUngranted,
+  unknownEntryAgent,
+} from '../../errors/entries.js'
 import type { Project } from '../../project/load-project.js'
 import { reasonOf } from '../evaluate/child-failure.js'
 import { runSealed } from '../sealed/sealed-node.js'
@@ -31,8 +36,19 @@ function checkFolder(project: Project): void {
 const isCode = (code: string | undefined): code is CatalogCode =>
   (catalogCodes as readonly string[]).includes(code ?? '')
 
-function named(routes: readonly ChildRoute[]): FoundRoute[] {
+/** The first agent, by name, whose agent.yaml grants the set: its month budget pays for the sync's embeddings. */
+function syncAgent(project: Project, route: ChildRoute): string {
+  const set = route.set ?? ''
+  const granted = (agent: string): boolean =>
+    (project.manifest(agent).knowledge ?? []).some((grant) => grant.split(':')[0] === set)
+  const agent = [...project.agents].sort().find(granted)
+  if (agent === undefined) throw syncUngranted(route.file, set)
+  return agent
+}
+
+function named(project: Project, routes: readonly ChildRoute[]): FoundRoute[] {
   return routes.map((route) => {
+    if (route.kind === 'sync') return { ...route, agent: syncAgent(project, route) }
     if (route.agent === null) throw unknownEntryAgent(route.file, route.cls)
     return { ...route, agent: route.agent }
   })
@@ -63,7 +79,7 @@ export async function readEntries(project: Project, limitMs = 10_000): Promise<F
   const files = project.entryFiles ?? []
   if (files.length === 0) return []
   const answer = await answerOf(project, files, limitMs)
-  if ('routes' in answer) return named(answer.routes)
+  if ('routes' in answer) return named(project, answer.routes)
   const { file, code, message } = answer.problem
   if (isCode(code)) throw new BuildError(code, `In ${file}: ${message}`)
   throw entriesFileFailed(file, message.split('\n')[0] ?? message)

@@ -158,11 +158,11 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	client := worker.New(s.options.worker)
 	checkWorker(ctx, client, s)
 	memoryStore := storeOf(s)
-	hub := events.NewHub()
+	hub, tools := events.NewHub(), loadTools(s)
 	cards := channelsOf(s, table, memoryStore)
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
-		Clock: s.clock, Logger: s.logger, Connections: table, Tools: loadTools(s), Connector: connectorOf(s, table),
+		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: connectorOf(s, table),
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
@@ -184,6 +184,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 		Answers:   cards.Desk(e, approvers.File{Path: s.options.approvers}),
 		Subjects:  subjectsOf(s, memoryStore, p),
+		Syncs:     syncsOf(s, plans, p, sourcesOf(s, table, tools)),
 	})
 	return e, api, nil
 }

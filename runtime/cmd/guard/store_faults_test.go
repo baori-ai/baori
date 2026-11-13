@@ -3,13 +3,17 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"errors"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -53,13 +57,39 @@ func TestAPostgresStoreThatCannotBeReachedStopsTheGuardNamingTheConnection(t *te
 	}
 }
 
+// postgresEnv gives the store connection's url and a memory key, or nothing for the key when none is given.
+func postgresEnv(address, key string) func(string) string {
+	return func(name string) string {
+		if name == memoryrules.KeyEnv {
+			return key
+		}
+		return address
+	}
+}
+
+func TestAC8ALivePostgresStoreWithNoMemoryKeyIsRefusedBeforeItIsReached(t *testing.T) {
+	inProject(t, "storage/\n")
+	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
+	writeFile(t, ".baori/connections.json", postgresConnections)
+	s := servingOn(embedded.DefaultPath)
+	s.options.mode = engine.ModeLive
+	s.env = postgresEnv("postgres://nobody:canary-password@127.0.0.1:1/db?sslmode=disable", "")
+	_, err := startStore(context.Background(), &s)
+	if err == nil || !strings.Contains(err.Error(), memoryrules.KeyEnv) || strings.Contains(err.Error(), "canary") {
+		t.Fatalf("a postgres store with no memory key gave %v", err)
+	}
+	if _, statErr := os.Stat(filepath.Join("storage", inputKeyFile)); statErr == nil {
+		t.Fatal("a host key file was made for a postgres store")
+	}
+}
+
 func TestAPostgresStoreOpensWhenTheServerIsNamed(t *testing.T) {
 	address := conformance.PostgresURL(t)
 	inProject(t, "storage/\n")
 	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
 	writeFile(t, ".baori/connections.json", postgresConnections)
 	s := servingOn(embedded.DefaultPath)
-	s.env = func(string) string { return address }
+	s.env = postgresEnv(address, hex.EncodeToString(bytes.Repeat([]byte{7}, 32)))
 	opened, err := startStore(context.Background(), &s)
 	if err != nil {
 		t.Fatalf("start: %v", err)

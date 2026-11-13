@@ -41,6 +41,15 @@
         "out": 0,
         "currency": "USD"
       }
+    },
+    "embeddings": {
+      "nomic-embed-text": {
+        "dimensions": 768,
+        "price": {
+          "in": 0,
+          "currency": "USD"
+        }
+      }
     }
   }
 }

@@ -1,0 +1,94 @@
+package connector
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"mime"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/connections"
+)
+
+// kindOfStatus is the kind of failure an answer a source tells apart stands for, or nil.
+func kindOfStatus(status int) error {
+	switch status {
+	case http.StatusGone:
+		return ErrGone
+	case http.StatusBadRequest, http.StatusNotFound, http.StatusNotAcceptable:
+		return ErrNotGiven
+	}
+	return nil
+}
+
+// sourceError is a failed source call in a sentence that holds no secret, still telling its kind apart.
+type sourceError struct {
+	message string
+	cause   error
+}
+
+func (e *sourceError) Error() string { return e.message }
+
+func (e *sourceError) Unwrap() error { return e.cause }
+
+func (e *Executor) answerOf(tool connections.Tool, response *http.Response) (any, time.Duration, error) {
+	data, _ := io.ReadAll(io.LimitReader(response.Body, maxAnswer))
+	if wait, err := e.refusal(tool.Connection, response); err != nil {
+		return nil, wait, err
+	}
+	media, _, _ := mime.ParseMediaType(response.Header.Get("Content-Type"))
+	if media != "application/json" {
+		return map[string]any{FieldContent: string(data), FieldMediaType: response.Header.Get("Content-Type")}, -1, nil
+	}
+	var output any
+	if err := json.Unmarshal(data, &output); err != nil {
+		return nil, -1, fmt.Errorf("connection %s: %w: it cannot be read", tool.Connection, ErrAnswer)
+	}
+	if err := checkOutput(tool, output); err != nil {
+		return nil, -1, fmt.Errorf("connection %s: %w", tool.Connection, err)
+	}
+	return output, -1, nil
+}
+
+// refusal reads an answer that is not a success: how long to wait before a retry, or -1 when it is final, and the
+// failure with its kind.
+func (e *Executor) refusal(connection string, response *http.Response) (time.Duration, error) {
+	switch status := response.StatusCode; {
+	case status == http.StatusTooManyRequests || status == http.StatusServiceUnavailable:
+		e.count(func(t *Tally) { t.Waits++ })
+		return retryAfter(response.Header.Get("Retry-After"), e.now()), stated(fmt.Errorf(
+			"connection %s: the far side answered %d, rate limited, more times than the guard retries",
+			connection, status))
+	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+		return -1, stated(fmt.Errorf("%w: connection %s in .baori/connections.json was refused (%d). Sign in "+
+			"again or check its credentials", ErrSignIn, connection, status))
+	case status < 200 || status > 299:
+		kind := kindOfStatus(status)
+		if kind == nil {
+			return -1, stated(fmt.Errorf("connection %s: the far side answered %d", connection, status))
+		}
+		return -1, stated(fmt.Errorf("%w: connection %s answered %d", kind, connection, status))
+	}
+	return -1, nil
+}
+
+func (e *Executor) now() time.Time {
+	if e.Now != nil {
+		return e.Now()
+	}
+	return time.Now()
+}
+
+// retryAfter reads a Retry-After of seconds or a date, never longer than a minute, and a second when it says nothing.
+func retryAfter(value string, now time.Time) time.Duration {
+	wait := time.Second
+	if seconds, err := strconv.Atoi(strings.TrimSpace(value)); err == nil && seconds >= 0 {
+		wait = time.Duration(seconds) * time.Second
+	} else if at, err := http.ParseTime(value); err == nil {
+		wait = at.Sub(now)
+	}
+	return min(max(wait, 0), longestWait)
+}

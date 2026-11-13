@@ -1,9 +1,11 @@
 package knowledgestep
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
+	"github.com/baori-ai/baori/runtime/internal/knowledge"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
@@ -19,4 +21,27 @@ func checkEmbedding(set *plan.Step, declared wire.Declaration) error {
 	}
 	return fmt.Errorf("%w: %s is pinned to %s and its store holds vectors made with %s; plan a re-read of the "+
 		"set with the new model before it is used", ErrEmbedding, set.Set, set.Embedding, declared.Embedding.Model)
+}
+
+// modelHolder is a store that keeps, per set, the embedding model its vectors were made with.
+type modelHolder interface {
+	HeldModel(ctx context.Context, tenant, set string) (string, error)
+}
+
+// declared is what the driver says about itself, with the model a set's stored vectors were made with when the store
+// keeps it, so a changed model is refused before a question is embedded.
+func (s *Store) declared(ctx context.Context, set *plan.Step) (wire.Declaration, error) {
+	declared := s.Driver.Declare()
+	holder, keeps := s.Driver.(modelHolder)
+	if !keeps || set.Embedding == "" {
+		return declared, nil
+	}
+	model, err := holder.HeldModel(ctx, knowledge.Tenant, set.Set)
+	if err != nil {
+		return declared, fmt.Errorf("%w: %w", ErrStore, err)
+	}
+	if model != "" {
+		declared.Embedding = &wire.Embedding{Model: model}
+	}
+	return declared, nil
 }

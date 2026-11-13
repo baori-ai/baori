@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -32,10 +33,14 @@ type Store struct {
 	Name    string
 	Folders fs.FS
 	Key     []byte
+	Meaning *Meaning
+	Shaping *Shaping
 
-	mu    sync.Mutex
-	read  map[string]bool
-	faked map[string]bool
+	mu      sync.Mutex
+	read    map[string]bool
+	faked   map[string]bool
+	copies  map[string]Copy
+	planned map[string]ReRead
 }
 
 // Line is one search as the worker mapped it: the step, the question .for gave, and the subject .about gave with
@@ -46,14 +51,17 @@ type Line struct {
 	Subject          any
 	SubjectUntrusted bool
 	SubjectReads     []string
+	Meter            Meter
 }
 
-// Outcome is what a search gives the run: the passages, always untrusted, the knowledge.searched value, and the
-// knowledge.synced value when the set was read in for this search.
+// Outcome is what a search gives the run: the passages, or the shaped result made from them, always untrusted, the
+// knowledge.searched value, the knowledge.synced value when the set was read in for this search, and with a shaped
+// result the passages it was made from, for the run record.
 type Outcome struct {
 	Output []any
 	Value  map[string]any
 	Synced map[string]any
+	Chosen []any
 }
 
 // ReadIn reads a set's folder sources into the driver now, so a document deleted from its folder is gone after it.
@@ -89,10 +97,14 @@ func (s *Store) readOnce(ctx context.Context, set *plan.Step) (map[string]any, e
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{
-		"set": set.Set, "documents": synced.Documents, "passages": synced.Passages, "removed": synced.Removed,
+	value := map[string]any{
+		"set": set.Set, "documents": synced.Documents, keyPassages: synced.Passages, "removed": synced.Removed,
 		"unstructured": synced.Unstructured,
-	}, nil
+	}
+	if synced.PossiblyPersonal > 0 {
+		value["possiblyPersonal"] = synced.PossiblyPersonal
+	}
+	return value, nil
 }
 
 // Run runs one search.
@@ -105,10 +117,11 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	if !ok || strings.TrimSpace(question) == "" {
 		return Outcome{}, fmt.Errorf("%w: the .for() of %s gave no text to search for", ErrQuestion, line.Step.Set)
 	}
-	if err := checkEmbedding(line.Step, store.Driver.Declare()); err != nil {
+	step, held, err := store.stepOf(ctx, line.Step)
+	if err != nil {
 		return Outcome{}, err
 	}
-	query := knowledge.Query{Set: line.Step.Set, Question: question, MaxKb: line.Step.MaxKb}
+	query := knowledge.Query{Set: held.Set, Question: question, MaxKb: line.Step.MaxKb}
 	if err := store.about(line, &query); err != nil {
 		return Outcome{}, err
 	}
@@ -116,18 +129,67 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	if err != nil {
 		return Outcome{}, err
 	}
+	vector, cost := store.vectorOf(ctx, step, question, line.Meter)
+	query.Vector, query.Model = vector, step.Embedding
 	passages, err := knowledge.Search(ctx, store.Driver, query)
 	if err != nil {
 		return Outcome{}, fmt.Errorf("%w: %w", ErrStore, err)
 	}
 	value := store.value(line.Step, passages)
+	described(value, vector != nil, cost, query)
+	if held.Model != "" {
+		value["embedding"] = held.Model
+	}
+	outcome := Outcome{Output: outputOf(passages), Value: value, Synced: synced}
+	return store.shaped(ctx, line, question, passages, outcome), nil
+}
+
+// shaped gives the outcome a model shaped from the chosen passages when the set switches shaping on, with the chosen
+// passages kept for the run record; otherwise the outcome stays the passages.
+func (s *Store) shaped(
+	ctx context.Context, line Line, question string, passages []wire.Passage, outcome Outcome,
+) Outcome {
+	shaped := s.shape(ctx, line.Step, question, passages, line.Meter)
+	shapedValue(outcome.Value, shaped)
+	if shaped != nil && shaped.Shaped {
+		outcome.Chosen, outcome.Output = outcome.Output, outputOf([]Shaped{*shaped})
+	}
+	return outcome
+}
+
+// stepOf is the set as a search reads it: with a planned or completed re-read, the copy searches read and the model
+// of its vectors; otherwise the set itself, refused when its pinned model is not the one its vectors were made with.
+func (s *Store) stepOf(ctx context.Context, set *plan.Step) (*plan.Step, Copy, error) {
+	if held, ok := s.copyOf(set.Set); ok {
+		step := *set
+		step.Embedding = held.Model
+		return &step, held, nil
+	}
+	declared, err := s.declared(ctx, set)
+	if err != nil {
+		return nil, Copy{}, err
+	}
+	if err := checkEmbedding(set, declared); err != nil {
+		return nil, Copy{}, err
+	}
+	return set, Copy{Set: set.Set}, nil
+}
+
+// described adds how a search ran to its knowledge.searched value: by meaning, its cost, and the subject's kind and
+// digest when it was about one.
+func described(value map[string]any, byMeaning bool, cost *events.Cost, query knowledge.Query) {
+	if byMeaning {
+		value["search"] = "meaning"
+	}
+	if cost != nil {
+		value["cost"] = cost
+	}
 	if query.SubjectKind != "" {
 		value["subjectKind"], value["subjectDigest"] = query.SubjectKind, query.SubjectDigest
 	}
-	return Outcome{Output: outputOf(passages), Value: value, Synced: synced}, nil
 }
 
-func outputOf(passages []wire.Passage) []any {
+func outputOf[T any](passages []T) []any {
 	output := make([]any, 0, len(passages))
 	for _, passage := range passages {
 		data, _ := json.Marshal(passage)
@@ -151,11 +213,7 @@ func (s *Store) value(step *plan.Step, passages []wire.Passage) map[string]any {
 		}
 		refs = append(refs, ref)
 	}
-	budget := step.MaxKb
-	if budget <= 0 {
-		budget = knowledge.DefaultMaxKb
-	}
-	value := map[string]any{"set": step.Set, "passages": refs, "search": "words", "budgetKb": budget}
+	value := map[string]any{"set": step.Set, keyPassages: refs, "search": "words", "budgetKb": budgetOf(step)}
 	if s.Name != "" {
 		value["store"] = s.Name
 	}

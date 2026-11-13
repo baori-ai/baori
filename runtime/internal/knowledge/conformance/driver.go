@@ -1,5 +1,6 @@
 // Package conformance is the knowledge suite of design section 6.11: ten checks any driver passes on the calls of
-// knowledge: 1, and fifteen checks of the guard run once against the fake driver. Each check is a named subtest.
+// knowledge: 1 with two bounds checks after them, and fifteen checks of the guard run once against the fake driver.
+// Each check is a named subtest.
 package conformance
 
 import (
@@ -100,6 +101,8 @@ func Driver(t *testing.T, h Harness) {
 		listed(t, h.Fresh())
 	})
 	t.Run("10 a durable driver keeps everything across a restart", func(t *testing.T) { restarted(t, h) })
+	t.Run("11 hostile search text neither fails nor widens the search", func(t *testing.T) { hostile(t, h.Fresh()) })
+	t.Run("12 a search gives at most the limit it is asked for", func(t *testing.T) { limited(t, h.Fresh()) })
 }
 
 func whole(t *testing.T, d wire.Driver) {

@@ -27,6 +27,21 @@ export interface ShelfPassage {
   readonly dataClass?: string
 }
 
+/** What a search or its shaping cost, in money and tokens, as the guard metered it. */
+export interface ShelfCost {
+  readonly amount?: number
+  readonly currency?: string
+  readonly tokensIn?: number
+}
+
+/** A result a model shaped from the chosen passages: by which model, from how many sources, at what cost. */
+export interface ShelfShaped {
+  readonly shaped: boolean
+  readonly sources: number
+  readonly model?: string
+  readonly cost?: ShelfCost
+}
+
 /** One search as the bookshelf draws it: the set and each passage by its source, never the question. */
 export interface ShelfSearch {
   readonly path: string
@@ -35,6 +50,8 @@ export interface ShelfSearch {
   readonly search?: string
   readonly store?: string
   readonly passages: readonly ShelfPassage[]
+  readonly cost?: ShelfCost
+  readonly shaped?: ShelfShaped
 }
 
 export interface ShelfSync {
@@ -42,6 +59,7 @@ export interface ShelfSync {
   readonly documents: number
   readonly passages: number
   readonly removed: number
+  readonly possiblyPersonal?: number
 }
 
 const names = (value: unknown): string[] =>
@@ -103,6 +121,28 @@ const passageOf = (value: unknown): ShelfPassage[] => {
   ]
 }
 
+const costOf = (value: unknown): ShelfCost | undefined => {
+  if (typeof value !== 'object' || value === null) return undefined
+  const held = value as Value
+  const money = (typeof held.money === 'object' && held.money !== null ? held.money : {}) as Value
+  return {
+    ...optional('amount', numberOf(money, 'amount')),
+    ...optional('currency', stringOf(money, 'currency')),
+    ...optional('tokensIn', numberOf(held, 'tokensIn')),
+  }
+}
+
+const shapedOf = (value: unknown): ShelfShaped | undefined => {
+  if (typeof value !== 'object' || value === null) return undefined
+  const held = value as Value
+  return {
+    shaped: held.shaped === true,
+    sources: numberOf(held, 'sources') ?? 0,
+    ...optional('model', stringOf(held, 'model')),
+    ...optional('cost', costOf(held.cost)),
+  }
+}
+
 /** A knowledge.searched event: the search on the bookshelf with each passage it used. */
 export const searched = (run: RunState, value: Value): RunState => {
   const passages = Array.isArray(value.passages) ? value.passages.flatMap(passageOf) : []
@@ -113,6 +153,8 @@ export const searched = (run: RunState, value: Value): RunState => {
     ...optional('subjectKind', stringOf(value, 'subjectKind')),
     ...optional('search', stringOf(value, 'search')),
     ...optional('store', stringOf(value, 'store')),
+    ...optional('cost', costOf(value.cost)),
+    ...optional('shaped', shapedOf(value.shaping)),
   }
   return { ...run, bookshelf: [...(run.bookshelf ?? []), search] }
 }
@@ -124,6 +166,7 @@ export const synced = (run: RunState, value: Value): RunState => {
     documents: numberOf(value, 'documents') ?? 0,
     passages: numberOf(value, 'passages') ?? 0,
     removed: numberOf(value, 'removed') ?? 0,
+    ...optional('possiblyPersonal', numberOf(value, 'possiblyPersonal')),
   }
   return { ...run, shelfSynced: [...(run.shelfSynced ?? []), sync] }
 }

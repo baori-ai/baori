@@ -127,6 +127,7 @@ type Document struct {
 	SubjectDigest string      `json:"subjectDigest,omitempty"`
 	Passages      []Passage   `json:"passages"`
 	Vectors       [][]float64 `json:"vectors,omitempty"`
+	Model         string      `json:"model,omitempty"`
 }
 
 // DocumentRef is one stored document as listDocuments gives it.
@@ -144,6 +145,7 @@ type Search struct {
 	Set           string
 	Words         string
 	Vector        []float64
+	Model         string
 	Limit         int
 	SubjectKind   string
 	SubjectDigest string

@@ -20,4 +20,14 @@ export class Knowledge {
   readonly purpose: string | undefined = undefined
   /** The budget of one search, in KB. */
   readonly maxKb: number = 2
+  /**
+   * The embedding model the set is pinned to, as '<driver>:<id>', such as
+   * 'openai:text-embedding-3-small'. Unset searches by words only. The sync does not yet re-read a set
+   * whose model changed (TD-01M7AQ8TP1SJ5C8BKCFR88X0NY).
+   */
+  readonly embedding: string | undefined = undefined
+  /** The model list of config/models.ts that shapes a search's passages. Unset shapes them by code. */
+  readonly modelShaping: string | undefined = undefined
+  /** A personal set may be embedded, after the sync report flags it and the go-ahead is given. */
+  readonly personalEmbedding: boolean = false
 }

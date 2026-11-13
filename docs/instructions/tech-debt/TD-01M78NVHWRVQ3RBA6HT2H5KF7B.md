@@ -3,7 +3,7 @@ id: "TD-01M78NVHWRVQ3RBA6HT2H5KF7B"
 title: "baori knowledge:sync waits for run 2; the guard reads folders in itself"
 kind: "follow-up"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "packages/baori/src/cli/main.ts"
 found_in:
@@ -15,7 +15,7 @@ session: "2dfde981-3b19-4b31-aa01-b9798ec96432"
 created_at: "2026-11-12T20:05:46.498Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Run 2 adds baori knowledge:sync, which prints the sync report before any spend and applies it through the guard; packages/baori/test/cli-knowledge-sync.test.ts proves it."
 ---
 
 ## What

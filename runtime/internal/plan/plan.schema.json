@@ -1184,6 +1184,15 @@
           "type": "boolean",
           "description": "Shaping by a model is switched on for this set. Off by default: code shapes the result."
         },
+        "shapingModels": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The model list of config/models.ts that shapes the result when modelShaping is on. The build refuses an unknown list."
+        },
+        "personalEmbedding": {
+          "type": "boolean",
+          "description": "A personal set may use the embedding model, after the sync report flags the possible personal data and the go-ahead is given. Off by default: a personal set searches by words only."
+        },
         "purpose": {
           "type": "string",
           "description": "One sentence saying why the set exists, for the evidence pack."

@@ -34,12 +34,23 @@ func driverTable() map[string]func(settings map[string]string, doer *http.Client
 			return anthropic.New(settings[keySetting], doer), nil
 		},
 		driverOpenAI: func(settings map[string]string, doer *http.Client) (models.Caller, error) {
-			return openai.New(settings[keySetting], doer), nil
+			return embedding{openai.New(settings[keySetting], doer), openai.NewEmbedder(settings[keySetting], doer)}, nil
 		},
 		driverLocal: func(settings map[string]string, doer *http.Client) (models.Caller, error) {
-			return local.New(settings[urlSetting], settings[keySetting], doer)
+			caller, err := local.New(settings[urlSetting], settings[keySetting], doer)
+			if err != nil {
+				return nil, err
+			}
+			embedder, err := local.NewEmbedder(settings[urlSetting], settings[keySetting], doer)
+			return embedding{caller, embedder}, err
 		},
 	}
+}
+
+// embedding is a model connection that both calls models and embeds texts, through the one key the guard holds.
+type embedding struct {
+	models.Caller
+	models.Embedder
 }
 
 // needs is the setting each driver cannot start without.
@@ -76,6 +87,11 @@ func connectionsOf(file *models.Table) []string {
 			if !slices.Contains(names, entry.Connection) {
 				names = append(names, entry.Connection)
 			}
+		}
+	}
+	for _, embedding := range file.Embeddings {
+		if !slices.Contains(names, embedding.Connection) {
+			names = append(names, embedding.Connection)
 		}
 	}
 	slices.Sort(names)

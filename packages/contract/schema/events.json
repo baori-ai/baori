@@ -1639,6 +1639,18 @@
         "store": {
           "type": "string",
           "description": "The store the set lives in, by its driver name."
+        },
+        "shaped": {
+          "type": "boolean",
+          "description": "A model of the set's shaping list shaped the chosen passages. The result stays untrusted and lists its sources."
+        },
+        "shapedBy": {
+          "type": "string",
+          "description": "The model that shaped the result, as driver:id."
+        },
+        "cost": {
+          "$ref": "#/$defs/cost",
+          "description": "What the search cost: the question's embedding and the shaping call, metered once."
         }
       }
     },
@@ -1674,6 +1686,46 @@
           "type": "integer",
           "minimum": 0,
           "description": "Documents with no headings, worth fixing at the source."
+        },
+        "possiblyPersonal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Documents that may hold personal data. The report names them and the kind of data, never the value."
+        },
+        "notRead": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Documents listed but not read: an unreadable type, over the size limit, or outside the folder."
+        },
+        "embedded": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Passages given a vector in this sync."
+        },
+        "waiting": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Passages still waiting for a vector: the go-ahead was declined or the month budget ran out. They are found by words."
+        },
+        "personalOverride": {
+          "type": "boolean",
+          "description": "A personal set embedded under the override declared on its class."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["synced", "declined", "partial", "skipped"],
+          "description": "How the sync ended: synced, declined at the go-ahead, partial when a source failed, or skipped when another sync of the set was running."
+        },
+        "failed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The sources that failed, by source name."
+        },
+        "cost": {
+          "$ref": "#/$defs/cost",
+          "description": "What the embeddings of this sync cost, metered once."
         }
       }
     }

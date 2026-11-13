@@ -1,6 +1,6 @@
 import type { Health } from '../../connections/health.js'
 import type { DoctorReport } from './doctor-report.js'
-import { storeRow } from './doctor-store.js'
+import { driverRows, storeRow } from './doctor-store.js'
 
 const heads = {
   live: 'Connections, judged for live mode:',
@@ -23,7 +23,8 @@ const storeLine = 'The store is not ready, so live mode is not ready.'
 
 /** The doctor's table: one dotted row per connection, a fix line under each grey one and a next action under a green one that has one. */
 export function doctorLines(report: DoctorReport): string[] {
-  const store = report.store === undefined ? [] : storeRow(report.store)
+  const store =
+    report.store === undefined ? [] : [...storeRow(report.store), ...driverRows(report.store)]
   if (report.connections.length === 0) return ['No connections are declared in config/.', ...store]
   const rows = report.connections.flatMap(rowOf)
   const grey = report.connections.some((row) => row.granted && row.state === 'grey')

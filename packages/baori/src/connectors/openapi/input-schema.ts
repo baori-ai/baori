@@ -86,7 +86,25 @@ export function inputSchema(shared: unknown, operation: Json): object {
   }
 }
 
-/** The output of one operation: the schema of its first 2xx answer with a body, or an empty object. */
+/** What the guard gives for an answer that is not JSON, such as a file: its text and its media type. */
+const MEDIA_ANSWER = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['content', 'mediaType'],
+  properties: { content: { type: 'string' }, mediaType: { type: 'string' } },
+}
+
+/** Whether an answer has a body in a media type other than JSON or a form. */
+function answersMedia(holder: unknown): boolean {
+  const content = isObject(holder) && isObject(holder.content) ? holder.content : {}
+  return Object.keys(content).some((type) => !BODY.test(type.split(';')[0]?.trim() ?? ''))
+}
+
+/**
+ * The output of one operation: the schema of its first 2xx answer with a JSON body; content and
+ * mediaType for one whose 2xx answers are of another media type, such as a file; else an empty
+ * object.
+ */
 export function outputSchema(operation: Json): object {
   const responses = isObject(operation.responses) ? operation.responses : {}
   const codes = Object.keys(responses)
@@ -96,5 +114,8 @@ export function outputSchema(operation: Json): object {
     const schema = jsonSchema(contentSchema(responses[code]))
     if (isObject(schema)) return schema
   }
-  return { type: 'object', additionalProperties: false, properties: {} }
+  const media = codes.some((code) => answersMedia(responses[code]))
+  return media
+    ? structuredClone(MEDIA_ANSWER)
+    : { type: 'object', additionalProperties: false, properties: {} }
 }

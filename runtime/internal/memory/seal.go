@@ -81,15 +81,11 @@ func (s *Sealer) Seal(body wire.Body, key wire.Key, personal map[string]bool) (w
 		if !personal[name] {
 			continue
 		}
-		plain, err := json.Marshal(value)
+		text, err := s.SealValue(value, bound(key, name))
 		if err != nil {
 			return wire.Body{}, fmt.Errorf("the personal field %s cannot be sealed: %w", name, err)
 		}
-		nonce := make([]byte, s.aead.NonceSize())
-		if _, err := io.ReadFull(s.random, nonce); err != nil {
-			return wire.Body{}, fmt.Errorf("the personal field %s cannot be sealed: %w", name, err)
-		}
-		fields[name] = base64.StdEncoding.EncodeToString(s.aead.Seal(nonce, nonce, plain, bound(key, name)))
+		fields[name] = text
 		sealed = append(sealed, name)
 	}
 	slices.Sort(sealed)
@@ -118,11 +114,29 @@ func (s *Sealer) Open(body wire.Body, key wire.Key) (wire.Body, error) {
 
 func (s *Sealer) opened(value any, key wire.Key, name string) (any, error) {
 	text, _ := value.(string)
+	return s.OpenValue(text, bound(key, name))
+}
+
+// SealValue seals any value as text, bound to the context given, so it opens only under the same key and context.
+func (s *Sealer) SealValue(value any, context []byte) (string, error) {
+	plain, err := json.Marshal(value)
+	if err != nil {
+		return "", err
+	}
+	nonce := make([]byte, s.aead.NonceSize())
+	if _, err := io.ReadFull(s.random, nonce); err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(s.aead.Seal(nonce, nonce, plain, context)), nil
+}
+
+// OpenValue gives back a value SealValue sealed under the same context.
+func (s *Sealer) OpenValue(text string, context []byte) (any, error) {
 	data, err := base64.StdEncoding.DecodeString(text)
 	if err != nil || len(data) < s.aead.NonceSize() {
 		return nil, errors.New("not sealed text")
 	}
-	plain, err := s.aead.Open(nil, data[:s.aead.NonceSize()], data[s.aead.NonceSize():], bound(key, name))
+	plain, err := s.aead.Open(nil, data[:s.aead.NonceSize()], data[s.aead.NonceSize():], context)
 	if err != nil {
 		return nil, err
 	}

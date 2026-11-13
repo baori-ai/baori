@@ -30,7 +30,12 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
     assert.equal(grey.status, 1, grey.stderr)
     const store = [
       'Store:',
-      `● green  ${join(realpathSync(root), 'storage/baori.db')} (embedded, schema 0 of 2): not created yet; the guard creates it on first start`,
+      `● green  ${join(realpathSync(root), 'storage/baori.db')} (embedded, schema 0 of 3): not created yet; the guard creates it on first start`,
+      'Memory:',
+      '● embedded: kept across a restart',
+      'Knowledge:',
+      '○ embedded: searches by words; by meaning is off: the embedded store searches by words ' +
+        'only; search by meaning needs the Postgres store with the vector extension',
     ]
     const rows = grey.stdout.trim().split('\n')
     assert.deepEqual(rows, [
@@ -83,6 +88,7 @@ void test('AC-26: Acme Shop builds with no compile warning, only its deliberate 
       ['nightly-report', 0],
       ['order-status', 0],
       ['refund', 0],
+      ['triage', 0],
     ],
   )
   assert.deepEqual(

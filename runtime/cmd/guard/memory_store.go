@@ -14,6 +14,7 @@ import (
 	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	modelcalls "github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
@@ -36,17 +37,48 @@ func enginePartsOf(s serving, table *connections.Table) (engineParts, error) {
 	if known != nil && remembered != nil {
 		known.Key = remembered.Key
 	}
+	if known != nil && s.options.mode == engine.ModeLive {
+		known.Meaning, known.Shaping = meaningOf(models), shapingOf(models)
+	}
 	return engineParts{live: models, spend: spend, memory: remembered, knowledge: known}, err
 }
 
-// knowledgeOf is the knowledge store search lines run on. Fakes mode keeps documents for the dev session in the fake
-// driver and reads folder sources in from the project the guard runs in, with no key and no model. Live mode has no
-// driver until one is configured, so a search there fails with a sentence.
-func knowledgeOf(s serving) *knowledgestep.Store {
-	if s.options.mode == engine.ModeLive {
+// meaningOf gives live searches the pinned embedding models and the model connections that embed, so only the guard
+// ever calls an embedding provider. With no embedding model pinned, every search is by words.
+func meaningOf(live *engine.Models) *knowledgestep.Meaning {
+	if live == nil || live.Table == nil || len(live.Table.Embeddings) == 0 {
 		return nil
 	}
-	return &knowledgestep.Store{Driver: knowledgefake.New(), Name: knowledgefake.Name, Folders: os.DirFS(".")}
+	embedders := map[string]modelcalls.Embedder{}
+	for name, caller := range live.Callers {
+		if embedder, ok := caller.(modelcalls.Embedder); ok {
+			embedders[name] = embedder
+		}
+	}
+	return &knowledgestep.Meaning{Models: live.Table.Embeddings, Embedders: embedders}
+}
+
+// shapingOf gives live searches with model shaping on the model lists and the guard's callers, so only the guard
+// ever calls the model that shapes a result.
+func shapingOf(live *engine.Models) *knowledgestep.Shaping {
+	if live == nil || live.Table == nil {
+		return nil
+	}
+	return &knowledgestep.Shaping{Table: live.Table, Callers: live.Callers}
+}
+
+// knowledgeOf is the knowledge store search lines run on. Fakes mode keeps documents for the dev session in the fake
+// driver and reads folder sources in from the project the guard runs in, with no key and no model. Live mode searches
+// the knowledge tables of the guard's durable store, filled by baori knowledge:sync; with no durable store a search
+// there fails with a sentence.
+func knowledgeOf(s serving) *knowledgestep.Store {
+	if s.options.mode != engine.ModeLive {
+		return &knowledgestep.Store{Driver: knowledgefake.New(), Name: knowledgefake.Name, Folders: os.DirFS(".")}
+	}
+	if s.kept == nil || s.kept.knowledge == nil {
+		return nil
+	}
+	return &knowledgestep.Store{Driver: s.kept.knowledge, Name: s.kept.kind}
 }
 
 // memoryOf is the memory store memory lines run on. Fakes mode keeps memory for the dev session in the fake driver,
@@ -78,7 +110,7 @@ func liveMemory(s serving) *memorystep.Store {
 	if s.kept == nil || s.kept.records == nil {
 		return &memorystep.Store{NoDriver: memorystep.LiveStoreLater}
 	}
-	return &memorystep.Store{Driver: s.kept.records, Name: s.kept.kind}
+	return &memorystep.Store{Driver: s.kept.records, Name: s.kept.kind, Durable: true}
 }
 
 // sealedUnder gives a store the two keys derived from its memory key: one seals personal fields, one digests subjects.

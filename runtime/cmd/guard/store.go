@@ -12,7 +12,10 @@ import (
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	knowledgewire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
+	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -23,13 +26,14 @@ import (
 // storeMemory is the --store value that keeps everything in this process, for tests and fakes runs.
 const storeMemory = "memory"
 
-// kept is the store the guard runs on: the store, the memory records driver beside it when it is durable, and how
-// the log and doctor name it.
+// kept is the store the guard runs on: the store, the memory records and knowledge drivers beside it when it is
+// durable, and how the log and doctor name it.
 type kept struct {
 	store.Store
-	records memorywire.Driver
-	kind    string
-	name    string
+	records   memorywire.Driver
+	knowledge knowledgewire.Driver
+	kind      string
+	name      string
 }
 
 // storeConfig is the compiled config/store.ts: the Postgres connection the store lives on.
@@ -65,7 +69,14 @@ func openStore(ctx context.Context, s serving, table *connections.Table) (kept, 
 	if err != nil {
 		return kept{}, fmt.Errorf("guard serve: %w", err)
 	}
-	return kept{Store: opened, records: opened.Memory(embedded.Name), kind: embedded.Name, name: opened.Path()}, nil
+	if err := sealInputs(s, opened); err != nil {
+		_ = opened.Close()
+		return kept{}, err
+	}
+	return kept{
+		Store: opened, records: opened.Memory(embedded.Name), knowledge: opened.Knowledge(embedded.Name),
+		kind: embedded.Name, name: opened.Path(),
+	}, nil
 }
 
 func readStoreConfig(path string) (storeConfig, bool, error) {
@@ -88,11 +99,23 @@ func openPostgres(ctx context.Context, s serving, table *connections.Table, name
 	if err != nil {
 		return kept{}, err
 	}
+	if s.options.mode == engine.ModeLive && !liveKeyed(s) {
+		return kept{}, fmt.Errorf("guard serve: the store connection %s is Postgres, and %s is not set; set it to the "+
+			"same 32 random bytes as 64 hex digits on every host, since each host would otherwise seal the stored run "+
+			"inputs under its own key file and no other host could open them", name, memoryrules.KeyEnv)
+	}
 	opened, err := postgres.Open(ctx, name, address)
 	if err != nil {
 		return kept{}, fmt.Errorf("guard serve: %w", err)
 	}
-	return kept{Store: opened, records: opened.Memory(postgres.Name), kind: postgres.Name, name: name}, nil
+	if err := sealInputs(s, opened); err != nil {
+		_ = opened.Close()
+		return kept{}, err
+	}
+	return kept{
+		Store: opened, records: opened.Memory(postgres.Name), knowledge: opened.Knowledge(postgres.Name),
+		kind: postgres.Name, name: name,
+	}, nil
 }
 
 // postgresURL reads the url of the store's connection from the environment key its config names.

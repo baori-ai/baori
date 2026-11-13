@@ -130,8 +130,8 @@ func TestAC28TheGuardCallsTheOpenAIAndTheLocalDriverThroughOneTable(t *testing.T
 		table *connections.Table
 		env   map[string]string
 	}{
-		"openai": {
-			tableOf("openai", connections.EnvKey{Setting: keySetting, Key: "OPENAI_API_KEY"}),
+		driverOpenAI: {
+			tableOf(driverOpenAI, connections.EnvKey{Setting: keySetting, Key: "OPENAI_API_KEY"}),
 			map[string]string{"OPENAI_API_KEY": "sk-proj-fake-key"},
 		},
 		"local": {

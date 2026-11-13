@@ -16,6 +16,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
+const searchWords = "words"
+
 const (
 	folder   = "knowledge/policies"
 	refunds  = folder + "/refunds.md"
@@ -62,7 +64,7 @@ func TestKnowledgeGuard8AFolderInFakesModeIsReadInAndSearchedByWordsWithNoModel(
 	driver := fake.New()
 	store := &knowledgestep.Store{Driver: driver, Name: fake.Name, Folders: shop()}
 	outcome := search(t, store)
-	if len(outcome.Output) == 0 || outcome.Value["search"] != "words" || driver.Declare().Abilities.Meaning {
+	if len(outcome.Output) == 0 || outcome.Value["search"] != searchWords || driver.Declare().Abilities.Meaning {
 		t.Fatalf("got %+v", outcome)
 	}
 	counted, _ := driver.Count(context.Background(), wire.Scope{Tenant: knowledge.Tenant, Set: setName})

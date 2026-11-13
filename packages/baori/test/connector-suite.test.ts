@@ -128,3 +128,12 @@ void test('AC-35: a package declaring an approval channel with signing and its s
   })
   assert.deepEqual(brokenBy(findings, rules.approvals), [])
 })
+
+void test('AC-41: a POST marked query: true is a read, and one not marked is an unmarked write', async () => {
+  const query = await findingsWith({
+    block: withTool('create-note', { access: 'read', query: true }),
+  })
+  assert.deepEqual(brokenBy(query, rules.write), [])
+  const plain = await findingsWith({ block: withTool('create-note', { access: 'read' }) })
+  assert.match(brokenBy(plain, rules.write).join('\n'), /or a POST marked query: true/u)
+})

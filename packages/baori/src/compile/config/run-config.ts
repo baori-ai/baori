@@ -7,6 +7,7 @@ import { compileApprovers } from '../../approvers/compile-approvers.js'
 import { compileStore } from '../../store/define-store.js'
 import { withSpecHosts } from '../../connectors/openapi/hosts.js'
 import { connectorPackages, withPackageHosts } from '../../connectors/package/registry.js'
+import { packageSettings } from '../../connectors/package/package-connection.js'
 import { BuildError } from '../../errors/BuildError.js'
 import { catalogCodes, type CatalogCode } from '../../errors/codes.js'
 import { configFileFailed } from '../../errors/config/connections.js'
@@ -36,7 +37,7 @@ async function answerOf(
   files: readonly string[],
   limitMs: number,
 ): Promise<ConfigAnswer> {
-  const connectors = connectorPackages(root).map(({ block }) => block.driver)
+  const connectors = connectorPackages(root).map(({ block }) => packageSettings(block))
   const request = { root, files, drivers: modelDrivers(root), connectors }
   try {
     const allowance = sealedReadAllowance(root)

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7AB4TE1V84DMSKEH64ZRXJ8",
+  "category": "intake.requirement",
+  "title": "L6 Q2: Which connected knowledge sources land in this PR, given package tools have no live HTTP executor?",
+  "context": "Section 10 run 2 orders the sources: the app folder (mandatory this run), then Google Drive, Notion, SharePoint, each through the connector source ability; 8.2 check 7 (live, a Drive folder added to the same set) is part of run 2's done-when. None of the three connector packages exists yet, connector package tools have no live HTTP executor (TD-01M75N51V1SEXHWX8P66NCJ2NN, ruling D-01M73DWW1BKPPM7K1S2FHXK9YJ kept them on fakes) and connections hold only static keys (Drive needs a service account or OAuth, SharePoint needs Graph client credentials). The request allows the connected sources to land as their own PRs in this run's series. The to-confirm items (Drive file types at launch; where SharePoint is tested) are checked at the start of each source and recorded.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "This PR: the folder plus Google Drive (live executor for the source's two read tools, Drive sign-in, 8.2 check 7); Notion and SharePoint as their own follow-up PRs",
+      "one_line_preview": "This PR: the folder plus Google Drive (live executor for the source's two read tools, Drive sign-in, 8.2 check 7); Notion and SharePoint as their own follow-up PRs",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "This PR: the folder only, with the source sync path proven on a faked connection source; Drive (with the live executor and 8.2 check 7), Notion and SharePoint each its own follow-up PR in order",
+      "one_line_preview": "This PR: the folder only, with the source sync path proven on a faked connection source; Drive (with the live executor and 8.2 check 7), Notion and SharePoint each its own follow-up PR in order",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "This PR: all four sources",
+      "one_line_preview": "This PR: all four sources",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "B",
+  "created_at": "2026-11-13T11:37:04.705Z",
+  "status": "resolved",
+  "change": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 3,
+    "none_reason": "D-01M73DWW1BKPPM7K1S2FHXK9YJ kept package tools on fakes for the connector foundation only; it does not say which knowledge sources land in run 2 or whether the live executor comes with Drive."
+  },
+  "chosen": "C",
+  "rationale": "Developer chose: all four sources in this PR",
+  "resolved_at": "2026-11-13T11:44:06.965Z",
+  "decision_id": "D-01M7AB4TE1V84DMSKEH64ZRXJ8",
+  "fingerprint": "sha256:37f4d4d40dca7cab8c1053d12907a92077ac88e6c930272fc524439ce4c0a183",
+  "question": "L6 Q2: Which connected knowledge sources land in this PR, given package tools have no live HTTP executor?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "ttl_until": "2026-11-27T11:37:04.705Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "C",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T11:44:06.965Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose: all four sources in this PR"
+  }
+}

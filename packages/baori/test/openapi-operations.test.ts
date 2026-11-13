@@ -293,3 +293,25 @@ void test('AC-35: two builds of the same description write the same tools and th
     project.drop()
   }
 })
+
+void test('AC-41: an operation answering a file gives its text and media type as content and mediaType', async () => {
+  const file = {
+    get: {
+      operationId: 'download',
+      responses: {
+        '200': {
+          description: 'The file.',
+          content: { 'text/plain': { schema: { type: 'string' } } },
+        },
+        '302': { description: 'Where to download it.' },
+      },
+    },
+  }
+  const tools = await toolsOf(specOf({ '/files/{id}/content': file }))
+  assert.deepEqual(toolIn(tools, 'download').output, {
+    type: 'object',
+    additionalProperties: false,
+    required: ['content', 'mediaType'],
+    properties: { content: { type: 'string' }, mediaType: { type: 'string' } },
+  })
+})

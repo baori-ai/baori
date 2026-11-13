@@ -70,3 +70,20 @@ export function modelsOutsideFile(file: string): BuildError {
     `${file} calls defineModels, which belongs in ${MODELS_FILE} alone. Move the call there.`,
   )
 }
+
+export function embeddingUndeclared(set: string, embedding: string): BuildError {
+  return new BuildError(
+    'embedding-undeclared',
+    `${set} is pinned to the embedding model ${embedding}, which no installed @baori/model-* package ` +
+      'declares. Pin one its driver lists under embeddings, such as openai:text-embedding-3-small, or ' +
+      'remove embedding to search by words only.',
+  )
+}
+
+export function shapingUnknownList(set: string, list: string): BuildError {
+  return new BuildError(
+    'shaping-unknown-list',
+    `${set} shapes its results with the model list ${list}, which ${MODELS_FILE} does not list. ` +
+      `Add ${list} there, or name a listed model in modelShaping.`,
+  )
+}

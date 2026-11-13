@@ -27,6 +27,10 @@ func TestAC4AC22APostgresSchemaBehindMigratesForward(t *testing.T) {
 	in := schemaIn(t, server(t))
 	s := open(t, in)
 	_ = s.Close()
+	exec(t, in, `DROP TABLE IF EXISTS knowledge_vectors`)
+	for _, table := range []string{"knowledge_passages", "knowledge_documents", "knowledge_sync", "knowledge_sets"} {
+		exec(t, in, `DROP TABLE `+table)
+	}
 	exec(t, in, `DROP TABLE memory_records`)
 	exec(t, in, `UPDATE baori_schema SET version = 1`)
 	found, current, err := postgres.Version(context.Background(), connection, in)

@@ -12,6 +12,7 @@ type Request struct {
 	SubjectDigest string    `json:"subjectDigest,omitempty"`
 	Words         string    `json:"words,omitempty"`
 	Vector        []float64 `json:"vector,omitempty"`
+	Model         string    `json:"model,omitempty"`
 	Limit         int       `json:"limit,omitempty"`
 }
 
@@ -52,14 +53,14 @@ func (s Scope) Request(call string) Request {
 
 // Request gives the message of the search: searchMeaning when it holds a vector, searchWords otherwise.
 func (s Search) Request() Request {
-	call := CallSearchWords
-	if len(s.Vector) > 0 {
-		call = CallSearchMeaning
-	}
-	return Request{
-		Knowledge: Version, Call: call, Tenant: s.Tenant, Set: s.Set, Words: s.Words, Vector: s.Vector, Limit: s.Limit,
+	request := Request{
+		Knowledge: Version, Call: CallSearchWords, Tenant: s.Tenant, Set: s.Set, Words: s.Words, Limit: s.Limit,
 		SubjectKind: s.SubjectKind, SubjectDigest: s.SubjectDigest,
 	}
+	if len(s.Vector) > 0 {
+		request.Call, request.Vector, request.Model = CallSearchMeaning, s.Vector, s.Model
+	}
+	return request
 }
 
 // SubjectRequest gives the message that removes every document about one subject in a tenant.

@@ -3,7 +3,7 @@ import '../compile/evaluate/resolve-hook.js'
 import { badCommand } from '../errors/cli.js'
 import { buildCommand } from './build-command.js'
 import { acceptCommand, acceptedOf } from './connections/accept-command.js'
-import type { Confirm } from './connections/confirm.js'
+import { type Confirm, terminalConfirm } from './connections/confirm.js'
 import { recordCommand, recordedOf } from './connections/record-command.js'
 import { buildGuard, type GuardBuild } from './guard-process.js'
 import { devCommand } from './dev-command.js'
@@ -11,6 +11,7 @@ import { doctorCommand } from './doctor/doctor-command.js'
 import { guardStore } from './doctor/doctor-store.js'
 import { entriesListCommand } from './entries-list-command.js'
 import { explainCommand } from './explain-command.js'
+import { syncCommand, syncFlagsOf } from './knowledge/sync-command.js'
 import { keyCreateCommand } from './key-create-command.js'
 import { keyListCommand } from './key-list-command.js'
 import { keyRevokeCommand } from './key-revoke-command.js'
@@ -51,6 +52,10 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['make:connector', (rest, io) => makeConnectorCommand(scaffoldOf(rest), io)],
   ['make:memory', (rest, io) => makeMemoryCommand(rest, io)],
   ['make:knowledge', (rest, io) => makeKnowledgeCommand(rest, io)],
+  [
+    'knowledge:sync',
+    (rest, io, seams) => syncCommand(syncFlagsOf(rest), io, (seams.terminal ?? terminalConfirm)()),
+  ],
   ['key:create', (rest, io) => keyCreateCommand(createFlagsOf(rest), io)],
   ['key:list', (rest, io) => keyListCommand({ json: rest.includes('--json') }, io)],
   ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],

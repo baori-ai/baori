@@ -30,7 +30,7 @@ type Starter interface {
 // maxWait bounds a sleep, so a reload that adds a schedule is seen within it.
 const maxWait = time.Minute
 
-// Scheduler fires schedule routes at their times, one run per time at most.
+// Scheduler fires schedule and sync routes at their times, one run or sync per time at most.
 type Scheduler struct {
 	clock   Clock
 	starter Starter
@@ -43,7 +43,7 @@ func New(clock Clock, starter Starter) *Scheduler {
 }
 
 func keyOf(route entries.Route) string {
-	return route.Agent + "\x00" + route.Address
+	return route.Kind + "\x00" + route.Set + "\x00" + route.Agent + "\x00" + route.Address
 }
 
 // Run fires until the context ends. Times before it started are unknown to it.
