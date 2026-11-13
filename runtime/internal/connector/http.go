@@ -31,6 +31,10 @@ var ErrGone = errors.New("the far side no longer knows the resume marker")
 // deleted since it was listed: the source counts it as not read and goes on.
 var ErrNotGiven = errors.New("the far side would not give the document")
 
+// errRedirect marks a redirect the guard does not follow: to a host the connection does not declare, to an address
+// that is not https, or one too many. It is final, so the call is never retried.
+var errRedirect = errors.New("the far side redirected where the guard does not follow")
+
 // kindOfStatus is the kind of failure an answer a source tells apart stands for, or nil.
 func kindOfStatus(status int) error {
 	switch status {
@@ -301,6 +305,9 @@ func (e *Executor) once(
 		request.Header.Set("Content-Type", "application/json")
 	}
 	response, err := e.follow(bounded, tool.Connection, request)
+	if errors.Is(err, errRedirect) {
+		return nil, -1, fmt.Errorf("connection %s: %w", tool.Connection, err)
+	}
 	if err != nil {
 		if bounded.Err() != nil && ctx.Err() == nil {
 			e.count(func(t *Tally) { t.Timeouts++ })
@@ -324,17 +331,17 @@ func (e *Executor) follow(ctx context.Context, connection string, request *http.
 		_ = response.Body.Close()
 		next, err := request.URL.Parse(response.Header.Get("Location"))
 		if err != nil || next.Scheme != "https" {
-			return nil, errors.New("the far side redirected to an address that is not https")
+			return nil, fmt.Errorf("%w: the address is not https", errRedirect)
 		}
 		if err := e.Source.Table.Reach(connection, next.Hostname()); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%w: %w", errRedirect, err)
 		}
 		request, err = http.NewRequestWithContext(ctx, http.MethodGet, next.String(), http.NoBody)
 		if err != nil {
 			return nil, err
 		}
 	}
-	return nil, errors.New("the far side redirected too many times")
+	return nil, fmt.Errorf("%w: it redirected too many times", errRedirect)
 }
 
 func (e *Executor) answerOf(tool connections.Tool, response *http.Response) (any, time.Duration, error) {

@@ -213,9 +213,12 @@ func TestFR18ARedirectThatIsNotHTTPSOrNeverEndsIsRefused(t *testing.T) {
 			return reply{status: 302, headers: map[string]string{locationHeader: location}}
 		}}
 		calls := executor(doer)
-		calls.Retries = 1
+		calls.Retries = 3
 		if _, err := calls.Call(context.Background(), "drive/read-file", map[string]any{fileField: "1"}); err == nil {
 			t.Fatalf("want the redirect to %s refused", location)
+		}
+		if sentTo(doer, "files.example") != 1 {
+			t.Fatalf("the refused redirect to %s was retried", location)
 		}
 	}
 }
