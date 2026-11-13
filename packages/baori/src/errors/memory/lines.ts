@@ -57,6 +57,14 @@ export function badNumber(cls: string, property: string, value: unknown): BuildE
   )
 }
 
+export function badConfigKeepDays(name: string, value: unknown): BuildError {
+  return new BuildError(
+    'config-bad-keep-days',
+    `baori.config.ts sets memory['${name}'].keepDays = ${String(value)}, but keepDays is a whole ` +
+      'number of days above 0. Write it as a number, such as keepDays: 30.',
+  )
+}
+
 /** A .with, .increment or .append on a memory line that does not write. */
 export function misplacedPart(where: Where, part: string, verb: string): BuildError {
   return new BuildError(

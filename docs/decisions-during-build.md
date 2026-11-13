@@ -1007,7 +1007,7 @@ Status: accepted by the owner, one packet each.
 
 Status: accepted. The source is `docs/design/memory-and-knowledge.md`; these are the names that page leaves to the build run, fixed here once before code uses them.
 
-- **On a memory class:** `subject`, `shape`, `purpose`, `keepDays` (a number of days) and `maxKb` (a number, default 2). Per environment, `baori.config.ts` overrides retention as `memory: { <name>: { keepDays } }`.
+- **On a memory class:** `subject`, `shape`, `purpose`, `keepDays` (a number of days) and `maxKb` (a number, default 2). Per environment, `baori.config.ts` overrides retention as `memory: { <name>: { keepDays } }`, keyed by the memory's grant name such as `customer-notes`; the build writes the override into the plan, so the config the build runs with sets the days of that environment. A running guard sweeps records past their date on its expiry clock, once a second, and a recall treats a record past its date as absent; a record exactly at its date is still kept.
 - **On a knowledge class:** `from`, `dataClass` (default `internal`), `purpose` and `maxKb` (default 2). A source in `from` is a folder path as a string, `folder('<path>')`, or `source('<connection>', '<location>')`; either call takes `.dataClass('<class>')` to be stricter than the set.
 - **Grant names** are the class name in kebab-case with the package prefix, `customer-notes:read`, `customer-notes:write`, `jira/customer-notes:read`, `policies:read`. Knowledge has no write grant.
 - **A class is named as a noun for what is kept:** `CustomerNotes`, `Policies`, never a name ending in `Memory` or `Knowledge` such as `CustomerMemory` or `PolicyKnowledge`; `baori make:memory` and `baori make:knowledge` refuse such a name and the reserved `Conversation`.

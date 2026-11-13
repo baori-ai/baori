@@ -16,7 +16,7 @@ import { slotOf } from '../unit.js'
 import { checkAboutTrust } from './about-trust.js'
 import { checkGranted } from './grants.js'
 import { checkPurpose, checkShape } from './shape-rules.js'
-import { kindPattern, storeName, wholeNumber } from './store.js'
+import { configuredKeepDays, kindPattern, storeName, wholeNumber } from './store.js'
 
 const reservedKinds = ['thread', 'installation']
 const DEFAULT_KEEP_DAYS = 365
@@ -116,7 +116,8 @@ export function resolveMemory(request: Request): Resolved {
   const shape = convertSchema(memory.shape, { cls, property: 'shape' })
   const subject = subjectOf(request, memory, name)
   const parts = partsOf(request, shape)
-  const keepDays = wholeNumber(cls, 'keepDays', memory.keepDays)
+  const ownDays = wholeNumber(cls, 'keepDays', memory.keepDays)
+  const keepDays = configuredKeepDays(request.unit.project.config, name) ?? ownDays
   const maxKb = wholeNumber(cls, 'maxKb', memory.maxKb)
   checkShape(cls, shape)
   const purpose = checkPurpose(cls, 'Memory', memory.purpose)

@@ -8,6 +8,7 @@ export const memoryCodes = [
   'memory-about-untrusted',
   'store-bad-name',
   'store-bad-number',
+  'config-bad-keep-days',
   'memory-misplaced-part',
   'memory-field-unknown',
   'memory-field-type',
