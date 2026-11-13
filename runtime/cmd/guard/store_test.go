@@ -51,6 +51,14 @@ func TestAC26AStoreFolderNotInGitignoreIsRefusedWithTheFix(t *testing.T) {
 	}
 }
 
+func TestAC7AnEmptyStoreIsRefusedWithASentenceRatherThanKeptInMemory(t *testing.T) {
+	inProject(t, "storage/\n")
+	s := servingOn("")
+	if _, err := startStore(context.Background(), &s); err == nil || !strings.Contains(err.Error(), "--store is empty") {
+		t.Fatalf("an empty store gave %v", err)
+	}
+}
+
 func TestAC12AFirstStartCreatesTheStoreFileAtTheCurrentVersion(t *testing.T) {
 	inProject(t, "/storage/\n")
 	s := servingOn(embedded.DefaultPath)

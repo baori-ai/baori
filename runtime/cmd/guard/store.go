@@ -38,10 +38,16 @@ type storeConfig struct {
 	Connection string `json:"connection"`
 }
 
+// errNoStore refuses an empty --store, so a guard never falls back to keeping nothing without being told to.
+var errNoStore = errors.New("guard serve: --store is empty; name the store file, or memory for a guard that keeps nothing")
+
 // openStore opens the store the options choose: memory with --store memory, the Postgres connection config/store.ts
-// names when it was built, and the embedded file otherwise.
+// names when it was built, and the embedded file otherwise. An empty --store is refused.
 func openStore(ctx context.Context, s serving, table *connections.Table) (kept, error) {
-	if s.options.store == "" || s.options.store == storeMemory {
+	if s.options.store == "" {
+		return kept{}, errNoStore
+	}
+	if s.options.store == storeMemory {
 		return kept{Store: memory.New(), kind: storeMemory, name: storeMemory}, nil
 	}
 	config, found, err := readStoreConfig(s.options.storeConfig)
