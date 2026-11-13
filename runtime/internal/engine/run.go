@@ -114,7 +114,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 	}
 	r.setStatus(store.RunRunning)
 	r.stretch = r.e.options.Clock.Now()
-	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput()), parent: r.run.RootSpan}
+	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput(r.run.Input)), parent: r.run.RootSpan}
 	if sentence := r.monthRefused(); sentence != "" {
 		r.finish(ctx, top.scope, flow{kind: flowFail, message: sentence})
 		return

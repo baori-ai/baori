@@ -221,7 +221,7 @@ func (r *runner) announceAgent(a at) {
 
 // runAgent runs a sub-agent's inline plan in a context of its own, under the agent step's path.
 func (r *runner) runAgent(ctx context.Context, a at) flow {
-	untrusted := a.step.Plan.UntrustedInput()
+	untrusted := a.step.Plan.UntrustedInput(a.input)
 	if a.frame.scope.ReadsUntrusted(a.reads) {
 		untrusted = []string{plan.InputRoot}
 	}
