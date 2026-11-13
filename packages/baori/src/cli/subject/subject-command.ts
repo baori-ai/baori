@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util'
 
 import { badFlag } from '../../errors/cli.js'
-import { guardHeaders as headersOf, sentenceIn } from '../guard-call.js'
+import { guardHeaders as headersOf, sentenceIn } from '../guard/guard-call.js'
 import type { Io } from '../io.js'
 
 /** What subject:show and subject:erase do on the guard. */

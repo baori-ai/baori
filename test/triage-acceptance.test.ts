@@ -13,7 +13,7 @@ import {
   ticket,
   withoutKeys,
   type Story,
-} from './triage-story.js'
+} from './stories/triage-story.js'
 import { finished, startRig, type Rig, type StreamEvent } from './worker-harness.js'
 
 const fiveMinutes = 5 * 60 * 1000

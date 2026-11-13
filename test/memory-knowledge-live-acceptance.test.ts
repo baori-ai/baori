@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { devHeaders, eventsUntil, startDev, shopCopy, stopLeftovers } from './cli-harness.js'
-import { ticket } from './triage-story.js'
+import { ticket } from './stories/triage-story.js'
 import type { StreamEvent } from './worker-harness.js'
 
 /** Five cents, in the currency config/models.ts prices acme-shop's models in. */
