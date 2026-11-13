@@ -12,3 +12,6 @@ packages/view/coverage.lcov
 
 # Media npm run story:media records from the refund story file; never committed.
 packages/view/share/
+
+# Copies of Acme Shop the dev tests make beside it and remove on exit.
+examples/tmp-*/
