@@ -1,0 +1,45 @@
+# The store
+
+The guard keeps runs, their steps and events, approvals, write operations, idempotency keys and memory records in one store. A guard restart loses nothing.
+
+## Which store
+
+- **Embedded, the default.** One local file, `storage/baori.db`, written by a pure-Go SQLite engine, so the guard stays one static binary. `baori dev` passes it to the guard with `--store`. The file is created on first start with its schema, and it and its side files (`-wal`, `-shm`, `.lock`, backups) are owner-only in an owner-only folder.
+- **Postgres.** Declare a connection with `driver: 'postgres'` and its url read through `env()` in `config/connections.ts`, then name it in `config/store.ts`:
+
+  ```ts
+  import { defineStore } from 'baori'
+
+  export const store = defineStore({ connection: 'orders-db' })
+  ```
+
+  `baori build` writes `.baori/store.json`; a missing connection, a connection that is not postgres, or any other field is a build error. TLS verifies the server certificate unless the url names an `sslmode`. Errors and doctor show the connection name, never the url.
+- **Memory.** `--store memory` keeps everything in the guard process. Go tests and fakes in tests use it, so tests stay fast and write nothing.
+
+## Git
+
+`storage/` must be in `.gitignore`. `baori build` adds the line, and the guard refuses to start on the embedded file when the project's `.gitignore` does not list it.
+
+## Schema versions
+
+The store records its schema version in itself. A store behind this guard is migrated forward on start, before any request is accepted; the embedded driver first copies the file to `storage/baori.db.v<version>.bak`, so going back to an older guard loses nothing. A store ahead of this guard, a corrupt file or a file held by a second guard stops the guard with one sentence naming the store and the next action; the file is never rewritten or started empty.
+
+## Durability
+
+An approval answer, a write step, a spent claim, an idempotency key, a memory write and an erase are on disk before they are acknowledged. Other run progress is committed in batches and reaches the disk with the next of those. If the store cannot write while an answer is saved, the answer is refused with a sentence and the approval stays pending.
+
+A run the guard finds running when it starts is shown as interrupted and is not resumed. A pending approval stays pending across a restart, and answering it finishes its run.
+
+## Memory
+
+In fakes mode, `baori dev` keeps remembered customers for the session only, so it forgets them on restart. In live mode with `BAORI_MEMORY_KEY` set, memory records live in the store and survive a restart. Personal fields are sealed before the store sees them, and the memory key is never written under `storage/`. Losing the memory key makes the stored personal fields unreadable.
+
+Erase removes the record, and the embedded file vacuums so the erased bytes are gone from the file before erase is reported done.
+
+## Doctor
+
+`baori doctor` shows a store line like a connection: a green dot, the file path or connection name and the schema version, or a red dot with the reason when the file is not writable or its schema is ahead. It asks `guard store`, which prints one JSON line, so TypeScript never reads the store file.
+
+## Reset the dev store
+
+Stop the guard, then remove `storage/baori.db` and its side files. The next start creates an empty store.

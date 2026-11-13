@@ -54,3 +54,8 @@ Mac and Linux only: the stop, SIGHUP, detached-group and negative-pid behaviour 
 - Runs live in memory, so a paused run is gone after Ctrl+C.
 - A second run of the printed command adds a second pending approval, told apart by its id. Answering one twice stays refused with its conflict sentence. In the demo, a second run of the printed command answered in one dev then fails at the refund with "already done once for order A-1001", followed by the rule and the restart: the `unique: [orderId]` rule of `agent.yaml`, which the guard claims in memory and never releases, so only a new dev clears it. Play on the view steps through the samples and reaches that after four runs.
 - The API has no authentication, so any program on this machine can answer an approval over the printed address. That is why it stays on loopback.
+
+## The store choice
+
+`config/store.ts` calls `defineStore({ connection })` with the name of one connection of `config/connections.ts` whose driver is `postgres`, the built-in connection driver whose `url` is secret and read through `env()` only. `baori build` compiles it to `.baori/store.json` (`{ "store": 1, "connection": "<name>" }`, the contract's `store.json`) and removes that file when `config/store.ts` is gone. A missing connection, a driver other than postgres, or any other field is the build error `store-bad-entry`; `defineStore` elsewhere is `store-outside-file`. `config/store.ts` is distinct from `config/storage.ts`, which is reserved for file storage. With no `config/store.ts` the guard keeps its store in `storage/baori.db`, and `baori build` adds `storage/` to `.gitignore`. `baori dev` passes `--store` and `--store-config` to the guard, and `baori doctor` shows the store line from `guard store`.
+
