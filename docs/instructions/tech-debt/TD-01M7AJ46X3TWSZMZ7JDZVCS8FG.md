@@ -5,7 +5,7 @@ kind: "follow-up"
 severity: "low"
 status: "open"
 files:
-  - "runtime/internal/models/catalog.go"
+  - "packages/model-openai/package.json"
 found_in:
   change: "01M7AASR0M80JFKT9BB2FXEVKX"
   issue: null
@@ -30,4 +30,4 @@ A sync report shows the embedding cost before any spend, and a scheduled sync re
 
 ## Fix
 
-Read https://openai.com/api/pricing/ (or the model's page under platform.openai.com/docs/models), compare the price per million input tokens with the catalog entry, correct it if it moved, and record the source and check date in docs/decisions-during-build.md.
+Read https://openai.com/api/pricing/ (or the model's page under platform.openai.com/docs/models), compare the price per million input tokens with the one in packages/model-openai/package.json, correct it if it moved, and record the source and check date in docs/decisions-during-build.md.
