@@ -81,13 +81,16 @@ func (s *Store) Sweep(ctx context.Context, now time.Time) error {
 }
 
 // Unsealable refuses a memory step in live mode when its shape keeps personal fields and the guard has no key to seal
-// them with, naming the variable that holds the key.
+// them with, naming the variable that holds the key. It fails closed: a shape the guard cannot read is refused, since
+// the guard cannot tell whether it keeps personal fields.
 func Unsealable(store *Store, path string, step *plan.Step) error {
-	if store != nil && store.Sealer != nil {
-		return nil
-	}
 	shape, err := memory.ShapeOf(shapeText(step))
-	if err != nil || len(shape.Personal) == 0 {
+	if err != nil {
+		return fmt.Errorf("step %s uses %s, whose memory shape the guard cannot read, so it cannot tell whether the "+
+			"memory keeps personal fields; build the plan again with baori build and start the guard again: %w",
+			path, step.Memory, err)
+	}
+	if (store != nil && store.Sealer != nil) || len(shape.Personal) == 0 {
 		return nil
 	}
 	return fmt.Errorf("step %s uses %s, which keeps personal fields, and live mode seals them with %s, which is not "+
