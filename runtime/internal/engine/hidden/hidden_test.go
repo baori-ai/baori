@@ -65,7 +65,7 @@ func TestAWholeNumberSubjectIsHiddenAndOtherValuesPassUnchanged(t *testing.T) {
 	}
 }
 
-func TestAShortIdIsHiddenAloneButNotInsideALongerText(t *testing.T) {
+func TestAShortIdIsHiddenAloneButNotInsideALongerWord(t *testing.T) {
 	set := hidden.New(notesPlan(), []byte(secret), nil)
 	set.Add("customer", "c42")
 	set.Add("customer", "c42")
@@ -121,5 +121,28 @@ func expectText(t *testing.T, got, want string) {
 	t.Helper()
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestAnIdThatIsThePrefixOfAnotherIsReplacedLongestFirstOnEveryRun(t *testing.T) {
+	short, long := "c-42", "c-421"
+	want := memory.Digest([]byte(secret), "customer", long) + " and " + memory.Digest([]byte(secret), "customer", short)
+	for range 50 {
+		set := hidden.New(notesPlan(), []byte(secret), nil)
+		set.Add("customer", short)
+		set.Add("customer", long)
+		if got := set.Text(long + " and " + short); got != want {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	}
+}
+
+func TestAShortIdIsHiddenWhereItStandsAsAWholeTokenInASentence(t *testing.T) {
+	set := hidden.New(notesPlan(), []byte(secret), nil)
+	set.Add("customer", "42")
+	digest := memory.Digest([]byte(secret), "customer", "42")
+	got := set.Text("customer 42 asked, then 42. not 142, 42a or c-42")
+	if got != "customer "+digest+" asked, then "+digest+". not 142, 42a or c-42" {
+		t.Errorf("got %q", got)
 	}
 }
