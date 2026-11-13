@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -11,6 +12,7 @@ const memoryDriver = 'internal/memory/fake/TestMemoryConformanceDriverChecksOnTh
 const memoryGuard = 'internal/memory/fake/TestMemoryConformanceGuardChecksOnTheFake/'
 const knowledgeDriver = 'internal/knowledge/fake/TestKnowledgeConformanceDriverChecksOnTheFake/'
 const knowledgeGuard = 'internal/knowledge/fake/TestKnowledgeConformanceGuardChecksOnTheFake/'
+const refundStreams = goProof('internal/engine/TestEveryRefundRunStaysIdenticalEventForEvent')
 const keptStore = 'TestConformanceRestartCheckRunsAndPassesOnADriverThatKeepsItsStore/'
 
 void test(
@@ -56,8 +58,20 @@ void test(
 )
 
 void test(
+  'AC-17: memory guard check 5, a field from untrusted input comes back untrusted in a later run',
+  goProof(
+    `${memoryGuard}5_a_field_written_from_untrusted_input_comes_back_untrusted_in_a_later_run`,
+  ),
+)
+
+void test(
   'AC-18: memory guard check 6, a subject with the do-not-remember marker is not written',
   goProof(`${memoryGuard}6_a_subject_with_the_do-not-remember_marker_is_not_written`),
+)
+
+void test(
+  'AC-20: memory guard check 8, no event carries a subject id',
+  goProof(`${memoryGuard}8_no_event_carries_a_subject_id`),
 )
 
 void test(
@@ -72,6 +86,11 @@ void test(
   goProof(
     `${knowledgeDriver}1_what_is_stored_comes_back_whole_with_address,_source,_data_class_and_version`,
   ),
+)
+
+void test(
+  'AC-24: knowledge driver check 2, a new version replaces the old passages and leaves nothing',
+  goProof(`${knowledgeDriver}2_a_new_version_replaces_the_old_passages_and_leaves_nothing_behind`),
 )
 
 void test(
@@ -107,6 +126,11 @@ void test(
 void test(
   'AC-33: knowledge guard check 1, a result never exceeds the budget',
   goProof(`${knowledgeGuard}1_a_result_never_exceeds_the_budget`),
+)
+
+void test(
+  'AC-34: knowledge guard check 2, a passage is never cut and the weakest is dropped whole',
+  goProof(`${knowledgeGuard}2_a_passage_is_never_cut_and_the_weakest_is_dropped_whole`),
 )
 
 void test(
@@ -204,4 +228,13 @@ void test('AC-1: the suites run on Node 25 or later and the runtime builds with 
     env: { ...process.env, GOPROXY: 'off', GOFLAGS: '-mod=mod' },
   })
   assert.equal(build.status, 0, build.stderr)
+})
+
+void test('AC-2: ruling A applies to every agent, the refund streams stay green and the log records it', async () => {
+  await refundStreams()
+  const log = readFileSync(join(root, 'docs/decisions-during-build.md'), 'utf8')
+  assert.match(log, /ruling A applies to every agent.*D-01M783Q9TKJSJ0YM058XQPH18A/)
+  assert.match(log, /\*\*Ruling A, the trade-off taken:\*\*/)
+  const build = readFileSync(join(root, 'packages/baori/src/compile/build-plan.ts'), 'utf8')
+  assert.match(build, /const input = stampInputTrust\(/)
 })
