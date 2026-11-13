@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { BuildError } from '../src/errors/BuildError.js'
-import { compilePinned } from './knowledge-support.js'
+import { compilePinned } from './__fixtures__/knowledge-support.js'
 
 void test('AC-17: a set pinned to a declared embedding model compiles it with its size and price', () => {
   const models = compilePinned({ embedding: 'openai:text-embedding-3-small' })

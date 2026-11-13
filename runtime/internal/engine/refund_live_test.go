@@ -60,17 +60,18 @@ func TestAc58TheShopRefundInLiveModeRecallsSearchesAndFinishesOnTheDurableStore(
 			Knowledge: &knowledgestep.Store{Driver: books, Name: embedded.Name},
 			Models:    &engine.Models{Table: refundModels(), Callers: map[string]models.Caller{anthropic: caller}},
 		})
-		first := liveTicket(b)
+		wait := func() { time.Sleep(11 * time.Minute) }
+		first := liveTicket(b, wait)
 		expect(t, "the first recall is the defaults", recalledDefaults(b, first), true)
 		found, _ := b.stepResult(first, "policies").Output.([]any)
 		expect(t, "the search found the returns passage", len(found) > 0, true)
-		second := liveTicket(b)
+		second := liveTicket(b, wait)
 		expect(t, "the second ticket remembers", asText(t, recalled(b, second)), `{"contacts":1,"lastTopic":"refund"}`)
 	})
 }
 
 // liveTicket runs one of Sara's tickets asking about a return in live mode, approving what a person would approve.
-func liveTicket(b *bench) string {
+func liveTicket(b *bench, wait func()) string {
 	b.t.Helper()
 	ticket := scriptTicket(b, sara)
 	b.stub.On("policies", workertest.Script{Map: mapTo("Can I return shoes?", bodyRead)})
@@ -82,7 +83,7 @@ func liveTicket(b *bench) string {
 			b.answer(pending[0].ID, answer)
 			continue
 		}
-		time.Sleep(11 * time.Minute)
+		wait()
 		b.engine.Wait()
 	}
 	expect(b.t, "status", b.status(runID), store.RunCompleted)

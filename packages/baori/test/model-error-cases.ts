@@ -8,7 +8,7 @@ import type { CatalogCode } from '../src/index.js'
 import { runConfig } from '../src/compile/config/run-config.js'
 import { compileWith, modelConnections, refundPlan, shopSpecs } from './model-support.js'
 import { within } from './config-support.js'
-import { compilePinned } from './knowledge-support.js'
+import { compilePinned } from './__fixtures__/knowledge-support.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
 

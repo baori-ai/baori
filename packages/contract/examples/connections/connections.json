@@ -15,16 +15,12 @@
           "fallback": false
         }
       ],
-      "hosts": [
-        "api.carrier.example"
-      ]
+      "hosts": ["api.carrier.example"]
     },
     "desk": {
       "driver": "openapi",
       "settings": {
-        "exclude": [
-          "deleteTicket"
-        ],
+        "exclude": ["deleteTicket"],
         "rename": {
           "getTicket": "read-ticket"
         },
@@ -37,9 +33,7 @@
           "fallback": false
         }
       ],
-      "hosts": [
-        "api.desk.example"
-      ]
+      "hosts": ["api.desk.example"]
     },
     "hooks": {
       "driver": "webhook",
@@ -87,9 +81,7 @@
           "fallback": false
         }
       ],
-      "hosts": [
-        "api.stripe.com"
-      ],
+      "hosts": ["api.stripe.com"],
       "signing": {
         "scheme": "stripe",
         "secret": "STRIPE_WEBHOOK_SECRET",
@@ -108,9 +100,7 @@
           "fallback": false
         }
       ],
-      "hosts": [
-        "slack.com"
-      ],
+      "hosts": ["slack.com"],
       "signing": {
         "scheme": "slack",
         "secret": "SLACK_SIGNING_SECRET",
@@ -122,9 +112,7 @@
     "tracker": {
       "driver": "mcp",
       "settings": {
-        "read": [
-          "search-issues"
-        ],
+        "read": ["search-issues"],
         "url": "https://mcp.tracker.example/mcp"
       },
       "env": [
@@ -134,9 +122,54 @@
           "fallback": false
         }
       ],
-      "hosts": [
-        "mcp.tracker.example"
-      ]
+      "hosts": ["mcp.tracker.example"]
+    },
+    "sites": {
+      "driver": "sites",
+      "settings": {
+        "site": "acme.sites.example.com"
+      },
+      "env": [
+        {
+          "setting": "clientId",
+          "key": "SITES_CLIENT_ID",
+          "fallback": false
+        },
+        {
+          "setting": "clientSecret",
+          "key": "SITES_CLIENT_SECRET",
+          "fallback": false
+        },
+        {
+          "setting": "tenant",
+          "key": "SITES_TENANT",
+          "fallback": false
+        }
+      ],
+      "hosts": ["acme.sites.example.com", "graph.example.com", "login.example.com"],
+      "signIn": {
+        "kind": "client-credentials",
+        "token": "https://login.example.com/{tenant}/oauth2/v2.0/token",
+        "scope": "https://graph.example.com/.default"
+      },
+      "source": {
+        "changes": {
+          "tool": "list-changes",
+          "marker": "cursor",
+          "next": "nextCursor",
+          "items": "changes",
+          "id": "fileId",
+          "deleted": "removed",
+          "done": "deltaLink"
+        },
+        "read": {
+          "tool": "read-file",
+          "id": "fileId",
+          "body": "content",
+          "media": "mediaType"
+        },
+        "server": "https://graph.example.com"
+      }
     }
   }
 }
