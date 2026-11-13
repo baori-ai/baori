@@ -119,3 +119,20 @@ func TestAC45OnlyTheGuardsOwnModelConnectionsEmbedAndOnlyWhenAModelIsPinned(t *t
 		t.Fatalf("the live meaning is %+v", meaning)
 	}
 }
+
+func TestAC9OnlyTheGuardsOwnModelConnectionsShapeAndNoneInFakesMode(t *testing.T) {
+	if shapingOf(nil) != nil || shapingOf(&engine.Models{}) != nil {
+		t.Fatal("a guard with no model table shapes results")
+	}
+	table := &models.Table{}
+	shaping := shapingOf(&engine.Models{Table: table, Callers: map[string]models.Caller{driverOpenAI: nil}})
+	if shaping == nil || shaping.Table != table || len(shaping.Callers) != 1 {
+		t.Fatalf("the live shaping is %+v", shaping)
+	}
+	parts, err := enginePartsOf(serving{options: serveOptions{mode: engine.ModeFakes}, env: func(string) string {
+		return ""
+	}}, nil)
+	if err != nil || parts.knowledge == nil || parts.knowledge.Shaping != nil {
+		t.Fatalf("fakes mode gave %+v (%v)", parts.knowledge, err)
+	}
+}

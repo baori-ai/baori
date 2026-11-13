@@ -38,7 +38,7 @@ func enginePartsOf(s serving, table *connections.Table) (engineParts, error) {
 		known.Key = remembered.Key
 	}
 	if known != nil && s.options.mode == engine.ModeLive {
-		known.Meaning = meaningOf(models)
+		known.Meaning, known.Shaping = meaningOf(models), shapingOf(models)
 	}
 	return engineParts{live: models, spend: spend, memory: remembered, knowledge: known}, err
 }
@@ -56,6 +56,15 @@ func meaningOf(live *engine.Models) *knowledgestep.Meaning {
 		}
 	}
 	return &knowledgestep.Meaning{Models: live.Table.Embeddings, Embedders: embedders}
+}
+
+// shapingOf gives live searches with model shaping on the model lists and the guard's callers, so only the guard
+// ever calls the model that shapes a result.
+func shapingOf(live *engine.Models) *knowledgestep.Shaping {
+	if live == nil || live.Table == nil {
+		return nil
+	}
+	return &knowledgestep.Shaping{Table: live.Table, Callers: live.Callers}
 }
 
 // knowledgeOf is the knowledge store search lines run on. Fakes mode keeps documents for the dev session in the fake
