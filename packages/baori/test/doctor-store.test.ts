@@ -5,7 +5,13 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { doctorCommand } from '../src/cli/doctor/doctor-command.js'
-import { guardStore, storeArgs, storeRow, type StoreLine } from '../src/cli/doctor/doctor-store.js'
+import {
+  guardStore,
+  storeArgs,
+  storeRow,
+  unreadStore,
+  type StoreLine,
+} from '../src/cli/doctor/doctor-store.js'
 import { doctorLines } from '../src/cli/doctor/doctor-table.js'
 import { guardArgs } from '../src/cli/dev/guard-args.js'
 import { guardFiles } from '../src/cli/build/plans-folder.js'
@@ -68,7 +74,6 @@ void test('AC-15: doctor reads the store from guard store and goes red when the 
   try {
     writeFileSync(join(root, 'package.json'), '{}')
     const line = await guardStore(root)
-    assert.ok(line)
     assert.equal(line.kind, 'embedded')
     assert.equal(line.ok, true)
     mkdirSync(join(root, '.baori/plans'), { recursive: true })
@@ -86,4 +91,25 @@ void test('AC-15: doctor reads the store from guard store and goes red when the 
 
 void test('AC-7: baori dev always passes the embedded store file of its project, with no switch to memory', () => {
   assert.equal(guardFiles('/p').store, join('/p', 'storage/baori.db'))
+})
+
+void test('AC-15: when guard store fails, doctor shows a red store line with the reason, never no line', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'baori-doctor-store-'))
+  try {
+    writeFileSync(join(root, 'package.json'), '{}')
+    mkdirSync(join(root, '.baori/store.json'), { recursive: true })
+    const line = await guardStore(root)
+    assert.equal(line.ok, false)
+    assert.match(line.reason ?? '', /^guard store could not read it: guard serve: reading /)
+    assert.match(
+      storeRow(line)[1] ?? '',
+      /^○ red {2}storage\/baori\.db \(not read\): guard store could not/,
+    )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  assert.deepEqual(storeRow(unreadStore('it stopped with status 2')), [
+    'Store:',
+    '○ red  storage/baori.db (not read): guard store could not read it: it stopped with status 2',
+  ])
 })
