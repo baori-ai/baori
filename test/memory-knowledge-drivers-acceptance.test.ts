@@ -7,6 +7,7 @@ const guard = 'cmd/guard/'
 const step = 'internal/engine/knowledgestep/'
 const kn = 'internal/knowledge/'
 const syncs = 'internal/knowledge/syncs/'
+const server = 'internal/server/'
 
 optInProofs({
   'AC-1': [
@@ -82,5 +83,18 @@ optInProofs({
   'AC-54': [
     `${sqlstore}TestAC54ASearchGivesTheDefaultCandidatesAndNeverMoreThanTheMost`,
     `${embedded}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnTheEmbeddedStore`,
+  ],
+  'AC-7': [
+    `${syncs}TestAC7AC52AScheduledSyncOverTheMonthBudgetEmbedsNothingAndSaysWhatWaitsAndWhy`,
+    `${syncs}TestAC7AScheduledSyncWithinBudgetEmbedsTheNewAndSettlesItAndAModelChangeNeverReReadsAll`,
+    `${server}TestAC7AC52ASyncRouteSyncsItsSetOnTheClockAndASyncStillRunningSkipsTheTime`,
+  ],
+  'AC-52': [
+    `${syncs}TestAC7AC52AScheduledSyncOverTheMonthBudgetEmbedsNothingAndSaysWhatWaitsAndWhy`,
+    `${server}TestAC7AC52ASyncRouteSyncsItsSetOnTheClockAndASyncStillRunningSkipsTheTime`,
+  ],
+  'AC-39': [
+    `${kn}TestAC39AC10ReadableTypesAreTextMarkdownAndCSVAndEveryOtherTypeIsCountedNotRead`,
+    `${kn}TestAC39WorkspaceFilesAreExportedAsTheTypesTheDriveFindingAdmits`,
   ],
 })

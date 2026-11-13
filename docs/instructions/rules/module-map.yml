@@ -97,6 +97,25 @@ modules:
         confidence: medium
         source_paths:
           - runtime/cmd/guard
+  - name: Knowledge
+    slug: knowledge
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - runtime/internal/knowledge
+      - packages/baori/src/knowledge
+    evidence:
+      symbols: [Plan, Readable, Knowledge]
+    features:
+      - name: Reading documents in
+        slug: sync
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - runtime/internal/knowledge/syncs
+          - packages/baori/src/cli/knowledge
   - name: The living view
     slug: living-view
     auto_update_module_name: false
