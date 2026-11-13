@@ -16,10 +16,11 @@ const field = (
 void test('AC-68: free-text input fields are stamped untrusted and a field marked trusted is not', async () => {
   const input =
     'z.object({ customerId: z.string().meta({ trusted: true }), question: z.string().max(500), ' +
-    "count: z.number(), mood: z.enum(['calm', 'cross']), ref: z.string().regex(/^r-[0-9]+$/) })"
+    "count: z.number(), mood: z.enum(['calm', 'cross']), ref: z.string().regex(/^r-[0-9]+$/), " +
+    'oid: z.uuid(), gid: z.guid(), nid: z.nanoid(), lid: z.ulid(), cid: z.cuid() })'
   const { plan } = await compileMemoryDesk({ flow: recall, ...allGrants, input })
   assert.equal(field(plan.input, 'question').untrusted, true)
-  for (const name of ['customerId', 'count', 'mood', 'ref']) {
+  for (const name of ['customerId', 'count', 'mood', 'ref', 'oid', 'gid', 'nid', 'lid', 'cid']) {
     assert.equal(field(plan.input, name).untrusted, undefined, name)
   }
   assert.equal(JSON.stringify(plan.input).includes('"trusted"'), false)
@@ -110,7 +111,6 @@ void test('AC-68: text under a loose pattern or a format that is not an id is fr
       words: { type: 'string', pattern: '^\\S+$' },
       email: { type: 'string', format: 'email', pattern: '^[a-z]+@[a-z]+$' },
       link: { type: 'string', format: 'uri' },
-      id: { type: 'string', format: 'uuid', pattern: '^.*$' },
       ulid: { type: 'string', format: 'ulid' },
       ref: { type: 'string', pattern: '^r-[0-9]+$' },
       dotted: { type: 'string', pattern: '^v[0-9]+\\.[0-9]+$' },
@@ -122,4 +122,47 @@ void test('AC-68: text under a loose pattern or a format that is not an id is fr
   for (const name of ['id', 'ulid', 'ref', 'dotted']) {
     assert.equal(field(stamped, name).untrusted, undefined, name)
   }
+})
+
+void test('AC-68: an id format whose pattern is loose is free text and untrusted', () => {
+  const stamped = stampInputTrust({
+    type: 'object',
+    properties: {
+      looseId: { type: 'string', format: 'uuid', pattern: '^.*$' },
+      eitherId: { type: 'string', format: 'ulid', pattern: '^[0-9A-Z]{26}$|^x$' },
+      zodUuid: {
+        type: 'string',
+        format: 'uuid',
+        pattern: '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}|00000000-0000)$',
+      },
+    },
+  })
+  assert.equal(field(stamped, 'looseId').untrusted, true)
+  assert.equal(field(stamped, 'eitherId').untrusted, true)
+  assert.equal(field(stamped, 'zodUuid').untrusted, undefined)
+})
+
+void test('AC-68: an id pattern with a top-level alternative or escaped whitespace is untrusted', () => {
+  const patterns: Readonly<Record<string, string>> = {
+    either: '^[a-z]+$|^[0-9]+$',
+    spaceClass: '^[a-z\\s]+$',
+    escapedSpace: '^[a-z]+\\ [a-z]+$',
+    tab: '^[a-z]+\\t[a-z]+$',
+  }
+  const properties = Object.fromEntries(
+    Object.entries(patterns).map(([name, pattern]) => [name, { type: 'string', pattern }]),
+  )
+  const stamped = stampInputTrust({ type: 'object', properties })
+  for (const name of Object.keys(patterns)) {
+    assert.equal(field(stamped, name).untrusted, true, name)
+  }
+  const grouped = stampInputTrust({
+    type: 'object',
+    properties: {
+      code: { type: 'string', pattern: '^(a|b)-[0-9]+$' },
+      set: { type: 'string', pattern: '^[|a-z]+$' },
+    },
+  })
+  assert.equal(field(grouped, 'code').untrusted, undefined)
+  assert.equal(field(grouped, 'set').untrusted, undefined)
 })

@@ -8,18 +8,40 @@ const isObject = (value: unknown): value is JsonSchema =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const idFormats = ['uuid', 'guid', 'cuid', 'cuid2', 'ulid', 'nanoid', 'ksuid', 'xid']
-const loosePattern = /(^|[^\\])\.|\\[SWDs]|\[\^| /u
+const loosePattern = /(^|[^\\])\.|\\[SWDstnrfv ]|\[\^| /u
 
-/** A pattern that holds text to an id: anchored at both ends, with no wildcard, negated class or space. */
+/** Whether a pattern splits into alternatives at its top level, outside any group or class. */
+function alternatesAtTop(pattern: string): boolean {
+  let depth = 0
+  let inClass = false
+  for (let at = 0; at < pattern.length; at += 1) {
+    const char = pattern[at]
+    if (char === '\\') at += 1
+    else if (inClass) inClass = char !== ']'
+    else if (char === '[') inClass = true
+    else if (char === '(') depth += 1
+    else if (char === ')') depth -= 1
+    else if (char === '|' && depth <= 0) return true
+  }
+  return false
+}
+
+/**
+ * A pattern that holds text to an id: anchored at both ends, with no wildcard, negated class,
+ * whitespace class, escaped space or top-level alternative.
+ */
 const holdsAnId = (pattern: unknown): boolean =>
   typeof pattern === 'string' &&
   pattern.startsWith('^') &&
   pattern.endsWith('$') &&
-  !loosePattern.test(pattern)
+  !loosePattern.test(pattern) &&
+  !alternatesAtTop(pattern)
 
-/** Text held to an id: a declared id format, or, with no format, an id pattern. */
+/** Text held to an id: a declared id format whose pattern, if any, also holds an id, or an id pattern alone. */
 const isIdText = (node: JsonSchema): boolean =>
-  'format' in node ? idFormats.includes(String(node.format)) : holdsAnId(node.pattern)
+  'format' in node
+    ? idFormats.includes(String(node.format)) && (!('pattern' in node) || holdsAnId(node.pattern))
+    : holdsAnId(node.pattern)
 
 /** A value the caller cannot write freely: a number, a boolean, a fixed choice or an id. */
 function isTrustedLeaf(node: JsonSchema): boolean {
