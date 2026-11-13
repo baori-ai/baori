@@ -1,12 +1,5 @@
-import {
-  checkConnector,
-  explain,
-  type Connection,
-  type Connections,
-  type ConnectorMetadata,
-} from '@baori/contract'
+import { checkConnector, explain, type ConnectorMetadata } from '@baori/contract'
 
-import type { Driver } from '../../connections/drivers.js'
 import { connectorBlockBad } from '../../errors/connectors/packages.js'
 import { dependencyNames, installed } from './package-reader.js'
 
@@ -65,39 +58,7 @@ export function connectorPackages(root: string): ConnectorPackage[] {
   })
 }
 
-/** The setting a connection of a connector package reads its key through. */
-export const packageKey = 'key'
-
-/**
- * A connector package as the connections build knows it: one secret key setting, and no hosts line,
- * since its hosts come from the package and a connection cannot widen them.
- */
-export function asPackageDriver(driver: string): Driver {
-  return {
-    name: driver,
-    accepts: [packageKey],
-    needs: [],
-    hosts: false,
-    secret: (setting) => setting === packageKey,
-    fake: 'optional',
-    connector: true,
-  }
-}
-
-/**
- * The connections with the hosts of each connector package connection filled in: the hosts its
- * package declares and no other, since a connection cannot widen them.
- */
-export function withPackageHosts(
-  connections: Connections,
-  packages: readonly ConnectorPackage[],
-): Connections {
-  const hosts = new Map(packages.map(({ block }) => [block.driver, [...block.hosts].sort()]))
-  const filled = Object.entries(connections.connections).map(
-    ([name, connection]): [string, Connection] => {
-      const declared = hosts.get(connection.driver)
-      return [name, declared === undefined ? connection : { ...connection, hosts: declared }]
-    },
-  )
-  return { ...connections, connections: Object.fromEntries(filled) }
-}
+export {
+  asPackageDriver,
+  withPackageConnections as withPackageHosts,
+} from './package-connection.js'

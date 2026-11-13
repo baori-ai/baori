@@ -80,6 +80,26 @@
     "source": {
       "$ref": "#/$defs/source"
     },
+    "signIn": {
+      "$ref": "#/$defs/signIn"
+    },
+    "headers": {
+      "type": "object",
+      "description": "Fixed request headers every live call of the package carries, such as the API version the schemas were written against. Never a credential.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9-]*$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 200
+      }
+    },
+    "siteHost": {
+      "type": "string",
+      "pattern": "^\\.[a-z0-9][a-z0-9.-]*$",
+      "description": "The ending of the one host each connection names in its site setting, such as .sharepoint.com, for a far side that serves each customer from their own host. The named host joins the connection's hosts."
+    },
     "suite": {
       "type": "integer",
       "minimum": 1,
@@ -299,6 +319,10 @@
             "deleted": {
               "$ref": "#/$defs/fieldName",
               "description": "The field of each listed document that is true when it was deleted at the source."
+            },
+            "name": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The field of each listed document that holds its name as people know it, shown in the sync report. Left out, the id."
             }
           }
         },
@@ -317,10 +341,102 @@
             "id": {
               "$ref": "#/$defs/fieldName",
               "description": "The input field that takes the document id."
+            },
+            "body": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The output field that holds the document's text. Left out, the first text field that is not the id."
+            },
+            "media": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The output field that holds the document's media type, which decides how sync reads it. Left out, the text is read as plain text."
             }
           }
         }
       }
+    },
+    "signIn": {
+      "description": "How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "key"
+            },
+            "header": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9-]*$",
+              "description": "The header the key is sent in. Left out, Authorization."
+            },
+            "prefix": {
+              "type": "string",
+              "pattern": "^[A-Za-z]*$",
+              "description": "The word before the key in the header, such as Bearer. Left out, Bearer for Authorization and none for another header."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "authorize", "token", "scopes"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "person"
+            },
+            "authorize": {
+              "type": "string",
+              "pattern": "^https://[a-z0-9][a-z0-9.-]*(/[A-Za-z0-9._~{}/-]*)?$",
+              "maxLength": 300,
+              "description": "The address the person signs in at."
+            },
+            "token": {
+              "type": "string",
+              "pattern": "^https://[a-z0-9][a-z0-9.-]*(/[A-Za-z0-9._~{}/-]*)?$",
+              "maxLength": 300,
+              "description": "The address the guard renews the access token at from the refresh token."
+            },
+            "scopes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9:/._-]+$",
+                "maxLength": 200
+              },
+              "uniqueItems": true,
+              "description": "The scopes the sign-in asks for, and no other."
+            },
+            "picker": {
+              "type": "boolean",
+              "description": "True when the person picks the files the connection may read, as a file-only scope needs."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "token", "scope"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "client-credentials"
+            },
+            "token": {
+              "type": "string",
+              "pattern": "^https://[a-z0-9][a-z0-9.-]*(/[A-Za-z0-9._~{}/-]*)?$",
+              "maxLength": 300,
+              "description": "The token address, naming {tenant} where the connection's tenant goes."
+            },
+            "scope": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9:/._-]+$",
+              "maxLength": 200,
+              "description": "The one scope the token is asked for."
+            }
+          }
+        }
+      ]
     }
   }
 }

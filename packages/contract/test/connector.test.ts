@@ -131,3 +131,65 @@ void test('FR-13: a source with no deletion field, no resume marker or an unknow
   const noRead = { changes: source.changes }
   assert.equal(checkConnector({ ...block('connector-source.json'), source: noRead }).ok, false)
 })
+
+void test('FR-20: a package signs in by key, by a person with a refresh token, or by client credentials', () => {
+  const signIns = [
+    { kind: 'key', header: 'Authorization', prefix: 'Bearer' },
+    {
+      kind: 'person',
+      authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
+      token: 'https://oauth2.googleapis.com/token',
+      scopes: ['https://www.googleapis.com/auth/drive.file'],
+      picker: true,
+    },
+    {
+      kind: 'client-credentials',
+      token: 'https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token',
+      scope: 'https://graph.microsoft.com/.default',
+    },
+  ]
+  for (const signIn of signIns) {
+    const result = checkConnector({
+      ...block('connector-source.json'),
+      signIn,
+      headers: { 'Notion-Version': '2022-06-28' },
+    })
+    assert.ok(result.ok, result.ok ? signIn.kind : explain(result.problems))
+  }
+  const site = checkConnector({ ...block('connector-source.json'), siteHost: '.sharepoint.com' })
+  assert.ok(site.ok)
+})
+
+void test('FR-20: a sign-in with an unknown kind, a plain http token address, no scopes or a secret value is refused', () => {
+  const bad = [
+    { kind: 'password' },
+    {
+      kind: 'person',
+      authorize: 'https://a.example/auth',
+      token: 'http://a.example/token',
+      scopes: ['x'],
+    },
+    {
+      kind: 'person',
+      authorize: 'https://a.example/auth',
+      token: 'https://a.example/token',
+      scopes: [],
+    },
+    { kind: 'client-credentials', token: 'https://a.example/token', scope: 'x', secret: 'abc' },
+  ]
+  for (const signIn of bad)
+    assert.equal(checkConnector({ ...block('connector-source.json'), signIn }).ok, false)
+  assert.equal(
+    checkConnector({ ...block('connector-source.json'), siteHost: 'sharepoint.com' }).ok,
+    false,
+  )
+})
+
+void test('FR-20: the source read block names the fields holding the text and its media type', () => {
+  const source = block('connector-source.json').source as Doc
+  const read = { ...(source.read as Doc), body: 'content', media: 'mimeType' }
+  const result = checkConnector({ ...block('connector-source.json'), source: { ...source, read } })
+  assert.ok(result.ok, result.ok ? '' : explain(result.problems))
+  const wrong = { ...source, read: { ...read, media: 'mime type' } }
+  assert.equal(checkConnector({ ...block('connector-source.json'), source: wrong }).ok, false)
+})
