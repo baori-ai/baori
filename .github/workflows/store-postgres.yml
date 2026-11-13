@@ -1,0 +1,33 @@
+name: store-postgres
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  postgres-conformance:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: baori
+          POSTGRES_PASSWORD: baori
+          POSTGRES_DB: baori
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U baori"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 30
+    env:
+      BAORI_STORE_POSTGRES_URL: postgres://baori:baori@127.0.0.1:5432/baori?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: runtime/go.mod
+      - name: Postgres store conformance
+        working-directory: runtime
+        run: go test -race -count=1 -v ./internal/store/postgres/...
