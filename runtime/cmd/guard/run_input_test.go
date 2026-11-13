@@ -122,3 +122,18 @@ func TestAC8TheGuardSealsTheRunInputsOfItsEmbeddedStore(t *testing.T) {
 		t.Fatalf("got %v (%v)", run.Input, err)
 	}
 }
+
+func TestAC8AStoreWhoseRunInputKeyIsBrokenDoesNotOpen(t *testing.T) {
+	s := storeIn(t)
+	path := filepath.Join(filepath.Dir(s.options.store), inputKeyFile)
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("not a key"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.options.storeConfig = filepath.Join(t.TempDir(), "none.json")
+	if _, err := openStore(t.Context(), s, nil); err == nil || !strings.Contains(err.Error(), "restore it") {
+		t.Fatalf("a store whose input key is broken opened: %v", err)
+	}
+}

@@ -2,14 +2,18 @@ package main
 
 import (
 	"context"
+	"os"
+	"reflect"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/server"
 )
 
 const pinnedModel = "x:m"
@@ -77,5 +81,33 @@ func TestFR9ALiveGuardReadsAConnectionSourceThroughItsPackageAndAFolderFromThePr
 	}
 	if _, ok := readers[1].(knowledge.Connection); !ok {
 		t.Fatal("the drive source is not read through its package")
+	}
+}
+
+func TestAC33TheSyncServiceFindsALoadedSetAndPricesAndEmbedsOnlyItsPinnedModel(t *testing.T) {
+	plans := server.NewPlans(os.DirFS(plansDir(t)), func(*plan.Plan) error { return nil })
+	if err := plans.Reload(); err != nil {
+		t.Fatalf("loading the plans: %v", err)
+	}
+	model := models.Embedding{Model: "m", Dimensions: 2, Connection: shopName, Price: models.Price{In: 1, Currency: "USD"}}
+	known := &knowledgestep.Store{Driver: knowledgefake.New(), Meaning: &knowledgestep.Meaning{
+		Models:    map[string]models.Embedding{pinnedModel: model},
+		Embedders: map[string]models.Embedder{shopName: sizedEmbedder{2, models.OutcomeAnswered}},
+	}}
+	service := syncsOf(serving{clock: fixedClock{}}, plans, engineParts{knowledge: known}, nil)
+	set, found := service.Sets("policies")
+	_, other := service.Sets("nothing")
+	if !found || other || set.Set != "policies" || service.Now == nil {
+		t.Fatalf("the sets found are wrong: %v, %v", set, other)
+	}
+	pinned, unpinned := &plan.Step{Embedding: pinnedModel}, &plan.Step{}
+	given := []bool{
+		service.Pricing(pinned) != nil, service.Pricing(unpinned) != nil,
+		service.Embed(pinned) != nil, service.Embed(unpinned) != nil,
+	}
+	delete(known.Meaning.Embedders, shopName)
+	given = append(given, service.Embed(pinned) != nil)
+	if !reflect.DeepEqual(given, []bool{true, false, true, false, false}) {
+		t.Fatalf("pricing and embedders given for the pinned model only, with a connection that embeds: %v", given)
 	}
 }
