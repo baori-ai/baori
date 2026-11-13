@@ -180,6 +180,10 @@
             "type": "string",
             "enum": ["public", "internal", "personal", "secret"]
           }
+        },
+        "query": {
+          "type": "boolean",
+          "description": "True for a read tool whose operation is a POST that only queries, such as a database query, so the build lets it read."
         }
       }
     },
@@ -305,8 +309,10 @@
               "description": "The input field that takes the resume marker; left out on the first call."
             },
             "next": {
-              "$ref": "#/$defs/fieldName",
-              "description": "The output field that holds the marker to send next time."
+              "type": "string",
+              "pattern": "^[A-Za-z_@][A-Za-z0-9_.@]*$",
+              "maxLength": 64,
+              "description": "The output field that holds the marker of the next page, or of the next sync when no done field is named. A link is read for its token parameter."
             },
             "items": {
               "$ref": "#/$defs/fieldName",
@@ -323,6 +329,24 @@
             "name": {
               "$ref": "#/$defs/fieldName",
               "description": "The field of each listed document that holds its name as people know it, shown in the sync report. Left out, the id."
+            },
+            "media": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The field of each listed document that holds its media type, which decides whether it is read or exported."
+            },
+            "done": {
+              "type": "string",
+              "pattern": "^[A-Za-z_@][A-Za-z0-9_.@]*$",
+              "maxLength": 64,
+              "description": "The output field that holds the marker to keep once no page is left. Left out, the last next."
+            },
+            "location": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The input field that takes the source's place, such as a database or drive id, from the Knowledge class."
+            },
+            "full": {
+              "type": "boolean",
+              "description": "True when each sync lists every document from the start, the marker only turning pages, so a document no longer listed counts as deleted."
             }
           }
         },
@@ -349,8 +373,34 @@
             "media": {
               "$ref": "#/$defs/fieldName",
               "description": "The output field that holds the document's media type, which decides how sync reads it. Left out, the text is read as plain text."
+            },
+            "export": {
+              "type": "object",
+              "required": ["tool", "id", "type"],
+              "additionalProperties": false,
+              "description": "The read tool that exports a document kept in the far side's own format, such as a Google Doc, as a type sync reads.",
+              "properties": {
+                "tool": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "maxLength": 64,
+                  "description": "A read tool of this package, by name."
+                },
+                "id": {
+                  "$ref": "#/$defs/fieldName"
+                },
+                "type": {
+                  "$ref": "#/$defs/fieldName",
+                  "description": "The input field that takes the media type to export as."
+                }
+              }
             }
           }
+        },
+        "server": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9][a-z0-9.-]*$",
+          "description": "The address the two read tools' paths are called at, one of the package's hosts."
         }
       }
     },

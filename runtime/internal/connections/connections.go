@@ -57,25 +57,38 @@ type SignIn struct {
 type Source struct {
 	Changes SourceChanges `json:"changes"`
 	Read    SourceRead    `json:"read"`
+	Server  string        `json:"server,omitempty"`
 }
 
 // SourceChanges names the changes tool and its fields.
 type SourceChanges struct {
-	Tool    string `json:"tool"`
-	Marker  string `json:"marker"`
-	Next    string `json:"next"`
-	Items   string `json:"items"`
-	ID      string `json:"id"`
-	Deleted string `json:"deleted"`
-	Name    string `json:"name,omitempty"`
+	Tool     string `json:"tool"`
+	Marker   string `json:"marker"`
+	Next     string `json:"next"`
+	Items    string `json:"items"`
+	ID       string `json:"id"`
+	Deleted  string `json:"deleted"`
+	Name     string `json:"name,omitempty"`
+	Media    string `json:"media,omitempty"`
+	Done     string `json:"done,omitempty"`
+	Location string `json:"location,omitempty"`
+	Full     bool   `json:"full,omitempty"`
 }
 
 // SourceRead names the read tool and its fields.
 type SourceRead struct {
-	Tool  string `json:"tool"`
-	ID    string `json:"id"`
-	Body  string `json:"body,omitempty"`
-	Media string `json:"media,omitempty"`
+	Tool   string        `json:"tool"`
+	ID     string        `json:"id"`
+	Body   string        `json:"body,omitempty"`
+	Media  string        `json:"media,omitempty"`
+	Export *SourceExport `json:"export,omitempty"`
+}
+
+// SourceExport names the read tool that exports a document kept in the far side's own format as a type sync reads.
+type SourceExport struct {
+	Tool string `json:"tool"`
+	ID   string `json:"id"`
+	Type string `json:"type"`
 }
 
 // Signing is how what a connection's far side sends is verified, by name only: the scheme and the env key of the

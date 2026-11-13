@@ -17,9 +17,12 @@ export function connectorDriverOf(name: string): string | undefined {
 export function sourceProblem(block: ConnectorMetadata): string | undefined {
   const { source } = block
   if (source === undefined) return undefined
-  const bad = [source.changes.tool, source.read.tool].find(
-    (tool) => block.tools[tool]?.access !== 'read',
-  )
+  const named = [
+    source.changes.tool,
+    source.read.tool,
+    ...(source.read.export ? [source.read.export.tool] : []),
+  ]
+  const bad = named.find((tool) => block.tools[tool]?.access !== 'read')
   return bad === undefined
     ? undefined
     : `its source names the tool ${bad}, which is not a read tool of the package`

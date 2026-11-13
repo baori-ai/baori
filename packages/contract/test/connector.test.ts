@@ -114,6 +114,7 @@ void test('FR-13: a connector can declare the source ability, naming what lists 
       deleted: 'removed',
     },
     read: { tool: 'read-file', id: 'fileId' },
+    server: 'https://api.docs.example',
   })
   assert.equal(block().source, undefined)
 })
