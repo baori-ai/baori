@@ -14,7 +14,7 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
   ```
 
   `baori build` writes `.baori/store.json`; a missing connection, a connection that is not postgres, or any other field is a build error. TLS verifies the server certificate unless the url names an `sslmode`. Errors and doctor show the connection name, never the url.
-- **Memory.** `--store memory` keeps everything in the guard process. Go tests use it, and `baori dev` passes it when `BAORI_STORE=memory` is set, as the test harness does, so tests stay fast, write nothing and can run several dev sessions in one project.
+- **Memory.** `--store memory` keeps everything in the guard process. Go tests use it. `baori dev` never passes it: each root test dev run gets its own copy of the project, so it opens its own `storage/baori.db`. An empty `--store` is refused with a sentence rather than kept in memory.
 
 ## Git
 

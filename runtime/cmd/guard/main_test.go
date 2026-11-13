@@ -135,7 +135,7 @@ func options(t *testing.T) serveOptions {
 	t.Helper()
 	gone := httptest.NewServer(http.NotFoundHandler())
 	gone.Close()
-	return serveOptions{plans: plansDir(t), worker: gone.URL, mode: "fakes"}
+	return serveOptions{plans: plansDir(t), worker: gone.URL, mode: "fakes", store: storeMemory}
 }
 
 func listen(t *testing.T) net.Listener {
@@ -333,7 +333,7 @@ func TestServeSweepsSoAnUnansweredApprovalStopsItsRun(t *testing.T) {
 	if err := os.WriteFile(routes, []byte(timedRoute), 0o600); err != nil {
 		t.Fatalf("writing the routes: %v", err)
 	}
-	opts := serveOptions{plans: dir, entries: routes, worker: worker.URL, mode: "fakes"}
+	opts := serveOptions{plans: dir, entries: routes, worker: worker.URL, mode: "fakes", store: storeMemory}
 	owner.Go(func() { _ = serve(ctx, listener, serving{options: opts, logger: discard()}) })
 	defer owner.Wait()
 	defer cancel()
