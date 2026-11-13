@@ -43,6 +43,7 @@ type Store struct {
 
 	mu     sync.Mutex
 	seeded map[string]bool
+	swept  time.Time
 }
 
 // SubjectKey is the key subject ids are digested under, so a digest in an event matches the key of the record. A
@@ -70,14 +71,26 @@ func (s *Store) Missing() error {
 	return fmt.Errorf("%w; %s", ErrNoStore, s.why())
 }
 
-// Sweep removes the records past their date at now, so a running guard applies keepDays. A guard with no memory driver
-// has nothing to sweep.
+// Sweep removes the records past their date at now, so a running guard applies keepDays. It scans the store at most
+// once each memory.SweepEvery, however often the engine's expiry clock calls it. A guard with no memory driver has
+// nothing to sweep.
 func (s *Store) Sweep(ctx context.Context, now time.Time) error {
-	if s == nil || s.Driver == nil {
+	if s == nil || s.Driver == nil || !s.sweepDue(now) {
 		return nil
 	}
 	_, err := memory.Sweep(ctx, s.Driver, memory.DefaultTenant, now)
 	return err
+}
+
+// sweepDue says whether a scan is due at now, and marks it taken when it is.
+func (s *Store) sweepDue(now time.Time) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.swept.IsZero() && now.Before(s.swept.Add(memory.SweepEvery)) {
+		return false
+	}
+	s.swept = now
+	return true
 }
 
 // Unsealable refuses a memory step in live mode when its shape keeps personal fields and the guard has no key to seal

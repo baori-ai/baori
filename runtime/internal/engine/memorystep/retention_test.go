@@ -63,3 +63,27 @@ func TestTheSweepRemovesTheRecordsPastTheirDateAndAStoreWithNoDriverHasNoneToSwe
 		t.Fatal(err)
 	}
 }
+
+func TestTheSweepScansTheStoreAtMostOnceEachSweepEvery(t *testing.T) {
+	driver := fake.New()
+	store := storeOn(t, driver, false)
+	written := time.Date(2026, 11, 12, 9, 0, 0, 0, time.UTC)
+	ctx := context.Background()
+	first := written.AddDate(0, 0, 3)
+	if err := store.Sweep(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	run(t, store, keptFor(plan.VerbRemember, 1, written, "op-1"))
+	if err := store.Sweep(ctx, first.Add(memory.SweepEvery-time.Millisecond)); err != nil {
+		t.Fatal(err)
+	}
+	if count, _ := driver.Count(ctx, wire.CountOf{Tenant: memory.DefaultTenant}); count != 1 {
+		t.Fatalf("a sweep inside SweepEvery scanned the store: %d left", count)
+	}
+	if err := store.Sweep(ctx, first.Add(memory.SweepEvery)); err != nil {
+		t.Fatal(err)
+	}
+	if count, _ := driver.Count(ctx, wire.CountOf{Tenant: memory.DefaultTenant}); count != 0 {
+		t.Fatalf("a sweep after SweepEvery kept %d records past their date", count)
+	}
+}
