@@ -5,6 +5,7 @@ const postgres = 'internal/store/postgres/'
 const sqlstore = 'internal/store/sqlstore/'
 const guard = 'cmd/guard/'
 const step = 'internal/engine/knowledgestep/'
+const kn = 'internal/knowledge/'
 
 optInProofs({
   'AC-1': [
@@ -30,8 +31,30 @@ optInProofs({
     `${embedded}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnTheEmbeddedStore`,
     `${postgres}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnPostgres`,
   ],
+  'AC-5': [
+    `${kn}TestAC5AC6AC32ADeclinedGoAheadEmbedsNothingFindsByWordsAndShowsTheSameReportAgain`,
+  ],
+  'AC-6': [
+    `${kn}TestAC5AC6AC32ADeclinedGoAheadEmbedsNothingFindsByWordsAndShowsTheSameReportAgain`,
+  ],
+  'AC-32': [
+    `${kn}TestAC5AC6AC32ADeclinedGoAheadEmbedsNothingFindsByWordsAndShowsTheSameReportAgain`,
+  ],
+  'AC-36': [`${kn}TestAC36AC28AnUnchangedSourceWritesNothingAndAStoppedSyncNeverPaysTwice`],
+  'AC-28': [`${kn}TestAC36AC28AnUnchangedSourceWritesNothingAndAStoppedSyncNeverPaysTwice`],
+  'AC-11': [`${kn}TestAC11ADocumentDeletedAtItsSourceIsNoLongerFound`],
+  'AC-23': [`${kn}TestAC23APersonalValueIsNamedByDocumentAndKindNeverByValue`],
+  'AC-24': [
+    `${kn}TestAC24AC25AC42RefusedAndUnreadDocumentsAreNamedAndTheSyncGoesOn`,
+    `${kn}TestAC24ALinkOutOfTheFolderIsRefusedAndNothingOutsideIsRead`,
+  ],
+  'AC-25': [`${kn}TestAC24AC25AC42RefusedAndUnreadDocumentsAreNamedAndTheSyncGoesOn`],
+  'AC-42': [`${kn}TestAC24AC25AC42RefusedAndUnreadDocumentsAreNamedAndTheSyncGoesOn`],
+  'AC-27': [`${kn}TestAC27AC56AnUnreachableSourceIsNamedTheOthersSyncAndTheEventHoldsCountsOnly`],
+  'AC-56': [`${kn}TestAC27AC56AnUnreachableSourceIsNamedTheOthersSyncAndTheEventHoldsCountsOnly`],
   'AC-17': [`${step}TestAC17AC45ASearchByMeaningFindsTheReturnsPassageAndMetersTheEmbeddingOnce`],
   'AC-22': [
+    `${kn}TestAC22APersonalSetIsWordsOnlyUnlessItsClassDeclaresTheOverride`,
     `${step}TestAC49Check8FakesModeAndWordsOnlySetsNeverCallAModelForSearch`,
     `${step}TestAC22APersonalSetWithTheOverrideIsEmbedded`,
   ],
