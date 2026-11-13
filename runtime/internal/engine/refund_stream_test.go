@@ -12,8 +12,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
-// refundStreamDir holds the refund streams captured from main at 190c080, before a skipped approval bound its write,
-// with only the ids, titles, lookup inputs and fraud reads the refund agent renamed since mapped by hand.
+// refundStreamDir holds the refund streams captured again when the refund flow gained its recall, search and remember,
+// so the customer id shows as its digest and the kept lines run on the bench's fake stores.
 const refundStreamDir = "testdata/refund-streams"
 
 // playRefund runs the refund example to its end at one order total, with the answers each total asks for.

@@ -1,7 +1,11 @@
 import { missingCondition, misplacedModifier } from '../errors/flow.js'
 
 /** The kinds of line a flow records. */
-type NodeKind = 'step' | 'parallel' | 'gate' | 'approval' | 'notify' | 'wait'
+export type NodeKind =
+  'step' | 'parallel' | 'gate' | 'approval' | 'notify' | 'wait' | 'memory' | 'knowledge'
+
+/** What a memory or knowledge line does. */
+export type Verb = 'recall' | 'remember' | 'forget' | 'search'
 
 /** A mapping, condition, show or message: recorded, never run in the flow builder. */
 export type Fn = (c: never) => unknown
@@ -55,6 +59,11 @@ export interface FlowNode {
   readonly escalateAfter?: Duration
   readonly pause?: Pause
   readonly entries?: readonly FlowNode[]
+  readonly verb?: Verb
+  readonly about?: Fn
+  readonly increment?: readonly string[]
+  readonly appendTo?: readonly string[]
+  readonly question?: Fn
 }
 
 /** What a modifier changes on its line. */
@@ -67,18 +76,32 @@ export interface FlowRecord {
   readonly onFailed: Otherwise | undefined
 }
 
-const anyLine: readonly NodeKind[] = ['step', 'parallel', 'gate', 'approval', 'notify', 'wait']
+const anyLine: readonly NodeKind[] = [
+  'step',
+  'parallel',
+  'gate',
+  'approval',
+  'notify',
+  'wait',
+  'memory',
+  'knowledge',
+]
 const ending: readonly NodeKind[] = ['step', 'gate', 'approval']
+const stores: readonly NodeKind[] = ['memory', 'knowledge']
 
 const applies = {
   title: anyLine,
   as: anyLine,
-  with: ['step'],
-  when: ['step', 'approval', 'notify'],
-  optional: ['step'],
+  with: ['step', 'memory'],
+  when: ['step', 'approval', 'notify', ...stores],
+  optional: ['step', ...stores],
   tries: ['step'],
   orUse: ['step'],
-  orContinue: ['step'],
+  orContinue: ['step', ...stores],
+  about: stores,
+  increment: ['memory'],
+  append: ['memory'],
+  for: ['knowledge'],
   orStop: ending,
   orHandOver: ending,
   within: ['approval'],
@@ -97,7 +120,17 @@ export function amended(node: FlowNode | undefined, modifier: Modifier, patch: P
   if (!allowed.includes(node.kind)) {
     throw misplacedModifier({ modifier, line: node.line, kind: node.kind, allowed })
   }
-  return { ...node, ...patch }
+  return {
+    ...node,
+    ...patch,
+    ...grown(node, patch, 'increment'),
+    ...grown(node, patch, 'appendTo'),
+  }
+}
+
+function grown(node: FlowNode, patch: Patch, name: 'increment' | 'appendTo'): Patch {
+  const added = patch[name]
+  return added === undefined ? {} : { [name]: [...(node[name] ?? []), ...added] }
 }
 
 /** A condition from the label-first or the plain form. */

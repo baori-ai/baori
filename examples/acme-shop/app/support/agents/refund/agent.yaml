@@ -27,6 +27,8 @@ input: Ticket # exported from the agent's code
 output: RefundResult
 
 connections: [shop:read, payments:write, anthropic:read] # <connection>:<access>; write does not cover read
+memory: [customer-notes:read, customer-notes:write]
+knowledge: [policies:read]
 
 tools:
   lookup-order: read
@@ -78,6 +80,9 @@ approvals:
     email: true
 
 notifications:
+  second-contact:
+    slack: '#support'
+    dataClasses: [internal]
   refund-issued:
     slack: '#support'
     dataClasses: [internal]

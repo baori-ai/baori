@@ -43,6 +43,7 @@ export function runtimeAjv(schema: object): Ajv2020 {
     ],
   })
   ajv.addKeyword({ keyword: 'dataClass', schemaType: 'string', valid: true })
+  ajv.addKeyword({ keyword: 'untrusted', schemaType: 'boolean', valid: true })
   ajv.addKeyword('example')
   for (const key of vendorKeys(schema)) ajv.addKeyword(key)
   return ajv

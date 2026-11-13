@@ -513,7 +513,12 @@
             "budget.raised",
             "model.text",
             "connector.called",
-            "approval.answer_refused"
+            "approval.answer_refused",
+            "memory.recalled",
+            "memory.remembered",
+            "memory.forgotten",
+            "knowledge.searched",
+            "knowledge.synced"
           ]
         },
         "value": {
@@ -784,6 +789,58 @@
             "properties": {
               "value": {
                 "$ref": "#/$defs/connectorCalled"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "enum": [
+                  "memory.recalled",
+                  "memory.remembered",
+                  "memory.forgotten"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/memoryValue"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "knowledge.searched"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/knowledgeSearched"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "knowledge.synced"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/knowledgeSynced"
               }
             }
           }
@@ -1421,6 +1478,202 @@
         "reason": {
           "type": "string",
           "description": "Why the guard refused, on a refusal."
+        }
+      }
+    },
+    "memoryValue": {
+      "type": "object",
+      "required": [
+        "step",
+        "memory",
+        "verb",
+        "fields"
+      ],
+      "additionalProperties": false,
+      "description": "One memory line the guard ran: memory.recalled, memory.remembered or memory.forgotten. It names the memory, the subject's kind and digest and the fields touched, never the subject id and never a field's value; content goes with the step's own input and output as captureContent allows.",
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "memory": {
+          "$ref": "plan.json#/$defs/memoryName"
+        },
+        "verb": {
+          "type": "string",
+          "enum": [
+            "recall",
+            "remember",
+            "forget"
+          ]
+        },
+        "subjectKind": {
+          "$ref": "plan.json#/$defs/subjectKind",
+          "description": "Absent for a memory with no subject."
+        },
+        "subjectDigest": {
+          "$ref": "plan.json#/$defs/subjectDigest",
+          "description": "The subject as the guard keys it. Absent for a memory with no subject."
+        },
+        "fields": {
+          "$ref": "plan.json#/$defs/fieldNames",
+          "description": "The fields recalled, written, counted or appended."
+        },
+        "dataClasses": {
+          "type": "object",
+          "description": "The data class of each field touched, by field name, so the view can say it in words and colour.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "$ref": "plan.json#/$defs/dataClass"
+          }
+        },
+        "untrusted": {
+          "$ref": "plan.json#/$defs/fieldNames",
+          "description": "The fields whose value is untrusted, as the flow line that wrote them was."
+        },
+        "defaults": {
+          "type": "boolean",
+          "description": "Recall found no record, so the fields are the shape's defaults: nothing remembered yet."
+        },
+        "wouldRemember": {
+          "type": "boolean",
+          "description": "A fakes, replay or test run: the guard wrote nothing to a real store, and the view says would remember."
+        },
+        "marker": {
+          "type": "boolean",
+          "description": "The subject carries the do-not-remember marker, so nothing was written."
+        },
+        "store": {
+          "type": "string",
+          "description": "The store the memory lives in, by its driver name."
+        },
+        "keepDays": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many days the record is kept after its last write. Absent means kept until forgotten."
+        },
+        "lastWritten": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the record was last written before this line. Absent when it never was."
+        }
+      }
+    },
+    "passageRef": {
+      "type": "object",
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false,
+      "description": "One passage a search used, by id and version, never its text.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The passage's address: the document title and the headings above it."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The version of the document the passage was cut from."
+        },
+        "source": {
+          "type": "string",
+          "description": "The source the document came from: a folder path, or a link into a connection. Absent when the source gives no link."
+        },
+        "dataClass": {
+          "$ref": "plan.json#/$defs/dataClass"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How well the passage fits the question."
+        }
+      }
+    },
+    "knowledgeSearched": {
+      "type": "object",
+      "required": [
+        "step",
+        "set",
+        "passages"
+      ],
+      "additionalProperties": false,
+      "description": "One search the guard ran. It lists the passages used by id and version, never the text, the question or a subject id. An empty list means no passage fitted well enough.",
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "set": {
+          "$ref": "plan.json#/$defs/knowledgeName"
+        },
+        "subjectKind": {
+          "$ref": "plan.json#/$defs/subjectKind",
+          "description": "The kind of subject a filtered search was limited to."
+        },
+        "subjectDigest": {
+          "$ref": "plan.json#/$defs/subjectDigest",
+          "description": "The subject a filtered search was limited to, as the guard keys it."
+        },
+        "passages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/passageRef"
+          }
+        },
+        "search": {
+          "type": "string",
+          "enum": [
+            "words",
+            "meaning"
+          ],
+          "description": "Search by words, or by meaning combined with words when an embedding model is configured."
+        },
+        "budgetKb": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The budget the result was filled to."
+        },
+        "store": {
+          "type": "string",
+          "description": "The store the set lives in, by its driver name."
+        }
+      }
+    },
+    "knowledgeSynced": {
+      "type": "object",
+      "required": [
+        "set",
+        "documents"
+      ],
+      "additionalProperties": false,
+      "description": "A knowledge set read in from its sources: how many documents and passages, and how many were removed because their source no longer has them. Counts only, never a title or text.",
+      "properties": {
+        "set": {
+          "$ref": "plan.json#/$defs/knowledgeName"
+        },
+        "source": {
+          "type": "string",
+          "description": "The one source read in, when the sync was of one source."
+        },
+        "documents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unstructured": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Documents with no headings, worth fixing at the source."
         }
       }
     }

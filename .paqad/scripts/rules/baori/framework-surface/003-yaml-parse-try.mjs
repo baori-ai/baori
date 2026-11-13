@@ -71,7 +71,7 @@ const yamlParseCalls = (text, code) => {
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SOURCE = /^packages\/[^/]+\/src\/.*\.(ts|mts|js|mjs)$/;
-const SKIP = /(^|\/)__fixtures__\/|\.(test|spec)\.[cm]?[jt]s$/;
+const SKIP = /^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|\.(test|spec)\.[cm]?[jt]s$/;
 const POSITION = /\blinePos\b|\.line\b|\bcolumn\b|\bcol\b/;
 
 const blocks = (code) => {

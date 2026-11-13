@@ -24,7 +24,7 @@ const withTool = (change: Doc): Doc => {
 }
 
 void test('AC-56: both example connector blocks pass checkConnector', () => {
-  for (const name of ['connector.json', 'connector-chat.json']) {
+  for (const name of ['connector.json', 'connector-chat.json', 'connector-source.json']) {
     const result = checkConnector(block(name))
     assert.ok(result.ok, result.ok ? name : explain(result.problems))
   }
@@ -99,4 +99,35 @@ void test('AC-24: a webhook block names a known scheme and an env key, never a v
   assert.equal(checkConnector(unknown).ok, false)
   const value = { ...block(), webhook: { signing: 'stripe', secret: 'fake-secret-value' } }
   assert.equal(checkConnector(value).ok, false)
+})
+
+void test('FR-13: a connector can declare the source ability, naming what lists changes and what reads one document', () => {
+  const result = checkConnector(block('connector-source.json'))
+  assert.ok(result.ok, result.ok ? '' : explain(result.problems))
+  assert.deepEqual(result.value.source, {
+    changes: {
+      tool: 'list-changes',
+      marker: 'cursor',
+      next: 'nextCursor',
+      items: 'changes',
+      id: 'fileId',
+      deleted: 'removed',
+    },
+    read: { tool: 'read-file', id: 'fileId' },
+  })
+  assert.equal(block().source, undefined)
+})
+
+void test('FR-13: a source with no deletion field, no resume marker or an unknown field is refused', () => {
+  const source = block('connector-source.json').source as { changes: Doc; read: Doc }
+  for (const field of ['marker', 'next', 'deleted']) {
+    const changes = { ...source.changes }
+    Reflect.deleteProperty(changes, field)
+    const broken = { ...block('connector-source.json'), source: { ...source, changes } }
+    assert.equal(checkConnector(broken).ok, false, field)
+  }
+  const extra = { ...source, write: { tool: 'x' } }
+  assert.equal(checkConnector({ ...block('connector-source.json'), source: extra }).ok, false)
+  const noRead = { changes: source.changes }
+  assert.equal(checkConnector({ ...block('connector-source.json'), source: noRead }).ok, false)
 })

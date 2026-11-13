@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { AiStep } from 'baori'
 
+import { Cited } from '../schemas/Cited.js'
 import { Reply } from '../schemas/Reply.js'
 
 export class DraftRefundReply extends AiStep {
@@ -11,6 +12,8 @@ export class DraftRefundReply extends AiStep {
     name: z.string().meta({ dataClass: 'personal' }),
     orderId: z.string(),
     amount: z.number(),
+    contacts: z.number(),
+    policies: z.array(Cited),
   })
   readonly output = Reply
 }

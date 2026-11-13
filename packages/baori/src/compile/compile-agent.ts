@@ -15,6 +15,8 @@ import { invalidPlan } from '../errors/flow.js'
 import { runConfig } from './config/run-config.js'
 import { loadProject } from '../project/load-project.js'
 import { buildInChild } from './evaluate/run-child.js'
+import { checkOwnGrants } from './memory/grants.js'
+import { checkShapeRecords } from './memory/shape-record.js'
 import { unusedDeclarations, type CompileWarning } from './unused.js'
 
 /**
@@ -59,6 +61,7 @@ export async function compileWithWarnings(options: CompileOptions): Promise<Comp
     manifest: project.manifest(options.agent),
   }
   checkConnectorGrants(granting, connections, tools)
+  checkOwnGrants(project, options.agent)
   const file = resolve(project.root, options.module ?? project.classFile(options.agent))
   const plan = (await buildInChild({
     root: project.root,
@@ -72,6 +75,7 @@ export async function compileWithWarnings(options: CompileOptions): Promise<Comp
   const checked = checkPlan(plan)
   if (!checked.ok)
     throw invalidPlan(classOf(options, file), explain(checked.problems).replace(/\n/g, '; '))
+  checkShapeRecords(project.root, checked.value)
   return {
     plan: checked.value,
     warnings: unusedDeclarations(project, options.agent, checked.value),

@@ -82,17 +82,20 @@ const ReasonBudget = "budget"
 
 // StepResult is what a step left behind: enough to skip it and rebuild the context on resume.
 type StepResult struct {
-	Path       string       `json:"path"`
-	Status     string       `json:"status"`
-	Attempt    int          `json:"attempt"`
-	Input      any          `json:"input,omitempty"`
-	Output     any          `json:"output,omitempty"`
-	Untrusted  bool         `json:"untrusted,omitempty"`
-	Cost       *events.Cost `json:"cost,omitempty"`
-	Error      string       `json:"error,omitempty"`
-	Started    time.Time    `json:"started"`
-	SpanID     string       `json:"spanId,omitempty"`
-	NoFallback bool         `json:"noFallback,omitempty"`
+	Path      string `json:"path"`
+	Status    string `json:"status"`
+	Attempt   int    `json:"attempt"`
+	Input     any    `json:"input,omitempty"`
+	Output    any    `json:"output,omitempty"`
+	Untrusted bool   `json:"untrusted,omitempty"`
+	// UntrustedFields names the fields of an output that are untrusted when the output as a whole is not, as a recall
+	// gives them.
+	UntrustedFields []string     `json:"untrustedFields,omitempty"`
+	Cost            *events.Cost `json:"cost,omitempty"`
+	Error           string       `json:"error,omitempty"`
+	Started         time.Time    `json:"started"`
+	SpanID          string       `json:"spanId,omitempty"`
+	NoFallback      bool         `json:"noFallback,omitempty"`
 	// Parked names the envelope an AI step parked at, waiting for a person to raise it or stop the run.
 	Parked string `json:"parked,omitempty"`
 	// ParkedField names the field of that envelope it reached, money or tokens, the one a raise changes.

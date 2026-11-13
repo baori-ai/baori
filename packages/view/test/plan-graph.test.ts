@@ -142,7 +142,7 @@ void test('AC-43: a plan with no steps still draws entry to output', () => {
 })
 
 void test('FR-34: the step counter total counts every step of the plan', () => {
-  assert.equal(stepTotal(plan.steps), 15)
+  assert.equal(stepTotal(plan.steps), 19)
 })
 
 void test('FR-32: a step is found by its path, inside a group, a sub-agent or as a fallback', () => {

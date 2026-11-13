@@ -142,7 +142,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	if s.env == nil {
 		s.env = osEnv
 	}
-	live, record, err := liveParts(s, table)
+	p, err := enginePartsOf(s, table)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -154,7 +154,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: loadTools(s), Connector: connectorOf(s, table),
-		Models: live, Spend: record, Channels: cards,
+		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	if err := plans.Reload(); err != nil {
@@ -169,15 +169,19 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	}
 	api := server.New(server.Options{
 		Entries: routes, Clock: s.clock, Env: s.env,
-		Door: &door.Door{
-			Keys: keys.NewStore(s.options.keys), Limiter: door.NewLimiter(), Live: s.options.mode == engine.ModeLive,
-		},
+		Door:   doorOf(s),
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
-		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: live != nil,
+		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 		Answers:   cards.Desk(e, approvers.File{Path: s.options.approvers}),
+		Subjects:  subjectsOf(s, memoryStore, p),
 	})
 	return e, api, nil
+}
+
+func doorOf(s serving) *door.Door {
+	live := s.options.mode == engine.ModeLive
+	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: door.NewLimiter(), Live: live}
 }
 
 // refuseOpenRemote refuses --allow-remote while an open route is held, since a proxy makes outside callers look local.

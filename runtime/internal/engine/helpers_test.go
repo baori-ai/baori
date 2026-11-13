@@ -12,7 +12,11 @@ import (
 	"testing/synctest"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
+	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
+	memoryfake "github.com/baori-ai/baori/runtime/internal/memory/fake"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/schema/schematest"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -44,9 +48,25 @@ func newBench(t *testing.T) *bench {
 	return b
 }
 
+const (
+	shopFolder     = "../../../examples/acme-shop"
+	benchKey       = "bench key"
+	customerIDRead = "input.customerId"
+	lastTopicKey   = "lastTopic"
+	currencyKey    = "currency"
+	refundTopic    = "refund"
+	topicRead      = "type"
+)
+
 func (b *bench) newEngine(mode string) *engine.Engine {
 	return engine.New(engine.Options{
 		Store: b.store, Worker: b.stub, Hub: b.hub, Mode: mode, IDs: b.ids, Logger: slog.New(slog.DiscardHandler),
+		Memory: &memorystep.Store{
+			Driver: memoryfake.New(), Name: memoryfake.Name, Key: []byte(benchKey), Real: mode == engine.ModeLive,
+		},
+		Knowledge: &knowledgestep.Store{
+			Driver: knowledgefake.New(), Name: knowledgefake.Name, Folders: os.DirFS(shopFolder),
+		},
 	})
 }
 
@@ -60,7 +80,7 @@ func inBubble(t *testing.T, body func(b *bench)) {
 	})
 }
 
-const planHead = `{"plan":1,"agent":"demo","version":"1.0.0","steps":[`
+const planHead = `{"plan":1,"agent":"demo","version":"1.0.0","input":{},"steps":[`
 
 func planOf(t *testing.T, steps ...string) *plan.Plan {
 	t.Helper()

@@ -16,7 +16,29 @@ const (
 	KindParallel = "parallel"
 	KindSequence = "sequence"
 	KindEach     = "each"
+	// KindMemory is a flow line that recalls, remembers or forgets; the guard applies every memory rule.
+	KindMemory = "memory"
+	// KindKnowledge is a flow line that searches a knowledge set; the guard shapes and marks what comes back.
+	KindKnowledge = "knowledge"
 )
+
+// The verbs of a memory step and of a knowledge step.
+const (
+	VerbRecall   = "recall"
+	VerbRemember = "remember"
+	VerbForget   = "forget"
+	VerbSearch   = "search"
+)
+
+// Known says whether a step kind is one of the contract's; Decode refuses any other.
+func Known(kind string) bool {
+	switch kind {
+	case KindTool, KindAI, KindCode, KindGate, KindApproval, KindNotify, KindWait, KindWaitFor, KindAgent,
+		KindParallel, KindSequence, KindEach, KindMemory, KindKnowledge:
+		return true
+	}
+	return false
+}
 
 // AccessWrite marks a tool step that performs a write.
 const AccessWrite = "write"
@@ -88,4 +110,37 @@ type Step struct {
 
 	Steps       []Step `json:"steps,omitempty"`
 	Concurrency int    `json:"concurrency,omitempty"`
+
+	Memory      string          `json:"memory,omitempty"`
+	Verb        string          `json:"verb,omitempty"`
+	SubjectKind string          `json:"subjectKind,omitempty"`
+	AboutReads  []string        `json:"aboutReads,omitempty"`
+	Fields      []string        `json:"fields,omitempty"`
+	Increment   []string        `json:"increment,omitempty"`
+	Append      []string        `json:"append,omitempty"`
+	Shape       json.RawMessage `json:"shape,omitempty"`
+	KeepDays    int             `json:"keepDays,omitempty"`
+	MaxKb       int             `json:"maxKb,omitempty"`
+	Purpose     string          `json:"purpose,omitempty"`
+
+	Set          string            `json:"set,omitempty"`
+	ForReads     []string          `json:"forReads,omitempty"`
+	DataClass    string            `json:"dataClass,omitempty"`
+	Sources      []KnowledgeSource `json:"sources,omitempty"`
+	Embedding    string            `json:"embedding,omitempty"`
+	ModelShaping bool              `json:"modelShaping,omitempty"`
 }
+
+// KnowledgeSource is one source of a knowledge set: a folder in the app, or a place inside a connection.
+type KnowledgeSource struct {
+	Kind       string `json:"kind"`
+	Location   string `json:"location"`
+	Connection string `json:"connection,omitempty"`
+	DataClass  string `json:"dataClass,omitempty"`
+}
+
+// The kinds of a knowledge source.
+const (
+	SourceFolder     = "folder"
+	SourceConnection = "connection"
+)

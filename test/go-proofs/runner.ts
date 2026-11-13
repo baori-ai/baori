@@ -13,9 +13,13 @@ interface GoEvent {
   Test?: string
 }
 
+const packageOf = (name: string): string => name.slice(0, name.indexOf('/Test'))
+const topTestOf = (name: string): string =>
+  name.slice(packageOf(name).length + 1).split('/')[0] ?? ''
+
 function resultsOf(proving: readonly string[]): Promise<Map<string, string>> {
-  const packages = [...new Set(proving.map((name) => `./${dirname(name)}`))]
-  const names = [...new Set(proving.map((name) => name.slice(dirname(name).length + 1)))]
+  const packages = [...new Set(proving.map((name) => `./${packageOf(name)}`))]
+  const names = [...new Set(proving.map(topTestOf))]
   return new Promise((resolve) => {
     const args = [
       'test',

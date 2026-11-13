@@ -49,7 +49,7 @@ func findStep(t *testing.T, p *plan.Plan, path string) *plan.Step {
 // @obligation AC-1
 func TestExamplePlanDecodesWithTheFieldsTheGuardUses(t *testing.T) {
 	p := decodeExample(t)
-	if got, want := len(p.Steps), 11; got != want {
+	if got, want := len(p.Steps), 15; got != want {
 		t.Fatalf("top-level steps: got %d, want %d", got, want)
 	}
 	refund := findStep(t, p, "refund")
@@ -152,6 +152,8 @@ func TestACompiledPlanWithNoModuleDecodes(t *testing.T) {
 	}
 }
 
+const nope = "nope"
+
 // @obligation AC-1
 func TestDecodeRefusesWhatTheContractDoesNotAllow(t *testing.T) {
 	cases := []struct {
@@ -160,7 +162,7 @@ func TestDecodeRefusesWhatTheContractDoesNotAllow(t *testing.T) {
 		want string
 	}{
 		{"unknown field", `{"plan":1,"agent":"a","version":"1.0.0","steps":[],"extra":true}`, "extra"},
-		{"unknown step field", planWith(`{"id":"x","kind":"code","nope":1}`), "nope"},
+		{"unknown step field", planWith(`{"id":"x","kind":"code","nope":1}`), nope},
 		{
 			"plan 2", `{"plan":2,"agent":"a","version":"1.0.0","steps":[]}`,
 			"found plan version 2, this guard reads plan version 1",

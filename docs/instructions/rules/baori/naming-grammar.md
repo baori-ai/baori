@@ -5,6 +5,7 @@ A flow reads like a paragraph and a class name reads like the words you would sa
 <!-- trigger: packages/**, examples/**, app/**, agents/**, steps/**, tools/**, approvals/**, notifications/**, events/** -->
 
 - A class that extends `Tool`, `AiStep`, `CodeStep`, `Approval`, `Notification`, `Event` or `Agent` MUST NOT end in `Tool`, `Step`, `Approval`, `Notification`, `Event`, `Agent`, `Service`, `Handler`, `Manager`, `Helper`, `Processor` or `Impl`. <!-- @rule RL-36d9 -->
+- A class that extends `Memory` or `Knowledge` is named as a noun for what is kept: `CustomerNotes`, `Policies`. It MUST NOT end in `Memory` or `Knowledge`: not `CustomerMemory`, not `PolicyKnowledge`. <!-- @rule RL-475f -->
 - A tool, AI step or code step is named verb plus object, imperative: `LookupOrder`, `ClassifyTicket`, `IssueRefund`. Not `OrderLookup`, `Classifier`, `RefundHandler`. <!-- @rule RL-0ade -->
 - An agent is named for the matter it handles, a noun: `Refund`, `Complaint`, `OrderStatus`. A sub-agent that does one job keeps the verb form: `FraudCheck`, `GatherFacts`. <!-- @rule RL-3dd9 -->
 - An approval is named for the decision being asked: `LargeRefund`, `FourEyes`. A notification or an event is named for what happened, past tense: `RefundIssued`, `CustomerReplied`. <!-- @rule RL-972b -->

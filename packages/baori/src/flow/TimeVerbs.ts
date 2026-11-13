@@ -5,12 +5,12 @@ import { FlowCore } from './FlowCore.js'
 export class TimeVerbs<C, W> extends FlowCore<C> {
   /** A pause as its own line. */
   wait(amount: number, unit: Unit): W {
-    return this.append({ kind: 'wait', pause: { for: duration(amount, unit) } }).retype<W>()
+    return this.addLine({ kind: 'wait', pause: { for: duration(amount, unit) } }).retype<W>()
   }
 
   /** A pause until a moment. */
   waitUntil(moment: Date): W {
-    return this.append({ kind: 'wait', pause: { until: moment.toISOString() } }).retype<W>()
+    return this.addLine({ kind: 'wait', pause: { until: moment.toISOString() } }).retype<W>()
   }
 
   waitMinutes(amount: number): W {

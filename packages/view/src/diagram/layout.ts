@@ -39,6 +39,8 @@ export interface Layout<N extends SizedNode = SizedNode> {
   readonly height: number
 }
 
+export const pointsOf = (label: EdgeLabel): readonly Point[] => label.points ?? []
+
 export function layoutGraph<N extends SizedNode>(input: LayoutInput<N>): Layout<N> {
   const graph = new Graph<GraphLabel, NodeLabel, EdgeLabel>()
   graph.setGraph({
@@ -61,7 +63,7 @@ export function layoutGraph<N extends SizedNode>(input: LayoutInput<N>): Layout<
     edges: input.edges.map(({ from, to }) => ({
       from,
       to,
-      points: graph.edge(from, to).points ?? [],
+      points: pointsOf(graph.edge(from, to)),
     })),
     width,
     height,

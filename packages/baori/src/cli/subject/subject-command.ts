@@ -1,0 +1,68 @@
+import { parseArgs } from 'node:util'
+
+import { badFlag } from '../../errors/cli.js'
+import { devBearer } from '../dev/dev-key.js'
+import type { Io } from '../io.js'
+
+/** What subject:show and subject:erase do on the guard. */
+export type SubjectAction = 'show' | 'erase'
+
+/** One subject, the guard that keeps it, and the key that may reach it. */
+export interface SubjectFlags {
+  readonly action: SubjectAction
+  readonly kind: string
+  readonly id: string
+  readonly url: string
+  readonly key?: string
+}
+
+const usageOf = (action: SubjectAction): string =>
+  `baori subject:${action} <kind> <id> --url <the guard baori dev printed> [--key <an operator key>]`
+
+/** The subject and the guard a subject command was given. */
+export function subjectFlagsOf(action: SubjectAction, args: readonly string[]): SubjectFlags {
+  const options = { url: { type: 'string' }, key: { type: 'string' } } as const
+  const parsed = parseArgs({ args: [...args], options, allowPositionals: true, strict: false })
+  const usage = usageOf(action)
+  const unknown = Object.keys(parsed.values).find((name) => !(name in options))
+  if (unknown !== undefined)
+    throw badFlag(`baori subject:${action} has no flag --${unknown}`, usage)
+  const [kind, id, ...more] = parsed.positionals
+  if (kind === undefined || id === undefined) {
+    throw badFlag(`baori subject:${action} needs the subject's kind and id`, usage)
+  }
+  if (more.length > 0) throw badFlag(`baori subject:${action} takes one subject`, usage)
+  const { url, key } = parsed.values
+  if (typeof url !== 'string') throw badFlag(`baori subject:${action} needs --url`, usage)
+  return { action, kind, id, url, ...(typeof key === 'string' ? { key } : {}) }
+}
+
+const headersOf = (key: string | undefined): Record<string, string> => ({
+  'content-type': 'application/json',
+  ...(key === undefined ? devBearer : { authorization: `Bearer ${key}` }),
+})
+
+const sentenceIn = (body: unknown): string | undefined =>
+  typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string'
+    ? body.error
+    : undefined
+
+/**
+ * baori subject:show and baori subject:erase: everything the guard keeps about one subject, or all of it erased,
+ * run content and knowledge documents included. Only the dev key in fakes mode or an operator key reaches either.
+ */
+export async function subjectCommand(flags: SubjectFlags, io: Io): Promise<number> {
+  const guard = new URL(`/api/subjects/${flags.action}`, flags.url)
+  const answer = await fetch(guard, {
+    method: 'POST',
+    headers: headersOf(flags.key),
+    body: JSON.stringify({ kind: flags.kind, id: flags.id }),
+  })
+  const body: unknown = await answer.json()
+  if (!answer.ok) {
+    io.err(sentenceIn(body) ?? `The guard answered ${String(answer.status)}.`)
+    return 1
+  }
+  io.out(JSON.stringify(body, null, 2))
+  return 0
+}

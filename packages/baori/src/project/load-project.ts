@@ -14,7 +14,15 @@ import { connectionsInConfig } from '../errors/config/connections.js'
 import { invalidManifest, missingManifest } from '../errors/declarations.js'
 import { connectionCalls, type ConnectionCalls } from './connection-calls.js'
 import type { BaoriConfig } from './define-config.js'
-import { classFileOf, entryFilesOf, manifestFileOf, scanLayout, type AgentHome } from './layout.js'
+import {
+  classFileOf,
+  entryFilesOf,
+  filesUnderApp,
+  manifestFileOf,
+  scanLayout,
+  type AgentHome,
+} from './layout.js'
+import { storeFilesOf, type StoreHome, type StoreKind } from './store-files.js'
 import { yamlOf } from './yaml-text.js'
 
 /**
@@ -38,6 +46,8 @@ export interface Project {
   readonly classFile: (agent: string) => string
   /** The files of entries/, root-relative and sorted, or undefined when the folder is missing. */
   readonly entryFiles: readonly string[] | undefined
+  /** Where a memory or knowledge class of app/ lives, by kind and grant name. */
+  readonly storeHome: (kind: StoreKind, name: string) => StoreHome | undefined
   /** A tool's file and its this.connection() calls, or undefined for a key with no sure file. */
   readonly connectionCalls: (tool: string) => (ConnectionCalls & { file: string }) | undefined
 }
@@ -75,6 +85,7 @@ export async function loadProject(
     return home
   }
   const manifestFile = (agent: string): string => manifestFileOf(homeOf(agent))
+  const stores = storeFilesOf(filesUnderApp(dir))
   const cache = new Map<string, AgentManifest>()
   const manifest = (agent: string): AgentManifest => {
     const known = cache.get(agent) ?? manifestOf(dir, manifestFile(agent))
@@ -93,6 +104,7 @@ export async function loadProject(
     manifestFile,
     classFile: (agent) => classFileOf(dir, agent, homeOf(agent)),
     entryFiles: entryFilesOf(dir),
+    storeHome: (kind, name) => stores.get(`${kind}:${name}`),
     connectionCalls: (tool) => {
       const file = toolFileOf.get(tool)
       if (file === undefined) return undefined

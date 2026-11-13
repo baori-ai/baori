@@ -1,0 +1,80 @@
+package main
+
+import (
+	"bytes"
+	"crypto/rand"
+	"encoding/hex"
+	"strings"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/engine"
+	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	mwire "github.com/baori-ai/baori/runtime/internal/memory/wire"
+)
+
+func envWith(value string) func(string) string {
+	return func(string) string { return value }
+}
+
+func TestMemoryFakesKeepsMemoryForTheSessionUnderASessionKey(t *testing.T) {
+	store, err := memoryOf(serving{options: serveOptions{mode: engine.ModeFakes}, env: envWith("")})
+	if err != nil || store == nil || store.Name != fake.Name || store.Real || store.Sealer == nil || len(store.Key) != 32 {
+		t.Fatalf("got %+v, %v", store, err)
+	}
+}
+
+func TestAc70LiveWithNoKeyHasNoSealerAndSaysTheLiveStoreArrivesInRun2(t *testing.T) {
+	store, err := memoryOf(serving{options: serveOptions{mode: engine.ModeLive}, env: envWith("")})
+	if err != nil || store == nil || store.Driver != nil || store.Sealer != nil || len(store.Key) != 0 ||
+		!strings.Contains(store.NoDriver, "the live store arrives in run 2") {
+		t.Fatalf("got %+v, %v", store, err)
+	}
+}
+
+func TestAc70LiveSealsAndDigestsWithTheKeysDerivedFromBAORIMEMORYKEY(t *testing.T) {
+	root := bytes.Repeat([]byte{9}, 32)
+	store, err := memoryOf(serving{options: serveOptions{mode: engine.ModeLive}, env: envWith(hex.EncodeToString(root))})
+	if err != nil || store == nil || store.Driver != nil || store.Sealer == nil {
+		t.Fatalf("got %+v, %v", store, err)
+	}
+	keys := memoryrules.Derive(root)
+	if !bytes.Equal(store.Key, keys.Digest) {
+		t.Fatal("the subject digest key is not the one derived from BAORI_MEMORY_KEY")
+	}
+	opensWithTheDerivedSealKey(t, store.Sealer, keys.Seal)
+}
+
+func TestAc70LiveRefusesABAORIMEMORYKEYThatIsNot32Bytes(t *testing.T) {
+	if _, err := memoryOf(serving{options: serveOptions{mode: engine.ModeLive}, env: envWith("short")}); err == nil ||
+		!strings.Contains(err.Error(), "BAORI_MEMORY_KEY is not 32 bytes") {
+		t.Fatalf("a bad key gave %v", err)
+	}
+}
+
+func opensWithTheDerivedSealKey(t *testing.T, sealer *memoryrules.Sealer, seal []byte) {
+	t.Helper()
+	key := mwire.Key{Tenant: memoryrules.DefaultTenant, Memory: "notes", SubjectKind: "customer", SubjectDigest: "d"}
+	sealed, err := sealer.Seal(mwire.Body{Fields: map[string]any{"email": "ann@example.com"}}, key,
+		map[string]bool{"email": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	opener, err := memoryrules.NewSealer(seal, rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opened, err := opener.Open(sealed, key); err != nil || opened.Fields["email"] != "ann@example.com" {
+		t.Fatalf("the derived seal key did not open it: %v, %v", opened, err)
+	}
+}
+
+func TestKnowledgeFakesSearchesFoldersOfTheProjectAndLiveHasNoDriverYet(t *testing.T) {
+	if store := knowledgeOf(serving{options: serveOptions{mode: engine.ModeFakes}}); store == nil ||
+		store.Folders == nil || store.Name != "fake" {
+		t.Fatalf("got %+v", store)
+	}
+	if store := knowledgeOf(serving{options: serveOptions{mode: engine.ModeLive}}); store != nil {
+		t.Fatalf("live got %+v", store)
+	}
+}

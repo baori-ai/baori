@@ -3,60 +3,12 @@ import { join, relative } from 'node:path'
 
 import ts from 'typescript'
 
+import { parseLcov, type FileCover } from './lcov.js'
+
 const FLOOR = 95
 const GATED = ['src/state', 'src/diagram', 'src/data']
 
-export interface FileCover {
-  readonly file: string
-  readonly lines: ReadonlyMap<number, number>
-  readonly branches: readonly number[]
-  readonly functions: readonly number[]
-  readonly calls: ReadonlyMap<number, number>
-}
-
-interface Building {
-  file: string
-  lines: Map<number, number>
-  branches: number[]
-  functions: number[]
-  named: Map<string, number>
-  calls: Map<number, number>
-}
-
-const started = (file: string): Building => ({
-  file,
-  lines: new Map(),
-  branches: [],
-  functions: [],
-  named: new Map(),
-  calls: new Map(),
-})
-
-const take = (record: Building, line: string): void => {
-  const [kind, rest = ''] = line.split(':')
-  const parts = rest.split(',')
-  if (kind === 'DA') record.lines.set(Number(parts[0]), Number(parts[1]))
-  if (kind === 'BRDA') record.branches.push(parts[3] === '-' ? 0 : Number(parts[3]))
-  if (kind === 'FN') record.named.set(parts.slice(1).join(','), Number(parts[0]))
-  if (kind === 'FNDA') {
-    record.functions.push(Number(parts[0]))
-    const at = record.named.get(parts.slice(1).join(','))
-    if (at !== undefined) record.calls.set(at, Number(parts[0]))
-  }
-}
-
-/** Reads the lcov Node writes into one record per source file. */
-export function parseLcov(text: string): readonly FileCover[] {
-  const records: Building[] = []
-  for (const line of text.split('\n')) {
-    if (line.startsWith('SF:')) records.push(started(line.slice(3)))
-    else {
-      const record = records.at(-1)
-      if (record !== undefined) take(record, line)
-    }
-  }
-  return records
-}
+export { parseLcov }
 
 const isErased = (node: ts.Node): boolean =>
   ts.isInterfaceDeclaration(node) ||
@@ -79,6 +31,21 @@ const ranWithin = (calls: ReadonlyMap<number, number>, from: number, to: number)
   return first !== undefined && (calls.get(first) ?? 0) > 0
 }
 
+const lostLines = (
+  node: ts.Statement,
+  calls: ReadonlyMap<number, number>,
+): readonly [number, number] => {
+  const lineOf = (at: number): number =>
+    node.getSourceFile().getLineAndCharacterOfPosition(at).line + 1
+  const start = lineOf(node.getStart())
+  const arrow = arrowOf(node)
+  const body = ts.isFunctionDeclaration(node) ? node.body : arrow?.body
+  if (body === undefined || lineOf(body.getEnd()) === start) return [start, start - 1]
+  const opened = ts.isBlock(body) ? lineOf(body.getStart()) : lineOf(body.getEnd())
+  const ran = ranWithin(calls, start, opened)
+  return ran || (arrow !== undefined && ts.isBlock(body)) ? [start, opened] : [start, start - 1]
+}
+
 /**
  * The lines Node reports as uncovered that hold no code a run could reach: types, comments, blanks,
  * and the lines tsx's source map loses from an arrow that spans lines: up to its block, or all of an
@@ -99,12 +66,7 @@ export function erasedLines(
     const before = node.getFullStart()
     mark(before === 0 ? 1 : lineOf(before) + 1, start - 1)
     if (isErased(node)) mark(start, lineOf(node.getEnd()))
-    const arrow = arrowOf(node)
-    if (arrow !== undefined && lineOf(arrow.getEnd()) > start) {
-      const end = lineOf(arrow.getEnd())
-      if (ts.isBlock(arrow.body)) mark(start, lineOf(arrow.body.getStart()))
-      else if (ranWithin(calls, start, end)) mark(start, end)
-    }
+    mark(...lostLines(node, calls))
   }
   source.split('\n').forEach((text, at) => {
     if (text.trim() === '') erased.add(at + 1)

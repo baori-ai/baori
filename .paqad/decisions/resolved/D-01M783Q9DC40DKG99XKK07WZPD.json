@@ -1,0 +1,59 @@
+{
+  "id": "D-01M783Q9DC40DKG99XKK07WZPD",
+  "category": "intake.requirement",
+  "title": "Run 1: 6.11 guard assertions 9, 12 and 15 (embeddings and model shaping belong to run 2)",
+  "context": "Assertions 9, 12 and 15 of section 6.11 concern embeddings and model shaping, which section 10 places in run 2, yet every numbered assertion must be a named test in run 1.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Prove 9 and 12 on fakes (no key reaches the worker; a changed embedding model is refused at the pinned-model check) and prove 15 only with the switch off, plus a tech-debt item for its full proof in run 2",
+      "one_line_preview": "Prove 9 and 12 on fakes (no key reaches the worker; a changed embedding model is refused at the pinned-model check) and prove 15 only with the switch off, plus a tech-debt item for its full proof in run 2",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Name all three tests now but mark them pending for run 2, each with a tech-debt item",
+      "one_line_preview": "Name all three tests now but mark them pending for run 2, each with a tech-debt item",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Build what all three need in full now, pulling that slice of run 2 forward",
+      "one_line_preview": "Build what all three need in full now, pulling that slice of run 2 forward",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-12T14:48:52.396Z",
+  "status": "resolved",
+  "change": "01M782SV179QV8CM8S85ARHES9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question concerns memory, knowledge, embeddings or run input trust; the listed titles cover Slack entries, approvals and rule tooling."
+  },
+  "chosen": "a",
+  "rationale": "developer chose the recommended option in AskUserQuestion",
+  "resolved_at": "2026-11-12T14:53:10.024Z",
+  "decision_id": "D-01M783Q9DC40DKG99XKK07WZPD",
+  "fingerprint": "sha256:376ec02ef271f650a07eb8b4e6f5fc685c87183d002be4e409afd4e95ec88352",
+  "question": "Run 1: 6.11 guard assertions 9, 12 and 15 (embeddings and model shaping belong to run 2)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M782SV179QV8CM8S85ARHES9",
+  "ttl_until": "2026-11-26T14:48:52.396Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T14:53:10.024Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "developer chose the recommended option in AskUserQuestion"
+  }
+}

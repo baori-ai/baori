@@ -1,6 +1,7 @@
 import { walkPlan, type Plan, type Step } from '@baori/contract'
 
 import type { Project } from '../project/load-project.js'
+import { unusedStoreGrants } from './memory/grants.js'
 
 /** One thing the compiler wants a person to see, which stops nothing. */
 export interface CompileWarning {
@@ -76,5 +77,9 @@ export function unusedDeclarations(project: Project, agent: string, plan: Plan):
         message: `${file} declares ${name} under ${section}:, and the ${agent} plan never uses it. Use it in the flow, or remove it.`,
       })),
   )
-  return [...declared, ...unusedGrants(project, agent, plan)]
+  return [
+    ...declared,
+    ...unusedGrants(project, agent, plan),
+    ...unusedStoreGrants(project, agent, plan),
+  ]
 }

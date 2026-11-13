@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/schema"
@@ -20,17 +21,44 @@ import (
 
 func kindTable() map[string]kind {
 	return map[string]kind{
-		plan.KindTool:     {mapped: true, leaf: (*runner).runGrantedTool},
-		plan.KindCode:     {mapped: true, leaf: (*runner).runCode},
-		plan.KindAI:       {mapped: true, leaf: (*runner).runAI},
-		plan.KindGate:     {ownCondition: true, leaf: (*runner).runGate},
-		plan.KindApproval: {mapped: true, ownCondition: true, leaf: (*runner).runApproval},
-		plan.KindNotify:   {mapped: true, leaf: (*runner).runNotify},
-		plan.KindWait:     {leaf: (*runner).runWait},
-		plan.KindWaitFor:  {leaf: (*runner).runWaitFor},
-		plan.KindSequence: {group: (*runner).runSequence},
-		plan.KindParallel: {group: (*runner).runParallel},
-		plan.KindAgent:    {mapped: true, group: (*runner).runAgent, announce: (*runner).announceAgent},
+		plan.KindTool:      {mapped: true, leaf: (*runner).runGrantedTool},
+		plan.KindCode:      {mapped: true, leaf: (*runner).runCode},
+		plan.KindAI:        {mapped: true, leaf: (*runner).runAI},
+		plan.KindGate:      {ownCondition: true, leaf: (*runner).runGate},
+		plan.KindApproval:  {mapped: true, ownCondition: true, leaf: (*runner).runApproval},
+		plan.KindNotify:    {mapped: true, leaf: (*runner).runNotify},
+		plan.KindWait:      {leaf: (*runner).runWait},
+		plan.KindWaitFor:   {leaf: (*runner).runWaitFor},
+		plan.KindSequence:  {group: (*runner).runSequence},
+		plan.KindParallel:  {group: (*runner).runParallel},
+		plan.KindAgent:     {mapped: true, group: (*runner).runAgent, announce: (*runner).announceAgent},
+		plan.KindMemory:    {leaf: (*runner).runMemory},
+		plan.KindKnowledge: {leaf: (*runner).runKnowledge},
+	}
+}
+
+func (r *runner) runMemory(ctx context.Context, a at) store.StepResult {
+	return keptline.Memory(ctx, r.kept(a))
+}
+
+func (r *runner) runKnowledge(ctx context.Context, a at) store.StepResult {
+	return keptline.Knowledge(ctx, r.kept(a))
+}
+
+// kept gives a memory or knowledge line what it needs of the run it runs in.
+func (r *runner) kept(a at) keptline.Host {
+	w := r.worker()
+	return keptline.Host{
+		Step: a.step, Path: a.path, Plan: r.planAround(a.path), Agent: r.top.Agent, Version: r.top.Version,
+		RunID: r.run.ID, Live: r.e.options.Mode == ModeLive, Scope: a.frame.scope, Ref: ref(a),
+		Memory: r.e.options.Memory, Knowledge: r.e.options.Knowledge, Hidden: r.hidden, Logger: r.e.options.Logger,
+		Now: r.e.options.Clock.Now, Map: w.Map, Fake: w.Fake, Report: w.Report,
+		Retry: func(ctx context.Context, attempt keptline.Attempt) store.StepResult {
+			return r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) { return attempt(ctx) })
+		},
+		Refuse:     func(err error) store.StepResult { return failureOf(err, 0) },
+		Emit:       func(name string, value map[string]any) { r.custom(a, name, value) },
+		TagSubject: r.e.options.Store.TagSubject, Fail: r.fail,
 	}
 }
 

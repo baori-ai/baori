@@ -15,6 +15,7 @@ import './styles/frames.css'
 import './styles/player.css'
 import './styles/shell.css'
 import './styles/panel.css'
+import './styles/notebook.css'
 
 const story = tellFromPage(document)
 if (story !== undefined) {

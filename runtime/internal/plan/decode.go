@@ -29,6 +29,9 @@ func Decode(r io.Reader) (*Plan, error) {
 	if err := checkInlineVersions(&p); err != nil {
 		return nil, err
 	}
+	if err := checkKinds(&p); err != nil {
+		return nil, err
+	}
 	return &p, nil
 }
 
@@ -52,6 +55,20 @@ func checkInlineVersions(p *Plan) error {
 		if s.Plan != nil && s.Plan.Plan != Version && found == nil {
 			found = fmt.Errorf("%w: step %s has plan version %d, this guard reads plan version %d",
 				ErrVersion, path, s.Plan.Plan, Version)
+		}
+	})
+	return found
+}
+
+// ErrKind marks a plan with a step of a kind the contract does not have.
+var ErrKind = errors.New("step kind is not known")
+
+func checkKinds(p *Plan) error {
+	var found error
+	Walk(p, func(path string, s *Step) {
+		if !Known(s.Kind) && found == nil {
+			found = fmt.Errorf("%w: step %s is of kind %q, and this guard reads only the kinds of the contract",
+				ErrKind, path, s.Kind)
 		}
 	})
 	return found

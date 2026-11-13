@@ -73,7 +73,7 @@ func stepAt(t *testing.T, steps []any, index int) map[string]any {
 	return step
 }
 
-const refundIndex = 8
+const refundIndex = 10
 
 func TestTheRefundExamplePassesTheCheck(t *testing.T) {
 	if err := plan.Validate(examplePlan(t)); err != nil {
@@ -105,22 +105,22 @@ func TestARefusalNamesThePathAndTheValue(t *testing.T) {
 	}{
 		{"a mistyped access", func(_ map[string]any, steps []any) {
 			stepAt(t, steps, refundIndex)["access"] = "wirte"
-		}, `/steps/8/access is "wirte", it must be one of "read", "write"`},
+		}, `/steps/10/access is "wirte", it must be one of "read", "write"`},
 		{"a missing access", func(_ map[string]any, steps []any) {
 			delete(stepAt(t, steps, refundIndex), "access")
-		}, `/steps/8 is missing the required field "access"`},
+		}, `/steps/10 is missing the required field "access"`},
 		{"an extra tool field on a code step", func(_ map[string]any, steps []any) {
-			nested, _ := stepAt(t, steps, 3)["plan"].(map[string]any)
+			nested, _ := stepAt(t, steps, 5)["plan"].(map[string]any)
 			inner, _ := nested["steps"].([]any)
 			stepAt(t, inner, 1)["tool"] = "x"
-		}, `/steps/3/plan/steps/1/tool is "x", it is not allowed`},
+		}, `/steps/5/plan/steps/1/tool is "x", it is not allowed`},
 		{"an unknown kind", func(_ map[string]any, steps []any) {
 			stepAt(t, steps, 0)["kind"] = "tol"
 		}, `/steps/0/kind is "tol", it must be one of "tool", "ai", "code"`},
 		{"a field in the wrong case", func(_ map[string]any, steps []any) {
 			step := stepAt(t, steps, refundIndex)
 			step["Access"] = step["access"]
-		}, `/steps/8/Access is "write", it is not allowed`},
+		}, `/steps/10/Access is "write", it is not allowed`},
 		{"a bad agent name", func(top map[string]any, _ []any) {
 			top["agent"] = "Refund Agent"
 		}, `/agent is "Refund Agent", it does not match the pattern`},
@@ -218,7 +218,7 @@ func TestDeclaredAgentReadsOnlyANameTheContractAllows(t *testing.T) {
 		{"a name over the length", `{"agent":"` + strings.Repeat("a", 65) + `"}`, "", false},
 		{"no name", `{}`, "", false},
 		{"a number", `{"agent":1}`, "", false},
-		{"not JSON", `nope`, "", false},
+		{"not JSON", nope, "", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

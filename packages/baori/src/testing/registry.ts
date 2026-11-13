@@ -1,7 +1,8 @@
 import { fakeAfterWorkerStart, fakeFunctionFromTest, fakeNamelessClass } from '../errors/worker.js'
+import { clearReports } from './reports.js'
 
 /** What a fake replaces. */
-export type FakeKind = 'ai' | 'tool' | 'agent'
+export type FakeKind = 'ai' | 'tool' | 'agent' | 'memory' | 'knowledge'
 
 /** A registered answer: a value, a function of the input, or undefined for found nothing. */
 export interface RegisteredFake {
@@ -15,7 +16,13 @@ export interface FakeEntry {
   readonly value?: unknown
 }
 
-const spoken: Readonly<Record<FakeKind, string>> = { ai: 'AI', tool: 'Tool', agent: 'Agent' }
+const spoken: Readonly<Record<FakeKind, string>> = {
+  ai: 'AI',
+  tool: 'Tool',
+  agent: 'Agent',
+  memory: 'Memory',
+  knowledge: 'Knowledge',
+}
 const fakes = new Map<string, RegisteredFake & { readonly kind: FakeKind; readonly name: string }>()
 let workers = 0
 
@@ -36,10 +43,11 @@ export function registerFake(
   fakes.set(keyOf(kind, cls.name), { kind, name: cls.name, answer })
 }
 
-/** Clears every fake, between tests. */
+/** Clears every fake and every report a run made, between tests. */
 export function resetFakes(): void {
   refuseWhileRunning()
   fakes.clear()
+  clearReports()
 }
 
 /** The fake of one class, if it has one. */

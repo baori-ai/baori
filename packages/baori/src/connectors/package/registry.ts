@@ -17,6 +17,21 @@ export function connectorDriverOf(name: string): string | undefined {
   return NAMED.exec(name)?.[1]
 }
 
+/**
+ * Why the source ability of a block cannot be used: it names a tool the package does not hold,
+ * or one that writes. A package with no source block has no problem here.
+ */
+export function sourceProblem(block: ConnectorMetadata): string | undefined {
+  const { source } = block
+  if (source === undefined) return undefined
+  const bad = [source.changes.tool, source.read.tool].find(
+    (tool) => block.tools[tool]?.access !== 'read',
+  )
+  return bad === undefined
+    ? undefined
+    : `its source names the tool ${bad}, which is not a read tool of the package`
+}
+
 /** A connector package a project depends on: where it is and what its baori block declares. */
 export interface ConnectorPackage {
   readonly name: string
@@ -33,6 +48,8 @@ function packageOf(root: string, name: string, driver: string): ConnectorPackage
   if (checked.value.driver !== driver) {
     throw connectorBlockBad(name, `its driver is ${checked.value.driver}, not ${driver}`)
   }
+  const unusable = sourceProblem(checked.value)
+  if (unusable !== undefined) throw connectorBlockBad(name, unusable)
   return [{ name, folder: found.folder, block: checked.value }]
 }
 

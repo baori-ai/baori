@@ -31,6 +31,13 @@
     "payments:write",
     "anthropic:read"
   ],
+  "memory": [
+    "customer-notes:read",
+    "customer-notes:write"
+  ],
+  "knowledge": [
+    "policies:read"
+  ],
   "input": {
     "type": "object",
     "properties": {
@@ -38,11 +45,13 @@
         "type": "string"
       },
       "subject": {
-        "type": "string"
+        "type": "string",
+        "untrusted": true
       },
       "body": {
         "type": "string",
-        "dataClass": "personal"
+        "dataClass": "personal",
+        "untrusted": true
       },
       "orderId": {
         "type": "string"
@@ -102,6 +111,71 @@
     }
   },
   "steps": [
+    {
+      "id": "customerNotes",
+      "kind": "memory",
+      "title": "Recall customer notes",
+      "memory": "customer-notes",
+      "verb": "recall",
+      "subjectKind": "customer",
+      "aboutReads": [
+        "input.customerId"
+      ],
+      "reads": [
+        "input.customerId"
+      ],
+      "fields": [
+        "lastTopic",
+        "contacts"
+      ],
+      "shape": {
+        "type": "object",
+        "properties": {
+          "lastTopic": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "contacts": {
+            "default": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "contacts"
+        ],
+        "additionalProperties": false
+      },
+      "keepDays": 365,
+      "maxKb": 2,
+      "purpose": "Knows a returning customer between tickets."
+    },
+    {
+      "id": "policies",
+      "kind": "knowledge",
+      "title": "Search policies",
+      "set": "policies",
+      "verb": "search",
+      "forReads": [
+        "input.body"
+      ],
+      "reads": [
+        "input.body"
+      ],
+      "dataClass": "internal",
+      "sources": [
+        {
+          "kind": "folder",
+          "location": "knowledge/policies"
+        },
+        {
+          "kind": "connection",
+          "location": "Policies",
+          "connection": "drive"
+        }
+      ],
+      "maxKb": 2,
+      "purpose": "Answers from what the shop wrote down."
+    },
     {
       "id": "type",
       "kind": "ai",
@@ -666,7 +740,9 @@
       "reads": [
         "customer.name",
         "order.id",
-        "refund.amount"
+        "refund.amount",
+        "customerNotes.contacts",
+        "policies"
       ],
       "input": {
         "type": "object",
@@ -680,12 +756,89 @@
           },
           "amount": {
             "type": "number"
+          },
+          "contacts": {
+            "type": "number"
+          },
+          "policies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "address": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "document": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "link": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "dataClass": {
+                  "type": "string",
+                  "enum": [
+                    "public",
+                    "internal",
+                    "personal",
+                    "secret"
+                  ]
+                },
+                "date": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "score": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "untrusted": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "required": [
+                "text",
+                "address",
+                "document",
+                "source",
+                "dataClass",
+                "date",
+                "version",
+                "untrusted"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
           "name",
           "orderId",
-          "amount"
+          "amount",
+          "contacts",
+          "policies"
         ],
         "additionalProperties": false
       },
@@ -709,7 +862,9 @@
         "reads": [
           "customer.name",
           "order.id",
-          "refund.amount"
+          "refund.amount",
+          "customerNotes.contacts",
+          "policies"
         ],
         "output": {
           "type": "object",
@@ -726,6 +881,69 @@
         "unwrap": "text"
       },
       "unwrap": "text"
+    },
+    {
+      "id": "rememberCustomerNotes",
+      "kind": "memory",
+      "title": "Remember customer notes",
+      "memory": "customer-notes",
+      "verb": "remember",
+      "subjectKind": "customer",
+      "optional": true,
+      "aboutReads": [
+        "input.customerId"
+      ],
+      "reads": [
+        "input.customerId",
+        "type"
+      ],
+      "fields": [
+        "lastTopic"
+      ],
+      "increment": [
+        "contacts"
+      ],
+      "shape": {
+        "type": "object",
+        "properties": {
+          "lastTopic": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "contacts": {
+            "default": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "contacts"
+        ],
+        "additionalProperties": false
+      },
+      "keepDays": 365,
+      "maxKb": 2,
+      "purpose": "Knows a returning customer between tickets."
+    },
+    {
+      "id": "secondContact",
+      "kind": "notify",
+      "title": "Put a returning customer first",
+      "notification": "second-contact",
+      "condition": {
+        "reads": [
+          "customerNotes.contacts"
+        ],
+        "label": "when customer notes contacts is over 0"
+      },
+      "via": {
+        "slack": "#support"
+      },
+      "dataClasses": [
+        "internal"
+      ],
+      "reads": [
+        "order.id"
+      ]
     },
     {
       "id": "refundIssued",

@@ -188,7 +188,7 @@ void test('AC-17: a connections block in baori.config.ts stops the build, and af
     assert.deepEqual(io.errors, [
       'baori.config.ts still holds a connections block, which now lives in its own file. Move ' +
         'each connection into config/connections.ts with defineConnections, and keep only the ' +
-        'namespace in baori.config.ts.',
+        'namespace and the memory retention in baori.config.ts.',
     ])
     writeFileSync(
       join(root, 'baori.config.ts'),

@@ -1,0 +1,688 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/memory-driver.json",
+  "title": "Baori memory driver wire",
+  "description": "The wire between the guard and a memory driver, version memory: 1. A driver is simple storage: a versioned key-value store with seven calls. Every rule lives in the guard: it merges, counts, appends, caps, labels trust, stamps the tenant, encrypts personal fields and dates the record before a driver sees it. The conformance suite tests this wire.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/memoryDriver"
+    },
+    {
+      "$ref": "#/$defs/memoryRequest"
+    },
+    {
+      "$ref": "#/$defs/memoryAnswer"
+    }
+  ],
+  "$defs": {
+    "memoryDriver": {
+      "type": "object",
+      "required": [
+        "memory",
+        "driver",
+        "durable"
+      ],
+      "additionalProperties": false,
+      "description": "What a driver declares when the guard starts it: the wire version it speaks, its name, and whether it keeps records across a restart. The guard refuses a driver whose version it does not know.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "driver": {
+          "$ref": "plan.json#/$defs/shortName"
+        },
+        "durable": {
+          "type": "boolean",
+          "description": "Records survive a restart. A driver that is not durable skips the restart check of the conformance suite."
+        }
+      }
+    },
+    "memoryCall": {
+      "type": "string",
+      "enum": [
+        "get",
+        "putIfVersion",
+        "delete",
+        "deleteSubject",
+        "listSubject",
+        "scanExpired",
+        "count"
+      ],
+      "description": "The seven calls of the wire."
+    },
+    "memoryKey": {
+      "type": "object",
+      "required": [
+        "tenant",
+        "memory",
+        "subjectKind",
+        "subjectDigest"
+      ],
+      "additionalProperties": false,
+      "description": "What makes a record unique: the tenant the guard stamps, the memory by its grant name, and the subject's kind and digest. A memory with no subject uses the reserved kind installation.",
+      "properties": {
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "memory": {
+          "$ref": "plan.json#/$defs/memoryName"
+        },
+        "subjectKind": {
+          "$ref": "plan.json#/$defs/subjectKind"
+        },
+        "subjectDigest": {
+          "$ref": "plan.json#/$defs/subjectDigest"
+        }
+      }
+    },
+    "memoryEnvelope": {
+      "type": "object",
+      "required": [
+        "written",
+        "run",
+        "agent",
+        "agentVersion",
+        "trust",
+        "ops"
+      ],
+      "additionalProperties": false,
+      "description": "What the guard keeps beside the fields: when, which run and which agent version last wrote the record, the trust of each field, the recent operation ids, and the guard's date on each appended item. A driver stores it as it is and never reads it.",
+      "properties": {
+        "written": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "agent": {
+          "$ref": "plan.json#/$defs/shortName"
+        },
+        "agentVersion": {
+          "$ref": "plan.json#/$defs/semver"
+        },
+        "writtenBy": {
+          "type": "string",
+          "description": "The person who corrected the record on the console, when a person wrote it."
+        },
+        "trust": {
+          "type": "object",
+          "description": "The trust of each field, one level deep, as the flow line that wrote it was.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "trusted",
+              "untrusted"
+            ]
+          }
+        },
+        "ops": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "The recent operation ids written, the last 8 at most, so a retried write counts once. The guard keeps the list short; it counts toward the size cap."
+        },
+        "dates": {
+          "type": "object",
+          "description": "For each appended list field, the guard's date of each item, in order.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "sealed": {
+          "$ref": "plan.json#/$defs/fieldNames",
+          "description": "The personal fields the guard encrypted, bound to the tenant, the memory, the subject digest and the field name."
+        },
+        "learning": {
+          "$ref": "#/$defs/memoryLearning"
+        }
+      }
+    },
+    "memoryLearning": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false,
+      "description": "The hooks of the learning loop, reserved: an entry can be learned, with its evidence and who approved it, can wait unreadable until approved, and has versions.",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "approved",
+            "waiting"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "approvedBy": {
+          "type": "string"
+        },
+        "entryVersion": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "memoryBody": {
+      "type": "object",
+      "required": [
+        "fields",
+        "envelope"
+      ],
+      "additionalProperties": false,
+      "description": "What the driver stores for a record, opaque to it: the developer's fields, personal ones sealed, and the guard's envelope.",
+      "properties": {
+        "fields": {
+          "type": "object",
+          "description": "The fields of the memory's shape, by name. A sealed field holds the guard's ciphertext.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {}
+        },
+        "envelope": {
+          "$ref": "#/$defs/memoryEnvelope"
+        }
+      }
+    },
+    "memoryRecord": {
+      "type": "object",
+      "required": [
+        "key",
+        "version",
+        "body"
+      ],
+      "additionalProperties": false,
+      "description": "One stored record with its version. The version goes up by one on every put.",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/memoryKey"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expires": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the record is past its date. Absent means kept until forgotten."
+        },
+        "body": {
+          "$ref": "#/$defs/memoryBody"
+        }
+      }
+    },
+    "memoryGet": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "key"
+      ],
+      "additionalProperties": false,
+      "description": "Read one record by its key.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "get"
+        },
+        "key": {
+          "$ref": "#/$defs/memoryKey"
+        }
+      }
+    },
+    "memoryPutIfVersion": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "key",
+        "expected",
+        "body"
+      ],
+      "additionalProperties": false,
+      "description": "Store a record only when its version is still the expected one. Of two writers on one version, exactly one wins.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "putIfVersion"
+        },
+        "key": {
+          "$ref": "#/$defs/memoryKey"
+        },
+        "expected": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The version the writer read; 0 when the record must not exist yet."
+        },
+        "expires": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "body": {
+          "$ref": "#/$defs/memoryBody"
+        }
+      }
+    },
+    "memoryDelete": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "key"
+      ],
+      "additionalProperties": false,
+      "description": "Remove one record.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "delete"
+        },
+        "key": {
+          "$ref": "#/$defs/memoryKey"
+        }
+      }
+    },
+    "memoryDeleteSubject": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "tenant",
+        "subjectKind",
+        "subjectDigest"
+      ],
+      "additionalProperties": false,
+      "description": "Remove every record about one subject, in one tenant only.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "deleteSubject"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "subjectKind": {
+          "$ref": "plan.json#/$defs/subjectKind"
+        },
+        "subjectDigest": {
+          "$ref": "plan.json#/$defs/subjectDigest"
+        }
+      }
+    },
+    "memoryListSubject": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "tenant",
+        "subjectKind",
+        "subjectDigest"
+      ],
+      "additionalProperties": false,
+      "description": "List every record about one subject, in one tenant only.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "listSubject"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "subjectKind": {
+          "$ref": "plan.json#/$defs/subjectKind"
+        },
+        "subjectDigest": {
+          "$ref": "plan.json#/$defs/subjectDigest"
+        }
+      }
+    },
+    "memoryScanExpired": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "tenant",
+        "now"
+      ],
+      "additionalProperties": false,
+      "description": "List the keys of the records past their date, in one tenant.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "scanExpired"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "now": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The guard's clock. A record whose expiry is before now is returned; one exactly at now is not."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "memoryCount": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "tenant"
+      ],
+      "additionalProperties": false,
+      "description": "Count records, per tenant or per memory in a tenant.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "count"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "of": {
+          "$ref": "plan.json#/$defs/memoryName",
+          "description": "Count one memory only. Absent counts every record of the tenant."
+        }
+      }
+    },
+    "memoryRequest": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/memoryGet"
+        },
+        {
+          "$ref": "#/$defs/memoryPutIfVersion"
+        },
+        {
+          "$ref": "#/$defs/memoryDelete"
+        },
+        {
+          "$ref": "#/$defs/memoryDeleteSubject"
+        },
+        {
+          "$ref": "#/$defs/memoryListSubject"
+        },
+        {
+          "$ref": "#/$defs/memoryScanExpired"
+        },
+        {
+          "$ref": "#/$defs/memoryCount"
+        }
+      ],
+      "description": "A call the guard sends to a driver."
+    },
+    "memoryGotten": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to get.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "get"
+        },
+        "record": {
+          "$ref": "#/$defs/memoryRecord",
+          "description": "Absent when there is no record."
+        }
+      }
+    },
+    "memoryPut": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "outcome",
+        "version"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to putIfVersion.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "putIfVersion"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "stored",
+            "conflict"
+          ],
+          "description": "Stored, or conflict when the version was no longer the expected one; then nothing was written."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The version now stored."
+        }
+      }
+    },
+    "memoryDeleted": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "deleted"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to delete.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "delete"
+        },
+        "deleted": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "memorySubjectDeleted": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "deleted"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to deleteSubject: how many records were removed.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "deleteSubject"
+        },
+        "deleted": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "memoryListed": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "records"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to listSubject.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "listSubject"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/memoryRecord"
+          }
+        }
+      }
+    },
+    "memoryExpired": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "keys"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to scanExpired.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "scanExpired"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/memoryKey"
+          }
+        }
+      }
+    },
+    "memoryCounted": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "count"
+      ],
+      "additionalProperties": false,
+      "description": "The answer to count.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "count"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "memoryFailed": {
+      "type": "object",
+      "required": [
+        "memory",
+        "call",
+        "error"
+      ],
+      "additionalProperties": false,
+      "description": "A call the driver could not do. The guard retries it like any step and never takes it as an empty answer.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "$ref": "#/$defs/memoryCall"
+        },
+        "error": {
+          "type": "object",
+          "required": [
+            "reason",
+            "message"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "type": "string",
+              "enum": [
+                "unavailable",
+                "invalid"
+              ],
+              "description": "Unavailable when the store cannot be reached, invalid when it refused the call."
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "memoryAnswer": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/memoryGotten"
+        },
+        {
+          "$ref": "#/$defs/memoryPut"
+        },
+        {
+          "$ref": "#/$defs/memoryDeleted"
+        },
+        {
+          "$ref": "#/$defs/memorySubjectDeleted"
+        },
+        {
+          "$ref": "#/$defs/memoryListed"
+        },
+        {
+          "$ref": "#/$defs/memoryExpired"
+        },
+        {
+          "$ref": "#/$defs/memoryCounted"
+        },
+        {
+          "$ref": "#/$defs/memoryFailed"
+        }
+      ],
+      "description": "What a driver answers to one call."
+    }
+  }
+}

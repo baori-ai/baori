@@ -53,7 +53,7 @@ function lenientJson(text) {
 
 const TS = /\.(ts|tsx|mts|cts)$/;
 const TEST_OR_SCRIPT = /\.test\.(ts|tsx|mts|cts)$|(^|\/)(test|tests|scripts)\//;
-const SKIP = /(^|\/)(node_modules|dist)\/|(^|\/)__fixtures__\/|^(\.paqad|\.claude|\.codex|\.idea|\.agents)\//;
+const SKIP = /(^|\/)(node_modules|dist)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\/|^(\.paqad|\.claude|\.codex|\.idea|\.agents)\//;
 const HOOK_FILES = ['lefthook.yml', 'lefthook.yaml', '.lefthook.yml', '.lefthook.yaml', 'package.json'];
 
 function load(file) {

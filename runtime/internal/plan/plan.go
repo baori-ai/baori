@@ -22,6 +22,8 @@ type Plan struct {
 	Risk        string          `json:"risk,omitempty"`
 	Manifest    json.RawMessage `json:"manifest,omitempty"`
 	Connections []string        `json:"connections,omitempty"`
+	Memory      []string        `json:"memory,omitempty"`
+	Knowledge   []string        `json:"knowledge,omitempty"`
 	Steps       []Step          `json:"steps"`
 	OnFailed    *FailureAction  `json:"onFailed,omitempty"`
 	Metadata    json.RawMessage `json:"metadata,omitempty"`

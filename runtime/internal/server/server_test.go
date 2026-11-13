@@ -76,6 +76,7 @@ func newSiteWith(t *testing.T, change func(*server.Options)) *site {
 	logger := slog.New(slog.DiscardHandler)
 	s.engine = engine.New(engine.Options{
 		Store: s.store, Worker: s.stub, Hub: hub, Clock: instantClock{}, Logger: logger,
+		Memory: shopMemory(), Knowledge: shopKnowledge(),
 	})
 	t.Cleanup(s.engine.Close)
 	plans := server.NewPlans(s.files, s.engine.Check)
@@ -107,6 +108,7 @@ func fakeOf(value any) func(wire.FakeRequest) (wire.FakeResponse, error) {
 }
 
 func scriptRefund(stub *workertest.Stub) {
+	scriptNotes(stub)
 	stub.On("type", workertest.Script{Fake: fakeOf(map[string]any{"type": agentName})})
 	stub.On(orderPath, workertest.Script{Execute: outputOf(map[string]any{"id": "1042", "total": 140})})
 	stub.On("largeRefund", workertest.Script{

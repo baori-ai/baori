@@ -13,6 +13,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
+	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
+	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
+
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
@@ -43,6 +47,7 @@ type Worker interface {
 	Output(ctx context.Context, req wire.OutputRequest) (wire.OutputResponse, error)
 	Fake(ctx context.Context, req wire.FakeRequest) (wire.FakeResponse, error)
 	Reconcile(ctx context.Context, req wire.ReconcileRequest) (wire.ReconcileResponse, error)
+	Report(ctx context.Context, req wire.ReportRequest) (wire.ReportResponse, error)
 }
 
 // Clock is the seam for reading and spending time.
@@ -92,6 +97,10 @@ type Options struct {
 	Spend store.Spend
 	// Channels shows approvals as answerable cards in the channels their via names. Nil shows none.
 	Channels Channels
+	// Memory is the memory store the guard keeps for memory lines. Nil fails every memory line with a sentence.
+	Memory *memorystep.Store
+	// Knowledge is the knowledge store the guard searches for search lines. Nil fails every search with a sentence.
+	Knowledge *knowledgestep.Store
 }
 
 // The notes the engine gives approval channels.
@@ -241,6 +250,11 @@ func (e *Engine) checkStep(path string, s *plan.Step) error {
 		return fmt.Errorf("%w: step %s is an ai step, which is not supported by this guard yet in live mode",
 			ErrRefused, path)
 	}
+	if s.Kind == plan.KindMemory && e.options.Mode == ModeLive {
+		if err := memorystep.Unsealable(e.options.Memory, path, s); err != nil {
+			return fmt.Errorf("%w: %w", ErrRefused, err)
+		}
+	}
 	if s.Kind == plan.KindApproval && s.Count > len(s.Approvers) {
 		return fmt.Errorf("%w: step %s asks for %d approvals from %d approvers, list as many approvers as it needs",
 			ErrRefused, path, s.Count, len(s.Approvers))
@@ -274,6 +288,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 		return "", fmt.Errorf("recording the run: %w", err)
 	}
 	r := &runner{e: e, run: run, top: req.Plan, saved: map[string]store.StepResult{}}
+	r.hidden = hidden.New(req.Plan, e.options.Memory.SubjectKey(), req.Input)
 	r.append(events.Event{
 		Type: events.TypeRunStarted, ThreadID: run.ThreadID, Agent: req.Plan.Agent, Version: req.Plan.Version,
 		Mode: run.Mode, Entry: req.Entry, Actor: &run.Actor, Input: req.Input,

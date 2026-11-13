@@ -12,7 +12,8 @@
     "type": "object",
     "properties": {
       "note": {
-        "type": "string"
+        "type": "string",
+        "untrusted": true
       }
     },
     "required": [

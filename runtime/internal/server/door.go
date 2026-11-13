@@ -181,6 +181,14 @@ func (c caller) full() bool {
 	return c.verdict.Dev || c.verdict.Key.Holds(keys.Operator)
 }
 
+// who names the caller for an audit record: the dev key, or a key by its name.
+func (c caller) who() string {
+	if c.verdict.Dev {
+		return "dev"
+	}
+	return "key:" + c.verdict.Key.Name
+}
+
 func callerOf(r *http.Request) caller {
 	found, _ := r.Context().Value(callerKey{}).(caller)
 	return found

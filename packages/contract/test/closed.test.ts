@@ -123,9 +123,10 @@ void test('AC-19: memory refuses an unknown field', () => {
   assert.equal(checkManifest(manifest({ memory: { any: 1 } })).ok, false)
 })
 
-void test('AC-19: knowledge items and memory accept only empty objects for now', () => {
-  const result = checkManifest(manifest({ knowledge: [{}], memory: {} }))
+void test('AC-19: knowledge and memory are lists of grants, so the old placeholders are refused', () => {
+  const result = checkManifest(manifest({ knowledge: ['policies:read'], memory: [] }))
   assert.ok(result.ok, result.ok ? '' : explain(result.problems))
+  assert.equal(checkManifest(manifest({ knowledge: [{}], memory: {} })).ok, false)
 })
 
 void test('AC-19: manifest metadata accepts any extra field', () => {

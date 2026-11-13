@@ -14,6 +14,7 @@ import {
   type Value,
 } from './reduce-approval.js'
 import { answered as budgetAnswered, answerOf, parkOf } from './budget/park.js'
+import { memoryLine, searched, synced } from './notebook/reduce-memory.js'
 import { firstLine, type RunState } from './run-state.js'
 import { attemptEnded, textArrived } from './stream/text.js'
 
@@ -155,4 +156,9 @@ export const customHandlers: Readonly<
   'run.parked': parked,
   'connector.called': same,
   'approval.answer_refused': answerRefused,
+  'memory.recalled': memoryLine('recall'),
+  'memory.remembered': memoryLine('remember'),
+  'memory.forgotten': memoryLine('forget'),
+  'knowledge.searched': searched,
+  'knowledge.synced': synced,
 }
