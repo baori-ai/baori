@@ -63,7 +63,11 @@ void test('AC-29: the local driver needs its url, takes an optional key and keep
 })
 
 void test('the OpenAI metadata pins dated ids with a dated price source, and never an alias', () => {
-  const openai = driverAt('openai') as ModelDriver & { prices: { source: string; checked: string } }
+  const openai = driverAt('openai') as ModelDriver & {
+    prices: { source: string; checked: string; embeddingsSource: string; embeddingsChecked: string }
+  }
   for (const id of Object.keys(openai.models)) assert.match(id, /-\d{4}-\d{2}-\d{2}$/u)
   assert.match(openai.prices.checked, /^\d{4}-\d{2}-\d{2}$/u)
+  assert.match(openai.prices.embeddingsChecked, /^\d{4}-\d{2}-\d{2}$/u)
+  assert.match(openai.prices.embeddingsSource, /^https:\/\/developers\.openai\.com\//u)
 })

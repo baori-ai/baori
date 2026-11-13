@@ -3,7 +3,7 @@ id: "TD-01M7AJ46X3TWSZMZ7JDZVCS8FG"
 title: "The text-embedding-3-small price was not re-checked on OpenAI's page in run 2"
 kind: "follow-up"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "packages/model-openai/package.json"
 found_in:
@@ -15,7 +15,7 @@ session: "ff3200d6-896d-4fa8-ad9c-7d4b5dbee0a5"
 created_at: "2026-11-13T13:39:04.714Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Checked 2026-11-13 on https://developers.openai.com/api/docs/pricing: text-embedding-3-small is 0.02 USD per million input tokens, as pinned; the date is in baori.prices.embeddingsChecked."
 ---
 
 ## What
