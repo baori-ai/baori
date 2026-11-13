@@ -13,6 +13,7 @@ export default defineConfig(
       'packages/contract/src/types.ts',
       'runtime/**',
       'test/__fixtures__/tmp-*',
+      'examples/tmp-*',
       '.paqad/**',
       '.claude/**',
       '.codex/**',
