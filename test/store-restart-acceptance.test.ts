@@ -11,6 +11,9 @@ export const storeProofs: Readonly<Record<string, readonly string[]>> = {
     'internal/store/embedded/TestAC1StoreConformanceOnTheEmbeddedStore',
     'internal/store/postgres/TestAC1AC22StoreConformanceOnPostgres',
   ],
+  'AC-2': ['internal/store/embedded/TestAC1StoreConformanceOnTheEmbeddedStore'],
+  'AC-5': ['internal/store/embedded/TestAC1StoreConformanceOnTheEmbeddedStore'],
+  'AC-6': ['internal/store/embedded/TestAC1StoreConformanceOnTheEmbeddedStore'],
   'AC-3': [
     'internal/store/embedded/TestAC3ASecondGuardOnTheSameFileIsRefusedByTheLock',
     'internal/store/embedded/TestAC3ACorruptHeaderStopsWithASentenceAndNeverStartsEmpty',
