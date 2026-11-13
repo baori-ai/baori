@@ -40,6 +40,7 @@ export type {
   Model,
   Price,
   Approvers,
+  StoreChoice,
   Person,
 } from './types.js'
 export type { DriverMetadata, DriverModel } from './driver.js'
