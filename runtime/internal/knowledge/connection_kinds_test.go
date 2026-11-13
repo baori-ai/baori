@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/notion"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 )
 
@@ -111,7 +112,7 @@ func TestFR33ANotionPageIsReadFromItsBlockListAsPassages(t *testing.T) {
 	ability.Read.Body, ability.Read.Media = "results", typeKey
 	caller := callerFunc(func(grant string, _ map[string]any) (any, error) {
 		if grant == driveRead {
-			return map[string]any{typeKey: knowledge.MediaNotionBlocks, "results": []any{
+			return map[string]any{typeKey: notion.MediaBlocks, "results": []any{
 				map[string]any{typeKey: "heading_1", "heading_1": richText("Returns")},
 				map[string]any{typeKey: "paragraph", "paragraph": richText("Within thirty days.")},
 			}}, nil

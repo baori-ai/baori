@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"encoding/csv"
 	"mime"
+	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/baori-ai/baori/runtime/internal/knowledge/notion"
 )
 
 // The media types a connection source's read answers in that sync turns into text, as the Drive finding of
@@ -37,7 +40,7 @@ const NotReadReason = "not a type sync reads at launch"
 // they are, CSV as a Markdown table so each row stays whole. Any other type, a body that is not UTF-8, or one over
 // the size limit gives a skip with its reason and never the text.
 func Readable(name, mediaType string, body []byte) (string, *Skip) {
-	if mediaType == MediaNotionBlocks && len(body) <= MaxDocumentBytes {
+	if mediaType == notion.MediaBlocks && len(body) <= MaxDocumentBytes {
 		return notionTextOf(name, body)
 	}
 	media, _, err := mime.ParseMediaType(mediaType)
@@ -57,6 +60,20 @@ func Readable(name, mediaType string, body []byte) (string, *Skip) {
 	default:
 		return "", &Skip{Name: name, Reason: NotReadReason}
 	}
+}
+
+// notionTextOf reads a Notion block list, and counts a page with no block it reads as not read, with the count of
+// blocks of other kinds in its reason.
+func notionTextOf(name string, body []byte) (string, *Skip) {
+	text, other, err := notion.Text(body)
+	switch {
+	case err != nil:
+		return "", &Skip{Name: name, Reason: err.Error()}
+	case text == "":
+		return "", &Skip{Name: name, Reason: NotReadReason + ": no text block, " + strconv.Itoa(other) +
+			" blocks of other kinds"}
+	}
+	return text, nil
 }
 
 func tableOf(name string, body []byte) (string, *Skip) {
