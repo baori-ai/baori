@@ -1,6 +1,7 @@
 import { approverCodes } from './config/approvers.js'
 import { storeCodes } from './config/store.js'
 import { connectorCodes } from './connectors/codes.js'
+import { keyCodes } from './keys.js'
 import { memoryCodes } from './memory/codes.js'
 
 /** Every entry of the framework error catalog, one per sentence. */
@@ -39,6 +40,7 @@ export const catalogCodes = [
   'service-mismatch',
   'no-data-class',
   'sub-agent-wider',
+  'sub-agent-fallback',
   'missing-manifest',
   'invalid-manifest',
   'no-app-folder',
@@ -103,13 +105,6 @@ export const catalogCodes = [
   'entry-webhook-path',
   'entry-bad-burst',
   'entry-bad-repeat-window',
-  'key-bad-name',
-  'key-reserved',
-  'key-taken',
-  'key-bad-permission',
-  'key-bad-expiry',
-  'key-unknown',
-  'key-file-broken',
   'env-outside-config',
   'env-bad-key',
   'config-file-failed',
@@ -148,6 +143,7 @@ export const catalogCodes = [
   ...memoryCodes,
   ...approverCodes,
   ...storeCodes,
+  ...keyCodes,
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]
