@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"net/url"
-	"os"
 	"testing"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -19,19 +18,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
 
-// URLEnv names the server the Postgres suite runs against. Without it the suite reports itself skipped.
-const URLEnv = "BAORI_STORE_POSTGRES_URL"
-
 const connection = "orders-db"
 
-// server gives the url of a reachable server, or skips: the suite never passes without one.
 func server(t *testing.T) string {
 	t.Helper()
-	address := os.Getenv(URLEnv)
-	if address == "" {
-		t.Skip("skipped: set " + URLEnv + " to a Postgres server url to run the Postgres store conformance suite")
-	}
-	return address
+	return conformance.PostgresURL(t)
 }
 
 // schemaIn makes an empty schema on the server and gives the url that opens the store in it.

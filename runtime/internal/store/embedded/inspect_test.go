@@ -33,7 +33,7 @@ func TestAC15InspectShowsAFileAheadNotWritableOrCorruptWithItsReason(t *testing.
 	if got := embedded.Inspect(context.Background(), path); got.OK || !strings.Contains(got.Reason, "newer guard") {
 		t.Fatalf("a file ahead shows %+v", got)
 	}
-	if err := os.WriteFile(path, []byte("not a database at all, just some text bytes"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("not a database, only some text bytes"), 0o600); err != nil {
 		t.Fatalf("write: %v", err)
 	}
 	if got := embedded.Inspect(context.Background(), path); got.OK || got.Reason == "" {
