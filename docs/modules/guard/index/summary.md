@@ -59,3 +59,5 @@ npm run test:go
 ## Build
 
 `npm run runtime:build` builds `runtime/bin/baori-guard` from `./cmd/guard`.
+
+Knowledge sets, their search, sync and schedule are their own module: see [knowledge](../../knowledge/index/summary.md).

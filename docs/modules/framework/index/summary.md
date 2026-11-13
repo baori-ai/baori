@@ -51,3 +51,5 @@ From `docs/requirements.md` section 14, step 2 and step 3:
 Has a `tsconfig.json` in the root project references, so `npm run typecheck` covers it.
 
 Features are added to the module map as the code arrives.
+
+The `Knowledge` class, `entry.schedule(Policies)` and `baori knowledge:sync` are described with their module: see [knowledge](../../knowledge/index/summary.md).
