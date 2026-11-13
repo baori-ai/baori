@@ -36,9 +36,11 @@ type Store struct {
 	Meaning *Meaning
 	Shaping *Shaping
 
-	mu    sync.Mutex
-	read  map[string]bool
-	faked map[string]bool
+	mu      sync.Mutex
+	read    map[string]bool
+	faked   map[string]bool
+	copies  map[string]Copy
+	planned map[string]ReRead
 }
 
 // Line is one search as the worker mapped it: the step, the question .for gave, and the subject .about gave with
@@ -115,10 +117,11 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	if !ok || strings.TrimSpace(question) == "" {
 		return Outcome{}, fmt.Errorf("%w: the .for() of %s gave no text to search for", ErrQuestion, line.Step.Set)
 	}
-	if err := checkEmbedding(line.Step, store.Driver.Declare()); err != nil {
+	step, held, err := store.stepOf(line.Step)
+	if err != nil {
 		return Outcome{}, err
 	}
-	query := knowledge.Query{Set: line.Step.Set, Question: question, MaxKb: line.Step.MaxKb}
+	query := knowledge.Query{Set: held.Set, Question: question, MaxKb: line.Step.MaxKb}
 	if err := store.about(line, &query); err != nil {
 		return Outcome{}, err
 	}
@@ -126,7 +129,7 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	if err != nil {
 		return Outcome{}, err
 	}
-	vector, cost := store.vectorOf(ctx, line.Step, question, line.Meter)
+	vector, cost := store.vectorOf(ctx, step, question, line.Meter)
 	query.Vector = vector
 	passages, err := knowledge.Search(ctx, store.Driver, query)
 	if err != nil {
@@ -134,6 +137,9 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	}
 	value := store.value(line.Step, passages)
 	described(value, vector != nil, cost, query)
+	if held.Model != "" {
+		value["embedding"] = held.Model
+	}
 	outcome := Outcome{Output: outputOf(passages), Value: value, Synced: synced}
 	return store.shaped(ctx, line, question, passages, outcome), nil
 }
@@ -149,6 +155,20 @@ func (s *Store) shaped(
 		outcome.Chosen, outcome.Output = outcome.Output, outputOf([]Shaped{*shaped})
 	}
 	return outcome
+}
+
+// stepOf is the set as a search reads it: with a planned or completed re-read, the copy searches read and the model
+// of its vectors; otherwise the set itself, refused when its pinned model is not the one its vectors were made with.
+func (s *Store) stepOf(set *plan.Step) (*plan.Step, Copy, error) {
+	if held, ok := s.copyOf(set.Set); ok {
+		step := *set
+		step.Embedding = held.Model
+		return &step, held, nil
+	}
+	if err := checkEmbedding(set, s.Driver.Declare()); err != nil {
+		return nil, Copy{}, err
+	}
+	return set, Copy{Set: set.Set}, nil
 }
 
 // described adds how a search ran to its knowledge.searched value: by meaning, its cost, and the subject's kind and
