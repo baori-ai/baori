@@ -184,6 +184,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 		Answers:   cards.Desk(e, approvers.File{Path: s.options.approvers}),
 		Subjects:  subjectsOf(s, memoryStore, p),
+		Syncs:     syncsOf(s, plans, p),
 	})
 	return e, api, nil
 }

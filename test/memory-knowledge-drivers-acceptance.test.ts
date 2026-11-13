@@ -6,6 +6,7 @@ const sqlstore = 'internal/store/sqlstore/'
 const guard = 'cmd/guard/'
 const step = 'internal/engine/knowledgestep/'
 const kn = 'internal/knowledge/'
+const syncs = 'internal/knowledge/syncs/'
 
 optInProofs({
   'AC-1': [
@@ -52,6 +53,7 @@ optInProofs({
   'AC-42': [`${kn}TestAC24AC25AC42RefusedAndUnreadDocumentsAreNamedAndTheSyncGoesOn`],
   'AC-27': [`${kn}TestAC27AC56AnUnreachableSourceIsNamedTheOthersSyncAndTheEventHoldsCountsOnly`],
   'AC-56': [`${kn}TestAC27AC56AnUnreachableSourceIsNamedTheOthersSyncAndTheEventHoldsCountsOnly`],
+  'AC-29': [`${syncs}TestAC29AC46OnlyAnOperatorSyncsAKnownSetAndOneSyncOfASetRunsAtATime`],
   'AC-17': [`${step}TestAC17AC45ASearchByMeaningFindsTheReturnsPassageAndMetersTheEmbeddingOnce`],
   'AC-22': [
     `${kn}TestAC22APersonalSetIsWordsOnlyUnlessItsClassDeclaresTheOverride`,
