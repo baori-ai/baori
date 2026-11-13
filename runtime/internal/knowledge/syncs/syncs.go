@@ -1,0 +1,170 @@
+// Package syncs runs knowledge syncs for the operator: a plan that reports before any spend and a one-time go-ahead
+// token, then the apply. One sync of a set runs at a time, and every one is audited with counts only.
+package syncs
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log/slog"
+	"sync"
+
+	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+)
+
+// AuditMessage is the log message of every sync the guard applies.
+const AuditMessage = "knowledge.synced"
+
+// ErrUnknownSet refuses a sync of a set no loaded plan searches.
+var ErrUnknownSet = errors.New("no loaded agent searches this knowledge set")
+
+// ErrToken refuses an apply whose go-ahead token is unknown, used or for another set.
+var ErrToken = errors.New("the go-ahead token is not one this guard gave for this set, or it was used")
+
+// Service plans and applies the syncs of the sets the loaded plans search.
+type Service struct {
+	Driver  wire.Driver
+	Folders fs.FS
+	Sets    func(name string) (*plan.Step, bool)
+	Pricing func(set *plan.Step) *knowledge.Pricing
+	Embed   func(set *plan.Step) knowledge.Embedder
+	Sources func(set *plan.Step) []knowledge.Reader
+	Audit   *slog.Logger
+
+	mu      sync.Mutex
+	running map[string]bool
+	planned map[string]held
+}
+
+type held struct {
+	set     string
+	planned knowledge.Planned
+}
+
+// Planned is a plan's answer: the report and the token its apply needs.
+type Planned struct {
+	Report knowledge.Report `json:"report"`
+	Token  string           `json:"token"`
+}
+
+// Applied is an apply's answer: the report it applied and what it did.
+type Applied struct {
+	Report  knowledge.Report  `json:"report"`
+	Applied knowledge.Applied `json:"applied"`
+}
+
+// Plan reports what a sync of the set would do, writes nothing, and gives the token its apply needs.
+func (s *Service) Plan(ctx context.Context, name string) (Planned, error) {
+	set, err := s.lock(name)
+	if err != nil {
+		return Planned{}, err
+	}
+	defer s.unlock(name)
+	planned, err := knowledge.Plan(ctx, s.Driver, set, s.sourcesOf(set), s.pricingOf(set))
+	if err != nil {
+		return Planned{}, err
+	}
+	random := make([]byte, 16)
+	if _, err := rand.Read(random); err != nil {
+		return Planned{}, fmt.Errorf("making the go-ahead token: %w", err)
+	}
+	token := "sync_" + hex.EncodeToString(random)
+	s.mu.Lock()
+	if s.planned == nil {
+		s.planned = map[string]held{}
+	}
+	s.planned[token] = held{set: name, planned: planned}
+	s.mu.Unlock()
+	return Planned{Report: planned.Report, Token: token}, nil
+}
+
+// Apply applies a planned sync once. With the go-ahead it embeds within the month budget; without it the documents are
+// stored for search by words and their passages wait.
+func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (Applied, error) {
+	s.mu.Lock()
+	found, ok := s.planned[token]
+	if ok && found.set == name {
+		delete(s.planned, token)
+	}
+	s.mu.Unlock()
+	if !ok || found.set != name {
+		return Applied{}, ErrToken
+	}
+	set, err := s.lock(name)
+	if err != nil {
+		return Applied{}, err
+	}
+	defer s.unlock(name)
+	var embed knowledge.Embedder
+	if goAhead && s.Embed != nil {
+		embed = s.Embed(set)
+	}
+	applied, err := found.planned.Apply(ctx, s.Driver, embed)
+	s.audit(ctx, found.planned.Event(applied))
+	return Applied{Report: found.planned.Report, Applied: applied}, err
+}
+
+// Skip records a sync that did not start because another sync of the set runs.
+func (s *Service) Skip(ctx context.Context, name string) {
+	s.audit(ctx, map[string]any{"set": name, "documents": 0, "outcome": knowledge.OutcomeSkipped})
+}
+
+func (s *Service) lock(name string) (*plan.Step, error) {
+	set, known := s.Sets(name)
+	if !known {
+		return nil, fmt.Errorf("%w: %s", ErrUnknownSet, name)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.running[name] {
+		return nil, fmt.Errorf("%w: %s", knowledge.ErrSyncing, name)
+	}
+	if s.running == nil {
+		s.running = map[string]bool{}
+	}
+	s.running[name] = true
+	return set, nil
+}
+
+func (s *Service) unlock(name string) {
+	s.mu.Lock()
+	delete(s.running, name)
+	s.mu.Unlock()
+}
+
+func (s *Service) sourcesOf(set *plan.Step) []knowledge.Reader {
+	if s.Sources != nil {
+		return s.Sources(set)
+	}
+	readers := []knowledge.Reader{}
+	for _, source := range set.Sources {
+		if source.Kind == plan.SourceFolder && s.Folders != nil {
+			readers = append(readers, knowledge.Folder{FS: s.Folders, Source: source})
+		}
+	}
+	return readers
+}
+
+func (s *Service) pricingOf(set *plan.Step) *knowledge.Pricing {
+	if s.Pricing == nil {
+		return nil
+	}
+	return s.Pricing(set)
+}
+
+func (s *Service) audit(ctx context.Context, value map[string]any) {
+	logger := s.Audit
+	if logger == nil {
+		logger = slog.Default()
+	}
+	attrs := make([]slog.Attr, 0, len(value))
+	for key, one := range value {
+		attrs = append(attrs, slog.Any(key, one))
+	}
+	logger.LogAttrs(ctx, slog.LevelInfo, AuditMessage, attrs...)
+}

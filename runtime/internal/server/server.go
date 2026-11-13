@@ -21,6 +21,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
@@ -60,6 +61,8 @@ type Options struct {
 	Answers *channels.Desk
 	// Subjects shows and erases a subject. Nil serves no subjects route.
 	Subjects *subjects.Service
+	// Syncs plans and applies knowledge syncs. Nil serves no sync route.
+	Syncs *syncs.Service
 }
 
 // Server holds what the handlers need.
@@ -117,6 +120,10 @@ func (s *Server) Handler() http.Handler {
 				found := callerOf(r)
 				return found.who(), found.full()
 			}))
+	}
+	if s.options.Syncs != nil {
+		mux.Handle("POST /api/knowledge/sync/{step}",
+			syncs.Handler(s.options.Syncs, func(r *http.Request) bool { return callerOf(r).full() }))
 	}
 	mux.HandleFunc("/", s.front)
 	return s.protect(refuseLeaving(s.locked(mux)))
