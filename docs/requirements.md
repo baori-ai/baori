@@ -205,7 +205,7 @@ Fakes for every kind of step, keyed by class: `AI.fake(ClassifyTicket, { type: '
 agents/<name>/agent.ts, agent.yaml, samples.json (optional; samples are generated from the input schema by default)
 steps/, tools/, approvals/, notifications/, events/, fakes/, prompts/, skills/
 routes/agents.ts        ways in (after the slice)
-baori.config.ts         project defaults (store, default channels, model tiers), optional
+baori.config.ts         project defaults (store, default channels, model tiers, memory keepDays per environment), optional
 ```
 
 Nothing a user writes carries the brand name, so a rename never touches their code.
