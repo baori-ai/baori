@@ -3,14 +3,14 @@ import { fileURLToPath } from 'node:url'
 
 import type { Connections, Plan, Step } from '@baori/contract'
 
-import type { ModelDriver } from '../src/models/registry.js'
-import { anthropicDriver, compileWith, modelConnections, refundPlan } from './model-support.js'
+import type { ModelDriver } from '../../src/models/registry.js'
+import { anthropicDriver, compileWith, modelConnections, refundPlan } from '../model-support.js'
 
 const openaiDriver = (): ModelDriver =>
   (
     JSON.parse(
       readFileSync(
-        fileURLToPath(new URL('../../model-openai/package.json', import.meta.url)),
+        fileURLToPath(new URL('../../../model-openai/package.json', import.meta.url)),
         'utf8',
       ),
     ) as { baori: ModelDriver }
@@ -47,7 +47,9 @@ export const compilePinned = (
       {
         agent: 'refund',
         plan: pinnedPlan(change),
-        folder: fileURLToPath(new URL('../../../examples/acme-shop/app/support', import.meta.url)),
+        folder: fileURLToPath(
+          new URL('../../../../examples/acme-shop/app/support', import.meta.url),
+        ),
       },
     ],
   })

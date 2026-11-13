@@ -3,11 +3,13 @@ package postgres_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
@@ -36,9 +38,8 @@ func withMeaning(t *testing.T, want bool) *postgres.Store {
 	t.Helper()
 	s := open(t, schemaIn(t, server(t)))
 	t.Cleanup(func() { _ = s.Close() })
-	if s.Knowledge(postgres.Name).Declare().Abilities.Meaning != want {
-		t.Skipf("this server's vector extension is not as the check needs (meaning %v): %s", want, s.MeaningOff())
-	}
+	conformance.SkipUnless(t, s.Knowledge(postgres.Name).Declare().Abilities.Meaning == want,
+		fmt.Sprintf("this server's vector extension is not as the check needs (meaning %v): %s", want, s.MeaningOff()))
 	return s
 }
 

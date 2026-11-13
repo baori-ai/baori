@@ -1,0 +1,58 @@
+{
+  "driver": "sites",
+  "kind": "connector",
+  "env": [],
+  "hosts": ["graph.example.com", "login.example.com"],
+  "scopes": ["files:read"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "version": "3",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "source": {
+    "changes": {
+      "tool": "list-changes",
+      "marker": "cursor",
+      "next": "nextCursor",
+      "items": "changes",
+      "id": "fileId",
+      "deleted": "removed",
+      "done": "deltaLink"
+    },
+    "read": {
+      "tool": "read-file",
+      "id": "fileId",
+      "body": "content",
+      "media": "mediaType"
+    },
+    "server": "https://graph.example.com"
+  },
+  "tools": {
+    "list-changes": {
+      "operation": "listChanges",
+      "access": "read",
+      "scopes": ["files:read"],
+      "fields": {
+        "cursor": "public",
+        "nextCursor": "public",
+        "changes": "internal"
+      }
+    },
+    "read-file": {
+      "operation": "readFile",
+      "access": "read",
+      "scopes": ["files:read"],
+      "fields": {
+        "fileId": "public",
+        "title": "internal",
+        "content": "internal"
+      }
+    }
+  },
+  "signIn": {
+    "kind": "client-credentials",
+    "token": "https://login.example.com/{tenant}/oauth2/v2.0/token",
+    "scope": "https://graph.example.com/.default"
+  },
+  "siteHost": ".sites.example.com"
+}

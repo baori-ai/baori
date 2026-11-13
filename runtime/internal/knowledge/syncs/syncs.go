@@ -115,8 +115,8 @@ func (s *Service) Apply(ctx context.Context, name, token string, goAhead bool) (
 	return Applied{Report: found.planned.Report, Applied: applied}, err
 }
 
-// Skip records a sync that did not start because another sync of the set runs.
-func (s *Service) Skip(ctx context.Context, name string) {
+// Skipped records a sync that did not start because another sync of the set runs.
+func (s *Service) Skipped(ctx context.Context, name string) {
 	s.audit(ctx, map[string]any{"set": name, "documents": 0, "outcome": knowledge.OutcomeSkipped})
 }
 

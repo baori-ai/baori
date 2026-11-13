@@ -106,7 +106,7 @@ func TestAC29AC46OnlyAnOperatorSyncsAKnownSetAndOneSyncOfASetRunsAtATime(t *test
 	if code != http.StatusConflict {
 		t.Fatalf("a second sync of a running set answered %d", code)
 	}
-	s.Skip(t.Context(), policiesName)
+	s.Skipped(t.Context(), policiesName)
 	if !strings.Contains(logs.String(), knowledge.OutcomeSkipped) {
 		t.Fatalf("the skipped sync was not recorded: %s", logs.String())
 	}

@@ -2072,8 +2072,7 @@ export type MemoryAnswer =
 /**
  * The seven calls of the wire.
  */
-export type MemoryCall =
-  'get' | 'putIfVersion' | 'delete' | 'deleteSubject' | 'listSubject' | 'scanExpired' | 'count'
+export type MemoryCall = 'get' | 'putIfVersion' | 'delete' | 'deleteSubject' | 'listSubject' | 'scanExpired' | 'count'
 
 /**
  * What a driver declares when the guard starts it: the wire version it speaks, its name, and whether it keeps records across a restart. The guard refuses a driver whose version it does not know.
@@ -2442,13 +2441,7 @@ export type KnowledgeAnswer =
  * The seven calls of the wire. searchMeaning is sent only to a driver that declares it.
  */
 export type KnowledgeCall =
-  | 'storeDocument'
-  | 'deleteDocument'
-  | 'deleteSubject'
-  | 'searchWords'
-  | 'searchMeaning'
-  | 'listDocuments'
-  | 'count'
+  'storeDocument' | 'deleteDocument' | 'deleteSubject' | 'searchWords' | 'searchMeaning' | 'listDocuments' | 'count'
 
 /**
  * What a driver declares when the guard starts it: the wire version it speaks, its name, whether it keeps documents across a restart, and what it can search by.

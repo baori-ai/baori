@@ -24,7 +24,12 @@ const withTool = (change: Doc): Doc => {
 }
 
 void test('AC-56: both example connector blocks pass checkConnector', () => {
-  for (const name of ['connector.json', 'connector-chat.json', 'connector-source.json']) {
+  for (const name of [
+    'connector.json',
+    'connector-chat.json',
+    'connector-source.json',
+    'connector-signin.json',
+  ]) {
     const result = checkConnector(block(name))
     assert.ok(result.ok, result.ok ? name : explain(result.problems))
   }
