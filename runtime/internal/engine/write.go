@@ -210,7 +210,8 @@ func (w *writer) uniqueKey() (key []string, sentence string, err error) {
 	if w.r.e.options.Mode != ModeFakes {
 		return key, said, nil
 	}
-	teach := "the unique rule on %s allows one for each %s, and restarting baori dev resets it on fakes"
+	teach := "the unique rule on %s allows one for each %s, and the store keeps it across a restart, " +
+		"so removing storage/baori.db resets it on fakes"
 	return key, said + ": " + fmt.Sprintf(teach, s.Tool, strings.Join(fields, " and ")), nil
 }
 

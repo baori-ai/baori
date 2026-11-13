@@ -8,7 +8,7 @@ A support desk for a made-up webshop that runs entirely on fakes: no key, no acc
 
 ## The first-slice milestone
 
-`npm run dev` here, press play on the "140 EUR refund" sample, watch the ticket travel, approve with amount 120, and the run finishes with amount 120. The printed commands do the same without the page. `test/living-view-acceptance.test.ts` holds the run finishing with a lowered amount within 60 seconds of the command, on warm builds, so a cold `go build` is outside its clock. The milestone claims this and not safe recovery or race-free approvals. Each Play takes the next of four samples, each a fresh order. A fifth fails at the refund, as the guard allows one refund per order, and its failure line says that restarting `baori dev` resets it.
+`npm run dev` here, press play on the "140 EUR refund" sample, watch the ticket travel, approve with amount 120, and the run finishes with amount 120. The printed commands do the same without the page. `test/living-view-acceptance.test.ts` holds the run finishing with a lowered amount within 60 seconds of the command, on warm builds, so a cold `go build` is outside its clock. The milestone claims this and not safe recovery or race-free approvals. Each Play takes the next of four samples, each a fresh order. A fifth fails at the refund, as the guard allows one refund per order, and its failure line says that removing `storage/baori.db` resets it, as the claim outlives a restart.
 
 ## What the manifest already fixes
 
