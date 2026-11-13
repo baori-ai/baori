@@ -42,22 +42,30 @@ func TestAc70LiveSealsAndDigestsWithTheKeysDerivedFromBAORIMEMORYKEY(t *testing.
 	if !bytes.Equal(store.Key, keys.Digest) {
 		t.Fatal("the subject digest key is not the one derived from BAORI_MEMORY_KEY")
 	}
+	opensWithTheDerivedSealKey(t, store.Sealer, keys.Seal)
+}
+
+func TestAc70LiveRefusesABAORIMEMORYKEYThatIsNot32Bytes(t *testing.T) {
+	if _, err := memoryOf(serving{options: serveOptions{mode: engine.ModeLive}, env: envWith("short")}); err == nil ||
+		!strings.Contains(err.Error(), "BAORI_MEMORY_KEY is not 32 bytes") {
+		t.Fatalf("a bad key gave %v", err)
+	}
+}
+
+func opensWithTheDerivedSealKey(t *testing.T, sealer *memoryrules.Sealer, seal []byte) {
+	t.Helper()
 	key := mwire.Key{Tenant: memoryrules.DefaultTenant, Memory: "notes", SubjectKind: "customer", SubjectDigest: "d"}
-	sealed, err := store.Sealer.Seal(mwire.Body{Fields: map[string]any{"email": "ann@example.com"}}, key,
+	sealed, err := sealer.Seal(mwire.Body{Fields: map[string]any{"email": "ann@example.com"}}, key,
 		map[string]bool{"email": true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	opener, err := memoryrules.NewSealer(keys.Seal, rand.Reader)
+	opener, err := memoryrules.NewSealer(seal, rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if opened, err := opener.Open(sealed, key); err != nil || opened.Fields["email"] != "ann@example.com" {
 		t.Fatalf("the derived seal key did not open it: %v, %v", opened, err)
-	}
-	if _, err := memoryOf(serving{options: serveOptions{mode: engine.ModeLive}, env: envWith("short")}); err == nil ||
-		!strings.Contains(err.Error(), "BAORI_MEMORY_KEY is not 32 bytes") {
-		t.Fatalf("a bad key gave %v", err)
 	}
 }
 

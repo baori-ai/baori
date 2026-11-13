@@ -218,7 +218,7 @@ func TestDeclaredAgentReadsOnlyANameTheContractAllows(t *testing.T) {
 		{"a name over the length", `{"agent":"` + strings.Repeat("a", 65) + `"}`, "", false},
 		{"no name", `{}`, "", false},
 		{"a number", `{"agent":1}`, "", false},
-		{"not JSON", `nope`, "", false},
+		{"not JSON", nope, "", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
