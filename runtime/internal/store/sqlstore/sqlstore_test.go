@@ -38,8 +38,8 @@ func TestAC19TheSharedSQLMemoryRecordsPassTheDriverSuite(t *testing.T) {
 	}})
 }
 
-// TestEveryCallOnAClosedStoreFailsWithAnError checks that no call answers as if it succeeded once the store is gone.
-func TestEveryCallOnAClosedStoreFailsWithAnError(t *testing.T) {
+func closed(t *testing.T) *embedded.Store {
+	t.Helper()
 	s := open(t)
 	if err := s.Close(); err != nil {
 		t.Fatalf("close: %v", err)
@@ -47,6 +47,12 @@ func TestEveryCallOnAClosedStoreFailsWithAnError(t *testing.T) {
 	if err := s.Close(); err == nil {
 		t.Fatalf("a second close gave no error")
 	}
+	return s
+}
+
+// TestEveryCallOnAClosedStoreFailsWithAnError checks that no call answers as if it succeeded once the store is gone.
+func TestEveryCallOnAClosedStoreFailsWithAnError(t *testing.T) {
+	s := closed(t)
 	at := time.Now()
 	calls := map[string]error{
 		"create":   s.CreateRun(store.Run{ID: "r"}),
