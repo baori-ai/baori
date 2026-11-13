@@ -4,7 +4,6 @@ import (
 	"errors"
 	"maps"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -106,16 +105,7 @@ func TestABindingLooksInTheApprovalsOwnGroupFirst(t *testing.T) {
 		t := b.t
 		other := `{"id":"gx","kind":"sequence","steps":[` + loneWrite + `]}`
 		group := `{"id":"g","kind":"sequence","steps":[` + plainBind + `,` + loneWrite + `]}`
-		b.stub.On(groupRefundPath, workertest.Script{
-			Map: func(wire.MapRequest) (wire.MapResponse, error) {
-				return wire.MapResponse{Input: map[string]any{orderKey: "1042"}}, nil
-			},
-		})
-		b.runToRest(planOf(t, other, group), nil)
-		expect(t, "bound path", pendingApproval(b).Binds, groupRefundPath)
-		if !strings.HasPrefix(pendingApproval(b).Path, "g.") {
-			t.Errorf("got %s, want the approval in the group", pendingApproval(b).Path)
-		}
+		refusedAtLoad(t, other, group)
 	})
 }
 
@@ -206,7 +196,7 @@ func TestTheExactPathWinsAtEveryLevelFromTheApprovalsGroupOutwards(t *testing.T)
 		{
 			"the approval's own group comes before the top level",
 			[]string{`{"id":"g","kind":"sequence","steps":[` + plainBind + `,` + loneWrite + `]}`, loneWrite},
-			groupRefundPath,
+			"",
 		},
 		{
 			"a write nested in a sibling group is still found when nothing is exact",
@@ -220,6 +210,10 @@ func TestTheExactPathWinsAtEveryLevelFromTheApprovalsGroupOutwards(t *testing.T)
 				for _, path := range []string{refundPath, groupRefundPath, "g.sub.refund"} {
 					b.stub.On(path, mapRefundOf(140.0))
 				}
+				if tc.want == "" {
+					refusedAtLoad(b.t, tc.steps...)
+					return
+				}
 				b.runToRest(planOf(b.t, tc.steps...), nil)
 				expect(b.t, "bound path", pendingApproval(b).Binds, tc.want)
 			})
@@ -230,51 +224,16 @@ func TestTheExactPathWinsAtEveryLevelFromTheApprovalsGroupOutwards(t *testing.T)
 func TestTwoNestedStepsWithNothingExactBindNeither(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
-		b.stub.On("a.refund", mapRefundOf(140.0))
-		b.stub.On("c.refund", mapRefundOf(140.0))
 		one := `{"id":"a","kind":"sequence","steps":[` + loneWrite + `]}`
 		two := `{"id":"c","kind":"sequence","steps":[` + loneWrite + `]}`
-		runID := b.runToRest(planOf(t, plainBind, one, two), nil)
-		expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusFailed)
-		expect(t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, "a.refund")), 0)
+		refusedAtLoad(t, plainBind, one, two)
 	})
 }
 
 // @obligation AC-31
 func TestABindingNeverCrossesASubAgentInEitherDirection(t *testing.T) {
-	cases := []struct {
-		name     string
-		steps    []string
-		approval string
-	}{
-		{
-			"a sub-agent's approval and the parent's write",
-			[]string{subAgentPrefix + plainBind + subAgentSuffix, loneWrite},
-			"sub.large",
-		},
-		{
-			"the parent's approval and a sub-agent's write",
-			[]string{plainBind, subAgentPrefix + loneWrite + subAgentSuffix},
-			askPath,
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			inBubble(t, func(b *bench) {
-				t := b.t
-				b.stub.On(refundPath, mapRefundOf(140.0))
-				b.stub.On(subRefundPath, mapRefundOf(140.0))
-				runID := b.runToRest(planOf(t, tc.steps...), nil)
-				res := b.stepResult(runID, tc.approval)
-				expect(t, "approval", res.Status, events.StatusFailed)
-				if !strings.Contains(res.Error, "binds refund") {
-					t.Errorf("got %q, want it to name the step it could not bind", res.Error)
-				}
-				expect(t, "sends to the parent", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
-				expect(t, "sends to the sub-agent", len(b.stub.CallsTo(workertest.EndpointExecute, subRefundPath)), 0)
-			})
-		})
-	}
+	refusedAtLoad(t, subAgentPrefix+plainBind+subAgentSuffix, loneWrite)
+	refusedAtLoad(t, plainBind, subAgentPrefix+loneWrite+subAgentSuffix)
 }
 
 func TestASubAgentsApprovalBindsItsOwnWriteAndLeavesTheParentsAlone(t *testing.T) {
@@ -365,36 +324,10 @@ func TestANumberHeldAsTextCannotBeRaisedAndTheWriteIsNotSent(t *testing.T) {
 // @obligation AC-35
 func TestAFailedAmbiguousApprovalRefusesEveryCandidateWrite(t *testing.T) {
 	for _, tc := range planCarriesOn() {
-		t.Run(tc.name, func(t *testing.T) {
-			inBubble(t, func(b *bench) {
-				t := b.t
-				paths := []string{"both.a.refund", "both.c.refund"}
-				var mapping sync.WaitGroup
-				mapping.Add(len(paths))
-				for _, path := range paths {
-					b.stub.On(path, workertest.Script{
-						Map: func(wire.MapRequest) (wire.MapResponse, error) {
-							mapping.Done()
-							mapping.Wait()
-							return wire.MapResponse{Input: map[string]any{orderKey: "1042", amountKey: 99999.0}}, nil
-						},
-					})
-				}
-				one := `{"id":"a","kind":"sequence","steps":[` + loneWrite + `]}`
-				two := `{"id":"c","kind":"sequence","steps":[` + loneWrite + `]}`
-				group := `{"id":"both","kind":"parallel","steps":[` + one + `,` + two + `]}`
-				ask := strings.TrimSuffix(plainBind, "}") + tc.rest
-				runID := b.runToRest(planOf(t, ask, group), nil)
-				expect(t, "approval", b.stepResult(runID, askPath).Status, events.StatusFailed)
-				for _, path := range paths {
-					expect(t, path, b.stepResult(runID, path).Status, store.StepRefused)
-					expect(t, "sends of "+path, len(b.stub.CallsTo(workertest.EndpointExecute, path)), 0)
-				}
-				expect(t, "approval.refused events", len(named(b.events(runID), events.NameApprovalRefused)), 2)
-				expect(t, "run status", b.status(runID), store.RunFailed)
-				b.expectValidStream(runID)
-			})
-		})
+		one := `{"id":"a","kind":"sequence","steps":[` + loneWrite + `]}`
+		two := `{"id":"c","kind":"sequence","steps":[` + loneWrite + `]}`
+		group := `{"id":"both","kind":"parallel","steps":[` + one + `,` + two + `]}`
+		refusedAtLoad(t, strings.TrimSuffix(plainBind, "}")+tc.rest, group)
 	}
 }
 
