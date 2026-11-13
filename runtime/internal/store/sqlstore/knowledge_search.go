@@ -89,11 +89,6 @@ func (k *Knowledge) SearchWords(ctx context.Context, search wire.Search) ([]wire
 	return found, knowledgeErr(rows.Err())
 }
 
-// SearchMeaning is not an ability of a store without a vector column.
-func (k *Knowledge) SearchMeaning(context.Context, wire.Search) ([]wire.Passage, error) {
-	return nil, ErrNoMeaning
-}
-
 // share is the part of the asked words a passage holds, at least a little above nothing for a passage the index
 // matched by a word's start.
 func share(passage wire.Passage, tokens []string) float64 {

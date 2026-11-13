@@ -27,9 +27,13 @@ func TestAC2AC15AC54KnowledgeConformanceDriverChecksOnTheEmbeddedStore(t *testin
 }
 
 func TestAC3TheEmbeddedStoreDeclaresWordsOnly(t *testing.T) {
-	d := open(t, pathIn(t)).Knowledge(embedded.Name)
+	s := open(t, pathIn(t))
+	d := s.Knowledge(embedded.Name)
 	if got := d.Declare(); !got.Durable || !got.Abilities.Words || got.Abilities.Meaning {
 		t.Fatalf("the embedded store declared %+v", got)
+	}
+	if s.MeaningOff() != sqlstore.WordsOnly {
+		t.Fatalf("the embedded store says meaning is off because %q", s.MeaningOff())
 	}
 	if _, err := d.SearchMeaning(context.Background(), wire.Search{Tenant: "t", Set: "s"}); err == nil {
 		t.Fatalf("a search by meaning on the embedded store answered")
