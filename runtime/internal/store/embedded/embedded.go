@@ -12,9 +12,6 @@ import (
 	"path/filepath"
 
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
-
-	// The pure-Go SQLite engine registers itself as the sqlite driver of database/sql.
-	_ "modernc.org/sqlite"
 )
 
 // DefaultPath is where the store lives in a project.
@@ -158,6 +155,3 @@ func unreadable(path string, err error) error {
 	return fmt.Errorf("%w: %s is not a store this guard can read (%w); it was left as it is, so nothing in it is lost: "+
 		"restore a backup beside it, or move it away to start with an empty store", ErrUnreadable, path, err)
 }
-
-// sqliteDriver is the database/sql driver the store opens: the pure-Go SQLite one.
-const sqliteDriver = "sqlite"
