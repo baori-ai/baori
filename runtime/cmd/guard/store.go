@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	knowledgewire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
+	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -96,6 +97,11 @@ func openPostgres(ctx context.Context, s serving, table *connections.Table, name
 	address, err := postgresURL(s, table, name)
 	if err != nil {
 		return kept{}, err
+	}
+	if s.env(memoryrules.KeyEnv) == "" {
+		return kept{}, fmt.Errorf("guard serve: the store connection %s is Postgres, and %s is not set; set it to the "+
+			"same 32 random bytes as 64 hex digits on every host, since each host would otherwise seal the stored run "+
+			"inputs under its own key file and no other host could open them", name, memoryrules.KeyEnv)
 	}
 	opened, err := postgres.Open(ctx, name, address)
 	if err != nil {
