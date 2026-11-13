@@ -1,0 +1,33 @@
+import { optInProofs } from './go-proofs/runner.js'
+
+const embedded = 'internal/store/embedded/'
+const postgres = 'internal/store/postgres/'
+const sqlstore = 'internal/store/sqlstore/'
+
+optInProofs({
+  'AC-1': [
+    `${postgres}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnPostgres`,
+    `${postgres}TestAC10AC19MemoryConformanceDriverChecksOnPostgres`,
+  ],
+  'AC-2': [
+    `${embedded}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnTheEmbeddedStore`,
+    `${sqlstore}TestAC2TheSharedSQLKnowledgeTablesPassTheDriverSuite`,
+    `${postgres}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnPostgres`,
+    `${postgres}TestAC10AC19MemoryConformanceDriverChecksOnPostgres`,
+  ],
+  'AC-3': [`${embedded}TestAC3TheEmbeddedStoreDeclaresWordsOnly`],
+  'AC-4': [`${postgres}TestAC4NoSubjectIDOrPersonalFieldIsInMemoryRecordsInClearOnPostgres`],
+  'AC-15': [
+    `${sqlstore}TestAC15TheWordsOfAQuestionAreLettersAndDigitsOnly`,
+    `${embedded}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnTheEmbeddedStore`,
+    `${postgres}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnPostgres`,
+  ],
+  'AC-51': [
+    `${embedded}TestAC51AStoreFromBeforeKnowledgeMigratesInPlaceWithItsMemoryRecordsUnchanged`,
+    `${postgres}TestAC51APostgresStoreFromBeforeKnowledgeMigratesInPlaceWithItsMemoryRecordsUnchanged`,
+  ],
+  'AC-54': [
+    `${sqlstore}TestAC54ASearchGivesTheDefaultCandidatesAndNeverMoreThanTheMost`,
+    `${embedded}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnTheEmbeddedStore`,
+  ],
+})

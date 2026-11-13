@@ -75,3 +75,22 @@ export function goProof(...proving: readonly string[]): () => Promise<void> {
       assert.equal(found.get(name), 'pass', `${name} did not run and pass`)
   }
 }
+
+/**
+ * Like goProofs, for a table whose Postgres proofs are opt-in: a Go test under a postgres package
+ * may report itself skipped, never passed, when BAORI_STORE_POSTGRES_URL names no server.
+ */
+export function optInProofs(proofs: Readonly<Record<string, readonly string[]>>): void {
+  const results = resultsOf(Object.values(proofs).flat())
+  const named = process.env.BAORI_STORE_POSTGRES_URL !== undefined
+  for (const [id, tests] of Object.entries(proofs)) {
+    void test(`${id}: the Go tests that prove it run and pass, Postgres ones when a server is named`, async () => {
+      const found = await results
+      for (const name of tests) {
+        const outcome = found.get(name)
+        const skippable = name.includes('/postgres/') && !named && outcome === 'skip'
+        assert.ok(outcome === 'pass' || skippable, `${id}: ${name} ${outcome ?? 'did not run'}`)
+      }
+    })
+  }
+}

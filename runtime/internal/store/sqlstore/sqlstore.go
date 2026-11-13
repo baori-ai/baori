@@ -31,6 +31,8 @@ type Dialect struct {
 	Compact func(ctx context.Context, db *sql.DB) error
 	// BeforeMigrate runs before the first forward step from the version found, such as taking a backup.
 	BeforeMigrate func(ctx context.Context, found int) error
+	// Words is how the knowledge driver searches passages by words.
+	Words Words
 }
 
 // Store is a store.Store over one database.
