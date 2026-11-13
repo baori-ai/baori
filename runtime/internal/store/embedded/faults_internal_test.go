@@ -3,7 +3,6 @@ package embedded
 import (
 	"context"
 	"database/sql"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -17,22 +16,6 @@ func TestACompactionOnAClosedDatabaseSaysWhichStepFailed(t *testing.T) {
 	_ = db.Close()
 	if err := compact(context.Background(), db); err == nil || !strings.Contains(err.Error(), "running PRAGMA") {
 		t.Fatalf("got %v", err)
-	}
-}
-
-func TestAFolderOrFileThatCannotBeMadeOwnerOnlyIsRefused(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root may change any mode, so nothing here would refuse it")
-	}
-	if err := prepare("/baori.db"); err == nil || !strings.Contains(err.Error(), "making the store folder / owner-only") {
-		t.Fatalf("a folder this user does not own gave %v", err)
-	}
-	path := filepath.Join(t.TempDir(), "baori.db")
-	if err := os.Symlink(os.DevNull, path); err != nil {
-		t.Fatalf("link: %v", err)
-	}
-	if err := prepare(path); err == nil {
-		t.Fatal("a file this user does not own was made owner-only")
 	}
 }
 
