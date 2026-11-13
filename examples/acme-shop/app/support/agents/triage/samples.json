@@ -1,0 +1,37 @@
+[
+  {
+    "id": "T-11",
+    "subject": "Where is my order?",
+    "body": "My order has not arrived.",
+    "orderId": "A-1002",
+    "customerId": "C-21"
+  },
+  {
+    "id": "T-12",
+    "subject": "Still nothing",
+    "body": "Still nothing. My parcel has not arrived.",
+    "orderId": "A-1002",
+    "customerId": "C-21"
+  },
+  {
+    "id": "T-13",
+    "subject": "Where is my parcel?",
+    "body": "My parcel has not arrived yet.",
+    "orderId": "A-1001",
+    "customerId": "C-7"
+  },
+  {
+    "id": "T-14",
+    "subject": "Worn shoes",
+    "body": "Can I return shoes I wore once?",
+    "orderId": "A-1003",
+    "customerId": "C-7"
+  },
+  {
+    "id": "T-15",
+    "subject": "Belgium",
+    "body": "Do you deliver to Belgium?",
+    "orderId": "A-1004",
+    "customerId": "C-8"
+  }
+]
