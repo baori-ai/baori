@@ -73,7 +73,7 @@ export const storeFormat = 1
 export const modelsFormat = 1
 
 /** The kinds of way in a route can be. */
-export const routeKinds = ['http', 'mcp', 'schedule', 'webhook'] as const
+export const routeKinds = ['http', 'mcp', 'schedule', 'sync', 'webhook'] as const
 
 /** Data classes a field can carry, in order of sensitivity. */
 export const dataClasses = ['public', 'internal', 'personal', 'secret'] as const

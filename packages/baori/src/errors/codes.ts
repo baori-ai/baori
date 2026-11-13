@@ -89,6 +89,7 @@ export const catalogCodes = [
   'entries-folder-missing',
   'entries-file-failed',
   'entry-unknown-agent',
+  'entry-sync-ungranted',
   'invalid-entries',
   'entry-undeclared-kind',
   'entry-duplicate-path',

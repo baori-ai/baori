@@ -4,8 +4,11 @@ import type { Agent } from '../steps/Agent.js'
 /** An agent class as entries files name it. */
 export type AgentClass = new () => Agent
 
+/** A knowledge class as entry.schedule names it for a sync. */
+export type KnowledgeClass = (new () => object) & { readonly packageName?: string | undefined }
+
 /** The kinds of way in an entries file can register. */
-export type WayKind = 'http' | 'mcp' | 'schedule' | 'webhook'
+export type WayKind = 'http' | 'mcp' | 'schedule' | 'sync' | 'webhook'
 
 /** The settings a group shares with every way registered in its body. */
 export interface GroupSettings {
@@ -27,8 +30,10 @@ export interface ScheduleDraft {
 /** One way in as an entries file registered it, before the compiler checks it. */
 export interface Recorded {
   readonly kind: WayKind
-  readonly agent: AgentClass
+  readonly agent: AgentClass | KnowledgeClass
   readonly path?: string
+  /** For a sync: the knowledge set's grant name. */
+  readonly set?: string
   readonly group?: GroupSettings
   readonly schedule?: ScheduleDraft
   readonly source?: string

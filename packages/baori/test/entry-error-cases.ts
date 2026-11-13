@@ -55,6 +55,7 @@ export const entryCases: readonly (readonly [CatalogCode, string, () => Promise<
   ['entries-folder-missing', 'a declared kind with no entries folder', entriesOf(undefined)],
   ['entries-file-failed', 'an entries file that throws', entriesOf(['bad/throws.ts'])],
   ['entry-unknown-agent', 'an entry naming no agent', entriesOf(['bad/stranger.ts'])],
+  ['entry-sync-ungranted', 'a sync of a set no agent grants', entriesOf(['bad/sync.ts'])],
   ['entry-later-kind', 'a chat way in', registers(() => entry(['chat'], Base))],
   [
     'entry-bad-rate-limit',

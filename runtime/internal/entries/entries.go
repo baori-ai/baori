@@ -12,6 +12,7 @@ const (
 	KindHTTP     = "http"
 	KindMCP      = "mcp"
 	KindSchedule = "schedule"
+	KindSync     = "sync"
 	KindWebhook  = "webhook"
 )
 
@@ -67,6 +68,7 @@ type Schedule struct {
 type Route struct {
 	Kind         string     `json:"kind"`
 	Source       string     `json:"source,omitempty"`
+	Set          string     `json:"set,omitempty"`
 	Address      string     `json:"address"`
 	Agent        string     `json:"agent"`
 	Module       string     `json:"module,omitempty"`

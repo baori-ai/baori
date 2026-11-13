@@ -40,6 +40,7 @@ function checkSources(routes: readonly Route[]): void {
 }
 
 function checkDeclared(project: Project, route: Route): void {
+  if (route.kind === 'sync') return
   const declared = project.manifest(route.agent).entry ?? []
   const kind = declaredKind(route)
   if (!declared.includes(kind)) {
