@@ -1438,6 +1438,7 @@ export interface ConnectionSource {
     id: string
     body?: string
     media?: string
+    location?: string
     export?: {
       tool: string
       id: string
@@ -1920,6 +1921,10 @@ export interface Source {
      * The output field that holds the document's media type, which decides how sync reads it. Left out, the text is read as plain text.
      */
     media?: string
+    /**
+     * The input field that takes the source's place too, such as a drive id a document id is read within.
+     */
+    location?: string
     /**
      * The read tool that exports a document kept in the far side's own format, such as a Google Doc, as a type sync reads.
      */

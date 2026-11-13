@@ -374,6 +374,10 @@
               "$ref": "#/$defs/fieldName",
               "description": "The output field that holds the document's media type, which decides how sync reads it. Left out, the text is read as plain text."
             },
+            "location": {
+              "$ref": "#/$defs/fieldName",
+              "description": "The input field that takes the source's place too, such as a drive id a document id is read within."
+            },
             "export": {
               "type": "object",
               "required": ["tool", "id", "type"],
