@@ -5,7 +5,7 @@ kind: "follow-up"
 severity: "low"
 status: "open"
 files:
-  - "runtime/internal/connector/http.go"
+  - "runtime/internal/connector/answer.go"
 found_in:
   change: "01M7AASR0M80JFKT9BB2FXEVKX"
   issue: null
