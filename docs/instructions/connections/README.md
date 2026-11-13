@@ -91,7 +91,7 @@ export default defineConfig({
 })
 ```
 
-After, `baori.config.ts` keeps only the namespace, the connection moves to `config/connections.ts`, and the tool declares it:
+After, `baori.config.ts` holds no connections (it keeps the namespace and, per environment, settings such as memory retention), the connection moves to `config/connections.ts`, and the tool declares it:
 
 ```ts
 export default defineConfig({ namespace: 'acme' })
