@@ -93,10 +93,11 @@ func TestKnowledgeCutALongSectionAtItsParagraphsWithNumberedAddresses(t *testing
 
 func TestKnowledgeADocumentWithNoHeadingsIsUnstructuredAndKeepsItsTitle(t *testing.T) {
 	text := "One long page.\r\n\r\nWith no headings.\n#not a heading"
-	if !knowledge.Unstructured(text) || knowledge.Unstructured(refundPolicy) {
+	passages := knowledge.Cut(policyDoc(text))
+	if !knowledge.Unheaded(wire.Document{Passages: passages}) ||
+		knowledge.Unheaded(wire.Document{Passages: knowledge.Cut(policyDoc(refundPolicy))}) {
 		t.Fatal("unstructured is read wrong")
 	}
-	passages := knowledge.Cut(policyDoc(text))
 	if len(passages) != 1 || passages[0].Address != "Refund policy" {
 		t.Fatalf("got %+v", passages)
 	}

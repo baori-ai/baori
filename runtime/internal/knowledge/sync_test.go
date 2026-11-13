@@ -282,3 +282,16 @@ func TestAC27AC56AnUnreachableSourceIsNamedTheOthersSyncAndTheEventHoldsCountsOn
 		t.Fatalf("the event names a document or its text: %s", event)
 	}
 }
+
+func TestAC5TheReportNamesOnlyTheDocumentsWithNoHeadingsAsWithoutStructure(t *testing.T) {
+	notes := policyFolder + "/notes.md"
+	fsys := syncFolder(map[string]string{notes: "# Notes\n\nOne long page with no headings under its title.\n"})
+	planned := planOf(t, fake.New(), policySet(""), fsys)
+	if len(planned.Report.Unstructured) != 1 || planned.Report.Unstructured[0] != notes {
+		t.Fatalf("documents without structure: %v", planned.Report.Unstructured)
+	}
+	synced, err := knowledge.ReadFolders(context.Background(), fake.New(), fsys, policySet(""))
+	if err != nil || synced.Unstructured != 1 || synced.Documents != 3 {
+		t.Fatalf("read in %+v (%v)", synced, err)
+	}
+}

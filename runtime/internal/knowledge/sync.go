@@ -174,7 +174,7 @@ func (p *Planned) flag(set *plan.Step, doc wire.Document) {
 	for _, passage := range doc.Passages {
 		text.WriteString(passage.Text + "\n")
 	}
-	if Unstructured(text.String()) {
+	if Unheaded(doc) {
 		p.Report.Unstructured = append(p.Report.Unstructured, doc.Document)
 	}
 	if isPersonal(set) && set.PersonalEmbedding {

@@ -74,6 +74,9 @@ func store(ctx context.Context, driver wire.Driver, docs []wire.Document, synced
 		}
 		synced.Documents++
 		synced.Passages += len(doc.Passages)
+		if Unheaded(doc) {
+			synced.Unstructured++
+		}
 	}
 	return nil
 }
