@@ -83,9 +83,9 @@ func repeats(t *testing.T, s store.Store) {
 
 func scopesApart(t *testing.T, s store.Store) {
 	t.Helper()
-	must(t, s.SaveRepeat(store.Repeat{Scope: "tenant-a", Key: "k", RunID: "ra", Expires: noon().Add(time.Hour)}))
+	must(t, s.SaveRepeat(store.Repeat{Scope: tenantA, Key: "k", RunID: "ra", Expires: noon().Add(time.Hour)}))
 	must(t, s.SaveRepeat(store.Repeat{Scope: "tenant-b", Key: "k", RunID: "rb", Expires: noon().Add(time.Hour)}))
-	for scope, run := range map[string]string{"tenant-a": "ra", "tenant-b": "rb"} {
+	for scope, run := range map[string]string{tenantA: "ra", "tenant-b": "rb"} {
 		got, found, err := s.Repeat(scope, "k", noon())
 		if err != nil || !found || got.RunID != run {
 			t.Fatalf("scope %s read %+v (%v), want run %s", scope, got, err, run)
