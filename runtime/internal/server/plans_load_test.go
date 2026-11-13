@@ -257,7 +257,7 @@ func TestEveryPlanThatMeetsTheLoadCheckPassesItAndTheNamedOnesAreRefused(t *test
 		expectLoads(t, file, data)
 	}
 	for name, text := range map[string]string{
-		"refund": string(exampleBytes(t)), "two approvers": twoApproversPlan, "two writes": twoWritesPlan,
+		agentName: string(exampleBytes(t)), "two approvers": twoApproversPlan, "two writes": twoWritesPlan,
 		"drifting": driftingWritePlan, "other": otherPlan,
 	} {
 		expectLoads(t, name, []byte(text))

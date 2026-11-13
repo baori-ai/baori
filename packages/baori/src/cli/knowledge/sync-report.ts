@@ -18,7 +18,7 @@ export interface SyncReport {
   readonly unchanged: number
   readonly unstructured: readonly string[] | null
   readonly personal:
-    readonly { readonly document: string; readonly Kinds: readonly string[] | null }[] | null
+    readonly { readonly document: string; readonly kinds: readonly string[] | null }[] | null
   readonly notRead: readonly Skip[] | null
   readonly refused: readonly Skip[] | null
   readonly failed: readonly Skip[] | null
@@ -47,7 +47,7 @@ export function reportLines(report: SyncReport): string[] {
     ...named('Waiting for their embeddings', listOf(report.waiting)),
     ...named('Documents without structure', listOf(report.unstructured)),
     ...listOf(report.personal).map(
-      (flag) => `Possible personal data in ${flag.document}: ${listOf(flag.Kinds).join(', ')}`,
+      (flag) => `Possible personal data in ${flag.document}: ${listOf(flag.kinds).join(', ')}`,
     ),
     ...listOf(report.notRead).map((skip) => `Not read: ${skip.name} (${skip.reason})`),
     ...listOf(report.refused).map((skip) => `Refused: ${skip.name} (${skip.reason})`),

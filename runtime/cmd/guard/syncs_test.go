@@ -12,6 +12,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
+const pinnedModel = "x:m"
+
+const shopName = "shop"
+
 type sizedEmbedder struct {
 	size    int
 	outcome string
@@ -41,11 +45,11 @@ func TestAC33AC45TheGuardEmbedsASyncsPassagesAndRefusesAVectorOfTheWrongSize(t *
 			t.Fatalf("%s: vectors %d, cost %v, err %v", name, len(vectors), cost, err)
 		}
 	}
-	meaning := &knowledgestep.Meaning{Models: map[string]models.Embedding{"x:m": model}}
-	if _, ok := pinnedOf(meaning, &plan.Step{Embedding: "x:m"}); !ok {
+	meaning := &knowledgestep.Meaning{Models: map[string]models.Embedding{pinnedModel: model}}
+	if _, ok := pinnedOf(meaning, &plan.Step{Embedding: pinnedModel}); !ok {
 		t.Fatalf("the pinned model was not found")
 	}
-	if _, ok := pinnedOf(nil, &plan.Step{Embedding: "x:m"}); ok {
+	if _, ok := pinnedOf(nil, &plan.Step{Embedding: pinnedModel}); ok {
 		t.Fatalf("a guard with no meaning found a pinned model")
 	}
 	if syncsOf(serving{}, nil, engineParts{}, nil) != nil {
@@ -55,8 +59,8 @@ func TestAC33AC45TheGuardEmbedsASyncsPassagesAndRefusesAVectorOfTheWrongSize(t *
 
 func TestFR9ALiveGuardReadsAConnectionSourceThroughItsPackageAndAFolderFromTheProject(t *testing.T) {
 	table := &connections.Table{Format: 1, Connections: map[string]connections.Connection{
-		"drive": {Driver: "google-drive", Source: &connections.Source{Server: "https://files.example"}},
-		"shop":  {Driver: engine.ModeFakes},
+		"drive":  {Driver: "google-drive", Source: &connections.Source{Server: "https://files.example"}},
+		shopName: {Driver: engine.ModeFakes},
 	}}
 	if sourcesOf(serving{options: serveOptions{mode: engine.ModeFakes}}, table, nil) != nil {
 		t.Fatal("a fakes guard reads no connection source live")
@@ -65,7 +69,7 @@ func TestFR9ALiveGuardReadsAConnectionSourceThroughItsPackageAndAFolderFromThePr
 	set := &plan.Step{Set: "policies", Sources: []plan.KnowledgeSource{
 		{Kind: plan.SourceFolder, Location: "knowledge/policies"},
 		{Kind: plan.SourceConnection, Connection: "drive", Location: "Policies"},
-		{Kind: plan.SourceConnection, Connection: "shop", Location: "Notes"},
+		{Kind: plan.SourceConnection, Connection: shopName, Location: "Notes"},
 	}}
 	readers := live.readers(set)
 	if len(readers) != 2 || readers[0].Name() != "knowledge/policies" || readers[1].Name() != "Policies" {

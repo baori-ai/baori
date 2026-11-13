@@ -13,9 +13,9 @@ import (
 
 func driveSet() *plan.Step {
 	return &plan.Step{
-		ID: "policies", Kind: plan.KindKnowledge, Set: "policies", DataClass: "internal",
+		ID: policiesSet, Kind: plan.KindKnowledge, Set: policiesSet, DataClass: "internal",
 		Sources: []plan.KnowledgeSource{{Kind: plan.SourceFolder, Location: "knowledge/policies"}, {
-			Kind: plan.SourceConnection, Connection: "drive", Location: "Policies",
+			Kind: plan.SourceConnection, Connection: driveConnection, Location: "Policies",
 		}},
 	}
 }
@@ -27,7 +27,7 @@ func readFakes(set *plan.Step, documents map[string]string) (knowledge.Synced, e
 
 func TestKnowledgeFakeDocumentsAreReadInUnderTheConnectionTheyStandFor(t *testing.T) {
 	source, ok := knowledge.ConnectionSource(driveSet())
-	if !ok || source.Connection != "drive" {
+	if !ok || source.Connection != driveConnection {
 		t.Fatalf("got %+v %v", source, ok)
 	}
 	synced, err := readFakes(driveSet(), map[string]string{

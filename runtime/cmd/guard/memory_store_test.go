@@ -110,12 +110,12 @@ func TestAC45OnlyTheGuardsOwnModelConnectionsEmbedAndOnlyWhenAModelIsPinned(t *t
 	if err != nil {
 		t.Fatalf("building the openai connection: %v", err)
 	}
-	pinned := map[string]models.Embedding{"openai:text-embedding-3-small": {Connection: "openai", Dimensions: 1536}}
+	pinned := map[string]models.Embedding{"openai:text-embedding-3-small": {Connection: driverOpenAI, Dimensions: 1536}}
 	meaning := meaningOf(&engine.Models{
 		Table:   &models.Table{Embeddings: pinned},
-		Callers: map[string]models.Caller{"openai": caller, "other": nil},
+		Callers: map[string]models.Caller{driverOpenAI: caller, "other": nil},
 	})
-	if meaning == nil || meaning.Embedders["openai"] == nil || len(meaning.Embedders) != 1 {
+	if meaning == nil || meaning.Embedders[driverOpenAI] == nil || len(meaning.Embedders) != 1 {
 		t.Fatalf("the live meaning is %+v", meaning)
 	}
 }

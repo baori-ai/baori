@@ -21,6 +21,9 @@ func TestAC39AC10ReadableTypesAreTextMarkdownAndCSVAndEveryOtherTypeIsCountedNot
 		!strings.Contains(text, "| --- | --- |") {
 		t.Errorf("the csv gave %q, %v", text, skip)
 	}
+}
+
+func TestAC39AC10EveryOtherTypeABodyNotInUTF8AndOneOverTheLimitAreCountedNotRead(t *testing.T) {
 	for media, body := range map[string]string{
 		"application/pdf": "%PDF-1.7",
 		"application/vnd.openxmlformats-officedocument.wordprocessingml.document": "PK",

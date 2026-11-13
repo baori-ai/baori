@@ -194,9 +194,14 @@ func TestAC43AC44GuardStoreSaysWhichDriversItGivesAndWhySearchByMeaningIsOff(t *
 		line.Knowledge.MeaningOff != sqlstore.WordsOnly {
 		t.Fatalf("the embedded store prints %+v %+v", line.Memory, line.Knowledge)
 	}
+}
+
+func TestAC43AnUnreachablePostgresStoreSaysWhyMeaningIsOffAndNeverPrintsItsAddress(t *testing.T) {
+	inProject(t, "storage/\n")
 	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
 	writeFile(t, ".baori/connections.json", `{"format":1,"connections":{"db":{"driver":"postgres",`+
 		`"settings":{},"env":[{"setting":"url","key":"DB_URL","fallback":false}]}}}`)
+	//nolint:gosec // a canary, not a credential
 	secret := "postgres://baori:canary-password@127.0.0.1:1/shop?sslmode=disable&connect_timeout=1"
 	var out bytes.Buffer
 	if err := runStore(context.Background(), nil, &out, func(string) string { return secret }); err != nil {

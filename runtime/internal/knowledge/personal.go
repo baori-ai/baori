@@ -7,8 +7,8 @@ import (
 
 // Flag is one document that may hold personal data, by the kind of data found, never its value.
 type Flag struct {
-	Document string `json:"document"`
-	Kinds    []string
+	Document string   `json:"document"`
+	Kinds    []string `json:"kinds"`
 }
 
 // personalKinds are the shapes of personal data a sync looks for in a set not marked personal.

@@ -36,13 +36,8 @@ func personal(set *plan.Step) bool {
 // model, a store that does not search by meaning, a personal set, no budget left, or a call that did not answer. A
 // vector of another size than the pinned model's is refused (6.11 guard check 9).
 func (s *Store) vectorOf(ctx context.Context, set *plan.Step, question string, meter Meter) ([]float64, *events.Cost) {
-	if s.Meaning == nil || meter == nil || set.Embedding == "" || personal(set) ||
-		!s.Driver.Declare().Abilities.Meaning {
-		return nil, nil
-	}
-	model, known := s.Meaning.Models[set.Embedding]
-	embedder := s.Meaning.Embedders[model.Connection]
-	if !known || embedder == nil {
+	model, embedder := s.embedderOf(set, meter)
+	if embedder == nil {
 		return nil, nil
 	}
 	id := "embed:" + set.Set
@@ -60,4 +55,17 @@ func (s *Store) vectorOf(ctx context.Context, set *plan.Step, question string, m
 		return nil, cost
 	}
 	return answer.Vectors[0], cost
+}
+
+// embedderOf is the pinned embedding model of a set and what calls it, or nil when the set searches by words only.
+func (s *Store) embedderOf(set *plan.Step, meter Meter) (models.Embedding, models.Embedder) {
+	if s.Meaning == nil || meter == nil || set.Embedding == "" || personal(set) ||
+		!s.Driver.Declare().Abilities.Meaning {
+		return models.Embedding{}, nil
+	}
+	model, known := s.Meaning.Models[set.Embedding]
+	if !known {
+		return model, nil
+	}
+	return model, s.Meaning.Embedders[model.Connection]
 }

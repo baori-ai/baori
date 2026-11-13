@@ -66,7 +66,7 @@ func syncFolder(extra map[string]string) fstest.MapFS {
 
 func policySet(class string) *plan.Step {
 	return &plan.Step{
-		ID: "policies", Kind: plan.KindKnowledge, Set: "policies", Verb: plan.VerbSearch, DataClass: class,
+		ID: policiesSet, Kind: plan.KindKnowledge, Set: policiesSet, Verb: plan.VerbSearch, DataClass: class,
 		Embedding: "openai:text-embedding-3-small",
 		Sources:   []plan.KnowledgeSource{{Kind: plan.SourceFolder, Location: policyFolder}},
 	}
@@ -111,7 +111,7 @@ func apply(t *testing.T, d wire.Driver, planned knowledge.Planned, embed knowled
 
 func found(t *testing.T, d wire.Driver, words string) int {
 	t.Helper()
-	passages, err := knowledge.Search(context.Background(), d, knowledge.Query{Set: "policies", Question: words})
+	passages, err := knowledge.Search(context.Background(), d, knowledge.Query{Set: policiesSet, Question: words})
 	if err != nil {
 		t.Fatalf("searching: %v", err)
 	}
@@ -131,6 +131,11 @@ func TestAC5AC6AC32ADeclinedGoAheadEmbedsNothingFindsByWordsAndShowsTheSameRepor
 	if found(t, d, "worn shoes returned") == 0 {
 		t.Fatalf("a new document of a declined sync is not found by words")
 	}
+	sameReportAgain(t, d, first)
+}
+
+func sameReportAgain(t *testing.T, d wire.Driver, first knowledge.Planned) {
+	t.Helper()
 	again := planOf(t, d, policySet("internal"), syncFolder(nil))
 	if again.Report.ToEmbed != first.Report.ToEmbed || *again.Report.Cost.Money != *first.Report.Cost.Money ||
 		len(again.Report.Waiting) != 2 || len(again.Report.New)+len(again.Report.Changed) != 0 {
@@ -141,7 +146,8 @@ func TestAC5AC6AC32ADeclinedGoAheadEmbedsNothingFindsByWordsAndShowsTheSameRepor
 func TestAC36AC28AnUnchangedSourceWritesNothingAndAStoppedSyncNeverPaysTwice(t *testing.T) {
 	d := &meaningful{Driver: fake.New(), failAt: 2}
 	counter := &embedCounter{}
-	if _, err := planOf(t, d, policySet("internal"), syncFolder(nil)).Apply(context.Background(), d, counter.embed); err == nil {
+	planned := planOf(t, d, policySet("internal"), syncFolder(nil))
+	if _, err := planned.Apply(context.Background(), d, counter.embed); err == nil {
 		t.Fatalf("the stopped sync gave no error")
 	}
 	if found(t, d, "delivery to the netherlands") == 0 {
@@ -234,7 +240,7 @@ func TestAC24ALinkOutOfTheFolderIsRefusedAndNothingOutsideIsRead(t *testing.T) {
 	if err := os.WriteFile(outside, []byte("# Secret\n\nOutside the app.\n"), 0o600); err != nil {
 		t.Fatalf("writing: %v", err)
 	}
-	folder := filepath.Join(root, "knowledge", "policies")
+	folder := filepath.Join(root, "knowledge", policiesSet)
 	if err := os.MkdirAll(folder, 0o750); err != nil {
 		t.Fatalf("making the folder: %v", err)
 	}
@@ -251,7 +257,7 @@ func TestAC24ALinkOutOfTheFolderIsRefusedAndNothingOutsideIsRead(t *testing.T) {
 
 type brokenSource struct{}
 
-func (brokenSource) Name() string { return "drive" }
+func (brokenSource) Name() string { return driveConnection }
 
 func (brokenSource) Read(context.Context, *plan.Step) (knowledge.Listing, error) {
 	return knowledge.Listing{}, errors.New("the drive connection did not answer")
@@ -267,7 +273,7 @@ func TestAC27AC56AnUnreachableSourceIsNamedTheOthersSyncAndTheEventHoldsCountsOn
 		t.Fatalf("planning: %v", err)
 	}
 	applied := apply(t, d, planned, (&embedCounter{}).embed)
-	if len(planned.Report.Failed) != 1 || planned.Report.Failed[0].Name != "drive" ||
+	if len(planned.Report.Failed) != 1 || planned.Report.Failed[0].Name != driveConnection ||
 		applied.Outcome != knowledge.OutcomePartial || applied.Documents != 2 {
 		t.Fatalf("the report %+v and applied %+v", planned.Report, applied)
 	}
