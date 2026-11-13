@@ -13,23 +13,10 @@ import (
 // harness opens a fresh embedded store per driver, and a restart closes it and opens the same file again.
 func harness(t *testing.T) conformance.Harness {
 	t.Helper()
-	held := map[*sqlstore.Memory]*embedded.Store{}
-	opened := func(path string) wire.Driver {
-		s := open(t, path)
-		t.Cleanup(func() { _ = s.Close() })
-		driver := s.Memory(embedded.Name)
-		held[driver] = s
-		return driver
-	}
+	fresh, restart := drivers(t, func(s *embedded.Store) *sqlstore.Memory { return s.Memory(embedded.Name) })
 	return conformance.Harness{
-		Fresh: func() wire.Driver { return opened(pathIn(t)) },
-		Restart: func(d wire.Driver) wire.Driver {
-			s := held[d.(*sqlstore.Memory)]
-			if err := s.Close(); err != nil {
-				t.Fatalf("closing: %v", err)
-			}
-			return opened(s.Path())
-		},
+		Fresh:   func() wire.Driver { return fresh() },
+		Restart: func(d wire.Driver) wire.Driver { return restart(d.(*sqlstore.Memory)) },
 	}
 }
 

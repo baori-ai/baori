@@ -1,0 +1,153 @@
+package sqlstore
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+
+	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
+)
+
+// Knowledge is the knowledge driver over the same database: the seven calls of knowledge: 1, every one filtered by
+// tenant inside the query. Passages reference their document, so removing a document removes its passages.
+type Knowledge struct {
+	s    *Store
+	name string
+}
+
+// Knowledge gives the knowledge driver of this store, declared under the driver name.
+func (s *Store) Knowledge(name string) *Knowledge {
+	return &Knowledge{s: s, name: name}
+}
+
+// Declare says the driver speaks knowledge: 1, keeps its documents across a restart and searches by words.
+func (k *Knowledge) Declare() wire.Declaration {
+	return wire.Declaration{
+		Knowledge: wire.Version, Driver: k.name, Durable: true,
+		Abilities: wire.Abilities{Words: true},
+	}
+}
+
+// StoreDocument keeps a document in one transaction: every passage of an older version of it goes and the new ones
+// come in, so a search never sees half of a document.
+func (k *Knowledge) StoreDocument(ctx context.Context, tenant string, document wire.Document) (int, int, error) {
+	replaced := 0
+	err := k.s.tx(ctx, true, func(tx *sql.Tx) error {
+		gone, err := k.removeIn(ctx, tx, `tenant = ? AND kset = ? AND source = ? AND document = ?`,
+			tenant, document.Set, document.Source, document.Document)
+		if err != nil {
+			return err
+		}
+		replaced = gone
+		return k.insert(ctx, tx, tenant, document)
+	})
+	if err != nil {
+		return 0, 0, err
+	}
+	return len(document.Passages), replaced, nil
+}
+
+func (k *Knowledge) insert(ctx context.Context, tx *sql.Tx, tenant string, document wire.Document) error {
+	var id int64
+	err := tx.QueryRowContext(ctx, k.s.q(`INSERT INTO knowledge_documents
+		(tenant, kset, source, document, version, kind, digest) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`),
+		tenant, document.Set, document.Source, document.Document, document.Version, document.SubjectKind,
+		document.SubjectDigest).Scan(&id)
+	if err != nil {
+		return writeErr(err)
+	}
+	for at, passage := range document.Passages {
+		body, err := encode(passage)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, k.s.q(`INSERT INTO knowledge_passages (document_id, tenant, kset, ord, words, body)
+			VALUES (?, ?, ?, ?, ?, ?)`), id, tenant, document.Set, at, passage.Address+" "+passage.Text, body)
+		if err != nil {
+			return writeErr(err)
+		}
+	}
+	return nil
+}
+
+// removeIn deletes the documents a filter names inside a transaction and says how many passages went with them.
+func (k *Knowledge) removeIn(ctx context.Context, tx *sql.Tx, where string, args ...any) (int, error) {
+	passages := 0
+	err := tx.QueryRowContext(ctx, k.s.q(`SELECT COUNT(*) FROM knowledge_passages WHERE document_id IN
+		(SELECT id FROM knowledge_documents WHERE `+where+`)`), args...).Scan(&passages)
+	if err != nil {
+		return 0, writeErr(err)
+	}
+	_, err = tx.ExecContext(ctx, k.s.q(`DELETE FROM knowledge_documents WHERE `+where), args...)
+	return passages, writeErr(err)
+}
+
+// remove deletes the documents a filter names, then compacts so their text leaves the file.
+func (k *Knowledge) remove(ctx context.Context, where string, args ...any) (int, error) {
+	removed := 0
+	err := k.s.tx(ctx, true, func(tx *sql.Tx) error {
+		gone, err := k.removeIn(ctx, tx, where, args...)
+		removed = gone
+		return err
+	})
+	if err != nil {
+		return 0, err
+	}
+	if removed > 0 {
+		err = k.s.compact()
+	}
+	return removed, err
+}
+
+// DeleteDocument removes one document of a scope and says how many passages went with it.
+func (k *Knowledge) DeleteDocument(ctx context.Context, scope wire.Scope, document string) (int, error) {
+	return k.remove(ctx, scopeFilter+` AND document = ?`, scope.Tenant, scope.Set, scope.Set, scope.Source,
+		scope.Source, document)
+}
+
+// DeleteSubject removes every document about a subject in its tenant.
+func (k *Knowledge) DeleteSubject(ctx context.Context, tenant, subjectKind, subjectDigest string) (int, error) {
+	return k.remove(ctx, `tenant = ? AND kind = ? AND digest = ?`, tenant, subjectKind, subjectDigest)
+}
+
+// scopeFilter narrows documents to a tenant, and to a set and a source when they are named.
+const scopeFilter = `tenant = ? AND (CAST(? AS TEXT) = '' OR kset = ?) AND (CAST(? AS TEXT) = '' OR source = ?)`
+
+// ListDocuments gives the documents of a scope with how many passages each holds.
+func (k *Knowledge) ListDocuments(ctx context.Context, scope wire.Scope) ([]wire.DocumentRef, error) {
+	rows, err := k.s.db.QueryContext(ctx, k.s.q(`SELECT kset, source, document, version,
+		(SELECT COUNT(*) FROM knowledge_passages p WHERE p.document_id = d.id)
+		FROM knowledge_documents d WHERE `+scopeFilter+` ORDER BY id`),
+		scope.Tenant, scope.Set, scope.Set, scope.Source, scope.Source)
+	if err != nil {
+		return nil, knowledgeErr(err)
+	}
+	defer func() { _ = rows.Close() }()
+	var refs []wire.DocumentRef
+	for rows.Next() {
+		var ref wire.DocumentRef
+		if err := rows.Scan(&ref.Set, &ref.Source, &ref.Document, &ref.Version, &ref.Passages); err != nil {
+			return nil, knowledgeErr(err)
+		}
+		refs = append(refs, ref)
+	}
+	return refs, knowledgeErr(rows.Err())
+}
+
+// Count says how many documents and passages a scope holds.
+func (k *Knowledge) Count(ctx context.Context, scope wire.Scope) (wire.Counted, error) {
+	args := []any{scope.Tenant, scope.Set, scope.Set, scope.Source, scope.Source}
+	var counted wire.Counted
+	err := k.s.db.QueryRowContext(ctx, k.s.q(`SELECT (SELECT COUNT(*) FROM knowledge_documents WHERE `+scopeFilter+`),
+		(SELECT COUNT(*) FROM knowledge_passages WHERE document_id IN
+		(SELECT id FROM knowledge_documents WHERE `+scopeFilter+`))`), append(args, args...)...).
+		Scan(&counted.Documents, &counted.Passages)
+	return counted, knowledgeErr(err)
+}
+
+func knowledgeErr(err error) error {
+	if err != nil {
+		return errors.Join(errors.New("reading the knowledge passages"), err)
+	}
+	return nil
+}

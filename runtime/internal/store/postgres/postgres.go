@@ -43,7 +43,7 @@ func Open(ctx context.Context, connection, address string) (*Store, error) {
 	}
 	opened, err := sqlstore.New(ctx, db, connection, sqlstore.Dialect{
 		Steps: steps(), Numbered: true,
-		ForUpdate: " FOR UPDATE",
+		ForUpdate: " FOR UPDATE", Words: words(),
 	})
 	if err != nil {
 		_ = db.Close()
