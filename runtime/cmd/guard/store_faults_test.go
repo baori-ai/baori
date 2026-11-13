@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -66,11 +67,12 @@ func postgresEnv(address, key string) func(string) string {
 	}
 }
 
-func TestAC8APostgresStoreWithNoMemoryKeyIsRefusedBeforeItIsReached(t *testing.T) {
+func TestAC8ALivePostgresStoreWithNoMemoryKeyIsRefusedBeforeItIsReached(t *testing.T) {
 	inProject(t, "storage/\n")
 	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
 	writeFile(t, ".baori/connections.json", postgresConnections)
 	s := servingOn(embedded.DefaultPath)
+	s.options.mode = engine.ModeLive
 	s.env = postgresEnv("postgres://nobody:canary-password@127.0.0.1:1/db?sslmode=disable", "")
 	_, err := startStore(context.Background(), &s)
 	if err == nil || !strings.Contains(err.Error(), memoryrules.KeyEnv) || strings.Contains(err.Error(), "canary") {

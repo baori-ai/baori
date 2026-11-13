@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
@@ -42,6 +43,7 @@ func TestAC8TheRunInputKeyIsMadeOnceBesideTheStoreAndKeptOwnerOnly(t *testing.T)
 func TestAC8TheRunInputKeyComesFromBAORIMEMORYKEYWhenItIsSet(t *testing.T) {
 	root := bytes.Repeat([]byte{7}, 32)
 	s := storeIn(t)
+	s.options.mode = engine.ModeLive
 	s.env = envWith(hex.EncodeToString(root))
 	got, err := inputRoot(s)
 	if err != nil || !bytes.Equal(got, root) {
@@ -53,6 +55,18 @@ func TestAC8TheRunInputKeyComesFromBAORIMEMORYKEYWhenItIsSet(t *testing.T) {
 	s.env = envWith("short")
 	if err := sealInputs(s, &sealedBy{}); err == nil || strings.Contains(err.Error(), "short") {
 		t.Fatalf("a bad BAORI_MEMORY_KEY gave %v", err)
+	}
+}
+
+func TestAC8FakesModeSealsRunInputsUnderTheKeyFileAndNeverLoadsTheMemoryKey(t *testing.T) {
+	s := storeIn(t)
+	s.env = envWith("canary-memory-key")
+	got, err := inputRoot(s)
+	if err != nil || len(got) != 32 {
+		t.Fatalf("got %d bytes, %v", len(got), err)
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(s.options.store), inputKeyFile)); err != nil {
+		t.Fatalf("fakes mode made no key file: %v", err)
 	}
 }
 

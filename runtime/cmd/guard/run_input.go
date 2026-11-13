@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
@@ -23,7 +24,8 @@ type sealable interface {
 }
 
 // sealInputs seals every run input the durable store keeps from now on, under a key derived from BAORI_MEMORY_KEY
-// when it is set and from the key file beside the store otherwise, so a restarted guard opens what it sealed.
+// when it is set in live mode and from the key file beside the store otherwise, so a restarted guard opens what it
+// sealed. Fakes mode never loads the key, as memory does not.
 func sealInputs(s serving, st sealable) error {
 	root, err := inputRoot(s)
 	if err != nil {
@@ -38,7 +40,7 @@ func sealInputs(s serving, st sealable) error {
 }
 
 func inputRoot(s serving) ([]byte, error) {
-	if s.env != nil && s.env(memoryrules.KeyEnv) != "" {
+	if liveKeyed(s) {
 		return memoryrules.LiveKey(s.env)
 	}
 	return fileKey(filepath.Join(filepath.Dir(filepath.Clean(s.options.store)), inputKeyFile))
@@ -73,4 +75,9 @@ func madeKey(path string) ([]byte, error) {
 		return nil, fmt.Errorf("the run input key cannot be kept in %s: %w", path, err)
 	}
 	return key, nil
+}
+
+// liveKeyed says whether this guard seals under BAORI_MEMORY_KEY: in live mode, when it is set.
+func liveKeyed(s serving) bool {
+	return s.options.mode == engine.ModeLive && s.env != nil && s.env(memoryrules.KeyEnv) != ""
 }
