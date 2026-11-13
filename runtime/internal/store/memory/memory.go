@@ -1,9 +1,8 @@
-// Package memory is the first store: everything lives in this process and is gone when the guard stops.
+// Package memory is the store of fakes and tests: everything lives in this process and is gone when the guard stops.
 package memory
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"sync"
 
@@ -52,7 +51,7 @@ func (m *Store) CreateRun(run store.Run) error {
 	if _, ok := m.runs[run.ID]; ok {
 		return fmt.Errorf("run %s: %w", run.ID, store.ErrExists)
 	}
-	m.runs[run.ID] = &runRecord{run: cloneRun(run)}
+	m.runs[run.ID] = &runRecord{run: store.CloneRun(run)}
 	m.runOrder = append(m.runOrder, run.ID)
 	return nil
 }
@@ -65,7 +64,7 @@ func (m *Store) UpdateRun(run store.Run) error {
 	if err != nil {
 		return err
 	}
-	record.run = cloneRun(run)
+	record.run = store.CloneRun(run)
 	return nil
 }
 
@@ -77,7 +76,7 @@ func (m *Store) Runs(status string) ([]store.Run, error) {
 	for _, id := range m.runOrder {
 		run := m.runs[id].run
 		if status == "" || run.Status == status {
-			runs = append(runs, cloneRun(run))
+			runs = append(runs, store.CloneRun(run))
 		}
 	}
 	return runs, nil
@@ -91,7 +90,7 @@ func (m *Store) SaveStep(runID, path string, r store.StepResult) error {
 	if err != nil {
 		return err
 	}
-	saved := cloneStep(r)
+	saved := store.CloneStep(r)
 	saved.Path = path
 	at := slices.IndexFunc(record.steps, func(s store.StepResult) bool { return s.Path == path })
 	if at < 0 {
@@ -112,9 +111,9 @@ func (m *Store) LoadRun(runID string) (store.Run, []store.StepResult, error) {
 	}
 	steps := make([]store.StepResult, 0, len(record.steps))
 	for _, s := range record.steps {
-		steps = append(steps, cloneStep(s))
+		steps = append(steps, store.CloneStep(s))
 	}
-	return cloneRun(record.run), steps, nil
+	return store.CloneRun(record.run), steps, nil
 }
 
 // AppendEvent gives an event the next seq of its run and records it.
@@ -125,7 +124,7 @@ func (m *Store) AppendEvent(runID string, e store.Event) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	saved := cloneEvent(e)
+	saved := store.CloneEvent(e)
 	saved.Seq = len(record.events) + 1
 	record.events = append(record.events, saved)
 	return saved.Seq, nil
@@ -142,7 +141,7 @@ func (m *Store) Events(runID string, from int) ([]store.Event, error) {
 	start := min(max(from-1, 0), len(record.events))
 	found := make([]store.Event, 0, len(record.events)-start)
 	for _, e := range record.events[start:] {
-		found = append(found, cloneEvent(e))
+		found = append(found, store.CloneEvent(e))
 	}
 	return found, nil
 }
@@ -152,6 +151,11 @@ func (m *Store) SaveOutbox(message store.Message) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.outbox = append(m.outbox, message)
+	return nil
+}
+
+// Close lets the store go; the memory store holds nothing to release.
+func (m *Store) Close() error {
 	return nil
 }
 
@@ -168,64 +172,4 @@ func (m *Store) record(runID string) (*runRecord, error) {
 		return nil, fmt.Errorf("run %s: %w", runID, store.ErrNotFound)
 	}
 	return record, nil
-}
-
-func cloneRun(run store.Run) store.Run {
-	copied := run
-	copied.Input = clone(run.Input)
-	copied.Result = clone(run.Result)
-	copied.Plan = slices.Clone(run.Plan)
-	return copied
-}
-
-func cloneStep(step store.StepResult) store.StepResult {
-	copied := step
-	copied.Input = clone(step.Input)
-	copied.Output = clone(step.Output)
-	if step.Binding != nil {
-		binding := *step.Binding
-		binding.Input = cloneMap(step.Binding.Input)
-		copied.Binding = &binding
-	}
-	if step.Answered != nil {
-		answered := cloneApproval(*step.Answered)
-		copied.Answered = &answered
-	}
-	return copied
-}
-
-func cloneEvent(e store.Event) store.Event {
-	copied := e
-	copied.Input = clone(e.Input)
-	copied.Output = clone(e.Output)
-	copied.Result = clone(e.Result)
-	copied.Value = cloneMap(e.Value)
-	copied.Reads = slices.Clone(e.Reads)
-	return copied
-}
-
-func clone(value any) any {
-	switch typed := value.(type) {
-	case map[string]any:
-		return cloneMap(typed)
-	case []any:
-		copied := make([]any, len(typed))
-		for i, item := range typed {
-			copied[i] = clone(item)
-		}
-		return copied
-	default:
-		return value
-	}
-}
-
-func cloneMap(value map[string]any) map[string]any {
-	if value == nil {
-		return nil
-	}
-	copied := maps.Clone(value)
-	for name, item := range value {
-		copied[name] = clone(item)
-	}
-	return copied
 }

@@ -26,7 +26,7 @@ func (m *Store) RunsAbout(subject string) ([]store.Run, error) {
 	runs := []store.Run{}
 	for _, id := range m.runOrder {
 		if slices.Contains(m.subjects[subject], id) {
-			runs = append(runs, cloneRun(m.runs[id].run))
+			runs = append(runs, store.CloneRun(m.runs[id].run))
 		}
 	}
 	return runs, nil
@@ -40,15 +40,12 @@ func (m *Store) EraseContent(runID string) error {
 	if err != nil {
 		return err
 	}
-	record.run.Input, record.run.Result = nil, nil
+	store.EraseRun(&record.run)
 	for i := range record.steps {
-		step := &record.steps[i]
-		step.Input, step.Output, step.Error, step.Binding, step.Answered = nil, nil, "", nil, nil
+		store.EraseStep(&record.steps[i])
 	}
 	for i := range record.events {
-		e := &record.events[i]
-		e.Input, e.Output, e.Result, e.Value = nil, nil, nil, nil
-		e.Error, e.Message, e.Content, e.Delta = "", "", "", ""
+		store.EraseEvent(&record.events[i])
 	}
 	return nil
 }
