@@ -1369,6 +1369,14 @@ export interface Connection {
    */
   hosts?: string[]
   signing?: ConnectionSigning
+  signIn?: ConnectionSignIn
+  source?: ConnectionSource
+  /**
+   * Fixed request headers the package declares for every live call. Never a credential.
+   */
+  headers?: {
+    [k: string]: string
+  }
 }
 /**
  * One setting read from the environment: where it sits, the key name and whether env() gave a fallback. The fallback value itself is never written.
@@ -1398,6 +1406,37 @@ export interface ConnectionSigning {
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
  */
+export interface ConnectionSignIn {
+  kind: 'key' | 'person' | 'client-credentials'
+  header?: string
+  prefix?: string
+  authorize?: string
+  token?: string
+  scopes?: string[]
+  scope?: string
+  picker?: boolean
+}
+/**
+ * The source ability of the connection's package: the read tool listing changes since a resume marker and the read tool reading one document, with the fields each uses.
+ */
+export interface ConnectionSource {
+  changes: {
+    tool: string
+    marker: string
+    next: string
+    items: string
+    id: string
+    deleted: string
+    name?: string
+  }
+  read: {
+    tool: string
+    id: string
+    body?: string
+    media?: string
+  }
+}
+
 /**
  * The project's models, compiled from config/models.ts by the build. Each model name agent.yaml uses maps to an ordered list of pinned provider models, tried in that order, with the connection each is called through and its price. It also holds the prompt text of each AI step. It never holds a key or a value read through env().
  */
@@ -1653,6 +1692,53 @@ export interface RecordedCall {
  */
 export type Scope = string
 /**
+ * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
+ */
+export type SignIn =
+  | {
+      kind: 'key'
+      /**
+       * The header the key is sent in. Left out, Authorization.
+       */
+      header?: string
+      /**
+       * The word before the key in the header, such as Bearer. Left out, Bearer for Authorization and none for another header.
+       */
+      prefix?: string
+    }
+  | {
+      kind: 'person'
+      /**
+       * The address the person signs in at.
+       */
+      authorize: string
+      /**
+       * The address the guard renews the access token at from the refresh token.
+       */
+      token: string
+      /**
+       * The scopes the sign-in asks for, and no other.
+       *
+       * @minItems 1
+       */
+      scopes: [string, ...string[]]
+      /**
+       * True when the person picks the files the connection may read, as a file-only scope needs.
+       */
+      picker?: boolean
+    }
+  | {
+      kind: 'client-credentials'
+      /**
+       * The token address, naming {tenant} where the connection's tenant goes.
+       */
+      token: string
+      /**
+       * The one scope the token is asked for.
+       */
+      scope: string
+    }
+/**
  * The name of one field of an output.
  */
 export type FieldName = string
@@ -1699,6 +1785,17 @@ export interface ConnectorMetadata {
   webhook?: Webhook
   approvals?: Approvals
   source?: Source
+  signIn?: SignIn
+  /**
+   * Fixed request headers every live call of the package carries, such as the API version the schemas were written against. Never a credential.
+   */
+  headers?: {
+    [k: string]: string
+  }
+  /**
+   * The ending of the one host each connection names in its site setting, such as .sharepoint.com, for a far side that serves each customer from their own host. The named host joins the connection's hosts.
+   */
+  siteHost?: string
   /**
    * The version of the conformance suite the package passed.
    */
@@ -1772,6 +1869,10 @@ export interface Source {
      * The field of each listed document that is true when it was deleted at the source.
      */
     deleted: string
+    /**
+     * The field of each listed document that holds its name as people know it, shown in the sync report. Left out, the id.
+     */
+    name?: string
   }
   /**
    * The tool that reads one document by its id.
@@ -1785,6 +1886,14 @@ export interface Source {
      * The input field that takes the document id.
      */
     id: string
+    /**
+     * The output field that holds the document's text. Left out, the first text field that is not the id.
+     */
+    body?: string
+    /**
+     * The output field that holds the document's media type, which decides how sync reads it. Left out, the text is read as plain text.
+     */
+    media?: string
   }
 }
 /**
@@ -1915,7 +2024,8 @@ export type MemoryAnswer =
 /**
  * The seven calls of the wire.
  */
-export type MemoryCall = 'get' | 'putIfVersion' | 'delete' | 'deleteSubject' | 'listSubject' | 'scanExpired' | 'count'
+export type MemoryCall =
+  'get' | 'putIfVersion' | 'delete' | 'deleteSubject' | 'listSubject' | 'scanExpired' | 'count'
 
 /**
  * What a driver declares when the guard starts it: the wire version it speaks, its name, and whether it keeps records across a restart. The guard refuses a driver whose version it does not know.
@@ -2284,7 +2394,13 @@ export type KnowledgeAnswer =
  * The seven calls of the wire. searchMeaning is sent only to a driver that declares it.
  */
 export type KnowledgeCall =
-  'storeDocument' | 'deleteDocument' | 'deleteSubject' | 'searchWords' | 'searchMeaning' | 'listDocuments' | 'count'
+  | 'storeDocument'
+  | 'deleteDocument'
+  | 'deleteSubject'
+  | 'searchWords'
+  | 'searchMeaning'
+  | 'listDocuments'
+  | 'count'
 
 /**
  * What a driver declares when the guard starts it: the wire version it speaks, its name, whether it keeps documents across a restart, and what it can search by.

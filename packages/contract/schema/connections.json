@@ -58,6 +58,19 @@
         },
         "signing": {
           "$ref": "#/$defs/connectionSigning"
+        },
+        "signIn": {
+          "$ref": "#/$defs/connectionSignIn"
+        },
+        "source": {
+          "$ref": "#/$defs/connectionSource"
+        },
+        "headers": {
+          "type": "object",
+          "description": "Fixed request headers the package declares for every live call. Never a credential.",
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       }
     },
@@ -153,6 +166,112 @@
           }
         }
       ]
+    },
+    "connectionSignIn": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "description": "How the guard signs a connector package connection's live calls in, as the package declares it. Names and addresses only, never a secret value.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["key", "person", "client-credentials"]
+        },
+        "header": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9-]*$"
+        },
+        "prefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z]*$"
+        },
+        "authorize": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scope": {
+          "type": "string"
+        },
+        "picker": {
+          "type": "boolean"
+        }
+      }
+    },
+    "connectionSource": {
+      "type": "object",
+      "required": ["changes", "read"],
+      "additionalProperties": false,
+      "description": "The source ability of the connection's package: the read tool listing changes since a resume marker and the read tool reading one document, with the fields each uses.",
+      "properties": {
+        "changes": {
+          "type": "object",
+          "required": ["tool", "marker", "next", "items", "id", "deleted"],
+          "additionalProperties": false,
+          "properties": {
+            "tool": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "marker": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "next": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "deleted": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            }
+          }
+        },
+        "read": {
+          "type": "object",
+          "required": ["tool", "id"],
+          "additionalProperties": false,
+          "properties": {
+            "tool": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "body": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "media": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            }
+          }
+        }
+      }
     }
   }
 }
