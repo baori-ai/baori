@@ -1,5 +1,6 @@
-import { badName, badNumber } from '../../errors/memory/lines.js'
+import { badConfigKeepDays, badName, badNumber } from '../../errors/memory/lines.js'
 import { kebabCase } from '../../names.js'
+import type { BaoriConfig } from '../../project/define-config.js'
 
 const NAME = /^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/
 
@@ -22,6 +23,14 @@ export function wholeNumber(cls: string, property: string, value: unknown): numb
   if (value === undefined) return undefined
   if (typeof value === 'number' && Number.isInteger(value) && value > 0) return value
   throw badNumber(cls, property, value)
+}
+
+/** The keepDays baori.config.ts sets for a memory, which wins over the class's, or undefined when it sets none. */
+export function configuredKeepDays(config: BaoriConfig, name: string): number | undefined {
+  const value: unknown = config.memory?.[name]?.keepDays
+  if (value === undefined) return undefined
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) return value
+  throw badConfigKeepDays(name, value)
 }
 
 /** The kind pattern a subject follows, as the plan schema states it. */
