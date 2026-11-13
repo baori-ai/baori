@@ -79,10 +79,14 @@ void test(
 )
 
 void test(
-  'AC-70: fakes keep memory under a session key and live refuses to start without a good key',
+  'AC-70: fakes keep memory under a session key and live refuses a personal memory without the key',
   goProof(
     'cmd/guard/TestMemoryFakesKeepsMemoryForTheSessionUnderASessionKey',
-    'cmd/guard/TestMemoryLiveReadsItsKeyFromTheEnvironmentAndRefusesABadOne',
+    'cmd/guard/TestAc70LiveWithNoKeyHasNoSealerAndSaysTheLiveStoreArrivesInRun2',
+    'cmd/guard/TestAc70LiveSealsAndDigestsWithTheKeysDerivedFromBAORIMEMORYKEY',
+    `${engine}TestAc70LiveModeRefusesAtLoadAPersonalMemoryWhileBAORIMEMORYKEYIsUnset`,
+    'internal/engine/memorystep/TestAc70APersonalMemoryWithNoKeyIsRefusedNamingTheKeyAndTheFix',
+    'internal/engine/memorystep/TestAc70AStoreWithNoDriverFailsTheLineWithItsOwnSentence',
   ),
 )
 
