@@ -31,6 +31,18 @@ func TestAc70APersonalMemoryWithNoKeyIsRefusedNamingTheKeyAndTheFix(t *testing.T
 	}
 }
 
+func TestAc70AMemoryWhoseShapeCannotBeReadIsRefusedWithASentence(t *testing.T) {
+	broken := step(plan.VerbRecall)
+	broken.Shape = json.RawMessage(`{"properties":[1]}`)
+	for _, store := range []*memorystep.Store{nil, storeOn(t, fake.New(), false)} {
+		err := memorystep.Unsealable(store, "notes", broken)
+		if err == nil || !strings.Contains(err.Error(), "step notes uses customer-notes, whose memory shape the guard "+
+			"cannot read, so it cannot tell whether the memory keeps personal fields") {
+			t.Fatalf("a shape that cannot be read was let through: %v", err)
+		}
+	}
+}
+
 func TestAc70AStoreWithNoDriverFailsTheLineWithItsOwnSentence(t *testing.T) {
 	store := &memorystep.Store{NoDriver: "the live store arrives in run 2"}
 	_, err := memorystep.Run(context.Background(), store, memorystep.Line{Step: step(plan.VerbRecall), Subject: c42})
