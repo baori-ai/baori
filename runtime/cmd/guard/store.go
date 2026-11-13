@@ -111,22 +111,28 @@ func connectionOf(table *connections.Table, name string) (connections.Connection
 	return connection, known
 }
 
-// checkIgnored refuses a store file inside the project whose folder .gitignore does not list, so the file is never
-// committed.
+// checkIgnored refuses a store file in a project whose folder the project's .gitignore does not list, so the file is
+// never committed. The project is the folder above the store's folder, when it holds a .gitignore or a package.json.
 func checkIgnored(path string) error {
-	if filepath.IsAbs(path) || strings.HasPrefix(filepath.Clean(path), "..") {
+	folder := filepath.Dir(filepath.Clean(path))
+	root, name := filepath.Dir(folder), filepath.Base(folder)
+	data, err := os.ReadFile(filepath.Clean(filepath.Join(root, ".gitignore")))
+	if err != nil && !isFile(filepath.Join(root, "package.json")) {
 		return nil
 	}
-	folder := strings.SplitN(filepath.ToSlash(filepath.Clean(path)), "/", 2)[0]
-	data, _ := os.ReadFile(".gitignore")
-	allowed := []string{folder, folder + "/", "/" + folder, "/" + folder + "/", folder + "/*", "/" + folder + "/*"}
+	allowed := []string{name, name + "/", "/" + name, "/" + name + "/", name + "/*", "/" + name + "/*"}
 	for line := range strings.SplitSeq(string(data), "\n") {
 		if slices.Contains(allowed, strings.TrimSpace(line)) {
 			return nil
 		}
 	}
 	return fmt.Errorf("guard serve: %s/ is not in .gitignore, so the store file %s could be committed; "+
-		"add the line %s/ to .gitignore, or run baori build, which adds it", folder, path, folder)
+		"add the line %s/ to .gitignore, or run baori build, which adds it", name, path, name)
+}
+
+func isFile(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 // markInterrupted marks every run found running at start as interrupted: the guard stopped under it, and it is not
