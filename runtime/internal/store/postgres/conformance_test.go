@@ -62,6 +62,9 @@ func open(t *testing.T, address string) *postgres.Store {
 	if err != nil {
 		t.Fatalf("opening the store: %v", err)
 	}
+	if s.Connection() != connection {
+		t.Fatalf("the store was opened under %s, want %s", s.Connection(), connection)
+	}
 	return s
 }
 

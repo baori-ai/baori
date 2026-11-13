@@ -9,12 +9,12 @@ func (s *Store) Abandon() {
 
 // OpenAt opens a store whose schema stops at a version, as an older guard would leave it.
 func OpenAt(ctx context.Context, path string, version int) (*Store, error) {
-	return openWith(ctx, path, steps()[:version])
+	return openWith(ctx, sqliteDriver, path, steps()[:version])
 }
 
 // OpenAhead opens a store with one schema step more than this guard knows, as a newer guard would leave it.
 func OpenAhead(ctx context.Context, path string) (*Store, error) {
-	return openWith(ctx, path, append(steps(), []string{`CREATE TABLE newer (id TEXT)`}))
+	return openWith(ctx, sqliteDriver, path, append(steps(), []string{`CREATE TABLE newer (id TEXT)`}))
 }
 
 // ReadOnly makes every write fail, as a full disk would, or lets writes through again.

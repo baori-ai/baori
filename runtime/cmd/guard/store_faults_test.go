@@ -1,0 +1,145 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"log/slog"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
+)
+
+const postgresConnections = `{"format":1,"connections":{"db":{"driver":"postgres","settings":{},` +
+	`"env":[{"setting":"url","key":"DB_URL","fallback":false}]}}}`
+
+func TestAStoreFolderInAProjectWithNoGitignoreIsRefused(t *testing.T) {
+	inProject(t, "")
+	writeFile(t, "package.json", `{}`)
+	s := servingOn(embedded.DefaultPath)
+	if _, err := startStore(context.Background(), &s); err == nil || !strings.Contains(err.Error(), "not in .gitignore") {
+		t.Fatalf("a project with no .gitignore gave %v", err)
+	}
+}
+
+func TestAStoreConfigThatCannotBeReadStopsTheGuardAndGuardStore(t *testing.T) {
+	inProject(t, "storage/\n")
+	if err := os.MkdirAll(".baori/store.json", 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	s := servingOn(embedded.DefaultPath)
+	if _, err := startStore(context.Background(), &s); err == nil || !strings.Contains(err.Error(), "reading") {
+		t.Fatalf("an unreadable config gave %v", err)
+	}
+	if err := runStore(context.Background(), nil, &bytes.Buffer{}, nil); err == nil {
+		t.Fatal("guard store read an unreadable config")
+	}
+}
+
+func TestAPostgresStoreThatCannotBeReachedStopsTheGuardNamingTheConnection(t *testing.T) {
+	inProject(t, "storage/\n")
+	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
+	writeFile(t, ".baori/connections.json", postgresConnections)
+	s := servingOn(embedded.DefaultPath)
+	s.env = func(string) string { return "postgres://nobody@127.0.0.1:1/db?sslmode=disable&connect_timeout=1" }
+	if _, err := startStore(context.Background(), &s); err == nil || !strings.Contains(err.Error(), "guard serve:") {
+		t.Fatalf("an unreachable postgres gave %v", err)
+	}
+}
+
+func TestAPostgresStoreOpensWhenTheServerIsNamed(t *testing.T) {
+	address := os.Getenv("BAORI_STORE_POSTGRES_URL")
+	if address == "" {
+		t.Skip("set BAORI_STORE_POSTGRES_URL to open the guard on a Postgres server")
+	}
+	inProject(t, "storage/\n")
+	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
+	writeFile(t, ".baori/connections.json", postgresConnections)
+	s := servingOn(embedded.DefaultPath)
+	s.env = func(string) string { return address }
+	opened, err := startStore(context.Background(), &s)
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer func() { _ = opened.Close() }()
+	if opened.kind != "postgres" || opened.name != "db" || opened.records == nil {
+		t.Fatalf("opened %+v", opened)
+	}
+}
+
+// failing is a store whose reads or writes of runs and events fail, as a broken disk would.
+type failing struct {
+	*memory.Store
+	runs, update, append bool
+}
+
+var errBroken = errors.New("the disk is gone")
+
+func (f failing) Runs(status string) ([]store.Run, error) {
+	if f.runs {
+		return nil, errBroken
+	}
+	return f.Store.Runs(status)
+}
+
+func (f failing) UpdateRun(run store.Run) error {
+	if f.update {
+		return errBroken
+	}
+	return f.Store.UpdateRun(run)
+}
+
+func (f failing) AppendEvent(runID string, e events.Event) (int, error) {
+	if f.append {
+		return 0, errBroken
+	}
+	return f.Store.AppendEvent(runID, e)
+}
+
+func TestARunThatCannotBeMarkedInterruptedStopsTheStart(t *testing.T) {
+	s := servingOn(embedded.DefaultPath)
+	s.logger = slog.New(slog.DiscardHandler)
+	for name, broken := range map[string]failing{
+		"runs": {runs: true}, "update": {update: true}, "append": {append: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			broken.Store = memory.New()
+			if err := broken.CreateRun(store.Run{ID: "r", Status: store.RunRunning}); err != nil {
+				t.Fatalf("create: %v", err)
+			}
+			if err := markInterrupted(s, broken); !errors.Is(err, errBroken) {
+				t.Fatalf("got %v", err)
+			}
+		})
+	}
+}
+
+func TestAStoreFileThatCannotBeOpenedStopsTheGuard(t *testing.T) {
+	t.Chdir(t.TempDir())
+	writeFile(t, "blocked", "")
+	s := servingOn("blocked/storage/baori.db")
+	s.logger = nil
+	if _, err := startStore(context.Background(), &s); err == nil || !strings.Contains(err.Error(), "guard serve:") {
+		t.Fatalf("a store under a file gave %v", err)
+	}
+	if _, _, _, err := start(context.Background(), &serving{}); !errors.Is(err, errNoStore) {
+		t.Fatalf("starting with no store gave %v", err)
+	}
+}
+
+func TestALiveGuardWithAMemoryKeyTooShortIsNotWired(t *testing.T) {
+	opts := options(t)
+	opts.mode = "live"
+	live := serving{options: opts, env: envWith("short"), logger: slog.New(slog.DiscardHandler)}
+	if _, _, err := wire(context.Background(), live); err == nil {
+		t.Fatal("a live guard with a short memory key was wired")
+	}
+	if samplesOf("") != nil || samplesOf(t.TempDir()) == nil {
+		t.Fatal("the samples folder was not read as given")
+	}
+}
