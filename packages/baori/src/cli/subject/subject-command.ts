@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util'
 
 import { badFlag } from '../../errors/cli.js'
-import { devBearer } from '../dev/dev-key.js'
+import { guardHeaders as headersOf, sentenceIn } from '../guard-call.js'
 import type { Io } from '../io.js'
 
 /** What subject:show and subject:erase do on the guard. */
@@ -36,16 +36,6 @@ export function subjectFlagsOf(action: SubjectAction, args: readonly string[]): 
   if (typeof url !== 'string') throw badFlag(`baori subject:${action} needs --url`, usage)
   return { action, kind, id, url, ...(typeof key === 'string' ? { key } : {}) }
 }
-
-const headersOf = (key: string | undefined): Record<string, string> => ({
-  'content-type': 'application/json',
-  ...(key === undefined ? devBearer : { authorization: `Bearer ${key}` }),
-})
-
-const sentenceIn = (body: unknown): string | undefined =>
-  typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string'
-    ? body.error
-    : undefined
 
 /**
  * baori subject:show and baori subject:erase: everything the guard keeps about one subject, or all of it erased,

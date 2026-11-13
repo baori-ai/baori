@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/baori-ai/baori/runtime/internal/jsonanswer"
+
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 )
 
@@ -24,13 +26,13 @@ func Handler(s *Service, caller Caller) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		who, full := caller(r)
 		if !full {
-			write(w, http.StatusForbidden, sentence(Refused))
+			jsonanswer.Write(w, http.StatusForbidden, jsonanswer.Sentence(Refused))
 			return
 		}
 		var asked Asked
 		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxAsked))
 		if err != nil || json.Unmarshal(data, &asked) != nil {
-			write(w, http.StatusBadRequest, sentence("the request is not a subject's kind and id"))
+			jsonanswer.Write(w, http.StatusBadRequest, jsonanswer.Sentence("the request is not a subject's kind and id"))
 			return
 		}
 		action := r.PathValue("action")
@@ -41,15 +43,11 @@ func Handler(s *Service, caller Caller) http.Handler {
 		case actionErase:
 			answer, err = s.Erase(r.Context(), asked)
 		default:
-			write(w, http.StatusNotFound, sentence("a subject can be shown or erased"))
+			jsonanswer.Write(w, http.StatusNotFound, jsonanswer.Sentence("a subject can be shown or erased"))
 			return
 		}
 		s.audit(r.Context(), Audited{Action: action, Who: who, Done: err == nil}, asked)
-		if err != nil {
-			write(w, statusOf(err), sentence(err.Error()))
-			return
-		}
-		write(w, http.StatusOK, answer)
+		jsonanswer.Answer(w, answer, err, statusOf)
 	})
 }
 
@@ -62,14 +60,4 @@ func statusOf(err error) int {
 	default:
 		return http.StatusInternalServerError
 	}
-}
-
-func write(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
-}
-
-func sentence(text string) map[string]string {
-	return map[string]string{"error": text}
 }

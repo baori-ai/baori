@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util'
 
 import { badFlag } from '../../errors/cli.js'
 import type { Confirm } from '../connections/confirm.js'
-import { devBearer } from '../dev/dev-key.js'
+import { guardHeaders as headersOf, sentenceIn } from '../guard-call.js'
 import type { Io } from '../io.js'
 import { reportLines, type SyncReport } from './sync-report.js'
 
@@ -49,16 +49,6 @@ export function syncFlagsOf(args: readonly string[]): SyncFlags {
   if (typeof url !== 'string') throw badFlag('baori knowledge:sync needs --url', usage)
   return { set, url, yes: yes === true, ...(typeof key === 'string' ? { key } : {}) }
 }
-
-const headersOf = (key: string | undefined): Record<string, string> => ({
-  'content-type': 'application/json',
-  ...(key === undefined ? devBearer : { authorization: `Bearer ${key}` }),
-})
-
-const sentenceIn = (body: unknown): string | undefined =>
-  typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string'
-    ? body.error
-    : undefined
 
 interface Asking {
   readonly flags: SyncFlags
