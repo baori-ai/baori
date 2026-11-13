@@ -1,0 +1,52 @@
+{
+  "id": "D-01M783QQRESDX8RYQSYSHXKY3S",
+  "category": "intake.requirement",
+  "title": "Memory key changed: what recall does with personal fields sealed under another key",
+  "context": "Ruling C: the guard encrypts personal fields with BAORI_MEMORY_KEY, and a lost key loses those fields. The doc does not say what happens when the configured key differs from the one a record was sealed with. Key rotation is out of scope for run 1 and is recorded as a non-goal.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Recall fails the step with a sentence naming a key mismatch (subject digest only), and the guard refuses to overwrite the record",
+      "one_line_preview": "Recall fails the step with a sentence naming a key mismatch (subject digest only), and the guard refuses to overwrite the record",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Recall treats those personal fields as gone, returns their defaults, logs a key-mismatch warning, and a later remember overwrites them",
+      "one_line_preview": "Recall treats those personal fields as gone, returns their defaults, logs a key-mismatch warning, and a later remember overwrites them",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-12T14:49:07.086Z",
+  "status": "resolved",
+  "change": "01M782SV179QV8CM8S85ARHES9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question concerns subject show and erase, the memory key, a memory store outage or the acme-shop knowledge set; earlier titles cover Slack entries, approvals and rule tooling."
+  },
+  "chosen": "a",
+  "rationale": "developer chose the recommended option in AskUserQuestion",
+  "resolved_at": "2026-11-12T14:53:11.364Z",
+  "decision_id": "D-01M783QQRESDX8RYQSYSHXKY3S",
+  "fingerprint": "sha256:87d8387aa848a05c513dd6007eede7e7ff4ef5622173f2bac69d85f03391033f",
+  "question": "Memory key changed: what recall does with personal fields sealed under another key",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M782SV179QV8CM8S85ARHES9",
+  "ttl_until": "2026-11-26T14:49:07.086Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T14:53:11.364Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "developer chose the recommended option in AskUserQuestion"
+  }
+}

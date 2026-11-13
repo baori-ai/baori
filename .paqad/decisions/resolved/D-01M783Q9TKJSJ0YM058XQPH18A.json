@@ -1,0 +1,52 @@
+{
+  "id": "D-01M783Q9TKJSJ0YM058XQPH18A",
+  "category": "intake.requirement",
+  "title": "Ruling A: free-text run input becomes untrusted for every existing agent",
+  "context": "Ruling A ends all-input-trusted in runtime/internal/engine/run.go. Every existing agent, acme-shop included, then has its free-text inputs untrusted, and ruling B refuses a .about() that reads an untrusted value.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Adapt acme-shop and the existing tests: ids that must be trusted are marked with .meta({ trusted: true }); no compatibility switch",
+      "one_line_preview": "Adapt acme-shop and the existing tests: ids that must be trusted are marked with .meta({ trusted: true }); no compatibility switch",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Add a temporary compatibility switch that keeps all input trusted for existing agents, removed in a later run",
+      "one_line_preview": "Add a temporary compatibility switch that keeps all input trusted for existing agents, removed in a later run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-12T14:48:52.819Z",
+  "status": "resolved",
+  "change": "01M782SV179QV8CM8S85ARHES9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question concerns memory, knowledge, embeddings or run input trust; the listed titles cover Slack entries, approvals and rule tooling."
+  },
+  "chosen": "a",
+  "rationale": "developer chose the recommended option in AskUserQuestion",
+  "resolved_at": "2026-11-12T14:53:10.520Z",
+  "decision_id": "D-01M783Q9TKJSJ0YM058XQPH18A",
+  "fingerprint": "sha256:af7d72760e9d19eff44fa94aace346585ff218c2667b0a2b90c09ee1ae32038f",
+  "question": "Ruling A: free-text run input becomes untrusted for every existing agent",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M782SV179QV8CM8S85ARHES9",
+  "ttl_until": "2026-11-26T14:48:52.819Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T14:53:10.520Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "developer chose the recommended option in AskUserQuestion"
+  }
+}

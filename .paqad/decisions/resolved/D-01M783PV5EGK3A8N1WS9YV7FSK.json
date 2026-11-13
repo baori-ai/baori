@@ -1,0 +1,59 @@
+{
+  "id": "D-01M783PV5EGK3A8N1WS9YV7FSK",
+  "category": "spec.contradiction",
+  "title": "Run 1: how the five shop documents get read in before knowledge:sync exists (8.2 check 1)",
+  "context": "Section 10 run 1 done-when names 8.2 check 1 ('baori knowledge:sync reads them in with no key'), while section 10 and the request place knowledge:sync in run 2. 6.11 guard assertions 5 and 11 are also stated at sync. The run must either build part of the command early, prove 'read in with no key' another way, or move the check.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Build a minimal folder-only, on-demand baori knowledge:sync in run 1 (no schedule, no embeddings, no connection sources, no report beyond what fakes need)",
+      "one_line_preview": "Build a minimal folder-only, on-demand baori knowledge:sync in run 1 (no schedule, no embeddings, no connection sources, no report beyond what fakes need)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "No command in run 1: in fakes mode the guard reads the knowledge folder directly; the named 8.2 check 1 test proves 'read in with no key' that way; a tech-debt item records the command for run 2",
+      "one_line_preview": "No command in run 1: in fakes mode the guard reads the knowledge folder directly; the named 8.2 check 1 test proves 'read in with no key' that way; a tech-debt item records the command for run 2",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Move 8.2 check 1 to run 2 and record the move in the decisions log",
+      "one_line_preview": "Move 8.2 check 1 to run 2 and record the move in the decisions log",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "b",
+  "created_at": "2026-11-12T14:48:37.806Z",
+  "status": "resolved",
+  "change": "01M782SV179QV8CM8S85ARHES9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question concerns knowledge reading or the run 1 versus run 2 split; the closest titles are about Slack entries and rule sign-off."
+  },
+  "chosen": "b",
+  "rationale": "developer chose the recommended option in AskUserQuestion",
+  "resolved_at": "2026-11-12T14:53:09.505Z",
+  "decision_id": "D-01M783PV5EGK3A8N1WS9YV7FSK",
+  "fingerprint": "sha256:07020211f0c1977d30e1d517a0851106e879c5a1950ffe12b43b2c3bdaeaad44",
+  "question": "Run 1: how the five shop documents get read in before knowledge:sync exists (8.2 check 1)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M782SV179QV8CM8S85ARHES9",
+  "ttl_until": "2026-11-19T14:48:37.806Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "b",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T14:53:09.505Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "developer chose the recommended option in AskUserQuestion"
+  }
+}
