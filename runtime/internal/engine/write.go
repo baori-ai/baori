@@ -79,6 +79,10 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 			return res, true
 		}
 	}
+	if err := checkAgainst(w.a.step.Input, w.a.input); err != nil {
+		sentence := fmt.Sprintf("the mapped input of %s does not fit its tool: %s", w.a.path, err)
+		return w.refuse(events.NameGuardBlocked, sentence, attempt), true
+	}
 	digest, err := bind.Digest(w.a.input)
 	if err != nil {
 		return w.refuse(events.NameGuardBlocked, err.Error(), attempt), true

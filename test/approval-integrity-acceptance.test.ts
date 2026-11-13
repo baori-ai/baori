@@ -60,3 +60,15 @@ void test(
   'TD-01M6JRYPCP: a write in the orUse of a group holding a bound write is refused at load',
   goProof('internal/engine/check/TestTD01M6JRYPCPAFallbackStandingInForABoundWriteIsNamed'),
 )
+
+void test(
+  "AC-10: a plain write whose tool has a required input refuses the /map answers {}, {input:null} and {input:'x'} and never calls /execute",
+  goProof('internal/engine/TestAC10AMalformedMapAnswerOnAPlainWriteIsRefusedAndNeverExecuted'),
+)
+
+void test(
+  'TD-01M6JTNX3K: a well-formed /map answer still sends, and a tool with no schema takes any object',
+  goProof(
+    'internal/engine/TestTD01M6JTNX3KAWellFormedMapAnswerStillSendsAndAToolWithNoSchemaTakesAnyObject',
+  ),
+)
