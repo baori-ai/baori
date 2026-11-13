@@ -84,6 +84,9 @@ func (s *Service) subject(asked Asked) (wire.Subject, error) {
 	if s.Memory == nil || len(s.Memory.Key) == 0 {
 		return wire.Subject{}, fmt.Errorf("%w, so it cannot find a subject; set %s", ErrNoKey, memory.KeyEnv)
 	}
+	if err := s.Memory.Missing(); err != nil {
+		return wire.Subject{}, err
+	}
 	return wire.Subject{
 		Tenant: memory.DefaultTenant, SubjectKind: asked.Kind,
 		SubjectDigest: memory.Digest(s.Memory.Key, asked.Kind, asked.ID),

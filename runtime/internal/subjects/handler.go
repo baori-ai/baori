@@ -5,6 +5,8 @@ import (
 	"errors"
 	"io"
 	"net/http"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 )
 
 // maxAsked bounds the body of a show or erase request.
@@ -55,7 +57,7 @@ func statusOf(err error) int {
 	switch {
 	case errors.Is(err, ErrAsked):
 		return http.StatusBadRequest
-	case errors.Is(err, ErrNoKey):
+	case errors.Is(err, ErrNoKey), errors.Is(err, memorystep.ErrNoStore):
 		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError

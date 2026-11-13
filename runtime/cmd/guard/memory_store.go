@@ -49,28 +49,42 @@ func knowledgeOf(s serving) *knowledgestep.Store {
 	return &knowledgestep.Store{Driver: knowledgefake.New(), Name: knowledgefake.Name, Folders: os.DirFS(".")}
 }
 
+// liveStoreLater is the sentence of a memory line in live mode, which has no store until run 2 brings the live drivers.
+const liveStoreLater = "live mode has no memory store yet, the live store arrives in run 2 of memory and knowledge; " +
+	"run in fakes mode until then"
+
 // memoryOf is the memory store memory lines run on. Fakes mode keeps memory for the dev session in the fake driver,
 // sealed under a key made for the session that the guard never passes to the worker. Live mode reads its key from
-// BAORI_MEMORY_KEY and has no driver until one is configured, so a memory line there fails with a sentence.
+// BAORI_MEMORY_KEY and has no driver yet, so a memory line there fails with a sentence; a plan whose memory keeps
+// personal fields is refused at load while the key is unset.
 func memoryOf(s serving) (*memorystep.Store, error) {
 	if s.options.mode == engine.ModeLive {
+		store := &memorystep.Store{NoDriver: liveStoreLater}
 		if s.env(memoryrules.KeyEnv) == "" {
-			return nil, nil
+			return store, nil
 		}
-		if _, err := memoryrules.LiveKey(s.env); err != nil {
+		root, err := memoryrules.LiveKey(s.env)
+		if err != nil {
 			return nil, fmt.Errorf("guard serve: %w", err)
 		}
-		return nil, nil
+		return sealedUnder(store, root)
 	}
-	key, err := memoryrules.SessionKey(rand.Reader)
+	root, err := memoryrules.SessionKey(rand.Reader)
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
-	sealer, err := memoryrules.NewSealer(key, rand.Reader)
+	return sealedUnder(&memorystep.Store{Driver: fake.New(), Name: fake.Name}, root)
+}
+
+// sealedUnder gives a store the two keys derived from its memory key: one seals personal fields, one digests subjects.
+func sealedUnder(store *memorystep.Store, root []byte) (*memorystep.Store, error) {
+	keys := memoryrules.Derive(root)
+	sealer, err := memoryrules.NewSealer(keys.Seal, rand.Reader)
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
-	return &memorystep.Store{Driver: fake.New(), Name: fake.Name, Key: key, Sealer: sealer}, nil
+	store.Key, store.Sealer = keys.Digest, sealer
+	return store, nil
 }
 
 // subjectsOf is the show and erase service over every place this guard keeps a subject.

@@ -26,13 +26,15 @@ var ErrStore = errors.New("the memory store did not answer")
 var ErrNoStore = errors.New("this guard has no memory store")
 
 // Store is the memory the guard keeps: the driver and its name, the key that digests subjects, the sealer of personal
-// fields, and whether the driver is a real store. A fakes, replay or test run never writes a real store (rule 11).
+// fields, whether the driver is a real store, and why there is no driver when there is none. A fakes, replay or test
+// run never writes a real store (rule 11).
 type Store struct {
-	Driver wire.Driver
-	Name   string
-	Key    []byte
-	Sealer *memory.Sealer
-	Real   bool
+	Driver   wire.Driver
+	Name     string
+	Key      []byte
+	Sealer   *memory.Sealer
+	Real     bool
+	NoDriver string
 
 	mu     sync.Mutex
 	seeded map[string]bool
@@ -45,6 +47,37 @@ func (s *Store) SubjectKey() []byte {
 		return nil
 	}
 	return s.Key
+}
+
+// why is the sentence of a guard with no memory driver.
+func (s *Store) why() string {
+	if s == nil || s.NoDriver == "" {
+		return "configure a memory driver or run in fakes mode"
+	}
+	return s.NoDriver
+}
+
+// Missing is the refusal of a guard with no memory driver, or nil when it has one.
+func (s *Store) Missing() error {
+	if s != nil && s.Driver != nil {
+		return nil
+	}
+	return fmt.Errorf("%w; %s", ErrNoStore, s.why())
+}
+
+// Unsealable refuses a memory step in live mode when its shape keeps personal fields and the guard has no key to seal
+// them with, naming the variable that holds the key.
+func Unsealable(store *Store, path string, step *plan.Step) error {
+	if store != nil && store.Sealer != nil {
+		return nil
+	}
+	shape, err := memory.ShapeOf(shapeText(step))
+	if err != nil || len(shape.Personal) == 0 {
+		return nil
+	}
+	return fmt.Errorf("step %s uses %s, which keeps personal fields, and live mode seals them with %s, which is not "+
+		"set; set %s to 32 random bytes as 64 hex digits and start the guard again", path, step.Memory,
+		memory.KeyEnv, memory.KeyEnv)
 }
 
 // Line is one memory line as the worker mapped it: the subject .about gave and whether it read anything untrusted,
@@ -79,8 +112,8 @@ type line struct {
 // Run runs one memory line.
 func Run(ctx context.Context, store *Store, given Line) (Outcome, error) {
 	if store == nil || store.Driver == nil {
-		return Outcome{}, fmt.Errorf("%w: %s cannot %s; configure a memory driver or run in fakes mode",
-			ErrNoStore, given.Step.Memory, given.Step.Verb)
+		return Outcome{}, fmt.Errorf("%w: %s cannot %s; %s", ErrNoStore, given.Step.Memory, given.Step.Verb,
+			store.why())
 	}
 	ready, err := prepared(store, given)
 	if err != nil {
