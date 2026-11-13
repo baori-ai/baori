@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/notion"
 )
 
 func TestAC39AC10ReadableTypesAreTextMarkdownAndCSVAndEveryOtherTypeIsCountedNotRead(t *testing.T) {
@@ -54,5 +55,15 @@ func TestAC39WorkspaceFilesAreExportedAsTheTypesTheDriveFindingAdmits(t *testing
 	}
 	if _, ok := knowledge.ExportOf("application/vnd.google-apps.drawing"); ok {
 		t.Error("a drawing is exported")
+	}
+}
+
+func TestAC10ANotionPageWithNoTextBlockOrABrokenListIsCountedNotRead(t *testing.T) {
+	_, skip := knowledge.Readable("pictures", notion.MediaBlocks, []byte(`[{"type":"image","image":{}}]`))
+	if skip == nil || !strings.Contains(skip.Reason, "1 blocks of other kinds") {
+		t.Fatalf("want the page counted not read, got %+v", skip)
+	}
+	if _, skip := knowledge.Readable("broken", notion.MediaBlocks, []byte(`{`)); skip == nil {
+		t.Fatal("want a broken list counted not read")
 	}
 }

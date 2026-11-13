@@ -170,7 +170,7 @@ func firstOf(values ...string) string {
 	return ""
 }
 
-// markerIn reads a marker, or the token parameter of a link that carries one.
+// markerIn reads a marker, or the token of a link that carries one as a parameter or as delta(token=...).
 func markerIn(value any) string {
 	text, _ := value.(string)
 	if link, err := url.Parse(text); err == nil && link.Scheme == "https" {
@@ -178,6 +178,9 @@ func markerIn(value any) string {
 			if token := link.Query().Get(name); token != "" {
 				return token
 			}
+		}
+		if _, call, found := strings.Cut(link.Path, "(token="); found {
+			return strings.Trim(strings.TrimSuffix(call, ")"), "'")
 		}
 	}
 	return text
