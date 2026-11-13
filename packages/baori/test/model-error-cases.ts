@@ -8,6 +8,7 @@ import type { CatalogCode } from '../src/index.js'
 import { runConfig } from '../src/compile/config/run-config.js'
 import { compileWith, modelConnections, refundPlan, shopSpecs } from './model-support.js'
 import { within } from './config-support.js'
+import { compilePinned } from './knowledge-support.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
 
@@ -45,6 +46,16 @@ export const modelCases: readonly Case[] = [
     later(() =>
       compileWith({ specs: { ...shopSpecs, cheap: ['anthropic:claude-haiku-4-5-20251001'] } }),
     ),
+  ],
+  [
+    'embedding-undeclared',
+    'AC-17: a knowledge set pinned to an embedding model no driver declares',
+    later(() => compilePinned({ embedding: 'openai:text-embedding-ada-002' })),
+  ],
+  [
+    'shaping-unknown-list',
+    'AC-38: a knowledge set shaping with a model list config/models.ts does not list',
+    later(() => compilePinned({ modelShaping: true, shapingModels: 'summaries' })),
   ],
   [
     'model-undeclared-id',

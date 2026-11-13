@@ -11,12 +11,14 @@ import {
 } from '@baori/contract'
 
 import {
+  embeddingUndeclared,
   modelConnection,
   modelCurrency,
   modelUnanswered,
   modelUndeclaredId,
   modelUnknownDriver,
   promptMissing,
+  shapingUnknownList,
 } from '../errors/config/models.js'
 import type { ModelEntry, ModelSpecs } from './define-models.js'
 import type { DeclaredModel, ModelDriver } from './registry.js'
@@ -96,6 +98,40 @@ function checkAgent(one: PlannedAgent, models: Models): [string, string][] {
   return prompts
 }
 
+type Embeddings = NonNullable<Models['embeddings']>
+
+/** The embedding model a knowledge set is pinned to, as its driver declares it, called on the driver's connection. */
+function embeddingOf(input: ModelsInput, set: string, pinned: string): Embeddings[string] {
+  const [driverName = '', id = ''] = pinned.split(/:(.*)/su)
+  const driver = input.drivers.find((one) => one.driver === driverName)
+  const declared = driver?.embeddings?.[id]
+  if (driver === undefined || declared === undefined) throw embeddingUndeclared(set, pinned)
+  if (input.connections.connections[driver.driver]?.driver !== driver.driver)
+    throw modelConnection(set, driver.driver, driver.driver)
+  const price = { in: declared.price.in, currency: declared.price.currency }
+  return {
+    driver: driver.driver,
+    connection: driver.driver,
+    model: id,
+    dimensions: declared.dimensions,
+    price,
+  }
+}
+
+/** The embedding models the plans' knowledge sets are pinned to, each checked, and every shaping list known. */
+function embeddingsOf(input: ModelsInput, models: Models): Embeddings {
+  const found: Embeddings = {}
+  for (const one of input.agents)
+    walkPlan(one.plan, (step) => {
+      if (step.kind !== 'knowledge') return
+      if (step.modelShaping === true && models.models[step.shapingModels ?? ''] === undefined)
+        throw shapingUnknownList(step.set, step.shapingModels ?? '')
+      if (step.embedding !== undefined)
+        found[step.embedding] = embeddingOf(input, step.set, step.embedding)
+    })
+  return found
+}
+
 /** Compiles config/models.ts to the file the guard reads, checking every name, driver, id, price and prompt. */
 export function compileModels(input: ModelsInput): Models {
   const names = Object.keys(input.specs).sort()
@@ -107,5 +143,10 @@ export function compileModels(input: ModelsInput): Models {
     prompts: {},
   }
   const prompts = input.agents.flatMap((one) => checkAgent(one, models))
-  return { ...models, prompts: Object.fromEntries(prompts.sort(([a], [b]) => (a < b ? -1 : 1))) }
+  const embeddings = embeddingsOf(input, models)
+  return {
+    ...models,
+    prompts: Object.fromEntries(prompts.sort(([a], [b]) => (a < b ? -1 : 1))),
+    ...(Object.keys(embeddings).length > 0 && { embeddings }),
+  }
 }
