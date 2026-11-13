@@ -5,7 +5,7 @@ kind: "bug"
 severity: "low"
 status: "open"
 files:
-  - "runtime/internal/connector/http.go"
+  - "runtime/internal/connector/answer.go"
 found_in:
   change: "01M7AASR0M80JFKT9BB2FXEVKX"
   issue: null
@@ -22,7 +22,7 @@ closed_reason: null
 
 ## What
 
-The live executor reads every answer whose Content-Type is `application/json` as the tool's JSON output and checks it against the output schema (`runtime/internal/connector/http.go`, `answerOf`). A Drive file whose download answers `application/json` is a file's content, not the tool's output, so its read is refused.
+The live executor reads every answer whose Content-Type is `application/json` as the tool's JSON output and checks it against the output schema (`runtime/internal/connector/answer.go`, `answerOf`). A Drive file whose download answers `application/json` is a file's content, not the tool's output, so its read is refused.
 
 ## Why it matters
 
