@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7AF174WEBT420S7DEZNQR6N",
+  "category": "spec.change",
+  "title": "Drive sign-in scope: drive.file with the Google Picker",
+  "context": "Google lists drive.readonly as a restricted scope needing verification and a security assessment; drive.file is non-sensitive and reaches only files the person picks. FR-20 says read-only scope.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "drive.file with the Google Picker",
+      "one_line_preview": "drive.file with the Google Picker",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "drive.readonly",
+      "one_line_preview": "drive.readonly",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-13T12:45:00.958Z",
+  "status": "resolved",
+  "change": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 9,
+    "none_reason": "New question about the Drive OAuth scope; no earlier answer covers it"
+  },
+  "chosen": "a",
+  "rationale": "Developer chose drive.file with the Google Picker in chat on 2026-11-13",
+  "resolved_at": "2026-11-13T12:45:05.682Z",
+  "decision_id": "D-01M7AF174WEBT420S7DEZNQR6N",
+  "fingerprint": "sha256:da4eb1f44c1b7b075e7fbc0a3a90d2a72962c0eca30f8d3f9d77937ab7224f63",
+  "question": "Drive sign-in scope: drive.file with the Google Picker",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "ttl_until": "2026-12-13T12:45:00.958Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T12:45:05.682Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose drive.file with the Google Picker in chat on 2026-11-13"
+  }
+}

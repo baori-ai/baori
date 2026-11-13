@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7AB4AMH9QM5VHAHWEEE9YNB",
+  "category": "architecture-path",
+  "title": "L6 Q1: Do the Postgres memory and knowledge drivers share the store's database, and does the embedded file search knowledge too?",
+  "context": "Run 2 (docs/design/memory-and-knowledge.md section 10) says the guard keeps memory records in the durable store through a memory: 1 driver and that run 2 builds the Postgres memory and knowledge search on it. Today sqlstore.Memory already serves memory: 1 over the store's own database (embedded file or the Postgres connection of config/store.ts), and live knowledge has no driver at all (knowledgeOf returns nil in live mode, TD-01M79D14W1WHVX3YD0SREF972T). The request leaves to the freeze whether @baori/memory-postgres and @baori/knowledge-postgres use the store's database or their own connection. Rule 'no configuration to start' (6.4) also asks whether a live guard on the default embedded file can search by words.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Share the store's database: memory stays in the store's memory_records, knowledge gets its own tables in the shared SQL store migrations, so the embedded file searches by words and Postgres adds search by meaning; the two npm packages are metadata packages that declare the driver",
+      "one_line_preview": "Share the store's database: memory stays in the store's memory_records, knowledge gets its own tables in the shared SQL store migrations, so the embedded file searches by words and Postgres adds search by meaning; the two npm packages are metadata packages that declare the driver",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Share the store's database on Postgres only: a live guard on the embedded file has no knowledge store and a search there fails with a sentence naming config/store.ts",
+      "one_line_preview": "Share the store's database on Postgres only: a live guard on the embedded file has no knowledge store and a search there fails with a sentence naming config/store.ts",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Separate: each driver names its own postgres connection in config (it may be the store's), opens its own pool and migrates its own tables; the embedded file keeps memory only",
+      "one_line_preview": "Separate: each driver names its own postgres connection in config (it may be the store's), opens its own pool and migrates its own tables; the embedded file keeps memory only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-13T11:36:48.529Z",
+  "status": "resolved",
+  "change": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 3,
+    "none_reason": "Q7 and Q2 of the durable store settled fakes memory and shipping Postgres for the store; neither says where the memory and knowledge drivers keep their data or whether the embedded file searches knowledge."
+  },
+  "chosen": "A",
+  "rationale": "Developer chose: share the store's database",
+  "resolved_at": "2026-11-13T11:44:06.539Z",
+  "decision_id": "D-01M7AB4AMH9QM5VHAHWEEE9YNB",
+  "fingerprint": "sha256:aafc07a58ef2b10d43e6a77ea843b261a6f0c99b140797769743b33e5d62b5f0",
+  "question": "L6 Q1: Do the Postgres memory and knowledge drivers share the store's database, and does the embedded file search knowledge too?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "ttl_until": "2027-02-11T11:36:48.529Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T11:44:06.539Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose: share the store's database"
+  }
+}
