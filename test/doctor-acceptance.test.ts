@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { bin, repo, shop } from './cli-harness.js'
 
-const environment = { PATH: process.env.PATH ?? '' }
+/** A bare environment: the path, and the home Go keeps its module cache under, so doctor can build the guard. */
+const environment = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' }
 
 const doctor = (cwd: string) =>
   spawnSync(process.execPath, [bin, 'doctor'], { cwd, encoding: 'utf8', env: environment })
@@ -27,6 +28,10 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
     writeFileSync(join(root, '.env'), '')
     const grey = doctor(root)
     assert.equal(grey.status, 1, grey.stderr)
+    const store = [
+      'Store:',
+      `● green  ${join(realpathSync(root), 'storage/baori.db')} (embedded, schema 0 of 2): not created yet; the guard creates it on first start`,
+    ]
     const rows = grey.stdout.trim().split('\n')
     assert.deepEqual(rows, [
       'Connections, judged for live mode:',
@@ -41,6 +46,7 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       '  Fix: Set SLACK_BOT_TOKEN in .env or the environment, then run baori doctor again.',
       '○ grey  zendesk (webhook, granted): ZENDESK_WEBHOOK_SECRET not set',
       '  Fix: Set ZENDESK_WEBHOOK_SECRET in .env or the environment, then run baori doctor again.',
+      ...store,
       'A granted connection is grey, so live mode is not ready.',
     ])
     writeFileSync(
@@ -56,6 +62,7 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       '● green  carrier (http, not granted): ready',
       ...rows.slice(5, 10),
       '● green  zendesk (webhook, granted): ready',
+      ...store,
     ])
   } finally {
     rmSync(root, { recursive: true, force: true })
