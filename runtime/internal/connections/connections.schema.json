@@ -32,7 +32,7 @@
         "driver": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$",
-          "description": "The driver: a built-in one (fakes, http, mcp, openapi, webhook) or the driver id of an installed driver package."
+          "description": "The driver: a built-in one (fakes, http, mcp, openapi, webhook, postgres) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only."
         },
         "settings": {
           "type": "object",

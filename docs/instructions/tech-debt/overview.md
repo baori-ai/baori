@@ -1,4 +1,12 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M79Y6NJJK6F41PANM8KEMRV4](TD-01M79Y6NJJK6F41PANM8KEMRV4.md) (gap, low): Keys and approver links stay their own files instead of moving into the store
+- [TD-01M79Y6NJK5M523DE6V056XK9V](TD-01M79Y6NJK5M523DE6V056XK9V.md) (gap, medium): Runs carry no tenant
+- [TD-01M79Y6NJM2VK2MH6A8MRVK5Q3](TD-01M79Y6NJM2VK2MH6A8MRVK5Q3.md) (gap, low): Schedule times missed while the guard was stopped are not reported
+- [TD-01M79Y6NJNBF22KC2AZSNR3VX2](TD-01M79Y6NJNBF22KC2AZSNR3VX2.md) (gap, medium): Runs found running at start are shown interrupted and not resumed
+- [TD-01M79Y6NJPY72SC1T21GGKSCCB](TD-01M79Y6NJPY72SC1T21GGKSCCB.md) (gap, low): No copy of an embedded store into Postgres
+- [TD-01M79Y6NJQ6W819X0VXB99MPER](TD-01M79Y6NJQ6W819X0VXB99MPER.md) (gap, low): Finished runs are kept with no time limit
+- [TD-01M79Y6NJRDMKEDGJGMCTGR7JR](TD-01M79Y6NJRDMKEDGJGMCTGR7JR.md) (risk, low): A Postgres server that asks for a clear-text password gets one, inside TLS only by default
+- [TD-01M79Y6NJSQ8DF9DYAG9QNYEFW](TD-01M79Y6NJSQ8DF9DYAG9QNYEFW.md) (gap, low): Doctor on a Postgres store migrates its schema when it reads the version
 - [TD-01M79D14W1WHVX3YD0SREF972T](TD-01M79D14W1WHVX3YD0SREF972T.md) (gap, medium): The shop refund fails every live run until run 2 brings the live memory and knowledge stores
 - [TD-01M78NVHWRVQ3RBA6HT2H5KF7B](TD-01M78NVHWRVQ3RBA6HT2H5KF7B.md) (follow-up, low): baori knowledge:sync waits for run 2; the guard reads folders in itself
 - [TD-01M78JRK7D7DTW6N4B8BVQ41AN](TD-01M78JRK7D7DTW6N4B8BVQ41AN.md) (follow-up, low): Knowledge guard check 15 with model shaping on waits for run 2

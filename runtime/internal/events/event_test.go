@@ -200,3 +200,17 @@ func TestFr4AMemoryEventWithASubjectIDIsRefusedByTheContract(t *testing.T) {
 		}
 	}
 }
+
+func TestADurationReadBackFromItsJSONKeepsItsMilliseconds(t *testing.T) {
+	var read events.Event
+	if err := json.Unmarshal([]byte(`{"type":"STEP_FINISHED","durationMs":2000}`), &read); err != nil {
+		t.Fatalf("reading: %v", err)
+	}
+	if time.Duration(read.DurationMs) != 2*time.Second {
+		t.Fatalf("read %s, want 2s", time.Duration(read.DurationMs))
+	}
+	if err := json.Unmarshal([]byte(`{"durationMs":"soon"}`), &read); err == nil ||
+		!strings.Contains(err.Error(), "whole milliseconds") {
+		t.Fatalf("a duration that is not a number gave %v", err)
+	}
+}

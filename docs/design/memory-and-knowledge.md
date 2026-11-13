@@ -637,7 +637,7 @@ Done when: both conformance suites pass against the fake drivers, and the checks
 
 ### Run 2: the L6 drivers run (repository `baori-ai/baori`)
 
-Prerequisite, a fact checked at `b2e9ce8`: the runtime keeps runs in memory only and has no dependency on any database. The Postgres drivers and "memory lives in the application's own store" both need the durable store first. the owner's word is not to worry about the order; this line only makes sure the run is not started without it.
+Prerequisite, met by the durable store change: the guard keeps runs, approvals and memory records in a durable store, the embedded file `storage/baori.db` by default or a Postgres connection named in `config/store.ts`, and memory records live in that store through a `memory: 1` driver. Run 2 builds the Postgres memory and knowledge search features on it.
 
 What it delivers:
 

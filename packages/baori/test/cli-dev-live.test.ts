@@ -45,6 +45,8 @@ const start = {
   keys: 'k',
   connections: 'c',
   tools: 't',
+  store: 's',
+  storeConfig: 'sc',
   worker: 'w',
   onLog: (): void => undefined,
 }
@@ -67,6 +69,10 @@ void test('AC-18: without --live the guard starts with the same arguments and en
       't',
       '--worker',
       'w',
+      '--store',
+      's',
+      '--store-config',
+      'sc',
     ],
   ])
   assert.deepEqual(liveSpawn(undefined).options, {})

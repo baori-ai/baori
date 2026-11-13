@@ -1,3 +1,4 @@
 .baori/*
 !.baori/pinned/
 .env
+storage/

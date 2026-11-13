@@ -40,6 +40,7 @@ export {
   type ConnectionSpec,
   type Setting,
 } from './connections/define-connections.js'
+export { defineStore, type StoreSpec } from './store/define-store.js'
 export {
   defineApprovers,
   type ApproverSpec,

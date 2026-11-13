@@ -17,9 +17,13 @@ interface Run {
   stderr: string
 }
 
-const run = (command: string, args: string[], cwd = root): Promise<Run> =>
+const run = (
+  command: string,
+  args: string[],
+  { cwd = root, env = process.env }: { cwd?: string; env?: NodeJS.ProcessEnv } = {},
+): Promise<Run> =>
   new Promise((resolve) => {
-    execFile(command, args, { cwd, maxBuffer: maxOutput }, (error, stdout, stderr) => {
+    execFile(command, args, { cwd, env, maxBuffer: maxOutput }, (error, stdout, stderr) => {
       resolve({ failed: error !== null, stdout, stderr })
     })
   })
@@ -33,10 +37,35 @@ interface GoEvent {
 const allProving = Object.values(loadProofs).flat()
 const packages = [...new Set(allProving.map((name) => `./${dirname(name)}`))]
 const names = [...new Set(allProving.map((name) => name.slice(dirname(name).length + 1)))]
+/** Every guard these proofs start keeps its runs on a fresh embedded store file, as baori dev does. */
+const onEmbedded = { ...process.env, BAORI_TEST_STORE: 'embedded' }
 const provingRun = run(
   'go',
   ['test', '-race', '-count=2', '-json', '-run', `^(${names.join('|')})$`, ...packages],
-  join(root, 'runtime'),
+  { cwd: join(root, 'runtime'), env: onEmbedded },
+)
+
+/**
+ * The load thresholds of the durable store, stated here: 1,000 runs paused at their approval on the
+ * embedded store, then answered through the approvals API by 8 people at once while the answered
+ * runs resume, and each answer acknowledged within 50 ms at the 95th percentile. It runs without
+ * the race detector, which slows every call it watches.
+ */
+const loadRuns = 1000
+const answerP95Ms = 50
+const answerers = 8
+const loadRun = run(
+  'go',
+  ['test', '-count=1', '-v', '-run', '^TestNFR1NFR4', './internal/server'],
+  {
+    cwd: join(root, 'runtime'),
+    env: {
+      ...onEmbedded,
+      BAORI_LOAD_RUNS: String(loadRuns),
+      BAORI_LOAD_ANSWER_P95_MS: String(answerP95Ms),
+      BAORI_LOAD_ANSWERERS: String(answerers),
+    },
+  },
 )
 
 /** Every run of a test must pass: one failure among the repeats stays a failure. */
@@ -70,11 +99,9 @@ const assertParity = async (): Promise<void> => {
   assert.equal(done.failed, false, done.stdout)
 }
 
-const compilerRun = run(
-  'npx',
-  ['tsx', '--test', 'test/sibling-read.test.ts'],
-  join(root, 'packages', 'baori'),
-)
+const compilerRun = run('npx', ['tsx', '--test', 'test/sibling-read.test.ts'], {
+  cwd: join(root, 'packages', 'baori'),
+})
 const assertCompiler = async (): Promise<void> => {
   const done = await compilerRun
   assert.equal(done.failed, false, done.stdout)
@@ -260,4 +287,10 @@ void test('AC-33: a write behind a gate does not start after a sibling failed, a
 
 void test('AC-34: a write in flight goes out once: behind a gate it completes, elsewhere the run parks', async () => {
   await assertProven('AC-34')
+})
+
+void test(`AC-17, NFR-1, NFR-4: ${String(loadRuns)} runs on the embedded store, ${String(answerers)} answering at once, each answer acknowledged within ${String(answerP95Ms)} ms at p95`, async () => {
+  const done = await loadRun
+  assert.equal(done.failed, false, done.stdout + done.stderr)
+  assert.match(done.stdout, /--- PASS: TestNFR1NFR4/)
 })

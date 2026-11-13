@@ -1,4 +1,4 @@
-package memory_test
+package approval_test
 
 import (
 	"errors"

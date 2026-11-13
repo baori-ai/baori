@@ -1339,7 +1339,7 @@ export interface Connections {
  */
 export interface Connection {
   /**
-   * The driver: a built-in one (fakes, http, mcp, openapi, webhook) or the driver id of an installed driver package.
+   * The driver: a built-in one (fakes, http, mcp, openapi, webhook, postgres) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only.
    */
   driver: string
   /**
@@ -1823,6 +1823,20 @@ export interface Person {
   channels: {
     [k: string]: string
   }
+}
+
+/**
+ * Where the guard keeps runs, approvals and memory records when it is not the embedded file, compiled from config/store.ts by the build to .baori/store.json. It names one postgres connection of config/connections.ts and nothing else; the connection's url is read through env() only. With no store.json the guard keeps everything in the embedded file storage/baori.db.
+ */
+export interface StoreChoice {
+  /**
+   * Store choice format version.
+   */
+  store: 1
+  /**
+   * The name of a connection in config/connections.ts whose driver is postgres.
+   */
+  connection: string
 }
 
 /**

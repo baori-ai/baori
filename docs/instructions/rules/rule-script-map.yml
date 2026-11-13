@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-12T22:28:45.849Z
-rule_files_hash: sha256-15260830809fc6f8394723824454b43a50caf5163924d41e45b7c0f7a55380fd
+generated_at: 2026-11-13T07:23:49.929Z
+rule_files_hash: sha256-621acaa567474a885dc5350e729ce5bbf4f7d4003e44e3bdfc577487229c4c60
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -645,8 +645,8 @@ rules:
     scripts: []
   - id: RL-cc7d
     source: docs/instructions/rules/baori/constitution.md
-    text: The Go runtime uses the standard library only in the first slice. `runtime/go.mod` MUST NOT list a dependency before the DBOS compatibility spike adds the first one deliberately.
-    text_hash: 12cb4059d3a8a1bb89839d97cd66a2d33408f094490f50775f549d2eff3860b5
+    text: "The Go runtime uses the standard library and exactly two modules, added by the owner's durable store ruling: `modernc.org/sqlite`, the pure-Go engine of the embedded store, and `github.com/jackc/pgx/v5`, the Postgres client. `runtime/go.mod` MUST NOT list any other direct dependency; what those two need is listed `// indirect`."
+    text_hash: 68593f2d554793cf07bcb833c08689ae75f35c971803eeeca14fe0faf6b264a0
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -655,7 +655,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:20:19.440Z
+        last_validated_at: 2026-11-13T07:25:14.520Z
         fixtures_passed: true
   - id: RL-3a5b
     source: docs/instructions/rules/baori/constitution.md
@@ -1109,8 +1109,8 @@ rules:
     scripts: []
   - id: RL-ea87
     source: docs/instructions/rules/baori/go.md
-    text: Development tools are installed outside the module. MUST NOT add a `tool` directive to `runtime/go.mod`; it adds `require` lines, which the standard-library rule forbids.
-    text_hash: 572809e3c1687cddb193be94c093ed4107b208eec2d19e2437678192e208c186
+    text: Development tools are installed outside the module. MUST NOT add a `tool` directive to `runtime/go.mod`; it adds `require` lines beyond the two store modules RL-cc7d allows.
+    text_hash: 2e7bb17651f3cd873f59266b5a2fa7e8f6d0e913ce735e1d3ce6978cb8a8201a
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1119,7 +1119,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:17:39.026Z
+        last_validated_at: 2026-11-13T07:25:15.042Z
         fixtures_passed: true
   - id: RL-ff3b
     source: docs/instructions/rules/baori/go.md

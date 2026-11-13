@@ -1,0 +1,66 @@
+{
+  "id": "D-01M79TERG81RGJYVTTJKT0AMN0",
+  "category": "architecture-path",
+  "title": "Q3 (F3): When is work on disk, and what load must the local file handle?",
+  "context": "When must work be safely on disk, and what load must the local file handle? Why it matters: saving every step at once is safest but slowest; a timer is fastest but can lose an answer the person was told was saved, which the request rules out. Load numbers are fixed before build so the test is not tuned to what is measured. Proposed numbers: 1,000 runs in the load test; approval answer confirmed within 50 ms at the 95th percentile on the embedded store. Technical: A/C = group commit before acknowledgement; B = fsync every append; D = timer.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Confirmed actions on disk first, other progress in batches, with the proposed load numbers (trade-off: safe where it counts and fast)",
+      "one_line_preview": "Confirmed actions on disk first, other progress in batches, with the proposed load numbers (trade-off: safe where it counts and fast)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Every step on disk before anything continues, with the proposed load numbers (trade-off: safest, slowest)",
+      "one_line_preview": "Every step on disk before anything continues, with the proposed load numbers (trade-off: safest, slowest)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Confirmed actions on disk first, other progress in batches, with load numbers the owner states (trade-off: as A, owner sets the bar)",
+      "one_line_preview": "Confirmed actions on disk first, other progress in batches, with load numbers the owner states (trade-off: as A, owner sets the bar)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "D",
+      "label": "Save on a short timer (trade-off: fastest, can lose a confirmed answer; below the request)",
+      "one_line_preview": "Save on a short timer (trade-off: fastest, can lose a confirmed answer; below the request)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-13T06:45:24.616Z",
+  "status": "resolved",
+  "change": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet decides an fsync policy or load thresholds for a store."
+  },
+  "chosen": "A",
+  "rationale": "Owner chose A in the question round, 13 Nov 2026",
+  "resolved_at": "2026-11-13T07:01:46.708Z",
+  "decision_id": "D-01M79TERG81RGJYVTTJKT0AMN0",
+  "fingerprint": "sha256:dcc8bd8c39240b1fd0fa507b5ee1ec8e7928831451392ea3af6c82a7b7bec0da",
+  "question": "Q3 (F3): When is work on disk, and what load must the local file handle?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "ttl_until": "2027-02-11T06:45:24.616Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T07:01:46.708Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose A in the question round, 13 Nov 2026"
+  }
+}

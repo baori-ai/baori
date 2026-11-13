@@ -1,0 +1,68 @@
+package sqlstore
+
+import (
+	"database/sql"
+	"fmt"
+
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+// AppendEvent gives an event the next seq of its run and records it. The run's row is held while the seq is taken, so
+// two appends never share one; the unique (run, seq) key refuses it if they did.
+func (s *Store) AppendEvent(runID string, e store.Event) (int, error) {
+	seq := 0
+	err := s.tx(s.ctx(), false, func(tx *sql.Tx) error {
+		if err := s.lockRun(tx, runID); err != nil {
+			return err
+		}
+		err := tx.QueryRowContext(s.ctx(), s.q(`SELECT COALESCE(MAX(seq), 0) + 1 FROM events WHERE run_id = ?`), runID).
+			Scan(&seq)
+		if err != nil {
+			return writeErr(err)
+		}
+		saved := e
+		saved.Seq = seq
+		doc, err := encode(saved)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(s.ctx(), s.q(`INSERT INTO events (run_id, seq, doc) VALUES (?, ?, ?)`), runID, seq, doc)
+		return writeErr(err)
+	})
+	if err != nil {
+		return 0, err
+	}
+	return seq, nil
+}
+
+// Events returns a run's events from a seq on, that seq included, in seq order.
+func (s *Store) Events(runID string, from int) ([]store.Event, error) {
+	if _, _, err := s.exists(runID); err != nil {
+		return nil, err
+	}
+	rows, err := s.db.QueryContext(s.ctx(), s.q(`SELECT doc FROM events WHERE run_id = ? AND seq >= ? ORDER BY seq`),
+		runID, from)
+	if err != nil {
+		return nil, fmt.Errorf("reading the events of run %s: %w", runID, err)
+	}
+	defer func() { _ = rows.Close() }()
+	found := []store.Event{}
+	for rows.Next() {
+		var e store.Event
+		if err := scanDoc(rows, &e); err != nil {
+			return nil, err
+		}
+		e.Timestamp.Time = e.Timestamp.UTC()
+		found = append(found, e)
+	}
+	return found, rows.Err()
+}
+
+func (s *Store) exists(runID string) (string, string, error) {
+	var doc, plan string
+	err := s.db.QueryRowContext(s.ctx(), s.q(`SELECT doc, plan FROM runs WHERE id = ?`), runID).Scan(&doc, &plan)
+	if err != nil {
+		return "", "", notFound("run", runID, err)
+	}
+	return doc, plan, nil
+}

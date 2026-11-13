@@ -24,6 +24,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/signing"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 const (
@@ -174,9 +175,18 @@ func (h *hookSite) noRunNoRecordNoEvent(why string) {
 	if got := h.runCount(); got != 0 {
 		h.t.Errorf("%s: %d runs started", why, got)
 	}
-	if got := h.store.Repeats(); got != 0 {
+	if got, counted := repeatsIn(h.store); counted && got != 0 {
 		h.t.Errorf("%s: %d repeat records written", why, got)
 	}
+}
+
+// repeatsIn counts the repeat records of a store that can count them; the memory store can.
+func repeatsIn(s store.Store) (int, bool) {
+	counter, counts := s.(interface{ Repeats() int })
+	if !counts {
+		return 0, false
+	}
+	return counter.Repeats(), true
 }
 
 func sentenceOf(text string) string {
@@ -342,7 +352,7 @@ func TestAC16ASourceAtItsLimitIs429WithRetryAfterAndStartsNothing(t *testing.T) 
 		over.body != sentenceOf("Too many deliveries from this sender. Try again in 30 seconds.") {
 		t.Fatalf("got %d %s %v", over.status, over.body, over.header)
 	}
-	if h.runCount() != runs || h.store.Repeats() != 2 {
+	if got, counted := repeatsIn(h.store); h.runCount() != runs || (counted && got != 2) {
 		t.Errorf("a refused delivery started a run or kept a record")
 	}
 }

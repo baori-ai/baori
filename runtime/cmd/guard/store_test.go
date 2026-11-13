@@ -1,0 +1,185 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
+)
+
+type fixedClock struct{}
+
+func (fixedClock) Now() time.Time { return time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC) }
+
+func (fixedClock) Sleep(context.Context, time.Duration) error { return nil }
+
+func inProject(t *testing.T, ignore string) {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	if ignore != "" {
+		if err := os.WriteFile(".gitignore", []byte(ignore), 0o600); err != nil {
+			t.Fatalf("write: %v", err)
+		}
+	}
+}
+
+func servingOn(path string) serving {
+	return serving{
+		options: serveOptions{store: path, storeConfig: ".baori/store.json", connections: ".baori/connections.json"},
+		logger:  slog.New(slog.DiscardHandler), clock: fixedClock{}, env: func(string) string { return "" },
+	}
+}
+
+func TestAC26AStoreFolderNotInGitignoreIsRefusedWithTheFix(t *testing.T) {
+	inProject(t, "node_modules/\n")
+	s := servingOn(embedded.DefaultPath)
+	_, err := startStore(context.Background(), &s)
+	if err == nil || !strings.Contains(err.Error(), "add the line storage/ to .gitignore") {
+		t.Fatalf("a store folder not ignored gave %v", err)
+	}
+	if _, statErr := os.Stat(embedded.DefaultPath); !os.IsNotExist(statErr) {
+		t.Fatalf("the refused store was created (%v)", statErr)
+	}
+}
+
+func TestAC7AnEmptyStoreIsRefusedWithASentenceRatherThanKeptInMemory(t *testing.T) {
+	inProject(t, "storage/\n")
+	s := servingOn("")
+	if _, err := startStore(context.Background(), &s); err == nil || !strings.Contains(err.Error(), "--store is empty") {
+		t.Fatalf("an empty store gave %v", err)
+	}
+}
+
+func TestAC12AFirstStartCreatesTheStoreFileAtTheCurrentVersion(t *testing.T) {
+	inProject(t, "/storage/\n")
+	s := servingOn(embedded.DefaultPath)
+	opened, err := startStore(context.Background(), &s)
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer func() { _ = opened.Close() }()
+	held, _ := opened.Store.(*embedded.Store)
+	version, err := held.Version(context.Background())
+	if err != nil || version != held.Current() || s.kept == nil || opened.kind != embedded.Name {
+		t.Fatalf("the first start made version %d (%v)", version, err)
+	}
+}
+
+func TestAC11ARunFoundRunningAtStartIsShownInterruptedAndNotResumed(t *testing.T) {
+	inProject(t, "storage/\n")
+	s := servingOn(embedded.DefaultPath)
+	first, err := startStore(context.Background(), &s)
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	for _, run := range []store.Run{{ID: "running", Status: store.RunRunning}, {ID: "waiting", Status: store.RunWaiting}} {
+		if err := first.CreateRun(run); err != nil {
+			t.Fatalf("create: %v", err)
+		}
+	}
+	_ = first.Close()
+	again, err := startStore(context.Background(), &s)
+	if err != nil {
+		t.Fatalf("restart: %v", err)
+	}
+	defer func() { _ = again.Close() }()
+	checkInterrupted(t, again)
+}
+
+func checkInterrupted(t *testing.T, again kept) {
+	t.Helper()
+	run, _, _ := again.LoadRun("running")
+	stream, _ := again.Events("running", 0)
+	if run.Status != store.RunStopped || run.Reason != store.ReasonInterrupted || len(stream) != 1 ||
+		stream[0].Type != events.TypeRunError || stream[0].Code != store.ReasonInterrupted {
+		t.Fatalf("the interrupted run is %+v with %+v", run, stream)
+	}
+	if waiting, _, _ := again.LoadRun("waiting"); waiting.Status != store.RunWaiting {
+		t.Fatalf("a run waiting on a person became %s", waiting.Status)
+	}
+}
+
+func writeFile(t *testing.T, path, text string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+}
+
+func TestAC23AStoreConfigNamingNoPostgresConnectionStopsWithASentence(t *testing.T) {
+	cases := map[string]struct{ config, connections, want string }{
+		"unreadable config": {`{"store": 2}`, `{"format":1,"connections":{}}`, "not a store config"},
+		"missing connection": {
+			`{"store":1,"connection":"db"}`, `{"format":1,"connections":{}}`,
+			"not a postgres connection",
+		},
+		"no url set": {`{"store":1,"connection":"db"}`, `{"format":1,"connections":{"db":{"driver":"postgres",` +
+			`"settings":{},"env":[{"setting":"url","key":"DB_URL","fallback":false}]}}}`, "it is not set"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			inProject(t, "storage/\n")
+			writeFile(t, ".baori/store.json", tc.config)
+			writeFile(t, ".baori/connections.json", tc.connections)
+			s := servingOn(embedded.DefaultPath)
+			if _, err := startStore(context.Background(), &s); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("got %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func storeLineIn(t *testing.T, args ...string) storeLine {
+	t.Helper()
+	var out bytes.Buffer
+	if err := runStore(context.Background(), args, &out, func(string) string { return "" }); err != nil {
+		t.Fatalf("guard store: %v", err)
+	}
+	var line storeLine
+	if err := json.Unmarshal(out.Bytes(), &line); err != nil || strings.Count(out.String(), "\n") != 1 {
+		t.Fatalf("guard store printed %q (%v)", out.String(), err)
+	}
+	return line
+}
+
+func TestAC15GuardStorePrintsOneJSONLineForDoctor(t *testing.T) {
+	inProject(t, "storage/\n")
+	if line := storeLineIn(t); line.Kind != embedded.Name || line.At != embedded.DefaultPath || !line.OK {
+		t.Fatalf("a missing file prints %+v", line)
+	}
+	s := servingOn(embedded.DefaultPath)
+	opened, err := startStore(context.Background(), &s)
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer func() { _ = opened.Close() }()
+	if line := storeLineIn(t); !line.OK || line.Version == 0 || line.Version != line.Current {
+		t.Fatalf("a healthy file prints %+v", line)
+	}
+}
+
+func TestAC15GuardStorePrintsTheMemoryAndPostgresStores(t *testing.T) {
+	inProject(t, "storage/\n")
+	if line := storeLineIn(t, "--store=memory"); line.Kind != storeMemory || !line.OK {
+		t.Fatalf("the memory store prints %+v", line)
+	}
+	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
+	if line := storeLineIn(t); line.Kind != "postgres" || line.At != "db" || line.OK || line.Reason == "" {
+		t.Fatalf("a postgres store with no connection prints %+v", line)
+	}
+	if err := runStore(context.Background(), []string{"--unknown"}, &bytes.Buffer{}, nil); err == nil {
+		t.Fatalf("an unknown flag gave no error")
+	}
+}

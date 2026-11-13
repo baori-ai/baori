@@ -40,6 +40,7 @@ export type {
   Model,
   Price,
   Approvers,
+  StoreChoice,
   Person,
 } from './types.js'
 export type { DriverMetadata, DriverModel } from './driver.js'
@@ -58,6 +59,9 @@ export const connectionsFormat = 1
 
 /** The approvers format version the build writes and the guard reads. */
 export const approversFormat = 1
+
+/** The store choice format version the build writes and the guard reads. */
+export const storeFormat = 1
 
 /** The models format version the build writes and the guard reads. */
 export const modelsFormat = 1
@@ -86,6 +90,7 @@ function compileValidators() {
     connections: validator<T.Connections>(schemas.connections),
     models: validator<T.Models>(schemas.models),
     approvers: validator<T.Approvers>(schemas.approvers),
+    store: validator<T.StoreChoice>(schemas.store),
   }
 }
 
@@ -129,6 +134,11 @@ export function checkModels(value: unknown): Checked<T.Models> {
 /** Checks a compiled .baori/approvers.json. */
 export function checkApprovers(value: unknown): Checked<T.Approvers> {
   return run(validators.approvers, value)
+}
+
+/** Checks a compiled .baori/store.json. */
+export function checkStore(value: unknown): Checked<T.StoreChoice> {
+  return run(validators.store, value)
 }
 
 /** Turns problems into one readable message, the way the build prints them. */

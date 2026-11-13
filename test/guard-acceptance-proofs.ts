@@ -94,13 +94,13 @@ export const provenBy: Record<string, string[]> = {
   'AC-25': [
     'internal/engine/TestAnAnswerRaisingTheAmountIsRefusedAndLeavesTheSlotOpen',
     'internal/server/TestARaiseOverTheAPIIsRefusedWithASentence',
-    'internal/store/memory/TestARefusedRaiseRecordsNothingAndLeavesTheSlotOpen',
+    'internal/store/approval/TestARefusedRaiseRecordsNothingAndLeavesTheSlotOpen',
   ],
   'AC-26': ['internal/engine/TestAFailedApprovalRefusesItsWriteEvenWhenThePlanCarriesOn'],
   'AC-27': ['internal/server/TestAPostThatLooksWrongIsRefusedEverywhereAndChangesNothing'],
   'AC-28': [
     'internal/engine/TestALaterChangeNeedsTheEarlierApproverAgainBeforeTheWriteRuns',
-    'internal/store/memory/TestAChangeInvalidatesEarlierApprovalsOnlyWhenItChangesSomething',
+    'internal/store/approval/TestAChangeInvalidatesEarlierApprovalsOnlyWhenItChangesSomething',
   ],
   'AC-29': [
     'internal/engine/TestTheSameSettlementTwiceNeverLandsOnTheOtherWrite',

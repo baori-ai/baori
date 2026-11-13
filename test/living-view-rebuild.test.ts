@@ -33,7 +33,7 @@ const copyOfShop = (): string => {
   copies.push(root)
   cpSync(shop, root, {
     recursive: true,
-    filter: (source) => !/\/(node_modules|\.baori)(\/|$)/.test(source.slice(shop.length)),
+    filter: (source) => !/\/(node_modules|\.baori|storage)(\/|$)/.test(source.slice(shop.length)),
   })
   return root
 }

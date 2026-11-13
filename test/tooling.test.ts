@@ -94,14 +94,16 @@ void test('AC-3: Prettier uses no semicolons, single quotes, trailing commas and
   })
 })
 
-void test('AC-4: the Go lint config enables the rules linters and go.mod gains no dependency', () => {
+void test('AC-4: the Go lint config enables the rules linters and go.mod requires only the two ruled store drivers', () => {
   const config = read('runtime/.golangci.yml')
   assert.match(config, /^version: "2"$/m)
   const linters = ['depguard', 'forbidigo', 'gocyclo', 'funlen', 'gosec', 'errorlint', 'lll']
   for (const linter of linters) assert.match(config, new RegExp(`^\\s+- ${linter}$`, 'm'))
   assert.match(config, /list-mode: strict/)
   const goMod = read('runtime/go.mod')
-  assert.doesNotMatch(goMod, /^\s*(require|tool)\b/m)
+  assert.doesNotMatch(goMod, /^\s*tool\b/m)
+  const direct = [...goMod.matchAll(/^\t(\S+) v\S+$/gm)].map(([, path]) => path)
+  assert.deepEqual(direct, ['github.com/jackc/pgx/v5', 'modernc.org/sqlite'])
 })
 
 void test('AC-5: pre-commit checks only staged files, commit-msg stays paqad, pre-push runs both checks', () => {

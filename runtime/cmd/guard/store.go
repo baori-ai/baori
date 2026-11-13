@@ -1,0 +1,189 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
+	"github.com/baori-ai/baori/runtime/internal/store/postgres"
+)
+
+// storeMemory is the --store value that keeps everything in this process, for tests and fakes runs.
+const storeMemory = "memory"
+
+// kept is the store the guard runs on: the store, the memory records driver beside it when it is durable, and how
+// the log and doctor name it.
+type kept struct {
+	store.Store
+	records memorywire.Driver
+	kind    string
+	name    string
+}
+
+// storeConfig is the compiled config/store.ts: the Postgres connection the store lives on.
+type storeConfig struct {
+	Store      int    `json:"store"`
+	Connection string `json:"connection"`
+}
+
+// errNoStore refuses an empty --store, so a guard never falls back to keeping nothing without being told to.
+var errNoStore = errors.New(
+	"guard serve: --store is empty; name the store file, or memory for a guard that keeps nothing")
+
+// openStore opens the store the options choose: memory with --store memory, the Postgres connection config/store.ts
+// names when it was built, and the embedded file otherwise. An empty --store is refused.
+func openStore(ctx context.Context, s serving, table *connections.Table) (kept, error) {
+	if s.options.store == "" {
+		return kept{}, errNoStore
+	}
+	if s.options.store == storeMemory {
+		return kept{Store: memory.New(), kind: storeMemory, name: storeMemory}, nil
+	}
+	config, found, err := readStoreConfig(s.options.storeConfig)
+	if err != nil {
+		return kept{}, err
+	}
+	if found {
+		return openPostgres(ctx, s, table, config.Connection)
+	}
+	if err := checkIgnored(s.options.store); err != nil {
+		return kept{}, err
+	}
+	opened, err := embedded.Open(ctx, s.options.store)
+	if err != nil {
+		return kept{}, fmt.Errorf("guard serve: %w", err)
+	}
+	return kept{Store: opened, records: opened.Memory(embedded.Name), kind: embedded.Name, name: opened.Path()}, nil
+}
+
+func readStoreConfig(path string) (storeConfig, bool, error) {
+	var config storeConfig
+	data, err := os.ReadFile(filepath.Clean(path))
+	if errors.Is(err, os.ErrNotExist) {
+		return config, false, nil
+	}
+	if err != nil {
+		return config, false, fmt.Errorf("guard serve: reading %s: %w", path, err)
+	}
+	if err := json.Unmarshal(data, &config); err != nil || config.Store != 1 || config.Connection == "" {
+		return config, false, fmt.Errorf("guard serve: %s is not a store config this guard reads; run baori build", path)
+	}
+	return config, true, nil
+}
+
+func openPostgres(ctx context.Context, s serving, table *connections.Table, name string) (kept, error) {
+	address, err := postgresURL(s, table, name)
+	if err != nil {
+		return kept{}, err
+	}
+	opened, err := postgres.Open(ctx, name, address)
+	if err != nil {
+		return kept{}, fmt.Errorf("guard serve: %w", err)
+	}
+	return kept{Store: opened, records: opened.Memory(postgres.Name), kind: postgres.Name, name: name}, nil
+}
+
+// postgresURL reads the url of the store's connection from the environment key its config names.
+func postgresURL(s serving, table *connections.Table, name string) (string, error) {
+	connection, known := connectionOf(table, name)
+	if !known || connection.Driver != postgres.Name {
+		return "", fmt.Errorf("guard serve: config/store.ts names %s, which is not a postgres connection in "+
+			"config/connections.ts; run baori build", name)
+	}
+	at := slices.IndexFunc(connection.Env, func(k connections.EnvKey) bool { return k.Setting == "url" })
+	if at < 0 || s.env(connection.Env[at].Key) == "" {
+		return "", fmt.Errorf("guard serve: the store connection %s reads its url from the environment, and it is not set",
+			name)
+	}
+	return s.env(connection.Env[at].Key), nil
+}
+
+func connectionOf(table *connections.Table, name string) (connections.Connection, bool) {
+	if table == nil {
+		return connections.Connection{}, false
+	}
+	connection, known := table.Connections[name]
+	return connection, known
+}
+
+// checkIgnored refuses a store file in a project whose folder the project's .gitignore does not list, so the file is
+// never committed. The project is the folder above the store's folder, when it holds a .gitignore or a package.json.
+func checkIgnored(path string) error {
+	folder := filepath.Dir(filepath.Clean(path))
+	root, name := filepath.Dir(folder), filepath.Base(folder)
+	data, err := os.ReadFile(filepath.Clean(filepath.Join(root, ".gitignore")))
+	if err != nil && !isFile(filepath.Join(root, "package.json")) {
+		return nil
+	}
+	allowed := []string{name, name + "/", "/" + name, "/" + name + "/", name + "/*", "/" + name + "/*"}
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if slices.Contains(allowed, strings.TrimSpace(line)) {
+			return nil
+		}
+	}
+	return fmt.Errorf("guard serve: %s/ is not in .gitignore, so the store file %s could be committed; "+
+		"add the line %s/ to .gitignore, or run baori build, which adds it", name, path, name)
+}
+
+func isFile(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+// markInterrupted marks every run found running at start as interrupted: the guard stopped under it, and it is not
+// resumed. Pending approvals stay pending, read from their saved records.
+func markInterrupted(s serving, st store.Store) error {
+	running, err := st.Runs(store.RunRunning)
+	if err != nil {
+		return fmt.Errorf("guard serve: reading the runs found running: %w", err)
+	}
+	for _, run := range running {
+		run.Status, run.Reason = store.RunStopped, store.ReasonInterrupted
+		if err := st.UpdateRun(run); err != nil {
+			return fmt.Errorf("guard serve: marking run %s interrupted: %w", run.ID, err)
+		}
+		_, err := st.AppendEvent(run.ID, events.Event{
+			Type: events.TypeRunError, Timestamp: events.Stamp{Time: s.clock.Now()}, RunID: run.ID, ThreadID: run.ThreadID,
+			Code: store.ReasonInterrupted, Message: "the guard stopped while this run was running, and it was not resumed",
+		})
+		if err != nil {
+			return fmt.Errorf("guard serve: marking run %s interrupted: %w", run.ID, err)
+		}
+		s.logger.Warn("a run was found running at start and is shown as interrupted", slog.String("runId", run.ID))
+	}
+	return nil
+}
+
+// startStore opens the store before the guard accepts any request, migrating it first, marks the runs found running
+// as interrupted, and says in the log which store it runs on.
+func startStore(ctx context.Context, s *serving) (kept, error) {
+	if s.env == nil {
+		s.env = osEnv
+	}
+	if s.logger == nil {
+		s.logger = slog.New(slog.DiscardHandler)
+	}
+	opened, err := openStore(ctx, *s, loadConnections(*s))
+	if err != nil {
+		return kept{}, err
+	}
+	if err := markInterrupted(*s, opened); err != nil {
+		_ = opened.Close()
+		return kept{}, err
+	}
+	s.kept = &opened
+	s.logger.Info("the guard keeps its runs in a store", slog.String("store", opened.kind), slog.String("at", opened.name))
+	return opened, nil
+}

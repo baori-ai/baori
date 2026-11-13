@@ -25,6 +25,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/worker"
 )
@@ -53,6 +55,8 @@ type serveOptions struct {
 	spend       string
 	approvers   string
 	console     string
+	store       string
+	storeConfig string
 }
 
 func parseServe(args []string) (serveOptions, error) {
@@ -74,11 +78,14 @@ func parseServe(args []string) (serveOptions, error) {
 	flags.StringVar(&options.spend, "spend", ".baori/spend.jsonl", "the month spend record, kept with --models-live")
 	flags.StringVar(&options.approvers, "approvers", ".baori/approvers.json", "who may answer from a channel")
 	flags.StringVar(&options.console, "console", "", "the console address a card's run page link opens")
+	flags.StringVar(&options.store, "store", embedded.DefaultPath, "the store file, or memory to keep nothing")
+	flags.StringVar(&options.storeConfig, "store-config", ".baori/store.json", "the compiled store choice")
 	flags.BoolVar(&options.allowRemote, "allow-remote", false, "allow listening on a non-loopback address")
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf(
 			"guard serve: %w, it takes --addr, --plans, --entries, --keys, --connections, --tools, --worker, --mode, --view, "+
-				"--samples, --models, --models-live, --spend, --approvers, --console and --allow-remote", err)
+				"--samples, --models, --models-live, --spend, --approvers, --console, --store, --store-config and --allow-remote",
+			err)
 	}
 	if flags.NArg() > 0 {
 		return options, fmt.Errorf("guard serve takes no arguments, found %q", flags.Arg(0))
@@ -134,6 +141,8 @@ type serving struct {
 	clock scheduler.Clock
 	// env reads the guard's environment for a model key. Nil is the process environment.
 	env func(string) string
+	// kept is the store serve opened. Nil keeps everything in memory, as tests that wire the guard do.
+	kept *kept
 }
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
@@ -148,7 +157,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	}
 	client := worker.New(s.options.worker)
 	checkWorker(ctx, client, s)
-	memoryStore := memory.New()
+	memoryStore := storeOf(s)
 	hub := events.NewHub()
 	cards := channelsOf(s, table, memoryStore)
 	e := engine.New(engine.Options{
@@ -177,6 +186,13 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Subjects:  subjectsOf(s, memoryStore, p),
 	})
 	return e, api, nil
+}
+
+func storeOf(s serving) store.Store {
+	if s.kept == nil {
+		return memory.New()
+	}
+	return s.kept.Store
 }
 
 func doorOf(s serving) *door.Door {
@@ -258,16 +274,31 @@ func checkWorker(ctx context.Context, client *worker.Client, s serving) {
 	}
 }
 
+// start opens the store, then wires the guard over it.
+func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Server, error) {
+	opened, err := startStore(ctx, s)
+	if err != nil {
+		return kept{}, nil, nil, err
+	}
+	e, api, err := wire(ctx, *s)
+	if err != nil {
+		_ = opened.Close()
+		return kept{}, nil, nil, err
+	}
+	return opened, e, api, nil
+}
+
 // serve answers until the context ends, then shuts down gracefully: requests finish, streams end, runs stop.
 func serve(ctx context.Context, listener net.Listener, s serving) error {
 	if s.clock == nil {
 		s.clock = guardClock()
 	}
-	e, api, err := wire(ctx, s)
+	opened, e, api, err := start(ctx, &s)
 	if err != nil {
 		_ = listener.Close()
 		return err
 	}
+	defer func() { _ = opened.Close() }()
 	defer e.Close()
 	web := &http.Server{
 		Handler:           withTestRoutes(s.clock, api.Handler()),

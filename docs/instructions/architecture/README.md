@@ -44,10 +44,10 @@ Validation uses Ajv in 2020-12 mode with `allErrors`. `dataClass` is registered 
 
 `runtime/` is the Go module `github.com/baori-ai/baori/runtime`.
 
-- `cmd/guard`: the guard command, `guard serve` and `guard version`. It wires the packages below together.
+- `cmd/guard`: the guard command, `guard serve`, `guard store` and `guard version`. It wires the packages below together.
 - `internal/plan`: decodes a compiled plan. `internal/schema`: a small JSON Schema checker for run inputs and event payloads, `Compile` stays fail-closed. `internal/schema/schematest`: the test-only check of an event stream, which strips the closed root of `events.json` and checks an event's keys by type. `internal/bind`: the canonical digest and the check of a write against its approval.
 - `internal/engine`: interprets the plan, with an executor per step kind. It imports neither `net/http`, the worker client, the server nor a concrete store, and a test holds it to that. Its pure code sits in `internal/engine/scope` and `internal/engine/check`, under the same test. The folder is at its limit of 12 source files.
-- `internal/store`: the store interface and its records. `internal/store/memory`: the only store today, so a run does not outlive the process.
+- `internal/store`: the store interface and its records. `internal/store/embedded` (SQLite at `storage/baori.db`, the default) and `internal/store/postgres` (over pgx, chosen in `config/store.ts`) share `internal/store/sqlstore` and pass `internal/store/conformance`, so a run outlives the process. `internal/store/memory` keeps everything in the process, for Go tests and `--store memory`. See [the store](../store/README.md).
 - `internal/worker`: the HTTP client of the worker. `internal/worker/wire`: the protocol's messages. `internal/worker/workertest`: the stub worker, usable directly or over HTTP.
 - `internal/events`: the event shape and the hub that wakes stream readers. `internal/server`: the HTTP API and the SSE stream.
 
@@ -59,7 +59,7 @@ The interfaces with a reason to exist under RL-f3a4:
 
 | Seam | Declared in | Implementations |
 | --- | --- | --- |
-| `Store`, where a durable store plugs in | `internal/store` | `store/memory` |
+| `Store`, where a durable store plugs in | `internal/store` | `store/embedded`, `store/postgres`, `store/memory` |
 | `Worker`, everything the engine asks of the agent's own code | `internal/engine` | `worker.Client`, `workertest.Stub` |
 | `Clock`, reading and spending time | `internal/engine` | the system clock, test clocks |
 | `IDs`, random ids | `internal/engine` | crypto random, test ids |
@@ -74,7 +74,7 @@ From requirements section 14. Each step is done when its tests pass.
 1. The contract. **Done**: three schemas, one refund example each, 17 tests.
 2. The SDK: base classes, the flow builder, the recording proxy, driver discovery, the compiler. Done when the refund classes compile to `examples/refund/plan.json`. **Built**, apart from driver discovery.
 3. The worker and the fakes registry.
-4. The Go runtime against a stub worker. **Built**: `guard serve`, the engine, the memory store, the HTTP API and SSE, tested with `go test`.
+4. The Go runtime against a stub worker. **Built**: `guard serve`, the engine, the embedded, Postgres and memory stores, the HTTP API and SSE, tested with `go test`.
 5. The living view with explain mode.
 6. `baori dev`, `baori build`, `baori explain`.
 7. The Acme Shop example with the refund and fraud-check agents. **Started**: the agents and their tests.
@@ -84,6 +84,6 @@ Milestone: `npm run dev` in the example, play the "140 EUR refund" sample, appro
 ## Boundaries that are fixed
 
 - The framework never calls a model; model calls belong to the guard's adapters (RL-8808).
-- The runtime is Go standard library only until the DBOS spike adds a dependency deliberately (RL-cc7d).
+- The runtime is Go standard library plus `modernc.org/sqlite` for the embedded store and `github.com/jackc/pgx/v5` for Postgres, and nothing else (RL-cc7d).
 - A schema change ships with its example and its test in the same change (RL-097f).
 - Nothing outside the first slice is built before the milestone (RL-a00e).

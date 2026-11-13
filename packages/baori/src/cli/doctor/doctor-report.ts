@@ -13,6 +13,7 @@ import { doctorBadFile, doctorNoBuild } from '../../errors/config/doctor.js'
 import { connectionsFile } from '../build/config-files.js'
 import { entriesFile, plansFolder } from '../build/plans-folder.js'
 import { signedConnections } from '../../webhooks/signing.js'
+import type { StoreLine } from './doctor-store.js'
 
 /** The version of the doctor's JSON shape, raised when the shape changes. */
 const doctorFormat = 1
@@ -26,6 +27,8 @@ export interface DoctorReport {
   readonly mode: DoctorMode
   readonly ready: boolean
   readonly connections: readonly Health[]
+  /** The store the guard keeps runs in, when doctor could ask the guard. */
+  readonly store?: StoreLine
 }
 
 /** Where and how to judge: the project, the mode and the environment it reads keys from. */
@@ -33,6 +36,7 @@ export interface DoctorAsk {
   readonly root: string
   readonly mode: DoctorMode
   readonly environment: Environment
+  readonly store?: StoreLine
 }
 
 function parsed(root: string, file: string): unknown {
@@ -71,7 +75,7 @@ function signedIn(root: string): Set<string> {
 }
 
 /** Judges every compiled connection; ready unless live mode finds a granted connection grey. */
-export function doctorReport({ root, mode, environment }: DoctorAsk): DoctorReport {
+export function doctorReport({ root, mode, environment, store }: DoctorAsk): DoctorReport {
   registerDrivers(modelDrivers(root).map(asDriver))
   registerDrivers(connectorPackages(root).map(({ block }) => asPackageDriver(block.driver)))
   const connections = connectionsOf(root)
@@ -80,6 +84,7 @@ export function doctorReport({ root, mode, environment }: DoctorAsk): DoctorRepo
   const pins = pinStates(root, connections)
   const signed = signedIn(root)
   const rows = connectionHealth(connections, { granted, present, pins, signed })
-  const blocked = rows.some((row) => row.granted && row.state === 'grey')
-  return { doctor: doctorFormat, mode, ready: mode === 'fakes' || !blocked, connections: rows }
+  const blocked = rows.some((row) => row.granted && row.state === 'grey') || store?.ok === false
+  const ready = mode === 'fakes' || !blocked
+  return { doctor: doctorFormat, mode, ready, connections: rows, ...(store && { store }) }
 }
