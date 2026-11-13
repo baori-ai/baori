@@ -3,6 +3,7 @@ package keptline_test
 import (
 	"context"
 	"crypto/rand"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -133,5 +134,20 @@ func TestAReportTheWorkerDoesNotTakeIsLoggedAndTheLineGoesOn(t *testing.T) {
 	}
 	if got.reports[0].Fields != nil || !strings.Contains(got.logs.String(), "did not take a report") {
 		t.Errorf("report %+v, log %q", got.reports, got.logs.String())
+	}
+}
+
+func TestAReportErrorIsLoggedThroughTheRunsHidingAndNeverCarriesTheSubjectID(t *testing.T) {
+	got := &seen{}
+	host := hostFor(memoryStep(plan.VerbForget), granted(notes+":write"), &answers{
+		mapped: aboutC42(), reportErr: fmt.Errorf("the worker refused the report about %s", c42),
+	}, got)
+	host.Memory = memoryStore(t, fake.New())
+	if res := keptline.Memory(context.Background(), host); res.Status != events.StatusDone {
+		t.Fatalf("forget: %s", res.Error)
+	}
+	logs := got.logs.String()
+	if strings.Contains(logs, c42) || !strings.Contains(logs, "the worker refused the report about hidden:customer") {
+		t.Errorf("log %q", logs)
 	}
 }
