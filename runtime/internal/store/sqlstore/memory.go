@@ -44,8 +44,9 @@ func (m *Memory) Get(ctx context.Context, key wire.Key) (wire.Record, bool, erro
 	return found[0], true, nil
 }
 
-// PutIfVersion stores a body when the record's version is still the expected one, as a compare-and-set in one
-// transaction on disk before it answers, so of two writers on one version exactly one wins.
+// PutIfVersion stores a body when the record's version is still the expected one, as a true compare-and-set in one
+// transaction on disk before it answers: a first write inserts only when no record exists and a later write updates
+// only the expected version, so of two writers on one version exactly one wins on every backend.
 func (m *Memory) PutIfVersion(ctx context.Context, put wire.Put) (wire.PutResult, error) {
 	body, err := encode(put.Body)
 	if err != nil {
@@ -53,19 +54,41 @@ func (m *Memory) PutIfVersion(ctx context.Context, put wire.Put) (wire.PutResult
 	}
 	var result wire.PutResult
 	err = m.s.tx(ctx, true, func(tx *sql.Tx) error {
-		current, err := m.version(ctx, tx, put.Key)
-		if err != nil || current != put.Expected {
-			result = wire.PutResult{Outcome: wire.OutcomeConflict, Version: current}
+		written, err := m.compareAndSet(ctx, tx, put, body)
+		if err != nil {
 			return err
 		}
-		result = wire.PutResult{Outcome: wire.OutcomeStored, Version: current + 1}
-		_, err = tx.ExecContext(ctx, m.s.q(`INSERT INTO memory_records (`+recordColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?)
-			ON CONFLICT (tenant, memory, kind, digest) DO UPDATE SET version = excluded.version,
-			expires = excluded.expires, body = excluded.body`), put.Key.Tenant, put.Key.Memory, put.Key.SubjectKind,
-			put.Key.SubjectDigest, current+1, expiresOf(put), body)
-		return writeErr(err)
+		if written {
+			result = wire.PutResult{Outcome: wire.OutcomeStored, Version: put.Expected + 1}
+			return nil
+		}
+		current, err := m.version(ctx, tx, put.Key)
+		result = wire.PutResult{Outcome: wire.OutcomeConflict, Version: current}
+		return err
 	})
 	return result, err
+}
+
+// compareAndSet writes the next version and says whether it did: an insert that does nothing when the record exists,
+// or an update guarded by the expected version.
+func (m *Memory) compareAndSet(ctx context.Context, tx *sql.Tx, put wire.Put, body string) (bool, error) {
+	key := put.Key
+	var result sql.Result
+	var err error
+	if put.Expected == 0 {
+		result, err = tx.ExecContext(ctx, m.s.q(`INSERT INTO memory_records (`+recordColumns+`)
+			VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant, memory, kind, digest) DO NOTHING`), key.Tenant,
+			key.Memory, key.SubjectKind, key.SubjectDigest, 1, expiresOf(put), body)
+	} else {
+		result, err = tx.ExecContext(ctx, m.s.q(`UPDATE memory_records SET version = ?, expires = ?, body = ?
+			WHERE tenant = ? AND memory = ? AND kind = ? AND digest = ? AND version = ?`), put.Expected+1,
+			expiresOf(put), body, key.Tenant, key.Memory, key.SubjectKind, key.SubjectDigest, put.Expected)
+	}
+	if err != nil {
+		return false, writeErr(err)
+	}
+	changed, err := result.RowsAffected()
+	return changed == 1, writeErr(err)
 }
 
 func expiresOf(put wire.Put) any {
@@ -78,7 +101,7 @@ func expiresOf(put wire.Put) any {
 func (m *Memory) version(ctx context.Context, tx *sql.Tx, key wire.Key) (int, error) {
 	current := 0
 	err := tx.QueryRowContext(ctx, m.s.q(`SELECT version FROM memory_records
-		WHERE tenant = ? AND memory = ? AND kind = ? AND digest = ?`+m.s.d.ForUpdate), key.Tenant, key.Memory,
+		WHERE tenant = ? AND memory = ? AND kind = ? AND digest = ?`), key.Tenant, key.Memory,
 		key.SubjectKind, key.SubjectDigest).Scan(&current)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, nil
