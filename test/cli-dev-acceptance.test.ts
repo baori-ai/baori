@@ -66,6 +66,7 @@ void test('AC-2: npm run dev boots through the bin link and prints the block in 
     '  nightly-report (support)',
     '  order-status (support)',
     '  refund (support)',
+    '  triage (support)',
     'Dev key: DEV_KEY is in use.',
     'Run API: ',
     'Start a run on fakes:',
@@ -79,8 +80,8 @@ void test('AC-2: npm run dev boots through the bin link and prints the block in 
   order.forEach((start, at) => {
     assert.equal(lines[first + at]?.startsWith(start), true, `${start} at ${String(at)}`)
   })
-  assert.ok(String(lines[first + 8]).includes('"agent":"refund"'))
-  assert.ok(String(lines[first + 8]).includes('"orderId":"A-1001"'))
+  assert.ok(String(lines[first + 9]).includes('"agent":"refund"'))
+  assert.ok(String(lines[first + 9]).includes('"orderId":"A-1001"'))
 })
 
 void test('AC-3: no guard or worker line falls inside the block', () => {
