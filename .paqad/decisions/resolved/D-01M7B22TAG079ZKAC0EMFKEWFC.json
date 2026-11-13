@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7B22TAG079ZKAC0EMFKEWFC",
+  "category": "intake.requirement",
+  "title": "Gap 1 approvals from other machines with --allow-remote",
+  "context": "Gap 1. When the guard is opened to other machines, if the key check from the entries run does not already protect approvals, what should happen to an approval sent from another machine? Why it matters: It decides whether a person on another machine can approve a write before approver sign-in exists. Grounded in: docs/instructions/tech-debt/TD-01M6JRYSMHHBJHWP6HFNSZD920.md",
+  "options": [
+    {
+      "option_key": "o1",
+      "label": "refuse approvals from other machines until approver sign-in exists. Approvals on this machine still work",
+      "one_line_preview": "refuse approvals from other machines until approver sign-in exists. Approvals on this machine still work",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o2",
+      "label": "Accept them only with the owner's own private key, never the public dev key",
+      "one_line_preview": "Accept them only with the owner's own private key, never the public dev key",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o3",
+      "label": "Leave it open and documented, and close nothing",
+      "one_line_preview": "Leave it open and documented, and close nothing",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "o1",
+  "created_at": "2026-11-13T18:17:56.305Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 9,
+    "none_reason": "D-01M6HJ7R339WV4F5DGK9AZSMF5 made an approval answer single use but did not decide who may answer from another machine."
+  },
+  "chosen": "o1",
+  "rationale": "Owner: refuse approvals from other machines until sign-in exists",
+  "resolved_at": "2026-11-13T18:32:28.588Z",
+  "decision_id": "D-01M7B22TAG079ZKAC0EMFKEWFC",
+  "fingerprint": "sha256:3f3a37eacb018c38be6b030b16ee23f310e9d80c2182f632e1e374d53647ff96",
+  "question": "Gap 1 approvals from other machines with --allow-remote",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-11-27T18:17:56.305Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "o1",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T18:32:28.588Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: refuse approvals from other machines until sign-in exists"
+  }
+}

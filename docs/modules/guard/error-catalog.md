@@ -4,8 +4,9 @@ Every refusal the front door answers, with its status, sentence, cause and fix. 
 
 | Status | Sentence | Cause | Fix |
 | --- | --- | --- | --- |
-| 401, `WWW-Authenticate: Bearer` | `This call needs a valid key. Ask the project's owner for one, or make one with baori key:create.` | No key, a wrong, expired or revoked key, the dev key on a live guard, or a key file the guard cannot read | Ask for a key, or make one |
+| 401, `WWW-Authenticate: Bearer` | `This call needs a valid key. Ask the project's owner for one, or make one with baori key:create.` | No key, a wrong, expired or revoked key, the dev key on a live guard or from another machine, or a key file the guard cannot read | Ask for a key, or make one |
 | 403 | `This key may not make this call. Ask for a key that may, or see baori key:create.` | A valid key without `<agent>:run`, `<group>:*` or `operator` for the route; reload or workers without `operator`; a live answer from another machine without `operator` | Ask for a key that may |
+| 403 | `An approval is answered on the guard's own machine until approvers can sign in.` | `POST /api/approvals/{id}` from a connection that is not loopback, whatever key it carries; nothing is recorded | Answer on the guard's machine |
 | 403 or 401 | The 403 or 401 sentence above | `tools/call` naming no agent routed `mcp` answers as a tool the caller may not call, so a call cannot learn which tools exist | Call a listed tool |
 | 403 | `This agent has no http or mcp route, so it cannot be started from outside. Add a route for it in entries/ and build again.` | `POST /api/runs` for an agent with no http or mcp route, after the key check | Route it in `entries/` |
 | 429, `Retry-After` | `Too many calls with this key. Try again in <n> seconds.` | The caller's token bucket on the route is empty: it holds `burst` tokens (the count when no burst is set) and refills count tokens per span | Wait the stated time |

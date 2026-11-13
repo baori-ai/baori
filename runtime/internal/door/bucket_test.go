@@ -32,7 +32,7 @@ func TestAC15ABurstPassesTheNextWaitsForItsTokenAndOthersAreUnaffected(t *testin
 	if over.Status != http.StatusTooManyRequests || over.Sentence != want || over.RetryAfter != 10*time.Second {
 		t.Fatalf("got %+v, want 429 with %q", over, want)
 	}
-	if got := d.Admit(burstRoute(), door.Call{Bearer: keys.DevKey, Now: at}); !got.Passed() {
+	if got := d.Admit(burstRoute(), door.Call{Bearer: keys.DevKey, Loopback: true, Now: at}); !got.Passed() {
 		t.Errorf("a second caller was limited: %+v", got)
 	}
 	other := burstRoute()

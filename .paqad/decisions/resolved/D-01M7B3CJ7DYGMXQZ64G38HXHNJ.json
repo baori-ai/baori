@@ -1,0 +1,67 @@
+{
+  "id": "D-01M7B3CJ7DYGMXQZ64G38HXHNJ",
+  "category": "spec.contradiction",
+  "title": "Console answers by the default name 'local developer' under the F1 role check",
+  "context": "F1 (o1) makes a console answer take the typed name's roles from approvers.json and meet the same role and starter checks as Slack. The living view sends the default name 'local developer', which can never be an approvers.json identity (the schema allows ^[a-z][a-z0-9-]*$), so every console approval in baori dev would be refused as ineligible. test/living-view-acceptance.test.ts and test/living-view-rebuild.test.ts answer as 'local developer' on acme-shop's support-lead slot, and AC-44 says the view acceptance file stays unchanged. FR-1 and AC-44 cannot both hold as written.",
+  "options": [
+    {
+      "option_key": "o1",
+      "label": "Fakes mode only: a console name with no approvers.json entry keeps today's open slot (starter still refused); live mode applies the full role check. Acceptance files unchanged",
+      "one_line_preview": "Fakes mode only: a console name with no approvers.json entry keeps today's open slot (starter still refused); live mode applies the full role check. Acceptance files unchanged",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o2",
+      "label": "Full check everywhere; change the two view acceptance tests to answer as sara (one line each), departing from AC-44's unchanged-file wording",
+      "one_line_preview": "Full check everywhere; change the two view acceptance tests to answer as sara (one line each), departing from AC-44's unchanged-file wording",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o3",
+      "label": "Full check everywhere; the view's default name becomes an approvers identity (local-developer) and acme-shop's approvers config gives it support-lead and finance; acceptance files edited for the new name",
+      "one_line_preview": "Full check everywhere; the view's default name becomes an approvers identity (local-developer) and acme-shop's approvers config gives it support-lead and finance; acceptance files edited for the new name",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o4",
+      "label": "Keep TD-01M77BT3Z7 open, pin today's behaviour",
+      "one_line_preview": "Keep TD-01M77BT3Z7 open, pin today's behaviour",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "o2",
+  "created_at": "2026-11-13T18:40:44.269Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 24,
+    "none_reason": "The earlier ruling kept console answers unverified; F1 now overturns it, and neither covers the view's default name meeting the role check"
+  },
+  "chosen": "o2",
+  "rationale": "Owner: full role check everywhere; the two view acceptance tests answer as sara, departing from AC-44's unchanged wording for those two lines",
+  "resolved_at": "2026-11-13T18:44:46.207Z",
+  "decision_id": "D-01M7B3CJ7DYGMXQZ64G38HXHNJ",
+  "fingerprint": "sha256:bddfe946b38c4b28e949125ea7d7f9a3ad496d39a86946533ae7faa3109294d4",
+  "question": "Console answers by the default name 'local developer' under the F1 role check",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-11-20T18:40:44.269Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "o2",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T18:44:46.207Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: full role check everywhere; the two view acceptance tests answer as sara, departing from AC-44's unchanged wording for those two lines"
+  }
+}

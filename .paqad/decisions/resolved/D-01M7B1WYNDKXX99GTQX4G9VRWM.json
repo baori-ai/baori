@@ -1,0 +1,48 @@
+{
+  "id": "D-01M7B1WYNDKXX99GTQX4G9VRWM",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new live-check command for AC-16 to AC-18",
+  "context": "Chief architect: The two claims agree in substance (env-only secrets, pass or fail per check and the cost, an early exit on missing env), but the conflict holds a must-level security-auditor finding, so it goes to the owner. Recommend the security claim: it carries the hard line that the key and the Postgres address are never printed, logged or written to the TD file, and the owner's flow of recording the result in TD-01M7ASCP1P stays possible under it because only pass or fail and the cost are recorded.\n\nTarget: new live-check command for AC-16 to AC-18\n- security-auditor: The key and Postgres connection string read from env are never printed, logged or written to the TD file; only pass or fail per check and the cost are shown.\n- user-flow-writer: The owner's one-off flow is: set the key and Postgres env, run the documented command, read pass or fail per check and the cost, record it in TD-01M7ASCP1P; a missing env value exits early naming the variable without spending.\n\n[expert-conflict-fork:8bf05ba1a9ceb35b]",
+  "options": [
+    {
+      "option_key": "the-key-and-postgres-connection-string-r",
+      "label": "The key and Postgres connection string read from env are never printed, logged or written to the TD file; only pass or fail per check and the cost are shown. — security-auditor",
+      "one_line_preview": "The key and Postgres connection string read from env are never printed, logged or written to the TD file; only pass or fail per check and the cost are shown. — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "the-owner-s-one-off-flow-is-set-the-key-",
+      "label": "The owner's one-off flow is: set the key and Postgres env, run the documented command, read pass or fail per check and the cost, record it in TD-01M7ASCP1P; a missing env value exits early naming the variable without spending. — user-flow-writer",
+      "one_line_preview": "The owner's one-off flow is: set the key and Postgres env, run the documented command, read pass or fail per check and the cost, record it in TD-01M7ASCP1P; a missing env value exits early naming the variable without spending. — user-flow-writer",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "the-key-and-postgres-connection-string-r",
+  "created_at": "2026-11-13T18:14:44.142Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "chosen": "the-key-and-postgres-connection-string-r",
+  "rationale": "Owner: never shown; only pass or fail per check and cost",
+  "resolved_at": "2026-11-13T18:32:26.080Z",
+  "decision_id": "D-01M7B1WYNDKXX99GTQX4G9VRWM",
+  "fingerprint": "sha256:f893b352cdf1ee5b2ae3d82dd96b3139a212dd12e2ef5459517b3787b2d4eda5",
+  "question": "Experts disagree on new live-check command for AC-16 to AC-18",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-12-13T18:14:44.142Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "the-key-and-postgres-connection-string-r",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T18:32:26.080Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: never shown; only pass or fail per check and cost"
+  }
+}
