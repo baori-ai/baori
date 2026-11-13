@@ -1,0 +1,65 @@
+{
+  "id": "D-01M7B22V4WKNX9P5XQQ2PN7SDV",
+  "category": "intake.requirement",
+  "title": "F11 and gap 5 spend record home and older-guard rollback",
+  "context": "F11 and gap 5. Where should the monthly spend record live, and what happens if an older guard runs after the change? Why it matters: An older guard that reads an old spend file after the record has moved would count the month from stale numbers and could overspend. Grounded in: docs/instructions/tech-debt/TD-01M72PCRCWXSQ1PYTMCN4CBTCE.md",
+  "options": [
+    {
+      "option_key": "o1",
+      "label": "move it into the database inside the same transaction as the call, import the file once, and mark the file as imported so an older guard refuses to start rather than read stale numbers",
+      "one_line_preview": "move it into the database inside the same transaction as the call, import the file once, and mark the file as imported so an older guard refuses to start rather than read stale numbers",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o2",
+      "label": "Keep the file, lock it across processes, and cut a broken last line back to the last good line, so an older guard is unaffected",
+      "one_line_preview": "Keep the file, lock it across processes, and cut a broken last line back to the last good line, so an older guard is unaffected",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o3",
+      "label": "Move it into the database and leave the old file as it is, accepting that an older guard reads stale numbers",
+      "one_line_preview": "Move it into the database and leave the old file as it is, accepting that an older guard reads stale numbers",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "o2",
+  "created_at": "2026-11-13T18:17:57.148Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 9
+  },
+  "suggestion": {
+    "earlier_id": "D-01M79TFKV3BS71QD9CXZ8ZP6VE",
+    "option_key": "o2",
+    "reason": "On 13 Nov the owner chose to keep spend in its own file (.baori/spend.jsonl), written atomically, rather than move it into the store. That matches keeping the file with a cross-process lock. The request now allows either route, and the db-expert prefers the store, so the owner should confirm.",
+    "at": "2026-11-13T18:18:44.909Z"
+  },
+  "chosen": "o2",
+  "rationale": "Owner: keep the spend file, lock across processes, cut a broken line back",
+  "resolved_at": "2026-11-13T18:32:29.423Z",
+  "decision_id": "D-01M7B22V4WKNX9P5XQQ2PN7SDV",
+  "fingerprint": "sha256:21b073b606fc26839f40f034ddfc2a0ed0fbdfacc23acc53e4f80bc8941841c4",
+  "question": "F11 and gap 5 spend record home and older-guard rollback",
+  "recommendation_reason": "On 13 Nov the owner chose to keep spend in its own file (.baori/spend.jsonl), written atomically, rather than move it into the store. That matches keeping the file with a cross-process lock. The request now allows either route, and the db-expert prefers the store, so the owner should confirm.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-11-27T18:17:57.148Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "o2",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T18:32:29.423Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: keep the spend file, lock across processes, cut a broken line back"
+  }
+}

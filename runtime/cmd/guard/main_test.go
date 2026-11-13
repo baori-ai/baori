@@ -219,8 +219,8 @@ func TestOutsideEventsFromAnotherMachineAreRefused(t *testing.T) {
 	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 	api.Handler().ServeHTTP(w, r)
-	if w.Code != http.StatusForbidden {
-		t.Errorf("got %d, want 403", w.Code)
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("got %d, want 401, as the dev key passes from this machine only", w.Code)
 	}
 }
 
@@ -246,6 +246,7 @@ func TestTheAllowRemoteFlagDecidesWhichHostsAreAnswered(t *testing.T) {
 			r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/agents", http.NoBody)
 			r.Header.Set("Authorization", "Bearer "+keys.DevKey)
 			r.Host = "guard.example:4317"
+			r.RemoteAddr = "127.0.0.1:5000"
 			w := httptest.NewRecorder()
 			api.Handler().ServeHTTP(w, r)
 			if w.Code != tc.want {

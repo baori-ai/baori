@@ -118,6 +118,7 @@ func TestABadLastEventIDIsRefused(t *testing.T) {
 	r.Header.Set("Authorization", devBearer)
 	r.Header.Set("Last-Event-ID", "abc")
 	r.Host = loopHost
+	r.RemoteAddr = loopPeer
 	w := httptest.NewRecorder()
 	s.server.Handler().ServeHTTP(w, r)
 	expect(t, "status", w.Code, http.StatusBadRequest)

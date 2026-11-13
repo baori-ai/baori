@@ -107,8 +107,15 @@ func TestAC33TheDevKeyIsRefusedLiveAndRunsAsDevOnFakes(t *testing.T) {
 	if got := newDoor(t, true).Admit(refundRoute(), door.Call{Bearer: keys.DevKey, Now: moment()}); got.Status != 401 {
 		t.Errorf("got %+v, want 401 in live mode", got)
 	}
-	got := newDoor(t, false).Admit(refundRoute(), door.Call{Bearer: keys.DevKey, Now: moment()})
+	got := newDoor(t, false).Admit(refundRoute(), door.Call{Bearer: keys.DevKey, Loopback: true, Now: moment()})
 	if !got.Passed() || got.Actor.Kind != events.ActorDev {
 		t.Errorf("got %+v, want actor dev", got)
+	}
+}
+
+func TestTD01M6JRYSMHTheDevKeyFromAnotherMachineIsRefusedOnFakes(t *testing.T) {
+	got := newDoor(t, false).Identify(door.Call{Bearer: keys.DevKey, Now: moment()})
+	if got.Status != 401 || got.Sentence != door.NoKey || got.Dev {
+		t.Errorf("got %+v, want 401 with the no key sentence", got)
 	}
 }

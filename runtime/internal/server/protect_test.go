@@ -19,6 +19,7 @@ import (
 
 const (
 	loopHost  = "127.0.0.1:4317"
+	loopPeer  = "127.0.0.1:5000"
 	jsonType  = "application/json"
 	evilHost  = "evil.example:4317"
 	evilPage  = "https://evil.example"
@@ -144,6 +145,7 @@ func TestAllowRemoteLetsAnyHostInButKeepsTheOtherChecks(t *testing.T) {
 		r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/reload", http.NoBody)
 		r.Header.Set("Authorization", devBearer)
 		r.Host = evilHost
+		r.RemoteAddr = loopPeer
 		return r
 	}
 	allowed := request()

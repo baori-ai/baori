@@ -156,10 +156,10 @@ func TestOversizedUnknownAndMalformedBodiesAreRefusedEverywhere(t *testing.T) {
 
 const eventPath = "/api/events"
 
-func eventRequest(t *testing.T, remote, body string, headers map[string]string) *http.Request {
+func eventRequest(t *testing.T, key, remote, body string, headers map[string]string) *http.Request {
 	t.Helper()
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, eventPath, strings.NewReader(body))
-	r.Header.Set("Authorization", devBearer)
+	r.Header.Set("Authorization", "Bearer "+key)
 	r.RemoteAddr = remote
 	r.Host = loopHost
 	r.Header.Set("Content-Type", jsonType)
@@ -186,9 +186,9 @@ func TestOutsideEventsAreAcceptedFromThisMachineOnly(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			s := newSite(t)
+			s, _, _ := routedSite(t)
 			w := httptest.NewRecorder()
-			s.server.Handler().ServeHTTP(w, eventRequest(t, tc.remote, `{"name":"x"}`, tc.headers))
+			s.server.Handler().ServeHTTP(w, eventRequest(t, s.keys.ops, tc.remote, `{"name":"x"}`, tc.headers))
 			expect(t, "status", w.Code, tc.want)
 		})
 	}
