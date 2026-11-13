@@ -1,0 +1,31 @@
+package memory
+
+import (
+	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"testing"
+)
+
+func TestMemoryDerivesASealKeyAndADigestKeyThatDifferFromEachOtherAndTheRoot(t *testing.T) {
+	root := bytes.Repeat([]byte{7}, 32)
+	keys := Derive(root)
+	if len(keys.Seal) != 32 || len(keys.Digest) != 32 {
+		t.Fatalf("got %d and %d bytes", len(keys.Seal), len(keys.Digest))
+	}
+	if bytes.Equal(keys.Seal, keys.Digest) || bytes.Equal(keys.Seal, root) || bytes.Equal(keys.Digest, root) {
+		t.Fatal("the derived keys repeat each other or the root")
+	}
+	mac := hmac.New(sha256.New, root)
+	mac.Write([]byte("baori memory seal key v1"))
+	if !bytes.Equal(keys.Seal, mac.Sum(nil)) {
+		t.Fatal("the seal key is not the HMAC-SHA256 of its label")
+	}
+	again := Derive(root)
+	if !bytes.Equal(again.Seal, keys.Seal) || !bytes.Equal(again.Digest, keys.Digest) {
+		t.Fatal("the same root gave other keys")
+	}
+	if Digest(keys.Digest, "customer", "c-42") == Digest(root, "customer", "c-42") {
+		t.Fatal("a digest under the derived key equals one under the root")
+	}
+}
