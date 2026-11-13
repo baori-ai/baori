@@ -299,6 +299,10 @@ The way a connection source is written is a placeholder for the build run.
 - To carry into the build run:
   - Google Drive means several file types to read (Google Docs, PDF, Word). Which types are read at launch is to be settled there.
   - SharePoint: Microsoft's free developer sandbox is no longer open to everyone; many developers report being told they do not qualify (seen 12 Nov 2026 on Microsoft's own question pages). If no free sandbox is available, SharePoint is tested on an existing Microsoft 365 tenant.
+- As built in run 2 (13 Nov 2026), the departures listed in section 10 under "Run 2 as built":
+  - Google Drive reads Google Docs, Slides and Sheets by export and text, Markdown and CSV files as they are. PDF, Word and every other type are counted as not read. Drive is reached with the `drive.file` scope, the Google Picker and the person's own sign-in, so the guard sees only the files the person picks.
+  - Notion reads a page from its first hundred blocks, with no child blocks.
+  - SharePoint is proven on fakes only, since no tenant is named; its read tool takes the drive id as well as the item id.
 
 ### 6.4 How the search works with nothing configured (ruled by the owner, 12 Nov 2026, 12:40: "A")
 
@@ -450,7 +454,7 @@ For the guard, run once against the fake driver:
 9. Embeddings are made only by the guard and counted against the budget; the worker never holds a key.
 10. A search event carries passage ids and versions, never text and never a subject id.
 11. A document deleted at its source is not found after the next sync.
-12. A changed embedding model without a planned re-read is refused.
+12. A changed embedding model without a planned re-read is refused. As built in run 2: the store keeps the model each set's vectors were made with, refuses a document or a question of another model, and the guard refuses a search of a set pinned to another model before it embeds the question. The re-read itself is planned only inside the guard and not yet by the sync (section 10, "Run 2 as built").
 13. A flow without the grant cannot search the set, and no agent can write to it.
 14. Erase removes the subject's documents.
 15. With model shaping on: the output fits the budget, is marked as shaped, lists its sources, and the original passages are in the run record.
@@ -465,6 +469,7 @@ The change itself belongs to the build run, not to this page.
 - A new contract file for the driver wire, `knowledge: 1`.
 - A passage format (text, address, source link, data class, date, version, score), so drivers, the living view and other tools agree.
 - The connector contract gains a source ability: list what changed, read one document. A connector that offers it can feed a knowledge set.
+- As built in run 2: a `knowledge: 1` document and a `searchMeaning` call carry the optional `model` their vectors were made with, and the source block names `server`, `changes.done`, `changes.full`, `changes.location` and `read.location`.
 
 ---
 
@@ -649,6 +654,18 @@ What it delivers:
 - **The support triage example as the shoe shop story** of section 8.
 
 Done when: the live checks of section 8 pass (8.1: check 5; 8.2: checks 6 and 7), and the living view shows both demos.
+
+### Run 2 as built (13 Nov 2026)
+
+Where the build departed from the text above, each departure kept small and logged in `docs/decisions-during-build.md` under run 2:
+
+- **Google Drive uses `drive.file` with the Google Picker and the person's own sign-in** (ruling D-01M7AF174WEBT420S7DEZNQR6N), not a read-only scope over the whole drive: `drive.readonly` is restricted and needs Google's verification. A file added later is not seen until the person picks it. Baori does not host the Picker page or the sign-in redirect yet, so the refresh token reaches the guard through `GOOGLE_DRIVE_REFRESH_TOKEN`.
+- **A Drive file whose download answers `application/json` is refused,** since the guard reads a JSON answer as the tool's output and checks it against the output schema.
+- **The planned re-read is not reached from the sync** (TD-01M7AQ8TP1SJ5C8BKCFR88X0NY). The guard answers from the old copy while a re-read is planned and switches in one step, but nothing plans one yet. Until then a set keeps the model its vectors were made with, and a sync or a search under another model is refused (6.11 guard check 12).
+- **SharePoint's read tool takes the drive id as well as the item id,** so the source block gained `read.location`. A read answered `400`, `404` or `406`, which is how a folder is expected to come out, counts that item as not read; this is to be confirmed live once a tenant is named.
+- **Notion reads a page from its first hundred blocks, with no child blocks.**
+- **The run input is sealed at rest** (ruling D-01M7APHDEXJ9XA7KYZ8W8S5R5C), on the embedded file and on Postgres, so no stored row holds a subject id in clear.
+- **The live checks of section 8** (8.1 check 5, 8.2 checks 6 and 7) are written and skip themselves without their keys; they have not been run yet, so the "done when" above is not yet met.
 
 ### Other runs that came out of the design session
 
