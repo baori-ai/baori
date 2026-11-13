@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7AJ47DABEASZHW6GK1HCNFP](TD-01M7AJ47DABEASZHW6GK1HCNFP.md) (gap, low): A set pinned to an embedding model builds when no driver declares meaning
+- [TD-01M7AJ46X3TWSZMZ7JDZVCS8FG](TD-01M7AJ46X3TWSZMZ7JDZVCS8FG.md) (follow-up, low): The text-embedding-3-small price was not re-checked on OpenAI's page in run 2
 - [TD-01M79Y6NJSQ8DF9DYAG9QNYEFW](TD-01M79Y6NJSQ8DF9DYAG9QNYEFW.md) (gap, low): Doctor on a Postgres store migrates its schema when it reads the version
 - [TD-01M79Y6NJQ6W819X0VXB99MPER](TD-01M79Y6NJQ6W819X0VXB99MPER.md) (gap, low): Finished runs are kept with no time limit
 - [TD-01M79Y6NJPY72SC1T21GGKSCCB](TD-01M79Y6NJPY72SC1T21GGKSCCB.md) (gap, low): No copy of an embedded store into Postgres
@@ -6,7 +8,6 @@
 - [TD-01M79Y6NJM2VK2MH6A8MRVK5Q3](TD-01M79Y6NJM2VK2MH6A8MRVK5Q3.md) (gap, low): Schedule times missed while the guard was stopped are not reported
 - [TD-01M79Y6NJK5M523DE6V056XK9V](TD-01M79Y6NJK5M523DE6V056XK9V.md) (gap, medium): Runs carry no tenant
 - [TD-01M79Y6NJJK6F41PANM8KEMRV4](TD-01M79Y6NJJK6F41PANM8KEMRV4.md) (gap, low): Keys and approver links stay their own files instead of moving into the store
-- [TD-01M78NVHWRVQ3RBA6HT2H5KF7B](TD-01M78NVHWRVQ3RBA6HT2H5KF7B.md) (follow-up, low): baori knowledge:sync waits for run 2; the guard reads folders in itself
 - [TD-01M78JRK7D7DTW6N4B8BVQ41AN](TD-01M78JRK7D7DTW6N4B8BVQ41AN.md) (follow-up, low): Knowledge guard check 15 with model shaping on waits for run 2
 - [TD-01M77V2H8TZ3VKBKMQQ11T1DQ6](TD-01M77V2H8TZ3VKBKMQQ11T1DQ6.md) (gap, low): RL-fed6 script exempts all of contract validate.ts; newAjv could feed runtime data unseen
 - [TD-01M77TS1T0DBYY7BHRZEXFDQ0K](TD-01M77TS1T0DBYY7BHRZEXFDQ0K.md) (follow-up, low): Three Playwright rule scripts held for their own change
