@@ -23,6 +23,7 @@ import (
 
 const (
 	validFlags   = "--addr=127.0.0.1:0"
+	memoryFlag   = "--store=memory"
 	serveCommand = "serve"
 	notLoopback  = "not a loopback address"
 	liveFlag     = "--mode=live"
@@ -55,7 +56,7 @@ func TestBadCommandsAndFlagsAnswerASentence(t *testing.T) {
 		{"all interfaces", []string{serveCommand, "--addr=:4317"}, notLoopback},
 		{"no port", []string{serveCommand, "--addr=localhost"}, notLoopback},
 		{"a host name", []string{serveCommand, "--addr=example.org:80"}, notLoopback},
-		{"missing plans", []string{serveCommand, validFlags, "--plans=/nonexistent/plans"}, "plans directory"},
+		{"missing plans", []string{serveCommand, validFlags, memoryFlag, "--plans=/nonexistent/plans"}, "plans directory"},
 		{"a port that cannot be", []string{serveCommand, "--addr=127.0.0.1:99999"}, "listening on"},
 	}
 	for _, tc := range cases {
@@ -77,7 +78,7 @@ func TestTheViewFlagHandsTheFolderToTheGuard(t *testing.T) {
 		t.Fatalf("writing: %v", err)
 	}
 	opts := options(t)
-	parsed, err := parseServe([]string{"--view=" + folder})
+	parsed, err := parseServe([]string{"--view=" + folder, "--store=memory"})
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
@@ -191,7 +192,7 @@ func TestServeAnswersTheAPIAndStopsWhenCancelled(t *testing.T) {
 func TestRunServeStopsCleanlyOnAFreePort(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := runServe(ctx, []string{validFlags, "--plans=" + plansDir(t)}); err != nil {
+	if err := runServe(ctx, []string{validFlags, memoryFlag, "--plans=" + plansDir(t)}); err != nil {
 		t.Errorf("got %v", err)
 	}
 }

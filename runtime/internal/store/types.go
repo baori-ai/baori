@@ -80,6 +80,10 @@ type Run struct {
 // ReasonBudget is the reason of a run waiting at its budget for a person to raise the limit or stop it.
 const ReasonBudget = "budget"
 
+// ReasonInterrupted is the reason of a run the guard found running when it started: the guard had stopped under it,
+// and it is not resumed.
+const ReasonInterrupted = "interrupted"
+
 // StepResult is what a step left behind: enough to skip it and rebuild the context on resume.
 type StepResult struct {
 	Path      string `json:"path"`
