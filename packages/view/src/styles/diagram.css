@@ -2,6 +2,7 @@
   cursor: grab;
   flex: 1;
   min-block-size: 0;
+  min-inline-size: 0;
   overflow: clip;
   padding: var(--space-5);
   position: relative;

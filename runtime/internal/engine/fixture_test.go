@@ -3,6 +3,7 @@ package engine_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"slices"
@@ -15,7 +16,24 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
-const fakeEUR = "EUR"
+const (
+	fakeEUR     = "EUR"
+	policiesKey = "policies"
+	subjectKey  = "subject"
+	orderIDRead = "order.id"
+)
+
+// citation is the line the example's fake reply adds for the first passage it is given, as its address and source.
+func citation(input any) string {
+	facts, _ := input.(map[string]any)
+	found, _ := facts[policiesKey].([]any)
+	if len(found) == 0 {
+		return ""
+	}
+	first, _ := found[0].(map[string]any)
+	source, _ := first["source"].(map[string]any)
+	return fmt.Sprintf(" See %v (%v).", first["address"], source["name"])
+}
 
 func contractFile(t *testing.T, name string) []byte {
 	t.Helper()
@@ -33,12 +51,12 @@ func refundPlan(t *testing.T) *plan.Plan {
 
 func refundTicket() map[string]any {
 	return map[string]any{
-		"id": "4812", "subject": "Refund for order 1042", "body": "The jacket arrived torn.",
+		"id": "4812", subjectKey: "Refund for order 1042", freeTextKey: "The jacket arrived torn.",
 		orderKey: "1042", customerKey: customerID,
 	}
 }
 
-func mapTo(input map[string]any, reads ...string) func(wire.MapRequest) (wire.MapResponse, error) {
+func mapTo(input any, reads ...string) func(wire.MapRequest) (wire.MapResponse, error) {
 	return func(wire.MapRequest) (wire.MapResponse, error) {
 		return wire.MapResponse{Input: input, Reads: reads}, nil
 	}
@@ -54,9 +72,9 @@ func numberAt(c map[string]any, key, field string) float64 {
 func scriptRefund(b *bench, total float64) {
 	s := b.stub
 	s.On("type", workertest.Script{
-		Map: mapTo(map[string]any{"subject": "s", "body": "b"}, "input.subject", "input.body"),
+		Map: mapTo(map[string]any{subjectKey: "s", freeTextKey: "b"}, "input.subject", bodyRead),
 		Fake: func(wire.FakeRequest) (wire.FakeResponse, error) {
-			return wire.FakeResponse{Output: map[string]any{"type": "refund"}, Cost: &events.Cost{
+			return wire.FakeResponse{Output: map[string]any{answerKey: refundTopic}, Cost: &events.Cost{
 				Money: &plan.Money{Amount: 0.0004, Currency: fakeEUR}, TokensIn: 310, TokensOut: 12,
 			}}, nil
 		},
@@ -64,23 +82,44 @@ func scriptRefund(b *bench, total float64) {
 	s.On("lookups.order", workertest.Script{
 		Map: mapTo(map[string]any{orderKey: "1042"}, "input.orderId"),
 		Execute: outputs(map[string]any{
-			"id": "1042", totalKey: total, "currency": fakeEUR, "status": "delivered",
+			"id": "1042", totalKey: total, currencyKey: fakeEUR, "status": "delivered",
 		}).Execute,
 	})
 	s.On("lookups.customer", workertest.Script{
-		Map: mapTo(map[string]any{customerKey: customerID}, "input.customerId"),
+		Map: mapTo(map[string]any{customerKey: customerID}, customerIDRead),
 		Execute: outputs(map[string]any{
 			"id": customerID, "name": customerName, "email": "n@x.example", "since": "2023",
 		}).Execute,
 	})
+	scriptKept(s)
 	scriptFraud(s)
 	scriptDecision(s, total)
 	scriptEnd(s)
 }
 
+func scriptKept(s *workertest.Stub) {
+	s.On("customerNotes", workertest.Script{Map: mapTo(customerID, customerIDRead)})
+	s.On("policies", workertest.Script{Map: mapTo("The jacket arrived torn.", bodyRead)})
+	s.On("rememberCustomerNotes", workertest.Script{Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+		if req.Part == wire.PartWith {
+			return wire.MapResponse{Input: map[string]any{lastTopicKey: refundTopic}, Reads: []string{topicRead}}, nil
+		}
+		return wire.MapResponse{Input: customerID, Reads: []string{customerIDRead}}, nil
+	}})
+	s.On("secondContact", workertest.Script{
+		Map: mapTo(map[string]any{orderKey: "1042"}, orderIDRead),
+		Condition: func(req wire.ConditionRequest) (wire.ConditionResponse, error) {
+			return wire.ConditionResponse{Result: numberAt(req.Context, "customerNotes", "contacts") > 0}, nil
+		},
+		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			return wire.ExecuteResponse{Preview: "Second time about order 1042"}, nil
+		},
+	})
+}
+
 func scriptFraud(s *workertest.Stub) {
 	s.On("fraud", workertest.Script{
-		Map: mapTo(map[string]any{customerKey: customerID, totalKey: 140.0}, "input.customerId", orderTotalRead),
+		Map: mapTo(map[string]any{customerKey: customerID, totalKey: 140.0}, customerIDRead, orderTotalRead),
 		Output: func(wire.OutputRequest) (wire.OutputResponse, error) {
 			return wire.OutputResponse{Output: cleanVerdict()}, nil
 		},
@@ -94,9 +133,9 @@ func cleanVerdict() map[string]any {
 }
 
 func scriptDecision(s *workertest.Stub, total float64) {
-	shown := map[string]any{orderKey: "1042", amountKey: total, "customer": customerName}
+	shown := map[string]any{orderKey: "1042", amountKey: total, subjectKind: customerName}
 	s.On("largeRefund", workertest.Script{
-		Map: mapTo(shown, orderTotalRead, "order.id", "customer.name"),
+		Map: mapTo(shown, orderTotalRead, orderIDRead, "customer.name"),
 		Condition: func(req wire.ConditionRequest) (wire.ConditionResponse, error) {
 			return wire.ConditionResponse{Result: numberAt(req.Context, "order", totalKey) > 100}, nil
 		},
@@ -117,7 +156,7 @@ func scriptDecision(s *workertest.Stub, total float64) {
 			amount := numberAt(req.Context, "largeRefund", amountKey)
 			return wire.MapResponse{
 				Input: map[string]any{orderKey: "1042", amountKey: amount},
-				Reads: []string{"order.id", "largeRefund.amount"},
+				Reads: []string{orderIDRead, "largeRefund.amount"},
 			}, nil
 		},
 		Execute: func(_ context.Context, req wire.ExecuteRequest) (wire.ExecuteResponse, error) {
@@ -131,15 +170,22 @@ func scriptDecision(s *workertest.Stub, total float64) {
 
 func scriptEnd(s *workertest.Stub) {
 	s.On("reply", workertest.Script{
-		Map: mapTo(map[string]any{"name": customerName, orderKey: "1042", amountKey: 120.0}, "order.id"),
-		Fake: func(wire.FakeRequest) (wire.FakeResponse, error) {
-			return wire.FakeResponse{Output: map[string]any{textKey: "Hi Nadia"}, Cost: &events.Cost{
+		Map: func(req wire.MapRequest) (wire.MapResponse, error) {
+			return wire.MapResponse{
+				Input: map[string]any{
+					"name": customerName, orderKey: "1042", amountKey: 120.0, policiesKey: req.Context[policiesKey],
+				},
+				Reads: []string{orderIDRead, policiesKey},
+			}, nil
+		},
+		Fake: func(req wire.FakeRequest) (wire.FakeResponse, error) {
+			return wire.FakeResponse{Output: map[string]any{textKey: "Hi Nadia" + citation(req.Input)}, Cost: &events.Cost{
 				Money: &plan.Money{Amount: 0.0031, Currency: fakeEUR}, TokensIn: 820, TokensOut: 64,
 			}}, nil
 		},
 	})
 	s.On("refundIssued", workertest.Script{
-		Map: mapTo(map[string]any{orderKey: "1042"}, "order.id", "refund.amount"),
+		Map: mapTo(map[string]any{orderKey: "1042"}, orderIDRead, "refund.amount"),
 		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
 			return wire.ExecuteResponse{Preview: "Refunded on order 1042"}, nil
 		},
@@ -167,6 +213,13 @@ func exampleStartedPaths(t *testing.T) []string {
 		}
 	}
 	return paths
+}
+
+func withKeptLines(paths []string) []string {
+	notify := slices.Index(paths, "refundIssued")
+	kept := append([]string{"customerNotes", policiesKey}, paths[:notify]...)
+	kept = append(kept, "rememberCustomerNotes", "secondContact")
+	return append(kept, paths[notify:]...)
 }
 
 // groupOrderFree sorts each run of paths under the parallel group, whose children start in no fixed order.

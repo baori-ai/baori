@@ -1,7 +1,8 @@
 import { duplicateId, duplicateKey, reservedKey, twoWaits } from '../errors/flow.js'
 import type { Where } from '../errors/where.js'
 import type { FlowNode } from '../flow/nodes.js'
-import { pascalCase, sentenceCase } from '../names.js'
+import { storeKey } from '../memory/store-key.js'
+import { capital, pascalCase, sentenceCase, spoken } from '../names.js'
 import { conditionWords, givenWords } from './condition/words.js'
 import { refOf } from './evaluate/slots.js'
 import type { Evaluation } from './evaluate/outcome.js'
@@ -38,10 +39,20 @@ function waitNamed(node: FlowNode): Named {
   return { key: node.id ?? 'wait', title: node.title ?? `Wait ${pause}` }
 }
 
+function storeNamed(node: FlowNode, instance: object | undefined): Named {
+  const verb = node.verb ?? 'recall'
+  const cls = instance?.constructor.name ?? ''
+  return {
+    key: storeKey(node, propertyOf(instance, 'key')),
+    title: node.title ?? `${capital(verb)} ${spoken(cls)}`,
+  }
+}
+
 function named(unit: Unit, line: Omit<Line, 'where'>): Named {
   const { node, instance, ref } = line
   if (node.kind === 'gate') return gateNamed(unit, node, ref)
   if (node.kind === 'wait') return waitNamed(node)
+  if (node.kind === 'memory' || node.kind === 'knowledge') return storeNamed(node, instance)
   const key = node.id ?? propertyOf(instance, 'key')
   const fallback = instance === undefined ? sentenceCase(key) : propertyOf(instance, 'title')
   return { key, title: node.title ?? fallback }

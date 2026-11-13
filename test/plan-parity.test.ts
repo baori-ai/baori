@@ -112,6 +112,13 @@ const shapeCases = (): Case[] => [
   planWith('no steps', 'steps', []),
 ]
 
+const untilCase = (until: string): Case =>
+  derive(`until ${until}`, (plan) => {
+    const step = stepOf(plan, 'wait')
+    Reflect.deleteProperty(step, 'for')
+    Reflect.set(step, 'until', until)
+  })
+
 const dateCases = (): Case[] =>
   [
     '2026-11-04T10:00:00Z',
@@ -125,14 +132,11 @@ const dateCases = (): Case[] =>
     '2026-13-04T10:00:00Z',
     '2026-02-29T10:00:00Z',
     '2024-02-29T10:00:00Z',
+    '2026-11-04T24:00:00Z',
+    '2026-11-04T10:00:00+24:00',
+    '2026-11-04\t10:00:00Z',
     'next tuesday',
-  ].map((until) =>
-    derive(`until ${until}`, (plan) => {
-      const step = stepOf(plan, 'wait')
-      Reflect.deleteProperty(step, 'for')
-      Reflect.set(step, 'until', until)
-    }),
-  )
+  ].map(untilCase)
 
 const compiledCases = (): Case[] =>
   filesUnder(compiled).map((path) => ({
@@ -190,4 +194,20 @@ void test('TestTheGoCheckAgreesWithCheckPlanOnEveryContractExample', async () =>
     accepted.includes(true) && accepted.includes(false),
     'the cases must hold both verdicts',
   )
+})
+
+void test('D-01M78Y6K9CX2V4QVTT97GCCJ4S: both checks refuse month 13 and hour 24 and accept a space', async () => {
+  const want: [string, boolean][] = [
+    ['2026-13-04T10:00:00Z', false],
+    ['2026-11-04T24:00:00Z', false],
+    ['2026-02-29T10:00:00Z', false],
+    ['2026-11-04 10:00:00Z', true],
+    ['2026-11-04T10:00:00Z', true],
+  ]
+  const cases = want.map(([until]) => untilCase(until))
+  const verdicts = await goVerdicts(cases)
+  want.forEach(([until, accepted], i) => {
+    assert.equal(typescriptAccepts(cases[i]?.file ?? ''), accepted, `checkPlan on ${until}`)
+    assert.equal(verdicts[i] === '', accepted, `the Go check on ${until}: "${verdicts[i] ?? ''}"`)
+  })
 })

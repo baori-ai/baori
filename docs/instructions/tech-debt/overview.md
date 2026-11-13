@@ -1,4 +1,7 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M79D14W1WHVX3YD0SREF972T](TD-01M79D14W1WHVX3YD0SREF972T.md) (gap, medium): The shop refund fails every live run until run 2 brings the live memory and knowledge stores
+- [TD-01M78NVHWRVQ3RBA6HT2H5KF7B](TD-01M78NVHWRVQ3RBA6HT2H5KF7B.md) (follow-up, low): baori knowledge:sync waits for run 2; the guard reads folders in itself
+- [TD-01M78JRK7D7DTW6N4B8BVQ41AN](TD-01M78JRK7D7DTW6N4B8BVQ41AN.md) (follow-up, low): Knowledge guard check 15 with model shaping on waits for run 2
 - [TD-01M77V2H8TZ3VKBKMQQ11T1DQ6](TD-01M77V2H8TZ3VKBKMQQ11T1DQ6.md) (gap, low): RL-fed6 script exempts all of contract validate.ts; newAjv could feed runtime data unseen
 - [TD-01M77TS1T0DBYY7BHRZEXFDQ0K](TD-01M77TS1T0DBYY7BHRZEXFDQ0K.md) (follow-up, low): Three Playwright rule scripts held for their own change
 - [TD-01M77TS1A72KHP6NPM2FX9KXPA](TD-01M77TS1A72KHP6NPM2FX9KXPA.md) (follow-up, medium): RL-d85d held: axe cannot judge contrast in the diagram SVG

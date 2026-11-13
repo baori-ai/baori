@@ -6,7 +6,7 @@ import { LookupOrder } from '../../tools/LookupOrder.js'
 
 export default class OrderStatus extends Agent {
   readonly title = 'Tell where an order is'
-  readonly input = z.object({ orderId: z.string() })
+  readonly input = z.object({ orderId: z.string().meta({ trusted: true }) })
   readonly output = z.object({ status: z.string() })
 
   flow(): AgentFlow {

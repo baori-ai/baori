@@ -161,7 +161,7 @@ const pins: readonly [string, string][] = [
   ],
   [
     'packages/contract/examples/refund/plan.json',
-    '7c001a8cd2c407eb6445ef3cc8eb68e3fc2d55190a3b92bc1c9ad04b91f646dc',
+    '3d640ec77526ba149d19b07113f5eff25a9f717084b6daff8dd1674726900fc4',
   ],
 ]
 

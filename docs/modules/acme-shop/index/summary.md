@@ -12,19 +12,23 @@ A support desk for a made-up webshop that runs entirely on fakes: no key, no acc
 
 ## What the manifest already fixes
 
-| Item | Value |
-| --- | --- |
-| Scripts | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test tests/*/*.test.ts`) |
-| Connections | `config/connections.ts` defines `shop` and `payments`; each agent's `agent.yaml` grants what its tools use, read and write apart. `baori build` writes `.env.example` and `.baori/connections.json`, and `baori dev` prints the doctor table at startup, all grey and fine on fakes |
-| Models | `config/models.ts` names the pinned Anthropic models, its connections add `anthropic`, and the AI steps' prompts sit in their module folders. `baori dev --live` runs them on real tokens with tools on fakes; plain `baori dev` stays on fakes. See [models](../../../instructions/models/README.md) |
-| Approvers | `config/approvers.ts` names `sara` (support lead) and `maya` (finance) with their Slack user ids, and the `slack` connection reads `SLACK_BOT_TOKEN`. The refund's large-amount approval is asked in Slack beside the console when the token is set; on fakes it stays in the console. See [approval channels](../../../instructions/approval-channels/README.md) |
-| Depends on | `baori`, `zod` |
+| Item        | Value                                                                                                                                                                                                                                                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scripts     | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test tests/*/*.test.ts`)                                                                                                                                                                                                                                                                             |
+| Connections | `config/connections.ts` defines `shop` and `payments`; each agent's `agent.yaml` grants what its tools use, read and write apart. `baori build` writes `.env.example` and `.baori/connections.json`, and `baori dev` prints the doctor table at startup, all grey and fine on fakes                                                                               |
+| Models      | `config/models.ts` names the pinned Anthropic models, its connections add `anthropic`, and the AI steps' prompts sit in their module folders. `baori dev --live` runs them on real tokens with tools on fakes; plain `baori dev` stays on fakes. See [models](../../../instructions/models/README.md)                                                             |
+| Approvers   | `config/approvers.ts` names `sara` (support lead) and `maya` (finance) with their Slack user ids, and the `slack` connection reads `SLACK_BOT_TOKEN`. The refund's large-amount approval is asked in Slack beside the console when the token is set; on fakes it stays in the console. See [approval channels](../../../instructions/approval-channels/README.md) |
+| Depends on  | `baori`, `zod`                                                                                                                                                                                                                                                                                                                                                    |
 
 The root `npm run dev` runs this workspace's `dev`.
 
 ## Its ways in
 
 `entries/agents.ts` routes three agents: the refund on http at `/support/refunds` and on mcp, in the `support` group with an api-key and a limit of 60 a minute; the order status on http at `/order-status`, open on localhost only; and the nightly report on a schedule, daily at 6 in Europe/Amsterdam. Each manifest declares only the kinds it is routed by, so the demo builds with no warnings. See [entries](../../../instructions/entries/README.md).
+
+## Its memory and knowledge
+
+The refund agent recalls `CustomerNotes` (`app/support/memory/`), what it knows about a returning customer for 365 days, and remembers after its reply. It searches `Policies` (`app/support/knowledge/`), read from `knowledge/policies/` and a Drive folder, and cites the passages in its reply. Its `agent.yaml` grants `customer-notes:read`, `customer-notes:write` and `policies:read`. See [memory and knowledge](../../../design/memory-and-knowledge.md).
 
 ## Planned scope in the first slice
 

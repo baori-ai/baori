@@ -443,7 +443,7 @@ func TestAnApprovalBindsTheWriteAndNotAStepOfThatNameThatIsNoWrite(t *testing.T)
 func TestDigitsOverAnObjectBaselineAreRefusedAndTheWriteIsNotSent(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
-		proposed := map[string]any{orderKey: "1042", amountKey: map[string]any{"value": 140.0, "currency": "EUR"}}
+		proposed := map[string]any{orderKey: "1042", amountKey: map[string]any{"value": 140.0, currencyKey: "EUR"}}
 		b.stub.On(refundPath, workertest.Script{
 			Map: func(req wire.MapRequest) (wire.MapResponse, error) {
 				input := maps.Clone(proposed)

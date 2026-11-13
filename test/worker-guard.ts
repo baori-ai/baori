@@ -107,12 +107,13 @@ function routesFor(plans: string): string {
   return file
 }
 
-/** Builds the guard fresh and serves one folder of plans on a free port. */
-export async function startGuard(plans: string, workerUrl: string): Promise<Guard> {
+/** Builds the guard fresh and serves one folder of plans on a free port, from the project folder. */
+export async function startGuard(plans: string, workerUrl: string, cwd?: string): Promise<Guard> {
   await buildOnce()
   const args = ['serve', '--mode', 'fakes', '--addr', '127.0.0.1:0']
   const places = ['--plans', plans, '--entries', routesFor(plans), '--keys', '']
   const guard = spawn(guardBinary, [...args, ...places, '--worker', workerUrl], {
+    cwd,
     stdio: ['ignore', 'ignore', 'pipe'],
   })
   const url = await serving(guard)

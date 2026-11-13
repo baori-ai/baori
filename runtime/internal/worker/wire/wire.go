@@ -33,10 +33,19 @@ func Retryable(err error) bool {
 	return errors.As(err, &call) && call.Retryable
 }
 
-// MapRequest asks for a step's input.
+// Map parts of a memory or knowledge line: what its .about, .with or .for reads. Other steps have one mapping and
+// send no part.
+const (
+	PartAbout = "about"
+	PartWith  = "with"
+	PartFor   = "for"
+)
+
+// MapRequest asks for a step's input, or for one part of a memory or knowledge line.
 type MapRequest struct {
 	Agent   string         `json:"agent"`
 	Path    string         `json:"path"`
+	Part    string         `json:"part,omitempty"`
 	Context map[string]any `json:"context"`
 }
 
@@ -103,6 +112,24 @@ type FakeResponse struct {
 	Output any          `json:"output,omitempty"`
 	Cost   *events.Cost `json:"cost,omitempty"`
 }
+
+// ReportRequest tells the worker what a memory or search line did in a fakes, replay or test run, so a test can
+// assert on it: the memory or set by its plan name, the verb, the subject id, the fields recalled or written and the
+// question searched for. A live run never reports.
+type ReportRequest struct {
+	Agent    string `json:"agent"`
+	Path     string `json:"path"`
+	Memory   string `json:"memory,omitempty"`
+	Set      string `json:"set,omitempty"`
+	Verb     string `json:"verb"`
+	Subject  any    `json:"subject,omitempty"`
+	Fields   any    `json:"fields,omitempty"`
+	Question any    `json:"question,omitempty"`
+	Passages int    `json:"passages,omitempty"`
+}
+
+// ReportResponse is the worker's empty acknowledgement of a report.
+type ReportResponse struct{}
 
 // ReconcileRequest asks a tool what happened to an operation.
 type ReconcileRequest struct {

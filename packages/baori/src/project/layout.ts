@@ -27,6 +27,8 @@ const kindFolders = [
   'prompts',
   'lib',
   'fakes',
+  'memory',
+  'knowledge',
 ] as const
 
 /** Where one agent lives: its folder relative to the root and the module that folder is in. */
@@ -49,7 +51,8 @@ const NOT_A_TOOL_FILE = /\.(test|spec|d)\.ts$/
 
 const isKind = (folder: string): boolean => (kindFolders as readonly string[]).includes(folder)
 
-function filesUnderApp(root: string): string[] {
+/** Every file under app/, root-relative and sorted, refusing a project with no app/. */
+export function filesUnderApp(root: string): string[] {
   const app = join(root, 'app')
   if (statSync(app, { throwIfNoEntry: false })?.isDirectory() !== true) {
     throw noAppFolder(basename(root))

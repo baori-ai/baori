@@ -1,0 +1,52 @@
+{
+  "id": "D-01M783QR5N916CKVX4WXT8QPJN",
+  "category": "intake.requirement",
+  "title": "Memory store unreachable during recall: does the run fail",
+  "context": "Section 3 item 2 rules that a failed remember never fails the customer (orContinue after the reply), and section 6.1 makes a failed knowledge search a failed step, never an empty result. The doc does not rule a failed recall.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Recall is a step retried like any step; after its retries it fails the run, unless the developer writes .orContinue() on that line",
+      "one_line_preview": "Recall is a step retried like any step; after its retries it fails the run, unless the developer writes .orContinue() on that line",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Recall falls back to the memory's defaults, logs the failure, and the run continues",
+      "one_line_preview": "Recall falls back to the memory's defaults, logs the failure, and the run continues",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-12T14:49:07.510Z",
+  "status": "resolved",
+  "change": "01M782SV179QV8CM8S85ARHES9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question concerns subject show and erase, the memory key, a memory store outage or the acme-shop knowledge set; earlier titles cover Slack entries, approvals and rule tooling."
+  },
+  "chosen": "a",
+  "rationale": "developer chose the recommended option in AskUserQuestion",
+  "resolved_at": "2026-11-12T14:53:11.814Z",
+  "decision_id": "D-01M783QR5N916CKVX4WXT8QPJN",
+  "fingerprint": "sha256:15c4bd12a122da15d71c1c4015dd210cf6a5730351bdd8c225f06e7b5d89d391",
+  "question": "Memory store unreachable during recall: does the run fail",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M782SV179QV8CM8S85ARHES9",
+  "ttl_until": "2026-11-26T14:49:07.510Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T14:53:11.814Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "developer chose the recommended option in AskUserQuestion"
+  }
+}

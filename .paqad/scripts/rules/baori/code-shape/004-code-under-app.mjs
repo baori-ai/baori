@@ -12,7 +12,7 @@ import { join } from 'node:path';
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const FILTER = /\.ts$/;
-const BASES = ['Tool', 'AiStep', 'CodeStep', 'Approval', 'Notification', 'Event', 'Agent'];
+const BASES = ['Tool', 'AiStep', 'CodeStep', 'Approval', 'Notification', 'Event', 'Agent', 'Memory', 'Knowledge'];
 const DECL = new RegExp(`\\bclass(?:\\s+[A-Za-z_$][\\w$]*)?\\s+extends\\s+(${BASES.join('|')})\\b`);
 const SKIP = new RegExp('(^|/)(node_modules|dist)/|^(\\.paqad|\\.claude|\\.codex|\\.idea)/');
 const EXEMPT_FIRST = new Set(['packages', 'runtime']);

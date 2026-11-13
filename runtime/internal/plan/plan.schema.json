@@ -63,6 +63,14 @@
       "$ref": "#/$defs/connectionGrants",
       "description": "The connections the agent may use and at which access, copied from agent.yaml by the compiler. An inlined sub-agent plan carries its own agent's grants. The guard refuses a tool step whose connection is not granted here at the step's access."
     },
+    "memory": {
+      "$ref": "#/$defs/memoryGrants",
+      "description": "The memories the agent may recall or write, copied from agent.yaml by the compiler. The guard refuses a memory step whose memory is not granted here at the step's verb: recall and forget need read or write as the verb needs, remember needs write."
+    },
+    "knowledge": {
+      "$ref": "#/$defs/knowledgeGrants",
+      "description": "The knowledge sets the agent may search, copied from agent.yaml by the compiler. The guard refuses a knowledge step whose set is not granted here."
+    },
     "steps": {
       "$ref": "#/$defs/steps",
       "description": "The steps, in order. The top level is a sequence."
@@ -106,6 +114,61 @@
       "uniqueItems": true,
       "description": "The connections granted, each with its access."
     },
+    "memoryName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?$",
+      "maxLength": 96,
+      "description": "A memory by its class name in kebab-case, with one package prefix when it comes from a package: customer-notes, jira/customer-notes. The name conversation is reserved for the first-party Conversation memory a chat entry fills."
+    },
+    "knowledgeName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?$",
+      "maxLength": 96,
+      "description": "A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies."
+    },
+    "subjectKind": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?$",
+      "maxLength": 96,
+      "description": "What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject."
+    },
+    "subjectDigest": {
+      "type": "string",
+      "pattern": "^hmac-sha256:[0-9a-f]{64}$",
+      "description": "A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id."
+    },
+    "tenant": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "maxLength": 64,
+      "description": "The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker."
+    },
+    "memoryGrant": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?:(read|write)$",
+      "description": "A memory and the access granted on it, as name:read or name:write. Read and write are separate grants, and a write grant reads nothing, since remember returns nothing."
+    },
+    "memoryGrants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/memoryGrant"
+      },
+      "uniqueItems": true,
+      "description": "The memories granted, each with its access."
+    },
+    "knowledgeGrant": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?:read$",
+      "description": "A knowledge set granted for search, as name:read. No agent writes knowledge, so there is no write grant."
+    },
+    "knowledgeGrants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/knowledgeGrant"
+      },
+      "uniqueItems": true,
+      "description": "The knowledge sets granted, each as name:read."
+    },
     "stepId": {
       "type": "string",
       "pattern": "^[a-zA-Z][a-zA-Z0-9]*$",
@@ -119,7 +182,7 @@
     "schema": {
       "type": "object",
       "additionalProperties": true,
-      "description": "A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret."
+      "description": "A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted."
     },
     "reads": {
       "type": "array",
@@ -499,6 +562,12 @@
         },
         {
           "$ref": "#/$defs/agentStep"
+        },
+        {
+          "$ref": "#/$defs/memoryStep"
+        },
+        {
+          "$ref": "#/$defs/knowledgeStep"
         },
         {
           "$ref": "#/$defs/parallelStep"
@@ -969,6 +1038,189 @@
         }
       },
       "unevaluatedProperties": false
+    },
+    "fieldNames": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+      },
+      "uniqueItems": true,
+      "description": "Names of fields of a memory's shape, one level deep."
+    },
+    "memoryStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "memory",
+        "verb"
+      ],
+      "description": "A flow line that reaches a memory: .recall, .remember or .forget. The guard does the work: it stamps the tenant, keys the subject, merges, counts, appends, caps, labels trust, encrypts personal fields and dates the record. The worker only maps the about and with parts.",
+      "properties": {
+        "kind": {
+          "const": "memory"
+        },
+        "memory": {
+          "$ref": "#/$defs/memoryName",
+          "description": "The memory by its grant name."
+        },
+        "verb": {
+          "type": "string",
+          "enum": [
+            "recall",
+            "remember",
+            "forget"
+          ],
+          "description": "Recall returns the record with the shape's defaults filled in, remember merges fields and returns nothing, forget removes the subject's record."
+        },
+        "subjectKind": {
+          "$ref": "#/$defs/subjectKind",
+          "description": "The kind of subject the memory is about, from the class. Absent for a memory with no subject: one record for the whole installation."
+        },
+        "aboutReads": {
+          "$ref": "#/$defs/reads",
+          "description": "What .about() reads to name the subject. Only trusted values may name it (ruling B)."
+        },
+        "fields": {
+          "$ref": "#/$defs/fieldNames",
+          "description": "The fields this line touches: those remember writes through .with, or those recall returns."
+        },
+        "increment": {
+          "$ref": "#/$defs/fieldNames",
+          "description": "Number fields remember counts up by one, atomically. An incremented field is always trusted."
+        },
+        "append": {
+          "$ref": "#/$defs/fieldNames",
+          "description": "List fields remember appends to, capped at the shape's maximum, each item dated by the guard."
+        },
+        "shape": {
+          "$ref": "#/$defs/schema",
+          "description": "The memory's shape as JSON Schema: the defaults recall fills in, the data class of each field, the maximum of each list and the length limit of each free-text field."
+        },
+        "keepDays": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many days a record is kept after its last write. Reading does not extend it. Absent means kept until forgotten."
+        },
+        "maxKb": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The size cap of one stored record in KB, envelope included. A write past it is refused, never cut. Default 2."
+        },
+        "purpose": {
+          "type": "string",
+          "description": "One sentence saying why the memory exists, for the evidence pack."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "knowledgeStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/common"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "kind",
+        "set",
+        "verb",
+        "forReads"
+      ],
+      "description": "A flow line that searches a knowledge set: .search(...).for(...). The guard searches, fills the budget with whole passages, and marks everything it returns untrusted.",
+      "properties": {
+        "kind": {
+          "const": "knowledge"
+        },
+        "set": {
+          "$ref": "#/$defs/knowledgeName",
+          "description": "The knowledge set by its grant name."
+        },
+        "verb": {
+          "type": "string",
+          "enum": [
+            "search"
+          ]
+        },
+        "forReads": {
+          "$ref": "#/$defs/reads",
+          "description": "What .for() reads as the question."
+        },
+        "subjectKind": {
+          "$ref": "#/$defs/subjectKind",
+          "description": "The kind of subject a filtered search is limited to, when the line says .about()."
+        },
+        "aboutReads": {
+          "$ref": "#/$defs/reads",
+          "description": "What .about() reads to name the subject of a filtered search. Only trusted values may name it."
+        },
+        "dataClass": {
+          "$ref": "#/$defs/dataClass",
+          "description": "The set's data class, the default for every source and document in it. Default internal."
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/knowledgeSource"
+          },
+          "minItems": 1,
+          "description": "Where the set's documents come from, as the class names them in from."
+        },
+        "maxKb": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The budget of one search in KB. Default 2."
+        },
+        "embedding": {
+          "type": "string",
+          "description": "The embedding model pinned to the set. Changing it means a planned re-read, never a silent switch. Absent means search by words only."
+        },
+        "modelShaping": {
+          "type": "boolean",
+          "description": "Shaping by a model is switched on for this set. Off by default: code shapes the result."
+        },
+        "purpose": {
+          "type": "string",
+          "description": "One sentence saying why the set exists, for the evidence pack."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "knowledgeSource": {
+      "type": "object",
+      "required": [
+        "kind",
+        "location"
+      ],
+      "additionalProperties": false,
+      "description": "One source of a knowledge set: a folder in the app, or a connection whose connector offers the source ability.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "folder",
+            "connection"
+          ]
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The folder path relative to the app, or the place inside the connection, such as a folder name."
+        },
+        "connection": {
+          "$ref": "#/$defs/connectionName",
+          "description": "The connection, for a connection source."
+        },
+        "dataClass": {
+          "$ref": "#/$defs/dataClass",
+          "description": "A class stricter than the set's. A looser one is refused."
+        }
+      }
     }
   }
 }

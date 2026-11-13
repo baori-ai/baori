@@ -12,6 +12,8 @@ export interface StepMarksProps {
 const detailOf = (step: Step, state: StepState | undefined): string | undefined => {
   if (step.kind === 'ai') return step.model
   if (step.kind === 'tool') return step.access === 'write' ? 'writes' : 'reads'
+  if (step.kind === 'memory') return `${step.verb}s ${step.memory}`
+  if (step.kind === 'knowledge') return `searches ${step.set}`
   return step.kind !== 'approval' && state !== undefined && state.tries > 1
     ? `try ${String(state.tries)}`
     : undefined

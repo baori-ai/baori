@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-12T10:32:08.274Z
-rule_files_hash: sha256-2419e1e8f2e6670d040cb25978d8c222998d22dc9327f04b89cdd38992301488
+generated_at: 2026-11-12T22:28:45.849Z
+rule_files_hash: sha256-15260830809fc6f8394723824454b43a50caf5163924d41e45b7c0f7a55380fd
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -532,8 +532,8 @@ rules:
     scripts: []
   - id: RL-dfe9
     source: docs/instructions/rules/baori/code-shape.md
-    text: A class that extends a Baori base class (`Tool`, `AiStep`, `CodeStep`, `Approval`, `Notification`, `Event` or `Agent`) lives under an `app/` folder. `packages/`, `runtime/` and any `fixtures` or `__fixtures__` path are exempt.
-    text_hash: 3c4a18c20326cfe22e2ac5ec48c87350c8cd493724413fb48d9fce6d1a9d9dfb
+    text: A class that extends a Baori base class (`Tool`, `AiStep`, `CodeStep`, `Approval`, `Notification`, `Event`, `Agent`, `Memory` or `Knowledge`) lives under an `app/` folder. `packages/`, `runtime/` and any `fixtures` or `__fixtures__` path are exempt.
+    text_hash: 65b99081d674ab0606d160e0b4146f8527698f26dd7584480b91ff22e83f3d7a
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -542,7 +542,7 @@ rules:
         kind: heuristic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-04T21:12:04.976Z
+        last_validated_at: 2026-11-12T21:46:03.503Z
         fixtures_passed: true
   - id: RL-268f
     source: docs/instructions/rules/baori/code-shape.md
@@ -1390,6 +1390,20 @@ rules:
         runtime: node
         scope: changed-files
         last_validated_at: 2026-11-03T14:10:04.422Z
+        fixtures_passed: true
+  - id: RL-475f
+    source: docs/instructions/rules/baori/naming-grammar.md
+    text: "A class that extends `Memory` or `Knowledge` is named as a noun for what is kept: `CustomerNotes`, `Policies`. It MUST NOT end in `Memory` or `Knowledge`: not `CustomerMemory`, not `PolicyKnowledge`."
+    text_hash: 219e620fe8c1b532986240edeb93ea7ff4680532b0bd0458c939741fbab26971
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/naming-grammar/003-noun-for-kept.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-12T21:29:33.903Z
         fixtures_passed: true
   - id: RL-0ade
     source: docs/instructions/rules/baori/naming-grammar.md
@@ -4304,8 +4318,8 @@ rules:
     scripts: []
   - id: RL-1642
     source: docs/instructions/rules/react/accessibility.md
-    text: "Both themes pass axe checks: `packages/view/test/walk.test.ts` runs axe-core on the real page at test time through the helper in `packages/view/test/walk-support.ts`, which calls `axe.run` with an explicit `runOnly` tag list that includes wcag2a, wcag2aa, wcag21aa, wcag22aa and best-practice."
-    text_hash: 89b3d00e7ecbc38af0e237bceb666a9222c901c29a3d402a2d9b42450a8918b8
+    text: "Both themes pass axe checks: `packages/view/test/walk.test.ts` runs axe-core on the real page at test time through the helper in `packages/view/test/walk-support.ts`, which calls `axe.run` with an explicit `runOnly` tag list that includes wcag2a, wcag2aa, wcag21aa, wcag22aa and best-practice. Enforced by `.paqad/scripts/rules/react/accessibility/001-axe-runonly-tags.mjs`."
+    text_hash: b74eec2fffd5dc7f3db92eb544d67491ad568ed75a4a2a7ffde0ae3de65d7b2c
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4314,12 +4328,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T12:03:44.680Z
+        last_validated_at: 2026-11-12T22:28:33.383Z
         fixtures_passed: true
   - id: RL-d85d
     source: docs/instructions/rules/react/accessibility.md
-    text: The axe helper in packages/view/test/walk-support.ts fails or reports on incomplete results as well as violations.
-    text_hash: 6b9ed2fffc27b3838aea6e7fcaa7dc4d2afa8952b8d7c1a76b1a5ffd38256bda
+    text: "The axe helper in packages/view/test/walk-support.ts fails or reports on incomplete results as well as violations. Not yet running: its script, `.paqad/scripts/rules-held/react/accessibility/002-axe-incomplete-results.mjs`, is held, see TD-01M77TS1A72KHP6NPM2FX9KXPA."
+    text_hash: fb3064adf1655e95ac145d83d2855b89e5c0938d6a8c275d703b0a07c9d9733e
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4372,8 +4386,8 @@ rules:
     scripts: []
   - id: RL-dffe
     source: docs/instructions/rules/react/components.md
-    text: Pass an initial value to every useRef call, using useRef(null) for DOM refs and useRef(undefined) when there is no value yet.
-    text_hash: 550b54aa8625fef2ae6d30e0f0d5ab91d2969aaae7f3d45b0a91b61f2e4d2faa
+    text: Pass an initial value to every useRef call, using useRef(null) for DOM refs and useRef(undefined) when there is no value yet. Enforced by `.paqad/scripts/rules/react/components/002-useref-initial-value.mjs`.
+    text_hash: 757b8d495656820f8682ae41faafaf7e6c5667c683bb12461c37e8d76301224d
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4382,12 +4396,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T10:41:56.033Z
+        last_validated_at: 2026-11-12T22:28:33.901Z
         fixtures_passed: true
   - id: RL-b455
     source: docs/instructions/rules/react/components.md
-    text: Write ref callbacks with a block body that returns nothing or a cleanup function, never an implicit return.
-    text_hash: 763b225bcd3e7e5ec5d5ed90822be338da1e856a4df59a0dc11bcee89a2a7f3f
+    text: Write ref callbacks with a block body that returns nothing or a cleanup function, never an implicit return. Enforced by `.paqad/scripts/rules/react/components/003-ref-callback-block-body.mjs`.
+    text_hash: de8cf5db8a1e72fbf3cdba0c9caac4d040de52a30a8b9c4db10f8267d7d14491
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4396,12 +4410,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T10:41:56.582Z
+        last_validated_at: 2026-11-12T22:28:34.416Z
         fixtures_passed: true
   - id: RL-9962
     source: docs/instructions/rules/react/components.md
-    text: Augment JSX types only inside declare module 'react' (or the jsx runtime module) via React.JSX, never through the global JSX namespace.
-    text_hash: a7cbc64971443b223d1bf4727fdcfcd6d7eb0ceca56ed98d0a16f58f09e8be6d
+    text: Augment JSX types only inside declare module 'react' (or the jsx runtime module) via React.JSX, never through the global JSX namespace. Enforced by `.paqad/scripts/rules/react/components/004-jsx-types-in-react-module.mjs`.
+    text_hash: 266d3c9154b92412b3224ae723d4a4198b4c80cb6ea467f02861460cc00f7305
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4410,12 +4424,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T10:41:57.156Z
+        last_validated_at: 2026-11-12T22:28:34.933Z
         fixtures_passed: true
   - id: RL-b140
     source: docs/instructions/rules/react/components.md
-    text: Import createRoot from react-dom/client and render-to-string APIs from react-dom/server, and never use ReactDOM.render or react-dom/test-utils.
-    text_hash: a8e05ee2c72833ef347c885b48ab47f210067975ed08af33422385b3c9f886a7
+    text: Import createRoot from react-dom/client and render-to-string APIs from react-dom/server, and never use ReactDOM.render or react-dom/test-utils. Enforced by `.paqad/scripts/rules/react/components/005-react-dom-entry-points.mjs`.
+    text_hash: f111ed66cd877a3e4fd56b2948854c660d0cab79d41511227a189a27bb503b7b
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4424,20 +4438,20 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T10:41:57.841Z
+        last_validated_at: 2026-11-12T22:28:35.527Z
         fixtures_passed: true
   - id: RL-c94a
     source: docs/instructions/rules/react/components.md
-    text: Use useId only for DOM id and accessibility attributes, never for list keys, and do not depend on its generated format in tests or selectors.
-    text_hash: 725abaedb0a583328506f334f4a94bddfe341c57498ac8b70656e0cc9a558546
+    text: "Use useId only for DOM id and accessibility attributes, never for list keys, and do not depend on its generated format in tests or selectors. No script checks this: it is read and followed in review."
+    text_hash: 3ccef5280860833ed0c49343850519fc9950a1d8e8c486e3286bed079c1f1f3e
     verifiability:
       kind: heuristic
     enforced_by: []
     scripts: []
   - id: RL-2494
     source: docs/instructions/rules/react/components.md
-    text: packages/view/src/main.tsx passes onUncaughtError and onCaughtError to createRoot.
-    text_hash: d204661eb7e841b2bef3a990e8f44267fa188b2396d7e2c2efce92651709694e
+    text: packages/view/src/main.tsx passes onUncaughtError and onCaughtError to createRoot. Enforced by `.paqad/scripts/rules/react/components/006-root-error-handlers.mjs`.
+    text_hash: 650e1b8bc5eddb29f02899c7271f70b07bd4da8d6770af0be4304ddf9b385544
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4446,7 +4460,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T11:55:57.398Z
+        last_validated_at: 2026-11-12T22:28:36.050Z
         fixtures_passed: true
   - id: RL-4af6
     source: docs/instructions/rules/react/dependencies.md
@@ -4480,8 +4494,8 @@ rules:
     scripts: []
   - id: RL-de62
     source: docs/instructions/rules/react/dependencies.md
-    text: Keep @types/react-dom on the same major.minor as @types/react and react-dom.
-    text_hash: a9f959410d05122331cb053601ecfdb2a4a5223b52ede3884717bb64ac4d7174
+    text: Keep @types/react-dom on the same major.minor as @types/react and react-dom. Enforced by `.paqad/scripts/rules/react/dependencies/002-react-dom-types-version.mjs`.
+    text_hash: f4ccd9bc4f0cdeea495cda0b65a6c7dca33744f1b54d16c5b97d52b21889d096
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4490,12 +4504,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T10:41:58.399Z
+        last_validated_at: 2026-11-12T22:28:36.568Z
         fixtures_passed: true
   - id: RL-595d
     source: docs/instructions/rules/react/dependencies.md
-    text: packages/view/src/diagram/layout.ts uses the Graph and layout types bundled with @dagrejs/dagre instead of a hand-written DagreApi interface reached through an as unknown as cast.
-    text_hash: a75d545c524f6d09d09eb899cef3324c5f2b61e06d53b682cc7c925bd229096b
+    text: packages/view/src/diagram/layout.ts uses the Graph and layout types bundled with @dagrejs/dagre instead of a hand-written DagreApi interface reached through an as unknown as cast. Enforced by `.paqad/scripts/rules/react/dependencies/003-dagre-bundled-types.mjs`.
+    text_hash: 9c6fc77b008cae213da7df55e3bde1e5897a703e5072adb45a8c17fa79e8e097
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4504,12 +4518,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T11:54:03.993Z
+        last_validated_at: 2026-11-12T22:28:37.085Z
         fixtures_passed: true
   - id: RL-6373
     source: docs/instructions/rules/react/dependencies.md
-    text: Code imports @dagrejs/dagre only through its package entry point, never through a dist/ file path.
-    text_hash: be158ac4f1658164f4b9cf0cacbd1c4ae6910472aaab7eae12a44735250d8bc4
+    text: Code imports @dagrejs/dagre only through its package entry point, never through a dist/ file path. Enforced by `.paqad/scripts/rules/react/dependencies/004-dagre-entry-point.mjs`.
+    text_hash: faed64a7543675b1347a06a666453f0308d71c9bb4610acae9ec378c976cfa47
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4518,12 +4532,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T10:41:58.939Z
+        last_validated_at: 2026-11-12T22:28:37.603Z
         fixtures_passed: true
   - id: RL-d3a8
     source: docs/instructions/rules/react/dependencies.md
-    text: The view build leaves Vite's build.target at its baseline-widely-available default instead of passing --target esnext.
-    text_hash: 1cf5ae7e8804e122abb7b827428ad1b61ce618362f9d5a900d91df97e9fa6ab3
+    text: The view build leaves Vite's build.target at its baseline-widely-available default instead of passing --target esnext. Enforced by `.paqad/scripts/rules/react/dependencies/005-vite-default-target.mjs`.
+    text_hash: 0c07a9fbbdb7edbdf59e2ecdbf46b4d2f1d4b12a5c6d564cfe45032498d62c39
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4532,7 +4546,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T11:59:09.414Z
+        last_validated_at: 2026-11-12T22:28:38.120Z
         fixtures_passed: true
   - id: RL-f2d7
     source: docs/instructions/rules/react/motion.md
@@ -4566,8 +4580,8 @@ rules:
     scripts: []
   - id: RL-be3b
     source: docs/instructions/rules/react/motion.md
-    text: The view reads a duration token through one helper that accepts both s and ms.
-    text_hash: 23a8174ebbf3540da9dae8c0d8513e001df6cd42ebf35b9ab0bb5a7970ebb8c4
+    text: The view reads a duration token through one helper that accepts both s and ms. Enforced by `.paqad/scripts/rules/react/motion/002-one-duration-helper.mjs`.
+    text_hash: b7d3ce6b73d676682f5f358fd2f1b4148da8eb76e5af7f62fd7dcf1fabbd6254
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4576,7 +4590,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T10:41:59.591Z
+        last_validated_at: 2026-11-12T22:28:38.721Z
         fixtures_passed: true
   - id: RL-20e2
     source: docs/instructions/rules/react/state.md
@@ -4618,8 +4632,8 @@ rules:
         fixtures_passed: true
   - id: RL-5b2f
     source: docs/instructions/rules/react/state.md
-    text: Call useReducer without explicit type arguments and let the reducer's parameter types drive inference.
-    text_hash: d39806393a708a4a42dd7d101d38793ac0603a63dc3e873d633c9d3734ecf814
+    text: Call useReducer without explicit type arguments and let the reducer's parameter types drive inference. Enforced by `.paqad/scripts/rules/react/state/002-usereducer-inferred.mjs`.
+    text_hash: 28a15d2f5813f8248478f3bd58673596c2e1eae083b70939f88de20a208ddf05
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -4628,12 +4642,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T10:42:00.156Z
+        last_validated_at: 2026-11-12T22:28:39.239Z
         fixtures_passed: true
   - id: RL-1e0b
     source: docs/instructions/rules/react/state.md
-    text: Every useEffect that adds an event listener, timer or animation frame returns a cleanup that removes it.
-    text_hash: 91ed0a880dd8b98495ab49921b7458efca4db73b19ba67834b5f792544d3b1c1
+    text: "Every useEffect that adds an event listener, timer or animation frame returns a cleanup that removes it. No script checks this: it is read and followed in review."
+    text_hash: 50120a435f00734eb34d7de32555b2439090594bd4b26bbe2fc8a72d3c0edb6f
     verifiability:
       kind: heuristic
     enforced_by: []

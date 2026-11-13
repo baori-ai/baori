@@ -88,7 +88,7 @@ const addFormatsCalls = (text) => {
 const { projectRoot, files } = JSON.parse(readFileSync(0, 'utf8'));
 const findings = [];
 const SOURCE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
-const SKIP = /(^|\/)(node_modules|dist)\/|(^|\/)__fixtures__\//;
+const SKIP = /(^|\/)(node_modules|dist)\/|^\.paqad\/scripts\/rules\/.*\/__fixtures__\//;
 
 for (const file of files) {
   if (!SOURCE.test(file) || SKIP.test(file)) continue;

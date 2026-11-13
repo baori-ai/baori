@@ -18,6 +18,22 @@ export type ConnectionGrant = string
  */
 export type ConnectionGrants = ConnectionGrant[]
 /**
+ * A memory and the access granted on it, as name:read or name:write. Read and write are separate grants, and a write grant reads nothing, since remember returns nothing.
+ */
+export type MemoryGrant = string
+/**
+ * The memories the agent may recall or write, copied from agent.yaml by the compiler. The guard refuses a memory step whose memory is not granted here at the step's verb: recall and forget need read or write as the verb needs, remember needs write.
+ */
+export type MemoryGrants = MemoryGrant[]
+/**
+ * A knowledge set granted for search, as name:read. No agent writes knowledge, so there is no write grant.
+ */
+export type KnowledgeGrant = string
+/**
+ * The knowledge sets the agent may search, copied from agent.yaml by the compiler. The guard refuses a knowledge step whose set is not granted here.
+ */
+export type KnowledgeGrants = KnowledgeGrant[]
+/**
  * The steps, in order. The top level is a sequence.
  *
  * @minItems 1
@@ -33,6 +49,8 @@ export type Step =
   | WaitStep
   | WaitForStep
   | AgentStep
+  | MemoryStep
+  | KnowledgeStep
   | ParallelStep
   | SequenceStep
   | EachStep
@@ -262,6 +280,8 @@ export type AgentStep = Common & {
     risk?: Risk
     manifest?: PlanManifest
     connections?: ConnectionGrants
+    memory?: MemoryGrants
+    knowledge?: KnowledgeGrants
     steps: Steps
     onFailed?: FailureAction1
     /**
@@ -273,6 +293,108 @@ export type AgentStep = Common & {
   }
 }
 export type ShortName = string
+/**
+ * A flow line that reaches a memory: .recall, .remember or .forget. The guard does the work: it stamps the tenant, keys the subject, merges, counts, appends, caps, labels trust, encrypts personal fields and dates the record. The worker only maps the about and with parts.
+ */
+export type MemoryStep = Common & {
+  kind: 'memory'
+  /**
+   * The memory by its grant name.
+   */
+  memory: string
+  /**
+   * Recall returns the record with the shape's defaults filled in, remember merges fields and returns nothing, forget removes the subject's record.
+   */
+  verb: 'recall' | 'remember' | 'forget'
+  /**
+   * The kind of subject the memory is about, from the class. Absent for a memory with no subject: one record for the whole installation.
+   */
+  subjectKind?: string
+  aboutReads?: Reads4
+  fields?: FieldNames
+  increment?: FieldNames1
+  append?: FieldNames2
+  shape?: Schema4
+  /**
+   * How many days a record is kept after its last write. Reading does not extend it. Absent means kept until forgotten.
+   */
+  keepDays?: number
+  /**
+   * The size cap of one stored record in KB, envelope included. A write past it is refused, never cut. Default 2.
+   */
+  maxKb?: number
+  /**
+   * One sentence saying why the memory exists, for the evidence pack.
+   */
+  purpose?: string
+}
+/**
+ * Context paths a mapping or condition reads, for example input.orderId or order.total. Recorded by the compiler, drawn by the living view as data lines.
+ */
+export type Reads4 = string[]
+/**
+ * The fields this line touches: those remember writes through .with, or those recall returns.
+ */
+export type FieldNames = string[]
+/**
+ * Number fields remember counts up by one, atomically. An incremented field is always trusted.
+ */
+export type FieldNames1 = string[]
+/**
+ * List fields remember appends to, capped at the shape's maximum, each item dated by the guard.
+ */
+export type FieldNames2 = string[]
+/**
+ * A flow line that searches a knowledge set: .search(...).for(...). The guard searches, fills the budget with whole passages, and marks everything it returns untrusted.
+ */
+export type KnowledgeStep = Common & {
+  kind: 'knowledge'
+  /**
+   * The knowledge set by its grant name.
+   */
+  set: string
+  verb: 'search'
+  forReads: Reads5
+  /**
+   * The kind of subject a filtered search is limited to, when the line says .about().
+   */
+  subjectKind?: string
+  aboutReads?: Reads6
+  /**
+   * The set's data class, the default for every source and document in it. Default internal.
+   */
+  dataClass?: 'public' | 'internal' | 'personal' | 'secret'
+  /**
+   * Where the set's documents come from, as the class names them in from.
+   *
+   * @minItems 1
+   */
+  sources?: [KnowledgeSource, ...KnowledgeSource[]]
+  /**
+   * The budget of one search in KB. Default 2.
+   */
+  maxKb?: number
+  /**
+   * The embedding model pinned to the set. Changing it means a planned re-read, never a silent switch. Absent means search by words only.
+   */
+  embedding?: string
+  /**
+   * Shaping by a model is switched on for this set. Off by default: code shapes the result.
+   */
+  modelShaping?: boolean
+  /**
+   * One sentence saying why the set exists, for the evidence pack.
+   */
+  purpose?: string
+}
+/**
+ * Context paths a mapping or condition reads, for example input.orderId or order.total. Recorded by the compiler, drawn by the living view as data lines.
+ */
+export type Reads5 = string[]
+/**
+ * Context paths a mapping or condition reads, for example input.orderId or order.total. Recorded by the compiler, drawn by the living view as data lines.
+ */
+export type Reads6 = string[]
 export type ParallelStep = Common & {
   kind: 'parallel'
   steps: Steps1
@@ -329,6 +451,8 @@ export interface Plan {
   risk?: Risk
   manifest?: PlanManifest
   connections?: ConnectionGrants
+  memory?: MemoryGrants
+  knowledge?: KnowledgeGrants
   steps: Steps
   onFailed?: FailureAction1
   /**
@@ -496,7 +620,7 @@ export interface Retry {
   timeout?: Duration
 }
 /**
- * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
  */
 export interface Schema2 {
   [k: string]: unknown
@@ -513,7 +637,7 @@ export interface Retry1 {
   timeout?: Duration
 }
 /**
- * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
  */
 export interface Schema3 {
   [k: string]: unknown
@@ -542,15 +666,38 @@ export interface FailureAction1 {
   via?: Via
   reason?: string
 }
+/**
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
+ */
+export interface Schema4 {
+  [k: string]: unknown
+}
+/**
+ * One source of a knowledge set: a folder in the app, or a connection whose connector offers the source ability.
+ */
+export interface KnowledgeSource {
+  kind: 'folder' | 'connection'
+  /**
+   * The folder path relative to the app, or the place inside the connection, such as a folder name.
+   */
+  location: string
+  /**
+   * The connection, for a connection source.
+   */
+  connection?: string
+  /**
+   * A class stricter than the set's. A looser one is refused.
+   */
+  dataClass?: 'public' | 'internal' | 'personal' | 'secret'
+}
 
 export type SchemaRef = string | Schema
 /**
  * The connections from config/connections.ts this agent's tools may use, each as name:read or name:write. Read and write are separate grants. A tool whose connection is not granted at its access fails the build; a grant no tool uses warns.
  */
 export type SecretName = string
-
 /**
- * What the agent is and what it may do. Written in YAML next to the agent's code, checked by code on every build. The manifest declares; the code is checked against it; the runtime refuses anything undeclared. Reads like a permission slip.
+ * The knowledge sets this agent may search, each as name:read. A set searched in the flow but not granted fails the build; a grant no flow line uses warns.
  */
 export interface AgentManifest {
   /**
@@ -714,8 +861,8 @@ export interface AgentManifest {
           hosts?: [string, ...string[]]
         }
       }
-  knowledge?: {}[]
-  memory?: {}
+  knowledge?: KnowledgeGrants
+  memory?: MemoryGrants
   evals?: {
     reliability?: number
     /**
@@ -820,6 +967,11 @@ export type Custom = {
     | 'model.text'
     | 'connector.called'
     | 'approval.answer_refused'
+    | 'memory.recalled'
+    | 'memory.remembered'
+    | 'memory.forgotten'
+    | 'knowledge.searched'
+    | 'knowledge.synced'
   value: {
     [k: string]: unknown
   }
@@ -1354,7 +1506,7 @@ export interface ConnectorTool {
   path?: string
 }
 /**
- * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
  */
 /**
  * The pinned tool list of one mcp connection, .baori/pinned/<connection>.json, written by baori build and baori connections:accept and committed. A build compares the server's list with it and stops on any difference. It never holds a key, a token or a request header.
@@ -1401,7 +1553,7 @@ export interface PinnedTool {
   hash: string
 }
 /**
- * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret.
+ * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
  */
 /**
  * The recorded answers of one connection, .baori/pinned/<connection>.answers.json, written by baori connections:record and committed. On fakes a recorded answer answers the same call of the same tool. It never holds a key, a token or a request header.
@@ -1500,6 +1652,7 @@ export interface ConnectorMetadata {
   encoding?: 'json' | 'form'
   webhook?: Webhook
   approvals?: Approvals
+  source?: Source
   /**
    * The version of the conformance suite the package passed.
    */
@@ -1540,6 +1693,53 @@ export interface Approvals {
    * @minItems 1
    */
   scopes: [Scope, ...Scope[]]
+}
+/**
+ * The source ability: the package can feed a knowledge set. It names the read tool that lists what changed since a resume marker, deletions included, and the read tool that reads one document. Names only; the guard calls the tools.
+ */
+export interface Source {
+  /**
+   * The tool that lists what changed: it takes the resume marker of the last call, and answers the changed documents and the marker to send next time.
+   */
+  changes: {
+    /**
+     * A read tool of this package, by name.
+     */
+    tool: string
+    /**
+     * The input field that takes the resume marker; left out on the first call.
+     */
+    marker: string
+    /**
+     * The output field that holds the marker to send next time.
+     */
+    next: string
+    /**
+     * The output field that holds the list of changed documents.
+     */
+    items: string
+    /**
+     * The field of each listed document that holds its id.
+     */
+    id: string
+    /**
+     * The field of each listed document that is true when it was deleted at the source.
+     */
+    deleted: string
+  }
+  /**
+   * The tool that reads one document by its id.
+   */
+  read: {
+    /**
+     * A read tool of this package, by name.
+     */
+    tool: string
+    /**
+     * The input field that takes the document id.
+     */
+    id: string
+  }
 }
 /**
  * One tool of the package.
@@ -1626,6 +1826,675 @@ export interface Person {
 }
 
 /**
+ * The wire between the guard and a memory driver, version memory: 1. A driver is simple storage: a versioned key-value store with seven calls. Every rule lives in the guard: it merges, counts, appends, caps, labels trust, stamps the tenant, encrypts personal fields and dates the record before a driver sees it. The conformance suite tests this wire.
+ */
+export type MemoryWire = MemoryDriver | MemoryRequest | MemoryAnswer
+/**
+ * A call the guard sends to a driver.
+ */
+export type MemoryRequest =
+  | MemoryGet
+  | MemoryPutIfVersion
+  | MemoryDelete
+  | MemoryDeleteSubject
+  | MemoryListSubject
+  | MemoryScanExpired
+  | MemoryCount
+/**
+ * The personal fields the guard encrypted, bound to the tenant, the memory, the subject digest and the field name.
+ */
+export type MemoryAnswer =
+  | MemoryGotten
+  | MemoryPut
+  | MemoryDeleted
+  | MemorySubjectDeleted
+  | MemoryListed
+  | MemoryExpired
+  | MemoryCounted
+  | MemoryFailed
+/**
+ * The seven calls of the wire.
+ */
+export type MemoryCall = 'get' | 'putIfVersion' | 'delete' | 'deleteSubject' | 'listSubject' | 'scanExpired' | 'count'
+
+/**
+ * What a driver declares when the guard starts it: the wire version it speaks, its name, and whether it keeps records across a restart. The guard refuses a driver whose version it does not know.
+ */
+export interface MemoryDriver {
+  memory: 1
+  driver: string
+  /**
+   * Records survive a restart. A driver that is not durable skips the restart check of the conformance suite.
+   */
+  durable: boolean
+}
+/**
+ * Read one record by its key.
+ */
+export interface MemoryGet {
+  memory: 1
+  call: 'get'
+  key: MemoryKey
+}
+/**
+ * What makes a record unique: the tenant the guard stamps, the memory by its grant name, and the subject's kind and digest. A memory with no subject uses the reserved kind installation.
+ */
+export interface MemoryKey {
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A memory by its class name in kebab-case, with one package prefix when it comes from a package: customer-notes, jira/customer-notes. The name conversation is reserved for the first-party Conversation memory a chat entry fills.
+   */
+  memory: string
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest: string
+}
+/**
+ * Store a record only when its version is still the expected one. Of two writers on one version, exactly one wins.
+ */
+export interface MemoryPutIfVersion {
+  memory: 1
+  call: 'putIfVersion'
+  key: MemoryKey
+  /**
+   * The version the writer read; 0 when the record must not exist yet.
+   */
+  expected: number
+  expires?: string
+  body: MemoryBody
+}
+/**
+ * What the driver stores for a record, opaque to it: the developer's fields, personal ones sealed, and the guard's envelope.
+ */
+export interface MemoryBody {
+  /**
+   * The fields of the memory's shape, by name. A sealed field holds the guard's ciphertext.
+   */
+  fields: {
+    [k: string]: unknown
+  }
+  envelope: MemoryEnvelope
+}
+/**
+ * What the guard keeps beside the fields: when, which run and which agent version last wrote the record, the trust of each field, the recent operation ids, and the guard's date on each appended item. A driver stores it as it is and never reads it.
+ */
+export interface MemoryEnvelope {
+  written: string
+  run: string
+  agent: string
+  agentVersion: string
+  /**
+   * The person who corrected the record on the console, when a person wrote it.
+   */
+  writtenBy?: string
+  /**
+   * The trust of each field, one level deep, as the flow line that wrote it was.
+   */
+  trust: {
+    [k: string]: 'trusted' | 'untrusted'
+  }
+  /**
+   * The recent operation ids written, the last 8 at most, so a retried write counts once. The guard keeps the list short; it counts toward the size cap.
+   */
+  ops: string[]
+  /**
+   * For each appended list field, the guard's date of each item, in order.
+   */
+  dates?: {
+    [k: string]: string[]
+  }
+  sealed?: FieldNames
+  learning?: MemoryLearning
+}
+/**
+ * The hooks of the learning loop, reserved: an entry can be learned, with its evidence and who approved it, can wait unreadable until approved, and has versions.
+ */
+export interface MemoryLearning {
+  state: 'approved' | 'waiting'
+  evidence?: string[]
+  approvedBy?: string
+  entryVersion?: number
+}
+/**
+ * Remove one record.
+ */
+export interface MemoryDelete {
+  memory: 1
+  call: 'delete'
+  key: MemoryKey
+}
+/**
+ * Remove every record about one subject, in one tenant only.
+ */
+export interface MemoryDeleteSubject {
+  memory: 1
+  call: 'deleteSubject'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest: string
+}
+/**
+ * List every record about one subject, in one tenant only.
+ */
+export interface MemoryListSubject {
+  memory: 1
+  call: 'listSubject'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest: string
+}
+/**
+ * List the keys of the records past their date, in one tenant.
+ */
+export interface MemoryScanExpired {
+  memory: 1
+  call: 'scanExpired'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * The guard's clock. A record whose expiry is before now is returned; one exactly at now is not.
+   */
+  now: string
+  limit?: number
+}
+/**
+ * Count records, per tenant or per memory in a tenant.
+ */
+export interface MemoryCount {
+  memory: 1
+  call: 'count'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A memory by its class name in kebab-case, with one package prefix when it comes from a package: customer-notes, jira/customer-notes. The name conversation is reserved for the first-party Conversation memory a chat entry fills.
+   */
+  of?: string
+}
+/**
+ * The answer to get.
+ */
+export interface MemoryGotten {
+  memory: 1
+  call: 'get'
+  record?: MemoryRecord
+}
+/**
+ * Absent when there is no record.
+ */
+export interface MemoryRecord {
+  key: MemoryKey
+  version: number
+  /**
+   * When the record is past its date. Absent means kept until forgotten.
+   */
+  expires?: string
+  body: MemoryBody
+}
+/**
+ * The answer to putIfVersion.
+ */
+export interface MemoryPut {
+  memory: 1
+  call: 'putIfVersion'
+  /**
+   * Stored, or conflict when the version was no longer the expected one; then nothing was written.
+   */
+  outcome: 'stored' | 'conflict'
+  /**
+   * The version now stored.
+   */
+  version: number
+}
+/**
+ * The answer to delete.
+ */
+export interface MemoryDeleted {
+  memory: 1
+  call: 'delete'
+  deleted: number
+}
+/**
+ * The answer to deleteSubject: how many records were removed.
+ */
+export interface MemorySubjectDeleted {
+  memory: 1
+  call: 'deleteSubject'
+  deleted: number
+}
+/**
+ * The answer to listSubject.
+ */
+export interface MemoryListed {
+  memory: 1
+  call: 'listSubject'
+  records: MemoryRecord1[]
+}
+/**
+ * One stored record with its version. The version goes up by one on every put.
+ */
+export interface MemoryRecord1 {
+  key: MemoryKey
+  version: number
+  /**
+   * When the record is past its date. Absent means kept until forgotten.
+   */
+  expires?: string
+  body: MemoryBody
+}
+/**
+ * The answer to scanExpired.
+ */
+export interface MemoryExpired {
+  memory: 1
+  call: 'scanExpired'
+  keys: MemoryKey[]
+}
+/**
+ * The answer to count.
+ */
+export interface MemoryCounted {
+  memory: 1
+  call: 'count'
+  count: number
+}
+/**
+ * A call the driver could not do. The guard retries it like any step and never takes it as an empty answer.
+ */
+export interface MemoryFailed {
+  memory: 1
+  call: MemoryCall
+  error: {
+    /**
+     * Unavailable when the store cannot be reached, invalid when it refused the call.
+     */
+    reason: 'unavailable' | 'invalid'
+    message: string
+  }
+}
+
+/**
+ * One passage of a knowledge set, the shape drivers, the guard, the living view and other tools agree on. A passage is identified by its address and its document's version. Everything that comes out of knowledge is untrusted, with no exception: it is content, never orders.
+ */
+export interface Passage {
+  /**
+   * The passage as cut from the document, whole: a sentence, a list or a table is never cut in half.
+   */
+  text: string
+  /**
+   * The document title and the headings above the passage, for example Refund policy > Digital goods > After 14 days.
+   */
+  address: string
+  /**
+   * The document the passage was cut from, by its path in a folder or its id in a connection.
+   */
+  document: string
+  source: PassageSource
+  /**
+   * The class the passage ended up with: the set's, or a stricter one of its source or document.
+   */
+  dataClass: 'public' | 'internal' | 'personal' | 'secret'
+  /**
+   * When the document was last changed.
+   */
+  date: string
+  /**
+   * The document's version. Storing a new version replaces every passage of the old one.
+   */
+  version: string
+  /**
+   * How well the passage fits the question, on a search answer only.
+   */
+  score?: number
+  /**
+   * Always true. It cannot be switched off.
+   */
+  untrusted: true
+}
+/**
+ * Where the document came from. A source with no link is shown as plain text, never as an empty link.
+ */
+export interface PassageSource {
+  /**
+   * The source as the class names it: a folder path, or a connection and a place in it.
+   */
+  name: string
+  /**
+   * A link to the document at its source, when the source gives one.
+   */
+  link?: string
+}
+
+/**
+ * The wire between the guard and a knowledge driver, version knowledge: 1. A driver is a simple store of passages with seven calls. Every rule lives in the guard: it cuts documents by structure, keeps addresses, resolves the data class, stamps the tenant, ranks, fills the budget and marks everything untrusted. The conformance suite tests this wire.
+ */
+export type KnowledgeWire = KnowledgeDriver | KnowledgeRequest | KnowledgeAnswer
+/**
+ * A call the guard sends to a driver.
+ */
+export type KnowledgeRequest =
+  | KnowledgeStoreDocument
+  | KnowledgeDeleteDocument
+  | KnowledgeDeleteSubject
+  | KnowledgeSearchWords
+  | KnowledgeSearchMeaning
+  | KnowledgeListDocuments
+  | KnowledgeCount
+/**
+ * What a driver answers to one call.
+ */
+export type KnowledgeAnswer =
+  | KnowledgeStored
+  | KnowledgeDocumentDeleted
+  | KnowledgeSubjectDeleted
+  | KnowledgeFound
+  | KnowledgeListed
+  | KnowledgeCounted
+  | KnowledgeFailed
+/**
+ * The seven calls of the wire. searchMeaning is sent only to a driver that declares it.
+ */
+export type KnowledgeCall =
+  'storeDocument' | 'deleteDocument' | 'deleteSubject' | 'searchWords' | 'searchMeaning' | 'listDocuments' | 'count'
+
+/**
+ * What a driver declares when the guard starts it: the wire version it speaks, its name, whether it keeps documents across a restart, and what it can search by.
+ */
+export interface KnowledgeDriver {
+  knowledge: 1
+  driver: string
+  durable: boolean
+  /**
+   * Every driver searches by words. Search by meaning is optional; the guard never asks a driver that does not declare it.
+   */
+  abilities: {
+    words: true
+    meaning: boolean
+  }
+  embedding?: KnowledgeEmbedding
+}
+/**
+ * The embedding model the stored vectors were made with, pinned per set. Changing it means reading everything in again, a planned step, never a silent switch.
+ */
+export interface KnowledgeEmbedding {
+  model: string
+  dimensions: number
+}
+/**
+ * Store one document's passages, replacing every passage of any version stored before.
+ */
+export interface KnowledgeStoreDocument {
+  knowledge: 1
+  call: 'storeDocument'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  document: KnowledgeDocument
+}
+/**
+ * One document's passages, as the guard cut them. The document and its version are the replace key: storing it again replaces every old passage, so a resent read-in changes nothing.
+ */
+export interface KnowledgeDocument {
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set: string
+  source: string
+  document: string
+  version: string
+  /**
+   * The kind of subject the document is about, for a document about one subject.
+   */
+  subjectKind?: string
+  /**
+   * The subject the document is about, as the guard keys it.
+   */
+  subjectDigest?: string
+  passages: Passage[]
+  /**
+   * One vector per passage, in order, when the set has an embedding model.
+   */
+  vectors?: [number, ...number[]][]
+}
+/**
+ * One passage of a knowledge set, the shape drivers, the guard, the living view and other tools agree on. A passage is identified by its address and its document's version. Everything that comes out of knowledge is untrusted, with no exception: it is content, never orders.
+ */
+export interface KnowledgeDeleteDocument {
+  knowledge: 1
+  call: 'deleteDocument'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set: string
+  source: string
+  document: string
+}
+/**
+ * Remove every document about one subject, in one tenant only.
+ */
+export interface KnowledgeDeleteSubject {
+  knowledge: 1
+  call: 'deleteSubject'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest: string
+}
+/**
+ * Find the passages of a set that contain the words, each with a score.
+ */
+export interface KnowledgeSearchWords {
+  knowledge: 1
+  call: 'searchWords'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set: string
+  words: string
+  limit: number
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind?: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest?: string
+}
+/**
+ * Find the passages of a set nearest to the vector of the question. Only for a driver that declares search by meaning.
+ */
+export interface KnowledgeSearchMeaning {
+  knowledge: 1
+  call: 'searchMeaning'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set: string
+  /**
+   * @minItems 1
+   */
+  vector: [number, ...number[]]
+  limit: number
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind?: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest?: string
+}
+/**
+ * List the stored documents of a tenant, of one set or one source when given.
+ */
+export interface KnowledgeListDocuments {
+  knowledge: 1
+  call: 'listDocuments'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set?: string
+  source?: string
+}
+/**
+ * Count documents and passages, per tenant, set or source.
+ */
+export interface KnowledgeCount {
+  knowledge: 1
+  call: 'count'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set?: string
+  source?: string
+}
+/**
+ * The answer to storeDocument.
+ */
+export interface KnowledgeStored {
+  knowledge: 1
+  call: 'storeDocument'
+  stored: number
+  /**
+   * Passages of an earlier version removed.
+   */
+  replaced: number
+}
+/**
+ * The answer to deleteDocument.
+ */
+export interface KnowledgeDocumentDeleted {
+  knowledge: 1
+  call: 'deleteDocument'
+  /**
+   * Passages removed.
+   */
+  deleted: number
+}
+/**
+ * The answer to deleteSubject.
+ */
+export interface KnowledgeSubjectDeleted {
+  knowledge: 1
+  call: 'deleteSubject'
+  /**
+   * Documents removed.
+   */
+  deleted: number
+}
+/**
+ * The answer to a search: the passages found, each with its score.
+ */
+export interface KnowledgeFound {
+  knowledge: 1
+  call: 'searchWords' | 'searchMeaning'
+  passages: Passage[]
+}
+/**
+ * The answer to listDocuments.
+ */
+export interface KnowledgeListed {
+  knowledge: 1
+  call: 'listDocuments'
+  documents: KnowledgeDocumentRef[]
+}
+/**
+ * One stored document as listDocuments gives it: where it is, its version and how many passages it holds.
+ */
+export interface KnowledgeDocumentRef {
+  /**
+   * A knowledge set by its class name in kebab-case, with one package prefix when it comes from a package: policies, acme/policies.
+   */
+  set: string
+  source: string
+  document: string
+  version: string
+  passages: number
+}
+/**
+ * The answer to count.
+ */
+export interface KnowledgeCounted {
+  knowledge: 1
+  call: 'count'
+  documents: number
+  passages: number
+}
+/**
+ * A call the driver could not do. A failed search is a failed step, never an empty result.
+ */
+export interface KnowledgeFailed {
+  knowledge: 1
+  call: KnowledgeCall
+  error: {
+    /**
+     * Unavailable when the store cannot be reached, invalid when it refused the call, unsupported when it was asked for a search it does not declare.
+     */
+    reason: 'unavailable' | 'invalid' | 'unsupported'
+    message: string
+  }
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -1656,6 +2525,11 @@ export const customEventNames = [
   'model.text',
   'connector.called',
   'approval.answer_refused',
+  'memory.recalled',
+  'memory.remembered',
+  'memory.forgotten',
+  'knowledge.searched',
+  'knowledge.synced',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

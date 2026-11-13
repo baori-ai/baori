@@ -205,7 +205,7 @@ Fakes for every kind of step, keyed by class: `AI.fake(ClassifyTicket, { type: '
 agents/<name>/agent.ts, agent.yaml, samples.json (optional; samples are generated from the input schema by default)
 steps/, tools/, approvals/, notifications/, events/, fakes/, prompts/, skills/
 routes/agents.ts        ways in (after the slice)
-baori.config.ts         project defaults (store, default channels, model tiers), optional
+baori.config.ts         project defaults (store, default channels, model tiers, memory keepDays per environment), optional
 ```
 
 Nothing a user writes carries the brand name, so a rename never touches their code.
@@ -309,7 +309,7 @@ Requirements:
 
 - Packaging: the user gets a package, not a language. One output: an OCI image (Go runtime plus compiled agent code, no Dockerfile to write) plus the manifest, the compiled plan and the eval receipt. Every image exposes the same interface: invoke, health, the event stream, an MCP server. Hardened by default: not root, read-only, no shell, one port, secrets injected by name, network locked to declared hosts, signed and unchangeable images tagged by version, Intel and ARM.
 - Targets that run it take the image (Docker host, Kubernetes, Bedrock AgentCore, Cloud Run); targets that call it (n8n, Zapier, Make, Slack, Claude, ChatGPT) take the endpoint plus a generated connector. Docker first; a compose setup for a single server; Kubernetes later.
-- Deployment settings live on the platform, set through deploy questions or the dashboard, no file to write; local proposes, production decides; every change is part of a release, restored by a rollback, audited; an optional export file for teams who want settings in Git; environments production and staging, previews later.
+- Deployment settings live on the platform, set through deploy questions or the dashboard, no file to write; local proposes, production decides; every change is part of a release, restored by a rollback, audited; an optional export file for teams who want settings in Git; environments production and staging, previews later. In the deployment settings the server's memory is called RAM, so the word Memory keeps one meaning (section 19).
 - Default: one container per agent with all its steps; a step gets its own container only when heavy, risky, needs other software or must scale alone; packaging is a deploy-time setting.
 - Scaling: a pool of workers per container; more containers per line of work; scale to zero when quiet.
 - Caching: prompts laid out for provider prompt caching; read-only step results cached per tenant and data class; schemas warmed at deploy; replay and fakes at zero tokens.

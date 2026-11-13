@@ -123,7 +123,7 @@ export function connectionsInConfig(): BuildError {
     'connections-in-config',
     'baori.config.ts still holds a connections block, which now lives in its own file. Move ' +
       `each connection into ${CONNECTIONS_FILE} with defineConnections, and keep only the ` +
-      'namespace in baori.config.ts.',
+      'namespace and the memory retention in baori.config.ts.',
   )
 }
 

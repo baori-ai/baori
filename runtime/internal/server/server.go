@@ -23,6 +23,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
 // maxBodySize bounds every JSON request body.
@@ -57,6 +58,8 @@ type Options struct {
 	Env func(string) string
 	// Answers takes the signed answers of approval channels. Nil serves no answers route.
 	Answers *channels.Desk
+	// Subjects shows and erases a subject. Nil serves no subjects route.
+	Subjects *subjects.Service
 }
 
 // Server holds what the handlers need.
@@ -108,6 +111,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /webhooks/{source}", s.webhook)
 	mux.HandleFunc("POST /webhooks/{connection}/answers", s.answers)
 	mux.HandleFunc("POST /api/channels/{connection}/press", s.press)
+	if s.options.Subjects != nil {
+		mux.Handle("POST /api/subjects/{action}",
+			subjects.Handler(s.options.Subjects, func(r *http.Request) (string, bool) {
+				found := callerOf(r)
+				return found.who(), found.full()
+			}))
+	}
 	mux.HandleFunc("/", s.front)
 	return s.protect(refuseLeaving(s.locked(mux)))
 }

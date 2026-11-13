@@ -37,7 +37,7 @@ func scriptApproval(b *bench) {
 		Map: func(wire.MapRequest) (wire.MapResponse, error) {
 			return wire.MapResponse{
 				Input: map[string]any{orderKey: "1042", amountKey: 140.0},
-				Reads: []string{"order.id", orderTotalRead},
+				Reads: []string{orderIDRead, orderTotalRead},
 			}, nil
 		},
 	})

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io/fs"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -70,14 +71,44 @@ func toolShapes() []shape {
 			Type: events.TypeToolCallResult, ToolCallID: "i", MessageID: "m", Content: "{}", Role: "tool",
 		}},
 		{"custom", events.Custom(events.NameWriteReconciled, map[string]any{
-			"step": step, "operationId": "op", "outcome": "done", "resolvedBy": "person",
+			keyStep: step, "operationId": "op", "outcome": "done", "resolvedBy": "person",
+		})},
+	}
+}
+
+const (
+	keyStep    = "step"
+	policies   = "policies"
+	memoryStep = "notes"
+)
+
+func memoryShapes() []shape {
+	digest := "hmac-sha256:" + strings.Repeat("3c", 32)
+	memory := &events.StepRef{ID: memoryStep, Path: memoryStep, Kind: plan.KindMemory}
+	search := &events.StepRef{ID: policies, Path: policies, Kind: plan.KindKnowledge}
+	value := func(verb string) map[string]any {
+		return map[string]any{
+			keyStep: memory, "memory": "customer-notes", "verb": verb, "subjectKind": "customer",
+			"subjectDigest": digest, "fields": []string{"contacts"}, "wouldRemember": true,
+		}
+	}
+	passage := map[string]any{"id": "Returns > Worn shoes", "version": "v1", "source": "knowledge/policies/returns.md"}
+	return []shape{
+		{"memory recalled", events.Custom(events.NameMemoryRecalled, value(plan.VerbRecall))},
+		{"memory remembered", events.Custom(events.NameMemoryRemembered, value(plan.VerbRemember))},
+		{"memory forgotten", events.Custom(events.NameMemoryForgotten, value(plan.VerbForget))},
+		{"knowledge searched", events.Custom(events.NameKnowledgeSearched, map[string]any{
+			keyStep: search, "set": policies, "passages": []any{passage},
+		})},
+		{"knowledge synced", events.Custom(events.NameKnowledgeSynced, map[string]any{
+			"set": policies, "documents": 5, "passages": 17,
 		})},
 	}
 }
 
 func TestEveryEventShapeValidatesAgainstTheContract(t *testing.T) {
 	s := eventSchema(t)
-	for _, tc := range append(runShapes(), toolShapes()...) {
+	for _, tc := range slices.Concat(runShapes(), toolShapes(), memoryShapes()) {
 		t.Run(tc.name, func(t *testing.T) {
 			event := tc.event
 			event.Timestamp = events.Stamp{Time: time.UnixMilli(5)}
@@ -142,5 +173,30 @@ func TestACostCountsEveryTokenAgainstATokenBudgetAndNoCostCountsNone(t *testing.
 	var none *events.Cost
 	if got := none.Tokens(); got != 0 {
 		t.Errorf("no cost counts %d tokens, want 0", got)
+	}
+}
+
+func TestFr4AMemoryEventWithASubjectIDIsRefusedByTheContract(t *testing.T) {
+	s := eventSchema(t)
+	for _, tc := range memoryShapes() {
+		event := tc.event
+		event.Timestamp = events.Stamp{Time: time.UnixMilli(5)}
+		event.RunID = "run"
+		value := map[string]any{"subjectId": "c-42"}
+		for key, field := range event.Value {
+			value[key] = field
+		}
+		event.Value = value
+		data, err := json.Marshal(event)
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		var decoded any
+		if err := json.Unmarshal(data, &decoded); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if got := s.Validate(decoded); len(got) == 0 {
+			t.Errorf("%s: a subject id must be refused", tc.name)
+		}
 	}
 }

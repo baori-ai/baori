@@ -12,10 +12,12 @@ export interface Line {
 /** A difference allowed by name and place, and how many times. */
 interface Tolerated {
   readonly side: 'example' | 'real'
-  readonly matches: (line: Line, before: Line | undefined) => boolean
+  readonly matches: (line: Line, before: readonly Line[]) => boolean
   readonly count: number
   readonly what: string
 }
+
+const kept = ['customerNotes', 'policies', 'rememberCustomerNotes', 'secondContact']
 
 const tolerated: readonly Tolerated[] = [
   {
@@ -33,15 +35,24 @@ const tolerated: readonly Tolerated[] = [
   {
     side: 'real',
     matches: (line, before) =>
-      line.name === 'notify.sent' && line.path === 'largeRefund' && before?.name === 'notify.sent',
+      line.name === 'notify.sent' &&
+      line.path === 'largeRefund' &&
+      before.some((one) => one.name === 'notify.sent' && one.path === 'largeRefund'),
     count: 1,
     what: 'the outbox notify.sent of the slack via on largeRefund',
   },
   {
     side: 'real',
-    matches: (line, before) => line.name === 'approval.bound' && before?.path === 'largeRefund',
+    matches: (line, before) =>
+      line.name === 'approval.bound' && before.at(-1)?.path === 'largeRefund',
     count: 1,
     what: 'approval.bound on largeRefund',
+  },
+  {
+    side: 'real',
+    matches: (line) => kept.includes(line.path) || line.name === 'knowledge.synced',
+    count: 12,
+    what: 'the memory and knowledge lines the refund flow gained after the example',
   },
 ]
 
@@ -75,7 +86,7 @@ const words = (line: Line): string =>
 function leavingTolerated(lines: readonly Line[], side: Tolerated['side']): Line[] {
   let left = [...lines]
   for (const rule of tolerated.filter((one) => one.side === side)) {
-    const held = left.map((line, index) => rule.matches(line, left[index - 1]))
+    const held = left.map((line, index) => rule.matches(line, left.slice(0, index)))
     const found = held.filter(Boolean).length
     if (found !== rule.count) {
       throw new Error(

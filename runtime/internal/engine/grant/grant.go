@@ -31,3 +31,34 @@ func Refusal(p *plan.Plan, s *plan.Step) error {
 	return fmt.Errorf("%w: %s with %s access, which agent.yaml does not grant. Add %s under connections and build again",
 		ErrNotGranted, head, s.Access, needed)
 }
+
+// MemoryRefusal checks a memory line against the memory grants of its plan: a recall needs read, a remember or a
+// forget needs write, and a write grant reads nothing.
+func MemoryRefusal(p *plan.Plan, s *plan.Step) error {
+	access := accessRead
+	if s.Verb == plan.VerbRemember || s.Verb == plan.VerbForget {
+		access = plan.AccessWrite
+	}
+	needed := s.Memory + ":" + access
+	if slices.Contains(p.Memory, needed) {
+		return nil
+	}
+	return fmt.Errorf("%w: %s runs %s on memory %s, which agent.yaml does not grant. Add %s under memory and build "+
+		"again", ErrNotGranted, p.Agent, s.Verb, s.Memory, needed)
+}
+
+// KnowledgeRefusal checks a search against the knowledge grants of its plan. A set is only ever read by an agent.
+func KnowledgeRefusal(p *plan.Plan, s *plan.Step) error {
+	needed := s.Set + ":" + accessRead
+	if s.Verb == plan.VerbSearch && slices.Contains(p.Knowledge, needed) {
+		return nil
+	}
+	if s.Verb != plan.VerbSearch {
+		return fmt.Errorf("%w: %s runs %s on knowledge %s, and an agent only reads a knowledge set", ErrNotGranted,
+			p.Agent, s.Verb, s.Set)
+	}
+	return fmt.Errorf("%w: %s searches knowledge %s, which agent.yaml does not grant. Add %s under knowledge and "+
+		"build again", ErrNotGranted, p.Agent, s.Set, needed)
+}
+
+const accessRead = "read"

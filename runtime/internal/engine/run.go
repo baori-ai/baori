@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -66,6 +67,8 @@ type runner struct {
 	stretch time.Time
 	// parked is set once an AI step parked at its budget in this stretch.
 	parked bool
+	// hidden holds the subject ids no event or log of the run carries in clear.
+	hidden *hidden.Set
 }
 
 // worker gives the worker this run started on, including after a resume, an answer or a settlement.
@@ -84,6 +87,7 @@ func (e *Engine) load(runID string) (*runner, error) {
 	}
 	top.Budget = raised(top.Budget, run.Raised)
 	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
+	r.hidden = hidden.New(top, e.options.Memory.SubjectKey(), run.Input)
 	r.month = r.monthOf()
 	r.steps = run.Steps
 	if r.month != nil {
@@ -110,7 +114,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 	}
 	r.setStatus(store.RunRunning)
 	r.stretch = r.e.options.Clock.Now()
-	top := frame{scope: r.newScope(r.run.Input), parent: r.run.RootSpan}
+	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput(r.run.Input)), parent: r.run.RootSpan}
 	if sentence := r.monthRefused(); sentence != "" {
 		r.finish(ctx, top.scope, flow{kind: flowFail, message: sentence})
 		return
@@ -118,9 +122,10 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 	r.finish(ctx, top.scope, r.runSteps(ctx, top, r.top.Steps))
 }
 
-// newScope starts a context with the input and the run's actor, which the guard alone decided and so is trusted.
-func (r *runner) newScope(input any) *scope.Scope {
-	context := scope.New(input)
+// newScope starts a context with the input, its untrusted fields as the plan states them (ruling A), and the run's
+// actor, which the guard alone decided and so is trusted.
+func (r *runner) newScope(input any, untrusted []string) *scope.Scope {
+	context := scope.New(input, untrusted)
 	actor := r.run.Actor.OrNone()
 	value := map[string]any{"kind": actor.Kind}
 	if actor.Name != "" {
@@ -224,7 +229,7 @@ func (r *runner) endWithError(final flow) {
 	r.setStatus(store.RunFailed)
 	r.alert()
 	r.e.options.Logger.Error("a run ended with an error",
-		slog.String("runId", r.run.ID), slog.String("code", final.code), slog.String("error", final.message))
+		slog.String("runId", r.run.ID), slog.String("code", final.code), slog.String("error", r.hidden.Text(final.message)))
 	r.append(events.Event{Type: events.TypeRunError, Message: final.message, Code: final.code}, r.rootTrace())
 }
 

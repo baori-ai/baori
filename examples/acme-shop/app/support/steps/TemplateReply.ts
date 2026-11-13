@@ -1,19 +1,24 @@
 import { CodeStep } from 'baori'
 
 import { Reply } from '../schemas/Reply.js'
+import { citation, type Passage } from './citation.js'
 
 interface Facts {
   readonly name: string | undefined
   readonly orderId: string
   readonly amount: number
+  readonly contacts?: number
+  readonly policies?: readonly Passage[]
 }
 
 export class TemplateReply extends CodeStep {
   readonly title = 'Use the template reply'
   readonly output = Reply
 
-  run({ name, orderId, amount }: Facts): { text: string } {
+  run({ name, orderId, amount, contacts = 0, policies }: Facts): { text: string } {
     const greeting = name === undefined ? 'Hello' : `Hello ${name}`
-    return { text: `${greeting}, we refunded ${String(amount)} EUR for order ${orderId}.` }
+    const sorry = contacts > 0 ? ' Sorry you had to write again.' : ''
+    const refunded = `we refunded ${String(amount)} EUR for order ${orderId}.`
+    return { text: `${greeting}, ${refunded}${sorry}${citation(policies)}` }
   }
 }

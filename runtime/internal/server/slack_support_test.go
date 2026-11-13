@@ -135,6 +135,7 @@ func newSlackSite(t *testing.T, sh shape) *slackSite {
 	s.hub = events.NewHub()
 	s.engine = engine.New(engine.Options{
 		Store: s.store, Worker: s.stub, Hub: s.hub, Clock: s.clock, Logger: logger, Channels: s.cards,
+		Memory: shopMemory(), Knowledge: shopKnowledge(),
 	})
 	t.Cleanup(s.engine.Close)
 	plans := server.NewPlans(s.files, s.engine.Check)

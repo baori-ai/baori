@@ -1,0 +1,21 @@
+{"knowledge":1,"driver":"fake","durable":false,"abilities":{"words":true,"meaning":false}}
+{"knowledge":1,"driver":"vectors","durable":true,"abilities":{"words":true,"meaning":true},"embedding":{"model":"mistral:mistral-embed","dimensions":1024}}
+{"knowledge":1,"call":"storeDocument","tenant":"default","document":{"set":"policies","source":"knowledge/policies","document":"returns.md","version":"v1","passages":[{"text":"Shoes worn once can be returned within 30 days if the soles are clean.","address":"Returns > Worn shoes","document":"returns.md","source":{"name":"knowledge/policies","link":"knowledge/policies/returns.md"},"dataClass":"public","date":"2026-11-01T09:00:00Z","version":"v1","untrusted":true},{"text":"Refunds reach the card within five working days.","address":"Returns > Refunds","document":"returns.md","source":{"name":"knowledge/policies"},"dataClass":"internal","date":"2026-11-01T09:00:00Z","version":"v1","untrusted":true}],"vectors":[[0.1,0.2],[0.3,0.4]]}}
+{"knowledge":1,"call":"storeDocument","tenant":"default","document":{"set":"contracts","source":"drive:Contracts","document":"c-42.pdf","version":"7","subjectKind":"customer","subjectDigest":"hmac-sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e","passages":[{"text":"The customer has a two year warranty.","address":"Contract > Warranty","document":"returns.md","source":{"name":"knowledge/policies","link":"knowledge/policies/returns.md"},"dataClass":"personal","date":"2026-11-01T09:00:00Z","version":"v1","untrusted":true}]}}
+{"knowledge":1,"call":"storeDocument","stored":2,"replaced":0}
+{"knowledge":1,"call":"deleteDocument","tenant":"default","set":"policies","source":"knowledge/policies","document":"returns.md"}
+{"knowledge":1,"call":"deleteDocument","deleted":2}
+{"knowledge":1,"call":"deleteSubject","tenant":"default","subjectKind":"customer","subjectDigest":"hmac-sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"}
+{"knowledge":1,"call":"deleteSubject","deleted":1}
+{"knowledge":1,"call":"searchWords","tenant":"default","set":"policies","words":"return worn shoes","limit":20}
+{"knowledge":1,"call":"searchWords","tenant":"default","set":"contracts","words":"warranty","limit":5,"subjectKind":"customer","subjectDigest":"hmac-sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"}
+{"knowledge":1,"call":"searchWords","passages":[{"text":"Shoes worn once can be returned within 30 days if the soles are clean.","address":"Returns > Worn shoes","document":"returns.md","source":{"name":"knowledge/policies","link":"knowledge/policies/returns.md"},"dataClass":"public","date":"2026-11-01T09:00:00Z","version":"v1","untrusted":true,"score":0.82}]}
+{"knowledge":1,"call":"searchMeaning","tenant":"default","set":"policies","vector":[0.1,0.2],"limit":20}
+{"knowledge":1,"call":"searchMeaning","passages":[]}
+{"knowledge":1,"call":"listDocuments","tenant":"default","set":"policies"}
+{"knowledge":1,"call":"listDocuments","documents":[{"set":"policies","source":"knowledge/policies","document":"returns.md","version":"v1","passages":2}]}
+{"knowledge":1,"call":"count","tenant":"default","source":"knowledge/policies"}
+{"knowledge":1,"call":"count","documents":5,"passages":17}
+{"knowledge":1,"call":"searchMeaning","error":{"reason":"unsupported","message":"this driver searches by words only"}}
+{"knowledge":1,"call":"storeDocument","error":{"reason":"invalid","message":"a passage has no address"}}
+{"knowledge":1,"call":"searchWords","error":{"reason":"unavailable","message":"the store did not answer"}}

@@ -1,0 +1,57 @@
+{
+  "id": "D-01M78Y6K9CX2V4QVTT97GCCJ4S",
+  "category": "architecture-path",
+  "title": "Which date-time reading the Go plan check and the contract check share",
+  "context": "TestTheGoCheckAgreesWithCheckPlanOnEveryContractExample fails on main too, not only on this branch. Commit 9695fce (RL-79c6, D-01M77PQ2S5GW7Q938E92WSJ8C1) moved the contract's declaration check (newAjv in packages/contract/src/validate.ts) to ajv-formats fast mode, but runtime/internal/schema/format.go still copies full mode. They now disagree: fast mode refuses '2026-11-04 10:00:00Z' (space) and accepts '2026-02-29T10:00:00Z', month 13, hour 24 and zone +24:00; Go does the reverse. The guard's wait step then parses until with time.Parse(RFC3339), which refuses all of those. Either side can move; each changes what a plan may hold.",
+  "options": [
+    {
+      "option_key": "go-fast",
+      "label": "Make format.go copy fast mode, so the guard accepts what checkPlan accepts (looser guard check: month 13 and hour 24 pass the check and fail later at the wait)",
+      "one_line_preview": "Make format.go copy fast mode, so the guard accepts what checkPlan accepts (looser guard check: month 13 and hour 24 pass the check and fail later at the wait)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "ts-own",
+      "label": "Give the declaration Ajv a project-defined date-time format with the full reading Go has, which RL-79c6 allows; runtimeAjv stays fast mode, the guard check stays as strict as now",
+      "one_line_preview": "Give the declaration Ajv a project-defined date-time format with the full reading Go has, which RL-79c6 allows; runtimeAjv stays fast mode, the guard check stays as strict as now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "go-fast",
+  "created_at": "2026-11-12T22:31:37.004Z",
+  "status": "resolved",
+  "change": "01M782SV179QV8CM8S85ARHES9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles"
+  },
+  "suggestion": {
+    "earlier_id": "D-01M77PQ2S5GW7Q938E92WSJ8C1",
+    "option_key": "go-fast",
+    "reason": "The owner chose fast mode everywhere for date-time in D-01M77PQ2S5GW7Q938E92WSJ8C1; the Go plan check mirrors the contract check and was not moved with it, so the same reason makes Go read date-time in fast mode too.",
+    "at": "2026-11-12T22:31:48.427Z"
+  },
+  "chosen": "ts-own",
+  "rationale": "Owner chose to keep the guard as strict as now; the contract check gets its own date-time format reading dates the way Go does.",
+  "resolved_at": "2026-11-13T02:08:35.566Z",
+  "decision_id": "D-01M78Y6K9CX2V4QVTT97GCCJ4S",
+  "fingerprint": "sha256:d6bf7a5cbf8e52b7a276de97028ef98feedd1ee0d4fc39ecdaef03b793400680",
+  "question": "Which date-time reading the Go plan check and the contract check share",
+  "recommendation_reason": "The owner chose fast mode everywhere for date-time in D-01M77PQ2S5GW7Q938E92WSJ8C1; the Go plan check mirrors the contract check and was not moved with it, so the same reason makes Go read date-time in fast mode too.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M782SV179QV8CM8S85ARHES9",
+  "ttl_until": "2027-02-10T22:31:37.004Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "ts-own",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T02:08:35.566Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to keep the guard as strict as now; the contract check gets its own date-time format reading dates the way Go does."
+  }
+}
