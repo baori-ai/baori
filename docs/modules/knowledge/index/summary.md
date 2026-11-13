@@ -1,6 +1,6 @@
 # Knowledge
 
-**State:** built for folders and the fake connection sources; the Drive, Notion and SharePoint packages and the live source executor follow in run 2. **Code:** `runtime/internal/knowledge` (the guard's rules, the sync and its scheduled run), `packages/baori/src/knowledge` (the `Knowledge` class) and `packages/baori/src/cli/knowledge` (`baori knowledge:sync`). The design is [memory and knowledge](../../../design/memory-and-knowledge.md), sections 6 and 10.
+**State:** built: folders, Google Drive, Notion and SharePoint sources (SharePoint proven on fakes only), search by words on both stores and by meaning on Postgres with pgvector. A changed embedding model is not yet turned into a planned re-read by the sync (TD-01M7AQ8TP1SJ5C8BKCFR88X0NY). **Code:** `runtime/internal/knowledge` (the guard's rules, the sync and its scheduled run), `packages/baori/src/knowledge` (the `Knowledge` class) and `packages/baori/src/cli/knowledge` (`baori knowledge:sync`). The design is [memory and knowledge](../../../design/memory-and-knowledge.md), sections 6 and 10.
 
 ## What it is for
 
@@ -8,9 +8,12 @@ A knowledge set is the one name an agent searches: `.search(Policies).for(questi
 
 ## What exists today
 
-| Feature                                                     | Docs                                                                                                                 |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Reading documents in: the sync, its report and its schedule | [business](../features/sync/business.md), [technical](../features/sync/technical.md), [api](../features/sync/api.md) |
+| Feature                                                     | Docs                                                                                                                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Reading documents in: the sync, its report and its schedule | [business](../features/sync/business.md), [technical](../features/sync/technical.md), [api](../features/sync/api.md)          |
+| Where knowledge and memory are kept: the Postgres drivers   | [business](../features/drivers/business.md), [technical](../features/drivers/technical.md), [api](../features/drivers/api.md) |
+| Where documents come from: the sources                      | [business](../features/sources/business.md), [technical](../features/sources/technical.md), [api](../features/sources/api.md) |
+| Searching a set: words, meaning and shaping                 | [business](../features/search/business.md), [technical](../features/search/technical.md), [api](../features/search/api.md)    |
 
 ## Where it meets the other modules
 
