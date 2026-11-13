@@ -140,6 +140,17 @@ void test('AC-77: an older stream draws no notebook or bookshelf, so an agent wi
   assert.ok(!markup.includes('Notebook'))
 })
 
+void test('AC-77: a stream with a set read in and no search yet draws the bookshelf with its counts', () => {
+  const readIn = reduceAll([
+    custom(1, 'knowledge.synced', { set: 'faq', documents: 3, passages: 12, removed: 1 }),
+  ])
+  const markup = render(Shelves, { run: readIn, rehearsal: false })
+  assert.ok(markup.includes('Bookshelf'))
+  assert.ok(markup.includes('read faq in: 3 documents, 12 passages, 1 removed'))
+  assert.ok(!markup.includes('Notebook'))
+  assert.ok(!markup.includes('searched'))
+})
+
 void test('AC-76: a live recall line says when the record was remembered, from the date the guard sent', () => {
   const recalled = line({ verb: 'recall', lastWritten: now - 3 * DAY })
   assert.equal(

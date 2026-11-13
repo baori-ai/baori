@@ -9,17 +9,18 @@ export interface ShelvesProps {
   readonly rehearsal: boolean
 }
 
-/** The notebook and the bookshelf beside the flow, drawn only for a run that used memory or knowledge. */
+/** The notebook and the bookshelf beside the flow, drawn only for a run that used memory or knowledge or read a set in. */
 export const Shelves = ({ run, rehearsal }: ShelvesProps): ReactElement | null => {
   const { notebook, bookshelf, shelfSynced } = run
-  if (notebook === undefined && bookshelf === undefined) return null
+  const read = shelfSynced ?? []
+  if (notebook === undefined && bookshelf === undefined && read.length === 0) return null
   return (
     <div className="shelves">
       {notebook === undefined ? null : (
         <Notebook lines={notebook} rehearsal={rehearsal} now={run.lastAt} />
       )}
-      {bookshelf === undefined ? null : (
-        <Bookshelf searches={bookshelf} synced={shelfSynced ?? []} />
+      {bookshelf === undefined && read.length === 0 ? null : (
+        <Bookshelf searches={bookshelf ?? []} synced={read} />
       )}
     </div>
   )
