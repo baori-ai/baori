@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { after, before, test } from 'node:test'
 
-import { optInProofs } from './go-proofs/runner.js'
+import { optInProof } from './go-proofs/runner.js'
 import { customOf, planted, shop, ticket, withoutKeys } from './stories/triage-story.js'
 import { finished, startRig, type Rig, type StreamEvent } from './worker-harness.js'
 
@@ -92,10 +92,11 @@ void test('AC-56: the read-in event of a triage run carries counts and outcomes 
       )
 })
 
-optInProofs({
-  'AC-8': [
+void test(
+  'AC-8: no secret, subject id or personal field is in the store files or rows in clear',
+  optInProof(
     'internal/store/embedded/TestAC8AC9NoSecretOrPersonalFieldIsInTheStoreFilesInClear',
     'internal/store/postgres/TestAC4NoSubjectIDOrPersonalFieldIsInMemoryRecordsInClearOnPostgres',
     'internal/store/postgres/TestAC8NoSubjectIDOrPersonalFieldIsInTheRunRowsInClearOnPostgres',
-  ],
-})
+  ),
+)
