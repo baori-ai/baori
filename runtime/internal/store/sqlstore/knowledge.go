@@ -20,11 +20,12 @@ func (s *Store) Knowledge(name string) *Knowledge {
 	return &Knowledge{s: s, name: name}
 }
 
-// Declare says the driver speaks knowledge: 1, keeps its documents across a restart and searches by words.
+// Declare says the driver speaks knowledge: 1, keeps its documents across a restart and searches by words, and by
+// meaning when its store keeps vectors.
 func (k *Knowledge) Declare() wire.Declaration {
 	return wire.Declaration{
 		Knowledge: wire.Version, Driver: k.name, Durable: true,
-		Abilities: wire.Abilities{Words: true},
+		Abilities: wire.Abilities{Words: true, Meaning: k.s.vectors != nil},
 	}
 }
 
@@ -56,15 +57,28 @@ func (k *Knowledge) insert(ctx context.Context, tx *sql.Tx, tenant string, docum
 	if err != nil {
 		return writeErr(err)
 	}
+	vectors := k.s.vectors != nil && len(document.Vectors) > 0
+	if vectors {
+		if _, err := k.checkVectors(ctx, tx, tenant, document); err != nil {
+			return err
+		}
+	}
 	for at, passage := range document.Passages {
 		body, err := encode(passage)
 		if err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, k.s.q(`INSERT INTO knowledge_passages (document_id, tenant, kset, ord, words, body)
-			VALUES (?, ?, ?, ?, ?, ?)`), id, tenant, document.Set, at, passage.Address+" "+passage.Text, body)
+		var kept int64
+		err = tx.QueryRowContext(ctx, k.s.q(`INSERT INTO knowledge_passages (document_id, tenant, kset, ord, words, body)
+			VALUES (?, ?, ?, ?, ?, ?) RETURNING id`), id, tenant, document.Set, at, passage.Address+" "+passage.Text,
+			body).Scan(&kept)
 		if err != nil {
 			return writeErr(err)
+		}
+		if vectors {
+			if err := k.keepVector(ctx, tx, kept, document.Vectors[at]); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

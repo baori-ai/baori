@@ -14,8 +14,14 @@ optInProofs({
     `${sqlstore}TestAC2TheSharedSQLKnowledgeTablesPassTheDriverSuite`,
     `${postgres}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnPostgres`,
     `${postgres}TestAC10AC19MemoryConformanceDriverChecksOnPostgres`,
+    `?${postgres}TestAC2Check7APostgresStoreWithVectorsGivesTheNearestPassagesFirst`,
   ],
-  'AC-3': [`${embedded}TestAC3TheEmbeddedStoreDeclaresWordsOnly`],
+  'AC-3': [
+    `${embedded}TestAC3TheEmbeddedStoreDeclaresWordsOnly`,
+    `?${postgres}TestAC3APostgresWithoutTheVectorExtensionDeclaresWordsOnlyAndSearchesByWords`,
+  ],
+  'AC-31': [`?${postgres}TestAC31AC33VectorsOfAnotherDimensionNeverMixIntoASet`],
+  'AC-37': [`?${postgres}TestAC37ErasingASubjectLeavesNoVectorRowOnPostgres`],
   'AC-4': [`${postgres}TestAC4NoSubjectIDOrPersonalFieldIsInMemoryRecordsInClearOnPostgres`],
   'AC-15': [
     `${sqlstore}TestAC15TheWordsOfAQuestionAreLettersAndDigitsOnly`,
