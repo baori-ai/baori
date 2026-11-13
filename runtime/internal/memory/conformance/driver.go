@@ -162,8 +162,9 @@ func listSubject(t *testing.T, d wire.Driver) {
 
 func scanExpired(t *testing.T, d wire.Driver) {
 	t.Helper()
-	past, future := noonOf().Add(-time.Hour), noonOf().Add(time.Hour)
+	past, now, future := noonOf().Add(-time.Hour), noonOf(), noonOf().Add(time.Hour)
 	put(t, d, keyOf(tenantA, notes, "old"), 0, &past)
+	put(t, d, keyOf(tenantA, notes, "at"), 0, &now)
 	put(t, d, keyOf(tenantA, notes, "new"), 0, &future)
 	put(t, d, keyOf(tenantA, notes, "kept"), 0, nil)
 	put(t, d, keyOf(tenantB, notes, "old"), 0, &past)

@@ -50,7 +50,8 @@ func (e *Engine) WatchExpiry(ctx context.Context) {
 }
 
 // ExpireDue tells people of every reminder and escalation that has come due, then stops every run whose approval is
-// past its deadline, and every run parked at its budget past the park setting's wait.
+// past its deadline, and every run parked at its budget past the park setting's wait, and removes the memory records
+// past their date.
 func (e *Engine) ExpireDue() error {
 	pending, err := e.options.Store.PendingApprovals()
 	if err != nil {
@@ -61,7 +62,7 @@ func (e *Engine) ExpireDue() error {
 	for _, approval := range pending {
 		found = append(found, e.nudge(approval.ID, now), e.expire(approval.ID, now))
 	}
-	found = append(found, e.stopUnanswered(now))
+	found = append(found, e.stopUnanswered(now), e.options.Memory.Sweep(context.Background(), now))
 	return errors.Join(found...)
 }
 
