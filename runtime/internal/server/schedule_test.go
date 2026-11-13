@@ -1,6 +1,8 @@
 package server_test
 
 import (
+	"bytes"
+	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
@@ -9,6 +11,10 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -70,5 +76,48 @@ func TestAC35ASkippedTimeShowsInTheRunListWithItsReason(t *testing.T) {
 	}
 	if err := s.server.Scheduled().StartScheduled(entries.Route{Kind: entries.KindSchedule, Agent: "nobody"}); err == nil {
 		t.Error("a schedule of an unknown agent started")
+	}
+}
+
+func TestAC7AC52ASyncRouteSyncsItsSetOnTheClockAndASyncStillRunningSkipsTheTime(t *testing.T) {
+	var logs bytes.Buffer
+	at := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	set := &plan.Step{
+		ID: "policies", Kind: plan.KindKnowledge, Set: "policies", Verb: plan.VerbSearch, DataClass: "internal",
+		Sources: []plan.KnowledgeSource{{Kind: plan.SourceFolder, Location: "knowledge/policies"}},
+	}
+	service := &syncs.Service{
+		Driver: knowledgefake.New(), Audit: slog.New(slog.NewJSONHandler(&logs, nil)),
+		Folders: fstest.MapFS{"knowledge/policies/returns.md": &fstest.MapFile{
+			Data: []byte("# Returns\n\nWithin 30 days.\n"), ModTime: at,
+		}},
+		Sets: func(name string) (*plan.Step, bool) { return set, name == "policies" },
+	}
+	source := entries.NewSource("")
+	route := entries.Route{
+		Kind: entries.KindSync, Set: "policies", Address: "hourly UTC", Agent: "refund", File: "entries/sync.ts",
+		Auth: entries.Auth{Kind: entries.AuthKey}, Schedule: &entries.Schedule{Cadence: "hourly", Zone: "UTC"},
+	}
+	source.Set(&entries.Table{Routes: []entries.Route{route}})
+	s := newSiteWith(t, func(o *server.Options) { o.Syncs, o.Entries = service, source })
+	scheduled := s.server.Scheduled()
+	if got := scheduled.Routes(); len(got) != 1 || got[0].Kind != entries.KindSync {
+		t.Fatalf("got %+v, want the sync route", got)
+	}
+	if scheduled.StillGoing(route) {
+		t.Error("a sync that is not running is still going")
+	}
+	if err := scheduled.StartScheduled(route); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(logs.String(), `"trigger":"schedule"`) || !strings.Contains(logs.String(), `"documents":1`) {
+		t.Fatalf("the scheduled sync was not audited: %s", logs.String())
+	}
+	if err := scheduled.StartScheduled(entries.Route{Kind: entries.KindSync, Set: "other"}); err == nil {
+		t.Error("a sync of an unknown set started")
+	}
+	none := newSiteWith(t, func(o *server.Options) { o.Entries = source })
+	if got := none.server.Scheduled().Routes(); len(got) != 0 {
+		t.Errorf("a guard with no knowledge store routes %+v", got)
 	}
 }

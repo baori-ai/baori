@@ -27,6 +27,10 @@ const (
 // ErrSyncing marks a sync of a set that another sync of it is running.
 var ErrSyncing = errors.New("a sync of this set is already running")
 
+// ErrOverBudget is what an embedder gives when the month budget left cannot hold a document's embeddings: the
+// document is kept for search by words and its passages wait for a later sync.
+var ErrOverBudget = errors.New("the month budget left cannot hold these embeddings")
+
 // Embedder gives a vector for each text and what the call cost, within the budget the guard holds for it.
 type Embedder func(ctx context.Context, texts []string) ([][]float64, *events.Cost, error)
 
@@ -163,12 +167,18 @@ func (p *Planned) flag(set *plan.Step, doc wire.Document) {
 func (p *Planned) tokens() int {
 	total := 0
 	for _, doc := range p.store {
-		if !p.embed[doc.Document] {
-			continue
+		if p.embed[doc.Document] {
+			total += WorstTokens(textsOf(doc))
 		}
-		for _, passage := range doc.Passages {
-			total += len(passage.Address) + len(passage.Text) + 8
-		}
+	}
+	return total
+}
+
+// WorstTokens is the most input tokens a call embedding these texts can be charged: never fewer than their bytes.
+func WorstTokens(texts []string) int {
+	total := 0
+	for _, text := range texts {
+		total += len(text) + 7
 	}
 	return total
 }
@@ -183,6 +193,9 @@ type Applied struct {
 	Removed   int
 	Cost      *events.Cost
 	Outcome   string
+	// OverBudget counts the waiting passages the month budget could not hold, and Reason says why they wait.
+	OverBudget int
+	Reason     string
 }
 
 // Apply stores the new and changed documents, each in one transaction, then removes the deleted ones, so a sync
@@ -218,11 +231,17 @@ func (p Planned) keep(ctx context.Context, driver wire.Driver, embed Embedder, d
 		if embed != nil {
 			vectors, cost, err := embed(ctx, textsOf(doc))
 			applied.Cost = addCost(applied.Cost, cost)
-			if err != nil {
+			switch {
+			case errors.Is(err, ErrOverBudget):
+				applied.Waiting += len(doc.Passages)
+				applied.OverBudget += len(doc.Passages)
+				applied.Reason = ErrOverBudget.Error()
+			case err != nil:
 				return fmt.Errorf("embedding %s: %w", doc.Document, err)
+			default:
+				stored.Version, stored.Vectors = doc.Version, vectors
+				applied.Embedded += len(doc.Passages)
 			}
-			stored.Version, stored.Vectors = doc.Version, vectors
-			applied.Embedded += len(doc.Passages)
 		} else {
 			applied.Waiting += len(doc.Passages)
 		}
@@ -253,6 +272,9 @@ func (p Planned) Event(applied Applied) map[string]any {
 	}
 	if p.Report.PersonalOverride {
 		value["personalOverride"] = true
+	}
+	if applied.OverBudget > 0 {
+		value["overBudget"], value["reason"] = applied.OverBudget, applied.Reason
 	}
 	if applied.Cost != nil {
 		value["cost"] = applied.Cost

@@ -1,0 +1,75 @@
+package syncs
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/knowledge"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+)
+
+// Payer is the agent whose month budget pays for a scheduled sync's embeddings, and that budget.
+type Payer struct {
+	Agent string
+	Month *plan.Envelope
+}
+
+// Scheduled runs a sync the clock started: it reads only what is new, changed or waiting, and embeds a document only
+// when the payer's month budget left holds its worst case at the pinned rate. A document the budget cannot hold is
+// kept for search by words and its passages wait, with the reason in the audit. Nothing unchanged is embedded again,
+// so a changed embedding model never starts a full re-read on the schedule.
+func (s *Service) Scheduled(ctx context.Context, name string, payer Payer) (Applied, error) {
+	set, err := s.lock(name)
+	if err != nil {
+		return Applied{}, err
+	}
+	defer s.unlock(name)
+	planned, err := knowledge.Plan(ctx, s.Driver, set, s.sourcesOf(set), s.pricingOf(set))
+	if err != nil {
+		return Applied{}, err
+	}
+	applied, err := planned.Apply(ctx, s.Driver, s.metered(set, payer))
+	event := planned.Event(applied)
+	event["trigger"] = "schedule"
+	s.audit(ctx, event)
+	return Applied{Report: planned.Report, Applied: applied}, err
+}
+
+// Running says whether a sync of the set is running now.
+func (s *Service) Running(name string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.running[name]
+}
+
+// metered is the set's embedder behind the payer's month budget: each call reserves its worst case first, then
+// settles what it cost. With no spend record or no embedder nothing is embedded.
+func (s *Service) metered(set *plan.Step, payer Payer) knowledge.Embedder {
+	pricing := s.pricingOf(set)
+	if s.Embed == nil || s.Spend == nil || pricing == nil {
+		return nil
+	}
+	embed := s.Embed(set)
+	if embed == nil {
+		return nil
+	}
+	now := s.Now
+	if now == nil {
+		now = time.Now
+	}
+	month := &ledger.Spend{Store: s.Spend, Agent: payer.Agent, Run: "sync_" + set.Set, Limit: payer.Month, Now: now}
+	calls := 0
+	return func(ctx context.Context, texts []string) ([][]float64, *events.Cost, error) {
+		calls++
+		call := fmt.Sprintf("sync_%s_%d_%d", set.Set, now().UnixNano(), calls)
+		if refusal := month.Reserve(call, "sync:"+set.Set, pricing.Cost(knowledge.WorstTokens(texts))); refusal != nil {
+			return nil, nil, knowledge.ErrOverBudget
+		}
+		vectors, cost, err := embed(ctx, texts)
+		month.Settle(call, cost, false)
+		return vectors, cost, err
+	}
+}

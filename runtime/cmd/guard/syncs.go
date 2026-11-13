@@ -21,8 +21,8 @@ func syncsOf(s serving, plans *server.Plans, p engineParts) *syncs.Service {
 		return nil
 	}
 	meaning := p.knowledge.Meaning
-	return &syncs.Service{
-		Driver: p.knowledge.Driver, Folders: os.DirFS("."), Audit: s.logger,
+	service := &syncs.Service{
+		Driver: p.knowledge.Driver, Folders: os.DirFS("."), Audit: s.logger, Spend: p.spend,
 		Sets: func(name string) (*plan.Step, bool) { return setIn(plans, name) },
 		Pricing: func(set *plan.Step) *knowledge.Pricing {
 			model, ok := pinnedOf(meaning, set)
@@ -39,6 +39,10 @@ func syncsOf(s serving, plans *server.Plans, p engineParts) *syncs.Service {
 			return embedderOf(meaning.Embedders[model.Connection], model)
 		},
 	}
+	if s.clock != nil {
+		service.Now = s.clock.Now
+	}
+	return service
 }
 
 func pinnedOf(meaning *knowledgestep.Meaning, set *plan.Step) (models.Embedding, bool) {

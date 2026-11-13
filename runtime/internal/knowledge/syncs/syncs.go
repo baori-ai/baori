@@ -11,10 +11,12 @@ import (
 	"io/fs"
 	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // AuditMessage is the log message of every sync the guard applies.
@@ -35,6 +37,10 @@ type Service struct {
 	Embed   func(set *plan.Step) knowledge.Embedder
 	Sources func(set *plan.Step) []knowledge.Reader
 	Audit   *slog.Logger
+	// Spend is the month spend record a scheduled sync's embeddings count against. Nil embeds nothing on a schedule.
+	Spend store.Spend
+	// Now is the time a scheduled sync's spend is recorded at. Nil reads the system clock.
+	Now func() time.Time
 
 	mu      sync.Mutex
 	running map[string]bool
