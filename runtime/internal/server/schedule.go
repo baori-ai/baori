@@ -1,12 +1,14 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -24,13 +26,23 @@ func entryOf(route entries.Route) string {
 	return route.Kind + " " + route.Address
 }
 
-// Routes are the schedule routes routed now, swapped with the plans.
+// Routes are the schedule and sync routes routed now, swapped with the plans. A sync route is left out when the
+// guard keeps no knowledge store to sync into.
 func (g Scheduled) Routes() []entries.Route {
-	return g.s.options.Entries.Table().OfKind(entries.KindSchedule)
+	table := g.s.options.Entries.Table()
+	routes := table.OfKind(entries.KindSchedule)
+	if g.s.options.Syncs != nil {
+		routes = append(routes, table.OfKind(entries.KindSync)...)
+	}
+	return routes
 }
 
-// StartScheduled starts a run with input {} and the schedule as its actor.
+// StartScheduled starts a run with input {} and the schedule as its actor, or for a sync route the set's sync, paid
+// from the month budget of the agent the route names.
 func (g Scheduled) StartScheduled(route entries.Route) error {
+	if route.Kind == entries.KindSync {
+		return g.startSync(route)
+	}
 	actor := events.Actor{Kind: events.ActorSystem, Name: "schedule:" + route.Agent}
 	_, err := g.s.startThrough(route, actor, runRequest{Agent: route.Agent, Input: map[string]any{}})
 	if err != nil {
@@ -51,8 +63,23 @@ func (g Scheduled) Skip(route entries.Route, at time.Time, reason string) {
 	}
 }
 
-// StillGoing says whether a run this schedule started has not ended yet.
+func (g Scheduled) startSync(route entries.Route) error {
+	payer := syncs.Payer{Agent: route.Agent}
+	if loaded, err := g.s.options.Plans.Lookup(route.Agent); err == nil && loaded.Budget != nil {
+		payer.Month = loaded.Budget.Month
+	}
+	_, err := g.s.options.Syncs.Scheduled(context.Background(), route.Set, payer)
+	if err != nil {
+		g.s.options.Logger.Warn("a scheduled sync did not finish", "set", route.Set, "error", err)
+	}
+	return err
+}
+
+// StillGoing says whether a run this schedule started, or the sync of its set, has not ended yet.
 func (g Scheduled) StillGoing(route entries.Route) bool {
+	if route.Kind == entries.KindSync {
+		return g.s.options.Syncs.Running(route.Set)
+	}
 	runs, err := g.s.options.Store.Runs("")
 	if err != nil {
 		return true
