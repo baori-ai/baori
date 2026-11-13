@@ -5,6 +5,8 @@ package hidden
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,7 +17,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
-// shortest is the length from which a subject id is also hidden inside a longer text, such as an error sentence.
+// shortest is the length from which a subject id is also hidden inside a longer word; a shorter id is hidden where it
+// stands as a whole token.
 const shortest = 4
 
 // aboutRead is one context path a memory or knowledge line of the plan names its subject from.
@@ -186,11 +189,41 @@ func hideNumber(number float64, ids map[string]string) any {
 	return number
 }
 
+// hideText replaces every subject id in a text by its digest in one pass, trying the longest id first and then in
+// lexical order, so the result is the same on every run.
 func hideText(text string, ids map[string]string) string {
-	for id, digest := range ids {
-		if len(id) >= shortest {
-			text = strings.ReplaceAll(text, id, digest)
+	order := slices.SortedFunc(maps.Keys(ids), func(a, b string) int {
+		if len(a) != len(b) {
+			return len(b) - len(a)
+		}
+		return strings.Compare(a, b)
+	})
+	var out strings.Builder
+	for i := 0; i < len(text); {
+		if id, found := idAt(text, i, order); found {
+			out.WriteString(ids[id])
+			i += len(id)
+			continue
+		}
+		out.WriteByte(text[i])
+		i++
+	}
+	return out.String()
+}
+
+func idAt(text string, at int, order []string) (string, bool) {
+	for _, id := range order {
+		if id != "" && strings.HasPrefix(text[at:], id) && (len(id) >= shortest || wholeToken(text, at, at+len(id))) {
+			return id, true
 		}
 	}
-	return text
+	return "", false
+}
+
+func wholeToken(text string, start, end int) bool {
+	return (start == 0 || !inToken(text[start-1])) && (end == len(text) || !inToken(text[end]))
+}
+
+func inToken(b byte) bool {
+	return b == '_' || b == '-' || b >= 0x80 || ('0' <= b && b <= '9') || ('a' <= b && b <= 'z') || ('A' <= b && b <= 'Z')
 }
