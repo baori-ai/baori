@@ -1,0 +1,91 @@
+// Package conformance is the store suite: every check any store.Store passes, memory, embedded and Postgres alike. A
+// driver's conformance_test.go runs it with a harness; each numbered assertion is a named subtest.
+package conformance
+
+import (
+	"encoding/json"
+	"testing"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+// Harness makes the store under test. Reopen closes a store and opens the same one again; Crash drops a store without
+// closing it, as a killed process would, and opens it again. Both are nil for a store that keeps nothing.
+type Harness struct {
+	Fresh  func(t *testing.T) store.Store
+	Reopen func(t *testing.T, s store.Store) store.Store
+	Crash  func(t *testing.T, s store.Store) store.Store
+}
+
+// Store runs every check.
+func Store(t *testing.T, h Harness) {
+	t.Helper()
+	kinds(t, h)
+	races(t, h)
+	replay(t, h)
+	expiry(t, h)
+	reopened(t, h)
+	durability(t, h)
+}
+
+const (
+	orderID     = "A-1"
+	amountField = "amount"
+	approvalID  = "ap_1"
+	stepDone    = "done"
+	opID        = "op_1"
+	agentName   = "refund"
+	sendPath    = "send"
+)
+
+func noon() time.Time {
+	return time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC)
+}
+
+func runOf(id string, at time.Time) store.Run {
+	return store.Run{
+		ID: id, Agent: agentName, ThreadID: "th_" + id, Mode: "fakes", Status: store.RunRunning,
+		Input: map[string]any{amountField: 40.0, "order": orderID}, Plan: json.RawMessage(`{"agent":agentName}`),
+		TraceID: "tr", RootSpan: "sp", Created: at, Actor: events.Actor{Kind: "user", Name: "ann"},
+	}
+}
+
+func approvalOf(id, runID string) store.Approval {
+	return store.Approval{
+		ID: id, RunID: runID, Path: "approve", Approvers: []string{"a", "b"}, Count: 1, Status: store.ApprovalPending,
+		Shows: map[string]any{amountField: 40.0}, Digest: "sha256:abc", OperationID: opID, Binds: agentName,
+		Proposed: map[string]any{amountField: 40.0}, CanChange: []string{amountField},
+	}
+}
+
+func answerOf(by string) store.Answer {
+	return store.Answer{By: by, Unverified: true, Revision: 1, Decision: store.ApprovalApproved, At: noon()}
+}
+
+func fresh(t *testing.T, h Harness) store.Store {
+	t.Helper()
+	s := h.Fresh(t)
+	t.Cleanup(func() { _ = s.Close() })
+	return s
+}
+
+func withRun(t *testing.T, s store.Store, id string) {
+	t.Helper()
+	must(t, s.CreateRun(runOf(id, noon())))
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("the store refused: %v", err)
+	}
+}
+
+func durable(t *testing.T, h Harness) {
+	t.Helper()
+	if h.Reopen == nil {
+		t.Skip("skipped: this store keeps nothing across a restart")
+	}
+}
