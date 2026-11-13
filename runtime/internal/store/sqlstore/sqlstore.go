@@ -44,6 +44,7 @@ type Store struct {
 	name       string
 	vectors    *Vectors
 	meaningOff string
+	sealer     InputSealer
 }
 
 // ErrWrite marks a write the store could not make. Nothing of it was kept.

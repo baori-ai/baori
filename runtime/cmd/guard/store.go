@@ -67,6 +67,10 @@ func openStore(ctx context.Context, s serving, table *connections.Table) (kept, 
 	if err != nil {
 		return kept{}, fmt.Errorf("guard serve: %w", err)
 	}
+	if err := sealInputs(s, opened); err != nil {
+		_ = opened.Close()
+		return kept{}, err
+	}
 	return kept{
 		Store: opened, records: opened.Memory(embedded.Name), knowledge: opened.Knowledge(embedded.Name),
 		kind: embedded.Name, name: opened.Path(),
@@ -96,6 +100,10 @@ func openPostgres(ctx context.Context, s serving, table *connections.Table, name
 	opened, err := postgres.Open(ctx, name, address)
 	if err != nil {
 		return kept{}, fmt.Errorf("guard serve: %w", err)
+	}
+	if err := sealInputs(s, opened); err != nil {
+		_ = opened.Close()
+		return kept{}, err
 	}
 	return kept{
 		Store: opened, records: opened.Memory(postgres.Name), knowledge: opened.Knowledge(postgres.Name),
