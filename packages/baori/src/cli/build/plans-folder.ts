@@ -43,7 +43,7 @@ export const guardFiles = (root: string): GuardFiles => ({
   keys: join(root, keysFile),
   connections: join(root, '.baori/connections.json'),
   tools: join(root, '.baori/tools.json'),
-  store: process.env.BAORI_STORE === 'memory' ? 'memory' : join(root, 'storage/baori.db'),
+  store: join(root, 'storage/baori.db'),
   storeConfig: join(root, '.baori/store.json'),
 })
 
