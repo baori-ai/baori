@@ -102,12 +102,7 @@ func TestAnApprovalThatBindsNothingFound(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		step := `{"id":"large","kind":"approval","approvers":["lead"],"via":{"email":true},"binds":"missing"}`
-		runID := b.runToRest(planOf(t, step), nil)
-		res := b.stepResult(runID, askPath)
-		expect(t, "status", res.Status, events.StatusFailed)
-		if !strings.Contains(res.Error, "binds missing") {
-			t.Errorf("got %q, want it to name the missing step", res.Error)
-		}
+		refusedAtLoad(t, step)
 	})
 }
 

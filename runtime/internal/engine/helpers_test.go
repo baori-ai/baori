@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -87,6 +88,15 @@ const planHead = `{"plan":1,"agent":"demo","version":"1.0.0","input":{},"steps":
 func planOf(t *testing.T, steps ...string) *plan.Plan {
 	t.Helper()
 	return decodePlan(t, planHead+strings.Join(steps, ",")+`]}`)
+}
+
+// refusedAtLoad holds that loading refuses a plan for its bindings, so no run of it can start.
+func refusedAtLoad(t *testing.T, steps ...string) {
+	t.Helper()
+	_, err := plan.Decode(strings.NewReader(planHead + strings.Join(steps, ",") + `]}`))
+	if !errors.Is(err, plan.ErrBinds) {
+		t.Errorf("got %v, want the plan refused for its bindings", err)
+	}
 }
 
 func decodePlan(t *testing.T, text string) *plan.Plan {

@@ -143,26 +143,9 @@ func TestASkipWithoutOneWriteInReachFailsTheApproval(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			inBubble(t, func(b *bench) {
-				t := b.t
-				skipTheApproval(b)
-				runID := b.runToRest(planOf(t, tc.steps...), nil)
-				expect(t, "run status", b.status(runID), store.RunFailed)
-				expect(t, "approval status", b.stepResult(runID, askPath).Status, events.StatusFailed)
-				expect(t, "sends", len(typedCalls(b, workertest.EndpointExecute)), 0)
-			})
+			refusedAtLoad(t, tc.steps...)
 		})
 	}
-}
-
-func typedCalls(b *bench, endpoint string) []workertest.Call {
-	found := []workertest.Call{}
-	for _, call := range b.stub.Calls() {
-		if call.Endpoint == endpoint {
-			found = append(found, call)
-		}
-	}
-	return found
 }
 
 func TestASkipThatCannotBindStopsTheRunWhereTheApprovalSaysStop(t *testing.T) {

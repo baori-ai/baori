@@ -38,3 +38,15 @@ void test(
   'AC-47: a refused approval answer records the channel, who answered and when',
   goProof(`${server}TestAC47ARefusedConsoleAnswerRecordsTheChannelWhoAnsweredAndWhen`),
 )
+
+void test(
+  'AC-6: a plan whose approval binds refund while a sub-agent in its reach holds another write named refund fails to load',
+  goProof(
+    'internal/plan/TestAC6AnApprovalWhoseBoundWriteSharesItsIDWithASubAgentWriteIsRefusedAtLoad',
+  ),
+)
+
+void test(
+  'TD-01M6JPV7PP: every approval binds exactly one write in its reach',
+  goProof('internal/plan/TestTD01M6JPV7PPEveryApprovalBindsExactlyOneWriteInItsReach'),
+)
