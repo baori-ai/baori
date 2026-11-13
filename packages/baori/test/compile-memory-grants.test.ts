@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import type { Plan } from '@baori/contract'
+
+import { unusedStoreGrants } from '../src/compile/memory/grants.js'
 import {
   allGrants,
   compileMemoryDesk,
@@ -61,6 +64,29 @@ void test('AC-61: a granted but unused memory or set only warns', async () => {
 void test('AC-61: the usual flow with every grant compiles with no warning', async () => {
   const { warnings } = await compileMemoryDesk({ flow: usualFlow, ...allGrants })
   assert.deepEqual(warnings, [])
+})
+
+void test('AC-61: a memory or search line used only inside an .orUse() fallback counts as a use', async () => {
+  const { plan } = await compileMemoryDesk({ flow: usualFlow, ...allGrants })
+  const [recalled, searched, remembered] = plan.steps
+  assert.ok(searched !== undefined && remembered !== undefined)
+  const fallback = { ...searched, orUse: recalled }
+  const project = {
+    manifest: () => ({
+      name: 'desk',
+      version: '1.0.0',
+      job: 'Desk.',
+      risk: 'low' as const,
+      memory: [...allGrants.memory],
+      knowledge: [...allGrants.knowledge],
+    }),
+    manifestFile: () => 'app/support/agents/desk/agent.yaml',
+  }
+  const nested: Plan = { ...plan, steps: [{ ...remembered, orUse: fallback }] }
+  const bare: Plan = { ...plan, steps: [remembered] }
+  assert.deepEqual(unusedStoreGrants(project, 'desk', nested), [])
+  const unused = unusedStoreGrants(project, 'desk', bare)
+  assert.equal(unused.length, 2)
 })
 
 void test('AC-80: two classes giving one grant name at different layers fail the build with a sentence', async () => {
