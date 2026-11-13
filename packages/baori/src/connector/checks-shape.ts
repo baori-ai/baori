@@ -25,6 +25,7 @@ export const rules = {
   secret: 'secret in output',
   signing: 'events with no signing method',
   approvals: 'approval channel not usable',
+  source: 'source does not answer',
 } as const
 
 /** One rule of the suite. */
