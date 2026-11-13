@@ -70,7 +70,7 @@ void test('AC-24: a refusal shows the guard sentence under the field, values sta
     }
     assert.deepEqual(
       [body.change.amount, body.by, body.via, body.revision],
-      ['a lot', 'local developer', 'view', 1],
+      ['a lot', 'sara', 'view', 1],
     )
   } finally {
     await done()
@@ -145,6 +145,28 @@ void test('AC-26: hold, answer, finish and failure reach a polite region, with n
     await liveWord(page, 'The approval was answered, and the run goes on.')
     guard.push(made(5, { type: 'RUN_ERROR', message: 'The worker is gone.' }))
     await liveWord(page, 'The run failed.')
+  } finally {
+    await done()
+  }
+})
+
+void test('FR-1: with no approvers name the card asks for one and sends nothing, then sends the typed name and keeps it', async () => {
+  const { page, guard, done } = await holdOpen(browser)
+  try {
+    assert.equal(await page.inputValue('#answer-by'), 'sara')
+    await page.fill('#answer-by', ' ')
+    await page.click(approveButton)
+    await page.waitForSelector('[data-problem]')
+    assert.equal(await page.getAttribute('#answer-by', 'aria-invalid'), 'true')
+    assert.equal(answerPosts(guard.posts), 0)
+    await page.fill('#answer-by', 'omar')
+    assert.equal(await page.locator('[data-problem]').count(), 0)
+    await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith('/apr_1')),
+      page.click(approveButton),
+    ])
+    assert.equal((guard.posts[0]?.body as { by: string }).by, 'omar')
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('baori.answerer')), 'omar')
   } finally {
     await done()
   }
