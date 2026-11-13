@@ -73,7 +73,7 @@ func (s *Store) Missing() error {
 }
 
 // Sweep removes the records past their date at now, so a running guard applies keepDays. It scans the store at most
-// once each memory.SweepInterval of the store, however often the engine's expiry clock calls it. A guard with no
+// once each sweepEvery of the store, however often the engine's expiry clock calls it. A guard with no
 // memory driver has nothing to sweep.
 func (s *Store) Sweep(ctx context.Context, now time.Time) error {
 	if s == nil || s.Driver == nil || !s.sweepDue(now) {
@@ -87,11 +87,20 @@ func (s *Store) Sweep(ctx context.Context, now time.Time) error {
 func (s *Store) sweepDue(now time.Time) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.swept.IsZero() && now.Before(s.swept.Add(memory.SweepInterval(s.Durable))) {
+	if !s.swept.IsZero() && now.Before(s.swept.Add(s.sweepEvery())) {
 		return false
 	}
 	s.swept = now
 	return true
+}
+
+// sweepEvery is the least time between two scans of the store: memory.DurableSweepEvery for a durable store and
+// memory.SweepEvery otherwise.
+func (s *Store) sweepEvery() time.Duration {
+	if s.Durable {
+		return memory.DurableSweepEvery
+	}
+	return memory.SweepEvery
 }
 
 // Unsealable refuses a memory step in live mode when its shape keeps personal fields and the guard has no key to seal
