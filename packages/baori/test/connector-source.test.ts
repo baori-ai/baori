@@ -177,6 +177,16 @@ void test('FR-13: a source naming an input field its operation does not take nam
   )
 })
 
+void test('FR-13: a read location its operation does not take names the tool and the field', async () => {
+  const located = {
+    ...source('get-note'),
+    read: { tool: 'get-note', id: 'id', location: 'driveId' },
+  }
+  const findings = await findingsWith({ block: (block) => ({ ...block, source: located }) })
+  assert.match(findings[0]?.sentence ?? '', /names the input field driveId/u)
+  assert.equal(findings.length, 1)
+})
+
 void test('FR-13: the registry reads the source of a package and stops on one it cannot use', async () => {
   const listing = { ...paymentsBlock(), source: source('retrieve-customer') }
   assert.equal(sourceProblem(metadata(listing)), undefined)

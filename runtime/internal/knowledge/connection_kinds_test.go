@@ -22,15 +22,16 @@ func (f callerFunc) Call(_ context.Context, grant string, input map[string]any) 
 }
 
 const (
-	itemsField  = "value"
-	deltaLink   = "@odata.deltaLink"
-	idField     = "id"
-	gonePolicy  = "old-returns"
-	keptPolicy  = "returns"
-	folderEntry = "folder"
-	deletedKey  = "deleted"
-	typeKey     = "type"
-	nameKey     = "name"
+	itemsField   = "value"
+	deltaLink    = "@odata.deltaLink"
+	idField      = "id"
+	gonePolicy   = "old-returns"
+	keptPolicy   = "returns"
+	folderEntry  = "folder"
+	deletedKey   = "deleted"
+	typeKey      = "type"
+	nameKey      = "name"
+	driveIDField = "drive_id"
 )
 
 func deltaAbility() connections.Source {
@@ -40,7 +41,7 @@ func deltaAbility() connections.Source {
 			Tool: "list-changes", Marker: "token", Next: "@odata.nextLink", Done: deltaLink, Items: itemsField,
 			ID: idField, Deleted: deletedKey, Name: nameKey,
 		},
-		Read: connections.SourceRead{Tool: "read-file", ID: idField},
+		Read: connections.SourceRead{Tool: "read-file", ID: idField, Location: driveIDField},
 	}
 }
 
@@ -61,6 +62,8 @@ func deltaCaller(asked *[]string) callerFunc {
 		switch {
 		case grant == driveRead && input[idField] == folderEntry:
 			return nil, fmt.Errorf("connection drive: %w", connector.ErrNotGiven)
+		case grant == driveRead && input[driveIDField] != drivePlace:
+			return nil, errors.New("the read was not given the drive")
 		case grant == driveRead:
 			return map[string]any{contentField: "# Returns\n\nWithin thirty days.\n", mediaField: markdownType}, nil
 		case token == "stale":

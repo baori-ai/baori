@@ -221,6 +221,9 @@ func (c Connection) take(ctx context.Context, set *plan.Step, item any, listing 
 func (c Connection) readOne(ctx context.Context, id, media string) (string, string, error) {
 	read := c.Ability.Read
 	grant, input := c.grant(read.Tool), map[string]any{read.ID: id}
+	if read.Location != "" {
+		input[read.Location] = c.Source.Location
+	}
 	if export, ok := ExportOf(media); ok && read.Export != nil {
 		grant, input = c.grant(read.Export.Tool), map[string]any{read.Export.ID: id, read.Export.Type: export}
 		media = export

@@ -77,11 +77,12 @@ type SourceChanges struct {
 
 // SourceRead names the read tool and its fields.
 type SourceRead struct {
-	Tool   string        `json:"tool"`
-	ID     string        `json:"id"`
-	Body   string        `json:"body,omitempty"`
-	Media  string        `json:"media,omitempty"`
-	Export *SourceExport `json:"export,omitempty"`
+	Tool     string        `json:"tool"`
+	ID       string        `json:"id"`
+	Body     string        `json:"body,omitempty"`
+	Media    string        `json:"media,omitempty"`
+	Location string        `json:"location,omitempty"`
+	Export   *SourceExport `json:"export,omitempty"`
 }
 
 // SourceExport names the read tool that exports a document kept in the far side's own format as a type sync reads.
