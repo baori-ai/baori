@@ -3,6 +3,7 @@ package engine_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"sync"
@@ -90,11 +91,6 @@ func refusedTools() []refusedTool {
 			"runs tool tracker/create-issue on connection tracker with write access, which agent.yaml does not grant",
 		},
 		{
-			"granted read while the tool is a write", `["tracker:read"]`,
-			connectorStep(createIssue, trackerName, readAccess), "x",
-			"the plan runs tool tracker/create-issue as a read, and the build compiled it as a write",
-		},
-		{
 			"an input its schema refuses", trackerGrants, connectorStep(createIssue, trackerName, plan.AccessWrite), 7,
 			"tool tracker/create-issue was given an input its schema refuses: /title",
 		},
@@ -170,4 +166,32 @@ func onConnectorEngine(b *bench, mode string, calls *calling) {
 		options.Connector = calls
 	}
 	b.engine = engine.New(options)
+}
+
+// TD-01M6ZFH7QS, AC-13: before the fix nothing at load held a read step to its pinned access.
+func TestAC13InLiveModeAToolPinnedAsAWriteAndPlannedAsAReadIsRefusedAndNothingIsSent(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		calls := &calling{}
+		onConnectorEngine(b, engine.ModeLive, calls)
+		b.stub.On(createPath, titled("x"))
+		ask := strings.Replace(plainBind, `"binds"`, `"condition":{"reads":["input"]},"binds"`, 1)
+		steps := ask + `,` + loneWrite + `,` + connectorStep(createIssue, trackerName, readAccess)
+		_, err := b.engine.Start(engine.StartRequest{Plan: decodePlan(b.t, grantedPlan(trackerGrants, steps))})
+		b.engine.Wait()
+		if !errors.Is(err, engine.ErrRefused) || !strings.Contains(err.Error(), "tools.json pins it as a write") {
+			b.t.Errorf("got %v, want the plan refused at load", err)
+		}
+		expect(b.t, "worker calls", len(b.stub.Calls()), 0)
+		expect(b.t, "calls of the server", len(calls.seen()), 0)
+	})
+}
+
+func TestOnFakesAReadPinnedAsAWriteIsLeftToTheWorker(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		onConnectorEngine(b, engine.ModeFakes, nil)
+		step := connectorStep(createIssue, trackerName, readAccess)
+		if err := b.engine.Check(decodePlan(b.t, grantedPlan(trackerGrants, step))); err != nil {
+			b.t.Errorf("got %v, want the fakes route to load", err)
+		}
+	})
 }

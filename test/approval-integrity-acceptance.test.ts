@@ -91,3 +91,15 @@ void test(
   'TD-01M6JMVC1N: a change to a field with no order is named on the binding',
   goProof('internal/store/approval/TestTD01M6JMVC1NAChangeToAFieldWithNoOrderIsNamed'),
 )
+
+void test(
+  'AC-13: in live mode a connector tool pinned as write but planned as a read is refused and nothing is sent',
+  goProof(
+    'internal/engine/TestAC13InLiveModeAToolPinnedAsAWriteAndPlannedAsAReadIsRefusedAndNothingIsSent',
+  ),
+)
+
+void test(
+  'TD-01M6ZFH7QS: a read pinned as a write is refused at load',
+  goProof('internal/engine/grant/TestTD01M6ZFH7QSAReadPinnedAsAWriteIsRefusedAtLoad'),
+)

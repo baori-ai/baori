@@ -258,13 +258,9 @@ func (e *Engine) checkStep(path string, s *plan.Step) error {
 	if _, known := e.kinds[s.Kind]; !known {
 		return fmt.Errorf("%w: step %s is a %s step, which is not supported by this guard yet", ErrRefused, path, s.Kind)
 	}
-	if s.Kind == plan.KindAI && e.options.Mode == ModeLive && e.options.Models == nil {
-		return fmt.Errorf("%w: step %s is an ai step, which is not supported by this guard yet in live mode",
-			ErrRefused, path)
-	}
-	if s.Kind == plan.KindMemory && e.options.Mode == ModeLive {
-		if err := memorystep.Unsealable(e.options.Memory, path, s); err != nil {
-			return fmt.Errorf("%w: %w", ErrRefused, err)
+	if e.options.Mode == ModeLive {
+		if err := e.checkLiveStep(path, s); err != nil {
+			return err
 		}
 	}
 	if s.Kind == plan.KindApproval && s.Count > len(s.Approvers) {

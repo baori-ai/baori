@@ -56,7 +56,7 @@ func TestAC7AWriteInTheOrUseOfAGroupHoldingABoundWriteIsRefusedAtLoad(t *testing
 		name  string
 		steps []string
 	}{
-		{"a group", []string{plainBind, `{"id":"g","kind":"sequence","orUse":` + manualWrite + `,"steps":[` +
+		{"a sequence", []string{plainBind, `{"id":"g","kind":"sequence","orUse":` + manualWrite + `,"steps":[` +
 			loneWrite + `]}`}},
 		{"a sub-agent", []string{strings.Replace(subAgentPrefix+plainBind+`,`+loneWrite+subAgentSuffix,
 			`"kind":"agent",`, `"kind":"agent","orUse":`+manualWrite+`,`, 1)}},
