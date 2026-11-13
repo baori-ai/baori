@@ -42,6 +42,7 @@ export interface DevStart {
   readonly binary?: string
 }
 
+/** Each dev run keeps the in-memory store, so no storage/baori.db leaks from one run into the next. */
 function spawned(start: DevStart): ChildProcess {
   const [command, args]: [string, string[]] =
     start.npm === true
@@ -49,7 +50,7 @@ function spawned(start: DevStart): ChildProcess {
       : [process.execPath, [start.binary ?? bin, 'dev', ...(start.args ?? [])]]
   return spawn(command, args, {
     cwd: start.cwd ?? shop,
-    env: start.env ?? process.env,
+    env: { ...(start.env ?? process.env), BAORI_STORE: 'memory' },
     detached: start.detached ?? false,
     stdio: ['ignore', 'pipe', 'pipe'],
   })

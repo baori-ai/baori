@@ -83,3 +83,14 @@ void test('AC-15: doctor reads the store from guard store and goes red when the 
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+void test('AC-7: with BAORI_STORE=memory baori dev keeps the in-memory store, so test runs write no store file', () => {
+  const before = process.env.BAORI_STORE
+  process.env.BAORI_STORE = 'memory'
+  try {
+    assert.equal(guardFiles('/p').store, 'memory')
+  } finally {
+    if (before === undefined) delete process.env.BAORI_STORE
+    else process.env.BAORI_STORE = before
+  }
+})
