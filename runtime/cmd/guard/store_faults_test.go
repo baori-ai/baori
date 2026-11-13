@@ -11,6 +11,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
@@ -53,10 +54,7 @@ func TestAPostgresStoreThatCannotBeReachedStopsTheGuardNamingTheConnection(t *te
 }
 
 func TestAPostgresStoreOpensWhenTheServerIsNamed(t *testing.T) {
-	address := os.Getenv("BAORI_STORE_POSTGRES_URL")
-	if address == "" {
-		t.Skip("set BAORI_STORE_POSTGRES_URL to open the guard on a Postgres server")
-	}
+	address := conformance.PostgresURL(t)
 	inProject(t, "storage/\n")
 	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
 	writeFile(t, ".baori/connections.json", postgresConnections)

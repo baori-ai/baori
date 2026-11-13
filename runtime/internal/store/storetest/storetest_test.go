@@ -57,3 +57,17 @@ func TestAStoreThatCannotOpenFailsTheTestWithTheReason(t *testing.T) {
 		t.Fatalf("the failure said %q", refused.reason)
 	}
 }
+
+func TestTheLoadThresholdsAreReadAsTheSuiteStatesThem(t *testing.T) {
+	t.Setenv("BAORI_LOAD_RUNS", "1000")
+	t.Setenv("BAORI_LOAD_ANSWER_P95_MS", "50")
+	t.Setenv("BAORI_LOAD_ANSWERERS", "8")
+	if runs, p95, answerers := LoadThresholds(t); runs != 1000 || p95.Milliseconds() != 50 || answerers != 8 {
+		t.Fatalf("read %d, %s, %d", runs, p95, answerers)
+	}
+	t.Run("without them the load test does not run", func(t *testing.T) {
+		t.Setenv("BAORI_LOAD_RUNS", "")
+		LoadThresholds(t)
+		t.Error("the load test ran with no thresholds")
+	})
+}
