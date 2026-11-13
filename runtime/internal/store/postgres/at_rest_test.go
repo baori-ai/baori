@@ -10,6 +10,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
+	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 )
 
@@ -83,5 +84,33 @@ func TestAC4NoSubjectIDOrPersonalFieldIsInMemoryRecordsInClearOnPostgres(t *test
 		if strings.Contains(raw, canary) {
 			t.Fatalf("%q is in memory_records in clear", canary)
 		}
+	}
+}
+
+func TestAC8NoSubjectIDOrPersonalFieldIsInTheRunRowsInClearOnPostgres(t *testing.T) {
+	address := schemaIn(t, server(t))
+	s := open(t, address)
+	defer func() { _ = s.Close() }()
+	sealer, err := memory.NewSealer(memory.Derive(make([]byte, 32)).Input, rand.Reader)
+	if err != nil {
+		t.Fatalf("sealer: %v", err)
+	}
+	s.SealInputs(sealer)
+	input := map[string]any{"customerId": canarySubject, "contact": canaryPersonal}
+	if err := s.CreateRun(store.Run{ID: "r-canary", Status: store.RunRunning, Input: input}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	raw := rawRows(t, address, `SELECT CAST(t AS TEXT) FROM runs AS t`)
+	if !strings.Contains(raw, "r-canary") || !strings.Contains(raw, "sealedInput") {
+		t.Fatalf("the run is not in runs sealed, so the check proves nothing")
+	}
+	for _, canary := range []string{canarySubject, canaryPersonal} {
+		if strings.Contains(raw, canary) {
+			t.Fatalf("%q is in runs in clear", canary)
+		}
+	}
+	run, _, err := s.LoadRun("r-canary")
+	if err != nil || run.Input.(map[string]any)["customerId"] != canarySubject {
+		t.Fatalf("the sealed input reads back as %v (%v)", run.Input, err)
 	}
 }

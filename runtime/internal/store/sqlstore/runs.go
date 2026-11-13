@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -15,7 +16,7 @@ func (s *Store) ctx() context.Context {
 
 // CreateRun records a new run; of two under one id exactly one is kept.
 func (s *Store) CreateRun(run store.Run) error {
-	doc, err := encode(run)
+	doc, err := s.encodeRun(run)
 	if err != nil {
 		return err
 	}
@@ -48,7 +49,7 @@ func changed(result sql.Result, err error, kind, id string) error {
 
 // UpdateRun replaces a run's record.
 func (s *Store) UpdateRun(run store.Run) error {
-	doc, err := encode(run)
+	doc, err := s.encodeRun(run)
 	if err != nil {
 		return err
 	}
@@ -80,24 +81,13 @@ func (s *Store) runsOf(query string, args ...any) ([]store.Run, error) {
 		if err := rows.Scan(&doc, &plan); err != nil {
 			return nil, fmt.Errorf("listing runs: %w", err)
 		}
-		run, err := runOf(doc, plan)
+		run, err := s.runOf(doc, plan)
 		if err != nil {
 			return nil, err
 		}
 		runs = append(runs, run)
 	}
 	return runs, rows.Err()
-}
-
-func runOf(doc, plan string) (store.Run, error) {
-	var run store.Run
-	if err := decode(doc, &run); err != nil {
-		return run, err
-	}
-	if plan != "" {
-		run.Plan = json.RawMessage(plan)
-	}
-	return run, nil
 }
 
 // SaveStep records a step's latest result at its path.
@@ -141,7 +131,7 @@ func (s *Store) LoadRun(runID string) (store.Run, []store.StepResult, error) {
 	if err != nil {
 		return store.Run{}, nil, err
 	}
-	run, err := runOf(doc, plan)
+	run, err := s.runOf(doc, plan)
 	if err != nil {
 		return store.Run{}, nil, err
 	}
@@ -172,4 +162,65 @@ func scanDoc(rows *sql.Rows, into any) error {
 		return fmt.Errorf("reading a record: %w", err)
 	}
 	return decode(doc, into)
+}
+
+// InputSealer seals a run's input before it is stored and opens it when the run is read, bound to the run's id.
+type InputSealer interface {
+	SealValue(value any, context []byte) (string, error)
+	OpenValue(text string, context []byte) (any, error)
+}
+
+// ErrSealedInput marks a stored run input this guard cannot open: it holds no key, or not the key it was sealed with.
+var ErrSealedInput = errors.New("the stored run input does not open")
+
+// runDoc is a run as its row keeps it: the input sealed beside the rest, never in clear once a sealer is set.
+type runDoc struct {
+	store.Run
+	Sealed string `json:"sealedInput,omitempty"`
+}
+
+// SealInputs seals the input of every run written from now on. A run written before keeps its input as it was
+// written until its next write, and is read as it is.
+func (s *Store) SealInputs(sealer InputSealer) {
+	s.sealer = sealer
+}
+
+func inputContext(runID string) []byte {
+	return []byte("baori run input\x00" + runID)
+}
+
+func (s *Store) encodeRun(run store.Run) (string, error) {
+	if s.sealer == nil || run.Input == nil {
+		return encode(run)
+	}
+	sealed, err := s.sealer.SealValue(run.Input, inputContext(run.ID))
+	if err != nil {
+		return "", fmt.Errorf("%w: sealing the input of run %s: %w", ErrWrite, run.ID, err)
+	}
+	run.Input = nil
+	return encode(runDoc{Run: run, Sealed: sealed})
+}
+
+func (s *Store) runOf(doc, plan string) (store.Run, error) {
+	var found runDoc
+	if err := decode(doc, &found); err != nil {
+		return found.Run, err
+	}
+	run := found.Run
+	if plan != "" {
+		run.Plan = json.RawMessage(plan)
+	}
+	if found.Sealed == "" {
+		return run, nil
+	}
+	if s.sealer == nil {
+		return run, fmt.Errorf("%w: run %s was sealed under a key this guard does not hold", ErrSealedInput, run.ID)
+	}
+	input, err := s.sealer.OpenValue(found.Sealed, inputContext(run.ID))
+	if err != nil {
+		return run, fmt.Errorf("%w: run %s was sealed under another key; restore the key it was written with",
+			ErrSealedInput, run.ID)
+	}
+	run.Input = input
+	return run, nil
 }
