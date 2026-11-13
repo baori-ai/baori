@@ -12,7 +12,7 @@ import (
 
 // report tells the worker what a memory or search line did in a run that is not live, so a test can assert on it and
 // the worker can record that a remember was only a would remember. A worker that does not take it is logged and the
-// run goes on.
+// run goes on, its error passed through the run's hiding first so no subject id or personal value reaches the log.
 func (h Host) report(ctx context.Context, req wire.ReportRequest) {
 	if h.Live {
 		return
@@ -20,7 +20,7 @@ func (h Host) report(ctx context.Context, req wire.ReportRequest) {
 	req.Agent, req.Path = h.Agent, h.Path
 	if _, err := h.Report(ctx, req); err != nil {
 		h.Logger.Warn("the worker did not take a report", slog.String("runId", h.RunID),
-			slog.String("step", h.Path), slog.Any("error", err))
+			slog.String("step", h.Path), slog.String("error", h.Hidden.Text(err.Error())))
 	}
 }
 
