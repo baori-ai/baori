@@ -5,6 +5,16 @@ import { recall, run, withNotes } from './memory-error-cases.js'
 export const memoryShapeCases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[] =
   [
     [
+      'config-bad-keep-days',
+      'a keepDays of 1.5 in baori.config.ts',
+      run({
+        flow: recall,
+        files: {
+          'baori.config.ts': `export const config = { memory: { 'customer-notes': { keepDays: 1.5 } } }\n`,
+        },
+      }),
+    ],
+    [
       'store-no-purpose',
       'a memory class with no purpose',
       withNotes(
