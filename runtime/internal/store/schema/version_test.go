@@ -32,7 +32,8 @@ func TestAC4ASchemaIsCreatedMigratedStartedOrRefused(t *testing.T) {
 func TestAC4TheAheadSentenceNamesTheStoreBothVersionsAndTheWayOut(t *testing.T) {
 	_, err := schema.Decide("storage/baori.db", 3, 2)
 	want := "the store storage/baori.db is at schema version 3 and this guard knows up to 2, " +
-		"so it will not start on it; run the newer guard that wrote it, or restore the backup taken before that guard migrated it"
+		"so it will not start on it; run the newer guard that wrote it, " +
+		"or restore the backup taken before that guard migrated it"
 	var ahead *schema.AheadError
 	if !errors.As(err, &ahead) || err.Error() != want || ahead.Is(errors.New("other")) {
 		t.Fatalf("the sentence is %q", err)
