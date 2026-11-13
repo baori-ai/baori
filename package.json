@@ -13,6 +13,7 @@
     "packages/baori",
     "packages/connector-google-drive",
     "packages/connector-notion",
+    "packages/connector-sharepoint",
     "packages/connector-slack",
     "packages/connector-stripe",
     "packages/memory-postgres",

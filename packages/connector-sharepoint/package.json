@@ -1,0 +1,117 @@
+{
+  "name": "@baori/connector-sharepoint",
+  "version": "0.1.0",
+  "description": "The SharePoint connector for Baori: a knowledge source reading one document library through Microsoft Graph, its hosts, its sign-in and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "sharepoint",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "SHAREPOINT_TENANT",
+      "SHAREPOINT_CLIENT_ID",
+      "SHAREPOINT_CLIENT_SECRET"
+    ],
+    "hosts": [
+      "graph.microsoft.com",
+      "login.microsoftonline.com"
+    ],
+    "scopes": [],
+    "version": "v1.0",
+    "encoding": "json",
+    "signIn": {
+      "kind": "client-credentials",
+      "token": "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token",
+      "scope": "https://graph.microsoft.com/.default"
+    },
+    "siteHost": ".sharepoint.com",
+    "source": {
+      "changes": {
+        "tool": "list-changes",
+        "marker": "token",
+        "next": "@odata.nextLink",
+        "done": "@odata.deltaLink",
+        "items": "value",
+        "id": "id",
+        "deleted": "deleted",
+        "name": "name",
+        "location": "drive_id"
+      },
+      "read": {
+        "tool": "download-file",
+        "id": "item_id",
+        "location": "drive_id",
+        "body": "content",
+        "media": "mediaType"
+      },
+      "server": "https://graph.microsoft.com"
+    },
+    "tools": {
+      "download-file": {
+        "operation": "downloadFile",
+        "access": "read",
+        "fields": {
+          "content": "internal",
+          "drive_id": "internal",
+          "item_id": "internal",
+          "mediaType": "public"
+        }
+      },
+      "list-changes": {
+        "operation": "listChanges",
+        "access": "read",
+        "fields": {
+          "@odata.deltaLink": "public",
+          "@odata.nextLink": "public",
+          "childCount": "internal",
+          "deleted": "internal",
+          "drive_id": "internal",
+          "file": "internal",
+          "folder": "internal",
+          "id": "internal",
+          "lastModifiedDateTime": "internal",
+          "mimeType": "public",
+          "name": "internal",
+          "size": "internal",
+          "state": "internal",
+          "token": "public",
+          "value": "internal"
+        }
+      }
+    }
+  }
+}
