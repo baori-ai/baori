@@ -43,7 +43,13 @@ export type {
   StoreChoice,
   Person,
 } from './types.js'
-export type { DriverMetadata, DriverModel } from './driver.js'
+export type {
+  DriverMetadata,
+  DriverModel,
+  EmbeddingModel,
+  StorageAbilities,
+  StorageDriverMetadata,
+} from './driver.js'
 
 /**
  * The built-in dev key. It is public on purpose: a guard accepts it in fakes mode only and refuses it in live mode,

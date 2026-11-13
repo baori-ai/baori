@@ -383,6 +383,14 @@ export type KnowledgeStep = Common & {
    */
   modelShaping?: boolean
   /**
+   * The model list of config/models.ts that shapes the result when modelShaping is on. The build refuses an unknown list.
+   */
+  shapingModels?: string
+  /**
+   * A personal set may use the embedding model, after the sync report flags the possible personal data and the go-ahead is given. Off by default: a personal set searches by words only.
+   */
+  personalEmbedding?: boolean
+  /**
    * One sentence saying why the set exists, for the evidence pack.
    */
   purpose?: string

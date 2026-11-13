@@ -47,3 +47,22 @@ void test('FR-1: the plan carries the memory and knowledge grants the compiler c
   assert.equal(checkPlan({ ...plan(), knowledge: ['policies:write'] }).ok, false)
   assert.equal(checkPlan({ ...plan(), memory: ['customer-notes:delete'] }).ok, false)
 })
+
+const withPolicies = (extra: Record<string, unknown>): Record<string, unknown> => {
+  const whole = plan()
+  const steps = (whole.steps as Record<string, unknown>[]).map((step) =>
+    step.kind === 'knowledge' ? { ...step, ...extra } : step,
+  )
+  return { ...whole, steps }
+}
+
+void test('AC-38: a knowledge step names the model list that shapes it, beside the modelShaping switch', () => {
+  assert.equal(checkPlan(withPolicies({ modelShaping: true, shapingModels: 'fast' })).ok, true)
+  assert.equal(checkPlan(withPolicies({ modelShaping: true, shapingModels: '' })).ok, false)
+  assert.equal(checkPlan(withPolicies({ shapingModels: 3 })).ok, false)
+})
+
+void test('AC-22: a personal set declares its embedding override on the step, off unless said', () => {
+  assert.equal(checkPlan(withPolicies({ personalEmbedding: true })).ok, true)
+  assert.equal(checkPlan(withPolicies({ personalEmbedding: 'yes' })).ok, false)
+})
