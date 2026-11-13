@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
 
 // storeLine is the one JSON line `guard store` prints for doctor, so TypeScript never reads the store itself.
@@ -17,7 +18,24 @@ type storeLine struct {
 	Kind string `json:"kind"`
 	At   string `json:"at"`
 	embedded.Health
+	Memory    driverLine `json:"memory"`
+	Knowledge driverLine `json:"knowledge"`
 }
+
+// driverLine is the memory or knowledge driver a store gives, as doctor shows it: whether it keeps what it holds across
+// a restart, whether it searches by meaning, and why not.
+type driverLine struct {
+	Driver     string `json:"driver"`
+	Durable    bool   `json:"durable"`
+	Meaning    bool   `json:"meaning"`
+	MeaningOff string `json:"meaningOff,omitempty"`
+}
+
+// noKeeping is why a guard on --store memory keeps nothing and searches by words only.
+const noKeeping = "the guard keeps nothing across a restart on --store memory, and searches by words only"
+
+// unreached is why search by meaning is off when the Postgres store did not answer.
+const unreached = "the store did not answer, so search by meaning is off until it does"
 
 // runStore prints the store the guard would run on: its kind, file path or connection name, schema version and health.
 func runStore(ctx context.Context, args []string, out io.Writer, env func(string) string) error {
@@ -44,27 +62,42 @@ func runStore(ctx context.Context, args []string, out io.Writer, env func(string
 
 func storeLineOf(ctx context.Context, options serveOptions, env func(string) string) (storeLine, error) {
 	if options.store == storeMemory {
-		return storeLine{Kind: storeMemory, At: storeMemory, Health: embedded.Health{
-			OK:     true,
-			Reason: "nothing is kept across a restart",
-		}}, nil
+		return storeLine{
+			Kind: storeMemory, At: storeMemory,
+			Health:    embedded.Health{OK: true, Reason: "nothing is kept across a restart"},
+			Memory:    driverLine{Driver: storeMemory},
+			Knowledge: driverLine{Driver: storeMemory, MeaningOff: noKeeping},
+		}, nil
 	}
 	config, found, err := readStoreConfig(options.storeConfig)
 	if err != nil {
 		return storeLine{}, err
 	}
 	if !found {
-		return storeLine{Kind: embedded.Name, At: options.store, Health: embedded.Inspect(ctx, options.store)}, nil
+		return storeLine{
+			Kind: embedded.Name, At: options.store, Health: embedded.Inspect(ctx, options.store),
+			Memory:    driverLine{Driver: embedded.Name, Durable: true},
+			Knowledge: driverLine{Driver: embedded.Name, Durable: true, MeaningOff: sqlstore.WordsOnly},
+		}, nil
 	}
 	line := storeLine{Kind: postgres.Name, At: config.Connection}
 	table, _ := connections.Load(options.connections)
 	s := serving{options: options, env: env}
 	address, err := postgresURL(s, table, config.Connection)
+	looked := postgres.Looked{MeaningOff: unreached}
 	if err == nil {
-		line.Version, line.Current, err = postgres.Version(ctx, config.Connection, address)
+		looked, err = postgres.Look(ctx, config.Connection, address)
 	}
+	line.Version, line.Current = looked.Version, looked.Current
 	line.OK = err == nil
 	line.Reason = reasonOf(err)
+	if err != nil {
+		looked.MeaningOff = unreached
+	}
+	line.Memory = driverLine{Driver: postgres.Name, Durable: true}
+	line.Knowledge = driverLine{
+		Driver: postgres.Name, Durable: true, Meaning: looked.MeaningOff == "", MeaningOff: looked.MeaningOff,
+	}
 	return line, nil
 }
 

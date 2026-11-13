@@ -72,11 +72,25 @@ func verified(address string) string {
 
 // Version reads the schema version the server records, for doctor.
 func Version(ctx context.Context, connection, address string) (int, int, error) {
+	look, err := Look(ctx, connection, address)
+	return look.Version, look.Current, err
+}
+
+// Looked is what doctor reads of a Postgres store: its schema version and the guard's, and why search by meaning is
+// off, empty when it is on.
+type Looked struct {
+	Version    int
+	Current    int
+	MeaningOff string
+}
+
+// Look opens the store as the guard would and reads what doctor shows of it.
+func Look(ctx context.Context, connection, address string) (Looked, error) {
 	s, err := Open(ctx, connection, address)
 	if err != nil {
-		return 0, len(steps()), err
+		return Looked{Current: len(steps())}, err
 	}
 	defer func() { _ = s.Close() }()
 	found, err := s.Version(ctx)
-	return found, s.Current(), err
+	return Looked{Version: found, Current: s.Current(), MeaningOff: s.MeaningOff()}, err
 }
