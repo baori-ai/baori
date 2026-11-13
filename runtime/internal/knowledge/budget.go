@@ -24,6 +24,7 @@ type Query struct {
 	MaxKb         int
 	SubjectKind   string
 	SubjectDigest string
+	Vector        []float64
 }
 
 // Fill takes ranked passages best first into the budget, whole (6.6 point 4): a passage that would pass the budget
@@ -63,8 +64,9 @@ func repeats(taken []wire.Passage, passage wire.Passage) bool {
 	return false
 }
 
-// Search runs one search through a driver by words, the tenant stamped: it ranks what the driver found, fills the
-// budget and marks every passage untrusted (6.8). A driver that fails fails the search; it is never an empty result.
+// Search runs one search through a driver by words, and by meaning too when the query holds the question's vector,
+// the tenant stamped: it ranks what the driver found, combines the two lists by rank, fills the budget and marks every
+// passage untrusted (6.8). A driver that fails fails the search; it is never an empty result.
 func Search(ctx context.Context, driver wire.Driver, query Query) ([]wire.Passage, error) {
 	found, err := driver.SearchWords(ctx, wire.Search{
 		Tenant: Tenant, Set: query.Set, Words: query.Question, Limit: candidates,
@@ -73,7 +75,18 @@ func Search(ctx context.Context, driver wire.Driver, query Query) ([]wire.Passag
 	if err != nil {
 		return nil, fmt.Errorf("the knowledge store could not search %s: %w", query.Set, err)
 	}
-	passages := Fill(Rank(query.Question, found), query.MaxKb)
+	ranked := Rank(query.Question, found)
+	if len(query.Vector) > 0 {
+		nearest, err := driver.SearchMeaning(ctx, wire.Search{
+			Tenant: Tenant, Set: query.Set, Vector: query.Vector, Limit: candidates,
+			SubjectKind: query.SubjectKind, SubjectDigest: query.SubjectDigest,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("the knowledge store could not search %s by meaning: %w", query.Set, err)
+		}
+		ranked = Combine(ranked, nearest)
+	}
+	passages := Fill(ranked, query.MaxKb)
 	for i := range passages {
 		passages[i].Untrusted = true
 	}

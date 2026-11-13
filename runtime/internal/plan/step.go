@@ -129,6 +129,10 @@ type Step struct {
 	Sources      []KnowledgeSource `json:"sources,omitempty"`
 	Embedding    string            `json:"embedding,omitempty"`
 	ModelShaping bool              `json:"modelShaping,omitempty"`
+	// ShapingModels is the model list of config/models.ts that shapes a result when ModelShaping is on.
+	ShapingModels string `json:"shapingModels,omitempty"`
+	// PersonalEmbedding lets a personal set use its embedding model after the sync report and the go-ahead.
+	PersonalEmbedding bool `json:"personalEmbedding,omitempty"`
 }
 
 // KnowledgeSource is one source of a knowledge set: a folder in the app, or a place inside a connection.

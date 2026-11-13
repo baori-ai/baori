@@ -32,6 +32,7 @@ type Store struct {
 	Name    string
 	Folders fs.FS
 	Key     []byte
+	Meaning *Meaning
 
 	mu    sync.Mutex
 	read  map[string]bool
@@ -46,6 +47,7 @@ type Line struct {
 	Subject          any
 	SubjectUntrusted bool
 	SubjectReads     []string
+	Meter            Meter
 }
 
 // Outcome is what a search gives the run: the passages, always untrusted, the knowledge.searched value, and the
@@ -116,11 +118,19 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	if err != nil {
 		return Outcome{}, err
 	}
+	vector, cost := store.vectorOf(ctx, line.Step, question, line.Meter)
+	query.Vector = vector
 	passages, err := knowledge.Search(ctx, store.Driver, query)
 	if err != nil {
 		return Outcome{}, fmt.Errorf("%w: %w", ErrStore, err)
 	}
 	value := store.value(line.Step, passages)
+	if vector != nil {
+		value["search"] = "meaning"
+	}
+	if cost != nil {
+		value["cost"] = cost
+	}
 	if query.SubjectKind != "" {
 		value["subjectKind"], value["subjectDigest"] = query.SubjectKind, query.SubjectDigest
 	}

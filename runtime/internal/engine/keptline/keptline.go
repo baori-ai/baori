@@ -50,6 +50,7 @@ type Host struct {
 	Emit       func(name string, value map[string]any)
 	TagSubject func(runID, subject string) error
 	Fail       func(err error)
+	Meter      knowledgestep.Meter
 }
 
 func (h Host) writer() memory.Writer {

@@ -58,7 +58,7 @@ func (r *runner) kept(a at) keptline.Host {
 		},
 		Refuse:     func(err error) store.StepResult { return failureOf(err, 0) },
 		Emit:       func(name string, value map[string]any) { r.custom(a, name, value) },
-		TagSubject: r.e.options.Store.TagSubject, Fail: r.fail,
+		TagSubject: r.e.options.Store.TagSubject, Fail: r.fail, Meter: modelHost{r: r, a: a},
 	}
 }
 
