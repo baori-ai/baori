@@ -141,6 +141,16 @@ func (m Millis) MarshalJSON() ([]byte, error) {
 	return json.Marshal(time.Duration(m).Milliseconds())
 }
 
+// UnmarshalJSON reads the integer back as milliseconds, so an event read from a durable store keeps its duration.
+func (m *Millis) UnmarshalJSON(data []byte) error {
+	var millis int64
+	if err := json.Unmarshal(data, &millis); err != nil {
+		return fmt.Errorf("a duration must be whole milliseconds: %w", err)
+	}
+	*m = Millis(time.Duration(millis) * time.Millisecond)
+	return nil
+}
+
 // Tokens is every token a cost counts against a token budget: plain input, cache writes, cache reads and output.
 func (c *Cost) Tokens() int {
 	if c == nil {
