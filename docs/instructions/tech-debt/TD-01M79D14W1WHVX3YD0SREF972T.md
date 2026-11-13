@@ -32,3 +32,5 @@ The shop example is the demo people run first. In live mode it now fails every r
 ## Fix
 
 Run 2 brings the Postgres memory and knowledge drivers. Configure them for live mode in the guard (runtime/cmd/guard/memory_store.go), then turn the pinning test into a live refund that recalls, searches and finishes.
+
+The guard's memory expiry sweep scans the store on each tick of its one-second expiry clock, at most `memory.SweepEvery` (one second) apart and at most `memory.SweepLimit` (500) records per scan, both in runtime/internal/memory/retention.go. That is cheap on the in-process fake; when run 2 wires the Postgres memory store, raise `SweepEvery` (or the limit) to what a scan of that store costs.

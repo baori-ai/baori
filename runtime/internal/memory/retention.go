@@ -15,6 +15,11 @@ const PersonalKeepDays = 365
 // SweepLimit is the most expired records one sweep removes, so a long backlog is removed over several sweeps.
 const SweepLimit = 500
 
+// SweepEvery is the least time between two scans of a memory store for expired records. The fake store is scanned
+// on each tick of the guard's one-second expiry clock; a store that a scan costs more, such as the Postgres store of
+// run 2, can raise it.
+const SweepEvery = time.Second
+
 // KeptFor is how many days a record is kept after its last write: the class's keepDays, a year when a field is
 // personal, and 0 for a memory kept until it is forgotten.
 func KeptFor(shape Shape, keepDays int) int {
