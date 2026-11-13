@@ -1,0 +1,67 @@
+{
+  "id": "D-01M7B59PGN4M5NANN67YVHRETR",
+  "category": "spec.contradiction",
+  "title": "The living view always answers as 'local developer', which F1 now refuses",
+  "context": "Ruling D-01M7B3CJ7DYGMXQZ64G38HXHNJ (o2) gave console answers the full role and starter check and changed only the two root view acceptance tests to answer as sara. But the view UI itself has no name field: packages/view/src/data/api.ts hardcodes by: LOCAL_DEVELOPER ('local developer') for approve, decline and budget answers. With F1 in place every approval answered from the living view in baori dev is refused 403 ineligible, and 9 view package tests that drive the real UI against a real guard fail (packages/view/test/fake-agreement.test.ts, walk.test.ts, walk-story.test.ts: FR-41, FR-53, AC-8, AC-48, AC-49, the stage card story). AC-44 wants view and milestone acceptance unchanged and npm test green. FR-1 as built and the shipped view cannot both work.",
+  "options": [
+    {
+      "option_key": "o1",
+      "label": "The view asks the person for their approvers name once (kept in the page), sends it as by, and the view tests type sara; spec FR-1 unchanged",
+      "one_line_preview": "The view asks the person for their approvers name once (kept in the page), sends it as by, and the view tests type sara; spec FR-1 unchanged",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o2",
+      "label": "In fakes mode only, a console name with no approvers.json entry keeps today's open slot (starter still refused); live mode applies the full check; view unchanged",
+      "one_line_preview": "In fakes mode only, a console name with no approvers.json entry keeps today's open slot (starter still refused); live mode applies the full check; view unchanged",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o3",
+      "label": "The view sends a fixed approvers identity 'local-developer' and baori dev / acme-shop approvers give it every role the shop's approvals name",
+      "one_line_preview": "The view sends a fixed approvers identity 'local-developer' and baori dev / acme-shop approvers give it every role the shop's approvals name",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o4",
+      "label": "Keep FR-1 as built and update the 9 view tests to expect the refusal, leaving the view unable to approve until sign-in",
+      "one_line_preview": "Keep FR-1 as built and update the 9 view tests to expect the refusal, leaving the view unable to approve until sign-in",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "o1",
+  "created_at": "2026-11-13T19:14:07.509Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 26,
+    "none_reason": "D-01M7B3CJ7DYGMXQZ64G38HXHNJ settled that the full check applies everywhere and that two root view tests answer as sara, on the premise that the view's default name was a test detail. It did not decide how the shipped view UI, which hardcodes 'local developer' with no name field, supplies an approver name, nor cover the 9 view package tests that drive that UI. That is a new question."
+  },
+  "chosen": "o1",
+  "rationale": "Owner: the approval card asks once for the person's approvers name, remembered in the browser; view tests type sara",
+  "resolved_at": "2026-11-13T23:34:46.611Z",
+  "decision_id": "D-01M7B59PGN4M5NANN67YVHRETR",
+  "fingerprint": "sha256:e6cc96300378ddefdfb5a168b4bbaf96577ed715e5264d8ca117b50f4e99ca06",
+  "question": "The living view always answers as 'local developer', which F1 now refuses",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-11-20T19:14:07.509Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "o1",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T23:34:46.611Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: the approval card asks once for the person's approvers name, remembered in the browser; view tests type sara"
+  }
+}

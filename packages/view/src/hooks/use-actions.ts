@@ -13,6 +13,7 @@ export interface Answering {
   readonly decision: 'approved' | 'declined'
   readonly change: Readonly<Record<string, unknown>>
   readonly comment?: string
+  readonly by: string
 }
 
 export interface Actions {

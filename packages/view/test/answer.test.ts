@@ -15,13 +15,14 @@ void test('AC-24: an amount that is no number goes as typed, for the guard to re
   assert.deepEqual(changeOf({ amount: ' ' }, { amount: 140 }), { amount: ' ' })
 })
 
-void test('FR-40: one approval, revision, decision and change is one answer', () => {
-  const answer = { id: 'apr_1', revision: 1, decision: 'approved', change: { a: 1 } }
+void test('FR-40, FR-1: one approval, revision, decision, change and name is one answer', () => {
+  const answer = { id: 'apr_1', revision: 1, decision: 'approved', change: { a: 1 }, by: 'sara' }
   assert.equal(answerKey(answer), answerKey({ ...answer }))
   assert.notEqual(answerKey(answer), answerKey({ ...answer, id: 'apr_2' }))
   assert.notEqual(answerKey(answer), answerKey({ ...answer, revision: 2 }))
   assert.notEqual(answerKey(answer), answerKey({ ...answer, decision: 'declined' }))
   assert.notEqual(answerKey(answer), answerKey({ ...answer, comment: 'why' }))
+  assert.notEqual(answerKey(answer), answerKey({ ...answer, by: 'omar' }))
 })
 
 void test('FR-39: a value shows in its field as text', () => {

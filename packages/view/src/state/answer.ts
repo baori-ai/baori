@@ -23,10 +23,11 @@ interface AnswerParts {
   readonly decision: string
   readonly change: Readonly<Record<string, unknown>>
   readonly comment?: string
+  readonly by: string
 }
 
-export const answerKey = ({ id, revision, decision, change, comment }: AnswerParts): string =>
-  JSON.stringify([id, revision, decision, change, comment])
+export const answerKey = ({ id, revision, decision, change, comment, by }: AnswerParts): string =>
+  JSON.stringify([id, revision, decision, change, comment, by])
 
 export const fieldText = (value: unknown): string =>
   typeof value === 'string' ? value : JSON.stringify(value)
