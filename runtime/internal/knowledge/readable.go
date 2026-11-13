@@ -37,6 +37,9 @@ const NotReadReason = "not a type sync reads at launch"
 // they are, CSV as a Markdown table so each row stays whole. Any other type, a body that is not UTF-8, or one over
 // the size limit gives a skip with its reason and never the text.
 func Readable(name, mediaType string, body []byte) (string, *Skip) {
+	if mediaType == MediaNotionBlocks && len(body) <= MaxDocumentBytes {
+		return notionTextOf(name, body)
+	}
 	media, _, err := mime.ParseMediaType(mediaType)
 	switch {
 	case err != nil:

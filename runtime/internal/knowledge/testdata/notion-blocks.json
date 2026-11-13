@@ -1,0 +1,15 @@
+[
+  {"object": "block", "id": "b1", "type": "heading_1", "heading_1": {"rich_text": [{"type": "text", "plain_text": "Returns"}]}},
+  {"object": "block", "id": "b2", "type": "paragraph", "paragraph": {"rich_text": [{"type": "text", "plain_text": "Worn shoes "}, {"type": "text", "plain_text": "come back\nwithin thirty days."}]}},
+  {"object": "block", "id": "b3", "type": "heading_2", "heading_2": {"rich_text": [{"type": "text", "plain_text": "Exceptions"}]}},
+  {"object": "block", "id": "b4", "type": "bulleted_list_item", "bulleted_list_item": {"rich_text": [{"type": "text", "plain_text": "Sale items"}]}},
+  {"object": "block", "id": "b5", "type": "numbered_list_item", "numbered_list_item": {"rich_text": [{"type": "text", "plain_text": "Ask for a label"}]}},
+  {"object": "block", "id": "b6", "type": "to_do", "to_do": {"rich_text": [{"type": "text", "plain_text": "Check the soles"}], "checked": false}},
+  {"object": "block", "id": "b7", "type": "toggle", "toggle": {"rich_text": [{"type": "text", "plain_text": "Gift returns"}]}},
+  {"object": "block", "id": "b8", "type": "heading_3", "heading_3": {"rich_text": [{"type": "text", "plain_text": "Quoted"}]}},
+  {"object": "block", "id": "b9", "type": "quote", "quote": {"rich_text": [{"type": "text", "plain_text": "Keep the box."}]}},
+  {"object": "block", "id": "b10", "type": "callout", "callout": {"rich_text": [{"type": "text", "plain_text": "Store credit only."}]}},
+  {"object": "block", "id": "b11", "type": "image", "image": {"type": "external", "external": {"url": "https://example.com/box.png"}}},
+  {"object": "block", "id": "b12", "type": "paragraph", "paragraph": {"rich_text": []}},
+  {"object": "block", "id": "b13", "type": "divider", "divider": {}}
+]

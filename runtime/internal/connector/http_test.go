@@ -207,7 +207,7 @@ func TestAC34ARateLimitedSourceIsWaitedForAsToldAndRetriedABoundedNumberOfTimes(
 		if answer, ok := tokenReply(request); ok {
 			return answer
 		}
-		return reply{status: 429, headers: map[string]string{"Retry-After": "7"}}
+		return reply{status: 429, headers: map[string]string{retryHeader: "7"}}
 	}}
 	calls := executor(doer)
 	calls.Sleep = func(_ context.Context, wait time.Duration) error {
@@ -252,7 +252,7 @@ func TestFR18ARedirectToADeclaredHostIsFollowedWithoutTheCredential(t *testing.T
 			return answer
 		}
 		if request.URL.Host == "files.example" {
-			return reply{status: 302, headers: map[string]string{"Location": "https://download.example/blob/1"}}
+			return reply{status: 302, headers: map[string]string{locationHeader: "https://download.example/blob/1"}}
 		}
 		return reply{status: 200, headers: map[string]string{contentType: "text/markdown"}, body: "# Returns\n"}
 	}}
@@ -274,7 +274,7 @@ func TestFR18ARedirectOutsideTheDeclaredHostsIsRefused(t *testing.T) {
 		if answer, ok := tokenReply(request); ok {
 			return answer
 		}
-		return reply{status: 302, headers: map[string]string{"Location": "https://evil.example/x"}}
+		return reply{status: 302, headers: map[string]string{locationHeader: "https://evil.example/x"}}
 	}}
 	calls := executor(doer)
 	calls.Retries = 1

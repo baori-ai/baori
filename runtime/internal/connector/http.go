@@ -24,6 +24,24 @@ import (
 // guard calls no other package or API description tool live, and reads no key for it.
 var ErrNotSource = errors.New("only a source's two read tools are called live")
 
+// ErrGone marks a resume marker the far side no longer knows, answered 410: the source starts again from the start.
+var ErrGone = errors.New("the far side no longer knows the resume marker")
+
+// ErrNotGiven marks a document the far side would not give, answered 400, 404 or 406, such as a folder or one
+// deleted since it was listed: the source counts it as not read and goes on.
+var ErrNotGiven = errors.New("the far side would not give the document")
+
+// kindOfStatus is the kind of failure an answer a source tells apart stands for, or nil.
+func kindOfStatus(status int) error {
+	switch status {
+	case http.StatusGone:
+		return ErrGone
+	case http.StatusBadRequest, http.StatusNotFound, http.StatusNotAcceptable:
+		return ErrNotGiven
+	}
+	return nil
+}
+
 // The fields a read answer that is not JSON is given under.
 const (
 	FieldContent   = "content"
@@ -137,6 +155,7 @@ func (e *Executor) Call(ctx context.Context, grant string, input map[string]any)
 	if err != nil {
 		return nil, err
 	}
+	input = withFixed(tool.Input, input)
 	compiled, err := schema.Compile("", tool.Input)
 	if err != nil || len(compiled.Validate(input)) > 0 {
 		return nil, stated(fmt.Errorf("connection %s: tool %s was given an input its schema refuses", tool.Connection,
@@ -152,11 +171,40 @@ func (e *Executor) Call(ctx context.Context, grant string, input map[string]any)
 	}
 	answer, err := e.send(ctx, signIn, tool, connection, address, body)
 	if err != nil {
-		return nil, errors.New(signIn.Secrets().Text(err.Error()))
+		return nil, &sourceError{message: signIn.Secrets().Text(err.Error()), cause: kindOf(err)}
 	}
 	cleaned, _ := signIn.Secrets().value(answer)
 	return cleaned, nil
 }
+
+// withFixed adds each input field whose schema holds one const value, such as alt=media on a download, so a package
+// can name a fixed query the source ability does not give.
+func withFixed(input json.RawMessage, given map[string]any) map[string]any {
+	var described struct {
+		Properties map[string]map[string]any `json:"properties"`
+	}
+	_ = json.Unmarshal(input, &described)
+	filled := map[string]any{}
+	for name, property := range described.Properties {
+		if fixed, ok := property["const"]; ok {
+			filled[name] = fixed
+		}
+	}
+	for name, value := range given {
+		filled[name] = value
+	}
+	return filled
+}
+
+// sourceError is a failed source call in a sentence that holds no secret, still telling its kind apart.
+type sourceError struct {
+	message string
+	cause   error
+}
+
+func (e *sourceError) Error() string { return e.message }
+
+func (e *sourceError) Unwrap() error { return e.cause }
 
 // requestOf fills the path's {fields} from the input and sends the rest as the query of a GET or the JSON body of a
 // POST that only queries.
@@ -291,17 +339,8 @@ func (e *Executor) follow(ctx context.Context, connection string, request *http.
 
 func (e *Executor) answerOf(tool connections.Tool, response *http.Response) (any, time.Duration, error) {
 	data, _ := io.ReadAll(io.LimitReader(response.Body, maxAnswer))
-	switch status := response.StatusCode; {
-	case status == http.StatusTooManyRequests || status == http.StatusServiceUnavailable:
-		e.count(func(t *Tally) { t.Waits++ })
-		return nil, retryAfter(response.Header.Get("Retry-After"), e.now()), stated(fmt.Errorf(
-			"connection %s: the far side answered %d, rate limited, more times than the guard retries",
-			tool.Connection, status))
-	case status == http.StatusUnauthorized || status == http.StatusForbidden:
-		return nil, -1, stated(fmt.Errorf("%w: connection %s in .baori/connections.json was refused (%d). Sign in "+
-			"again or check its credentials", ErrSignIn, tool.Connection, status))
-	case status < 200 || status > 299:
-		return nil, -1, stated(fmt.Errorf("connection %s: the far side answered %d", tool.Connection, status))
+	if wait, err := e.refusal(tool.Connection, response); err != nil {
+		return nil, wait, err
 	}
 	media, _, _ := mime.ParseMediaType(response.Header.Get("Content-Type"))
 	if media != "application/json" {
@@ -315,6 +354,28 @@ func (e *Executor) answerOf(tool connections.Tool, response *http.Response) (any
 		return nil, -1, fmt.Errorf("connection %s: %w", tool.Connection, err)
 	}
 	return output, -1, nil
+}
+
+// refusal reads an answer that is not a success: how long to wait before a retry, or -1 when it is final, and the
+// failure with its kind.
+func (e *Executor) refusal(connection string, response *http.Response) (time.Duration, error) {
+	switch status := response.StatusCode; {
+	case status == http.StatusTooManyRequests || status == http.StatusServiceUnavailable:
+		e.count(func(t *Tally) { t.Waits++ })
+		return retryAfter(response.Header.Get("Retry-After"), e.now()), stated(fmt.Errorf(
+			"connection %s: the far side answered %d, rate limited, more times than the guard retries",
+			connection, status))
+	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+		return -1, stated(fmt.Errorf("%w: connection %s in .baori/connections.json was refused (%d). Sign in "+
+			"again or check its credentials", ErrSignIn, connection, status))
+	case status < 200 || status > 299:
+		kind := kindOfStatus(status)
+		if kind == nil {
+			return -1, stated(fmt.Errorf("connection %s: the far side answered %d", connection, status))
+		}
+		return -1, stated(fmt.Errorf("%w: connection %s answered %d", kind, connection, status))
+	}
+	return -1, nil
 }
 
 func (e *Executor) now() time.Time {
