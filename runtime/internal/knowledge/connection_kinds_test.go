@@ -97,6 +97,19 @@ func TestAC10AForgottenDeltaMarkerStartsAWholeResyncAndTheDeletedFacetIsAWithdra
 	}
 }
 
+func TestTD01M7ASCN1F8NNZBBJSJXGPG9BMAFolderItemTheReadRefusesIsCountedAsNotRead(t *testing.T) {
+	set, source := pickedSet()
+	var asked []string
+	reader := connectionOf(source, deltaAbility(), deltaCaller(&asked))
+	listing, err := reader.Read(context.Background(), set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(listing.NotRead) != 1 || listing.NotRead[0].Name != drivePlace || len(listing.Docs) != 1 {
+		t.Fatalf("want the folder counted as not read and the file read, got %+v", listing)
+	}
+}
+
 func TestAC10AForgottenMarkerOnTheFirstSyncIsAFailure(t *testing.T) {
 	set, source := pickedSet()
 	caller := callerFunc(func(string, map[string]any) (any, error) {

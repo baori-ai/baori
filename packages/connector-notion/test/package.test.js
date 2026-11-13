@@ -55,6 +55,15 @@ void test('AC-41: the source lists a database whole by its query, a POST that on
   assert.equal(operationOf('queryDatabase').parameters[0].name, changes.location)
 })
 
+void test('TD-01M7ASCM0G8X5QEZ36QZH3K6X2: a page is read in one call of its block list, at most a hundred blocks and no children', () => {
+  const { read } = connector.source
+  assert.deepEqual(Object.keys(read).sort(), ['body', 'id', 'media', 'tool'])
+  const pageSize = operationOf('listBlockChildren').parameters.find(
+    ({ name }) => name === 'page_size',
+  )
+  assert.equal(pageSize.schema.maximum, 100)
+})
+
 void test('every field of every tool has a data class, and no class names a field that is not there', () => {
   for (const [name, tool] of Object.entries(connector.tools)) {
     const named = [...new Set(namedBy(operationOf(tool.operation)))].sort()

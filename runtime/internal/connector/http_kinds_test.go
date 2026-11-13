@@ -219,3 +219,14 @@ func TestFR18ARedirectThatIsNotHTTPSOrNeverEndsIsRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestTD01M7ASCNHKESVPMANSG3K6HJWXADriveFileThatDownloadsAsJSONIsRefused(t *testing.T) {
+	calls := executor(answering(200, map[string]string{contentType: jsonType}, `{"note":"a file kept as JSON"}`))
+	read := calls.Tools.Tools["drive/read-file"]
+	read.Output = json.RawMessage(`{"type":"object","additionalProperties":false,"required":["content","mediaType"],` +
+		`"properties":{"content":{"type":"string"},"mediaType":{"type":"string"}}}`)
+	calls.Tools.Tools["drive/read-file"] = read
+	if _, err := calls.Call(context.Background(), "drive/read-file", map[string]any{fileField: "f"}); err == nil {
+		t.Fatal("a file that downloads as JSON was read; the limit this pins is gone, so close its tech debt entry")
+	}
+}
