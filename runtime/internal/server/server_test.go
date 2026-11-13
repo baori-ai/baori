@@ -19,7 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
-	"github.com/baori-ai/baori/runtime/internal/store/memory"
+	"github.com/baori-ai/baori/runtime/internal/store/storetest"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
@@ -45,7 +45,7 @@ const devBearer = "Bearer " + keys.DevKey
 type site struct {
 	t      *testing.T
 	stub   *workertest.Stub
-	store  *memory.Store
+	store  store.Store
 	engine *engine.Engine
 	files  fstest.MapFS
 	server *server.Server
@@ -67,7 +67,7 @@ func newSiteWith(t *testing.T, change func(*server.Options)) *site {
 		t.Fatalf("reading the example plan: %v", err)
 	}
 	s := &site{
-		t: t, stub: workertest.New(), store: memory.New(),
+		t: t, stub: workertest.New(), store: storetest.Open(t),
 		files: fstest.MapFS{refundFile: {Data: data}},
 	}
 	s.stub.On("", workertestOutput(refundOutput(true)))
