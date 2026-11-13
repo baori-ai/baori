@@ -1,0 +1,59 @@
+{
+  "id": "D-01M79TERYBVXHYHPTHBBYRM6M4",
+  "category": "architecture-path",
+  "title": "Q4 (F4): Where the local file lives, and an older guard opening a newer file",
+  "context": "Where should the local database file live, and what happens if an older guard opens a file written by a newer one? Why it matters: a file in the build output folder can be wiped by a clean, losing pending approvals and history; a backup before upgrade lets someone go back to an older guard without losing data. Technical: storage folder = storage/baori.db (gitignored, checked); build output = under .baori/. The store config stays config/store.ts, distinct from the reserved config/storage.ts.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "In the project storage folder, backup before each upgrade, older guard refuses to start (trade-off: safest, a backup file per upgrade)",
+      "one_line_preview": "In the project storage folder, backup before each upgrade, older guard refuses to start (trade-off: safest, a backup file per upgrade)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "In the project storage folder, no backup, older guard refuses to start (trade-off: simpler, a rollback can lose data)",
+      "one_line_preview": "In the project storage folder, no backup, older guard refuses to start (trade-off: simpler, a rollback can lose data)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "In the build output folder, older guard refuses to start (trade-off: one folder for generated files, a clean may delete the store)",
+      "one_line_preview": "In the build output folder, older guard refuses to start (trade-off: one folder for generated files, a clean may delete the store)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-13T06:45:25.067Z",
+  "status": "resolved",
+  "change": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet decides the store file location or downgrade behaviour."
+  },
+  "chosen": "A",
+  "rationale": "Owner chose A in the question round, 13 Nov 2026",
+  "resolved_at": "2026-11-13T07:01:47.160Z",
+  "decision_id": "D-01M79TERYBVXHYHPTHBBYRM6M4",
+  "fingerprint": "sha256:4e2142de12b8b84488e2adbf26851695b4519950ce27d03452b46a11e1ff8a4d",
+  "question": "Q4 (F4): Where the local file lives, and an older guard opening a newer file",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "ttl_until": "2027-02-11T06:45:25.067Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T07:01:47.160Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose A in the question round, 13 Nov 2026"
+  }
+}

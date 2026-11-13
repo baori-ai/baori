@@ -1,0 +1,59 @@
+{
+  "id": "D-01M79TFMB91M8FFTP3SJH0QPY6",
+  "category": "spec.change",
+  "title": "Q6 (F6): After a restart, runs found mid-way and missed schedule times",
+  "context": "After a restart, what should happen to runs that were mid-way and to schedule times missed while the guard was stopped? Pending approvals survive in every option. Why it matters: resuming runs and reporting missed times is new behaviour the request rules out, but a run that looks like it is running forever is a broken experience.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Not resumed, shown as interrupted, missed times unreported (trade-off: honest view, a small visible change)",
+      "one_line_preview": "Not resumed, shown as interrupted, missed times unreported (trade-off: honest view, a small visible change)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Not resumed and shown exactly as today, follow-up filed (trade-off: no new behaviour, a run can look stuck forever)",
+      "one_line_preview": "Not resumed and shown exactly as today, follow-up filed (trade-off: no new behaviour, a run can look stuck forever)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Resume from the last saved step and report missed schedule times (trade-off: best experience, new behaviour beyond this run's scope)",
+      "one_line_preview": "Resume from the last saved step and report missed schedule times (trade-off: best experience, new behaviour beyond this run's scope)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-13T06:45:53.129Z",
+  "status": "resolved",
+  "change": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet decides restart handling of mid-run runs or missed schedule times."
+  },
+  "chosen": "A",
+  "rationale": "Owner chose A in the question round, 13 Nov 2026",
+  "resolved_at": "2026-11-13T07:01:48.059Z",
+  "decision_id": "D-01M79TFMB91M8FFTP3SJH0QPY6",
+  "fingerprint": "sha256:ceef09499e23bfe4b1315d0d0ee60cce123462a5fcdd2ea1134dd9e63f36c7f9",
+  "question": "Q6 (F6): After a restart, runs found mid-way and missed schedule times",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "ttl_until": "2026-12-13T06:45:53.129Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T07:01:48.059Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose A in the question round, 13 Nov 2026"
+  }
+}

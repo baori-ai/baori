@@ -1,0 +1,59 @@
+{
+  "id": "D-01M79TFN7BFGPSHN8WV97S8FJY",
+  "category": "spec.change",
+  "title": "Q8: How long finished runs are kept, and how soon erased personal data leaves the file",
+  "context": "How long are finished runs kept, and how soon must erased personal data be gone from the file? Why it matters: history now grows without limit; and erased personal data that lingers in the file until a later clean-up could still be read from a copy of the file. Grounded in L4 rules 13 and 14 (retention and erase).",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Keep finished runs, erased data gone before erase is reported (trade-off: strongest erase, history grows; run list is paged)",
+      "one_line_preview": "Keep finished runs, erased data gone before erase is reported (trade-off: strongest erase, history grows; run list is paged)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Keep finished runs, erased data gone at the next clean-up within an hour (trade-off: cheaper erase, up to an hour readable in a file copy)",
+      "one_line_preview": "Keep finished runs, erased data gone at the next clean-up within an hour (trade-off: cheaper erase, up to an hour readable in a file copy)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Remove finished runs after 90 days, erased data gone before erase is reported (trade-off: bounded history, new behaviour)",
+      "one_line_preview": "Remove finished runs after 90 days, erased data gone before erase is reported (trade-off: bounded history, new behaviour)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-13T06:45:54.027Z",
+  "status": "resolved",
+  "change": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet sets finished-run retention or erase timing in a store file; D-01M783QQB50TBBVT62EBTHRVJW only rules who may erase."
+  },
+  "chosen": "A",
+  "rationale": "Owner chose A in the question round, 13 Nov 2026",
+  "resolved_at": "2026-11-13T07:01:48.956Z",
+  "decision_id": "D-01M79TFN7BFGPSHN8WV97S8FJY",
+  "fingerprint": "sha256:360bea266d9f0fec624915f3125891317a6104098339a780cf074b8e1d2e3b05",
+  "question": "Q8: How long finished runs are kept, and how soon erased personal data leaves the file",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "ttl_until": "2026-12-13T06:45:54.027Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T07:01:48.956Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose A in the question round, 13 Nov 2026"
+  }
+}

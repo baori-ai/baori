@@ -1,0 +1,59 @@
+{
+  "id": "D-01M79TER27S23KQBATGJ1EYKJ7",
+  "category": "spec.change",
+  "title": "Q2: Ship Postgres in this change, and test it automatically?",
+  "context": "Should the Postgres option ship in this change, and should it be tested automatically against a real Postgres server on every change? Why it matters: Postgres brings no visible gain in baori dev; without an automatic test job its tests only run on a laptop with a server, so it could ship broken. If Q1 picks the hand-built option, splitting Postgres out is the safer choice.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Ship it now with an automatic test job that has a Postgres server (trade-off: proven on every change, adds a CI service)",
+      "one_line_preview": "Ship it now with an automatic test job that has a Postgres server (trade-off: proven on every change, adds a CI service)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Ship it now, tested only when a developer points it at a server (trade-off: no CI cost, can ship broken)",
+      "one_line_preview": "Ship it now, tested only when a developer points it at a server (trade-off: no CI cost, can ship broken)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Ship the local file first and move Postgres to its own change (trade-off: smaller change, run 2 waits for the follow-up)",
+      "one_line_preview": "Ship the local file first and move Postgres to its own change (trade-off: smaller change, run 2 waits for the follow-up)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-13T06:45:24.168Z",
+  "status": "resolved",
+  "change": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier packet decides Postgres scope or a CI database job."
+  },
+  "chosen": "A",
+  "rationale": "Owner chose A in the question round, 13 Nov 2026",
+  "resolved_at": "2026-11-13T07:01:46.252Z",
+  "decision_id": "D-01M79TER27S23KQBATGJ1EYKJ7",
+  "fingerprint": "sha256:b8c81247fa30cb78767663e5069e473f5e6155aa01df9c9694bea7bc73a06f73",
+  "question": "Q2: Ship Postgres in this change, and test it automatically?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "ttl_until": "2026-12-13T06:45:24.168Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T07:01:46.252Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose A in the question round, 13 Nov 2026"
+  }
+}
