@@ -99,16 +99,26 @@ void test('AC-41: the source assertions pass for a fake that answers changes wit
   assert.deepEqual(await withSource(soundFake.replace('LISTED', listed)), [])
 })
 
+void test('AC-41: a deleted facet counts as a deletion and a document with no flag as kept', async () => {
+  const facet = '[{ id: "note_1" }, { id: "note_0", deleted: { state: "deleted" } }]'
+  const findings = await withSource(soundFake.replace('LISTED', facet))
+  assert.deepEqual(
+    findings.filter((one) => one.rule === rules.source),
+    [],
+  )
+})
+
 void test('AC-41, AC-10: the source assertions fail for a broken fake, naming the tool and what it lacks', async () => {
   for (const [listing, tool, said] of [
-    ['[{ id: "note_1", deleted: false }]', 'list-changes', /no document with deleted true/u],
+    ['[{ id: "note_1", deleted: false }]', 'list-changes', /no document deleted in deleted/u],
     ['[]', 'list-changes', /lists no document in notes/u],
     [
       '[{ id: 1, deleted: false }]',
       'list-changes',
-      /needs its id in id and true or false in deleted/u,
+      /needs its id in id, and in deleted true, false, a deleted facet or nothing/u,
     ],
     ['[{ id: "note_0", deleted: true }]', 'list-changes', /no document that was not deleted/u],
+    ['[{ id: "note_0", deleted: "yes" }]', 'list-changes', /a deleted facet or nothing/u],
     [
       '[{ id: "x", deleted: false }, { id: "y", deleted: true }]',
       'get-note',
