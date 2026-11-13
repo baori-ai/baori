@@ -10,7 +10,7 @@ import (
 )
 
 // rounds is how many times each race runs, every round on a fresh key behind a shared barrier.
-const rounds = 25
+const rounds = 100
 
 func races(t *testing.T, h Harness) {
 	t.Helper()
