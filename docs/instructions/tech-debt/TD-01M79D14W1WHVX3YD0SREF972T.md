@@ -1,22 +1,22 @@
 ---
-id: 'TD-01M79D14W1WHVX3YD0SREF972T'
-title: 'The shop refund fails every live run until run 2 brings the live memory and knowledge stores'
-kind: 'gap'
-severity: 'medium'
-status: 'open'
+id: "TD-01M79D14W1WHVX3YD0SREF972T"
+title: "The shop refund fails every live run until run 2 brings the live memory and knowledge stores"
+kind: "gap"
+severity: "medium"
+status: "closed"
 files:
-  - 'examples/acme-shop/app/support/agents/refund/Refund.ts'
-  - 'runtime/cmd/guard/memory_store.go'
+  - "examples/acme-shop/app/support/agents/refund/Refund.ts"
+  - "runtime/cmd/guard/memory_store.go"
 found_in:
-  change: '01M782SV179QV8CM8S85ARHES9'
+  change: "01M782SV179QV8CM8S85ARHES9"
   issue: null
-  stage: 'development'
-found_by: 'paqad-development'
-session: '2dfde981-3b19-4b31-aa01-b9798ec96432'
-created_at: '2026-11-13T02:50:47.017Z'
+  stage: "development"
+found_by: "paqad-development"
+session: "2dfde981-3b19-4b31-aa01-b9798ec96432"
+created_at: "2026-11-13T02:50:47.017Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Run 2 keeps live memory and knowledge in the guard's durable store; TestAc58TheShopRefundInLiveModeRecallsSearchesAndFinishesOnTheDurableStore runs the refund live to the end."
 ---
 
 ## What
