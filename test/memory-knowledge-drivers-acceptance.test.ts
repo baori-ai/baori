@@ -3,6 +3,7 @@ import { optInProofs } from './go-proofs/runner.js'
 const embedded = 'internal/store/embedded/'
 const postgres = 'internal/store/postgres/'
 const sqlstore = 'internal/store/sqlstore/'
+const guard = 'cmd/guard/'
 
 optInProofs({
   'AC-1': [
@@ -27,6 +28,11 @@ optInProofs({
     `${sqlstore}TestAC15TheWordsOfAQuestionAreLettersAndDigitsOnly`,
     `${embedded}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnTheEmbeddedStore`,
     `${postgres}TestAC2AC15AC54KnowledgeConformanceDriverChecksOnPostgres`,
+  ],
+  'AC-43': [`${guard}TestAC43AC44GuardStoreSaysWhichDriversItGivesAndWhySearchByMeaningIsOff`],
+  'AC-44': [
+    `${guard}TestAC43AC44GuardStoreSaysWhichDriversItGivesAndWhySearchByMeaningIsOff`,
+    `${postgres}TestAC22AnUnreachableServerIsASentenceThatNamesOnlyTheConnection`,
   ],
   'AC-51': [
     `${embedded}TestAC51AStoreFromBeforeKnowledgeMigratesInPlaceWithItsMemoryRecordsUnchanged`,

@@ -9,6 +9,14 @@ import { buildGuard } from '../guard-process.js'
 /** The embedded store file, relative to the project root. */
 export const storeFilePath = 'storage/baori.db'
 
+/** The memory or knowledge driver a store gives, and why it does not search by meaning. */
+export interface DriverLine {
+  readonly driver: string
+  readonly durable: boolean
+  readonly meaning: boolean
+  readonly meaningOff?: string
+}
+
 /** The one JSON line `guard store` prints: the store's kind, where it is, its schema version and health. */
 export interface StoreLine {
   readonly kind: string
@@ -17,6 +25,8 @@ export interface StoreLine {
   readonly current: number
   readonly ok: boolean
   readonly reason?: string
+  readonly memory?: DriverLine
+  readonly knowledge?: DriverLine
 }
 
 /** Reads the store line of a project. */
@@ -32,6 +42,23 @@ export function storeRow(line: StoreLine): string[] {
     `Store:`,
     `${dot} ${state}  ${line.at} (${line.kind}${version})${line.reason === undefined ? '' : `: ${line.reason}`}`,
   ]
+}
+
+/** The memory and knowledge rows under the store: where each keeps what it holds, and whether search is by meaning. */
+export function driverRows(line: StoreLine): string[] {
+  const rows: string[] = []
+  if (line.memory !== undefined) {
+    const kept = line.memory.durable ? 'kept across a restart' : 'not kept across a restart'
+    rows.push('Memory:', `${line.memory.durable ? '●' : '○'} ${line.memory.driver}: ${kept}`)
+  }
+  if (line.knowledge !== undefined) {
+    const { driver, meaning, meaningOff } = line.knowledge
+    const search = meaning
+      ? 'searches by words and by meaning'
+      : `searches by words; by meaning is off: ${meaningOff ?? 'the driver does not declare it'}`
+    rows.push('Knowledge:', `${meaning ? '●' : '○'} ${driver}: ${search}`)
+  }
+  return rows
 }
 
 /** The red line doctor shows when guard store gives no line, with the reason it gave. */
