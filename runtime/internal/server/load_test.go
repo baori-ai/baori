@@ -2,9 +2,7 @@ package server_test
 
 import (
 	"net/http"
-	"os"
 	"slices"
-	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -13,21 +11,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/storetest"
 )
 
-// loadThresholds reads the runs, the p95 and how many answer at once, as test/guard-load-acceptance.test.ts states
-// them; the test runs only when that suite gives them, without the race detector.
-func loadThresholds(t *testing.T) (int, time.Duration, int) {
-	t.Helper()
-	runs, runsErr := strconv.Atoi(os.Getenv("BAORI_LOAD_RUNS"))
-	p95, p95Err := strconv.Atoi(os.Getenv("BAORI_LOAD_ANSWER_P95_MS"))
-	answerers, answerersErr := strconv.Atoi(os.Getenv("BAORI_LOAD_ANSWERERS"))
-	if runsErr != nil || p95Err != nil || answerersErr != nil {
-		t.Skip("test/guard-load-acceptance.test.ts runs this with its stated thresholds")
-	}
-	return runs, time.Duration(p95) * time.Millisecond, answerers
-}
-
 func TestNFR1NFR4ApprovalAnswersUnderConcurrentLoadOnTheEmbeddedStoreAreAcknowledgedWithinTheP95(t *testing.T) {
-	runs, threshold, answerers := loadThresholds(t)
+	runs, threshold, answerers := storetest.LoadThresholds(t)
 	t.Setenv(storetest.Variable, storetest.Embedded)
 	s := newSite(t)
 	for range runs {

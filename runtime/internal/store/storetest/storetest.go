@@ -6,7 +6,9 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -36,4 +38,18 @@ func Open(tb testing.TB) store.Store {
 // OnEmbedded says whether the tests run on the embedded store.
 func OnEmbedded() bool {
 	return os.Getenv(Variable) == Embedded
+}
+
+// LoadThresholds reads the runs, the p95 and how many answer at once, as test/guard-load-acceptance.test.ts states them
+// in BAORI_LOAD_RUNS, BAORI_LOAD_ANSWER_P95_MS and BAORI_LOAD_ANSWERERS. A load test runs only when that suite gives
+// them, without the race detector, and is skipped otherwise.
+func LoadThresholds(tb testing.TB) (int, time.Duration, int) {
+	tb.Helper()
+	runs, runsErr := strconv.Atoi(os.Getenv("BAORI_LOAD_RUNS"))
+	p95, p95Err := strconv.Atoi(os.Getenv("BAORI_LOAD_ANSWER_P95_MS"))
+	answerers, answerersErr := strconv.Atoi(os.Getenv("BAORI_LOAD_ANSWERERS"))
+	if runsErr != nil || p95Err != nil || answerersErr != nil {
+		tb.Skip("test/guard-load-acceptance.test.ts runs this with its stated thresholds")
+	}
+	return runs, time.Duration(p95) * time.Millisecond, answerers
 }
