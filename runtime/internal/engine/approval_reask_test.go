@@ -11,8 +11,10 @@ import (
 )
 
 const (
-	laterPath = "second"
-	firstAsk  = `{"id":"large","kind":"approval","approvers":["lead"],"via":{"email":true},` +
+	expressKey = "express"
+	usdCode    = "USD"
+	laterPath  = "second"
+	firstAsk   = `{"id":"large","kind":"approval","approvers":["lead"],"via":{"email":true},` +
 		`"canChange":["currency","amount","note","express"],"binds":"refund"}`
 	secondAsk = `{"id":"second","kind":"approval","approvers":["finance"],"via":{"email":true},` +
 		`"condition":{"reads":["large.currency"],"label":"when the currency is not EUR"},"binds":"refund"}`
@@ -20,7 +22,7 @@ const (
 )
 
 func proposal() map[string]any {
-	return map[string]any{orderKey: "1042", amountKey: 140.0, currencyKey: "EUR", "note": "", "express": false}
+	return map[string]any{orderKey: "1042", amountKey: 140.0, currencyKey: fakeEUR, noteKey: "", expressKey: false}
 }
 
 func scriptTwoApprovals(b *bench, secondHolds func(map[string]any) bool) {
@@ -36,7 +38,7 @@ func scriptTwoApprovals(b *bench, secondHolds func(map[string]any) bool) {
 	b.stub.On(refundPath, workertest.Script{Map: func(req wire.MapRequest) (wire.MapResponse, error) {
 		input := proposal()
 		if first, isObject := req.Context[askPath].(map[string]any); isObject {
-			for _, name := range []string{currencyKey, amountKey, "note", "express"} {
+			for _, name := range []string{currencyKey, amountKey, noteKey, expressKey} {
 				input[name] = first[name]
 			}
 		}
@@ -65,7 +67,7 @@ func TestAC11ACurrencyChangedOnOneApprovalAsksTheLaterConditionedApprovalAndTheW
 		t := b.t
 		scriptTwoApprovals(b, func(map[string]any) bool { return false })
 		runID := b.runToRest(planOf(t, firstAsk, secondAsk, plainRefund), nil)
-		b.answer(pendingApproval(b).ID, approveWith(map[string]any{currencyKey: "USD"}))
+		b.answer(pendingApproval(b).ID, approveWith(map[string]any{currencyKey: usdCode}))
 		second, asked := pendingAt(b, laterPath)
 		if !asked {
 			t.Fatal("the second approval was not asked")
@@ -75,7 +77,7 @@ func TestAC11ACurrencyChangedOnOneApprovalAsksTheLaterConditionedApprovalAndTheW
 		}
 		expect(t, "condition calls", len(b.stub.CallsTo(workertest.EndpointCondition, laterPath)), 0)
 		expect(t, "sends while waiting", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 0)
-		b.answer(second.ID, store.Answer{By: "omar", Decision: store.ApprovalApproved, Via: "email", Revision: 1})
+		b.answer(second.ID, store.Answer{By: "omar", Decision: store.ApprovalApproved, Via: emailField, Revision: 1})
 		expect(t, "run status", b.status(runID), store.RunCompleted)
 		sent := b.stub.CallsTo(workertest.EndpointExecute, refundPath)
 		if len(sent) != 1 {
@@ -89,9 +91,9 @@ func TestAC12EachChangeIsLimitedOrAsksTheLaterApprovalAndALaterConditionSeesIt(t
 		name   string
 		change map[string]any
 	}{
-		{"text with no digit", map[string]any{currencyKey: "USD"}},
-		{"empty text", map[string]any{"note": "wire it"}},
-		{"a boolean", map[string]any{"express": true}},
+		{"text with no digit", map[string]any{currencyKey: usdCode}},
+		{"empty text", map[string]any{noteKey: "wire it"}},
+		{"a boolean", map[string]any{expressKey: true}},
 	}
 	for _, tc := range unordered {
 		t.Run(tc.name, func(t *testing.T) {

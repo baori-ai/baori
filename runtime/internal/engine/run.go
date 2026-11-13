@@ -10,8 +10,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
+	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -319,4 +321,22 @@ func (r *runner) saveOutbox(via map[string]any, path, text string) []string {
 		}
 	}
 	return channels
+}
+
+// checkLiveStep refuses what only a live run cannot do: an ai step with no models, a memory it cannot seal, and a
+// connector tool planned as a read that tools.json pins as a write.
+func (e *Engine) checkLiveStep(path string, s *plan.Step) error {
+	if s.Kind == plan.KindAI && e.options.Models == nil {
+		return fmt.Errorf("%w: step %s is an ai step, which is not supported by this guard yet in live mode",
+			ErrRefused, path)
+	}
+	if s.Kind == plan.KindMemory {
+		if err := memorystep.Unsealable(e.options.Memory, path, s); err != nil {
+			return fmt.Errorf("%w: %w", ErrRefused, err)
+		}
+	}
+	if err := grant.ReadPinnedAsWrite(e.options.Tools, s); err != nil {
+		return fmt.Errorf("%w: step %s: %w", ErrRefused, path, err)
+	}
+	return nil
 }

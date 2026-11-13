@@ -17,7 +17,12 @@ func TestAC10AMalformedMapAnswerOnAPlainWriteIsRefusedAndNeverExecuted(t *testin
 	for _, tc := range []struct {
 		name  string
 		input any
-	}{{"an empty answer", nil}, {"an input of null", nil}, {"an input of text", "x"}, {"an object missing the field", map[string]any{}}} {
+	}{
+		{"an empty answer", nil},
+		{"an input of null", nil},
+		{"an input of text", "x"},
+		{"an object missing the field", map[string]any{}},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			inBubble(t, func(b *bench) {
 				t := b.t

@@ -87,9 +87,9 @@ func TestAC4ALaterWriteAfterAGroupFalseSkippedItsApprovalIsRefused(t *testing.T)
 	})
 }
 
-// A plain step misdeclared as a read stays open in both modes: a guard check cannot tell it from a real read. It is
-// filed as its own tech-debt entry, and a test that starts failing here means that route closed.
-func TestOpenRouteAPlainStepMisdeclaredAsAReadRuns(t *testing.T) {
+// On fakes a plain step misdeclared as a read still runs: the sealed child has no network and no live driver, so the
+// step reaches nothing real, and TD-01M6ZFH7QS records the route as accepted. Live mode refuses it at load.
+func TestOpenRouteOnFakesOnlyAPlainStepMisdeclaredAsAReadRuns(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		sneak := `{"id":"sneak","kind":"tool","tool":"sneak","access":"read"}`
 		falseFromTheWorker(b, fortyOrder(), amountOf(40.0))
