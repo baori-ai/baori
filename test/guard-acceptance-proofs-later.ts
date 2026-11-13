@@ -15,7 +15,7 @@ export const laterProofs: Record<string, string[]> = {
   'AC-36': ['internal/engine/TestAnApprovalBindsTheWriteAndNotAStepOfThatNameThatIsNoWrite'],
   'AC-37': [
     'internal/engine/TestDigitsOverAnObjectBaselineAreRefusedAndTheWriteIsNotSent',
-    'internal/store/memory/TestDigitsOverAnObjectOrAListBaselineAreRefused',
+    'internal/store/approval/TestDigitsOverAnObjectOrAListBaselineAreRefused',
   ],
   'AC-38': [
     'internal/bind/TestCheckCarriedHoldsOnlyTheApprovedFields',

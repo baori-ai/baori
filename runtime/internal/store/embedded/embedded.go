@@ -53,10 +53,10 @@ var ErrUnreadable = errors.New("the store file cannot be read")
 // Open opens the store file, creating it and its owner-only folder on first start, and brings its schema to this
 // guard's version. It never starts empty in place of a file it cannot read.
 func Open(ctx context.Context, path string) (*Store, error) {
-	return openWith(ctx, path, steps())
+	return openWith(ctx, sqliteDriver, path, steps())
 }
 
-func openWith(ctx context.Context, path string, schema [][]string) (*Store, error) {
+func openWith(ctx context.Context, driver, path string, schema [][]string) (*Store, error) {
 	if err := prepare(path); err != nil {
 		return nil, err
 	}
@@ -64,7 +64,7 @@ func openWith(ctx context.Context, path string, schema [][]string) (*Store, erro
 	if err != nil {
 		return nil, err
 	}
-	db, err := sql.Open("sqlite", dsn(path))
+	db, err := sql.Open(driver, dsn(path))
 	if err != nil {
 		_ = held.Close()
 		return nil, fmt.Errorf("opening the store %s: %w", path, err)
@@ -158,3 +158,6 @@ func unreadable(path string, err error) error {
 	return fmt.Errorf("%w: %s is not a store this guard can read (%w); it was left as it is, so nothing in it is lost: "+
 		"restore a backup beside it, or move it away to start with an empty store", ErrUnreadable, path, err)
 }
+
+// sqliteDriver is the database/sql driver the store opens: the pure-Go SQLite one.
+const sqliteDriver = "sqlite"

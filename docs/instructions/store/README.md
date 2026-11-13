@@ -43,3 +43,7 @@ Erase removes the record, and the embedded file vacuums so the erased bytes are 
 ## Reset the dev store
 
 Stop the guard, then remove `storage/baori.db` and its side files. The next start creates an empty store.
+
+## Tests
+
+Go tests run on the memory store unless `BAORI_TEST_STORE=embedded` is set, which gives each test a fresh `storage/baori.db` under its temporary folder; the guard-load acceptance suite sets it. The Postgres tests skip themselves unless `BAORI_STORE_POSTGRES_URL` names a server, so `internal/store/postgres` reaches the 95% coverage floor only when it is set, as in the `store-postgres` CI job; the coverage check holds that package to the floor only then.

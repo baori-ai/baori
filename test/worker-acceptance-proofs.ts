@@ -3,13 +3,13 @@
  * own. paqad's ac-test-mapping gate reads the titles in worker-acceptance.test.ts, which runs these by name.
  */
 const engine = 'internal/engine/'
-const memory = 'internal/store/memory/'
+const approval = 'internal/store/approval/'
 const server = 'internal/server/'
 const plan = 'internal/plan/'
 
 export const workerProofs: Readonly<Record<string, readonly string[]>> = {
   'AC-27': [
-    `${memory}TestAnAnswerOnlyCountsBeforeTheDeadline`,
+    `${approval}TestAnAnswerOnlyCountsBeforeTheDeadline`,
     `${engine}TestAnAnswerBeforeTheDeadlineCounts`,
     `${engine}TestAnAnswerAtOrAfterTheDeadlineIsRefusedAndStopsTheRun`,
   ],

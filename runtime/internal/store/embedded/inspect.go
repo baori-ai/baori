@@ -33,7 +33,7 @@ func Inspect(ctx context.Context, path string) Health {
 		return health
 	}
 	_ = file.Close()
-	found, err := readVersion(ctx, path)
+	found, err := readVersion(ctx, sqliteDriver, path)
 	if err != nil {
 		health.Reason = unreadable(path, err).Error()
 		return health
@@ -47,8 +47,8 @@ func Inspect(ctx context.Context, path string) Health {
 	return health
 }
 
-func readVersion(ctx context.Context, path string) (int, error) {
-	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro")
+func readVersion(ctx context.Context, driver, path string) (int, error) {
+	db, err := sql.Open(driver, "file:"+path+"?mode=ro")
 	if err != nil {
 		return 0, fmt.Errorf("opening %s: %w", path, err)
 	}
