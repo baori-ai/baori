@@ -69,7 +69,7 @@ func (d *mapDriver) ScanExpired(_ context.Context, scan wire.Scan) ([]wire.Key, 
 	}
 	var keys []wire.Key
 	for key, record := range d.records {
-		if key.Tenant == scan.Tenant && record.Expires != nil && !record.Expires.After(scan.Now) {
+		if key.Tenant == scan.Tenant && record.Expires != nil && record.Expires.Before(scan.Now) {
 			keys = append(keys, key)
 		}
 	}

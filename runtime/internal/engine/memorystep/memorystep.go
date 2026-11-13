@@ -9,6 +9,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
@@ -63,6 +64,16 @@ func (s *Store) Missing() error {
 		return nil
 	}
 	return fmt.Errorf("%w; %s", ErrNoStore, s.why())
+}
+
+// Sweep removes the records past their date at now, so a running guard applies keepDays. A guard with no memory driver
+// has nothing to sweep.
+func (s *Store) Sweep(ctx context.Context, now time.Time) error {
+	if s == nil || s.Driver == nil {
+		return nil
+	}
+	_, err := memory.Sweep(ctx, s.Driver, memory.DefaultTenant, now)
+	return err
 }
 
 // Unsealable refuses a memory step in live mode when its shape keeps personal fields and the guard has no key to seal
@@ -157,11 +168,15 @@ func shapeText(s *plan.Step) []byte {
 	return s.Shape
 }
 
-// read gets a record and opens its personal fields. A field sealed under another key fails the line.
+// read gets a record and opens its personal fields. A field sealed under another key fails the line. A record past its
+// date is absent, though it keeps its version so a remember replaces it.
 func (s *Store) read(ctx context.Context, l line) (wire.Record, bool, error) {
 	record, found, err := s.Driver.Get(ctx, l.key)
 	if err != nil {
 		return wire.Record{}, false, fmt.Errorf("%w: %s: %w", ErrStore, l.Step.Memory, err)
+	}
+	if found && memory.Expired(record, l.Writer.Now) {
+		return wire.Record{Key: record.Key, Version: record.Version}, false, nil
 	}
 	if !found || len(record.Body.Envelope.Sealed) == 0 {
 		return record, found, nil

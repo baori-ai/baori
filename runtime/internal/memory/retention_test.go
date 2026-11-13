@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
@@ -42,9 +43,9 @@ func TestMemoryRetentionRestartsOnAWriteAndARecallDoesNotExtendIt(t *testing.T) 
 	if err != nil || removed != 0 {
 		t.Fatalf("a record written again on day 9 was removed on day 11: %d, %v", removed, err)
 	}
-	removed, err = memory.Sweep(context.Background(), driver, memory.DefaultTenant, start().AddDate(0, 0, 19))
+	removed, err = memory.Sweep(context.Background(), driver, memory.DefaultTenant, start().AddDate(0, 0, 20))
 	if err != nil || removed != 1 {
-		t.Fatalf("removed %d on day 19, %v", removed, err)
+		t.Fatalf("removed %d on day 20, %v", removed, err)
 	}
 }
 
@@ -99,5 +100,14 @@ func TestMemoryGuard6AMarkerTheStoreCannotReadOrSetFails(t *testing.T) {
 	driver.failPut = true
 	if err := memory.Mark(context.Background(), driver, subjectOf("abc"), start()); !errors.Is(err, errDown) {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestMemoryARecordIsExpiredOnlyAfterItsDate(t *testing.T) {
+	at := start()
+	record := wire.Record{Expires: &at}
+	if memory.Expired(record, at) || !memory.Expired(record, at.Add(time.Nanosecond)) ||
+		memory.Expired(wire.Record{}, at.AddDate(10, 0, 0)) {
+		t.Fatal("expiry is not strictly after the date")
 	}
 }

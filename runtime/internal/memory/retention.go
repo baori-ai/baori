@@ -38,6 +38,11 @@ func Expires(shape Shape, keepDays int, written time.Time) *time.Time {
 	return &at
 }
 
+// Expired says whether a record is past its date at now; a record exactly at its date is not yet.
+func Expired(record wire.Record, now time.Time) bool {
+	return record.Expires != nil && record.Expires.Before(now)
+}
+
 // Sweep removes the records of a tenant that are past their date at now, read from the engine's clock, and says how
 // many it removed.
 func Sweep(ctx context.Context, driver wire.Driver, tenant string, now time.Time) (int, error) {
