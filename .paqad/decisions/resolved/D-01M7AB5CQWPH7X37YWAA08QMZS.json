@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7AB5CQWPH7X37YWAA08QMZS",
+  "category": "architecture-path",
+  "title": "L6 Q3: How search by meaning keeps and compares vectors on Postgres",
+  "context": "6.4: search by meaning switches on when an embedding model is configured, combined with words. The guard's go.mod may hold only modernc.org/sqlite and pgx (RL-cc7d), and the store-postgres CI job runs postgres:17-alpine, which has no pgvector. The knowledge: 1 wire already carries vectors per passage and a driver declares the meaning ability and its pinned embedding model.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "pgvector: the driver declares meaning only when the vector extension is installed, vectors go through pgx as text with no new Go module, nearest by an index; CI moves to an image with pgvector",
+      "one_line_preview": "pgvector: the driver declares meaning only when the vector extension is installed, vectors go through pgx as text with no new Go module, nearest by an index; CI moves to an image with pgvector",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "No extension: vectors in a float8[] column, nearest computed in SQL over the set's passages; works on any Postgres, slower on large sets",
+      "one_line_preview": "No extension: vectors in a float8[] column, nearest computed in SQL over the set's passages; works on any Postgres, slower on large sets",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "pgvector when installed, else B",
+      "one_line_preview": "pgvector when installed, else B",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-13T11:37:23.453Z",
+  "status": "resolved",
+  "change": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 3,
+    "none_reason": "No earlier packet asks how vectors are kept or how the model shaping switch is written; the titles cover the store engine, budgets and AI steps."
+  },
+  "chosen": "A",
+  "rationale": "Developer chose: pgvector",
+  "resolved_at": "2026-11-13T11:44:07.394Z",
+  "decision_id": "D-01M7AB5CQWPH7X37YWAA08QMZS",
+  "fingerprint": "sha256:8a7c8c0711e393561b432eeaf0196eac31244df3da95305e09e6d3b2e8161891",
+  "question": "L6 Q3: How search by meaning keeps and compares vectors on Postgres",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "ttl_until": "2027-02-11T11:37:23.453Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T11:44:07.394Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose: pgvector"
+  }
+}

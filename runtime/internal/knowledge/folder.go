@@ -19,6 +19,8 @@ type Synced struct {
 	Passages     int
 	Removed      int
 	Unstructured int
+	// PossiblyPersonal counts the documents that look like they hold personal data in a set not marked personal.
+	PossiblyPersonal int
 }
 
 // ReadFolders reads the folder sources of a set into a driver through a filesystem seam, with no key and no model:
@@ -37,6 +39,7 @@ func ReadFolders(ctx context.Context, driver wire.Driver, fsys fs.FS, set *plan.
 		if err := store(ctx, driver, docs, &synced); err != nil {
 			return synced, err
 		}
+		synced.PossiblyPersonal += possiblyPersonal(set, docs)
 		removed, err := removeGone(ctx, driver, wire.Scope{Tenant: Tenant, Set: set.Set, Source: source.Location}, docs)
 		synced.Removed += removed
 		if err != nil {
@@ -46,6 +49,24 @@ func ReadFolders(ctx context.Context, driver wire.Driver, fsys fs.FS, set *plan.
 	return synced, nil
 }
 
+// possiblyPersonal counts the documents of a set not marked personal whose text looks like personal data.
+func possiblyPersonal(set *plan.Step, docs []wire.Document) int {
+	if isPersonal(set) {
+		return 0
+	}
+	found := 0
+	for _, doc := range docs {
+		var text strings.Builder
+		for _, passage := range doc.Passages {
+			text.WriteString(passage.Text + "\n")
+		}
+		if len(personalIn(text.String())) > 0 {
+			found++
+		}
+	}
+	return found
+}
+
 func store(ctx context.Context, driver wire.Driver, docs []wire.Document, synced *Synced) error {
 	for _, doc := range docs {
 		if _, _, err := driver.StoreDocument(ctx, Tenant, doc); err != nil {
@@ -53,6 +74,9 @@ func store(ctx context.Context, driver wire.Driver, docs []wire.Document, synced
 		}
 		synced.Documents++
 		synced.Passages += len(doc.Passages)
+		if Unheaded(doc) {
+			synced.Unstructured++
+		}
 	}
 	return nil
 }

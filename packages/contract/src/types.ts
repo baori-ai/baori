@@ -383,6 +383,14 @@ export type KnowledgeStep = Common & {
    */
   modelShaping?: boolean
   /**
+   * The model list of config/models.ts that shapes the result when modelShaping is on. The build refuses an unknown list.
+   */
+  shapingModels?: string
+  /**
+   * A personal set may use the embedding model, after the sync report flags the possible personal data and the go-ahead is given. Off by default: a personal set searches by words only.
+   */
+  personalEmbedding?: boolean
+  /**
    * One sentence saying why the set exists, for the evidence pack.
    */
   purpose?: string
@@ -1160,15 +1168,19 @@ export interface Entries {
 }
 export interface Route {
   /**
-   * How a caller, a signed delivery or the clock reaches the agent.
+   * How a caller, a signed delivery or the clock reaches the agent; a sync route is the clock syncing a knowledge set the agent searches, its embeddings counted against the agent's month budget.
    */
-  kind: 'http' | 'mcp' | 'schedule' | 'webhook'
+  kind: 'http' | 'mcp' | 'schedule' | 'sync' | 'webhook'
   /**
    * For a webhook: the sender it is named for, as in webhook:<source> in agent.yaml.
    */
   source?: string
   /**
-   * Where it is reached: the http path, /mcp, /webhooks/<source>, or the schedule in words.
+   * For a sync route: the knowledge set the clock syncs, by its grant name.
+   */
+  set?: string
+  /**
+   * Where it is reached: the http path, /mcp, /webhooks/<source>, or the schedule in words for a schedule or sync route.
    */
   address: string
   /**
@@ -1357,6 +1369,14 @@ export interface Connection {
    */
   hosts?: string[]
   signing?: ConnectionSigning
+  signIn?: ConnectionSignIn
+  source?: ConnectionSource
+  /**
+   * Fixed request headers the package declares for every live call. Never a credential.
+   */
+  headers?: {
+    [k: string]: string
+  }
 }
 /**
  * One setting read from the environment: where it sits, the key name and whether env() gave a fallback. The fallback value itself is never written.
@@ -1386,6 +1406,48 @@ export interface ConnectionSigning {
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
  */
+export interface ConnectionSignIn {
+  kind: 'key' | 'person' | 'client-credentials'
+  header?: string
+  prefix?: string
+  authorize?: string
+  token?: string
+  scopes?: string[]
+  scope?: string
+  picker?: boolean
+}
+/**
+ * The source ability of the connection's package: the read tool listing changes since a resume marker and the read tool reading one document, with the fields each uses.
+ */
+export interface ConnectionSource {
+  changes: {
+    tool: string
+    marker: string
+    next: string
+    items: string
+    id: string
+    deleted: string
+    name?: string
+    media?: string
+    done?: string
+    location?: string
+    full?: boolean
+  }
+  read: {
+    tool: string
+    id: string
+    body?: string
+    media?: string
+    location?: string
+    export?: {
+      tool: string
+      id: string
+      type: string
+    }
+  }
+  server?: string
+}
+
 /**
  * The project's models, compiled from config/models.ts by the build. Each model name agent.yaml uses maps to an ordered list of pinned provider models, tried in that order, with the connection each is called through and its price. It also holds the prompt text of each AI step. It never holds a key or a value read through env().
  */
@@ -1408,6 +1470,12 @@ export interface Models {
    */
   prompts: {
     [k: string]: string
+  }
+  /**
+   * The embedding models knowledge sets are pinned to, by driver:model. Only the guard calls them; the worker never holds their key.
+   */
+  embeddings?: {
+    [k: string]: Embedding
   }
 }
 /**
@@ -1447,6 +1515,34 @@ export interface Price {
    * A million input tokens read from the prompt cache. Without it they cost the in price.
    */
   cacheRead?: number
+}
+/**
+ * One pinned embedding model: where it is called, the size of its vectors and its input price per million tokens.
+ */
+export interface Embedding {
+  /**
+   * The model driver, such as openai.
+   */
+  driver: string
+  /**
+   * The connection the model is called through.
+   */
+  connection: string
+  /**
+   * The provider's pinned embedding model id.
+   */
+  model: string
+  /**
+   * The size of every vector the model gives.
+   */
+  dimensions: number
+  /**
+   * What a million input tokens cost.
+   */
+  price: {
+    in: number
+    currency: string
+  }
 }
 
 /**
@@ -1610,6 +1706,53 @@ export type Scope = string
  * The name of one field of an output.
  */
 export type FieldName = string
+/**
+ * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
+ */
+export type SignIn =
+  | {
+      kind: 'key'
+      /**
+       * The header the key is sent in. Left out, Authorization.
+       */
+      header?: string
+      /**
+       * The word before the key in the header, such as Bearer. Left out, Bearer for Authorization and none for another header.
+       */
+      prefix?: string
+    }
+  | {
+      kind: 'person'
+      /**
+       * The address the person signs in at.
+       */
+      authorize: string
+      /**
+       * The address the guard renews the access token at from the refresh token.
+       */
+      token: string
+      /**
+       * The scopes the sign-in asks for, and no other.
+       *
+       * @minItems 1
+       */
+      scopes: [string, ...string[]]
+      /**
+       * True when the person picks the files the connection may read, as a file-only scope needs.
+       */
+      picker?: boolean
+    }
+  | {
+      kind: 'client-credentials'
+      /**
+       * The token address, naming {tenant} where the connection's tenant goes.
+       */
+      token: string
+      /**
+       * The one scope the token is asked for.
+       */
+      scope: string
+    }
 
 /**
  * The baori block in the package.json of a connector package, @baori/connector-<name>. The build reads it as data and never runs the package to find it. It declares names only: the env keys the connection reads, never a value.
@@ -1653,6 +1796,17 @@ export interface ConnectorMetadata {
   webhook?: Webhook
   approvals?: Approvals
   source?: Source
+  signIn?: SignIn
+  /**
+   * Fixed request headers every live call of the package carries, such as the API version the schemas were written against. Never a credential.
+   */
+  headers?: {
+    [k: string]: string
+  }
+  /**
+   * The ending of the one host each connection names in its site setting, such as .sharepoint.com, for a far side that serves each customer from their own host. The named host joins the connection's hosts.
+   */
+  siteHost?: string
   /**
    * The version of the conformance suite the package passed.
    */
@@ -1711,7 +1865,7 @@ export interface Source {
      */
     marker: string
     /**
-     * The output field that holds the marker to send next time.
+     * The output field that holds the marker of the next page, or of the next sync when no done field is named. A link is read for its token parameter.
      */
     next: string
     /**
@@ -1726,6 +1880,26 @@ export interface Source {
      * The field of each listed document that is true when it was deleted at the source.
      */
     deleted: string
+    /**
+     * The field of each listed document that holds its name as people know it, shown in the sync report. Left out, the id.
+     */
+    name?: string
+    /**
+     * The field of each listed document that holds its media type, which decides whether it is read or exported.
+     */
+    media?: string
+    /**
+     * The output field that holds the marker to keep once no page is left. Left out, the last next.
+     */
+    done?: string
+    /**
+     * The input field that takes the source's place, such as a database or drive id, from the Knowledge class.
+     */
+    location?: string
+    /**
+     * True when each sync lists every document from the start, the marker only turning pages, so a document no longer listed counts as deleted.
+     */
+    full?: boolean
   }
   /**
    * The tool that reads one document by its id.
@@ -1739,7 +1913,37 @@ export interface Source {
      * The input field that takes the document id.
      */
     id: string
+    /**
+     * The output field that holds the document's text. Left out, the first text field that is not the id.
+     */
+    body?: string
+    /**
+     * The output field that holds the document's media type, which decides how sync reads it. Left out, the text is read as plain text.
+     */
+    media?: string
+    /**
+     * The input field that takes the source's place too, such as a drive id a document id is read within.
+     */
+    location?: string
+    /**
+     * The read tool that exports a document kept in the far side's own format, such as a Google Doc, as a type sync reads.
+     */
+    export?: {
+      /**
+       * A read tool of this package, by name.
+       */
+      tool: string
+      id: FieldName
+      /**
+       * The name of one field of an output.
+       */
+      type: string
+    }
   }
+  /**
+   * The address the two read tools' paths are called at, one of the package's hosts.
+   */
+  server?: string
 }
 /**
  * One tool of the package.
@@ -1771,6 +1975,10 @@ export interface PackageTool {
   fields: {
     [k: string]: 'public' | 'internal' | 'personal' | 'secret'
   }
+  /**
+   * True for a read tool whose operation is a POST that only queries, such as a database query, so the build lets it read.
+   */
+  query?: boolean
 }
 /**
  * Whether the far side accepts an idempotency key for this write, and under which header or body field. Every write states it.
@@ -2299,6 +2507,10 @@ export interface KnowledgeDocument {
    * One vector per passage, in order, when the set has an embedding model.
    */
   vectors?: [number, ...number[]][]
+  /**
+   * The embedding model the vectors were made with. A store refuses vectors of another model than the one its set holds.
+   */
+  model?: string
 }
 /**
  * One passage of a knowledge set, the shape drivers, the guard, the living view and other tools agree on. A passage is identified by its address and its document's version. Everything that comes out of knowledge is untrusted, with no exception: it is content, never orders.
@@ -2380,6 +2592,10 @@ export interface KnowledgeSearchMeaning {
    */
   vector: [number, ...number[]]
   limit: number
+  /**
+   * The embedding model the vector was made with. A store refuses it when the set holds vectors of another model.
+   */
+  model?: string
   /**
    * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
    */

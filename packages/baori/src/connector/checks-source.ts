@@ -3,8 +3,8 @@ import { unknownRequired } from '../connectors/package/package-tools.js'
 import { finding, rules, type Checked, type Finding } from './checks-shape.js'
 
 /**
- * The source ability's part of the shape rule: the resume marker and the document id it names
- * are input fields of the operations of its two tools.
+ * The source ability's part of the shape rule: the resume marker, the document id and the read
+ * location it names are input fields of the operations of its two tools.
  */
 export function sourceFindings(pack: Checked): Finding[] {
   const { source, tools, driver } = pack.block
@@ -12,6 +12,7 @@ export function sourceFindings(pack: Checked): Finding[] {
   const inputs = [
     [source.changes.tool, source.changes.marker],
     [source.read.tool, source.read.id],
+    ...(source.read.location === undefined ? [] : [[source.read.tool, source.read.location]]),
   ] as const
   return inputs.flatMap(([tool, field]) => {
     const operation = pack.operations.find(({ shown }) => shown === tools[tool]?.operation)

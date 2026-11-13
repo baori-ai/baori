@@ -60,6 +60,22 @@ type Table struct {
 	Format  int                `json:"format"`
 	Models  map[string][]Entry `json:"models"`
 	Prompts map[string]string  `json:"prompts"`
+	// Embeddings are the embedding models knowledge sets are pinned to, by driver:model.
+	Embeddings map[string]Embedding `json:"embeddings,omitempty"`
+}
+
+// Embedding is one pinned embedding model: where it is called, the size of its vectors and its input price.
+type Embedding struct {
+	Driver     string `json:"driver"`
+	Connection string `json:"connection"`
+	Model      string `json:"model"`
+	Dimensions int    `json:"dimensions"`
+	Price      Price  `json:"price"`
+}
+
+// Cost is what embedding the given input tokens costs at the pinned price.
+func (e Embedding) Cost(tokensIn int) *events.Cost {
+	return Entry{Price: e.Price}.Cost(tokensIn, 0)
 }
 
 // Entries gives the models of a name in fallback order, none for an unknown name.

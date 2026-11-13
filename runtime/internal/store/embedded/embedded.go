@@ -105,17 +105,17 @@ func prepare(path string) error {
 	return os.Chmod(path, fileMode)
 }
 
-// dsn opens the file with a write-ahead log, deleted content overwritten, temporary tables in memory and a commit
-// that reaches the disk only when a durable write asks for it.
+// dsn opens the file with a write-ahead log, deleted content overwritten, temporary tables in memory, foreign keys
+// kept and a commit that reaches the disk only when a durable write asks for it.
 func dsn(path string) string {
 	return "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=secure_delete(ON)" +
-		"&_pragma=temp_store(MEMORY)&_pragma=busy_timeout(5000)"
+		"&_pragma=temp_store(MEMORY)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)"
 }
 
 func dialect(path string, db *sql.DB, schema [][]string) sqlstore.Dialect {
 	return sqlstore.Dialect{
 		Steps: schema, Sync: `PRAGMA synchronous = FULL`, Unsync: `PRAGMA synchronous = NORMAL`,
-		Compact:       compact,
+		Compact: compact, Words: words(),
 		BeforeMigrate: func(ctx context.Context, found int) error { return backup(ctx, db, path, found) },
 	}
 }

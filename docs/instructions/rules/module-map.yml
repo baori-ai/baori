@@ -97,6 +97,50 @@ modules:
         confidence: medium
         source_paths:
           - runtime/cmd/guard
+  - name: Knowledge
+    slug: knowledge
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - runtime/internal/knowledge
+      - packages/baori/src/knowledge
+    evidence:
+      symbols: [Plan, Readable, Knowledge]
+    features:
+      - name: Reading documents in
+        slug: sync
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - runtime/internal/knowledge/syncs
+          - packages/baori/src/cli/knowledge
+      - name: Where knowledge and memory are kept
+        slug: drivers
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/memory-postgres
+          - packages/knowledge-postgres
+          - runtime/internal/store/sqlstore
+      - name: Where documents come from
+        slug: sources
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-google-drive
+          - packages/connector-notion
+          - packages/connector-sharepoint
+      - name: Searching a set
+        slug: search
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - runtime/internal/engine/knowledgestep
   - name: The living view
     slug: living-view
     auto_update_module_name: false

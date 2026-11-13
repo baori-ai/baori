@@ -22,11 +22,74 @@ type EnvKey struct {
 
 // Connection is one named, configured instance of a driver.
 type Connection struct {
-	Driver   string         `json:"driver"`
-	Settings map[string]any `json:"settings"`
-	Env      []EnvKey       `json:"env"`
-	Hosts    []string       `json:"hosts,omitempty"`
-	Signing  *Signing       `json:"signing,omitempty"`
+	Driver   string            `json:"driver"`
+	Settings map[string]any    `json:"settings"`
+	Env      []EnvKey          `json:"env"`
+	Hosts    []string          `json:"hosts,omitempty"`
+	Signing  *Signing          `json:"signing,omitempty"`
+	SignIn   *SignIn           `json:"signIn,omitempty"`
+	Source   *Source           `json:"source,omitempty"`
+	Headers  map[string]string `json:"headers,omitempty"`
+}
+
+// The ways a connector package connection signs in, as its package declares.
+const (
+	SignInKey               = "key"
+	SignInPerson            = "person"
+	SignInClientCredentials = "client-credentials"
+)
+
+// SignIn is how the guard signs a connector package connection's live calls in: the key as it is, a person's refresh
+// token renewed at the token address, or client credentials asked at the token address. Names and addresses only.
+type SignIn struct {
+	Kind      string   `json:"kind"`
+	Header    string   `json:"header,omitempty"`
+	Prefix    string   `json:"prefix,omitempty"`
+	Authorize string   `json:"authorize,omitempty"`
+	Token     string   `json:"token,omitempty"`
+	Scopes    []string `json:"scopes,omitempty"`
+	Scope     string   `json:"scope,omitempty"`
+	Picker    bool     `json:"picker,omitempty"`
+}
+
+// Source is the source ability of a connection's package: the read tool listing changes since a resume marker and
+// the read tool reading one document, with the fields each uses.
+type Source struct {
+	Changes SourceChanges `json:"changes"`
+	Read    SourceRead    `json:"read"`
+	Server  string        `json:"server,omitempty"`
+}
+
+// SourceChanges names the changes tool and its fields.
+type SourceChanges struct {
+	Tool     string `json:"tool"`
+	Marker   string `json:"marker"`
+	Next     string `json:"next"`
+	Items    string `json:"items"`
+	ID       string `json:"id"`
+	Deleted  string `json:"deleted"`
+	Name     string `json:"name,omitempty"`
+	Media    string `json:"media,omitempty"`
+	Done     string `json:"done,omitempty"`
+	Location string `json:"location,omitempty"`
+	Full     bool   `json:"full,omitempty"`
+}
+
+// SourceRead names the read tool and its fields.
+type SourceRead struct {
+	Tool     string        `json:"tool"`
+	ID       string        `json:"id"`
+	Body     string        `json:"body,omitempty"`
+	Media    string        `json:"media,omitempty"`
+	Location string        `json:"location,omitempty"`
+	Export   *SourceExport `json:"export,omitempty"`
+}
+
+// SourceExport names the read tool that exports a document kept in the far side's own format as a type sync reads.
+type SourceExport struct {
+	Tool string `json:"tool"`
+	ID   string `json:"id"`
+	Type string `json:"type"`
 }
 
 // Signing is how what a connection's far side sends is verified, by name only: the scheme and the env key of the

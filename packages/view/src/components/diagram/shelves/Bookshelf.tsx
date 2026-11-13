@@ -1,6 +1,11 @@
 import type { ReactElement } from 'react'
 
-import { searchWords, syncWords } from '../../../state/notebook/notebook-words.js'
+import {
+  meaningCostWords,
+  searchWords,
+  shapedWords,
+  syncWords,
+} from '../../../state/notebook/notebook-words.js'
 import type { ShelfSearch, ShelfSync } from '../../../state/notebook/reduce-memory.js'
 import { ShelfPassages } from './ShelfPassages.js'
 
@@ -30,6 +35,12 @@ export const Bookshelf = ({ searches, synced }: BookshelfProps): ReactElement =>
             <span className="shelf-untrusted">untrusted</span>
           </p>
           <ShelfPassages passages={search.passages} />
+          {search.cost === undefined ? null : (
+            <p className="shelf-meta shelf-cost">{meaningCostWords(search)}</p>
+          )}
+          {search.shaped === undefined ? null : (
+            <p className="shelf-meta shelf-shaped">{shapedWords(search.shaped)}</p>
+          )}
         </li>
       ))}
     </ol>

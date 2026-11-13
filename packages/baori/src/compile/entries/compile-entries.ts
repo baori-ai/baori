@@ -15,13 +15,13 @@ export const routeWhere = (route: { kind: string; agent: string; file: string })
 function addressOf(route: FoundRoute): string {
   if (route.kind === 'mcp') return '/mcp'
   if (route.kind === 'webhook') return `/webhooks/${route.source ?? ''}`
-  if (route.kind === 'schedule') return scheduleWords(route.schedule ?? {})
+  if (route.kind === 'schedule' || route.kind === 'sync') return scheduleWords(route.schedule ?? {})
   const prefix = route.group?.prefix === undefined ? '' : `/${route.group.prefix}`
   return `${prefix}${route.path ?? `/${route.agent}`}`
 }
 
 function scheduleOf(route: FoundRoute): Pick<Route, 'schedule'> {
-  if (route.kind !== 'schedule') return {}
+  if (route.kind !== 'schedule' && route.kind !== 'sync') return {}
   const draft = route.schedule ?? {}
   checkSchedule(draft)
   const { cadence = 'daily', every, hour, minute, zone = 'UTC' } = draft
@@ -65,6 +65,7 @@ export function routeOf(project: Project, route: FoundRoute): Route {
   return {
     kind: route.kind as Route['kind'],
     ...(source === undefined ? {} : { source }),
+    ...(route.set === undefined ? {} : { set: route.set }),
     address: addressOf(route),
     agent: route.agent,
     ...(module === undefined ? {} : { module }),

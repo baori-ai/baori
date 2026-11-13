@@ -12,6 +12,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 )
 
+// addressStep joins a passage's title and the headings above it into its address.
+const addressStep = " > "
+
 // MaxPassageBytes is the size past which a section is cut again at its paragraphs, never inside one.
 const MaxPassageBytes = 1024
 
@@ -43,7 +46,7 @@ func Cut(doc Doc) []wire.Passage {
 	version := Version(doc)
 	var passages []wire.Passage
 	for _, part := range sectionsOf(doc.Text) {
-		address := strings.Join(append([]string{doc.Title}, part.path...), " > ")
+		address := strings.Join(append([]string{doc.Title}, part.path...), addressStep)
 		for i, text := range grouped(part.blocks) {
 			at := address
 			if i > 0 {
@@ -58,10 +61,11 @@ func Cut(doc Doc) []wire.Passage {
 	return passages
 }
 
-// Unstructured tells whether a document has no headings, which the sync reports so it is fixed at the source.
-func Unstructured(text string) bool {
-	for _, part := range sectionsOf(text) {
-		if len(part.path) > 0 {
+// Unheaded tells whether a cut document has no headings: no passage of it sits under a heading below its title. The
+// sync report reads this, since the text a passage keeps no longer holds the heading it was cut at.
+func Unheaded(doc wire.Document) bool {
+	for _, passage := range doc.Passages {
+		if strings.Contains(passage.Address, addressStep) {
 			return false
 		}
 	}

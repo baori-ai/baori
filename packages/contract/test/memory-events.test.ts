@@ -69,3 +69,41 @@ void test('FR-4: a sync event carries counts only, never a title', () => {
   assert.equal(checkEvent(event('knowledge.synced', synced)).ok, false)
   assert.equal(checkEvent(event('knowledge.synced', { set: 'policies' })).ok, false)
 })
+
+void test('AC-56: a sync event with skipped documents and waiting passages carries counts and outcomes only', () => {
+  const synced = {
+    set: 'policies',
+    documents: 5,
+    passages: 17,
+    possiblyPersonal: 1,
+    notRead: 2,
+    embedded: 0,
+    waiting: 17,
+    outcome: 'declined',
+    failed: ['drive'],
+    cost: { money: { amount: 0, currency: 'USD' } },
+  }
+  assert.equal(checkEvent(event('knowledge.synced', synced)).ok, true)
+  assert.equal(checkEvent(event('knowledge.synced', { ...synced, outcome: 'done' })).ok, false)
+  const named = { ...synced, personal: [{ document: 'returns.md', kind: 'email' }] }
+  assert.equal(checkEvent(event('knowledge.synced', named)).ok, false)
+  assert.equal(checkEvent(event('knowledge.synced', { ...synced, text: 'Worn shoes' })).ok, false)
+})
+
+void test('AC-52: a scheduled sync over budget records the waiting passages and the reason as counts', () => {
+  const skipped = { set: 'policies', documents: 5, embedded: 3, waiting: 14, outcome: 'synced' }
+  assert.equal(checkEvent(event('knowledge.synced', skipped)).ok, true)
+  assert.equal(checkEvent(event('knowledge.synced', { ...skipped, waiting: -1 })).ok, false)
+})
+
+void test('AC-38: a shaped search event says it was shaped, by which model and at what cost', () => {
+  const shaped = {
+    ...searched,
+    shaped: true,
+    shapedBy: 'fake:shape',
+    cost: { tokensIn: 400, tokensOut: 60 },
+  }
+  assert.equal(checkEvent(event('knowledge.searched', shaped)).ok, true)
+  assert.equal(checkEvent(event('knowledge.searched', { ...shaped, shaped: 'yes' })).ok, false)
+  assert.equal(checkEvent(event('knowledge.searched', { ...shaped, output: 'text' })).ok, false)
+})

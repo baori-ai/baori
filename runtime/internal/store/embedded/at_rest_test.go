@@ -57,10 +57,19 @@ func sealedRecord(t *testing.T, value string) (wire.Key, wire.Body) {
 }
 
 // plant writes what the guard keeps: a run started by a key, known to the store by its hash only, an approval answered
-// through a link whose token the store knows by its hash only, and a memory record with its personal field sealed.
+// through a link whose token the store knows by its hash only, a run input sealed with a personal value in it, and a
+// memory record with its personal field sealed.
 func plant(t *testing.T, s *embedded.Store) wire.Key {
 	t.Helper()
-	run := store.Run{ID: "r1", Actor: events.Actor{Kind: "key", Name: keys.Hash(apiKey)}, Status: store.RunWaiting}
+	inputs, err := memory.NewSealer(memory.Derive(make([]byte, 32)).Input, rand.Reader)
+	if err != nil {
+		t.Fatalf("sealer: %v", err)
+	}
+	s.SealInputs(inputs)
+	run := store.Run{
+		ID: "r1", Actor: events.Actor{Kind: "key", Name: keys.Hash(apiKey)}, Status: store.RunWaiting,
+		Input: map[string]any{"contact": personal},
+	}
 	if err := s.CreateRun(run); err != nil {
 		t.Fatalf("create: %v", err)
 	}

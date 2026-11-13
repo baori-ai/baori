@@ -1,0 +1,141 @@
+{
+  "name": "@baori/connector-google-drive",
+  "version": "0.1.0",
+  "description": "The Google Drive connector for Baori: a knowledge source reading the files a person picks, its hosts, its sign-in and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "google-drive",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "GOOGLE_DRIVE_CLIENT_ID",
+      "GOOGLE_DRIVE_CLIENT_SECRET",
+      "GOOGLE_DRIVE_REFRESH_TOKEN"
+    ],
+    "hosts": [
+      "oauth2.googleapis.com",
+      "www.googleapis.com"
+    ],
+    "scopes": [
+      "drive.file"
+    ],
+    "version": "v3",
+    "encoding": "json",
+    "signIn": {
+      "kind": "person",
+      "authorize": "https://accounts.google.com/o/oauth2/v2/auth",
+      "token": "https://oauth2.googleapis.com/token",
+      "scopes": [
+        "https://www.googleapis.com/auth/drive.file"
+      ],
+      "picker": true
+    },
+    "source": {
+      "changes": {
+        "tool": "list-files",
+        "marker": "pageToken",
+        "next": "nextPageToken",
+        "items": "files",
+        "id": "id",
+        "deleted": "trashed",
+        "name": "name",
+        "media": "mimeType",
+        "full": true
+      },
+      "read": {
+        "tool": "download-file",
+        "id": "fileId",
+        "body": "content",
+        "media": "mediaType",
+        "export": {
+          "tool": "export-file",
+          "id": "fileId",
+          "type": "mimeType"
+        }
+      },
+      "server": "https://www.googleapis.com"
+    },
+    "tools": {
+      "download-file": {
+        "operation": "downloadFile",
+        "access": "read",
+        "scopes": [
+          "drive.file"
+        ],
+        "fields": {
+          "alt": "public",
+          "content": "internal",
+          "fileId": "internal",
+          "mediaType": "public"
+        }
+      },
+      "export-file": {
+        "operation": "exportFile",
+        "access": "read",
+        "scopes": [
+          "drive.file"
+        ],
+        "fields": {
+          "content": "internal",
+          "fileId": "internal",
+          "mediaType": "public",
+          "mimeType": "public"
+        }
+      },
+      "list-files": {
+        "operation": "listFiles",
+        "access": "read",
+        "scopes": [
+          "drive.file"
+        ],
+        "fields": {
+          "fields": "public",
+          "files": "internal",
+          "id": "internal",
+          "mimeType": "public",
+          "modifiedTime": "internal",
+          "name": "internal",
+          "nextPageToken": "public",
+          "pageSize": "public",
+          "pageToken": "public",
+          "trashed": "internal",
+          "version": "internal"
+        }
+      }
+    }
+  }
+}

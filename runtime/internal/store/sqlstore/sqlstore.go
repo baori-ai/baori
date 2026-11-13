@@ -31,13 +31,20 @@ type Dialect struct {
 	Compact func(ctx context.Context, db *sql.DB) error
 	// BeforeMigrate runs before the first forward step from the version found, such as taking a backup.
 	BeforeMigrate func(ctx context.Context, found int) error
+	// Words is how the knowledge driver searches passages by words.
+	Words Words
+	// Meaning is how it searches by meaning; nil searches by words only.
+	Meaning *Meaning
 }
 
 // Store is a store.Store over one database.
 type Store struct {
-	db   *sql.DB
-	d    Dialect
-	name string
+	db         *sql.DB
+	d          Dialect
+	name       string
+	vectors    *Vectors
+	meaningOff string
+	sealer     InputSealer
 }
 
 // ErrWrite marks a write the store could not make. Nothing of it was kept.
@@ -50,6 +57,7 @@ func New(ctx context.Context, db *sql.DB, name string, d Dialect) (*Store, error
 	if err := s.migrate(ctx); err != nil {
 		return nil, err
 	}
+	s.enableMeaning(ctx)
 	return s, nil
 }
 

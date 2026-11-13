@@ -21,7 +21,8 @@
     "read": {
       "tool": "read-file",
       "id": "fileId"
-    }
+    },
+    "server": "https://api.docs.example"
   },
   "tools": {
     "list-changes": {

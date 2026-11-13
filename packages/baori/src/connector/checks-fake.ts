@@ -8,8 +8,8 @@ import { setInEnvironment } from '../config.js'
 import { exampleOf } from '../connectors/openapi/example.js'
 import { toolsOfPackage } from '../connectors/package/package-tools.js'
 import { finding, rules, type Checked, type Finding } from './checks-shape.js'
-
-type Fake = (input: unknown) => unknown
+import { sourceAnswers } from './checks-source-fake.js'
+import { called, type Call, type Fake } from './fake-call.js'
 
 interface Markers {
   readonly byKey: ReadonlyMap<string, string>
@@ -44,21 +44,6 @@ async function printedBy(body: () => Promise<void>): Promise<string> {
     for (const restore of restores) restore()
   }
   return printed
-}
-
-interface Call {
-  readonly output?: unknown
-  readonly thrown?: string
-}
-
-async function called(fake: Fake, input: unknown): Promise<Call> {
-  try {
-    return { output: await fake(input) }
-  } catch (error) {
-    return {
-      thrown: error instanceof Error ? `${error.message}\n${String(error.stack)}` : String(error),
-    }
-  }
 }
 
 const shown = (call: Call): string => `${JSON.stringify(call.output)}\n${call.thrown ?? ''}`
@@ -109,7 +94,7 @@ let runs = 0
  * The checks that run the fake: with a marker set for every env key the package declares, each
  * tool is called with an input its schema accepts, which must give an answer its output schema
  * accepts, and then with inputs it may refuse. A marker in an answer, an error or a printed line
- * is a secret in output.
+ * is a secret in output. A package with a source block also has its source answered through the fake.
  */
 export async function fakeFindings(pack: Checked): Promise<Finding[]> {
   const markers = setMarkers(pack.block.env)
@@ -124,7 +109,7 @@ export async function fakeFindings(pack: Checked): Promise<Finding[]> {
       const { findings, text } = await toolFindings(about, made, loaded.default?.[tool])
       found.push(...findings, ...leaks(about, text, markers))
     }
-    return found
+    return [...found, ...(await sourceAnswers(pack, loaded.default))]
   } finally {
     markers.restore()
   }

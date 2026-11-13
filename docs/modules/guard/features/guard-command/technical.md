@@ -34,6 +34,11 @@
 
 At start it asks the worker's `GET /health` with a 2 second limit; no answer logs a warning and serving goes on. It starts `Engine.WatchExpiry` and joins it before `Engine.Close`. The API has no authentication. `--allow-remote` also allows any `Host`, so it exposes everything except `POST /api/events`, which still answers loopback connections only; the origin and JSON checks stay on.
 
+### The store's knowledge tables and keys
+
+- **Database schema.** Beside `runs`, `steps`, `events`, `memory_records` and the rest, the shared migrations add `knowledge_documents`, `knowledge_passages`, `knowledge_sync` (the resume marker of each source) and `knowledge_sets` (the model of a set's vectors), with an FTS5 table on the embedded file and a generated `tsvector` column on Postgres. `knowledge_vectors` is added only when Postgres has the `vector` extension. A run row keeps its input sealed under `sealedInput`. See [the Knowledge module](../../../knowledge/features/drivers/technical.md).
+- **Configuration.** A set's `embedding` names a model a model driver declares as an embedding model; the guard embeds through `models.Embedder` with the key it holds. Without pgvector on the server search by meaning is off, and `guard store` gives the reason as `meaningOff`. `BAORI_MEMORY_KEY` seals memory's personal fields and, when set, the stored run inputs; otherwise `input.key` beside the store file seals them.
+
 ## Loading plans
 
 `Plans.loadFile` in `internal/server` is the one place a plan file is read, at start-up and on `POST /api/reload`. It runs the version check, then `plan.Validate` on the file's raw bytes against `internal/plan/plan.schema.json`, then the rest of `plan.Decode`, then `Engine.Check`. Stored plans decoded on a resume and hand-written plans given to `Engine.Start` meet `Engine.Check` only. The embedded schema is a byte copy of `packages/contract/schema/plan.json`, since `go:embed` cannot reach outside the module; a test run by `npm run test:go` fails on one byte of difference and names the refresh command (TD-01M6KB1MSGTS7DVEAAER7Y65K4).

@@ -28,7 +28,7 @@ func Knowledge(ctx context.Context, h Host) store.StepResult {
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		line = knowledgestep.Line{Step: h.Step, Question: question.Input}
+		line = knowledgestep.Line{Step: h.Step, Question: question.Input, Meter: h.Meter}
 		if err := h.knowledgeAbout(ctx, &line); err != nil {
 			return store.StepResult{}, err
 		}
@@ -39,7 +39,9 @@ func Knowledge(ctx context.Context, h Host) store.StepResult {
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		return store.StepResult{Status: events.StatusDone, Output: outcome.Output, Untrusted: true}, nil
+		return store.StepResult{
+			Status: events.StatusDone, Output: outcome.Output, Untrusted: true, Input: chosenOf(outcome),
+		}, nil
 	})
 	if res.Status == events.StatusDone {
 		if outcome.Synced != nil {
@@ -77,4 +79,13 @@ func (h Host) fakeKnowledge(ctx context.Context) error {
 		return err
 	}
 	return h.Knowledge.ReadFakes(ctx, h.Step, answer.Output, h.Now())
+}
+
+// chosenOf keeps the passages a shaped result was made from in the run record, so "why did it say that?" can be
+// answered from the passages themselves.
+func chosenOf(outcome knowledgestep.Outcome) any {
+	if outcome.Chosen == nil {
+		return nil
+	}
+	return map[string]any{"chosen": outcome.Chosen}
 }

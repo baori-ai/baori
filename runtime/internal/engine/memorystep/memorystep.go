@@ -31,14 +31,15 @@ const LiveStoreLater = "live mode has no memory store yet, the live store arrive
 	"run in fakes mode until then"
 
 // Store is the memory the guard keeps: the driver and its name, the key that digests subjects, the sealer of personal
-// fields, whether the driver is a real store, and why there is no driver when there is none. A fakes, replay or test
-// run never writes a real store (rule 11).
+// fields, whether the driver is a real store, whether it is durable, and why there is no driver when there is none. A
+// fakes, replay or test run never writes a real store (rule 11).
 type Store struct {
 	Driver   wire.Driver
 	Name     string
 	Key      []byte
 	Sealer   *memory.Sealer
 	Real     bool
+	Durable  bool
 	NoDriver string
 
 	mu     sync.Mutex
@@ -72,8 +73,8 @@ func (s *Store) Missing() error {
 }
 
 // Sweep removes the records past their date at now, so a running guard applies keepDays. It scans the store at most
-// once each memory.SweepEvery, however often the engine's expiry clock calls it. A guard with no memory driver has
-// nothing to sweep.
+// once each sweepEvery of the store, however often the engine's expiry clock calls it. A guard with no
+// memory driver has nothing to sweep.
 func (s *Store) Sweep(ctx context.Context, now time.Time) error {
 	if s == nil || s.Driver == nil || !s.sweepDue(now) {
 		return nil
@@ -86,11 +87,20 @@ func (s *Store) Sweep(ctx context.Context, now time.Time) error {
 func (s *Store) sweepDue(now time.Time) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.swept.IsZero() && now.Before(s.swept.Add(memory.SweepEvery)) {
+	if !s.swept.IsZero() && now.Before(s.swept.Add(s.sweepEvery())) {
 		return false
 	}
 	s.swept = now
 	return true
+}
+
+// sweepEvery is the least time between two scans of the store: memory.DurableSweepEvery for a durable store and
+// memory.SweepEvery otherwise.
+func (s *Store) sweepEvery() time.Duration {
+	if s.Durable {
+		return memory.DurableSweepEvery
+	}
+	return memory.SweepEvery
 }
 
 // Unsealable refuses a memory step in live mode when its shape keeps personal fields and the guard has no key to seal

@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7APHDEXJ9XA7KYZ8W8S5R5C",
+  "category": "spec.change",
+  "title": "Seal the stored run input at rest",
+  "context": "AC-8 forbids a subject id in clear in any stored row; the run row keeps its input in clear until erase. Developer ruled to seal it in this PR.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Seal run input in this PR",
+      "one_line_preview": "Seal run input in this PR",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Record as a limit",
+      "one_line_preview": "Record as a limit",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-13T14:56:11.741Z",
+  "status": "resolved",
+  "change": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 9,
+    "none_reason": "New question about run input at rest"
+  },
+  "chosen": "a",
+  "rationale": "Developer chose to seal the stored run input in this PR, in chat on 2026-11-13",
+  "resolved_at": "2026-11-13T14:56:12.396Z",
+  "decision_id": "D-01M7APHDEXJ9XA7KYZ8W8S5R5C",
+  "fingerprint": "sha256:339a9933f4c9b6be3e52d5c5eac62c611bf5b4b13283b429dacf728751e2af66",
+  "question": "Seal the stored run input at rest",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "ttl_until": "2026-12-13T14:56:11.741Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T14:56:12.396Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose to seal the stored run input in this PR, in chat on 2026-11-13"
+  }
+}

@@ -1,0 +1,78 @@
+# @baori/connector-google-drive
+
+The Google Drive connector for Baori. It feeds a knowledge set from the Drive files a person picks. It is data and holds no call code: the `baori` block of its `package.json` declares the hosts, the sign-in and the source; `openapi.json` describes the three operations; `fake.js` answers each on fakes. It never reads a key.
+
+- The hosts the guard may reach: `oauth2.googleapis.com`, to renew the access token, and `www.googleapis.com`, to list and read files.
+- Sign-in: the person signs in once with their own Google account, asking for `https://www.googleapis.com/auth/drive.file` and no other scope. Google gives a refresh token on that first consent; the guard alone keeps it and renews a short-lived access token from it a minute before expiry. No token reaches the worker, an event, a log or a report.
+- The env keys it names: `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` and `GOOGLE_DRIVE_REFRESH_TOKEN`. The package holds the names and never a value.
+
+## Why drive.file and the Picker
+
+`drive.file` is not a sensitive scope: it reaches only the files the person picks with the Google Picker, or opens with the app. `drive.readonly` would reach every file and needs Google's verification and a security assessment. So the person picks the policy files to share; a file added to a folder later is not seen until it is picked too. The ruling is D-01M7AF174WEBT420S7DEZNQR6N.
+
+`signInAddress({ clientId, redirectUri, state })` gives the address to open for the sign-in: Google's OAuth web-server flow with `access_type=offline`, `prompt=consent` and the state the caller checks on return. The project shows the Google Picker on its own page with the same OAuth client, and the files picked there are the ones the connection reads. Baori does not host the Picker page yet.
+
+## Tools
+
+| Tool                         | Access | What it does                                                      |
+| ---------------------------- | ------ | ----------------------------------------------------------------- |
+| `google-drive/list-files`    | read   | Lists the files the app may read, with their type and trash flag. |
+| `google-drive/download-file` | read   | Downloads one file as it is (`alt=media`).                        |
+| `google-drive/export-file`   | read   | Exports one Google Doc, Sheet or Slides file as text.             |
+
+The guard calls these three tools live only as the set's source; an agent grant does not reach them live.
+
+## How a sync reads Drive
+
+Each sync lists the picked files whole (`full: true`); the changes feed is not used. A file in the trash, or no longer listed, is withdrawn from the set. A Google Doc is exported as Markdown, Slides as plain text and a Sheet as CSV, its first sheet only. A `text/plain`, `text/markdown` or `text/csv` file is downloaded as it is. A PDF, a Word file and every other type are counted as not read in the sync report, never guessed.
+
+## Install
+
+The package is private to this repository for now. A project lists it in its dependencies, and installing at the root links it:
+
+```sh
+npm install
+```
+
+## Example
+
+Add the connection in `config/connections.ts`, each value read from the environment:
+
+```ts
+import { defineConnections, env } from 'baori'
+
+export const connections = defineConnections({
+  drive: {
+    driver: 'google-drive',
+    clientId: env('GOOGLE_DRIVE_CLIENT_ID'),
+    clientSecret: env('GOOGLE_DRIVE_CLIENT_SECRET'),
+    refreshToken: env('GOOGLE_DRIVE_REFRESH_TOKEN'),
+  },
+})
+```
+
+Name it as a source of a knowledge set:
+
+```ts
+import { Knowledge, source } from 'baori'
+
+export class Policies extends Knowledge {
+  override readonly key = 'policies'
+  override readonly purpose = 'Answers from what the shop wrote down.'
+  override readonly from = ['knowledge/policies', source('drive', 'Policies')]
+}
+```
+
+Then sync it with `baori knowledge:sync Policies`. On fakes the files come from `fake.js`, with no sign-in and no network.
+
+## Check it
+
+```sh
+npm test --workspace packages/connector-google-drive
+```
+
+It runs the Baori connector suite, its source assertions included, on this folder, then checks the scope asked for, the source and the fake.
+
+## Docs
+
+See [Knowledge sync](../../docs/modules/knowledge/features/sync/api.md), [Connectors](../../docs/instructions/connectors/README.md), and Google's [web-server flow](https://developers.google.com/identity/protocols/oauth2/web-server), [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [Google Picker](https://developers.google.com/workspace/drive/picker/guides/overview) and [export formats](https://developers.google.com/workspace/drive/api/guides/ref-export-formats).

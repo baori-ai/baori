@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
 
 type fixedClock struct{}
@@ -181,5 +182,39 @@ func TestAC15GuardStorePrintsTheMemoryAndPostgresStores(t *testing.T) {
 	}
 	if err := runStore(context.Background(), []string{"--unknown"}, &bytes.Buffer{}, nil); err == nil {
 		t.Fatalf("an unknown flag gave no error")
+	}
+}
+
+func TestAC43AC44GuardStoreSaysWhichDriversItGivesAndWhySearchByMeaningIsOff(t *testing.T) {
+	inProject(t, "storage/\n")
+	if line := storeLineIn(t, "--store=memory"); line.Memory.Durable || line.Knowledge.MeaningOff != noKeeping {
+		t.Fatalf("the memory store prints %+v %+v", line.Memory, line.Knowledge)
+	}
+	if line := storeLineIn(t); !line.Memory.Durable || line.Knowledge.Meaning ||
+		line.Knowledge.MeaningOff != sqlstore.WordsOnly {
+		t.Fatalf("the embedded store prints %+v %+v", line.Memory, line.Knowledge)
+	}
+}
+
+func TestAC43AnUnreachablePostgresStoreSaysWhyMeaningIsOffAndNeverPrintsItsAddress(t *testing.T) {
+	inProject(t, "storage/\n")
+	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
+	writeFile(t, ".baori/connections.json", `{"format":1,"connections":{"db":{"driver":"postgres",`+
+		`"settings":{},"env":[{"setting":"url","key":"DB_URL","fallback":false}]}}}`)
+	//nolint:gosec // a canary, not a credential
+	secret := "postgres://baori:canary-password@127.0.0.1:1/shop?sslmode=disable&connect_timeout=1"
+	var out bytes.Buffer
+	if err := runStore(context.Background(), nil, &out, func(string) string { return secret }); err != nil {
+		t.Fatalf("guard store: %v", err)
+	}
+	var line storeLine
+	if err := json.Unmarshal(out.Bytes(), &line); err != nil {
+		t.Fatalf("reading the line: %v", err)
+	}
+	if line.OK || line.Knowledge.Meaning || line.Knowledge.MeaningOff != unreached || !line.Memory.Durable {
+		t.Fatalf("an unreachable postgres store prints %+v", line)
+	}
+	if strings.Contains(out.String(), "canary-password") || strings.Contains(out.String(), "127.0.0.1") {
+		t.Fatalf("guard store printed the connection string: %s", out.String())
 	}
 }

@@ -91,6 +91,23 @@ void test('AC-14: the calendar schedules example passes checkEntries', () => {
   assert.ok(result.ok, result.ok ? '' : explain(result.problems))
 })
 
+void test('AC-7: a sync route names its knowledge set and its schedule', () => {
+  const text = readFileSync(join(here, '..', 'examples', 'entries', 'schedules.json'), 'utf8')
+  const document = JSON.parse(text) as { routes: Record<string, unknown>[] }
+  const at = document.routes.findIndex((route) => route.kind === 'sync')
+  const sync = document.routes[at] ?? {}
+  assert.equal(sync.set, 'policies')
+  assert.equal(checkEntries(document).ok, true)
+  const unnamed = { ...sync }
+  delete unnamed.set
+  document.routes[at] = unnamed
+  assert.equal(checkEntries(document).ok, false)
+  const unscheduled = { ...sync }
+  delete unscheduled.schedule
+  document.routes[at] = unscheduled
+  assert.equal(checkEntries(document).ok, false)
+})
+
 void test('AC-23: a webhook route with its source, signature auth and signing passes, and its fields are closed', () => {
   const document = example()
   const webhook = document.routes.find((route) => route.kind === 'webhook')

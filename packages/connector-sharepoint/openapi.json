@@ -1,0 +1,153 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Microsoft Graph v1.0, the part the Baori connector uses",
+    "version": "v1.0"
+  },
+  "servers": [
+    {
+      "url": "https://graph.microsoft.com"
+    }
+  ],
+  "paths": {
+    "/v1.0/drives/{drive_id}/root/delta": {
+      "get": {
+        "operationId": "listChanges",
+        "summary": "Lists what changed in a document library since a delta token, deletions included, a page at a time.",
+        "parameters": [
+          {
+            "name": "drive_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "The token of the last next or delta link."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The changed items.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["value"],
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id"],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "deleted": {
+                            "type": "object",
+                            "description": "Present only on an item deleted since the last delta, which sync withdraws.",
+                            "properties": {
+                              "state": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "file": {
+                            "type": "object",
+                            "properties": {
+                              "mimeType": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "folder": {
+                            "type": "object",
+                            "description": "Present on a folder, which has no content to read.",
+                            "properties": {
+                              "childCount": {
+                                "type": "integer"
+                              }
+                            }
+                          },
+                          "lastModifiedDateTime": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "size": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "@odata.nextLink": {
+                      "type": "string",
+                      "description": "The link to the next page, while pages are left."
+                    },
+                    "@odata.deltaLink": {
+                      "type": "string",
+                      "description": "The link to keep for the next sync, on the last page."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The delta token is too old; the guard reads the library again from the start."
+          }
+        }
+      }
+    },
+    "/v1.0/drives/{drive_id}/items/{item_id}/content": {
+      "get": {
+        "operationId": "downloadFile",
+        "summary": "Downloads one file of the library, following Graph's redirect to its download address.",
+        "parameters": [
+          {
+            "name": "drive_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file's bytes, in its own media type.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "A preauthenticated download address, followed without the Authorization header."
+          }
+        }
+      }
+    }
+  }
+}

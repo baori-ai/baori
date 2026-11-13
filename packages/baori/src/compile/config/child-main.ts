@@ -19,6 +19,7 @@ import { registerDrivers } from '../../connections/drivers.js'
 import { modelsOutsideFile } from '../../errors/config/models.js'
 import { takeModels, type ModelSpecs } from '../../models/define-models.js'
 import { asPackageDriver } from '../../connectors/package/registry.js'
+import type { PackageDriverSpec } from '../../connectors/package/package-connection.js'
 import { asDriver, type ModelDriver } from '../../models/registry.js'
 
 /** What the parent asks: the project and the files of config/ in order. */
@@ -27,7 +28,7 @@ export interface ConfigRequest {
   readonly files: readonly string[]
   readonly drivers?: readonly ModelDriver[]
   /** The driver ids of the connector packages the project depends on. */
-  readonly connectors?: readonly string[]
+  readonly connectors?: readonly PackageDriverSpec[]
 }
 
 /** An env key and who reads it: connection names, or the config file for a key read elsewhere. */

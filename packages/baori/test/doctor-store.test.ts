@@ -8,6 +8,7 @@ import { doctorCommand } from '../src/cli/doctor/doctor-command.js'
 import {
   guardStore,
   storeArgs,
+  driverRows,
   storeRow,
   unreadStore,
   type StoreLine,
@@ -112,4 +113,37 @@ void test('AC-15: when guard store fails, doctor shows a red store line with the
     'Store:',
     '○ red  storage/baori.db (not read): guard store could not read it: it stopped with status 2',
   ])
+})
+
+void test('AC-43: doctor shows a memory line and a knowledge line, and why search by meaning is off', () => {
+  const off = 'the vector extension is not available on this server, so search by meaning is off'
+  const line: StoreLine = {
+    ...healthy,
+    kind: 'postgres',
+    at: 'orders-db',
+    memory: { driver: 'postgres', durable: true, meaning: false },
+    knowledge: { driver: 'postgres', durable: true, meaning: false, meaningOff: off },
+  }
+  assert.deepEqual(driverRows(line), [
+    'Memory:',
+    '● postgres: kept across a restart',
+    'Knowledge:',
+    `○ postgres: searches by words; by meaning is off: ${off}`,
+  ])
+  const on = { ...line, knowledge: { driver: 'postgres', durable: true, meaning: true } }
+  assert.equal(driverRows(on)[3], '● postgres: searches by words and by meaning')
+  const fake = {
+    ...healthy,
+    memory: { driver: 'memory', durable: false, meaning: false },
+    knowledge: { driver: 'memory', durable: false, meaning: false },
+  }
+  assert.deepEqual(driverRows(fake), [
+    'Memory:',
+    '○ memory: not kept across a restart',
+    'Knowledge:',
+    '○ memory: searches by words; by meaning is off: the driver does not declare it',
+  ])
+  const lines = doctorLines({ doctor: 1, mode: 'live', ready: true, connections: [], store: line })
+  assert.ok(lines.includes('Knowledge:'))
+  assert.deepEqual(driverRows(healthy), [])
 })

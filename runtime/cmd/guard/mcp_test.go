@@ -164,7 +164,7 @@ func TestMcpNamesEachFailureByKindWithNoKeyValueInIt(t *testing.T) {
 		want    string
 	}{
 		"the key is not set":           {mcpHost, nil, 0, "", mcpTracker, "no-key"},
-		"the connection is not mcp":    {mcpHost, withKey(), 0, "", "shop", "unknown-connection"},
+		"the connection is not mcp":    {mcpHost, withKey(), 0, "", shopName, "unknown-connection"},
 		"the host is not listed":       {"mcp.tracker.example", withKey(), 0, "", mcpTracker, "host"},
 		"the server refuses the token": {mcpHost, withKey(), http.StatusUnauthorized, "", mcpTracker, "refused"},
 		"the server speaks another":    {mcpHost, withKey(), 0, "2024-11-05", mcpTracker, "version"},

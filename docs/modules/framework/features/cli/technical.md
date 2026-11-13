@@ -59,3 +59,6 @@ Mac and Linux only: the stop, SIGHUP, detached-group and negative-pid behaviour 
 
 `config/store.ts` calls `defineStore({ connection })` with the name of one connection of `config/connections.ts` whose driver is `postgres`, the built-in connection driver whose `url` is secret and read through `env()` only. `baori build` compiles it to `.baori/store.json` (`{ "store": 1, "connection": "<name>" }`, the contract's `store.json`) and removes that file when `config/store.ts` is gone. A missing connection, a driver other than postgres, or any other field is the build error `store-bad-entry`; `defineStore` elsewhere is `store-outside-file`. `config/store.ts` is distinct from `config/storage.ts`, which is reserved for file storage. With no `config/store.ts` the guard keeps its store in `storage/baori.db`, and `baori build` adds `storage/` to `.gitignore`. `baori dev` passes `--store` and `--store-config` to the guard, and `baori doctor` shows the store line from `guard store`.
 
+## Knowledge sync
+
+`src/cli/knowledge/` holds `baori knowledge:sync <set>`: it asks the guard for the report, prints it, takes the go-ahead and asks the guard to apply; reading sources and embedding never run in the CLI. `entry.schedule(Set)` compiles the same sync into a `sync` route. See [reading documents in](../../../knowledge/features/sync/technical.md).

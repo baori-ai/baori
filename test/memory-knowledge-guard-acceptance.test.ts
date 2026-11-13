@@ -152,10 +152,8 @@ void test(
 )
 
 void test(
-  'tech debt TD-01M79D14W1WHVX3YD0SREF972T: the shop refund fails at its first recall in live mode until run 2',
-  goProof(
-    `${engine}TestTechDebtTD01M79D14W1WHVX3YD0SREF972TTheShopRefundInLiveModeFailsAtItsFirstRecall`,
-  ),
+  'AC-58: the shop refund in live mode recalls, searches and finishes on the durable store',
+  goProof(`${engine}TestAc58TheShopRefundInLiveModeRecallsSearchesAndFinishesOnTheDurableStore`),
 )
 
 void test(

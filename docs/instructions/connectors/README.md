@@ -159,7 +159,7 @@ stripe: { driver: 'stripe', key: env('STRIPE_API_KEY') },
 | An API description | Example values | Refused |
 | A connector package | The package's fake | Refused |
 
-Live HTTP calls for API descriptions and connector packages are not built yet. The guard refuses such a step before it reads a key or reaches the network, and says the tool plays on fakes only. `baori doctor` shows such a connection grey in live mode with "live HTTP calls are not built yet".
+A connector package with a `source` block is the one exception: the guard calls its two read tools live, as the source of a knowledge set during `baori knowledge:sync`, and never for an agent's step. Google Drive, Notion and SharePoint are built that way; see [where documents come from](../../modules/knowledge/features/sources/technical.md). Other live HTTP calls for API descriptions and connector packages are not built yet. The guard refuses such a step before it reads a key or reaches the network, and says the tool plays on fakes only. `baori doctor` shows such a connection grey in live mode with "live HTTP calls are not built yet".
 
 ## What the build writes
 

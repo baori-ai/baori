@@ -20,6 +20,15 @@ const (
 
 func ticketFrom(b *bench, customer string) string {
 	b.t.Helper()
+	ticket := scriptTicket(b, customer)
+	runID := b.runToRest(refundPlan(b.t), ticket)
+	expect(b.t, "status", b.status(runID), store.RunCompleted)
+	return runID
+}
+
+// scriptTicket answers every path of the refund for a ticket of the given customer, and gives the ticket.
+func scriptTicket(b *bench, customer string) map[string]any {
+	b.t.Helper()
 	scriptRefund(b, 40)
 	about := func(req wire.MapRequest) (wire.MapResponse, error) {
 		if req.Part == wire.PartWith {
@@ -49,9 +58,7 @@ func ticketFrom(b *bench, customer string) string {
 	b.stub.On(keepPath, workertest.Script{Map: about})
 	ticket := refundTicket()
 	ticket[customerKey] = customer
-	runID := b.runToRest(refundPlan(b.t), ticket)
-	expect(b.t, "status", b.status(runID), store.RunCompleted)
-	return runID
+	return ticket
 }
 
 func recalled(b *bench, runID string) map[string]any {
