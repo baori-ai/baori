@@ -73,7 +73,7 @@ export async function guardStore(root: string): Promise<StoreLine> {
     if (run.status !== 0) return unreadStore(failureOf(run.stderr, run.status))
     return JSON.parse(run.stdout) as StoreLine
   } catch (error) {
-    return unreadStore(error instanceof Error ? error.message : String(error))
+    return unreadStore(failureOf(error instanceof Error ? error.message : String(error), null))
   } finally {
     rmSync(scratch, { recursive: true, force: true })
   }
