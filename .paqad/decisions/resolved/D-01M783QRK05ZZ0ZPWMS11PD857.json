@@ -1,0 +1,52 @@
+{
+  "id": "D-01M783QRK05ZZ0ZPWMS11PD857",
+  "category": "intake.requirement",
+  "title": "acme-shop refund agent: also search Policies so the bookshelf shows on Play",
+  "context": "Run 1 adds the notebook and the bookshelf to the living view. The request asks acme-shop's refund agent to recall and remember CustomerNotes; 8.2's checks need five documents in knowledge/policies of the same shoe shop. The doc does not say whether the refund agent also searches them.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Yes: acme-shop gains a Policies knowledge set (five documents in knowledge/policies, source written as source('drive', 'Policies') reserved, folder used on fakes) and the refund agent searches it, so Play shows the bookshelf and the 8.2 named tests run against it",
+      "one_line_preview": "Yes: acme-shop gains a Policies knowledge set (five documents in knowledge/policies, source written as source('drive', 'Policies') reserved, folder used on fakes) and the refund agent searches it, so Play shows the bookshelf and the 8.2 named tests run against it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "No: the refund agent only recalls and remembers; the bookshelf is proven by the 8.2 named tests and a view fixture, outside acme-shop",
+      "one_line_preview": "No: the refund agent only recalls and remembers; the bookshelf is proven by the 8.2 named tests and a view fixture, outside acme-shop",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-12T14:49:07.937Z",
+  "status": "resolved",
+  "change": "01M782SV179QV8CM8S85ARHES9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question concerns subject show and erase, the memory key, a memory store outage or the acme-shop knowledge set; earlier titles cover Slack entries, approvals and rule tooling."
+  },
+  "chosen": "a",
+  "rationale": "developer chose the recommended option in AskUserQuestion",
+  "resolved_at": "2026-11-12T14:53:12.241Z",
+  "decision_id": "D-01M783QRK05ZZ0ZPWMS11PD857",
+  "fingerprint": "sha256:b1a32f3eb39d69884129e6935d37be2cc489b4f88b3340411aeb9b3be59d67da",
+  "question": "acme-shop refund agent: also search Policies so the bookshelf shows on Play",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M782SV179QV8CM8S85ARHES9",
+  "ttl_until": "2026-11-26T14:49:07.937Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T14:53:12.241Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "developer chose the recommended option in AskUserQuestion"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "D-01M783QQB50TBBVT62EBTHRVJW",
+  "category": "intake.requirement",
+  "title": "Who may run subject:show and subject:erase",
+  "context": "Rule 13 gives one command that shows everything Baori remembers about a subject and one that erases it, run history and knowledge documents included. The doc does not say who may run them. Each run writes an audit record (who, when, subject digest only) either way.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Anyone who can run the baori CLI against the project's runtime (the operator); every show and erase is audited",
+      "one_line_preview": "Anyone who can run the baori CLI against the project's runtime (the operator); every show and erase is audited",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Only a caller holding an admin key or role; others are refused with a sentence; every show and erase is audited",
+      "one_line_preview": "Only a caller holding an admin key or role; others are refused with a sentence; every show and erase is audited",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "b",
+  "created_at": "2026-11-12T14:49:06.662Z",
+  "status": "resolved",
+  "change": "01M782SV179QV8CM8S85ARHES9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "No earlier question concerns subject show and erase, the memory key, a memory store outage or the acme-shop knowledge set; earlier titles cover Slack entries, approvals and rule tooling."
+  },
+  "chosen": "b",
+  "rationale": "developer chose the recommended option in AskUserQuestion",
+  "resolved_at": "2026-11-12T14:53:10.946Z",
+  "decision_id": "D-01M783QQB50TBBVT62EBTHRVJW",
+  "fingerprint": "sha256:b50254d7209855ef218db7e0a1f952d243bc601e98cc31dd962cb07c4dbb3549",
+  "question": "Who may run subject:show and subject:erase",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M782SV179QV8CM8S85ARHES9",
+  "ttl_until": "2026-11-26T14:49:06.662Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "b",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-12T14:53:10.946Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "developer chose the recommended option in AskUserQuestion"
+  }
+}
