@@ -1,5 +1,6 @@
 import type { CatalogCode } from '../../src/index.js'
 import { compileStore, defineStore, takeStore } from '../../src/store/define-store.js'
+import { checkStorageDrivers } from '../../src/store/storage-drivers.js'
 
 /** The catalog cases of config/store.ts. */
 export const storeCases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[] = [
@@ -18,6 +19,22 @@ export const storeCases: readonly (readonly [CatalogCode, string, () => Promise<
     async (): Promise<unknown> => {
       await Promise.resolve()
       return compileStore({ connection: 'orders-db' }, { format: 1, connections: {} })
+    },
+  ],
+  [
+    'store-driver-without-store',
+    'a Postgres memory driver installed while config/store.ts names no postgres connection',
+    async (): Promise<unknown> => {
+      await Promise.resolve()
+      const abilities = { words: true, meaning: false }
+      const driver = {
+        package: '@baori/memory-postgres',
+        driver: 'postgres',
+        durable: true,
+        abilities,
+      }
+      checkStorageDrivers([{ ...driver, kind: 'memory', wire: 1 }], undefined)
+      return driver
     },
   ],
 ]
