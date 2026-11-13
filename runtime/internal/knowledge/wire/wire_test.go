@@ -99,6 +99,8 @@ func passage() wire.Passage {
 	}
 }
 
+const embedModel = "mistral:mistral-embed"
+
 func requests() []wire.Request {
 	document := wire.Document{
 		Set: policies, Source: folder, Document: returns, Version: "v1", Passages: []wire.Passage{passage()},
@@ -111,8 +113,13 @@ func requests() []wire.Request {
 		wire.SubjectRequest(tenant, "customer", digest),
 		wire.Search{Tenant: tenant, Set: policies, Words: "worn shoes", Limit: 5}.Request(),
 		wire.Search{
-			Tenant: tenant, Set: policies, Vector: []float64{0.1}, Limit: 5, SubjectKind: "customer", SubjectDigest: digest,
+			Tenant: tenant, Set: policies, Vector: []float64{0.1}, Model: embedModel, Limit: 5,
+			SubjectKind: "customer", SubjectDigest: digest,
 		}.Request(),
+		wire.StoreRequest(tenant, wire.Document{
+			Set: policies, Source: folder, Document: returns, Version: "v1", Passages: []wire.Passage{passage()},
+			Vectors: [][]float64{{0.1}}, Model: embedModel,
+		}),
 		scope.Request(wire.CallListDocuments),
 		wire.Scope{Tenant: tenant}.Request(wire.CallCount),
 	}

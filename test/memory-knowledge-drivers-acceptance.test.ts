@@ -1,4 +1,6 @@
-import { optInProofs } from './go-proofs/runner.js'
+import { test } from 'node:test'
+
+import { goProof, optInProofs } from './go-proofs/runner.js'
 
 const embedded = 'internal/store/embedded/'
 const postgres = 'internal/store/postgres/'
@@ -25,7 +27,10 @@ optInProofs({
     `${embedded}TestAC3TheEmbeddedStoreDeclaresWordsOnly`,
     `?${postgres}TestAC3APostgresWithoutTheVectorExtensionDeclaresWordsOnlyAndSearchesByWords`,
   ],
-  'AC-31': [`?${postgres}TestAC31AC33VectorsOfAnotherDimensionNeverMixIntoASet`],
+  'AC-31': [
+    `?${postgres}TestAC31AC33VectorsOfAnotherDimensionNeverMixIntoASet`,
+    `?${postgres}TestAC31VectorsOfAnotherModelOfTheSameDimensionNeverMixIntoASetOnPostgres`,
+  ],
   'AC-37': [`?${postgres}TestAC37ErasingASubjectLeavesNoVectorRowOnPostgres`],
   'AC-4': [`${postgres}TestAC4NoSubjectIDOrPersonalFieldIsInMemoryRecordsInClearOnPostgres`],
   'AC-15': [
@@ -98,3 +103,16 @@ optInProofs({
     `${kn}TestAC39WorkspaceFilesAreExportedAsTheTypesTheDriveFindingAdmits`,
   ],
 })
+
+void test(
+  'AC-31: a sync or a search under another embedding model than the set holds is refused',
+  goProof(
+    `${sqlstore}TestAC31AStoreRefusesADocumentEmbeddedWithAnotherModelThanItsSetHolds`,
+    `${sqlstore}TestAC31AStoreSaysWhichModelASetsVectorsWereMadeWith`,
+    `${sqlstore}TestAC31ASetWhoseEveryDocumentIsReEmbeddedTakesTheNewModel`,
+    `${sqlstore}TestAC31ASetWithNoDocumentLeftHoldsNoModel`,
+    `${kn}TestAC31ASyncUnderAChangedModelIsRefusedAndKeepsTheVectorsOfOneModel`,
+    `${step}TestAC31ASearchOfASetPinnedToAnotherModelThanItsStoredVectorsIsRefused`,
+    `${step}TestAC31ASearchOfASetPinnedToTheModelItsVectorsWereMadeWithRuns`,
+  ),
+)

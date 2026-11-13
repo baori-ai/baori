@@ -118,3 +118,26 @@ func TestAC3APostgresWithoutTheVectorExtensionDeclaresWordsOnlyAndSearchesByWord
 		t.Fatalf("the search by words gave %+v (%v)", found, err)
 	}
 }
+
+func TestAC31VectorsOfAnotherModelOfTheSameDimensionNeverMixIntoASetOnPostgres(t *testing.T) {
+	d := withMeaning(t, true).Knowledge(postgres.Name)
+	ctx := context.Background()
+	returns := documentWith("returns.md", "money back", []float64{1, 0, 0})
+	returns.Model = "openai:text-embedding-3-small"
+	if _, _, err := d.StoreDocument(ctx, tenant, returns); err != nil {
+		t.Fatalf("storing: %v", err)
+	}
+	delivery := documentWith("delivery.md", "parcels", []float64{0, 1, 0})
+	delivery.Model = "mistral:mistral-embed"
+	if _, _, err := d.StoreDocument(ctx, tenant, delivery); !errors.Is(err, sqlstore.ErrMixedVectors) {
+		t.Fatalf("vectors of another model were not refused: %v", err)
+	}
+	asked := wire.Search{Tenant: tenant, Set: policies, Vector: []float64{1, 0, 0}, Model: delivery.Model}
+	if _, err := d.SearchMeaning(ctx, asked); !errors.Is(err, sqlstore.ErrMixedVectors) {
+		t.Fatalf("a question of another model was not refused: %v", err)
+	}
+	asked.Model = returns.Model
+	if found, err := d.SearchMeaning(ctx, asked); err != nil || len(found) != 1 {
+		t.Fatalf("a question of the set's model gave %+v (%v)", found, err)
+	}
+}

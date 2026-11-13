@@ -268,7 +268,7 @@ func (p Planned) keep(
 			case err != nil:
 				return fmt.Errorf("embedding %s: %w", doc.Document, err)
 			default:
-				stored.Version, stored.Vectors = doc.Version, vectors
+				stored.Version, stored.Vectors, stored.Model = doc.Version, vectors, p.Report.Embedding
 				applied.Embedded += len(doc.Passages)
 			}
 		} else {

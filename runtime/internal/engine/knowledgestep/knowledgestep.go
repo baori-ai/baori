@@ -117,7 +117,7 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	if !ok || strings.TrimSpace(question) == "" {
 		return Outcome{}, fmt.Errorf("%w: the .for() of %s gave no text to search for", ErrQuestion, line.Step.Set)
 	}
-	step, held, err := store.stepOf(line.Step)
+	step, held, err := store.stepOf(ctx, line.Step)
 	if err != nil {
 		return Outcome{}, err
 	}
@@ -130,7 +130,7 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 		return Outcome{}, err
 	}
 	vector, cost := store.vectorOf(ctx, step, question, line.Meter)
-	query.Vector = vector
+	query.Vector, query.Model = vector, step.Embedding
 	passages, err := knowledge.Search(ctx, store.Driver, query)
 	if err != nil {
 		return Outcome{}, fmt.Errorf("%w: %w", ErrStore, err)
@@ -159,13 +159,17 @@ func (s *Store) shaped(
 
 // stepOf is the set as a search reads it: with a planned or completed re-read, the copy searches read and the model
 // of its vectors; otherwise the set itself, refused when its pinned model is not the one its vectors were made with.
-func (s *Store) stepOf(set *plan.Step) (*plan.Step, Copy, error) {
+func (s *Store) stepOf(ctx context.Context, set *plan.Step) (*plan.Step, Copy, error) {
 	if held, ok := s.copyOf(set.Set); ok {
 		step := *set
 		step.Embedding = held.Model
 		return &step, held, nil
 	}
-	if err := checkEmbedding(set, s.Driver.Declare()); err != nil {
+	declared, err := s.declared(ctx, set)
+	if err != nil {
+		return nil, Copy{}, err
+	}
+	if err := checkEmbedding(set, declared); err != nil {
 		return nil, Copy{}, err
 	}
 	return set, Copy{Set: set.Set}, nil

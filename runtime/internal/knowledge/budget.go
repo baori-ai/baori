@@ -25,6 +25,7 @@ type Query struct {
 	SubjectKind   string
 	SubjectDigest string
 	Vector        []float64
+	Model         string
 }
 
 // Fill takes ranked passages best first into the budget, whole (6.6 point 4): a passage that would pass the budget
@@ -78,7 +79,7 @@ func Search(ctx context.Context, driver wire.Driver, query Query) ([]wire.Passag
 	ranked := Rank(query.Question, found)
 	if len(query.Vector) > 0 {
 		nearest, err := driver.SearchMeaning(ctx, wire.Search{
-			Tenant: Tenant, Set: query.Set, Vector: query.Vector, Limit: candidates,
+			Tenant: Tenant, Set: query.Set, Vector: query.Vector, Model: query.Model, Limit: candidates,
 			SubjectKind: query.SubjectKind, SubjectDigest: query.SubjectDigest,
 		})
 		if err != nil {
