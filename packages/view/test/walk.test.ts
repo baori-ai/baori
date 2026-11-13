@@ -263,7 +263,7 @@ void test('AC-49: when the samples run out the failure line teaches the rule and
   const line = (await page.textContent('.notice')) ?? ''
   assert.match(line, /already done once for order A-1001/)
   assert.match(line, /unique rule on issue-refund/)
-  assert.match(line, /restarting baori dev resets it/)
+  assert.match(line, /removing storage\/baori\.db resets it/)
   assert.equal(await page.locator('.card-title-done').count(), 0)
   assert.equal(await page.locator('[data-run-ended]').count(), 1)
   const intoWrite = page.locator('[data-edge="refund>tool:issue-refund"]')

@@ -164,7 +164,7 @@ func expectRefusedClaim(b *bench) {
 	res := b.stepResult(runID, refundPath)
 	expect(t, "step outcome", res.Status, store.StepRefused)
 	expect(t, "sentence", res.Error, "already done once for order 1042: "+
-		"the unique rule on issue-refund allows one for each order, and restarting baori dev resets it on fakes")
+		"the unique rule on issue-refund allows one for each order, and the store keeps it across a restart, so removing storage/baori.db resets it on fakes")
 	expect(t, "guard.blocked events", len(named(b.events(runID), events.NameGuardBlocked)), 1)
 	expect(t, "run status", b.status(runID), store.RunFailed)
 	b.expectValidStream(runID)
