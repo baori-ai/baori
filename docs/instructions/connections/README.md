@@ -20,7 +20,7 @@ export const connections = defineConnections({
 })
 ```
 
-- A connection name is kebab-case. Its `driver` is one Baori knows: `http` (which needs `hosts`), `fakes`, `mcp`, `openapi`, a model driver, or the name of an installed connector package. The tools of `mcp`, `openapi` and connector package connections are on the [connectors page](../connectors/README.md). Any other name stops the build naming the package it would be, `@baori/<driver>`; nothing is installed or imported.
+- A connection name is kebab-case. Its `driver` is one Baori knows: `http` (which needs `hosts`), `fakes`, `postgres` (a url read through `env()`, used by [the store](../store/README.md)), `mcp`, `openapi`, a model driver, or the name of an installed connector package. The tools of `mcp`, `openapi` and connector package connections are on the [connectors page](../connectors/README.md). Any other name stops the build naming the package it would be, `@baori/<driver>`; nothing is installed or imported.
 - The `webhook` driver receives signed webhooks: `zendesk: { driver: 'webhook', secret: env('ZENDESK_WEBHOOK_SECRET') }`. Its `secret` is read through `env()` only, and `signatureHeader`, `timestampHeader`, `deliveryHeader` and `encoding` default to Zendesk's. See [Webhooks](../webhooks/README.md).
 - `env('KEY')` and `env('KEY', fallback)` read a key, and work only in the files of `config/`. At build they give a marker naming the key. `process.env` or `env()` anywhere else in an application is a rule finding.
 - Hosts are plain host names. The build lowers their case and drops a trailing dot and a default port; the guard then matches them exactly, with no wildcard.
