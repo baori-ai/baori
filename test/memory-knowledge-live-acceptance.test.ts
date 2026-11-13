@@ -70,6 +70,17 @@ void test('AC-19: the live acceptance is off by default and names the variables 
       t.diagnostic(`${name} did not run and spent nothing: set BAORI_LIVE_SMOKE=1 and ${needs}`)
 })
 
+void test('TD-01M7ASCP1PVF9A6MBQ06X9100P: the live checks AC-16 to AC-18 stay off until they are asked for', () => {
+  assert.deepEqual(
+    wanted.map(({ name, on }) => [name, on({})]),
+    [
+      ['8.1 check 5', false],
+      ['8.2 check 6', false],
+      ['8.2 check 7', false],
+    ],
+  )
+})
+
 /** A copy of acme-shop on the Postgres store; the example's own files and captured hashes stay as they are. */
 function liveShop(drive: boolean): string {
   const root = shopCopy()

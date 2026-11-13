@@ -6,3 +6,9 @@
 - **Readable types** are in the [sync page](../sync/technical.md). An unreadable or over-size document is listed and the sync goes on; a revoked connection stops that source with a sentence naming it in `.baori/connections.json`.
 - **To-confirm findings** (the Drive file types read at launch, where SharePoint is tested) are recorded with their source and check date in [decisions during build](../../../../decisions-during-build.md).
 - **Packages.** `packages/connector-google-drive`, `packages/connector-notion` and `packages/connector-sharepoint`, each passing the connector suite's source assertions. See [connectors](../../../../instructions/connectors/README.md).
+- **Limits accepted for now,** each a tech debt entry with a test that pins today's behaviour:
+  - Notion reads a page in one call of its block list: its first hundred blocks, with no child blocks ([TD-01M7ASCM0G8X5QEZ36QZH3K6X2](../../../../instructions/tech-debt/TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md)).
+  - Baori does not host the Google Picker page or the sign-in redirect, so the Drive refresh token comes from `GOOGLE_DRIVE_REFRESH_TOKEN` ([TD-01M7ASCMH38J6HFE4977KAP93T](../../../../instructions/tech-debt/TD-01M7ASCMH38J6HFE4977KAP93T.md)).
+  - A SharePoint folder item whose read answers `400`, `404` or `406` is counted as not read; that answer is proven on fakes only, not confirmed live ([TD-01M7ASCN1F8NNZBBJSJXGPG9BM](../../../../instructions/tech-debt/TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md)).
+  - A Drive file whose download answers `application/json` is refused, since the guard reads a JSON answer as the tool's output ([TD-01M7ASCNHKESVPMANSG3K6HJWX](../../../../instructions/tech-debt/TD-01M7ASCNHKESVPMANSG3K6HJWX.md)).
+  - The live checks AC-16 to AC-18 are written and skip themselves without their keys; they have not been run, and Drive and Notion have not been tried live ([TD-01M7ASCP1PVF9A6MBQ06X9100P](../../../../instructions/tech-debt/TD-01M7ASCP1PVF9A6MBQ06X9100P.md)).

@@ -93,6 +93,11 @@ void test('AC-39: the source lists the picked files whole, downloads text and ex
   assert.match(fixed.fields, /files\(id,name,mimeType,trashed/u)
 })
 
+void test('TD-01M7ASCMH38J6HFE4977KAP93T: no Picker page or redirect is shipped, so the refresh token comes from the environment', async () => {
+  assert.deepEqual(Object.keys(await import('../index.js')).sort(), ['connector', 'signInAddress'])
+  assert.ok(connector.env.includes('GOOGLE_DRIVE_REFRESH_TOKEN'))
+})
+
 void test('every field of every tool has a data class, and no class names a field that is not there', () => {
   for (const [name, tool] of Object.entries(connector.tools)) {
     const operation = operationOf(tool.operation)
