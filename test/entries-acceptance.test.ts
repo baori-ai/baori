@@ -78,16 +78,20 @@ void test('AC-37, AC-26: baori dev prints the View line, then the ways in, then 
   const at = lines.findIndex((line) => line.startsWith('View: '))
   assert.equal(lines[at + 1], 'Ways in:')
   assert.match(String(lines[at + 2]), /kind +address +agent +module +auth +rate limit/)
-  const table = lines.slice(at + 3, at + 8).join('\n')
+  const table = lines.slice(at + 3, at + 9).join('\n')
   assert.match(table, /http +\/order-status +order-status +support +none, this machine only/)
   assert.match(
     table,
     /http +\/support\/refunds +refund +support +api-key support:\* +60\/min burst 120/,
   )
+  assert.match(
+    table,
+    /http +\/support\/triage +triage +support +api-key support:\* +60\/min burst 120/,
+  )
   assert.match(table, /webhook +\/webhooks\/zendesk +refund +support +signed by zendesk/)
   assert.match(table, /mcp +\/mcp +refund/)
   assert.match(table, /schedule +daily at 06:00 Europe\/Amsterdam +nightly-report/)
-  assert.ok(lines.findIndex((line) => line.startsWith('Dev key: DEV_KEY is in use')) > at + 7)
+  assert.ok(lines.findIndex((line) => line.startsWith('Dev key: DEV_KEY is in use')) > at + 8)
 })
 
 void test('AC-2: a run without a key is refused with WWW-Authenticate and starts nothing', async () => {

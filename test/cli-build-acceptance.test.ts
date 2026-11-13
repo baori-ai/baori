@@ -42,6 +42,7 @@ void test('AC-18: plans land in .baori/plans, and two builds and a copy elsewher
     'nightly-report.json',
     'order-status.json',
     'refund.json',
+    'triage.json',
   ])
   const first = planIn(shop, 'refund')
   assert.equal(baori(shop, 'build').status, 0)
@@ -89,7 +90,7 @@ void test('AC-21: --json on the example is one object of the agreed shape', () =
   }
   assert.deepEqual(
     summary.agents.map((agent) => agent.name),
-    ['fraud-check', 'nightly-report', 'order-status', 'refund'],
+    ['fraud-check', 'nightly-report', 'order-status', 'refund', 'triage'],
   )
 })
 
@@ -128,6 +129,7 @@ void test('AC-23: the warnings of the example agents are pinned exactly, AC-11: 
       ['nightly-report', []],
       ['order-status', []],
       ['refund', []],
+      ['triage', []],
     ],
   )
   assert.deepEqual(summary.entryWarnings, [
