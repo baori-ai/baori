@@ -35,14 +35,17 @@ export interface Guard {
   readonly events: (runId: string, until: Until) => Promise<StreamEvent[]>
   readonly post: (path: string, body: unknown) => Promise<{ status: number; json: unknown }>
   readonly get: (path: string) => Promise<unknown>
+  readonly log: () => string
+  readonly store: string
 }
 
-function serving(guard: ChildProcess): Promise<string> {
+function serving(guard: ChildProcess, heard: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     let said = ''
     guard.stderr?.setEncoding('utf8')
     guard.stderr?.on('data', (chunk: string) => {
       said += chunk
+      heard.push(chunk)
       const address = addressIn(said)
       if (address !== undefined) resolve(`http://${address}`)
     })
@@ -120,7 +123,8 @@ export async function startGuard(plans: string, workerUrl: string, cwd?: string)
     cwd,
     stdio: ['ignore', 'ignore', 'pipe'],
   })
-  const url = await serving(guard)
+  const heard: string[] = []
+  const url = await serving(guard, heard)
   const post = async (path: string, body: unknown): Promise<{ status: number; json: unknown }> => {
     const answer = await fetch(url + path, { method: 'POST', headers, body: JSON.stringify(body) })
     return { status: answer.status, json: await answer.json() }
@@ -135,5 +139,7 @@ export async function startGuard(plans: string, workerUrl: string, cwd?: string)
     },
     events: (runId, until) => followEvents(`${url}/api/runs/${runId}/events`, until),
     stop: stopping(guard, plans),
+    log: () => heard.join(''),
+    store,
   }
 }

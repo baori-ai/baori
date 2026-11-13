@@ -10,6 +10,6 @@ export class SecondContact extends Notification {
   readonly title = 'Put a returning customer first'
 
   message(c: Returning): string {
-    return `Second time about order ${c.order.id}`
+    return `Second time about the same order (${c.order.id})`
   }
 }
