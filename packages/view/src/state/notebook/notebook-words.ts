@@ -12,13 +12,18 @@ export const verbWords = (line: NotebookLine, rehearsal: boolean): string => {
   return line.wouldRemember || rehearsal ? 'would remember' : 'remembered'
 }
 
+/** Whether a line in a live run read or wrote a stored record, so the date the guard sent is told. */
+const touchedRecord = (line: NotebookLine, rehearsal: boolean): boolean =>
+  !rehearsal &&
+  ((line.verb === 'remember' && !line.wouldRemember) || (line.verb === 'recall' && !line.defaults))
+
 /** The quiet line under a notebook line: the store, how long it keeps a record, when it was written. */
 export const notebookMeta = (
   line: NotebookLine,
   rehearsal: boolean,
   now: number | undefined,
 ): string => {
-  const live = line.verb === 'remember' && !line.wouldRemember && !rehearsal
+  const live = touchedRecord(line, rehearsal)
   const written =
     live && line.lastWritten !== undefined && now !== undefined
       ? [`remembered ${daysAgoWords(line.lastWritten, now)}`]

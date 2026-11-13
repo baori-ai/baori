@@ -140,6 +140,26 @@ void test('AC-77: an older stream draws no notebook or bookshelf, so an agent wi
   assert.ok(!markup.includes('Notebook'))
 })
 
+void test('AC-76: a live recall line says when the record was remembered, from the date the guard sent', () => {
+  const recalled = line({ verb: 'recall', lastWritten: now - 3 * DAY })
+  assert.equal(
+    notebookMeta(recalled, false, now),
+    'in postgres · kept for 365 days · about a customer · remembered 3 days ago',
+  )
+  assert.equal(
+    notebookMeta(recalled, true, now),
+    'in postgres · kept for 365 days · about a customer',
+  )
+  assert.equal(
+    notebookMeta(line({ verb: 'recall', defaults: true }), false, now),
+    'in postgres · kept for 365 days · about a customer',
+  )
+  assert.equal(
+    notebookMeta(line({ verb: 'forget' }), false, now),
+    'in postgres · kept for 365 days · about a customer',
+  )
+})
+
 void test('AC-76: the notebook words say every verb, the marker and a record written today', () => {
   assert.equal(verbWords(line({ verb: 'forget' }), false), 'forgot')
   assert.equal(
