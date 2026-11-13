@@ -2,6 +2,8 @@ package knowledge
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -9,6 +11,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
@@ -88,20 +91,36 @@ func (c Connection) Read(ctx context.Context, set *plan.Step) (Listing, error) {
 		}
 		marker = kept
 	}
+	listing, marker, err := c.pages(ctx, set, marker, listing)
+	if errors.Is(err, connector.ErrGone) && marker != "" {
+		listing, marker, err = c.pages(ctx, set, "", Listing{})
+	}
+	if err != nil {
+		return listing, err
+	}
+	if !c.Ability.Changes.Full {
+		listing.Marker = &MarkerToKeep{Markers: c.Markers, Scope: scope, Marker: marker}
+	}
+	return listing, nil
+}
+
+// pages reads every page from a marker. A marker the far side no longer knows gives ErrGone with the marker it was
+// given, so the source reads again from the start as a whole listing, in which a document not listed is deleted.
+func (c Connection) pages(
+	ctx context.Context, set *plan.Step, marker string, listing Listing,
+) (Listing, string, error) {
+	from := marker
 	for range maxPages {
 		next, done, err := c.page(ctx, set, marker, &listing)
 		if err != nil {
-			return listing, err
+			return listing, from, err
 		}
 		marker = next
 		if done {
 			break
 		}
 	}
-	if !c.Ability.Changes.Full {
-		listing.Marker = &MarkerToKeep{Markers: c.Markers, Scope: scope, Marker: marker}
-	}
-	return listing, nil
+	return listing, marker, nil
 }
 
 // page reads one page of changes and every document it lists, and gives the marker after it and whether it was the
@@ -171,13 +190,17 @@ func (c Connection) take(ctx context.Context, set *plan.Step, item any, listing 
 	if id == "" {
 		return nil
 	}
-	if deleted, _ := fields[changes.Deleted].(bool); deleted {
+	if deletedIn(fields[changes.Deleted]) {
 		listing.Deleted = append(listing.Deleted, id)
 		return nil
 	}
 	name, _ := fields[changes.Name].(string)
 	media, _ := fields[changes.Media].(string)
 	text, mediaType, err := c.readOne(ctx, id, media)
+	if errors.Is(err, connector.ErrNotGiven) {
+		listing.NotRead = append(listing.NotRead, Skip{Name: firstOf(name, id), Reason: "the source would not give it"})
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -207,11 +230,38 @@ func (c Connection) readOne(ctx context.Context, id, media string) (string, stri
 		return "", "", fmt.Errorf("connection %s: %w", c.Source.Connection, err)
 	}
 	fields, _ := answer.(map[string]any)
-	body, _ := fields[firstOf(read.Body, "content")].(string)
+	body := textIn(fields[firstOf(read.Body, "content")])
 	if stated, _ := fields[firstOf(read.Media, "mediaType")].(string); stated != "" {
 		media = stated
 	}
 	return body, firstOf(media, MediaText), nil
+}
+
+// deletedIn reads a deletion flag: true, or a deleted facet such as Microsoft Graph's, an object present only on a
+// deleted item.
+func deletedIn(value any) bool {
+	switch flag := value.(type) {
+	case bool:
+		return flag
+	case map[string]any:
+		return true
+	default:
+		return false
+	}
+}
+
+// textIn gives a read answer's body as text: a string as it is, and a list such as a page's blocks as JSON, for the
+// reader of its media type.
+func textIn(value any) string {
+	switch body := value.(type) {
+	case string:
+		return body
+	case []any:
+		data, _ := json.Marshal(body)
+		return string(data)
+	default:
+		return ""
+	}
 }
 
 func (c Connection) document(set *plan.Step, id, name, text string) (wire.Document, *Skip) {

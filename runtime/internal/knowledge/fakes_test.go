@@ -15,7 +15,7 @@ func driveSet() *plan.Step {
 	return &plan.Step{
 		ID: policiesSet, Kind: plan.KindKnowledge, Set: policiesSet, DataClass: "internal",
 		Sources: []plan.KnowledgeSource{{Kind: plan.SourceFolder, Location: "knowledge/policies"}, {
-			Kind: plan.SourceConnection, Connection: driveConnection, Location: "Policies",
+			Kind: plan.SourceConnection, Connection: driveConnection, Location: drivePlace,
 		}},
 	}
 }

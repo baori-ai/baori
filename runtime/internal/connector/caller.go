@@ -20,6 +20,23 @@ type Failure struct {
 	Message string
 	// Untrusted marks a sentence that carries the server's own text.
 	Untrusted bool
+	// Cause is the kind of failure a source tells apart, such as ErrGone, when it is one.
+	Cause error
+}
+
+// Unwrap gives the kind of failure, so errors.Is finds it.
+func (f *Failure) Unwrap() error {
+	return f.Cause
+}
+
+// kindOf gives the kind of failure a source tells apart, or nil.
+func kindOf(err error) error {
+	for _, kind := range []error{ErrGone, ErrNotGiven, ErrSignIn} {
+		if errors.Is(err, kind) {
+			return kind
+		}
+	}
+	return nil
 }
 
 // Error gives the sentence.
@@ -57,7 +74,7 @@ func NewCallers(source Source) *Callers {
 }
 
 func stated(err error) error {
-	return &Failure{Message: err.Error()}
+	return &Failure{Message: err.Error(), Cause: kindOf(err)}
 }
 
 // outputOf reads the answer of a call: the structured content when the server gives it, or its text under `text`.
