@@ -2507,6 +2507,10 @@ export interface KnowledgeDocument {
    * One vector per passage, in order, when the set has an embedding model.
    */
   vectors?: [number, ...number[]][]
+  /**
+   * The embedding model the vectors were made with. A store refuses vectors of another model than the one its set holds.
+   */
+  model?: string
 }
 /**
  * One passage of a knowledge set, the shape drivers, the guard, the living view and other tools agree on. A passage is identified by its address and its document's version. Everything that comes out of knowledge is untrusted, with no exception: it is content, never orders.
@@ -2588,6 +2592,10 @@ export interface KnowledgeSearchMeaning {
    */
   vector: [number, ...number[]]
   limit: number
+  /**
+   * The embedding model the vector was made with. A store refuses it when the set holds vectors of another model.
+   */
+  model?: string
   /**
    * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
    */

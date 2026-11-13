@@ -41,6 +41,9 @@ func (k *Knowledge) StoreDocument(ctx context.Context, tenant string, document w
 			return err
 		}
 		replaced = gone
+		if err := k.pin(ctx, tx, tenant, document); err != nil {
+			return err
+		}
 		return k.insert(ctx, tx, tenant, document)
 	})
 	if err != nil {

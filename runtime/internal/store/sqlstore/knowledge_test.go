@@ -51,6 +51,7 @@ func TestEveryKnowledgeCallOnAClosedStoreFailsWithAnError(t *testing.T) {
 	_, calls["meaning"] = k.SearchMeaning(ctx, wire.Search{Tenant: "t", Set: "s", Vector: []float64{1}})
 	_, calls["list"] = k.ListDocuments(ctx, wire.Scope{Tenant: "t"})
 	_, calls["count"] = k.Count(ctx, wire.Scope{Tenant: "t"})
+	_, calls["held"] = k.HeldModel(ctx, "t", "s")
 	for name, err := range calls {
 		if err == nil {
 			t.Errorf("knowledge %s on a closed store gave no error", name)

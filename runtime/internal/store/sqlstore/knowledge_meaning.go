@@ -97,13 +97,20 @@ func (k *Knowledge) keepVector(ctx context.Context, tx *sql.Tx, passage int64, v
 }
 
 // SearchMeaning gives the passages of a set nearest the asked vector, nearest first, each scored by its cosine
-// similarity, among vectors of the asked dimension only.
+// similarity, among vectors of the asked dimension only. A vector of another model than the set holds is refused.
 func (k *Knowledge) SearchMeaning(ctx context.Context, search wire.Search) ([]wire.Passage, error) {
 	if k.s.vectors == nil {
 		return nil, ErrNoMeaning
 	}
 	if len(search.Vector) == 0 {
 		return nil, nil
+	}
+	held, err := k.HeldModel(ctx, search.Tenant, search.Set)
+	if err == nil {
+		err = otherModel(search.Set, held, search.Model)
+	}
+	if err != nil {
+		return nil, err
 	}
 	asked := vectorText(search.Vector)
 	distance := `v.embedding ` + k.s.vectors.Distance + ` CAST(? AS ` + k.s.vectors.Type + `)`
