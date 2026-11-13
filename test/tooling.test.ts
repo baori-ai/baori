@@ -16,6 +16,8 @@ const workspaces = [
   'packages/baori',
   'packages/connector-slack',
   'packages/connector-stripe',
+  'packages/memory-postgres',
+  'packages/knowledge-postgres',
   'packages/model-anthropic',
   'packages/model-local',
   'packages/model-openai',
