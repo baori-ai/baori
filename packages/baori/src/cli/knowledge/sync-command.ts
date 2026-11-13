@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util'
 
 import { badFlag } from '../../errors/cli.js'
 import type { Confirm } from '../connections/confirm.js'
-import { guardHeaders as headersOf, sentenceIn } from '../guard-call.js'
+import { guardHeaders as headersOf, sentenceIn } from '../guard/guard-call.js'
 import type { Io } from '../io.js'
 import { reportLines, type SyncReport } from './sync-report.js'
 

@@ -1,4 +1,4 @@
-import { devBearer } from './dev/dev-key.js'
+import { devBearer } from '../dev/dev-key.js'
 
 /** The headers of a call to the guard: JSON, and the key given or the dev key in fakes mode. */
 export const guardHeaders = (key: string | undefined): Record<string, string> => ({

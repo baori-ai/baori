@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { after, before, test } from 'node:test'
 
 import { optInProofs } from './go-proofs/runner.js'
-import { customOf, planted, shop, ticket, withoutKeys } from './triage-story.js'
+import { customOf, planted, shop, ticket, withoutKeys } from './stories/triage-story.js'
 import { finished, startRig, type Rig, type StreamEvent } from './worker-harness.js'
 
 const canaryKey = 'sk-ant-canary-key-5512'
@@ -43,13 +43,6 @@ after(async () => {
   await rig.stop()
 })
 
-/** A run row without the run's own input, which the run needs to go on and which erase removes. */
-const withoutInput = (row: Record<string, unknown>): Record<string, unknown> => {
-  const doc = JSON.parse(String(row.doc)) as Record<string, unknown>
-  Reflect.deleteProperty(doc, 'input')
-  return { ...row, doc }
-}
-
 /** A stored number or blob as text, so a scan reads every byte a row holds. */
 const asText = (_key: string, value: unknown): unknown => {
   if (typeof value === 'bigint') return String(value)
@@ -65,10 +58,7 @@ const storedRows = (): string => {
       .all()
       .map((row) => String(row.name))
     return JSON.stringify(
-      tables.map((table) => {
-        const rows = db.prepare(`SELECT * FROM "${table}"`).all()
-        return table === 'runs' ? rows.map(withoutInput) : rows
-      }),
+      tables.map((table) => db.prepare(`SELECT * FROM "${table}"`).all()),
       asText,
     )
   } finally {
@@ -76,7 +66,7 @@ const storedRows = (): string => {
   }
 }
 
-void test('AC-8: no canary key, subject id or personal value is in any event, log, report or stored row', () => {
+void test('AC-8: no canary key, subject id or personal value is in any event, log, report or stored row, run rows included', () => {
   const places = {
     events: JSON.stringify(streams),
     log: rig.guard.log(),
@@ -106,5 +96,6 @@ optInProofs({
   'AC-8': [
     'internal/store/embedded/TestAC8AC9NoSecretOrPersonalFieldIsInTheStoreFilesInClear',
     'internal/store/postgres/TestAC4NoSubjectIDOrPersonalFieldIsInMemoryRecordsInClearOnPostgres',
+    'internal/store/postgres/TestAC8NoSubjectIDOrPersonalFieldIsInTheRunRowsInClearOnPostgres',
   ],
 })
