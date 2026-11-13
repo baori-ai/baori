@@ -2,7 +2,6 @@ package channels
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -14,14 +13,14 @@ import (
 
 // The reasons of a refused answer, as approval.answer_refused names them.
 const (
-	ReasonUnmapped   = "unmapped"
-	ReasonIneligible = "ineligible"
-	ReasonStarter    = "starter"
-	ReasonAnswered   = "answered"
-	ReasonLate       = "late"
-	ReasonReplaced   = "replaced"
-	ReasonHighRisk   = "high-risk"
-	ReasonChange     = "change-refused"
+	ReasonUnmapped   = engine.ReasonUnmapped
+	ReasonIneligible = engine.ReasonIneligible
+	ReasonStarter    = engine.ReasonStarter
+	ReasonAnswered   = engine.ReasonAnswered
+	ReasonLate       = engine.ReasonLate
+	ReasonReplaced   = engine.ReasonReplaced
+	ReasonHighRisk   = engine.ReasonHighRisk
+	ReasonChange     = engine.ReasonChange
 )
 
 // replyFor is the polite sentence each refusal shows the person who pressed, and only them. None says who may answer
@@ -148,7 +147,7 @@ func (d *Desk) settle(driver Driver, given Press, change map[string]any, connect
 	if err == nil {
 		return
 	}
-	reason := reasonFor(err)
+	reason := engine.ReasonOf(err)
 	if reason == ReasonAnswered && d.answeredBy(press.Approval, who.Name) {
 		d.service.tell(driver, press, replyFor(ReasonAnswered))
 		return
@@ -177,26 +176,4 @@ func decisionOf(press Press) string {
 		return store.ApprovalDeclined
 	}
 	return store.ApprovalApproved
-}
-
-// reasonFor names the refusal of an error from the engine; anything it does not know reads as already answered, the
-// refusal that changes nothing.
-func reasonFor(err error) string {
-	for _, known := range []struct {
-		err    error
-		reason string
-	}{
-		{engine.ErrHighRisk, ReasonHighRisk},
-		{approvers.ErrIneligible, ReasonIneligible},
-		{approvers.ErrStarter, ReasonStarter},
-		{store.ErrApprovalExpired, ReasonLate},
-		{store.ErrStaleRevision, ReasonReplaced},
-		{store.ErrNotChangeable, ReasonChange},
-		{store.ErrRaised, ReasonChange},
-	} {
-		if errors.Is(err, known.err) {
-			return known.reason
-		}
-	}
-	return ReasonAnswered
 }

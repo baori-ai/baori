@@ -42,7 +42,7 @@ const asked = (events: readonly StreamEvent[]): boolean =>
 const answer = (decision: object): Promise<Response> =>
   post(`/api/approvals/${approvalId}`, {
     decision: 'approved',
-    by: 'local developer',
+    by: 'sara',
     via: 'view',
     ...decision,
   })
@@ -110,7 +110,7 @@ void test('AC-7: an answer with a lowered amount finishes the run inside 60 seco
   assert.equal(end?.type, 'RUN_FINISHED')
   assert.equal(end.outcome, 'completed')
   const name = seen.find((event) => event.name === 'approval.answered')
-  assert.equal(name?.value?.by, 'local developer')
+  assert.equal(name?.value?.by, 'sara')
   const refund = seen.find((event) => event.type === 'STEP_FINISHED' && event.stepName === 'refund')
   assert.equal((refund?.output as { amount: number }).amount, 120)
   assert.ok(finishedAt - spawnedAt < LIMIT_MS, `${String(finishedAt - spawnedAt)} ms`)

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -40,7 +41,8 @@ func newSwapSite(t *testing.T) *swapSite {
 	hub := events.NewHub()
 	logger := slog.New(slog.DiscardHandler)
 	s.engine = engine.New(engine.Options{
-		Store: s.store, Workers: engine.NewWorkers("http://127.0.0.1:5000", s.stub), Hub: hub, Clock: instantClock{},
+		Approvers: approverstest.Shop(),
+		Store:     s.store, Workers: engine.NewWorkers("http://127.0.0.1:5000", s.stub), Hub: hub, Clock: instantClock{},
 		Logger: logger, Memory: shopMemory(), Knowledge: shopKnowledge(),
 	})
 	t.Cleanup(s.engine.Close)
@@ -181,7 +183,7 @@ func TestARunHeldAcrossASwapFinishesOnItsOldWorkerAndANewRunUsesTheNewOne(t *tes
 	s.expectStatus(http.MethodPost, reloadRoute, swapBody(t, newWorker, s.digests()), http.StatusOK)
 	expect(t, "the old worker is held", s.listWorkers()[0].LiveRuns, 1)
 	expect(t, "still waiting", s.status(held), store.RunWaiting)
-	answer := fmt.Sprintf(`{"decision":"approved","by":"local developer","revision":%d}`, 1)
+	answer := fmt.Sprintf(`{"decision":"approved","by":"sara","revision":%d}`, 1)
 	s.expectStatus(http.MethodPost, approvePath+id, answer, http.StatusOK)
 	s.engine.Wait()
 	expect(t, "the second worker saw nothing", len(s.second.Calls()), beforeCalls)

@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
@@ -101,6 +102,14 @@ type Options struct {
 	Memory *memorystep.Store
 	// Knowledge is the knowledge store the guard searches for search lines. Nil fails every search with a sentence.
 	Knowledge *knowledgestep.Store
+	// Approvers finds the person a console answer's typed name names in approvers.json. Nil names nobody, so a console
+	// answer then holds only a slot that names it.
+	Approvers People
+}
+
+// People finds an approver identity by its name.
+type People interface {
+	Person(name string) (approvers.Identity, bool, error)
 }
 
 // The notes the engine gives approval channels.

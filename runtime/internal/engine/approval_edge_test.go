@@ -90,9 +90,9 @@ func TestTheApproverNameIsRecordedAsUnverified(t *testing.T) {
 		t := b.t
 		step := `{"id":"large","kind":"approval","approvers":["lead","finance"],"count":2,"via":{"email":true}}`
 		b.runToRest(planOf(t, step), nil)
-		b.answer(pendingApproval(b).ID, store.Answer{By: "anyone at all", Decision: store.ApprovalApproved})
+		b.answer(pendingApproval(b).ID, store.Answer{By: "bo", Decision: store.ApprovalApproved})
 		answers := pendingApproval(b).Answers
-		if len(answers) != 1 || answers[0].By != "anyone at all" || !answers[0].Unverified {
+		if len(answers) != 1 || answers[0].By != "bo" || !answers[0].Unverified {
 			t.Errorf("got %+v, want the name as given, unverified", answers)
 		}
 	})
@@ -201,7 +201,7 @@ func TestAnAnswerForAStepThatIsGoneIsReported(t *testing.T) {
 		t := b.t
 		runID := b.runToRest(planOf(t, codeA), nil)
 		approval := store.Approval{
-			ID: "no-step", RunID: runID, Path: "nothing", Approvers: []string{"a"}, Count: 1, Status: store.ApprovalPending,
+			ID: "no-step", RunID: runID, Path: "nothing", Approvers: []string{leadSlot}, Count: 1, Status: store.ApprovalPending,
 		}
 		if err := b.store.CreateApproval(approval); err != nil {
 			t.Fatalf("create: %v", err)

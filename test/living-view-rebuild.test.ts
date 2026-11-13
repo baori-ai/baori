@@ -109,7 +109,7 @@ const approve = async (up: Up, runId: string): Promise<void> => {
   const answered = await fetch(`${up.view}/api/approvals/${row.id}`, {
     method: 'POST',
     headers: json,
-    body: JSON.stringify({ decision: 'approved', by: 'local developer', revision: row.revision }),
+    body: JSON.stringify({ decision: 'approved', by: 'sara', revision: row.revision }),
   })
   assert.equal(answered.status, 200)
 }

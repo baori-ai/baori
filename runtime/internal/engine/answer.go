@@ -14,12 +14,93 @@ import (
 // ErrNotParked means a run has no write waiting for a person to settle it.
 var ErrNotParked = errors.New("the run is not parked on an unknown write")
 
-// Answer takes one person's answer. The store's compare-and-set makes it single-use; the name is recorded as given and
-// marked unverified. The answer that completes the approval resumes the run, and only that answer can.
+// Answer takes one person's answer from the console or the API. The typed name is looked up in approvers.json for its
+// roles and meets the same check as a channel's answer, but a console answer may approve a high-risk approval. A
+// refusal is recorded on the run. The store's compare-and-set makes it single-use; the name is marked unverified. The
+// answer that completes the approval resumes the run, and only that answer can.
 func (e *Engine) Answer(approvalID string, answer store.Answer) (store.Approval, error) {
+	who := approvers.Identity{Name: answer.By}
+	if e.options.Approvers != nil {
+		found, ok, err := e.options.Approvers.Person(answer.By)
+		if err != nil {
+			return store.Approval{}, fmt.Errorf("answering: %w", err)
+		}
+		if ok {
+			who = found
+		}
+	}
+	slot, err := e.judge(approvalID, who, answer.Slot, false)
+	if err != nil {
+		e.refuseHere(approvalID, answer, err)
+		return store.Approval{}, err
+	}
 	given := answer
-	given.Unverified = true
-	return e.take(approvalID, given)
+	given.Slot, given.Unverified = slot, true
+	approval, err := e.take(approvalID, given)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		e.refuseHere(approvalID, answer, err)
+	}
+	return approval, err
+}
+
+// ViaConsole is the channel a refused answer from POST /api/approvals/{id} is recorded under when it names none.
+const ViaConsole = "console"
+
+// refuseHere records a refused console or API answer. A late answer is told by the stop it causes, and an answer to a
+// run that has ended adds nothing after its last event.
+func (e *Engine) refuseHere(approvalID string, answer store.Answer, why error) {
+	approval, err := e.options.Store.Approval(approvalID)
+	if err != nil || errors.Is(why, store.ErrApprovalExpired) {
+		return
+	}
+	if run, _, err := e.options.Store.LoadRun(approval.RunID); err != nil || finalStatus(run.Status) {
+		return
+	}
+	via := answer.Via
+	if via == "" {
+		via = ViaConsole
+	}
+	err = e.RefuseAnswer(approvalID, Refusal{Via: via, Reason: ReasonOf(why), User: answer.By})
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		e.options.Logger.Error("a refused answer could not be recorded", slog.String("approvalId", approvalID),
+			slog.Any("error", err))
+	}
+}
+
+// The reasons of a refused answer, as approval.answer_refused names them.
+const (
+	ReasonUnmapped   = "unmapped"
+	ReasonIneligible = "ineligible"
+	ReasonStarter    = "starter"
+	ReasonAnswered   = "answered"
+	ReasonLate       = "late"
+	ReasonReplaced   = "replaced"
+	ReasonHighRisk   = "high-risk"
+	ReasonChange     = "change-refused"
+)
+
+// ReasonOf names the refusal of an answer's error; anything it does not know reads as already answered, the refusal
+// that changes nothing.
+func ReasonOf(err error) string {
+	for _, known := range []struct {
+		err    error
+		reason string
+	}{
+		{ErrHighRisk, ReasonHighRisk},
+		{approvers.ErrIneligible, ReasonIneligible},
+		{approvers.ErrStarter, ReasonStarter},
+		{store.ErrApprovalExpired, ReasonLate},
+		{store.ErrStaleRevision, ReasonReplaced},
+		{store.ErrNotChangeable, ReasonChange},
+		{store.ErrRaised, ReasonChange},
+		{ErrRaise, ReasonChange},
+		{store.ErrNoSuchSlot, ReasonIneligible},
+	} {
+		if errors.Is(err, known.err) {
+			return known.reason
+		}
+	}
+	return ReasonAnswered
 }
 
 // ErrHighRisk refuses an answer from a channel to an approval of a high-risk agent: that approval is answered on the
@@ -38,7 +119,7 @@ type Verified struct {
 // a high-risk approval is refused, and the identity must hold an open slot by its name or a role and must not be the
 // run's starter. The answer is recorded under the identity's name, verified.
 func (e *Engine) AnswerVerified(approvalID string, verified Verified) (store.Approval, error) {
-	slot, err := e.judge(approvalID, verified.Identity)
+	slot, err := e.judge(approvalID, verified.Identity, "", true)
 	if err != nil {
 		return store.Approval{}, err
 	}
@@ -47,20 +128,27 @@ func (e *Engine) AnswerVerified(approvalID string, verified Verified) (store.App
 	return e.take(approvalID, given)
 }
 
-func (e *Engine) judge(approvalID string, who approvers.Identity) (string, error) {
+// judge is the one check every answer meets, whichever way it came. An approval no longer pending or past its deadline
+// is left to the store to refuse. Otherwise the identity must hold an open slot by its name or a role and must not be
+// the run's starter, and a channel may not answer a high-risk approval.
+func (e *Engine) judge(approvalID string, who approvers.Identity, wanted string, channel bool) (string, error) {
 	approval, err := e.options.Store.Approval(approvalID)
 	if err != nil {
 		return "", fmt.Errorf("answering: %w", err)
+	}
+	due := !approval.ExpiresAt.IsZero() && !e.options.Clock.Now().Before(approval.ExpiresAt)
+	if approval.Status != store.ApprovalPending || due {
+		return wanted, nil
 	}
 	defer e.lockRun(approval.RunID)()
 	r, err := e.load(approval.RunID)
 	if err != nil {
 		return "", err
 	}
-	if r.top.Risk == riskHigh {
+	if channel && r.top.Risk == riskHigh {
 		return "", ErrHighRisk
 	}
-	return approvers.Slot(approval, who, r.run.Actor)
+	return approvers.Slot(approval, who, r.run.Actor, wanted)
 }
 
 // Refusal is an answer from a channel the guard refused: the connection, why, the channel's user id and the identity
@@ -83,7 +171,10 @@ func (e *Engine) RefuseAnswer(approvalID string, refusal Refusal) error {
 	if err != nil {
 		return err
 	}
-	saved, _ := r.result(approval.Path)
+	saved, found := r.result(approval.Path)
+	if !found {
+		return fmt.Errorf("run %s has no step at %s: %w", approval.RunID, approval.Path, store.ErrNotFound)
+	}
 	a := r.atPath(approval.Path, saved)
 	value := map[string]any{
 		keyApproval: approval.ID, keyStep: ref(a), "via": refusal.Via, keyReason: refusal.Reason,

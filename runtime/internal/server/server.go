@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -249,6 +250,8 @@ func statusOf(err error) int {
 		{store.ErrSettled, http.StatusConflict},
 		{engine.ErrNotParked, http.StatusConflict},
 		{engine.ErrMovedOn, http.StatusConflict},
+		{approvers.ErrIneligible, http.StatusForbidden},
+		{approvers.ErrStarter, http.StatusForbidden},
 		{engine.ErrRaise, http.StatusBadRequest},
 		{store.ErrNoSuchSlot, http.StatusBadRequest},
 		{store.ErrNotChangeable, http.StatusBadRequest},
@@ -281,7 +284,7 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 func ruleOf(err error) string {
 	rules := []error{
 		engine.ErrRaise, store.ErrRaised, store.ErrNotChangeable, store.ErrNoSuchSlot, store.ErrStaleRevision,
-		store.ErrAlreadyAnswered,
+		store.ErrAlreadyAnswered, approvers.ErrIneligible, approvers.ErrStarter,
 	}
 	text := err.Error()
 	for _, rule := range rules {

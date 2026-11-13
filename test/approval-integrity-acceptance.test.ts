@@ -11,3 +11,30 @@ void test(
   'TD-01M6JRYSMH: the dev key from another machine is refused on fakes',
   goProof('internal/door/TestTD01M6JRYSMHTheDevKeyFromAnotherMachineIsRefusedOnFakes'),
 )
+
+const server = 'internal/server/'
+
+void test(
+  'AC-1: a console answer by an ineligible approver or the run starter is refused with the same error as Slack and the API',
+  goProof(`${server}TestAC1AndAC3AConsoleAnswerMeetsTheSameRoleAndStarterCheckAsSlack`),
+)
+
+void test(
+  'AC-1: an API answer meets the same check',
+  goProof(`${server}TestAC1AndAC3AnAPIAnswerMeetsTheSameRoleAndStarterCheckAsSlack`),
+)
+
+void test(
+  'AC-3: a person not among the approvers is refused on every channel and no write is sent',
+  goProof(`${server}TestAC1AndAC3ASlackPressMeetsTheSameRoleAndStarterCheck`),
+)
+
+void test(
+  'AC-2: a console answer whose typed name has the role is recorded for that person and the write runs',
+  goProof(`${server}TestAC2AConsoleAnswerByANameWithTheRoleIsRecordedForThatPersonAndTheWriteRuns`),
+)
+
+void test(
+  'AC-47: a refused approval answer records the channel, who answered and when',
+  goProof(`${server}TestAC47ARefusedConsoleAnswerRecordsTheChannelWhoAnsweredAndWhen`),
+)

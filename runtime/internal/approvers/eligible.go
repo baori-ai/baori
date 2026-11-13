@@ -16,16 +16,24 @@ var (
 
 // Slot picks the approval slot a verified identity answers: the first one named for it or one of its roles that no
 // earlier answer took. The run's own starter is refused, and an identity that already answered is told so, so it
-// counts once whichever channel it answers through. The store's compare-and-set still decides the answer.
-func Slot(approval store.Approval, who Identity, starter events.Actor) (string, error) {
+// counts once whichever channel it answers through. A wanted slot narrows the pick to it; one the approval does not
+// hold is left for the store to refuse. The store's compare-and-set still decides the answer.
+func Slot(approval store.Approval, who Identity, starter events.Actor, wanted string) (string, error) {
 	if starter.Name != "" && starter.Name == who.Name {
 		return "", ErrStarter
 	}
 	if slices.ContainsFunc(approval.Answers, func(a store.Answer) bool { return a.By == who.Name }) {
 		return "", store.ErrAlreadyAnswered
 	}
+	if len(approval.Approvers) == 0 || wanted != "" && !slices.Contains(approval.Approvers, wanted) {
+		return wanted, nil
+	}
+	return openFor(approval, who, wanted)
+}
+
+func openFor(approval store.Approval, who Identity, wanted string) (string, error) {
 	named := slices.DeleteFunc(slices.Clone(approval.Approvers), func(slot string) bool {
-		return slot != who.Name && !slices.Contains(who.Roles, slot)
+		return slot != who.Name && !slices.Contains(who.Roles, slot) || wanted != "" && slot != wanted
 	})
 	if len(named) == 0 {
 		return "", ErrIneligible
