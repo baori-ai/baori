@@ -277,7 +277,7 @@ func TestFR18ARedirectOutsideTheDeclaredHostsIsRefused(t *testing.T) {
 		return reply{status: 302, headers: map[string]string{locationHeader: "https://evil.example/x"}}
 	}}
 	calls := executor(doer)
-	calls.Retries = 1
+	calls.Retries = 3
 	_, err := calls.Call(context.Background(), "drive/read-file", map[string]any{fileField: "1"})
 	if !errors.Is(err, connections.ErrHostRefused) && (err == nil || !strings.Contains(err.Error(), "may reach only")) {
 		t.Fatalf("want the redirect refused, got %v", err)
@@ -287,6 +287,19 @@ func TestFR18ARedirectOutsideTheDeclaredHostsIsRefused(t *testing.T) {
 			t.Fatal("a request left for a host the connection does not declare")
 		}
 	}
+	if sentTo(doer, "files.example") != 1 {
+		t.Fatalf("a refused redirect was retried: %d calls to the source", sentTo(doer, "files.example"))
+	}
+}
+
+func sentTo(doer *recorder, host string) int {
+	count := 0
+	for _, request := range doer.sent {
+		if request.URL.Host == host {
+			count++
+		}
+	}
+	return count
 }
 
 func TestFR18EveryOtherPackageToolIsRefusedBeforeAnyKeyIsRead(t *testing.T) {
