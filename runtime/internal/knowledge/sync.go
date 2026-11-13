@@ -55,10 +55,11 @@ type Report struct {
 
 // Planned is a sync worked out and not yet applied: its report, the documents to store, and those to remove.
 type Planned struct {
-	Report Report
-	store  []wire.Document
-	embed  map[string]bool
-	gone   []wire.DocumentRef
+	Report  Report
+	store   []wire.Document
+	embed   map[string]bool
+	gone    []wire.DocumentRef
+	markers []*MarkerToKeep
 }
 
 // Pricing is the embedding model a set is pinned to and the cost of a number of input tokens at its rate; nil when
@@ -114,6 +115,9 @@ func (p *Planned) compare(
 	for _, ref := range held {
 		versions[ref.Document] = ref.Version
 	}
+	if listing.Marker != nil {
+		p.markers = append(p.markers, listing.Marker)
+	}
 	p.Report.NotRead = append(p.Report.NotRead, listing.NotRead...)
 	p.Report.Refused = append(p.Report.Refused, listing.Refused...)
 	for _, doc := range listing.Docs {
@@ -138,13 +142,22 @@ func (p *Planned) compare(
 		}
 	}
 	for _, ref := range held {
-		if !slices.ContainsFunc(listing.Docs, func(doc wire.Document) bool { return doc.Document == ref.Document }) &&
-			!slices.ContainsFunc(listing.Refused, func(skip Skip) bool { return skip.Name == ref.Document }) {
+		if gone(listing, ref.Document) {
 			p.gone = append(p.gone, ref)
 			p.Report.Deleted = append(p.Report.Deleted, ref.Document)
 		}
 	}
 	return nil
+}
+
+// gone says whether a kept document is deleted at its source: listed as deleted, or, in a whole listing, not listed.
+func gone(listing Listing, document string) bool {
+	if slices.Contains(listing.Deleted, document) {
+		return true
+	}
+	return !listing.Incremental &&
+		!slices.ContainsFunc(listing.Docs, func(doc wire.Document) bool { return doc.Document == document }) &&
+		!slices.ContainsFunc(listing.Refused, func(skip Skip) bool { return skip.Name == document })
 }
 
 func (p *Planned) flag(set *plan.Step, doc wire.Document) {
@@ -214,6 +227,11 @@ func (p Planned) Apply(ctx context.Context, driver wire.Driver, embed Embedder) 
 			return applied, fmt.Errorf("the knowledge store could not remove %s: %w", ref.Document, err)
 		}
 		applied.Removed += n
+	}
+	for _, marker := range p.markers {
+		if err := marker.Keep(ctx); err != nil {
+			return applied, err
+		}
 	}
 	switch {
 	case len(p.Report.Failed) > 0:
