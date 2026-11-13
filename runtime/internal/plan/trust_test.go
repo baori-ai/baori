@@ -60,7 +60,7 @@ func TestAc68RulingATrustsAnIdFormatOnlyWhenTheValueMeetsIt(t *testing.T) {
 	bad := map[string]any{
 		"id": "not a uuid", "other": "2026-01-01", "ids": []any{"01ARZ3NDEKTSV4RRFFQ69G5FAV", "drop table"},
 		"maybe": "free text here", "tags": map[string]any{"a": "x y"}, "both": "hello",
-		"sub": map[string]any{"g": "nope", "k": "short", "c": "Upper Case"},
+		"sub": map[string]any{"g": nope, "k": "short", "c": "Upper Case"},
 	}
 	want := []string{
 		"input.both", "input.id", "input.ids", "input.maybe", "input.other", "input.sub.c", "input.sub.g",
