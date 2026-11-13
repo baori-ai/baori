@@ -152,6 +152,13 @@ void test(
 )
 
 void test(
+  'tech debt TD-01M79D14W1WHVX3YD0SREF972T: the shop refund fails at its first recall in live mode until run 2',
+  goProof(
+    `${engine}TestTechDebtTD01M79D14W1WHVX3YD0SREF972TTheShopRefundInLiveModeFailsAtItsFirstRecall`,
+  ),
+)
+
+void test(
   'AC-49: demo 1 check 2, a second ticket gives the draft the note and takes the second contact path',
   goProof(
     `${engine}TestAc49Demo1Check2ASecondTicketGivesTheDraftTheNoteAndTakesTheSecondContactPath`,
