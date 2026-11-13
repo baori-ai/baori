@@ -95,10 +95,14 @@ func (s *Store) readOnce(ctx context.Context, set *plan.Step) (map[string]any, e
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{
+	value := map[string]any{
 		"set": set.Set, "documents": synced.Documents, keyPassages: synced.Passages, "removed": synced.Removed,
 		"unstructured": synced.Unstructured,
-	}, nil
+	}
+	if synced.PossiblyPersonal > 0 {
+		value["possiblyPersonal"] = synced.PossiblyPersonal
+	}
+	return value, nil
 }
 
 // Run runs one search.
