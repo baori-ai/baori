@@ -77,24 +77,23 @@ export function goProof(...proving: readonly string[]): () => Promise<void> {
 }
 
 /**
- * Like goProofs, for a table whose Postgres proofs are opt-in: a Go test under a postgres package
- * may report itself skipped, never passed, when BAORI_STORE_POSTGRES_URL names no server. A name
- * starting with ? may skip on a named server too: it needs the server with or without the vector
+ * Like goProof, for Postgres proofs that are opt-in: a Go test under a postgres package may report
+ * itself skipped, never passed, when BAORI_STORE_POSTGRES_URL names no server. A name starting
+ * with ? may skip on a named server too: it needs the server with or without the vector
  * extension, and one server has only one of the two.
  */
-export function optInProofs(proofs: Readonly<Record<string, readonly string[]>>): void {
+export function optInProof(...proving: readonly string[]): () => Promise<void> {
   const bare = (name: string): string => name.replace(/^\?/, '')
-  const results = resultsOf(Object.values(proofs).flat().map(bare))
-  const named = process.env.BAORI_STORE_POSTGRES_URL !== undefined
-  for (const [id, tests] of Object.entries(proofs)) {
-    void test(`${id}: the Go tests that prove it run and pass, Postgres ones when a server is named`, async () => {
-      const found = await results
-      for (const name of tests) {
-        const outcome = found.get(bare(name))
-        const either = name.startsWith('?')
-        const skippable = name.includes('/postgres/') && (!named || either) && outcome === 'skip'
-        assert.ok(outcome === 'pass' || skippable, `${id}: ${name} ${outcome ?? 'did not run'}`)
-      }
-    })
+  for (const name of proving) named.add(bare(name))
+  const server = process.env.BAORI_STORE_POSTGRES_URL !== undefined
+  return async () => {
+    batch ??= resultsOf([...named])
+    const found = await batch
+    for (const name of proving) {
+      const outcome = found.get(bare(name))
+      const either = name.startsWith('?')
+      const skippable = name.includes('/postgres/') && (!server || either) && outcome === 'skip'
+      assert.ok(outcome === 'pass' || skippable, `${name} ${outcome ?? 'did not run'}`)
+    }
   }
 }
