@@ -228,7 +228,8 @@
             },
             "next": {
               "type": "string",
-              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+              "pattern": "^[A-Za-z_@][A-Za-z0-9_.@]*$",
+              "maxLength": 64
             },
             "items": {
               "type": "string",
@@ -245,6 +246,22 @@
             "name": {
               "type": "string",
               "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "media": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "done": {
+              "type": "string",
+              "pattern": "^[A-Za-z_@][A-Za-z0-9_.@]*$",
+              "maxLength": 64
+            },
+            "location": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "full": {
+              "type": "boolean"
             }
           }
         },
@@ -268,8 +285,32 @@
             "media": {
               "type": "string",
               "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "export": {
+              "type": "object",
+              "required": ["tool", "id", "type"],
+              "additionalProperties": false,
+              "properties": {
+                "tool": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "maxLength": 64
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                },
+                "type": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                }
+              }
             }
           }
+        },
+        "server": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9][a-z0-9.-]*$"
         }
       }
     }

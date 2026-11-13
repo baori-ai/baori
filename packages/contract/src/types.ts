@@ -1428,13 +1428,23 @@ export interface ConnectionSource {
     id: string
     deleted: string
     name?: string
+    media?: string
+    done?: string
+    location?: string
+    full?: boolean
   }
   read: {
     tool: string
     id: string
     body?: string
     media?: string
+    export?: {
+      tool: string
+      id: string
+      type: string
+    }
   }
+  server?: string
 }
 
 /**
@@ -1692,6 +1702,10 @@ export interface RecordedCall {
  */
 export type Scope = string
 /**
+ * The name of one field of an output.
+ */
+export type FieldName = string
+/**
  * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
  */
 export type SignIn =
@@ -1738,10 +1752,6 @@ export type SignIn =
        */
       scope: string
     }
-/**
- * The name of one field of an output.
- */
-export type FieldName = string
 
 /**
  * The baori block in the package.json of a connector package, @baori/connector-<name>. The build reads it as data and never runs the package to find it. It declares names only: the env keys the connection reads, never a value.
@@ -1854,7 +1864,7 @@ export interface Source {
      */
     marker: string
     /**
-     * The output field that holds the marker to send next time.
+     * The output field that holds the marker of the next page, or of the next sync when no done field is named. A link is read for its token parameter.
      */
     next: string
     /**
@@ -1873,6 +1883,22 @@ export interface Source {
      * The field of each listed document that holds its name as people know it, shown in the sync report. Left out, the id.
      */
     name?: string
+    /**
+     * The field of each listed document that holds its media type, which decides whether it is read or exported.
+     */
+    media?: string
+    /**
+     * The output field that holds the marker to keep once no page is left. Left out, the last next.
+     */
+    done?: string
+    /**
+     * The input field that takes the source's place, such as a database or drive id, from the Knowledge class.
+     */
+    location?: string
+    /**
+     * True when each sync lists every document from the start, the marker only turning pages, so a document no longer listed counts as deleted.
+     */
+    full?: boolean
   }
   /**
    * The tool that reads one document by its id.
@@ -1894,7 +1920,25 @@ export interface Source {
      * The output field that holds the document's media type, which decides how sync reads it. Left out, the text is read as plain text.
      */
     media?: string
+    /**
+     * The read tool that exports a document kept in the far side's own format, such as a Google Doc, as a type sync reads.
+     */
+    export?: {
+      /**
+       * A read tool of this package, by name.
+       */
+      tool: string
+      id: FieldName
+      /**
+       * The name of one field of an output.
+       */
+      type: string
+    }
   }
+  /**
+   * The address the two read tools' paths are called at, one of the package's hosts.
+   */
+  server?: string
 }
 /**
  * One tool of the package.
@@ -1926,6 +1970,10 @@ export interface PackageTool {
   fields: {
     [k: string]: 'public' | 'internal' | 'personal' | 'secret'
   }
+  /**
+   * True for a read tool whose operation is a POST that only queries, such as a database query, so the build lets it read.
+   */
+  query?: boolean
 }
 /**
  * Whether the far side accepts an idempotency key for this write, and under which header or body field. Every write states it.

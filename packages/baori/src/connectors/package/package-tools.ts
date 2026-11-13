@@ -70,7 +70,8 @@ function packageTool(
       known,
     })
   }
-  if (declared.access === 'read' && !READS.has(operation.method)) {
+  const queries = declared.query === true && operation.method === 'POST'
+  if (declared.access === 'read' && !READS.has(operation.method) && !queries) {
     throw packageReadWrites(pack.name, name, operation.method)
   }
   const made = toolOf(connection, name, operation)
