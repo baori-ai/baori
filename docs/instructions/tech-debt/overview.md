@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7AQ8TP1SJ5C8BKCFR88X0NY](TD-01M7AQ8TP1SJ5C8BKCFR88X0NY.md) (gap, medium): knowledge:sync plans no re-read when a set's embedding model changes
 - [TD-01M7AJ47DABEASZHW6GK1HCNFP](TD-01M7AJ47DABEASZHW6GK1HCNFP.md) (gap, low): A set pinned to an embedding model builds when no driver declares meaning
 - [TD-01M79Y6NJSQ8DF9DYAG9QNYEFW](TD-01M79Y6NJSQ8DF9DYAG9QNYEFW.md) (gap, low): Doctor on a Postgres store migrates its schema when it reads the version
 - [TD-01M79Y6NJQ6W819X0VXB99MPER](TD-01M79Y6NJQ6W819X0VXB99MPER.md) (gap, low): Finished runs are kept with no time limit
@@ -20,7 +21,7 @@
 - [TD-01M75WA8BMMABQ66B0V5DMB5M1](TD-01M75WA8BMMABQ66B0V5DMB5M1.md) (debt, medium): Repeat records live in guard memory only
 - [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) (follow-up, medium): Returning a run's output on the way in
 - [TD-01M75N55C4ZXMNY80EYXS3C2S3](TD-01M75N55C4ZXMNY80EYXS3C2S3.md) (gap, low): MCP servers over stdio are not supported
-- [TD-01M75N51V1SEXHWX8P66NCJ2NN](TD-01M75N51V1SEXHWX8P66NCJ2NN.md) (gap, medium): API description and package tools have no live HTTP executor
+- [TD-01M75N51V1SEXHWX8P66NCJ2NN](TD-01M75N51V1SEXHWX8P66NCJ2NN.md) (gap, medium): API description tools and package tools other than a source's reads have no live HTTP executor
 - [TD-01M75EVDNABZ0G0C1V7K0SKVMF](TD-01M75EVDNABZ0G0C1V7K0SKVMF.md) (gap, medium): A live guard does not compare an MCP server's tools with the pinned hashes at start
 - [TD-01M72PCS3N0KN4EEN80WCRY85J](TD-01M72PCS3N0KN4EEN80WCRY85J.md) (bug, low): Not-JSON 200 answers release their reservation instead of settling at most cost
 - [TD-01M72PCRCWXSQ1PYTMCN4CBTCE](TD-01M72PCRCWXSQ1PYTMCN4CBTCE.md) (debt, medium): Spend record: no cross-process lock, and a failed partial write makes the record unreadable on next load
