@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7AB5DJEGN52MFF4NQB0ZANR",
+  "category": "spec.change",
+  "title": "L6 Q5: Confirm the model shaping switch of 6.6 and which model it uses",
+  "context": "6.6 proposes the switch 'to confirm in the build run': a guard model call after code shaping, within the same budget, output marked shaped and listing its sources, originals kept in the run record, untrusted stays untrusted. The plan schema already has modelShaping as a boolean; nothing says which model runs it or how the developer writes it.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Confirm 6.6 as written; the class says modelShaping = 'cheap' (a model list of config/models.ts), the plan keeps the boolean plus the list name, budgeted like an AI step",
+      "one_line_preview": "Confirm 6.6 as written; the class says modelShaping = 'cheap' (a model list of config/models.ts), the plan keeps the boolean plus the list name, budgeted like an AI step",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Confirm 6.6 as written; modelShaping = true uses the cheapest model of config/models.ts",
+      "one_line_preview": "Confirm 6.6 as written; modelShaping = true uses the cheapest model of config/models.ts",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Leave model shaping out of run 2 and record it",
+      "one_line_preview": "Leave model shaping out of run 2 and record it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-13T11:37:24.303Z",
+  "status": "resolved",
+  "change": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 3,
+    "none_reason": "No earlier packet asks how vectors are kept or how the model shaping switch is written; the titles cover the store engine, budgets and AI steps."
+  },
+  "chosen": "A",
+  "rationale": "Developer chose: modelShaping names a model list",
+  "resolved_at": "2026-11-13T11:44:08.259Z",
+  "decision_id": "D-01M7AB5DJEGN52MFF4NQB0ZANR",
+  "fingerprint": "sha256:228789cf122d8cb1e51e913f243873d7b94a63a2102a8a6c94a7f7f497c9f7db",
+  "question": "L6 Q5: Confirm the model shaping switch of 6.6 and which model it uses",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "ttl_until": "2026-12-13T11:37:24.303Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T11:44:08.259Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose: modelShaping names a model list"
+  }
+}

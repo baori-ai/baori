@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7AB5D59TPWD5F3V4Z1PYV6Q",
+  "category": "intake.requirement",
+  "title": "L6 Q4: The go-ahead for embedding spend on demand and on a schedule",
+  "context": "6.10 point 8: sync shows the cost before it makes embeddings; point 9: a changed embedding model is a planned re-read with its cost shown, never a silent switch; embeddings are model calls made by the guard and budgeted. The doc does not say how a person agrees to the spend, nor what a scheduled sync (no terminal) does when new or changed passages need embeddings.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "On demand: the report prints, then a yes at the terminal or --yes; on a schedule: embeds new and changed passages only within the month budget, reserved at the pinned rate, and never runs a full re-read",
+      "one_line_preview": "On demand: the report prints, then a yes at the terminal or --yes; on a schedule: embeds new and changed passages only within the month budget, reserved at the pinned rate, and never runs a full re-read",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "On demand as A; on a schedule: reads in by words only and leaves embeddings waiting until a person runs knowledge:sync and agrees",
+      "one_line_preview": "On demand as A; on a schedule: reads in by words only and leaves embeddings waiting until a person runs knowledge:sync and agrees",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "A configured limit per set in baori.config.ts: any sync under it proceeds, anything over it waits for a yes",
+      "one_line_preview": "A configured limit per set in baori.config.ts: any sync under it proceeds, anything over it waits for a yes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-13T11:37:23.882Z",
+  "status": "resolved",
+  "change": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 3,
+    "none_reason": "The budget rulings (#25 refuse a call whose worst case does not fit, #27 month spend kept per agent) bind how an embedding call is reserved once it is agreed, but none says how a person agrees to sync spend or what a scheduled sync does; they constrain every option rather than choose one."
+  },
+  "chosen": "A",
+  "rationale": "Developer chose: yes on demand, budgeted new passages on a schedule",
+  "resolved_at": "2026-11-13T11:44:07.822Z",
+  "decision_id": "D-01M7AB5D59TPWD5F3V4Z1PYV6Q",
+  "fingerprint": "sha256:f4f3aa36c4be93b5ccfc66f4d76ef4af7bfcdadb1a4d1446971576d489462475",
+  "question": "L6 Q4: The go-ahead for embedding spend on demand and on a schedule",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7AASR0M80JFKT9BB2FXEVKX",
+  "ttl_until": "2026-11-27T11:37:23.882Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T11:44:07.822Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Developer chose: yes on demand, budgeted new passages on a schedule"
+  }
+}
