@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -45,4 +46,44 @@ func TestAFalseOnAGroupCannotCountItsApprovalAsSkippedForAWriteOutsideIt(t *test
 			})
 		})
 	}
+}
+
+const manualWrite = `{"id":"manual","kind":"tool","tool":"manual-refund","access":"write"}`
+
+// TD-01M6JRYPCP, AC-7: before the fix g.manual sent 99999 in the place of the approved g.refund with no approval.
+func TestAC7AWriteInTheOrUseOfAGroupHoldingABoundWriteIsRefusedAtLoad(t *testing.T) {
+	cases := []struct {
+		name  string
+		steps []string
+	}{
+		{"a group", []string{plainBind, `{"id":"g","kind":"sequence","orUse":` + manualWrite + `,"steps":[` +
+			loneWrite + `]}`}},
+		{"a sub-agent", []string{strings.Replace(subAgentPrefix+plainBind+`,`+loneWrite+subAgentSuffix,
+			`"kind":"agent",`, `"kind":"agent","orUse":`+manualWrite+`,`, 1)}},
+		{"a group whose fallback holds the write", []string{plainBind, `{"id":"g","kind":"sequence","orUse":` +
+			`{"id":"h","kind":"sequence","steps":[` + manualWrite + `]},"steps":[` + loneWrite + `]}`}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				t := b.t
+				b.stub.On("g.refund", workertest.Script{Map: mapRefundOf(140.0).Map, Execute: providerFails})
+				b.stub.On("g.manual", mapRefundOf(99999.0))
+				err := offer(b, tc.steps...)
+				if !errors.Is(err, engine.ErrRefused) || !strings.Contains(err.Error(), "which an approval binds") {
+					t.Errorf("got %v, want the plan refused for its fallback", err)
+				}
+				expect(t, "sends", len(b.stub.Calls()), 0)
+			})
+		})
+	}
+}
+
+func TestAGroupWhoseFallbackDoesNotWriteStillLoads(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		group := `{"id":"g","kind":"sequence","orUse":{"id":"note","kind":"code"},"steps":[` + loneWrite + `]}`
+		if err := b.engine.Check(planOf(b.t, plainBind, group)); err != nil {
+			b.t.Errorf("got %v, want the plan to load", err)
+		}
+	})
 }

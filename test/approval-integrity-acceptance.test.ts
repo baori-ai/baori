@@ -50,3 +50,13 @@ void test(
   'TD-01M6JPV7PP: every approval binds exactly one write in its reach',
   goProof('internal/plan/TestTD01M6JPV7PPEveryApprovalBindsExactlyOneWriteInItsReach'),
 )
+
+void test(
+  'AC-7: a plan whose approval binds a write inside a group whose orUse is a write mapping 99999 is refused at load and nothing is sent',
+  goProof('internal/engine/TestAC7AWriteInTheOrUseOfAGroupHoldingABoundWriteIsRefusedAtLoad'),
+)
+
+void test(
+  'TD-01M6JRYPCP: a write in the orUse of a group holding a bound write is refused at load',
+  goProof('internal/engine/check/TestTD01M6JRYPCPAFallbackStandingInForABoundWriteIsNamed'),
+)

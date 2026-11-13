@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
@@ -245,8 +246,10 @@ func (e *Engine) Check(p *plan.Plan) error {
 	if found != nil {
 		return found
 	}
-	if sentence := plan.SiblingRead(p); sentence != "" {
-		return fmt.Errorf("%w: %s", ErrRefused, sentence)
+	for _, sentence := range []string{plan.SiblingRead(p), check.FallbackOfBoundWrite(p)} {
+		if sentence != "" {
+			return fmt.Errorf("%w: %s", ErrRefused, sentence)
+		}
 	}
 	return conditionalGroupBinding(p)
 }
