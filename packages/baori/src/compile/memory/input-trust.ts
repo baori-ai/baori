@@ -7,13 +7,28 @@ const inside = ['items', 'additionalProperties'] as const
 const isObject = (value: unknown): value is JsonSchema =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** A value the caller cannot write freely: a number, a fixed choice, or text held to a format or pattern. */
+const idFormats = ['uuid', 'guid', 'cuid', 'cuid2', 'ulid', 'nanoid', 'ksuid', 'xid']
+const loosePattern = /(^|[^\\])\.|\\[SWDs]|\[\^| /u
+
+/** A pattern that holds text to an id: anchored at both ends, with no wildcard, negated class or space. */
+const holdsAnId = (pattern: unknown): boolean =>
+  typeof pattern === 'string' &&
+  pattern.startsWith('^') &&
+  pattern.endsWith('$') &&
+  !loosePattern.test(pattern)
+
+/** Text held to an id: a declared id format, or, with no format, an id pattern. */
+const isIdText = (node: JsonSchema): boolean =>
+  'format' in node ? idFormats.includes(String(node.format)) : holdsAnId(node.pattern)
+
+/** A value the caller cannot write freely: a number, a boolean, a fixed choice or an id. */
 function isTrustedLeaf(node: JsonSchema): boolean {
   if ('enum' in node || 'const' in node) return true
   const types: unknown[] = Array.isArray(node.type) ? node.type : [node.type]
   if (types.every((type) => plainTypes.includes(String(type)))) return true
-  const bounded = 'format' in node || 'pattern' in node
-  return bounded && types.every((type) => type === 'string' || plainTypes.includes(String(type)))
+  return (
+    isIdText(node) && types.every((type) => type === 'string' || plainTypes.includes(String(type)))
+  )
 }
 
 const mapValues = (record: JsonSchema, trusted: boolean): Readonly<Record<string, JsonSchema>> =>
@@ -67,7 +82,7 @@ function stamp(node: JsonSchema, inherited: boolean): JsonSchema {
 
 /**
  * Ruling A, failing closed: every field of the run input is untrusted unless it is marked
- * .meta({ trusted: true }) or is an id with a format or pattern, a number or a fixed choice.
+ * .meta({ trusted: true }) or is an id, a number, a boolean or a fixed choice; loose text is free text.
  */
 export function stampInputTrust(input: JsonSchema): JsonSchema {
   return stamp(input, false)

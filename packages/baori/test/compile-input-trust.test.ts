@@ -99,3 +99,27 @@ void test('AC-62: paths outside the input and paths the input does not hold read
   assert.equal(held({ anyOf: [{ type: 'number' }, { type: 'string', untrusted: true }] }), true)
   assert.equal(held({ type: 'array', items: { type: 'number' } }), false)
 })
+
+void test('AC-68: text under a loose pattern or a format that is not an id is free text and untrusted', () => {
+  const stamped = stampInputTrust({
+    type: 'object',
+    properties: {
+      any: { type: 'string', pattern: '.*' },
+      anchoredAny: { type: 'string', pattern: '^.*$' },
+      notX: { type: 'string', pattern: '^[^x]+$' },
+      words: { type: 'string', pattern: '^\\S+$' },
+      email: { type: 'string', format: 'email', pattern: '^[a-z]+@[a-z]+$' },
+      link: { type: 'string', format: 'uri' },
+      id: { type: 'string', format: 'uuid', pattern: '^.*$' },
+      ulid: { type: 'string', format: 'ulid' },
+      ref: { type: 'string', pattern: '^r-[0-9]+$' },
+      dotted: { type: 'string', pattern: '^v[0-9]+\\.[0-9]+$' },
+    },
+  })
+  for (const name of ['any', 'anchoredAny', 'notX', 'words', 'email', 'link']) {
+    assert.equal(field(stamped, name).untrusted, true, name)
+  }
+  for (const name of ['id', 'ulid', 'ref', 'dotted']) {
+    assert.equal(field(stamped, name).untrusted, undefined, name)
+  }
+})
