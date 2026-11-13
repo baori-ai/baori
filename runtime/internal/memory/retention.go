@@ -16,9 +16,20 @@ const PersonalKeepDays = 365
 const SweepLimit = 500
 
 // SweepEvery is the least time between two scans of a memory store for expired records. The fake store is scanned
-// on each tick of the guard's one-second expiry clock; a store that a scan costs more, such as the Postgres store of
-// run 2, can raise it.
+// on each tick of the guard's one-second expiry clock.
 const SweepEvery = time.Second
+
+// DurableSweepEvery is the least time between two scans of a durable memory store, the embedded file or Postgres,
+// where a scan is a query through the (tenant, expires) index rather than a walk of a map in the guard.
+const DurableSweepEvery = time.Minute
+
+// SweepInterval is the least time between two scans of a store: a minute for a durable store, a second otherwise.
+func SweepInterval(durable bool) time.Duration {
+	if durable {
+		return DurableSweepEvery
+	}
+	return SweepEvery
+}
 
 // KeptFor is how many days a record is kept after its last write: the class's keepDays, a year when a field is
 // personal, and 0 for a memory kept until it is forgotten.
