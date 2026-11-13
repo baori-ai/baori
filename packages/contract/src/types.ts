@@ -1417,6 +1417,12 @@ export interface Models {
   prompts: {
     [k: string]: string
   }
+  /**
+   * The embedding models knowledge sets are pinned to, by driver:model. Only the guard calls them; the worker never holds their key.
+   */
+  embeddings?: {
+    [k: string]: Embedding
+  }
 }
 /**
  * One pinned provider model.
@@ -1455,6 +1461,34 @@ export interface Price {
    * A million input tokens read from the prompt cache. Without it they cost the in price.
    */
   cacheRead?: number
+}
+/**
+ * One pinned embedding model: where it is called, the size of its vectors and its input price per million tokens.
+ */
+export interface Embedding {
+  /**
+   * The model driver, such as openai.
+   */
+  driver: string
+  /**
+   * The connection the model is called through.
+   */
+  connection: string
+  /**
+   * The provider's pinned embedding model id.
+   */
+  model: string
+  /**
+   * The size of every vector the model gives.
+   */
+  dimensions: number
+  /**
+   * What a million input tokens cost.
+   */
+  price: {
+    in: number
+    currency: string
+  }
 }
 
 /**

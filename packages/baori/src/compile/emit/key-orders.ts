@@ -45,7 +45,8 @@ export const keyOrders: Readonly<Record<string, readonly string[]>> = {
   ],
   knowledge: [
     ...[...head, 'set', 'verb', 'subjectKind', ...guards, 'forReads', 'aboutReads', 'reads'],
-    ...['dataClass', 'sources', 'maxKb', 'embedding', 'modelShaping', 'purpose', 'otherwise'],
+    ...['dataClass', 'sources', 'maxKb', 'embedding', 'modelShaping', 'shapingModels'],
+    ...['personalEmbedding', 'purpose', 'otherwise'],
   ],
   condition: ['reads', 'label', 'check'],
   otherwise: ['action', 'to', 'via', 'reason'],

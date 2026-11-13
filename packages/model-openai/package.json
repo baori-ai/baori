@@ -50,6 +50,15 @@
         }
       }
     },
+    "embeddings": {
+      "text-embedding-3-small": {
+        "dimensions": 1536,
+        "price": {
+          "in": 0.02,
+          "currency": "USD"
+        }
+      }
+    },
     "prices": {
       "source": "https://openai.com/api/pricing",
       "checked": "2026-11-10"

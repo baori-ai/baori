@@ -135,6 +135,8 @@ export const catalogCodes = [
   'model-undeclared-id',
   'model-connection',
   'model-currency',
+  'embedding-undeclared',
+  'shaping-unknown-list',
   'prompt-missing',
   'models-outside-file',
   'dev-live-grey',

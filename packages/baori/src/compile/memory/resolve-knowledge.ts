@@ -84,6 +84,10 @@ export function resolveKnowledge(request: Request): Resolved {
     dataClass: set.dataClass,
     sources: sourcesOf(request, set),
     maxKb: wholeNumber(cls, 'maxKb', set.maxKb),
+    embedding: set.embedding,
+    modelShaping: set.modelShaping === undefined ? undefined : true,
+    shapingModels: set.modelShaping,
+    personalEmbedding: set.personalEmbedding ? true : undefined,
     purpose: checkPurpose(cls, 'Knowledge', set.purpose),
   })
   return { step, keys: [[line.where.key, undefined]] }

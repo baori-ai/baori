@@ -20,6 +20,14 @@ export interface ModelDriver {
   readonly models: Readonly<Record<string, DeclaredModel>>
   /** For a driver whose model ids the owner lists in config: what any of them gets. */
   readonly open?: DeclaredModel
+  /** The embedding models the driver answers, by pinned id. */
+  readonly embeddings?: Readonly<Record<string, DeclaredEmbedding>>
+}
+
+/** An embedding model the driver package declares: the size of its vectors and its input price. */
+export interface DeclaredEmbedding {
+  readonly dimensions: number
+  readonly price: { readonly in: number; readonly currency: string }
 }
 
 const PREFIX = '@baori/model-'
