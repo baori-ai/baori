@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { BuildError, type CatalogCode } from '../src/index.js'
+import { compileEntries } from '../src/compile/entries/compile-entries.js'
 import { readEntries } from '../src/compile/entries/run-entries.js'
 import { loadProject, type Project } from '../src/project/load-project.js'
 import { rootOf } from './__fixtures__/compile.js'
@@ -68,6 +69,41 @@ void test('AC-16: an entry naming no agent stops the build naming the file', asy
     readEntries(project),
     'entry-unknown-agent',
     /^bad\/stranger.ts registers a way into Echo/,
+  )
+})
+
+void test('AC-7: entry.schedule(Policies) compiles a sync route on the same verbs, paid by the agent granted the set', async () => {
+  const project = await shop()
+  const granted = {
+    ...project,
+    entryFiles: ['bad/sync.ts'],
+    manifest: (agent: string) => ({
+      ...project.manifest(agent),
+      ...(agent === 'beta' ? { knowledge: ['policies:read'] } : {}),
+    }),
+  }
+  const routes = await readEntries(granted)
+  assert.deepEqual(
+    routes.map(({ kind, agent, set }) => ({ kind, agent, set })),
+    [{ kind: 'sync', agent: 'beta', set: 'policies' }],
+  )
+  const [route] = compileEntries(
+    granted,
+    routes.map((one) => ({ ...one, file: 'entries/sync.ts' })),
+  ).routes
+  assert.ok(route !== undefined)
+  assert.equal(route.address, 'daily at 03:00 Europe/Amsterdam')
+  assert.equal(route.set, 'policies')
+  assert.deepEqual(route.schedule, {
+    cadence: 'daily',
+    hour: 3,
+    minute: 0,
+    zone: 'Europe/Amsterdam',
+  })
+  await stops(
+    readEntries({ ...project, entryFiles: ['bad/sync.ts'] }),
+    'entry-sync-ungranted',
+    /^bad\/sync.ts schedules a sync of the knowledge set policies/,
   )
 })
 

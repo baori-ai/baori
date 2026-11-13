@@ -73,6 +73,13 @@ export function unknownEntryAgent(file: string, cls: string): BuildError {
   )
 }
 
+export function syncUngranted(file: string, set: string): BuildError {
+  return new BuildError(
+    'entry-sync-ungranted',
+    `${file} schedules a sync of the knowledge set ${set}, which no agent's agent.yaml grants. Add ${set}:read to the knowledge list of the agent whose month budget pays for its embeddings.`,
+  )
+}
+
 export function invalidEntries(problems: string): BuildError {
   return new BuildError(
     'invalid-entries',

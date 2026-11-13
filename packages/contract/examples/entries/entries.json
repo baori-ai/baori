@@ -102,6 +102,23 @@
       }
     },
     {
+      "kind": "sync",
+      "set": "policies",
+      "address": "daily at 03:00 Europe/Amsterdam",
+      "agent": "refund",
+      "file": "entries/schedules.ts",
+      "auth": {
+        "kind": "api-key"
+      },
+      "public": false,
+      "schedule": {
+        "cadence": "daily",
+        "hour": 3,
+        "minute": 0,
+        "zone": "Europe/Amsterdam"
+      }
+    },
+    {
       "kind": "webhook",
       "source": "slack",
       "address": "/webhooks/slack",

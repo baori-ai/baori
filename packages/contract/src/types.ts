@@ -1168,15 +1168,19 @@ export interface Entries {
 }
 export interface Route {
   /**
-   * How a caller, a signed delivery or the clock reaches the agent.
+   * How a caller, a signed delivery or the clock reaches the agent; a sync route is the clock syncing a knowledge set the agent searches, its embeddings counted against the agent's month budget.
    */
-  kind: 'http' | 'mcp' | 'schedule' | 'webhook'
+  kind: 'http' | 'mcp' | 'schedule' | 'sync' | 'webhook'
   /**
    * For a webhook: the sender it is named for, as in webhook:<source> in agent.yaml.
    */
   source?: string
   /**
-   * Where it is reached: the http path, /mcp, /webhooks/<source>, or the schedule in words.
+   * For a sync route: the knowledge set the clock syncs, by its grant name.
+   */
+  set?: string
+  /**
+   * Where it is reached: the http path, /mcp, /webhooks/<source>, or the schedule in words for a schedule or sync route.
    */
   address: string
   /**

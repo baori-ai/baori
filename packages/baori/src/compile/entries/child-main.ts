@@ -16,6 +16,7 @@ export interface ChildRoute {
   readonly agent: string | null
   readonly cls: string
   readonly path?: string
+  readonly set?: string
   readonly group?: GroupSettings
   readonly schedule?: ScheduleDraft
   readonly source?: string
