@@ -72,3 +72,22 @@ void test(
     'internal/engine/TestTD01M6JTNX3KAWellFormedMapAnswerStillSendsAndAToolWithNoSchemaTakesAnyObject',
   ),
 )
+
+void test(
+  'AC-11: when approval A changes the currency of a write, a later approval B whose condition reads the currency is asked and the write waits for it',
+  goProof(
+    'internal/engine/TestAC11ACurrencyChangedOnOneApprovalAsksTheLaterConditionedApprovalAndTheWriteWaits',
+  ),
+)
+
+void test(
+  'AC-12: each change to a canChange field is either limited or makes every later conditioned approval on that write ask again, and a later condition sees the changed value',
+  goProof(
+    'internal/engine/TestAC12EachChangeIsLimitedOrAsksTheLaterApprovalAndALaterConditionSeesIt',
+  ),
+)
+
+void test(
+  'TD-01M6JMVC1N: a change to a field with no order is named on the binding',
+  goProof('internal/store/approval/TestTD01M6JMVC1NAChangeToAFieldWithNoOrderIsNamed'),
+)
