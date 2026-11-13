@@ -21,7 +21,7 @@ closed_reason: null
 
 ## What
 
-The planned re-read of a set whose embedding model changed (`PlanReRead`, `ReReadStep` and `CompleteReRead` in `runtime/internal/engine/knowledgestep/reread.go`) is kept only in the guard's memory and is not reached from `baori knowledge:sync`. A sync after a model change plans no re-read: documents already read in stay unchanged, and their vectors keep the old model until the documents change.
+The planned re-read of a set whose embedding model changed (`PlanReRead`, `ReReadStep` and `CompleteReRead` in `runtime/internal/engine/knowledgestep/reread.go`) is kept only in the guard's memory and is not reached from `baori knowledge:sync`. A sync after a model change plans no re-read: documents already read in stay unchanged with their old vectors, and a changed document is refused by the store, which keeps each set's vectors to one model (6.11 guard check 12).
 
 ## Why it matters
 
