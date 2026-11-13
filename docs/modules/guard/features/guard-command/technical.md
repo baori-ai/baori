@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | `version` | `baori guard 0.1.0` on stdout | 0 |
 | `serve` and flags | Serves until interrupted or SIGTERM, then shuts down within 5 seconds | 0, or 1 on an error |
+| `guard store [--store <file>] [--store-config <file>] [--connections <file>]` | One JSON line on stdout: `kind` (`embedded`, `postgres` or `memory`), `at` (the file path or connection name), `version`, `current`, `ok` and `reason`. Doctor's store line reads it | 0 |
 | anything else, or none | A sentence naming `guard serve` and `guard version` on stderr | 1 |
 
 ## `guard serve` flags
@@ -25,6 +26,8 @@
 | `--spend` | `.baori/spend.jsonl` | The month spend record a guard with `--models-live` keeps across runs and restarts. See [models](../../../../instructions/models/README.md) |
 | `--approvers` | `.baori/approvers.json` | Who may answer an approval from a channel, by role and channel user id. See [approval channels](../../../../instructions/approval-channels/README.md) |
 | `--console` | the listening address | The console address a channel card's run page link opens. With no flag it is the `--addr` the guard listens on, with `localhost` used when the host is empty, `0.0.0.0` or `::` |
+| `--store` | `storage/baori.db` | The embedded store file, created on first start; `memory` keeps everything in the process, for tests. The guard refuses to start when the project's `.gitignore` does not list the file's folder. See [the store](../../../../instructions/store/README.md) |
+| `--store-config` | `.baori/store.json` | The compiled `config/store.ts`. When it exists the guard keeps its store in the Postgres connection it names, reading the url from the environment key the connection names |
 | `--allow-remote` | off | Allow a non-loopback `--addr`; without it, such an address is refused. Reported by `GET /api/agents` as `allowRemote` |
 | `--view` | none | Folder of the built view, read from disk per request with no `go:embed`, so `npm run test:go` needs no build |
 | `--samples` | none | Dev-only folder of `<agent>.json` sample lists for a loaded agent name; samples never enter `plan.metadata` |
@@ -79,7 +82,7 @@ Every model call reserves its worst-case cost in one budget ledger (`internal/en
 - An approved change is kept in `Approval.agreed`, which outlives the answers a later change voids, and the write sends the proposal with `agreed` applied. An approved answer that changes a current value moves `Approval.revision` on from its start at 1, voids the earlier answers, lists their slots in `Approval.reopened` and tells the channels again; those people must approve the new values. That answer stands as the only one. An answer repeating the current value moves nothing.
 - Answers are compare-and-set in the store. Every answer names the revision it saw, and a missing one gets 400. An approval already completed, a stale revision, a taken slot, or a person who has answered already gets 409, with nothing recorded. A completed approval resumes the run once.
 - An answer's optional `comment` is kept with the answer. The last non-empty one goes into the approval's output as `comment`, an empty string with none, and the answer's `comment` goes on its event only when it is not empty. The living view's approval card has the one field that sends it, trimmed, and shows it as plain text afterwards.
-- A tool's `unique` key is claimed in the guard's memory and never released. The refusal reads `already done once for order A-1001`. In fakes mode only, it goes on to teach: `: the unique rule on issue-refund allows one for each order, and restarting baori dev resets it on fakes` (`uniqueKey` in `internal/engine/write.go`).
+- A tool's `unique` key is claimed in the store and never released, so it holds across a guard restart. The refusal reads `already done once for order A-1001`. In fakes mode only, it goes on to teach: `: the unique rule on issue-refund allows one for each order, and the store keeps it across a restart, so removing storage/baori.db resets it on fakes` (`uniqueKey` in `internal/engine/write.go`).
 - A refused step is saved as `refused` and emitted as `STEP_FINISHED` `failed`, and no fallback runs. A refusal after an attempt with no usable answer is not this case: the step is `parked`, whichever refusal above caused it.
 
 The reasoning is in `docs/decisions-during-build.md`.

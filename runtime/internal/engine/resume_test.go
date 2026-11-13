@@ -182,7 +182,8 @@ func TestAWriteWithAKeyFromTheInputNamesItInTheSentence(t *testing.T) {
 		b.runToRest(planOf(t, step), input)
 		second := b.runToRest(planOf(t, step), input)
 		expect(t, "sentence", b.stepResult(second, stepX).Error, "already done once for orderId 7: "+
-			"the unique rule on t allows one for each orderId, and restarting baori dev resets it on fakes")
+			"the unique rule on t allows one for each orderId, and the store keeps it across a restart, "+
+			"so removing storage/baori.db resets it on fakes")
 	})
 }
 

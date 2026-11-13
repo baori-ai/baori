@@ -71,6 +71,8 @@ const assertCoverage = (stdout: string): void => {
   assert.ok(measured.length > 0, `no coverage figures in:\n${stdout}`)
   for (const [, name, percent] of measured) {
     if (name === `${modulePrefix}cmd/guard`) continue
+    const serverless = process.env.BAORI_STORE_POSTGRES_URL === undefined
+    if (name === `${modulePrefix}internal/store/postgres` && serverless) continue
     assert.ok(Number(percent) >= coverageFloor, `${name ?? ''} is at ${percent ?? ''}%`)
   }
 }

@@ -20,7 +20,7 @@ npx playwright install chromium
 npm test --workspace packages/view
 ```
 
-`baori dev` serves the built bundle and prints its link first. On the demo, each Play refunds a fresh order from the four samples. A fifth in one `baori dev` fails at the refund, from the guard's unique rule, and its failure line says that restarting `baori dev` resets it.
+`baori dev` serves the built bundle and prints its link first. On the demo, each Play refunds a fresh order from the four samples. A fifth in one `baori dev` fails at the refund, from the guard's unique rule, and its failure line says that removing `storage/baori.db` resets it, as the claim outlives a restart.
 
 ## Example
 

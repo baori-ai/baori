@@ -1,0 +1,68 @@
+package postgres_test
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/store/postgres"
+	"github.com/baori-ai/baori/runtime/internal/store/schema"
+)
+
+func exec(t *testing.T, address, statement string) {
+	t.Helper()
+	db, err := sql.Open("pgx", address)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+	if _, err := db.ExecContext(context.Background(), statement); err != nil {
+		t.Fatalf("%s: %v", statement, err)
+	}
+}
+
+func TestAC4AC22APostgresSchemaBehindMigratesForward(t *testing.T) {
+	in := schemaIn(t, server(t))
+	s := open(t, in)
+	_ = s.Close()
+	exec(t, in, `DROP TABLE memory_records`)
+	exec(t, in, `UPDATE baori_schema SET version = 1`)
+	found, current, err := postgres.Version(context.Background(), connection, in)
+	if err != nil || found != current || current != s.Current() {
+		t.Fatalf("a schema behind came back at %d of %d (%v)", found, current, err)
+	}
+}
+
+func TestAC4AC22APostgresSchemaAheadIsRefusedWithASentence(t *testing.T) {
+	in := schemaIn(t, server(t))
+	_ = open(t, in).Close()
+	exec(t, in, `UPDATE baori_schema SET version = 99`)
+	_, err := postgres.Open(context.Background(), connection, in)
+	said := ""
+	if err != nil {
+		said = err.Error()
+	}
+	if !errors.Is(err, schema.ErrAhead) || !strings.Contains(said, connection) || strings.Contains(said, in) {
+		t.Fatalf("a schema ahead gave %v", err)
+	}
+	if _, _, err := postgres.Version(context.Background(), connection, in); !errors.Is(err, schema.ErrAhead) {
+		t.Fatalf("doctor's version read of a schema ahead gave %v", err)
+	}
+}
+
+const secret = "planted-for-this-test"
+
+func TestAC22AnUnreachableServerIsASentenceThatNamesOnlyTheConnection(t *testing.T) {
+	address := "postgres://baori:" + secret + "@127.0.0.1:1/none?sslmode=disable&connect_timeout=1"
+	_, err := postgres.Open(context.Background(), connection, address)
+	if !errors.Is(err, postgres.ErrUnreachable) || strings.Contains(err.Error(), secret) ||
+		strings.Contains(err.Error(), "127.0.0.1") || !strings.Contains(err.Error(), connection) {
+		t.Fatalf("an unreachable server gave %v", err)
+	}
+	if _, err := postgres.Open(context.Background(), connection, "::not a url"); err == nil ||
+		strings.Contains(err.Error(), "not a url") {
+		t.Fatalf("a bad url gave %v", err)
+	}
+}

@@ -74,6 +74,7 @@ const pinned = await one('pinned.json', 'PinnedTools')
 const recorded = await one('recorded.json', 'RecordedAnswers')
 const connector = await one('connector.json', 'ConnectorMetadata')
 const approvers = await one('approvers.json', 'Approvers')
+const storeChoice = await one('store.json', 'StoreChoice')
 const memoryWire = await one('memory-driver.json', 'MemoryWire')
 const passage = await one('passage.json', 'Passage')
 const knowledgeWire = await one('knowledge-driver.json', 'KnowledgeWire')
@@ -118,6 +119,8 @@ writeFileSync(
     dedupe(connector) +
     '\n' +
     dedupe(approvers) +
+    '\n' +
+    dedupe(storeChoice) +
     '\n' +
     dedupe(memoryWire) +
     '\n' +

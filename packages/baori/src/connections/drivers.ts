@@ -57,6 +57,14 @@ const builtIn: readonly Driver[] = [
     described: 'spec',
   },
   webhookDriver,
+  {
+    name: 'postgres',
+    accepts: ['url'],
+    needs: ['url'],
+    hosts: false,
+    secret: (setting) => setting === 'url',
+    fake: 'optional',
+  },
 ]
 
 const builtInNames = builtIn.map((driver) => driver.name).sort()

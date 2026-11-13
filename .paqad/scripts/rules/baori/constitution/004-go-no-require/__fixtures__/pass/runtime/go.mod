@@ -1,6 +1,12 @@
 module example.test/demo/runtime
 
-// No require until the spike adds the first dependency.
 go 1.26
+
+require (
+	github.com/jackc/pgx/v5 v5.13.0
+	modernc.org/sqlite v1.62.0
+)
+
+require golang.org/x/sys v0.49.0 // indirect
 
 toolchain go1.26.0

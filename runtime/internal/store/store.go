@@ -1,4 +1,5 @@
-// Package store holds the Store interface, the seam a durable store plugs into later, and the records it keeps.
+// Package store holds the Store interface, the one seam the memory, embedded and Postgres stores sit behind, and the
+// records it keeps.
 package store
 
 import (
@@ -52,6 +53,8 @@ type Store interface {
 	// EraseContent removes the stored content of a run: its input and result, what each step took and gave, and the
 	// content its events carry. What ran and when stays.
 	EraseContent(runID string) error
+	// Close lets the store go: a durable store flushes and releases its file or connection.
+	Close() error
 }
 
 // The errors a store reports; match them with errors.Is.

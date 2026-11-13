@@ -1,0 +1,59 @@
+{
+  "id": "D-01M79TFKV3BS71QD9CXZ8ZP6VE",
+  "category": "spec.change",
+  "title": "Q5 (F5): Keep API keys, approver links and spend in their own files, or move them into the store?",
+  "context": "API keys, approver links and spend are already kept in their own files that survive a restart (.baori/keys.json, .baori/approvers.json, .baori/spend.jsonl). Should they stay as they are, or move into the new store? Why it matters: moving them gives one place for everything but touches every part that reads them, with no visible gain in this change. Under A each file is written atomically and proven across a restart.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Keep them as their own files, proven across a restart (trade-off: least change, two kinds of durable storage remain)",
+      "one_line_preview": "Keep them as their own files, proven across a restart (trade-off: least change, two kinds of durable storage remain)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Move all three into the store (trade-off: one place for everything, touches every reader)",
+      "one_line_preview": "Move all three into the store (trade-off: one place for everything, touches every reader)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Move only the API keys and approver links, keep spend as it is (trade-off: partial unification, spend stays separate)",
+      "one_line_preview": "Move only the API keys and approver links, keep spend as it is (trade-off: partial unification, spend stays separate)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-13T06:45:52.612Z",
+  "status": "resolved",
+  "change": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "Earlier C2 (D-01M6TKMRVPS5W89C56BFEMCYH9) put hashed keys in .baori/keys.json and noted they move into the store when a durable store exists; that was a stated intent, not a ruling on this scope question, and approver links and spend were not covered, so it is not a fit. The owner should see that note when answering."
+  },
+  "chosen": "A",
+  "rationale": "Owner chose A in the question round, 13 Nov 2026",
+  "resolved_at": "2026-11-13T07:01:47.610Z",
+  "decision_id": "D-01M79TFKV3BS71QD9CXZ8ZP6VE",
+  "fingerprint": "sha256:90e3ba0eaa89dcf1231c1f34b060180e76b5837938359c5c337fb198ac823e95",
+  "question": "Q5 (F5): Keep API keys, approver links and spend in their own files, or move them into the store?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "ttl_until": "2026-12-13T06:45:52.612Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T07:01:47.610Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose A in the question round, 13 Nov 2026"
+  }
+}

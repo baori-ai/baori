@@ -12,6 +12,7 @@ export const schemas = {
   connections: load('connections.json'),
   models: load('models.json'),
   approvers: load('approvers.json'),
+  store: load('store.json'),
   ...toolSchemas,
   ...storeSchemas,
 } as const
@@ -25,6 +26,7 @@ export const schemaIds = {
   connections: 'https://baori.ai/schema/connections.json',
   models: 'https://baori.ai/schema/models.json',
   approvers: 'https://baori.ai/schema/approvers.json',
+  store: 'https://baori.ai/schema/store.json',
   tools: 'https://baori.ai/schema/tools.json',
   pinned: 'https://baori.ai/schema/pinned.json',
   recorded: 'https://baori.ai/schema/recorded.json',

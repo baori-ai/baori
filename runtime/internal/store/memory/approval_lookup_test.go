@@ -21,3 +21,20 @@ func TestAnApprovalIsReadWhateverItsStatus(t *testing.T) {
 		t.Errorf("got %+v, %v", got, err)
 	}
 }
+
+func TestOnlyPendingApprovalsAreListedOldestFirst(t *testing.T) {
+	m := memory.New()
+	for _, given := range []store.Approval{
+		{ID: "a", Status: store.ApprovalPending},
+		{ID: "b", Status: store.ApprovalDeclined},
+		{ID: "c", Status: store.ApprovalPending},
+	} {
+		if err := m.CreateApproval(given); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pending, err := m.PendingApprovals()
+	if err != nil || len(pending) != 2 || pending[0].ID != "a" || pending[1].ID != "c" {
+		t.Fatalf("got %+v, %v", pending, err)
+	}
+}

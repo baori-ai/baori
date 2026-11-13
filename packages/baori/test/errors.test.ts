@@ -16,6 +16,7 @@ import { hostCases, operationCases, specCases } from './connectors/openapi-error
 import { packageCases, recordCases } from './connectors/record-error-cases.js'
 import { entryCases } from './entry-error-cases.js'
 import { approverCases } from './cases/approver-error-cases.js'
+import { storeCases } from './cases/store-error-cases.js'
 import { memoryCases } from './cases/memory-error-cases.js'
 import { memoryShapeCases } from './cases/memory-shape-cases.js'
 import { webhookCases } from './cases/webhook-error-cases.js'
@@ -167,6 +168,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...cliCases,
   ...entryCases,
   ...webhookCases,
+  ...storeCases,
   ...keyCases,
   ...configCases,
   ...grantCases,

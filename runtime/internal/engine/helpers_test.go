@@ -20,7 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/schema/schematest"
 	"github.com/baori-ai/baori/runtime/internal/store"
-	"github.com/baori-ai/baori/runtime/internal/store/memory"
+	"github.com/baori-ai/baori/runtime/internal/store/storetest"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
 
@@ -35,7 +35,7 @@ func (c *countingIDs) Hex(size int) string {
 type bench struct {
 	t      *testing.T
 	stub   *workertest.Stub
-	store  *memory.Store
+	store  store.Store
 	hub    *events.Hub
 	ids    *countingIDs
 	engine *engine.Engine
@@ -43,7 +43,7 @@ type bench struct {
 
 func newBench(t *testing.T) *bench {
 	t.Helper()
-	b := &bench{t: t, stub: workertest.New(), store: memory.New(), hub: events.NewHub(), ids: &countingIDs{}}
+	b := &bench{t: t, stub: workertest.New(), store: storetest.Open(t), hub: events.NewHub(), ids: &countingIDs{}}
 	b.engine = b.newEngine(engine.ModeFakes)
 	return b
 }

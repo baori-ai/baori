@@ -1,0 +1,66 @@
+{
+  "id": "D-01M79TFMS7V8VXYM0XF2C45CT0",
+  "category": "spec.change",
+  "title": "Q7 (F7): Fakes-mode memory across restarts, and a tenant on runs",
+  "context": "Should remembered customers survive a restart of baori dev in fakes mode, and should runs carry a tenant now? Why it matters: keeping fakes memory across restarts needs a local key on the same disk, which makes the encryption mostly decorative for dev data; a tenant on runs is cheaper now than later but is new behaviour. Under session-only memory the memory restart proof runs in live mode. Without a tenant on runs, the conformance tenant assertion covers memory records and repeat scopes and a TD is filed.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Session-only fakes memory, no tenant on runs (trade-off: no dev key on disk, memory proof needs live mode)",
+      "one_line_preview": "Session-only fakes memory, no tenant on runs (trade-off: no dev key on disk, memory proof needs live mode)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Session-only fakes memory, tenant on runs now (trade-off: tenant ready for later, new behaviour now)",
+      "one_line_preview": "Session-only fakes memory, tenant on runs now (trade-off: tenant ready for later, new behaviour now)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Fakes memory survives restarts with a local dev key, no tenant on runs (trade-off: smoother dev, key beside the data)",
+      "one_line_preview": "Fakes memory survives restarts with a local dev key, no tenant on runs (trade-off: smoother dev, key beside the data)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "D",
+      "label": "Fakes memory survives restarts with a local dev key, tenant on runs now (trade-off: most complete, most new behaviour)",
+      "one_line_preview": "Fakes memory survives restarts with a local dev key, tenant on runs now (trade-off: most complete, most new behaviour)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-13T06:45:53.575Z",
+  "status": "resolved",
+  "change": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "none_reason": "Read D-01M6VXGPHVDNCX69YGC70KTVWR (live run on fakes pacing) and D-01M783QQB50TBBVT62EBTHRVJW (subject:erase access); neither rules fakes-memory durability or a tenant on runs."
+  },
+  "chosen": "A",
+  "rationale": "Owner chose A in the question round, 13 Nov 2026",
+  "resolved_at": "2026-11-13T07:01:48.511Z",
+  "decision_id": "D-01M79TFMS7V8VXYM0XF2C45CT0",
+  "fingerprint": "sha256:ed2964b6c3260cbb515b947bcdc740ed15e69db27bb154468374cc2e185a574b",
+  "question": "Q7 (F7): Fakes-mode memory across restarts, and a tenant on runs",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M79SPBWF7HQBXNH7SZVRHYNT",
+  "ttl_until": "2026-12-13T06:45:53.575Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T07:01:48.511Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose A in the question round, 13 Nov 2026"
+  }
+}
