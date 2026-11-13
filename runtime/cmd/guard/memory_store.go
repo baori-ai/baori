@@ -49,17 +49,13 @@ func knowledgeOf(s serving) *knowledgestep.Store {
 	return &knowledgestep.Store{Driver: knowledgefake.New(), Name: knowledgefake.Name, Folders: os.DirFS(".")}
 }
 
-// liveStoreLater is the sentence of a memory line in live mode, which has no store until run 2 brings the live drivers.
-const liveStoreLater = "live mode has no memory store yet, the live store arrives in run 2 of memory and knowledge; " +
-	"run in fakes mode until then"
-
 // memoryOf is the memory store memory lines run on. Fakes mode keeps memory for the dev session in the fake driver,
 // sealed under a key made for the session that the guard never passes to the worker. Live mode reads its key from
 // BAORI_MEMORY_KEY and has no driver yet, so a memory line there fails with a sentence; a plan whose memory keeps
 // personal fields is refused at load while the key is unset.
 func memoryOf(s serving) (*memorystep.Store, error) {
 	if s.options.mode == engine.ModeLive {
-		store := &memorystep.Store{NoDriver: liveStoreLater}
+		store := &memorystep.Store{NoDriver: memorystep.LiveStoreLater}
 		if s.env(memoryrules.KeyEnv) == "" {
 			return store, nil
 		}

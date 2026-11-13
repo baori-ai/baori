@@ -26,6 +26,10 @@ var ErrStore = errors.New("the memory store did not answer")
 // ErrNoStore marks a guard that has no memory store to run a memory line on.
 var ErrNoStore = errors.New("this guard has no memory store")
 
+// LiveStoreLater is why a memory line fails in live mode, which has no store until run 2 brings the live drivers.
+const LiveStoreLater = "live mode has no memory store yet, the live store arrives in run 2 of memory and knowledge; " +
+	"run in fakes mode until then"
+
 // Store is the memory the guard keeps: the driver and its name, the key that digests subjects, the sealer of personal
 // fields, whether the driver is a real store, and why there is no driver when there is none. A fakes, replay or test
 // run never writes a real store (rule 11).
