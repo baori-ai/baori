@@ -20,9 +20,9 @@ func PostgresURL(t *testing.T) string {
 }
 
 // SkipUnless skips a Postgres check whose server is not as the check needs, saying why.
-func SkipUnless(t testing.TB, ok bool, why string) {
-	t.Helper()
+func SkipUnless(tb testing.TB, ok bool, why string) {
+	tb.Helper()
 	if !ok {
-		t.Skip("skipped: " + why)
+		tb.Skip("skipped: " + why)
 	}
 }

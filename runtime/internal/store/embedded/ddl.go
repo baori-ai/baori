@@ -1,8 +1,10 @@
 package embedded
 
+import "github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+
 // steps is the embedded schema, one list of statements per version.
 func steps() [][]string {
-	return [][]string{runSteps(), memorySteps(), knowledgeSteps()}
+	return [][]string{runSteps(), sqlstore.MemorySteps("INTEGER"), knowledgeSteps()}
 }
 
 // runSteps is version 1: runs, steps, events, operations, approvals and the tables beside them.
@@ -29,16 +31,6 @@ func runSteps() []string {
 		`CREATE TABLE cards (ord INTEGER PRIMARY KEY, approval_id TEXT NOT NULL, connection TEXT NOT NULL,
 			revision INTEGER NOT NULL, doc TEXT NOT NULL, UNIQUE (approval_id, connection, revision))`,
 		`CREATE TABLE subjects (subject TEXT NOT NULL, run_id TEXT NOT NULL, PRIMARY KEY (subject, run_id))`,
-	}
-}
-
-// memorySteps is version 2: the memory records.
-func memorySteps() []string {
-	return []string{
-		`CREATE TABLE memory_records (tenant TEXT NOT NULL, memory TEXT NOT NULL, kind TEXT NOT NULL,
-			digest TEXT NOT NULL, version INTEGER NOT NULL, expires INTEGER, body TEXT NOT NULL,
-			PRIMARY KEY (tenant, memory, kind, digest))`,
-		`CREATE INDEX memory_records_expires ON memory_records (tenant, expires)`,
 	}
 }
 
