@@ -39,7 +39,7 @@ Erase removes the record, and the embedded file vacuums so the erased bytes are 
 
 ## Run inputs
 
-The input a run was started with is sealed before its row is written, on the embedded file and on Postgres, and opened when the guard reads the run. The key comes from `BAORI_MEMORY_KEY` when it is set, under a label of its own. Otherwise the guard makes `input.key` beside the store file on first start, 32 random bytes, owner-only, and reads it on every later start. Keep that file with the store: without it the stored inputs do not open, and reading such a run fails with a sentence. A guard on Postgres that runs on more than one host sets `BAORI_MEMORY_KEY`. A run stored before sealing is read as it was written and sealed at its next write. Erase removes the sealed input.
+The input a run was started with is sealed before its row is written, on the embedded file and on Postgres, and opened when the guard reads the run. The key comes from `BAORI_MEMORY_KEY` when it is set, under a label of its own. Otherwise, on the embedded file, the guard makes `input.key` beside the store file on first start, 32 random bytes, owner-only, and reads it on every later start. Keep that file with the store: without it the stored inputs do not open, and reading such a run fails with a sentence. A guard on Postgres refuses to start while `BAORI_MEMORY_KEY` is unset, with a sentence naming it, since every host that shares the database must seal under the same key; set it to the same value on every host. A run stored before sealing is read as it was written and sealed at its next write. Erase removes the sealed input.
 
 ## Knowledge
 
