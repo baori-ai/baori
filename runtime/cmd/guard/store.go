@@ -39,7 +39,8 @@ type storeConfig struct {
 }
 
 // errNoStore refuses an empty --store, so a guard never falls back to keeping nothing without being told to.
-var errNoStore = errors.New("guard serve: --store is empty; name the store file, or memory for a guard that keeps nothing")
+var errNoStore = errors.New(
+	"guard serve: --store is empty; name the store file, or memory for a guard that keeps nothing")
 
 // openStore opens the store the options choose: memory with --store memory, the Postgres connection config/store.ts
 // names when it was built, and the embedded file otherwise. An empty --store is refused.
