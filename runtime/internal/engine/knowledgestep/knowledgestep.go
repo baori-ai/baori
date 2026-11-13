@@ -34,6 +34,7 @@ type Store struct {
 	Folders fs.FS
 	Key     []byte
 	Meaning *Meaning
+	Shaping *Shaping
 
 	mu    sync.Mutex
 	read  map[string]bool
@@ -51,12 +52,14 @@ type Line struct {
 	Meter            Meter
 }
 
-// Outcome is what a search gives the run: the passages, always untrusted, the knowledge.searched value, and the
-// knowledge.synced value when the set was read in for this search.
+// Outcome is what a search gives the run: the passages, or the shaped result made from them, always untrusted, the
+// knowledge.searched value, the knowledge.synced value when the set was read in for this search, and with a shaped
+// result the passages it was made from, for the run record.
 type Outcome struct {
 	Output []any
 	Value  map[string]any
 	Synced map[string]any
+	Chosen []any
 }
 
 // ReadIn reads a set's folder sources into the driver now, so a document deleted from its folder is gone after it.
@@ -93,7 +96,7 @@ func (s *Store) readOnce(ctx context.Context, set *plan.Step) (map[string]any, e
 		return nil, err
 	}
 	return map[string]any{
-		"set": set.Set, "documents": synced.Documents, "passages": synced.Passages, "removed": synced.Removed,
+		"set": set.Set, "documents": synced.Documents, keyPassages: synced.Passages, "removed": synced.Removed,
 		"unstructured": synced.Unstructured,
 	}, nil
 }
@@ -127,7 +130,21 @@ func Run(ctx context.Context, store *Store, line Line) (Outcome, error) {
 	}
 	value := store.value(line.Step, passages)
 	described(value, vector != nil, cost, query)
-	return Outcome{Output: outputOf(passages), Value: value, Synced: synced}, nil
+	outcome := Outcome{Output: outputOf(passages), Value: value, Synced: synced}
+	return store.shaped(ctx, line, question, passages, outcome), nil
+}
+
+// shaped gives the outcome a model shaped from the chosen passages when the set switches shaping on, with the chosen
+// passages kept for the run record; otherwise the outcome stays the passages.
+func (s *Store) shaped(
+	ctx context.Context, line Line, question string, passages []wire.Passage, outcome Outcome,
+) Outcome {
+	shaped := s.shape(ctx, line.Step, question, passages, line.Meter)
+	shapedValue(outcome.Value, shaped)
+	if shaped != nil && shaped.Shaped {
+		outcome.Chosen, outcome.Output = outcome.Output, outputOf([]Shaped{*shaped})
+	}
+	return outcome
 }
 
 // described adds how a search ran to its knowledge.searched value: by meaning, its cost, and the subject's kind and
@@ -144,7 +161,7 @@ func described(value map[string]any, byMeaning bool, cost *events.Cost, query kn
 	}
 }
 
-func outputOf(passages []wire.Passage) []any {
+func outputOf[T any](passages []T) []any {
 	output := make([]any, 0, len(passages))
 	for _, passage := range passages {
 		data, _ := json.Marshal(passage)
@@ -168,11 +185,7 @@ func (s *Store) value(step *plan.Step, passages []wire.Passage) map[string]any {
 		}
 		refs = append(refs, ref)
 	}
-	budget := step.MaxKb
-	if budget <= 0 {
-		budget = knowledge.DefaultMaxKb
-	}
-	value := map[string]any{"set": step.Set, "passages": refs, "search": "words", "budgetKb": budget}
+	value := map[string]any{"set": step.Set, keyPassages: refs, "search": "words", "budgetKb": budgetOf(step)}
 	if s.Name != "" {
 		value["store"] = s.Name
 	}
