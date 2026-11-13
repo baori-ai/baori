@@ -28,10 +28,7 @@ export default defineConfig(
   {
     languageOptions: {
       parserOptions: {
-        projectService: {
-          allowDefaultProject: ['packages/*/index.d.ts'],
-          defaultProject: 'tsconfig.base.json',
-        },
+        projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
     },
