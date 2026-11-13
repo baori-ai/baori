@@ -185,3 +185,23 @@ func TestAC10AReadThatFailsStopsTheSourceAndABodyOfNoTextIsEmpty(t *testing.T) {
 		t.Fatalf("want the one document accounted for, got %+v %v", listing, err)
 	}
 }
+
+func TestFR33ADeltaLinkCarryingItsTokenInThePathIsReadForTheToken(t *testing.T) {
+	set, source := pickedSet()
+	links := []string{
+		"https://graph.example/v1.0/drives/d/root/delta(token='next-1')",
+		"https://graph.example/v1.0/drives/d/root/delta(token=done-1)",
+	}
+	var asked []any
+	caller := callerFunc(func(_ string, input map[string]any) (any, error) {
+		asked = append(asked, input["token"])
+		if input["token"] == nil {
+			return map[string]any{itemsField: []any{map[string]any{idField: ""}}, "@odata.nextLink": links[0]}, nil
+		}
+		return map[string]any{itemsField: []any{}, deltaLink: links[1]}, nil
+	})
+	listing, err := connectionOf(source, deltaAbility(), caller).Read(context.Background(), set)
+	if err != nil || listing.Marker == nil || listing.Marker.Marker != "done-1" || asked[1] != "next-1" {
+		t.Fatalf("want the tokens read from the paths, got %v %+v %v", asked, listing.Marker, err)
+	}
+}
