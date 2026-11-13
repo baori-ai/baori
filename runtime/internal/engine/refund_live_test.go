@@ -2,12 +2,12 @@ package engine_test
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
@@ -49,7 +49,8 @@ func TestAc58TheShopRefundInLiveModeRecallsSearchesAndFinishesOnTheDurableStore(
 		}}
 		b.engine.Close()
 		b.engine = engine.New(engine.Options{
-			Store: b.store, Worker: b.stub, Hub: b.hub, Mode: engine.ModeLive, IDs: b.ids, Logger: discardLogger(),
+			Approvers: approverstest.Shop(),
+			Store:     b.store, Worker: b.stub, Hub: b.hub, Mode: engine.ModeLive, IDs: b.ids, Logger: discardLogger(),
 			Connections: &connections.Table{Format: connections.Format, Connections: map[string]connections.Connection{
 				"shop":     {Driver: connections.DriverHTTP},
 				"payments": {Driver: connections.DriverHTTP},
@@ -79,7 +80,7 @@ func liveTicket(b *bench, wait func()) string {
 	for round := range 5 {
 		if pending, _ := b.store.PendingApprovals(); len(pending) > 0 {
 			answer := approveWith(nil)
-			answer.By = fmt.Sprintf("person %d", round)
+			answer.By = []string{"sara", "maya", "b", "bo", "olu"}[round]
 			b.answer(pending[0].ID, answer)
 			continue
 		}

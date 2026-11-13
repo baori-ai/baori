@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -25,7 +26,8 @@ func openEmbedded(t *testing.T, path string) *embedded.Store {
 
 func engineOver(b *bench, s store.Store) *engine.Engine {
 	return engine.New(engine.Options{
-		Store: s, Worker: b.stub, Hub: b.hub, Mode: engine.ModeFakes, IDs: b.ids, Logger: slog.New(slog.DiscardHandler),
+		Approvers: approverstest.Shop(),
+		Store:     s, Worker: b.stub, Hub: b.hub, Mode: engine.ModeFakes, IDs: b.ids, Logger: slog.New(slog.DiscardHandler),
 	})
 }
 

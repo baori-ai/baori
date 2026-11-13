@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -46,7 +47,8 @@ func overHTTP(t *testing.T) (*bench, string) {
 
 func engineOn(b *bench, w engine.Worker) *engine.Engine {
 	return engine.New(engine.Options{
-		Store: b.store, Worker: w, Hub: b.hub, IDs: b.ids, Clock: instantClock{}, Logger: slog.New(slog.DiscardHandler),
+		Approvers: approverstest.Shop(),
+		Store:     b.store, Worker: w, Hub: b.hub, IDs: b.ids, Clock: instantClock{}, Logger: slog.New(slog.DiscardHandler),
 	})
 }
 

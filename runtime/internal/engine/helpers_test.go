@@ -11,6 +11,7 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
@@ -61,6 +62,7 @@ const (
 func (b *bench) newEngine(mode string) *engine.Engine {
 	return engine.New(engine.Options{
 		Store: b.store, Worker: b.stub, Hub: b.hub, Mode: mode, IDs: b.ids, Logger: slog.New(slog.DiscardHandler),
+		Approvers: approverstest.Shop(),
 		Memory: &memorystep.Store{
 			Driver: memoryfake.New(), Name: memoryfake.Name, Key: []byte(benchKey), Real: mode == engine.ModeLive,
 		},

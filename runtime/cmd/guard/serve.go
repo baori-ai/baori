@@ -159,11 +159,11 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	checkWorker(ctx, client, s)
 	memoryStore := storeOf(s)
 	hub, tools := events.NewHub(), loadTools(s)
-	cards := channelsOf(s, table, memoryStore)
+	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: connectorOf(s, table),
-		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge,
+		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	if err := plans.Reload(); err != nil {
@@ -182,7 +182,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
-		Answers:   cards.Desk(e, approvers.File{Path: s.options.approvers}),
+		Answers:   cards.Desk(e, people),
 		Subjects:  subjectsOf(s, memoryStore, p),
 		Syncs:     syncsOf(s, plans, p, sourcesOf(s, table, tools)),
 	})
