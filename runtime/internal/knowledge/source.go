@@ -26,6 +26,12 @@ type Listing struct {
 	Docs    []wire.Document
 	NotRead []Skip
 	Refused []Skip
+	// Incremental marks a listing of what changed since the last sync: a document it does not list is unchanged, and
+	// only those in Deleted are removed.
+	Incremental bool
+	Deleted     []string
+	// Marker is the resume marker kept once the sync is applied.
+	Marker *MarkerToKeep
 }
 
 // Reader is one source of a set as a sync reads it.
