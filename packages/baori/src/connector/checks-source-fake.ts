@@ -11,6 +11,13 @@ const hasBody = (output: unknown, id: unknown): boolean =>
   isObject(output) &&
   Object.values(output).some((value) => typeof value === 'string' && value !== '' && value !== id)
 
+/** A deletion flag as a source gives it: true or false, a facet object present only when deleted, or nothing. */
+const flagged = (value: unknown): boolean =>
+  value === undefined || typeof value === 'boolean' || isObject(value)
+
+/** Whether a listed document was deleted: its flag is true or it carries the deleted facet. */
+const deletedIn = (value: unknown): boolean => value === true || isObject(value)
+
 /** The listed documents of a changes answer, each with its id and a true or false deleted flag. */
 function listedOf(
   answer: unknown,
@@ -30,13 +37,11 @@ function listedOf(
   const listed = items.filter(isObject)
   const whole =
     listed.length === items.length &&
-    listed.every(
-      (item) => typeof item[changes.id] === 'string' && typeof item[changes.deleted] === 'boolean',
-    )
+    listed.every((item) => typeof item[changes.id] === 'string' && flagged(item[changes.deleted]))
   if (!whole)
-    return `each listed document needs its id in ${changes.id} and true or false in ${changes.deleted}`
-  if (!listed.some((item) => item[changes.deleted] === true)) {
-    return `the fake lists no document with ${changes.deleted} true, so a deletion cannot be proven`
+    return `each listed document needs its id in ${changes.id}, and in ${changes.deleted} true, false, a deleted facet or nothing`
+  if (!listed.some((item) => deletedIn(item[changes.deleted]))) {
+    return `the fake lists no document deleted in ${changes.deleted}, so a deletion cannot be proven`
   }
   return listed
 }
@@ -65,7 +70,7 @@ export async function sourceAnswers(pack: Checked, fakes: Fakes): Promise<Findin
   if ((await called(changes as Fake, { [source.changes.marker]: marker })).thrown !== undefined) {
     return wrong(source.changes.tool, 'the fake refuses the resume marker it gave')
   }
-  const kept = listed.find((item) => item[source.changes.deleted] === false)
+  const kept = listed.find((item) => !deletedIn(item[source.changes.deleted]))
   if (kept === undefined)
     return wrong(source.changes.tool, 'the fake lists no document that was not deleted')
   const body = await called(read as Fake, { [source.read.id]: kept[source.changes.id] })

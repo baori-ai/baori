@@ -130,9 +130,10 @@ function toolFindings(pack: Checked, tool: string): Finding[] {
   }
   if (declared.access === 'read') {
     if (READS.has(operation.method)) return []
+    if (declared.query === true && operation.method === 'POST') return []
     const why =
       `it is declared a read, but its operation is a ${operation.method}, and only GET and ` +
-      'HEAD read. Set its access to write.'
+      'HEAD read, or a POST marked query: true that only queries. Set its access to write.'
     return [finding(rules.write, about, why)]
   }
   if (declared.idempotency !== undefined) return []
