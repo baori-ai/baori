@@ -1,4 +1,5 @@
 import { notAStep } from '../../errors/declarations.js'
+import { subAgentFallback } from '../../errors/flow.js'
 import { lowerFirst } from '../../names.js'
 import { Agent } from '../../steps/Agent.js'
 import { AiStep } from '../../steps/AiStep.js'
@@ -60,9 +61,11 @@ export function resolveStep(request: Request): Resolved {
   if (target === undefined) {
     return { ...owner, step: { ...owner.step, title: titleOf(request.line, owner.step) } }
   }
+  if (keyOrders[String(owner.step.kind)]?.includes('orUse') !== true) {
+    throw subAgentFallback(request.line.where, target.name)
+  }
   const line = fallbackLine(request.line, target)
   const fallback = resolveInstance({ ...request, line }, line.instance, owner.wiring)
-  const kept = keyOrders[String(owner.step.kind)]?.includes('orUse') === true
-  const title = titleOf(request.line, owner.step, kept ? line : undefined)
+  const title = titleOf(request.line, owner.step, line)
   return { ...owner, step: { ...owner.step, title, orUse: fallback.step } }
 }

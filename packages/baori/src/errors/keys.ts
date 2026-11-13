@@ -1,5 +1,16 @@
 import { BuildError } from './BuildError.js'
 
+/** The catalog entries of baori key. */
+export const keyCodes = [
+  'key-bad-name',
+  'key-reserved',
+  'key-taken',
+  'key-bad-permission',
+  'key-bad-expiry',
+  'key-unknown',
+  'key-file-broken',
+] as const
+
 const make = 'Run baori key:create <name> --can <agent>:run,<group>:*,operator [--expires <days>d].'
 
 export function keyBadName(name: string): BuildError {

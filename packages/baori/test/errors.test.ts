@@ -135,6 +135,11 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ['connection-hosts', 'connection hosts that differ from the secret', other('clash', 'Clash')],
   ['sub-agent-wider', 'a sub-agent riskier than its parent', rules('wide')],
   [
+    'sub-agent-fallback',
+    'a sub-agent line with a fallback',
+    () => compile('flows/sentences.ts', 'SubAgentFallback'),
+  ],
+  [
     'missing-manifest',
     'an agent without agent.yaml',
     () => compile('flows/happy.ts', 'Minimal', { agent: 'nobody' }),
