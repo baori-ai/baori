@@ -1,5 +1,6 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import { join } from 'node:path'
+import { cpSync, mkdtempSync, rmSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { requireFreshDist, type StreamEvent } from './worker-harness.js'
@@ -24,6 +25,8 @@ interface Ended {
 
 /** One running baori dev, read from outside, as a person's terminal reads it. */
 export interface Dev {
+  /** The project this dev runs in: the folder asked for, or a fresh copy of Acme Shop. */
+  readonly root: string
   readonly child: ChildProcess
   readonly ended: Promise<Ended>
   readonly lines: () => readonly string[]
@@ -42,15 +45,35 @@ export interface DevStart {
   readonly binary?: string
 }
 
-/** Each dev run keeps the in-memory store, so no storage/baori.db leaks from one run into the next. */
-function spawned(start: DevStart): ChildProcess {
+/** Every shop copy made, removed when the test process ends. */
+const copies = new Set<string>()
+
+process.once('exit', () => {
+  for (const root of copies) rmSync(root, { recursive: true, force: true })
+})
+
+/** What a build or a run wrote in a project, never copied: the built files and the store folder. */
+const written = /^(?:\.baori|storage)(?:\/|$)/u
+
+/**
+ * A fresh copy of Acme Shop beside it, with no build output and no storage folder, so each dev run
+ * opens its own embedded store and no run leaks from one dev run into the next.
+ */
+export function shopCopy(): string {
+  const root = mkdtempSync(join(repo, 'examples', 'tmp-shop-'))
+  copies.add(root)
+  cpSync(shop, root, { recursive: true, filter: (from) => !written.test(relative(shop, from)) })
+  return root
+}
+
+function spawned(start: DevStart, cwd: string): ChildProcess {
   const [command, args]: [string, string[]] =
     start.npm === true
       ? ['npm', ['run', 'dev']]
       : [process.execPath, [start.binary ?? bin, 'dev', ...(start.args ?? [])]]
   return spawn(command, args, {
-    cwd: start.cwd ?? shop,
-    env: { ...(start.env ?? process.env), BAORI_STORE: 'memory' },
+    cwd,
+    env: start.env ?? process.env,
     detached: start.detached ?? false,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -82,7 +105,8 @@ function waiter(text: () => string, seen: Set<() => void>) {
 
 export function startDev(start: DevStart = {}): Dev {
   requireFreshDist()
-  const child = spawned(start)
+  const root = start.cwd ?? shopCopy()
+  const child = spawned(start, root)
   running.add(child)
   let text = ''
   const seen = new Set<() => void>()
@@ -100,6 +124,7 @@ export function startDev(start: DevStart = {}): Dev {
   })
   const waitFor = waiter(() => text, seen)
   return {
+    root,
     child,
     ended,
     waitFor,

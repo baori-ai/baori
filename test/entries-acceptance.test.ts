@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHmac } from 'node:crypto'
-import { readdirSync, readFileSync, rmSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -11,14 +11,12 @@ import {
   devHeaders,
   eventsUntil,
   keyed,
-  shop,
   startDev,
   stopLeftovers,
   type Dev,
 } from './cli-harness.js'
 
 const launcher = fileURLToPath(new URL('./entries-dev-bin.mjs', import.meta.url))
-const keysFile = join(shop, '.baori', 'keys.json')
 const ticket = {
   id: 'T-1',
   subject: 'Refund for order A-1001',
@@ -62,7 +60,6 @@ const asked = (seen: readonly { name?: string }[]): boolean =>
   seen.some((event) => event.name === 'approval.requested')
 
 before(async () => {
-  rmSync(keysFile, { force: true })
   dev = startDev({
     binary: launcher,
     detached: true,
@@ -74,7 +71,6 @@ before(async () => {
 
 after(() => {
   stopLeftovers()
-  rmSync(keysFile, { force: true })
 })
 
 void test('AC-37, AC-26: baori dev prints the View line, then the ways in, then the dev key', () => {
@@ -106,7 +102,7 @@ void test('AC-3: key:create, then the same call with the key runs to completion 
     process.execPath,
     [bin, 'key:create', 'desk', '--can', 'refund:run,support:*'],
     {
-      cwd: shop,
+      cwd: dev.root,
       encoding: 'utf8',
     },
   )
@@ -175,7 +171,7 @@ void test('AC-11, AC-19: a signed Zendesk delivery starts refund, the approval h
   assert.equal(hooked.length, 1)
   const answers = JSON.stringify(events) + (await forged.text()) + dev.lines().join('\n')
   assert.equal(answers.includes(signingValue), false)
-  assert.deepEqual(holdsSecret(join(shop, '.baori')), [])
+  assert.deepEqual(holdsSecret(join(dev.root, '.baori')), [])
 })
 
 void test('AC-4: the MCP listing with that key shows exactly the agents routed mcp', async () => {

@@ -84,13 +84,6 @@ void test('AC-15: doctor reads the store from guard store and goes red when the 
   }
 })
 
-void test('AC-7: with BAORI_STORE=memory baori dev keeps the in-memory store, so test runs write no store file', () => {
-  const before = process.env.BAORI_STORE
-  process.env.BAORI_STORE = 'memory'
-  try {
-    assert.equal(guardFiles('/p').store, 'memory')
-  } finally {
-    if (before === undefined) delete process.env.BAORI_STORE
-    else process.env.BAORI_STORE = before
-  }
+void test('AC-7: baori dev always passes the embedded store file of its project, with no switch to memory', () => {
+  assert.equal(guardFiles('/p').store, join('/p', 'storage/baori.db'))
 })
