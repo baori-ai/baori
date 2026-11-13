@@ -1,0 +1,9 @@
+# Searching a set: the API
+
+| Surface                       | What it takes and gives                                                                                                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.search(Set).for(question)`  | A list of passages: `text`, `address`, `source`, `dataClass`, `date`, `untrusted: true`                                                                                                                                                           |
+| `Knowledge.embedding`         | `'<driver>:<id>'`, the embedding model the set is pinned to                                                                                                                                                                                       |
+| `Knowledge.modelShaping`      | The name of a model list in `config/models.ts`                                                                                                                                                                                                    |
+| `Knowledge.personalEmbedding` | Lets a personal set be embedded, after the report flags it and the go-ahead is given                                                                                                                                                              |
+| `knowledge.searched` event    | `step`, `set`, the passages used by id and version, `search` (`words` or `meaning`), `budgetKb`, `store`, `shaped`, `shapedBy` and `cost`; a filtered search adds the subject kind and digest. Never the question, a passage text or a subject id |
