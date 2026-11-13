@@ -1,0 +1,42 @@
+{
+  "name": "@baori/memory-postgres",
+  "version": "0.1.0",
+  "description": "The Postgres memory driver's metadata for Baori: its kind, wire version, durability and abilities. Every read and write is made by the guard in the store's own database.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "baori": {
+    "driver": "postgres",
+    "kind": "memory",
+    "wire": 1,
+    "durable": true,
+    "abilities": {
+      "words": true,
+      "meaning": false
+    }
+  }
+}
