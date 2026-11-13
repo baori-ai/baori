@@ -1,6 +1,6 @@
 # The store
 
-The guard keeps runs, their steps and events, approvals, write operations, idempotency keys and memory records in one store. A guard restart loses nothing.
+The guard keeps runs, their steps and events, approvals, write operations, idempotency keys, memory records and knowledge documents in one store. A guard restart loses nothing.
 
 ## Which store
 
@@ -14,6 +14,7 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
   ```
 
   `baori build` writes `.baori/store.json`; a missing connection, a connection that is not postgres, or any other field is a build error. TLS verifies the server certificate unless the url names an `sslmode`. Errors and doctor show the connection name, never the url.
+
 - **Memory.** `--store memory` keeps everything in the guard process. Go tests use it. `baori dev` never passes it: each root test dev run gets its own copy of the project, so it opens its own `storage/baori.db`. An empty `--store` is refused with a sentence rather than kept in memory.
 
 ## Git
@@ -36,13 +37,21 @@ In fakes mode, `baori dev` keeps remembered customers for the session only, so i
 
 Erase removes the record, and the embedded file vacuums so the erased bytes are gone from the file before erase is reported done.
 
+## Run inputs
+
+The input a run was started with is sealed before its row is written, on the embedded file and on Postgres, and opened when the guard reads the run. The key comes from `BAORI_MEMORY_KEY` when it is set, under a label of its own. Otherwise the guard makes `input.key` beside the store file on first start, 32 random bytes, owner-only, and reads it on every later start. Keep that file with the store: without it the stored inputs do not open, and reading such a run fails with a sentence. A guard on Postgres that runs on more than one host sets `BAORI_MEMORY_KEY`. A run stored before sealing is read as it was written and sealed at its next write. Erase removes the sealed input.
+
+## Knowledge
+
+The knowledge tables come from the same migrations on both stores. The embedded file searches them by words; Postgres also searches by meaning when the server has the `vector` extension. See [the Knowledge module](../../modules/knowledge/features/drivers/technical.md).
+
 ## Doctor
 
 `baori doctor` shows a store line like a connection: a green dot, the file path or connection name and the schema version, or a red dot with the reason when the file is not writable or its schema is ahead. It asks `guard store`, which prints one JSON line, so TypeScript never reads the store file.
 
 ## Reset the dev store
 
-Stop the guard, then remove `storage/baori.db` and its side files. The next start creates an empty store.
+Stop the guard, then remove `storage/baori.db` and its side files, and `storage/input.key` with them. The next start creates an empty store and a new key.
 
 ## Tests
 
