@@ -1,0 +1,82 @@
+// Package postgres is the store on a Postgres server, named as a connection in config/connections.ts and chosen in
+// config/store.ts. It runs the shared SQL store over pgx: the schema is migrated forward explicitly on start, a schema
+// ahead of this guard is refused with a sentence, and errors name the connection, never its url or password.
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+)
+
+// Name is the driver name the Postgres store's memory records declare.
+const Name = "postgres"
+
+// Store is the Postgres store, known by its connection name.
+type Store struct {
+	*sqlstore.Store
+	connection string
+}
+
+// ErrUnreachable marks a server the guard could not reach or sign in to.
+var ErrUnreachable = errors.New("the store connection cannot be reached")
+
+// Open connects to the server the url names, verifying its certificate unless the url says otherwise, and migrates the
+// schema forward. The connection name, never the url, is what any sentence shows.
+func Open(ctx context.Context, connection, address string) (*Store, error) {
+	config, err := pgx.ParseConfig(verified(address))
+	if err != nil {
+		return nil, fmt.Errorf("the store connection %s has a url this guard cannot read; check it in the environment",
+			connection)
+	}
+	db := stdlib.OpenDB(*config)
+	if err := db.PingContext(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("%w: %s did not answer or refused to sign in; check that the server is up and the url "+
+			"in the environment is right", ErrUnreachable, connection)
+	}
+	opened, err := sqlstore.New(ctx, db, connection, sqlstore.Dialect{
+		Steps: steps(), Numbered: true,
+		ForUpdate: " FOR UPDATE",
+	})
+	if err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	return &Store{Store: opened, connection: connection}, nil
+}
+
+// Connection is the connection name the store was opened under.
+func (s *Store) Connection() string {
+	return s.connection
+}
+
+// verified asks for a verified certificate when the url names no TLS mode, so the password is only sent to the server
+// the url names, inside TLS. pgx signs in with SCRAM-SHA-256 when the server asks for it.
+func verified(address string) string {
+	parsed, err := url.Parse(address)
+	if err != nil || parsed.Query().Has("sslmode") {
+		return address
+	}
+	query := parsed.Query()
+	query.Set("sslmode", "verify-full")
+	parsed.RawQuery = query.Encode()
+	return parsed.String()
+}
+
+// Version reads the schema version the server records, for doctor.
+func Version(ctx context.Context, connection, address string) (int, int, error) {
+	s, err := Open(ctx, connection, address)
+	if err != nil {
+		return 0, len(steps()), err
+	}
+	defer func() { _ = s.Close() }()
+	found, err := s.Version(ctx)
+	return found, s.Current(), err
+}
