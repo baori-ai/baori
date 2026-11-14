@@ -25,8 +25,8 @@ const (
 	fakeSentence   = "There is no AI.fake for NoFake. Register one in app/fakes."
 )
 
-// failureTargets are the workers the failure rows run against: a live one, one whose child is dead and one that has
-// stopped, each real when test/worker-parity.test.ts names it, else the stub scripted to the same answers.
+// failureTargets are the workers the failure rows run against: a live one, one where one call's child ended and one
+// that has stopped, each real when test/worker-parity.test.ts names it, else the stub scripted to the same answers.
 type failureTargets struct {
 	live, dead, stopped string
 }
@@ -66,14 +66,41 @@ func failureScript() *workertest.Stub {
 	return stub
 }
 
+func exitedChildScript() *workertest.Stub {
+	stub := workertest.New()
+	stub.On("exits", workertest.Script{
+		Execute: func(context.Context, wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+			return wire.ExecuteResponse{}, &workertest.RawAnswer{Status: http.StatusInternalServerError}
+		},
+	})
+	return stub
+}
+
+func endChild(t *testing.T, url string) {
+	t.Helper()
+	body := strings.NewReader(`{"agent":"failures","path":"exits","input":{},"context":{}}`)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url+workertest.EndpointExecute, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusInternalServerError {
+		t.Fatalf("got %d ending the child, want 500", resp.StatusCode)
+	}
+}
+
 func stubTargets(t *testing.T) failureTargets {
 	t.Helper()
 	live := httptest.NewServer(failureScript().Handler())
 	t.Cleanup(live.Close)
-	dead := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusServiceUnavailable)
-	}))
+	dead := httptest.NewServer(exitedChildScript().Handler())
 	t.Cleanup(dead.Close)
+	endChild(t, dead.URL)
 	stopped := httptest.NewServer(http.NotFoundHandler())
 	stopped.Close()
 	return failureTargets{live: live.URL, dead: dead.URL, stopped: stopped.URL}
