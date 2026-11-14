@@ -54,7 +54,8 @@ const registered = (cwd: string, script: string): number => {
       scripts: Record<string, string>
     }
   ).scripts
-  const glob = (scripts[script] ?? '').split(' ').at(-1) ?? ''
+  const last = (scripts[script] ?? '').split(' ').at(-1) ?? ''
+  const glob = last === 'scripts/test-tooling.mjs' ? 'test/*.test.ts' : last
   const files = globSync(glob, { cwd: join(root, cwd) })
   const code = `for (const f of ${JSON.stringify(files)}) await import(process.cwd()+'/'+f)`
   const args = ['--import', 'tsx', '--import', COUNTER, '--input-type=module', '-e', code]
