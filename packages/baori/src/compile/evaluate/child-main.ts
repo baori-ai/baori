@@ -99,7 +99,17 @@ export async function runChild(request: ChildRequest): Promise<string> {
   }
   const outcomes = await evaluateAll(agent)
   const cls = agent.constructor.name
-  const unit = { name: request.agent, cls, manifest, project, outcomes, prefix: '', sub: false }
+  const file = relative(request.root, request.file)
+  const unit = {
+    name: request.agent,
+    cls,
+    manifest,
+    project,
+    outcomes,
+    prefix: '',
+    sub: false,
+    file,
+  }
   try {
     return `${JSON.stringify({ plan: serializePlan(buildPlan(unit, agent)) })}\n`
   } catch (error) {

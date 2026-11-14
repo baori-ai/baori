@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 
+import { proves } from './go-proofs/package-proof.js'
 import { goProof } from './go-proofs/runner.js'
 
 void test(
@@ -102,4 +103,25 @@ void test(
 void test(
   'TD-01M6ZFH7QS: a read pinned as a write is refused at load',
   goProof('internal/engine/grant/TestTD01M6ZFH7QSAReadPinnedAsAWriteIsRefusedAtLoad'),
+)
+
+void test(
+  'AC-5: an approval that is already answered or has expired refuses a second answer from the same or another channel, and the write never runs twice',
+  goProof(
+    'internal/server/TestASecondAnswerOverTheAPIIsRefused',
+    'internal/server/TestAC8ASecondPressOfTheSameButtonChangesNothing',
+    'internal/server/TestAC7OneIdentityInSlackAndTheConsoleCountsOnce',
+    'internal/server/TestEveryLateAnswerAnswersConflictWithTheSentence',
+    'internal/server/TestAC16APressAtTheDeadlineIsLateAndOneTickBeforeCounts',
+  ),
+)
+
+void test(
+  'AC-8: given an agent with .step(SubAgent).orUse(Fallback), when the developer runs the build, then it fails with the new catalog code naming the file and line',
+  proves('compile-or-use.test.ts', '^AC-8: '),
+)
+
+void test(
+  'AC-9: given the same agent, when the compile test runs, then it asserts the catalog code and that no plan was written, so a silent drop fails the test',
+  proves('compile-or-use.test.ts', '^AC-9, '),
 )

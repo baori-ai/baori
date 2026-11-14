@@ -43,7 +43,7 @@ export default class Alpha extends Agent {
 const gammaManifest =
   'name: gamma\nversion: 1.0.0\njob: Print.\nrisk: low\ntools:\n  prints: read\n'
 
-void test('AC-8: building an agent with .step(SubAgent).orUse(Fallback) fails with the catalog code naming the line', async () => {
+void test('AC-8: building an agent with .step(SubAgent).orUse(Fallback) fails with the catalog code naming the file and line', async () => {
   const copy = copyOf('cli-shop')
   try {
     const agents = join(copy.root, 'app', 'agents')
@@ -58,7 +58,7 @@ void test('AC-8: building an agent with .step(SubAgent).orUse(Fallback) fails wi
     const message = await refuses(buildProject(copy.root), 'sub-agent-fallback')
     assert.match(
       message,
-      /^Gamma on line \d+ of the Alpha flow .* is a sub-agent with \.orUse\(BigRead\)/,
+      /^Gamma on line 1 of the Alpha flow .* in app\/agents\/alpha\/Alpha\.ts is a sub-agent with \.orUse\(BigRead\)/,
     )
     assert.equal(existsSync(join(copy.root, '.baori', 'plans')), false)
   } finally {
@@ -76,4 +76,60 @@ void test('AC-9, TD-01M6JRYPXQ: compiling a sub-agent line with .orUse gives the
   )
   assert.equal(plan, undefined)
   assert.match(message, /\.orUse\(LookUpTheOrder\)/)
+})
+
+const nestedGamma = `import { z } from 'zod'
+
+import { Agent, type AgentFlow } from '../../../../../../src/index.js'
+import { BigRead } from '../../tools/shop.js'
+import Delta from '../delta/Delta.js'
+
+export default class Gamma extends Agent {
+  override readonly input = z.object({ size: z.number() })
+  override readonly output = z.object({ said: z.string() })
+
+  override flow(): AgentFlow {
+    return this.step(Delta)
+      .orUse(BigRead)
+      .output((c) => ({ said: c.delta.said }))
+  }
+}
+`
+
+const plainAlpha = alpha
+  .replace('\n      .orUse(BigRead)', '')
+  .replace("import { BigRead } from '../../tools/shop.js'\n", '')
+
+void test('AC-8: a sub-agent line with .orUse inside a sub-agent names the class file of that sub-agent', async () => {
+  const copy = copyOf('cli-shop')
+  try {
+    const agents = join(copy.root, 'app', 'agents')
+    for (const [name, source] of [
+      ['gamma', nestedGamma],
+      ['delta', gamma.replace('class Gamma', 'class Delta')],
+    ] as const) {
+      mkdirSync(join(agents, name))
+      writeFileSync(
+        join(agents, name, `${name[0]?.toUpperCase() ?? ''}${name.slice(1)}.ts`),
+        source,
+      )
+    }
+    writeFileSync(join(agents, 'delta', 'agent.yaml'), gammaManifest.replace('gamma', 'delta'))
+    writeFileSync(
+      join(agents, 'gamma', 'agent.yaml'),
+      'name: gamma\nversion: 1.0.0\njob: Print.\nrisk: low\ntools:\n  big-read: read\n  prints: read\nagents:\n  - delta\n',
+    )
+    writeFileSync(join(agents, 'alpha', 'Alpha.ts'), plainAlpha)
+    writeFileSync(
+      join(agents, 'alpha', 'agent.yaml'),
+      'name: alpha\nversion: 1.0.0\njob: Print.\nrisk: low\ntools:\n  big-read: read\n  prints: read\nagents:\n  - gamma\n  - delta\n',
+    )
+    const message = await refuses(buildProject(copy.root), 'sub-agent-fallback')
+    assert.match(
+      message,
+      /^In Gamma on line 1 of the Alpha flow .*: Delta on line 1 of the Gamma flow .* in app\/agents\/gamma\/Gamma\.ts is a sub-agent/,
+    )
+  } finally {
+    copy.drop()
+  }
 })
