@@ -18,6 +18,7 @@ type page struct {
 	Missing    []string
 	Connection string
 	Link       string
+	Picker     string
 }
 
 // headers keep a sign-in page out of every cache and frame, and let it reach nothing but its own form and the vendor.
@@ -44,8 +45,8 @@ func outcomePage(outcome Outcome) page {
 	shown := page{Title: "Sign-in did not complete", Connection: outcome.Connection}
 	switch outcome.Kind {
 	case outcomeSignedIn:
-		return page{Title: "Signed in", Lines: []string{"You are signed in to " + outcome.Connection +
-			". You may close this tab."}}
+		return page{Title: "Signed in", Picker: outcome.Picker, Lines: []string{"You are signed in to " +
+			outcome.Connection + ". You may close this tab."}}
 	case outcomeAlready:
 		return page{Title: "Signed in", Lines: []string{"This sign-in to " + outcome.Connection +
 			" is already done. You may close this tab."}}

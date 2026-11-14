@@ -23,6 +23,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offs
 <ul>{{range .Scopes}}<li>{{.}}</li>{{end}}</ul>
 {{end}}{{if .Missing}}<p>These permissions were not given:</p>
 <ul>{{range .Missing}}<li>{{.}}</li>{{end}}</ul>
+{{end}}{{if .Picker}}<p><a href="/sign-in/picker?ticket={{.Picker}}" tabindex="1">Choose the files Baori may read</a></p>
 {{end}}{{if .Link}}<form method="post" action="/sign-in/start"><input type="hidden" name="link" value="{{.Link}}"><button class="main" type="submit" tabindex="1">Sign in to {{.Connection}}</button></form>
 <form method="post" action="/sign-in/withdraw"><input type="hidden" name="link" value="{{.Link}}"><button type="submit" tabindex="2">Withdraw my sign-in</button></form>
 {{end}}</main>
