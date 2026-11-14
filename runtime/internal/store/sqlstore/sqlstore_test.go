@@ -108,3 +108,13 @@ func closedMemory(t *testing.T, s *embedded.Store) {
 		}
 	}
 }
+
+func TestAC36APutExpectingAVersionOfAMissingRecordIsAConflictAtVersionZero(t *testing.T) {
+	s := open(t)
+	defer func() { _ = s.Close() }()
+	put := wire.Put{Key: wire.Key{Tenant: "t", Memory: "m", SubjectKind: "k", SubjectDigest: "d"}, Expected: 3}
+	got, err := s.Memory(embedded.Name).PutIfVersion(context.Background(), put)
+	if err != nil || got != (wire.PutResult{Outcome: wire.OutcomeConflict}) {
+		t.Fatalf("got %+v (%v), want a conflict at version zero", got, err)
+	}
+}

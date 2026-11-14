@@ -168,3 +168,13 @@ func TestThePageAndAssetsCarryTheFramePolicyAndTheirCachePolicy(t *testing.T) {
 		t.Errorf("the asset has no frame header")
 	}
 }
+
+func TestAC36AMissingAssetOrAFolderNamedWithoutItsSlashIsNotFound(t *testing.T) {
+	files := viewFiles()
+	files["assets/fonts/a.woff2"] = &fstest.MapFile{Data: []byte("font")}
+	for _, target := range []string{"/assets/fonts", "/assets/gone.js"} {
+		if w := viewServe(files, hostLocal, target); w.Code != http.StatusNotFound {
+			t.Errorf("%s gave %d, want not found", target, w.Code)
+		}
+	}
+}
