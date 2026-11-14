@@ -40,6 +40,7 @@
     "knip": "knip",
     "duplicates": "jscpd",
     "vulncheck": "cd runtime && \"$(go env GOPATH)/bin/govulncheck\" ./... && cd .. && osv-scanner scan source --lockfile package-lock.json",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "runtime:build": "cd runtime && go build -o bin/baori-guard ./cmd/guard"
   },
   "devDependencies": {

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 import { floorOf, profilePath } from './go-proofs/coverage.js'
+import { proves } from './go-proofs/package-proof.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const run = promisify(execFile)
@@ -73,3 +74,18 @@ void test('TD-01M6H4M77A: test:go runs without -race and coverage floor (RL-f26f
   const source = readFileSync(join(root, 'scripts/go-coverage-floor.mjs'), 'utf8')
   assert.equal(source.match(/\b95\b/g)?.length, 1, 'the floor is written in one place')
 })
+
+void test(
+  'AC-32: given a pre-push hook to which paqad-ai update has appended a block, when a gate job fails, then git push exits non-zero, shown by an integration test that runs the hook with a failing job',
+  proves('pre-push-hook.test.ts', '^AC-32: ', '.'),
+)
+
+void test(
+  'AC-33: given a machine where lefthook is not installed, when the developer pushes, then the push is stopped with a message saying lefthook is missing',
+  proves('pre-push-hook.test.ts', '^AC-33: ', '.'),
+)
+
+void test(
+  'AC-34: given a failed gate job, when the push stops, then the failing job is named, and running paqad-ai update again leaves the hook failing closed',
+  proves('pre-push-hook.test.ts', '^AC-34: ', '.'),
+)
