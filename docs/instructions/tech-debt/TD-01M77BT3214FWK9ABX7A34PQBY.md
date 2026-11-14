@@ -22,3 +22,7 @@ closed_reason: null
 ## What
 
 The Teams approval channel driver is the immediate follow-up of L9. It implements channels.Driver beside the Slack one, reuses the card the runtime composes in runtime/internal/channels, and must pass the driver-agnostic assertions in runtime/internal/channels/channeltest unchanged.
+
+## Rating
+
+Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.
