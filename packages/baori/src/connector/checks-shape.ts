@@ -5,7 +5,7 @@ import { checkConnector, explain, type ConnectorMetadata } from '@baori/contract
 
 import { approvalFindings } from './checks-approvals.js'
 import { sourceFindings } from './checks-source.js'
-import { serverHosts } from '../connectors/openapi/hosts.js'
+import { serverHosts } from '../connectors/openapi/servers.js'
 import { operationsOf, toolOf, type Operation } from '../connectors/openapi/operations.js'
 import { readSpec, type ApiSpec } from '../connectors/openapi/read-spec.js'
 import { manifestAt } from '../connectors/package/package-reader.js'

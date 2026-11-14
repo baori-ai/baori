@@ -11,8 +11,10 @@ import type { ToolEntries } from '../compile-tools.js'
 import { digestOf } from '../tool-hash.js'
 import { grantName } from '../tool-name.js'
 import { inputSchema, outputSchema } from './input-schema.js'
+import { requestOf } from './request-map.js'
 import type { ApiSpec } from './read-spec.js'
 import { isObject } from './schema.js'
+import { serverRefusal } from './servers.js'
 
 type Json = Readonly<Record<string, unknown>>
 
@@ -127,6 +129,7 @@ export function toolOf(connection: string, name: string, operation: Operation): 
     access: READS.has(method) ? 'read' : 'write',
     ...described,
     hash: digestOf({ name, ...described }),
+    request: requestOf(operation.shared, body),
   } as ConnectorTool
 }
 
@@ -137,8 +140,12 @@ export function toolOf(connection: string, name: string, operation: Operation): 
  */
 export function openapiTools(spec: ApiSpec, choices: Choices): ToolEntries {
   const tools = chosen(spec, operationsOf(spec), choices)
-  return [...tools].map(([name, operation]): readonly [string, ConnectorTool] => [
-    grantName(spec.connection, name),
-    toolOf(spec.connection, name, operation),
-  ])
+  const refused = serverRefusal(spec)
+  return [...tools].map(([name, operation]): readonly [string, ConnectorTool] => {
+    const tool = toolOf(spec.connection, name, operation)
+    return [
+      grantName(spec.connection, name),
+      refused === undefined ? tool : { ...tool, request: { refused } },
+    ]
+  })
 }

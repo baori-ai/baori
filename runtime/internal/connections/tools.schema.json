@@ -135,7 +135,18 @@
               "type": "string"
             },
             "equals": {
-              "description": "The value of the field that marks the failure."
+              "description": "The value of the field that marks the failure.",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
             },
             "reason": {
               "type": "string"
