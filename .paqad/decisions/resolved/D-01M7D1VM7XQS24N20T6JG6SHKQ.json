@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7D1VM7XQS24N20T6JG6SHKQ",
+  "category": "intake.requirement",
+  "title": "Re-ask Stripe about a stuck payment or refund with the same request reference?",
+  "context": "When a Stripe payment or refund ends with no answer (timeout or dropped connection), the request says the write is never blindly retried and parks for a person. Stripe returns the original result, without charging twice, when asked again with the same idempotency key, so one re-ask could settle most stuck Stripe writes with the real result. It still sends the request a second time.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Ask Stripe once with the same reference, then park for a person only if that also fails",
+      "one_line_preview": "Ask Stripe once with the same reference, then park for a person only if that also fails",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Always park for a person, never resend",
+      "one_line_preview": "Always park for a person, never resend",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Park for a person in this run, and file the same-reference re-ask as tech debt for a later run",
+      "one_line_preview": "Park for a person in this run, and file the same-reference re-ask as tech debt for a later run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "c",
+  "created_at": "2026-11-14T12:52:29.565Z",
+  "status": "resolved",
+  "change": "01M7D0XX05ZQK2KE6068BS0NDH",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 30,
+    "none_reason": "No earlier title is about re-asking a vendor with the same idempotency key after an unknown outcome."
+  },
+  "chosen": "a",
+  "rationale": "Owner chose: re-ask Stripe once with the same idempotency key, then park",
+  "resolved_at": "2026-11-14T13:00:09.271Z",
+  "decision_id": "D-01M7D1VM7XQS24N20T6JG6SHKQ",
+  "fingerprint": "sha256:896ff167ca7e6fbecc9edd508239caa8d3d7c6fccbda4b97e9fec85631d35a47",
+  "question": "Re-ask Stripe about a stuck payment or refund with the same request reference?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7D0XX05ZQK2KE6068BS0NDH",
+  "ttl_until": "2026-11-28T12:52:29.565Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T13:00:09.271Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose: re-ask Stripe once with the same idempotency key, then park"
+  }
+}
