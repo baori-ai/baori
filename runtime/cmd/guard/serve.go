@@ -162,7 +162,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
-		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: connectorOf(s, table),
+		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: connectorOf(ctx, s, table, tools),
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
@@ -232,13 +232,13 @@ func loadTools(s serving) *connections.Tools {
 	return table
 }
 
-// connectorOf builds, for a live guard, what calls the tools of the mcp connections: the key is read here, from the
-// guard's own environment, and the worker never holds it. On fakes nothing is built and no server is reached.
-func connectorOf(s serving, table *connections.Table) engine.Connector {
+// connectorOf builds, for a live guard, what calls the mcp tools, each connection held against its pins at start. The
+// key is read here, from the guard's environment, never by the worker. On fakes nothing is built or reached.
+func connectorOf(ctx context.Context, s serving, table *connections.Table, tools *connections.Tools) engine.Connector {
 	if s.options.mode != engine.ModeLive {
 		return nil
 	}
-	return connector.NewCallers(connector.Source{Table: table, Env: s.env, Logger: s.logger})
+	return connector.Pinned(ctx, connector.Source{Table: table, Env: s.env, Logger: s.logger}, tools)
 }
 
 // loadEntries routes from the entries file, or routes nothing and says so in one sentence.
