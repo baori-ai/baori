@@ -1,4 +1,8 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7GQ4K8Y1C4E7G9J2M5Q8T0W](TD-01M7GQ4K8Y1C4E7G9J2M5Q8T0W.md) (gap, low): A live connector call is reported as a guard log record, not a run event
+- [TD-01M7GQ4JRX3D9F6H0K2M5P8S1V](TD-01M7GQ4JRX3D9F6H0K2M5P8S1V.md) (gap, low): The build's MCP pin call does not cross the fence
+- [TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA](TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA.md) (follow-up, medium): The live vendor smoke tests have not been run against the vendors
+- [TD-01M7GQ4HDR6Z0S9N2V5B3K8XWE](TD-01M7GQ4HDR6Z0S9N2V5B3K8XWE.md) (gap, low): Header, cookie and multipart parameters and server variables are not called live
 - [TD-01M7CQJ8XAM4Z2AAKZ4CJ15V1Z](TD-01M7CQJ8XAM4Z2AAKZ4CJ15V1Z.md) (bug, medium): memory-knowledge-gates AC-48 coverage gate is red on main and on every branch
 - [TD-01M7CQJ8CR8939DEP31FWJZZN4](TD-01M7CQJ8CR8939DEP31FWJZZN4.md) (gap, low): baori.config.ts env reads made through an imported helper are not named by the build
 - [TD-01M7CQJ7W62WSZNTAZP6HXZ1CK](TD-01M7CQJ7W62WSZNTAZP6HXZ1CK.md) (bug, medium): A pending repeat claim left by a crashed start blocks its key with 409 for the whole 72h window
@@ -28,11 +32,9 @@
 - [TD-01M75WA9GXY3DEDHNY4TN1RQQT](TD-01M75WA9GXY3DEDHNY4TN1RQQT.md) (gap, medium): One signing secret per connection, no rotation overlap
 - [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) (follow-up, medium): Returning a run's output on the way in
 - [TD-01M75N55C4ZXMNY80EYXS3C2S3](TD-01M75N55C4ZXMNY80EYXS3C2S3.md) (gap, low): MCP servers over stdio are not supported
-- [TD-01M75N51V1SEXHWX8P66NCJ2NN](TD-01M75N51V1SEXHWX8P66NCJ2NN.md) (follow-up, medium): API description tools and package tools other than a source's reads have no live HTTP executor
 - [TD-01M72PCS3N0KN4EEN80WCRY85J](TD-01M72PCS3N0KN4EEN80WCRY85J.md) (bug, low): Not-JSON 200 answers release their reservation instead of settling at most cost
 - [TD-01M70H56BQ0Y937888N77NGT7G](TD-01M70H56BQ0Y937888N77NGT7G.md) (follow-up, low): The refund manifest's PAYMENTS_KEY secret names a host no connection lists
 - [TD-01M70H55N7S53CZ5KQ5CHD0QBT](TD-01M70H55N7S53CZ5KQ5CHD0QBT.md) (follow-up, low): baori dev does not refuse to start in live mode on a grey granted connection
-- [TD-01M70H54Z36AZN3H3CT0Z9SHPJ](TD-01M70H54Z36AZN3H3CT0Z9SHPJ.md) (follow-up, medium): Live egress enforcement beyond the host list, with http timeouts, retries and idempotency
 - [TD-01M70H548W7G7P6ARKD2EFTNX0](TD-01M70H548W7G7P6ARKD2EFTNX0.md) (follow-up, low): The living view draws no connection dots
 - [TD-01M70H53JG3PHFSRKF1N0XNM0T](TD-01M70H53JG3PHFSRKF1N0XNM0T.md) (follow-up, low): Usage families that name a connection: storage, memory, knowledge, cache
 - [TD-01M6X5XEZYAD08VERY0FTEV4XQ](TD-01M6X5XEZYAD08VERY0FTEV4XQ.md) (follow-up, low): The journey drawing's start says A ticket arrives for every agent
@@ -89,22 +91,20 @@
 - [TD-01M6JMVCJNTQHQ0CX8VCKHEV1T](TD-01M6JMVCJNTQHQ0CX8VCKHEV1T.md) (bug, low): A later approval's lowering is refused against an earlier binding
 - [TD-01M6HPC966Q15FREJTJAR7MFRH](TD-01M6HPC966Q15FREJTJAR7MFRH.md) (follow-up, low): Unique refusal says already done for a write that failed
 - [TD-01M6HPC8NNCVAFSVRF8NWQ3WPQ](TD-01M6HPC8NNCVAFSVRF8NWQ3WPQ.md) (gap, low): The secret test cannot fail while the guard reads no secret
-- [TD-01M6HPC85528Z041Z796RKFK3V](TD-01M6HPC85528Z041Z796RKFK3V.md) (gap, medium): A settled write's output does not have the tool's shape
 - [TD-01M6HPC7MPSDYMKKRAXAC8NJTJ](TD-01M6HPC7MPSDYMKKRAXAC8NJTJ.md) (gap, low): events.json does not declare by on write.reconciled or unverified names
 - [TD-01M6HPC74EAFP5MTPM8XJMKA34](TD-01M6HPC74EAFP5MTPM8XJMKA34.md) (bug, low): Approvals of ended runs stay answerable; events after RUN_FINISHED keep the stream open
 - [TD-01M6HPC6M2YEGW0RZM54FD4EV3](TD-01M6HPC6M2YEGW0RZM54FD4EV3.md) (bug, medium): POST /api/events blocks behind any run being driven
-- [TD-01M6HPC6442RSCZHFHGAGKVQT6](TD-01M6HPC6442RSCZHFHGAGKVQT6.md) (follow-up, medium): Worker client's 30s timeout caps longer step timeouts
 <!-- paqad:tech-debt:end -->
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 95 open, 76 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 95 open, 80 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | --- | --- |
 | high | 0 |
-| medium | 23 |
-| low | 72 |
+| medium | 20 |
+| low | 75 |
 
 ## Re-rated as features
 
@@ -117,7 +117,4 @@ These stay open as follow-up (feature): each is a feature still to build, not ha
 - [TD-01M77BT3214FWK9ABX7A34PQBY](TD-01M77BT3214FWK9ABX7A34PQBY.md) follow-up (feature), medium: The Teams approval channel driver on the same seam
 - [TD-01M75WAAN0CK93VPY07MDTYH2X](TD-01M75WAAN0CK93VPY07MDTYH2X.md) follow-up (feature), medium: Connector event triggers
 - [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) follow-up (feature), medium: Returning a run's output on the way in
-- [TD-01M75N51V1SEXHWX8P66NCJ2NN](TD-01M75N51V1SEXHWX8P66NCJ2NN.md) follow-up (feature), medium: API description tools and package tools other than a source's reads have no live HTTP executor
-- [TD-01M70H54Z36AZN3H3CT0Z9SHPJ](TD-01M70H54Z36AZN3H3CT0Z9SHPJ.md) follow-up (feature), medium: Live egress enforcement beyond the host list, with http timeouts, retries and idempotency
 - [TD-01M6TWBPZVVWACE7A3FR5DWQ1W](TD-01M6TWBPZVVWACE7A3FR5DWQ1W.md) follow-up (feature), medium: The user and client (OAuth) auth kinds
-- [TD-01M6HPC6442RSCZHFHGAGKVQT6](TD-01M6HPC6442RSCZHFHGAGKVQT6.md) follow-up (feature), medium: Worker client's 30s timeout caps longer step timeouts
