@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "connections": {
+    "calendar": {
+      "driver": "calendar",
+      "settings": {},
+      "env": [
+        {
+          "setting": "clientId",
+          "key": "CALENDAR_CLIENT_ID",
+          "fallback": false
+        },
+        {
+          "setting": "clientSecret",
+          "key": "CALENDAR_CLIENT_SECRET",
+          "fallback": false
+        }
+      ],
+      "hosts": ["accounts.example.com", "calendar.example.com"],
+      "signIn": {
+        "kind": "person",
+        "authorize": "https://accounts.example.com/oauth/authorize",
+        "token": "https://accounts.example.com/oauth/token",
+        "revoke": "https://accounts.example.com/oauth/revoke",
+        "scopes": ["https://calendar.example.com/read"],
+        "query": "access_token",
+        "expires": 3600
+      },
+      "endUser": true
+    },
+    "drive": {
+      "driver": "drive",
+      "settings": {},
+      "env": [
+        {
+          "setting": "clientId",
+          "key": "DRIVE_CLIENT_ID",
+          "fallback": false
+        },
+        {
+          "setting": "clientSecret",
+          "key": "DRIVE_CLIENT_SECRET",
+          "fallback": false
+        }
+      ],
+      "hosts": ["accounts.example.com", "drive.example.com"],
+      "signIn": {
+        "kind": "person",
+        "authorize": "https://accounts.example.com/oauth/authorize",
+        "token": "https://accounts.example.com/oauth/token",
+        "revoke": "https://accounts.example.com/oauth/revoke",
+        "scopes": ["https://drive.example.com/read"]
+      }
+    }
+  }
+}

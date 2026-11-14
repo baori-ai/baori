@@ -108,3 +108,15 @@ func TestAc64TheGoSignInAgreesWithTheContractOnRevokeQueryExpiryAndEndUser(t *te
 		t.Fatalf("an end-user mark without a person sign-in must be refused, got %v", err)
 	}
 }
+
+func TestAC64ThePersonSignInExampleLoadsWithItsRevokeAndEndUserMark(t *testing.T) {
+	table, err := connections.Load("../../../packages/contract/examples/connections/connections-person.json")
+	if err != nil {
+		t.Fatalf("loading the person example: %v", err)
+	}
+	calendar, drive := table.Connections["calendar"], table.Connections["drive"]
+	if !calendar.EndUser || drive.EndUser || calendar.SignIn.Kind != connections.SignInPerson ||
+		drive.SignIn.Revoke == "" || calendar.SignIn.Expires != 3600 {
+		t.Fatalf("the person example decoded as %+v and %+v", calendar, drive)
+	}
+}
