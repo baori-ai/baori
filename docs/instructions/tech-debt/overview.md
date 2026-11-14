@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7DT9GQFVQ4HXAY0FJPSEJ68](TD-01M7DT9GQFVQ4HXAY0FJPSEJ68.md) (gap, low): On fakes a per-person fake answers without the guard checking the sign-in
 - [TD-01M7GQ4K8Y1C4E7G9J2M5Q8T0W](TD-01M7GQ4K8Y1C4E7G9J2M5Q8T0W.md) (gap, low): A live connector call is reported as a guard log record, not a run event
 - [TD-01M7GQ4JRX3D9F6H0K2M5P8S1V](TD-01M7GQ4JRX3D9F6H0K2M5P8S1V.md) (gap, low): The build's MCP pin call does not cross the fence
 - [TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA](TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA.md) (follow-up, medium): The live vendor smoke tests have not been run against the vendors
@@ -15,7 +16,6 @@
 - [TD-01M7AQ8TP1SJ5C8BKCFR88X0NY](TD-01M7AQ8TP1SJ5C8BKCFR88X0NY.md) (gap, medium): knowledge:sync plans no re-read when a set's embedding model changes
 - [TD-01M7AJ47DABEASZHW6GK1HCNFP](TD-01M7AJ47DABEASZHW6GK1HCNFP.md) (gap, low): A set pinned to an embedding model builds when no driver declares meaning
 - [TD-01M79Y6NJSQ8DF9DYAG9QNYEFW](TD-01M79Y6NJSQ8DF9DYAG9QNYEFW.md) (gap, low): Doctor on a Postgres store migrates its schema when it reads the version
-- [TD-01M79Y6NJRDMKEDGJGMCTGR7JR](TD-01M79Y6NJRDMKEDGJGMCTGR7JR.md) (risk, low): A Postgres server that asks for a clear-text password gets one, inside TLS only by default
 - [TD-01M79Y6NJQ6W819X0VXB99MPER](TD-01M79Y6NJQ6W819X0VXB99MPER.md) (gap, low): Finished runs are kept with no time limit
 - [TD-01M79Y6NJPY72SC1T21GGKSCCB](TD-01M79Y6NJPY72SC1T21GGKSCCB.md) (gap, low): No copy of an embedded store into Postgres
 - [TD-01M79Y6NJNBF22KC2AZSNR3VX2](TD-01M79Y6NJNBF22KC2AZSNR3VX2.md) (gap, medium): Runs found running at start are shown interrupted and not resumed

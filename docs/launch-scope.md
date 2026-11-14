@@ -21,7 +21,7 @@ Updated on 12 November 2026: the memory and knowledge contracts (L4) are designe
 | L7 | About thirty connectors, and community publishing | The connector conformance suite, the make command for a package, the "support this with Baori" workflow of section 6, and a listing of verified packages | Section 6 of the requirements describes it; none of it is built | Thirty connectors pass the suite, and a package from outside this repository is listed |
 | L8 | Finding a bad run | The guard serves run search (by agent, status, error code and time) and cost per run. The receipt carries each eval's name, score and threshold | Run pages and cost events exist; search does not; the receipt is not built | A failed run is found by its error code in two clicks, in the console and in Egret's production view |
 | L9 | Approvals in Slack and Teams | The two channel packages of section 7.7, with buttons for low and medium risk | Partly built: Slack cards and answers through the customer's own app, on fakes end to end; Teams pending | An approval answered in each channel moves the run, and the same person in two channels counts once |
-| L10 | Sign-in for tools per end user | A connection that belongs to one end user. The guard holds that person's token; the sign-in page is served by the console | Not started. Connections hold the owner's keys only | Below |
+| L10 | Sign-in for tools per end user | A connection that belongs to one end user. The guard holds that person's token; the sign-in page is served by the guard at the console address | Built: the guard's hosted sign-in, per installation and per end user, with custody, refresh and withdrawal; the calendar demo runs on fakes | Below |
 
 ## L1 in detail: the three layers of connectors
 
@@ -55,7 +55,7 @@ Since 12 November 2026 both contracts are designed: [memory and knowledge: the c
 
 ## L10 in detail: sign-in for tools per end user
 
-- A connection can be marked as belonging to the end user. Each end user signs in to the outside tool once, on a page the console serves.
+- A connection can be marked as belonging to the end user. Each end user signs in to the outside tool once, on a page the guard serves at the console address (`--console`, which defaults to the guard's own address, so both readings hold).
 - The guard stores that person's token, keyed by tenant and actor. The worker never sees it.
 - A tool call uses the token of the run's actor. When that person has not signed in, the call is refused with a sentence and the address of the sign-in page.
 - A person can withdraw their sign-in, and the owner can withdraw anyone's.

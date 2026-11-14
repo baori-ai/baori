@@ -41,3 +41,17 @@ Request bodies are at most 1 MiB, and unknown fields are refused with 400. Keys 
 | `POST /api/runs/{id}/budget` | `{id}` is a run parked at its budget; requires `by` and either `raise` (the new limit) or `stop: true` | 200 `{runId, stopped}`; 400 for neither or both, or a raise not above the spend so far or above `park.most`; 404; 409 when the run already moved on |
 | `POST /api/events` | `name`, optional `source`, `runId`, `payload`; delivers an outside event | 200 `{delivered}`; 403 unless the connection is from loopback |
 | `GET /api/outbox` | The local outbox | 200 |
+
+## Sign-in pages
+
+A guard that keeps sign-ins (live with `BAORI_MEMORY_KEY` and a durable store, or on fakes) serves its sign-in pages outside the front door, each `no-store`, refusing framing and rate limited per tenant and source. The redirect address is `<console>/sign-in/back`, from `--console` alone. See [the sign-in page](../../../../instructions/connectors/sign-in.md).
+
+| Route | Answer |
+| --- | --- |
+| `GET /sign-in/start?link=<link>` | The start page: the connection, the tool, what Baori may read, a sign-in button and a withdraw button; 410 for a used or expired link |
+| `POST /sign-in/start` | Takes the link once and sends the browser to the vendor, or on fakes straight back |
+| `GET /sign-in/back` | Finishes the sign-in and names the outcome in plain words |
+| `POST /sign-in/withdraw` | Withdraws the sign-in of the link's own person |
+| `GET /sign-in/picker` | The Drive Picker page, for the person who just signed in, once |
+
+`guard store sign-in <link|state|states|list|counts|withdraw|keep>` prints one JSON line for the CLI: a sign-in link, the state of one or every connection, a page of who is signed in, the count of people per connection, a withdrawal, or a test refresh token kept sealed for the ruled opt-in live tests.

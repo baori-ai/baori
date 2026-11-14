@@ -81,6 +81,10 @@ Writes a new connector package from fixed templates into `connector-<name>/` und
 
 These three are described on [the connectors page](../../../../instructions/connectors/README.md) and [the authoring page](../../../../instructions/connectors/authoring.md).
 
+## `baori connect <connection> [--as <person>] [--console <address>]`
+
+Asks the built guard for a personal sign-in address for the connection, prints it first, then waits up to ten minutes for the person to sign in, looking every two seconds. It prints a line naming the connection when they did, or the redirect page's own failure words. `--as` names the person of a connection that belongs to the end user; `--console` is the guard's public address when it is not the default. It never reads the store or a token itself. See [the sign-in page](../../../../instructions/connectors/sign-in.md).
+
 ## `baori make:memory <Name> [--module <module>] [--agent <agent>] [--subject <kind>]` and `baori make:knowledge <Name> [--module <module>] [--agent <agent>]`
 
 Writes one class into the folder of its layer: `app/memory/` or `app/knowledge/` for the whole business, `app/<module>/memory/` or `app/<module>/knowledge/` for a module, and `app/<module>/agents/<agent>/` for one agent. The name is a noun for what is kept, such as `CustomerNotes` or `Policies`; a name ending in `Memory` or `Knowledge`, or the reserved `Conversation`, is refused. A memory gets a subject (`customer` unless `--subject` names another), a purpose sentence, `keepDays = 365` and a shape whose free text has a maximum length; a knowledge set gets a purpose and `from = 'knowledge/<name>'`. A file that is already there stops it and is not touched. It then prints the flow lines and the grant: a memory is recalled before the reply and remembered after it with `.orContinue()`, so a failed note never fails the reply.
