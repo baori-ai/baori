@@ -38,24 +38,26 @@ type outcome struct {
 
 // attempts sends a call as its policy allows. A read retries a transient failure inside the step's time. A write
 // gets one attempt, unless it carries an idempotency key: then it retries a transient failure with the same key and
-// body, and asks once more after an unknown outcome. A write still unknown after that is a plain error, so it parks.
+// body, and asks once more after an unknown outcome. Once any attempt of a write is unknown, the call ends unknown, a
+// plain error so it parks, unless a later answer succeeds and passes the output schema.
 func (e *Executor) attempts(ctx context.Context, c *call) (any, int, error) {
-	reasked := false
+	reasked, unknown := false, false
 	for {
 		c.attempts++
 		got := e.attempt(ctx, c)
 		if got.err == nil {
 			return got.output, got.status, nil
 		}
+		unknown = unknown || got.unknown && c.write()
 		if !again(c, got, &reasked) {
-			return nil, got.status, e.final(c, got)
+			return nil, got.status, final(c, got.err, unknown)
 		}
 		wait := backoff(c.attempts, got.wait)
 		if deadline, set := ctx.Deadline(); set && deadline.Sub(e.now()) <= wait {
-			return nil, got.status, e.final(c, outcome{err: e.timeLimit(c, got.err), unknown: got.unknown})
+			return nil, got.status, final(c, e.timeLimit(c, got.err), unknown)
 		}
 		if err := e.wait(ctx, wait); err != nil {
-			return nil, got.status, e.final(c, outcome{err: e.timeLimit(c, got.err), unknown: got.unknown})
+			return nil, got.status, final(c, e.timeLimit(c, got.err), unknown)
 		}
 	}
 }
@@ -71,17 +73,21 @@ func again(c *call, got outcome, reasked *bool) bool {
 	return got.retry && c.attempts <= c.policy.Retries && (!c.write() || c.reaskable)
 }
 
-// final is the error a call ends with: a write whose outcome is unknown stays a plain error, so it parks; everything
-// else is stated.
-func (e *Executor) final(c *call, got outcome) error {
+// final is the error a call ends with: a write that was unknown at any attempt stays a plain error, so it parks,
+// whatever the later attempts answered; everything else is stated.
+func final(c *call, err error, unknown bool) error {
 	var failure *Failure
-	if errors.As(got.err, &failure) {
-		return failure
+	if !unknown {
+		if errors.As(err, &failure) {
+			return failure
+		}
+		return stated(err)
 	}
-	if got.unknown && c.write() {
-		return got.err
+	if errors.As(err, &failure) {
+		return fmt.Errorf("connection %s: tool %s may have run at an earlier attempt, so its outcome is unknown; "+
+			"the last answer: %s", c.tool.Connection, c.grant, failure.Message)
 	}
-	return stated(got.err)
+	return err
 }
 
 func (e *Executor) timeLimit(c *call, last error) error {

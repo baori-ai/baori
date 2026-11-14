@@ -33,6 +33,8 @@ type Answer struct {
 	Reflect bool
 	// Location redirects to this address with a 302.
 	Location string
+	// Busy sends this answer even for a key already carried out, as a vendor does while that key is in progress.
+	Busy bool
 }
 
 func (a Answer) status() int {

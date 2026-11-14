@@ -85,6 +85,50 @@ func TestAC14AnIdempotentWriteWhoseReaskAlsoDropsParksAfterTwoRequests(t *testin
 	}
 }
 
+func parksOnce(t *testing.T, l *live, err error, requests int) {
+	t.Helper()
+	if err == nil || isStated(err) {
+		t.Errorf("a write unknown at its first attempt must park, got %v", err)
+	}
+	if len(l.server.Seen()) != requests || l.server.Executed() != 1 {
+		t.Errorf("%d requests and one execution, got %d and %d", requests, len(l.server.Seen()), l.server.Executed())
+	}
+}
+
+func TestAC14AReaskAnswered409ForAKeyInProgressParksAndExecutesOnce(t *testing.T) {
+	l := newLive(t, nil)
+	l.server.Script(vendortest.Answer{Execute: true, Drop: true},
+		vendortest.Answer{Status: http.StatusConflict, Body: `{"error":"in progress"}`, Busy: true})
+	_, err := l.run(operation(), t, refundPost, refund())
+	parksOnce(t, l, err, 2)
+}
+
+func TestAC14AReaskAnswered503PastTheRetriesParksAndExecutesOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l := newLive(t, nil)
+		l.server.Script(vendortest.Answer{Execute: true, Drop: true},
+			vendortest.Answer{Status: http.StatusServiceUnavailable, Busy: true})
+		_, err := l.run(operation(), t, refundPost, refund())
+		parksOnce(t, l, err, 3)
+	})
+}
+
+func TestAC14AReaskThatRunsToTheDeadlineParksAndExecutesOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l := newLive(t, nil)
+		l.server.Script(vendortest.Answer{Execute: true, Drop: true}, vendortest.Answer{
+			Status: http.StatusServiceUnavailable, Busy: true, Header: map[string]string{retryHeader: "30"},
+		})
+		ctx, cancel := context.WithTimeout(operation(), 10*time.Second)
+		defer cancel()
+		_, err := l.run(ctx, t, refundPost, refund())
+		parksOnce(t, l, err, 2)
+		if err != nil && !strings.Contains(err.Error(), "time limit") {
+			t.Errorf("the sentence must name the time limit, got %v", err)
+		}
+	})
+}
+
 func TestAC16AReadWaitsAsRetryAfterSaysAndA400IsNotRetried(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		l := newLive(t, nil)
