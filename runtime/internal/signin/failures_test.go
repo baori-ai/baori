@@ -39,11 +39,11 @@ func (b *broken) SaveSignIn(s store.SignIn) error {
 	return b.SignIns.SaveSignIn(s)
 }
 
-func (b *broken) RenewSignIn(s store.SignIn) error {
+func (b *broken) RenewSignIn(s store.SignIn, was string) error {
 	if b.fail["SaveSignIn"] {
 		return errBroken
 	}
-	return b.SignIns.RenewSignIn(s)
+	return b.SignIns.RenewSignIn(s, was)
 }
 
 func (b *broken) ReadSignIn(connection, tenant, actor string) (store.SignIn, error) {
@@ -181,7 +181,8 @@ func TestARenewalThatCannotBeKeptFailsAndANeedsSignInRowRefusesAgain(t *testing.
 		t.Fatalf("want the store failure, got %v", err)
 	}
 	kept.fail["SaveSignIn"] = false
-	_ = r.store.MarkNeedsSignIn(calendar, tenant, ann)
+	read, _ := r.row(calendar, ann)
+	_ = r.store.MarkNeedsSignIn(calendar, tenant, ann, read.Sealed)
 	var refused *Refused
 	if _, err := r.s.Renew(context.Background(), calendar, tenant, ann, used); !errors.As(err, &refused) ||
 		!refused.Again {

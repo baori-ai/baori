@@ -242,10 +242,11 @@ func keptUnderTheKeysKind(t *testing.T, p *signInProject) {
 	}
 	subject := events.Actor{Kind: events.ActorKey, Name: annActor}.Subject()
 	_, bare := opened.ReadSignIn(calendarName, memoryrules.DefaultTenant, annActor)
-	if _, err := opened.ReadSignIn(calendarName, memoryrules.DefaultTenant, subject); err != nil || bare == nil {
+	read, err := opened.ReadSignIn(calendarName, memoryrules.DefaultTenant, subject)
+	if err != nil || bare == nil {
 		t.Fatalf("want the row under %q only, got %v and %v", subject, err, bare)
 	}
-	_ = opened.MarkNeedsSignIn(calendarName, memoryrules.DefaultTenant, subject)
+	_ = opened.MarkNeedsSignIn(calendarName, memoryrules.DefaultTenant, subject, read.Sealed)
 	_ = opened.Close()
 	people := p.must("list", "--connection", calendarName)["people"].([]any)
 	if people[0].(map[string]any)["state"] != signin.StateNeeds {

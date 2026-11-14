@@ -92,15 +92,19 @@ func (s *Service) wait(ctx context.Context) error {
 
 // refresh asks the vendor for a new token. A refusal marks the row as needing sign-in in one write and refuses the
 // call with the address; a vendor that is down refuses the call with a try-again sentence and leaves the row signed in.
-// A rotated refresh token replaces the old one in the same sealed write as the new access token.
+// A rotated refresh token replaces the old one in the same sealed write as the new access token. Both writes land only
+// on the row read: when the person withdrew and signed in again meanwhile, the answer is dropped and the new row used.
 func (s *Service) refresh(ctx context.Context, row rowKey, found store.SignIn, tokens held) (string, error) {
 	answer, err := s.tokens(ctx, row.connection, url.Values{
 		"grant_type": {"refresh_token"}, "refresh_token": {tokens.Refresh},
 	})
 	var refused *refusal
 	if errors.As(err, &refused) {
-		_ = s.cfg.Store.MarkNeedsSignIn(row.connection, row.tenant, row.actor)
 		s.record("refresh-refused", row, "guard", refused.code)
+		if err := s.cfg.Store.MarkNeedsSignIn(row.connection, row.tenant, row.actor, found.Sealed); errors.Is(err,
+			store.ErrNotFound) {
+			return s.replaced(row)
+		}
 		return "", s.refuse(row, true)
 	}
 	if err != nil {
@@ -116,11 +120,19 @@ func (s *Service) refresh(ctx context.Context, row rowKey, found store.SignIn, t
 	if err != nil {
 		return "", err
 	}
+	was := found.Sealed
 	found.Sealed, found.ExpiresAt = sealed, s.expiry(row.connection, answer)
-	if err := s.cfg.Store.RenewSignIn(found); errors.Is(err, store.ErrNotFound) {
-		return "", s.refuse(row, false)
+	if err := s.cfg.Store.RenewSignIn(found, was); errors.Is(err, store.ErrNotFound) {
+		return s.replaced(row)
 	} else if err != nil {
 		return "", err
 	}
 	return renewed.Access, nil
+}
+
+// replaced gives the token of the row as it is now, after a refresh found the row it read withdrawn or signed in
+// again; a row that is gone or needs sign-in refuses the call as any read would.
+func (s *Service) replaced(row rowKey) (string, error) {
+	_, tokens, _, err := s.current(row, "")
+	return tokens.Access, err
 }

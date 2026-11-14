@@ -163,3 +163,68 @@ func TestAC4AHandleThatLosesTheRaceToTheLockTakesTheRenewedTokenAndAsksNothing(t
 		t.Fatal("the row must not be marked as needing sign-in")
 	}
 }
+
+// signedInAgainDuring holds a refresh at the vendor, lets the person withdraw and sign in again, then lets the
+// refresh land, and gives what the call in flight got and the row the new sign-in kept.
+func (r *rig) signedInAgainDuring(withdraw func()) (string, store.SignIn, error) {
+	r.t.Helper()
+	hold := make(chan struct{})
+	r.o.Set(func(s *vendortest.OAuthScript) { s.Hold = hold })
+	r.clock.add(time.Hour)
+	var got string
+	var err error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		got, err = r.s.Token(context.Background(), calendar, tenant, ann)
+	}()
+	synctest.Wait()
+	withdraw()
+	r.o.Set(func(s *vendortest.OAuthScript) { s.Hold = nil })
+	if out := r.signIn(calendar, ann); out.Kind != outcomeSignedIn {
+		r.t.Fatalf("signing in again gave %+v", out)
+	}
+	fresh, _ := r.row(calendar, ann)
+	close(hold)
+	<-done
+	return got, fresh, err
+}
+
+func TestAC66ARefreshThatLandsAfterANewSignInLeavesTheNewRowAndUsesIt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig(t)
+		r.signedIn(calendar, ann)
+		got, fresh, err := r.signedInAgainDuring(func() { _, _ = r.store.DeleteSignIn(calendar, tenant, ann) })
+		kept, _ := r.row(calendar, ann)
+		if kept.Sealed != fresh.Sealed || kept.NeedsSignIn {
+			t.Fatal("a refresh of the withdrawn sign-in overwrote the new one")
+		}
+		now, nowErr := r.s.Token(context.Background(), calendar, tenant, ann)
+		if err != nil || nowErr != nil || got != now || got == "" {
+			t.Fatalf("the call in flight must use the new sign-in, got %q, %v; the row gives %q, %v", got, err, now, nowErr)
+		}
+		r.o.Close()
+		synctest.Wait()
+	})
+}
+
+func TestAC60ARefusedRefreshThatLandsAfterANewSignInDoesNotMarkTheNewRow(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig(t)
+		r.signedIn(calendar, ann)
+		got, fresh, err := r.signedInAgainDuring(func() {
+			if _, werr := r.s.Withdraw(context.Background(), calendar, tenant, ann, ann); werr != nil {
+				t.Fatal(werr)
+			}
+		})
+		kept, _ := r.row(calendar, ann)
+		if kept.Sealed != fresh.Sealed || kept.NeedsSignIn {
+			t.Fatal("a refused refresh of the withdrawn sign-in marked the new one")
+		}
+		if now, _ := r.s.Token(context.Background(), calendar, tenant, ann); err != nil || got != now || got == "" {
+			t.Fatalf("the call in flight must use the new sign-in, got %q, %v", got, err)
+		}
+		r.o.Close()
+		synctest.Wait()
+	})
+}
