@@ -9,7 +9,12 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
+	"github.com/baori-ai/baori/runtime/internal/events"
 )
+
+func annActor() events.Actor {
+	return events.Actor{Kind: events.ActorKey, Name: "ann"}
+}
 
 func refusing(status func(int) int) *recorder {
 	return &recorder{replies: func(_ *http.Request, index int) reply {
@@ -22,7 +27,7 @@ func TestAC26AReadRefusedTwiceAfterItsOneRenewalEndsWithTheSignInSentence(t *tes
 	calls := executor(doer)
 	tokens := &held{}
 	calls.Source.Tokens = tokens
-	ctx := connector.WithActor(context.Background(), "ann")
+	ctx := connector.WithActor(context.Background(), annActor())
 	_, err := calls.Call(ctx, "drive/list-files", map[string]any{})
 	if !errors.Is(err, connector.ErrSignIn) || !strings.Contains(err.Error(), "needs ann to sign in again: open "+
 		"https://g/sign-in") {
@@ -42,7 +47,7 @@ func TestAC26AReadReplaysOnceWithTheRenewedTokenAndSucceeds(t *testing.T) {
 		return http.StatusOK
 	})
 	calls := executor(doer)
-	if _, err := calls.Call(connector.WithActor(context.Background(), "ann"), "drive/list-files",
+	if _, err := calls.Call(connector.WithActor(context.Background(), annActor()), "drive/list-files",
 		map[string]any{}); err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +71,7 @@ func personLive(t *testing.T) (*live, *held) {
 func TestAC71AWriteRefusedWithA401IsRenewedButNotSentAgain(t *testing.T) {
 	l, tokens := personLive(t)
 	l.server.Script(vendortest.Answer{Status: http.StatusUnauthorized})
-	_, err := l.run(connector.WithActor(context.Background(), "ann"), t, messageOut, map[string]any{textField: "hi"})
+	_, err := l.run(connector.WithActor(context.Background(), annActor()), t, messageOut, map[string]any{textField: "hi"})
 	if err == nil || !strings.Contains(err.Error(), "not sent again") || !isStated(err) {
 		t.Fatalf("want the stated not-sent-again sentence, got %v", err)
 	}
@@ -79,7 +84,7 @@ func TestAC26AToolReadIsReplayedOnceAndASecond401GivesTheSignInSentence(t *testi
 	l, tokens := personLive(t)
 	l.server.Script(vendortest.Answer{Status: http.StatusUnauthorized},
 		vendortest.Answer{Status: http.StatusUnauthorized})
-	_, err := l.run(connector.WithActor(context.Background(), "ann"), t, thingGet, map[string]any{"id": "a"})
+	_, err := l.run(connector.WithActor(context.Background(), annActor()), t, thingGet, map[string]any{"id": "a"})
 	if err == nil || !strings.Contains(err.Error(), "needs ann to sign in again") {
 		t.Fatalf("want the sign-in sentence, got %v", err)
 	}
@@ -108,7 +113,8 @@ func TestAC26ASourceReadSignedInTheQueryIsRenewedOnceAndARefusedRenewalStops(t *
 	signIn := personSignIn()
 	signIn.Query = "access_token"
 	calls.Source.Table = driveTable(signIn)
-	if _, err := calls.Call(connector.WithActor(context.Background(), "ann"), listGrant, map[string]any{}); err != nil {
+	ctx := connector.WithActor(context.Background(), annActor())
+	if _, err := calls.Call(ctx, listGrant, map[string]any{}); err != nil {
 		t.Fatal(err)
 	}
 	refusal := errors.New("connection drive needs ann to sign in: open https://g/sign-in")

@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -28,7 +29,7 @@ type Refused struct {
 func (r *Refused) Error() string {
 	whose := "this guard"
 	if r.Actor != store.InstallationActor {
-		whose = r.Actor
+		whose = events.SubjectName(r.Actor)
 	}
 	if r.Again {
 		return fmt.Sprintf("connection %s needs %s to sign in again, because the tool refused to renew the sign-in: "+
@@ -51,6 +52,9 @@ func (s *Service) rowOf(connection, tenant, actor string) rowKey {
 }
 
 func (s *Service) refuse(row rowKey, again bool) error {
+	if row.actor == "" {
+		return noPerson(row.connection)
+	}
 	address, err := s.MintLink(row.connection, row.tenant, row.actor)
 	if err != nil {
 		return fmt.Errorf("%w: connection %s needs a sign-in, and no sign-in link could be made: %w", ErrNeedsSignIn,
@@ -77,6 +81,9 @@ func (s *Service) open(row rowKey, sealed store.SignIn) (held, error) {
 // token inside the margin is renewed first, once, under the row's lock.
 func (s *Service) Token(ctx context.Context, connection, tenant, actor string) (string, error) {
 	row := s.rowOf(connection, tenant, actor)
+	if row.actor == "" {
+		return "", noPerson(connection)
+	}
 	found, err := s.cfg.Store.ReadSignIn(row.connection, row.tenant, row.actor)
 	if errors.Is(err, store.ErrNotFound) {
 		return "", s.refuse(row, false)
@@ -99,7 +106,18 @@ func (s *Service) Token(ctx context.Context, connection, tenant, actor string) (
 
 // Renew renews a token the vendor answered 401 to, once: a token another run already renewed is given as it is.
 func (s *Service) Renew(ctx context.Context, connection, tenant, actor, used string) (string, error) {
-	return s.renew(ctx, s.rowOf(connection, tenant, actor), used)
+	row := s.rowOf(connection, tenant, actor)
+	if row.actor == "" {
+		return "", noPerson(connection)
+	}
+	return s.renew(ctx, row, used)
+}
+
+// noPerson refuses a call of a connection that belongs to the end user from a run that has no person, a run with no
+// key, a system run or a dev run, which never selects or mints a personal sign-in.
+func noPerson(connection string) error {
+	return fmt.Errorf("%w: connection %s uses the sign-in of the person who runs the agent, and this run has no "+
+		"person; start it with a person's key", ErrNeedsSignIn, connection)
 }
 
 // Refuse gives the sign-in sentence for a call the vendor refused again after its one renewal.

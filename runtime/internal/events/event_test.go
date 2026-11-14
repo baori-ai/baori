@@ -214,3 +214,18 @@ func TestADurationReadBackFromItsJSONKeepsItsMilliseconds(t *testing.T) {
 		t.Fatalf("a duration that is not a number gave %v", err)
 	}
 }
+
+func TestAC6OnlyAPersonHasASubjectAndItCarriesTheActorKind(t *testing.T) {
+	person := events.Actor{Kind: events.ActorKey, Name: "ann"}
+	if person.Person() != "ann" || person.Subject() != "api-key:ann" || events.SubjectName(person.Subject()) != "ann" {
+		t.Fatalf("a person gave %q and %q", person.Person(), person.Subject())
+	}
+	for _, other := range []events.Actor{{Kind: events.ActorSystem, Name: "ann"}, {Kind: events.ActorDev}, {}} {
+		if other.Person() != "" || other.Subject() != "" {
+			t.Fatalf("%+v must have no person", other)
+		}
+	}
+	if events.SubjectName("installation") != "installation" {
+		t.Fatal("a fixed actor is shown as it is")
+	}
+}
