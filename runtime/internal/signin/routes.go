@@ -56,6 +56,7 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("GET "+StartPath, s.startPage)
 	mux.HandleFunc("POST "+StartPath, s.startPost)
 	mux.HandleFunc("GET "+BackPath, s.backPage)
+	mux.HandleFunc("POST "+WithdrawPath, s.withdrawPost)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.limits.allow(memory.DefaultTenant+"\x00"+source(r), s.cfg.Now()) {
 			render(w, http.StatusTooManyRequests, page{

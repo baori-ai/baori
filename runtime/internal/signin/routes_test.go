@@ -61,13 +61,13 @@ func TestAC36TheStartPageNamesTheConnectionTheToolAndWhatBaoriMayReadBeforeTheVe
 			t.Fatalf("AC-47 the start page lacks %q:\n%s", want, text)
 		}
 	}
-	response, _ = r.serve(http.MethodPost, StartPath+"?return_to=https://evil.example", url.Values{"link": {link}})
+	response, _ = r.serve(http.MethodPost, StartPath+"?return_to=https://evil.example", url.Values{linkField: {link}})
 	location := response.Header.Get("Location")
 	if response.StatusCode != http.StatusSeeOther || !strings.HasPrefix(location, "https://"+vendorHost+"/authorize?") ||
 		!strings.Contains(location, url.QueryEscape(public+BackPath)) || strings.Contains(location, "evil") {
 		t.Fatalf("AC-20 the start must send the person to the vendor with the public redirect only, got %q", location)
 	}
-	if response, _ := r.serve(http.MethodPost, StartPath, url.Values{"link": {link}}); response.StatusCode != 410 {
+	if response, _ := r.serve(http.MethodPost, StartPath, url.Values{linkField: {link}}); response.StatusCode != 410 {
 		t.Fatalf("AC-33 a used link must be refused, got %d", response.StatusCode)
 	}
 	if response, _ := r.serve(http.MethodGet, StartPath+"?link=nope", nil); response.StatusCode != 410 {
