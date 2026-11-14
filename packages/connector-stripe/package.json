@@ -57,6 +57,9 @@
     ],
     "scopes": [],
     "version": "2024-06-20",
+    "headers": {
+      "Stripe-Version": "2024-06-20"
+    },
     "encoding": "form",
     "tools": {
       "create-refund": {
