@@ -131,7 +131,7 @@ void test('a connection of a connector package cannot widen its hosts or give it
   }
 })
 
-void test('AC-49: doctor says of a connector package connection that live HTTP calls are not built yet', () => {
+void test('AC-49: doctor says a connector package connection is ready, its tools listed by the guard', () => {
   registerDrivers([asPackageDriver('payments')])
   const connections = {
     payments: { driver: 'payments', settings: {}, env: [], hosts: ['api.payments.example'] },
@@ -140,13 +140,6 @@ void test('AC-49: doctor says of a connector package connection that live HTTP c
   const filled = withPackageHosts({ format: 1, connections }, [])
   const inputs = { granted: new Set<string>(), present: new Set<string>() }
   const [payments, shop] = connectionHealth(filled, inputs)
-  assert.deepEqual(
-    [payments?.state, payments?.missing, payments?.fix],
-    [
-      'grey',
-      ['live HTTP calls are not built yet'],
-      'Play payments on fakes with baori dev. Live HTTP calls come in a later version.',
-    ],
-  )
+  assert.deepEqual([payments?.state, payments?.missing, payments?.fix], ['green', [], null])
   assert.deepEqual([shop?.state, shop?.note], ['green', undefined])
 })

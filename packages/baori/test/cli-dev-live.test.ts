@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -9,6 +9,7 @@ import type { Plan } from '@baori/contract'
 
 import { guardArgs } from '../src/cli/dev/guard-args.js'
 import { goLive, liveSpawn, liveStart } from '../src/cli/dev/live.js'
+import { printLiveTools } from '../src/cli/doctor/doctor-tools.js'
 import { devLiveOf } from '../src/cli/parse-flags.js'
 import { registerDrivers } from '../src/connections/drivers.js'
 import { asDriver, modelDrivers } from '../src/models/registry.js'
@@ -81,7 +82,7 @@ void test('AC-18: without --live the guard starts with the same arguments and en
 void test('AC-16: a grey model connection stops dev --live naming it and its key', () => {
   inBuilt((root, plans) => {
     assert.throws(
-      () => liveStart(root, plans, {}),
+      () => liveStart(root, { plans }, {}),
       (error: Error & { code?: string }) =>
         error.code === 'dev-live-grey' &&
         error.message.includes('anthropic (ANTHROPIC_API_KEY not set)') &&
@@ -92,7 +93,7 @@ void test('AC-16: a grey model connection stops dev --live naming it and its key
 
 void test('AC-17: a green start names each live model in order, the run budget and fakes tools', () => {
   inBuilt((root, plans) => {
-    const live = liveStart(root, plans, { ANTHROPIC_API_KEY: SENTINEL })
+    const live = liveStart(root, { plans }, { ANTHROPIC_API_KEY: SENTINEL })
     assert.deepEqual(live.lines, [
       'Models are live: AI steps spend real tokens. Tools stay on fakes.',
       '  cheap: anthropic:claude-haiku-4-5',
@@ -111,7 +112,7 @@ void test('AC-3: dev --live hands the key to the guard alone and drops it from t
     process.env.ANTHROPIC_API_KEY = SENTINEL
     const io = keep(root)
     try {
-      const live = goLive(root, plans, io)
+      const live = goLive(root, { plans }, io)
       assert.equal(live.keys.ANTHROPIC_API_KEY, SENTINEL)
       assert.equal(process.env.ANTHROPIC_API_KEY, undefined)
       assert.ok(io.lines.length > 0)
@@ -125,8 +126,52 @@ void test('AC-3: dev --live hands the key to the guard alone and drops it from t
 void test('dev --live with no models file says to add config/models.ts', () => {
   inBuilt((root, plans) => {
     rmSync(join(root, '.baori', 'models.json'))
-    assert.throws(() => liveStart(root, plans, {}), /Add config\/models\.ts/u)
+    assert.throws(() => liveStart(root, { plans }, {}), /Add config\/models\.ts/u)
     writeFileSync(join(root, '.baori', 'models.json'), '{"format":2}')
-    assert.throws(() => liveStart(root, plans, {}), /Add config\/models\.ts/u)
+    assert.throws(() => liveStart(root, { plans }, {}), /Add config\/models\.ts/u)
   })
+})
+
+void test('AC-37: with the setting absent dev --live keeps the guard on fakes for every tool', () => {
+  inBuilt((root, plans) => {
+    const live = liveStart(root, { plans }, { ANTHROPIC_API_KEY: SENTINEL })
+    assert.equal(live.flags.includes('--mode'), false)
+    assert.equal(live.tools, undefined)
+    assert.equal(live.lines[0], 'Models are live: AI steps spend real tokens. Tools stay on fakes.')
+  })
+})
+
+void test('AC-38: with dev.liveTools on, dev --live starts the guard live for the granted tools', () => {
+  inBuilt((root, plans) => {
+    const live = liveStart(root, { plans, liveTools: true }, { ANTHROPIC_API_KEY: SENTINEL })
+    assert.deepEqual(live.flags.slice(-2), ['--mode', 'live'])
+    assert.ok(guardArgs(start, live.flags).includes('live'))
+    assert.ok(Array.isArray(live.tools))
+    assert.match(live.lines[0] ?? '', /^Models and tools are live: .* through the fence/u)
+  })
+})
+
+void test('AC-39: dev --live prints the guard answer for each granted tool at start', () => {
+  const root = mkdtempSync(join(tmpdir(), 'baori-live-tools-'))
+  try {
+    const binary = join(root, 'guard')
+    const answer = {
+      tools: [
+        { tool: 'desk/read', live: true, hosts: ['api.desk.example'] },
+        { tool: 'desk/upload', live: false, refused: 'its body is multipart/form-data' },
+        { tool: 'other/read', live: true, hosts: ['b.example'] },
+      ],
+    }
+    writeFileSync(binary, `#!/bin/sh\necho '${JSON.stringify(answer)}'\n`)
+    chmodSync(binary, 0o755)
+    const io = keep(root)
+    printLiveTools(io, binary, { root, granted: ['desk'] })
+    assert.deepEqual(io.lines, [
+      'Tools, as the guard calls them in a live run:',
+      '● live-callable  desk/read (reaches api.desk.example)',
+      '○ not live-callable  desk/upload: its body is multipart/form-data',
+    ])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

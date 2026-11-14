@@ -15,6 +15,7 @@ import { viewPart } from './dev/view-bundle.js'
 import { landingOf, plansFingerprint, watchLanded } from './dev/landed-plans.js'
 import { nextWorker } from './dev/next-worker.js'
 import { goLive, type LiveStart } from './dev/live.js'
+import { printLiveTools } from './doctor/doctor-tools.js'
 import { watchSignals, type Signals } from './dev/signals.js'
 import { settleMs, stopInOrder, supervise } from './dev/supervise.js'
 import { retireDone, workerSetOf, type WorkerSet } from './dev/worker-set.js'
@@ -117,13 +118,15 @@ async function serve(stage: Omit<Stage, 'binary' | 'start' | 'baseline'>): Promi
   const baseline = plansFingerprint(join(built.project.root, plansFolder))
   printBuilt(built.agents, io)
   printDoctor(io, built.project.root)
-  const live = stage.flags.live === true ? goLive(built.project.root, built.plans, io) : undefined
+  const asked = { plans: built.plans, liveTools: built.project.config.dev?.liveTools === true }
+  const live = stage.flags.live === true ? goLive(built.project.root, asked, io) : undefined
   const start = startChoiceOf(built.project)
   writeSamples(projectSamples(built.project), samplesFolder(scratch))
   if (signals.received()) return 0
   io.out('Building the guard. The first build can take a minute.')
   const binary = await seams.buildGuard({ scratch, signal: signals.abort })
   if (signals.received()) return 0
+  if (live?.tools) printLiveTools(io, binary, { root: built.project.root, granted: live.tools })
   const onLog = (line: string): void => {
     io.out(`worker: ${line}`)
   }
