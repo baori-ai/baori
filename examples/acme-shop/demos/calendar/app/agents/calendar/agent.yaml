@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://baori.ai/schema/agent.json
+name: calendar
+version: 1.0.0
+description: Reads the calendar of the person who runs it, after they sign in once.
+owner:
+  team: support
+job: List the signed-in person's own calendar events.
+risk: low
+connections: [calendar:read]
+
+tools:
+  calendar/list-events: read

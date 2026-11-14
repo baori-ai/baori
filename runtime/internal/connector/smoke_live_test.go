@@ -48,7 +48,7 @@ func TestLiveSmokeMakesOneReadThroughTheFence(t *testing.T) {
 	if path := os.Getenv("BAORI_SMOKE_STORE"); path != "" {
 		executor.Source.Tokens = smokeTokens(ctx, t, table, path)
 	}
-	output, err := executor.Run(ctx, tool, input)
+	output, err := executor.Run(connector.WithActor(ctx, os.Getenv("BAORI_SMOKE_ACTOR")), tool, input)
 	if err != nil {
 		t.Fatal(err)
 	}

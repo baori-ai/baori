@@ -1,0 +1,66 @@
+{
+  "name": "@acme-shop/baori-connector-calendar",
+  "version": "0.1.0",
+  "description": "A private example connector for the Acme Shop demo: one read tool listing a person's calendar events, a person sign-in that belongs to the end user, and a fake keyed by the signed-in person. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "files": [
+    "openapi.json",
+    "fake.js"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "calendar",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "CALENDAR_CLIENT_ID",
+      "CALENDAR_CLIENT_SECRET"
+    ],
+    "hosts": [
+      "oauth2.googleapis.com",
+      "www.googleapis.com"
+    ],
+    "scopes": [
+      "calendar.readonly"
+    ],
+    "version": "v3",
+    "encoding": "json",
+    "signIn": {
+      "kind": "person",
+      "authorize": "https://accounts.google.com/o/oauth2/v2/auth",
+      "token": "https://oauth2.googleapis.com/token",
+      "revoke": "https://oauth2.googleapis.com/revoke",
+      "scopes": [
+        "https://www.googleapis.com/auth/calendar.readonly"
+      ],
+      "endUser": true
+    },
+    "tools": {
+      "list-events": {
+        "operation": "listEvents",
+        "access": "read",
+        "scopes": [
+          "calendar.readonly"
+        ],
+        "fields": {
+          "dateTime": "internal",
+          "id": "internal",
+          "items": "internal",
+          "maxResults": "public",
+          "start": "internal",
+          "summary": "personal"
+        }
+      }
+    }
+  }
+}
