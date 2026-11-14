@@ -5,6 +5,7 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/url"
@@ -30,12 +31,22 @@ var ErrUnreachable = errors.New("the store connection cannot be reached")
 // Open connects to the server the url names, verifying its certificate unless the url says otherwise, and migrates the
 // schema forward. The connection name, never the url, is what any sentence shows.
 func Open(ctx context.Context, connection, address string) (*Store, error) {
+	return openWith(ctx, connection, address, dial)
+}
+
+// dial makes the database handle over a parsed url. Tests dial a server held in memory instead, at the driver
+// boundary, so the store is checked offline.
+func dial(config pgx.ConnConfig) *sql.DB {
+	return stdlib.OpenDB(config)
+}
+
+func openWith(ctx context.Context, connection, address string, dial func(pgx.ConnConfig) *sql.DB) (*Store, error) {
 	config, err := pgx.ParseConfig(verified(address))
 	if err != nil {
 		return nil, fmt.Errorf("the store connection %s has a url this guard cannot read; check it in the environment",
 			connection)
 	}
-	db := stdlib.OpenDB(*config)
+	db := dial(*config)
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("%w: %s did not answer or refused to sign in; check that the server is up and the url "+
@@ -86,7 +97,11 @@ type Looked struct {
 
 // Look opens the store as the guard would and reads what doctor shows of it.
 func Look(ctx context.Context, connection, address string) (Looked, error) {
-	s, err := Open(ctx, connection, address)
+	return lookWith(ctx, connection, address, dial)
+}
+
+func lookWith(ctx context.Context, connection, address string, dial func(pgx.ConnConfig) *sql.DB) (Looked, error) {
+	s, err := openWith(ctx, connection, address, dial)
 	if err != nil {
 		return Looked{Current: len(steps())}, err
 	}
