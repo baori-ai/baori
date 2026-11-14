@@ -12,9 +12,6 @@ import (
 const (
 	amountField    = "amount"
 	noteField      = "note"
-	currencyField  = "currency"
-	recipientField = "recipient"
-	expressField   = "express"
 	unseenField    = "unseen"
 	shownField     = "shownOnly"
 	noteText       = "text"

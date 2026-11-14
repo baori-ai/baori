@@ -160,8 +160,7 @@ func eventRequest(t *testing.T, key, remote, body string, headers map[string]str
 	t.Helper()
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, eventPath, strings.NewReader(body))
 	r.Header.Set("Authorization", "Bearer "+key)
-	r.RemoteAddr = remote
-	r.Host = loopHost
+	r.RemoteAddr, r.Host = remote, loopHost
 	r.Header.Set("Content-Type", jsonType)
 	for name, value := range headers {
 		r.Header.Set(name, value)
