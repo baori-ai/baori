@@ -26,7 +26,7 @@ The guard builds the one address the vendor sends the person back to from its co
 
 1. Set the client id and secret in `.env` and run `baori build`.
 2. Register the redirect address `baori doctor` lists with the vendor.
-3. Start the guard, then run `baori connect <connection>`. For a connection that belongs to the end user, add `--as <person>`. Without a browser at hand, it prints the sign-in address first and waits.
+3. Start the guard, then run `baori connect <connection>`. For a connection that belongs to the end user, add `--as <person>`, the name of that person's key. It prints the sign-in address first and waits. While the guard runs it holds the store, so `baori connect` asks that guard for the address: give `--url` when the guard is not at `http://127.0.0.1:4317`, and `--key` with an operator key when it runs live. With no guard running it reads the store itself.
 4. The person opens the address. The start page names the connection, the tool and what Baori will be able to read, and sends them to the vendor only when they press the button.
 5. The person approves at the vendor. The redirect page says they are signed in, and `baori connect` prints a line naming the connection. On a failure it prints the page's own words and nothing changes.
 
@@ -48,9 +48,9 @@ The address carries no vendor value, OAuth state or secret. After the person sig
 ## Withdrawing a sign-in
 
 1. A person opens their sign-in address and presses **Withdraw my sign-in**.
-2. The owner withdraws anyone's with `guard store sign-in withdraw --connection <connection> --actor <person>`; the confirmation names the person by actor id.
+2. The owner withdraws anyone's with `guard store sign-in withdraw --connection <connection> --actor <person>`, naming the person by their key's name; without `--actor` it withdraws every sign-in on the connection. The confirmation names the person. While a guard runs, the command asks that guard, at `--url` or its `--addr`, with the operator key held in the environment variable `--key-env` names, or the dev key on fakes.
 
-Either way the guard calls the vendor's revoke address once when the package declares one, then deletes the row whatever the vendor said, with no soft-deleted copy. The confirmation says when the vendor could not be reached or offers no revoke. Removing a connection or erasing a tenant withdraws every sign-in on it. Each sign-in, refused renewal and withdrawal leaves a guard log record naming who, whose and when, never a token.
+Either way the guard calls the vendor's revoke address once when the package declares one, then deletes the row whatever the vendor said, with no soft-deleted copy. The confirmation says when the vendor could not be reached, offers no revoke, or the guard could not open its own copy to revoke it. Removing a connection or erasing a tenant withdraws every sign-in on it. Each sign-in, refused renewal and withdrawal leaves a guard log record naming who, whose and when, never a token.
 
 ## On fakes
 
@@ -62,7 +62,7 @@ export default {
 }
 ```
 
-A run with no person is refused with `connector-fake-sign-in`. The Acme Shop calendar demo in `examples/acme-shop/tests/support/fixtures/calendar` reads the calendar for two people, and each sees only their own. On fakes the guard does not yet check the sign-in row before the fake answers ([TD-01M7DT9GQFVQ4HXAY0FJPSEJ68](../tech-debt/TD-01M7DT9GQFVQ4HXAY0FJPSEJ68.md)).
+A run with no person is refused with `connector-fake-sign-in`. Live, a run with no person on a connection that belongs to the end user, such as a run with no key, a system run or a dev run, is refused with a sentence that says the run has no person, and no link is minted. The Acme Shop calendar demo in `examples/acme-shop/tests/support/fixtures/calendar` reads the calendar for two people, and each sees only their own. `test/connection-sign-in-demo.test.ts` runs it end to end: a guard on fakes with two named keys, `baori connect --as` for each person while the guard runs, a sign-in on the guard's own pages, a run with each key, and the owner's withdrawal through the running guard. On fakes the guard does not yet check the sign-in row before the fake answers ([TD-01M7DT9GQFVQ4HXAY0FJPSEJ68](../tech-debt/TD-01M7DT9GQFVQ4HXAY0FJPSEJ68.md)).
 
 ## What the owner and Egret see
 
