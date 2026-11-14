@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -24,6 +24,15 @@ const branchBase = (): string => {
 }
 
 const base = branchBase()
+
+const BEFORE = '1cc6cbb90ddb710a910b56cc7c022ef579eb3dcf'
+const RUN = '80a88717af5f98bcc432bc5f0645d36f806705a4'
+
+/** The files run 2 added or edited, named by its fixed commits and not by whatever branch runs this. */
+const runTouched = (): string[] =>
+  git('diff', '--name-only', '--diff-filter=d', BEFORE, RUN)
+    .out.split('\n')
+    .filter((file) => file !== '')
 
 /** The files this change adds or edits against the point it left main, as they stand on disk. */
 const touched = (): string[] =>
@@ -152,20 +161,22 @@ const codeLines = (text: string): number =>
     .map((line) => line.trim())
     .filter((line) => line !== '' && !line.startsWith('//')).length
 
-/** Whether a Go file has over 300 lines of code and more than it had on main. */
+/** Whether a Go file run 2 left with over 300 lines of code has more than it had before run 2. */
 const grewPastLimit = (file: string): boolean => {
-  const now = codeLines(readFileSync(join(root, file), 'utf8'))
-  const onMain = git('show', `${base}:${file}`)
-  return now > 300 && now > (onMain.ok ? codeLines(onMain.out) : 0)
+  const now = codeLines(git('show', `${RUN}:${file}`).out)
+  const before = git('show', `${BEFORE}:${file}`)
+  return now > 300 && now > (before.ok ? codeLines(before.out) : 0)
 }
 
 void test('AC-48: no file this change touches breaks the size limits', async () => {
-  const files = touched()
+  const files = runTouched()
+  assert.ok(files.length > 0, 'run 2 touches no file')
   const eslint = new ESLint({ cwd: root, ruleFilter: ({ ruleId }) => sizeRules.has(ruleId) })
   const scripts = files.filter((file) => /\.(ts|tsx|mjs|js)$/.test(file))
-  const linted: string[] = []
-  for (const file of scripts) if (!(await eslint.isPathIgnored(file))) linted.push(file)
-  const results = await eslint.lintFiles(linted)
+  const results = []
+  for (const filePath of scripts)
+    if (!(await eslint.isPathIgnored(filePath)))
+      results.push(...(await eslint.lintText(git('show', `${RUN}:${filePath}`).out, { filePath })))
   const over = results.flatMap((result) =>
     result.messages.map(
       (message) => `${result.filePath}:${String(message.line)} ${message.ruleId ?? ''}`,
@@ -184,12 +195,20 @@ const coverageFlags = [
 ]
 
 void test('AC-48: each package this change adds gates its tests at 95% coverage', () => {
-  const added = git('diff', '--name-only', '--diff-filter=A', base, '--', 'packages/*/package.json')
+  const added = git(
+    'diff',
+    '--name-only',
+    '--diff-filter=A',
+    BEFORE,
+    RUN,
+    '--',
+    'packages/*/package.json',
+  )
     .out.split('\n')
     .filter((file) => file !== '')
   assert.ok(added.length > 0, 'this change adds no package')
   for (const file of added) {
-    const { scripts } = JSON.parse(readFileSync(join(root, file), 'utf8')) as {
+    const { scripts } = JSON.parse(git('show', `${RUN}:${file}`).out) as {
       scripts: Record<string, string>
     }
     for (const flag of coverageFlags)

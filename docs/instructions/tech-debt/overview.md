@@ -4,7 +4,6 @@
 - [TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA](TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA.md) (follow-up, medium): The live vendor smoke tests have not been run against the vendors
 - [TD-01M7GQ4HDR6Z0S9N2V5B3K8XWE](TD-01M7GQ4HDR6Z0S9N2V5B3K8XWE.md) (gap, low): Header, cookie and multipart parameters and server variables are not called live
 - [TD-01M7D7BWP5ZCZXH629P6Q9HYMK](TD-01M7D7BWP5ZCZXH629P6Q9HYMK.md) (gap, low): The fence lets NAT64, 6to4, IPv4-compatible and other special-use ranges through
-- [TD-01M7CQJ8XAM4Z2AAKZ4CJ15V1Z](TD-01M7CQJ8XAM4Z2AAKZ4CJ15V1Z.md) (bug, medium): memory-knowledge-gates AC-48 coverage gate is red on main and on every branch
 - [TD-01M7CQJ8CR8939DEP31FWJZZN4](TD-01M7CQJ8CR8939DEP31FWJZZN4.md) (gap, low): baori.config.ts env reads made through an imported helper are not named by the build
 - [TD-01M7CQJ7W62WSZNTAZP6HXZ1CK](TD-01M7CQJ7W62WSZNTAZP6HXZ1CK.md) (bug, medium): A pending repeat claim left by a crashed start blocks its key with 409 for the whole 72h window
 - [TD-01M7CQJ7BMHN65QHJB8S5KNPH8](TD-01M7CQJ7BMHN65QHJB8S5KNPH8.md) (bug, medium): Starting a second guard on one spend file settles the other guard's live reservations, so calls count twice
@@ -99,12 +98,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 96 open, 81 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 95 open, 82 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | --- | --- |
 | high | 0 |
-| medium | 20 |
+| medium | 19 |
 | low | 76 |
 
 ## Re-rated as features
