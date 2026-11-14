@@ -132,22 +132,34 @@ func TestAReadIsCalledLiveFromItsRequestBlockSignedInWithTheKeyTakenOut(t *testi
 }
 
 func TestAC4ARedirectIsRefusedAndTheSecondHostGetsNothing(t *testing.T) {
-	for _, grant := range []string{thingGet, refundPost} {
+	for grant, requests := range map[string]int{thingGet: 1, messageOut: 1, refundPost: 2} {
 		l := newLive(t, nil)
 		l.server.Script(vendortest.Answer{Location: "https://other.vendor.test/steal"})
 		_, err := l.run(connector.WithOperation(context.Background(), "op-1"), t, grant,
-			map[string]any{"id": "th_1", chargeField: chargeID})
-		if !isStated(err) || !strings.Contains(err.Error(), "follows no redirect") {
-			t.Errorf("%s: a redirect must fail the step with its sentence, got %v", grant, err)
+			map[string]any{"id": "th_1", chargeField: chargeID, textField: "hi"})
+		if err == nil || !strings.Contains(err.Error(), "follows no redirect") || isStated(err) != (grant == thingGet) {
+			t.Errorf("%s: a redirect must fail a read as stated and leave a write unknown, got %v", grant, err)
 		}
 		for _, seen := range l.server.Seen() {
 			if seen.Host == "other.vendor.test" {
 				t.Errorf("%s: the second host must receive nothing, got %+v", grant, seen)
 			}
 		}
-		if len(l.server.Seen()) != 1 {
-			t.Errorf("%s: exactly one request, got %d", grant, len(l.server.Seen()))
+		if len(l.server.Seen()) != requests {
+			t.Errorf("%s: %d requests, got %d", grant, requests, len(l.server.Seen()))
 		}
+	}
+}
+
+func TestAC4AWriteAnswered303IsUnknownAndParks(t *testing.T) {
+	l := newLive(t, nil)
+	l.server.Script(vendortest.Answer{
+		Status: http.StatusSeeOther, Execute: true,
+		Header: map[string]string{"Location": "https://" + vendorHost + "/v1/refunds/re_1"},
+	})
+	_, err := l.run(operation(), t, messageOut, map[string]any{textField: "hi"})
+	if err == nil || isStated(err) || l.server.Executed() != 1 || len(l.server.Seen()) != 1 {
+		t.Errorf("a write answered 303 must park after one request, got %v and %d", err, len(l.server.Seen()))
 	}
 }
 

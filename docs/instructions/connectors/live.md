@@ -22,7 +22,7 @@ Every live request goes through one fence in the guard:
 
 - Only `https` on a declared port, 443 unless the connection declares `live.ports`. Anything else is refused: `connection <name> may use only https on port [443], not http://...`.
 - The host is looked up once, every address it answers is checked, and the guard dials the checked address itself, so a second lookup cannot move the call. An address on loopback, a private range, link-local, multicast or otherwise off the public internet is refused before a byte is sent: `the host <host> answers a private address, which a live run never reaches`.
-- A redirect is never followed. The step fails and the second host gets nothing.
+- A redirect is never followed, and the second host gets nothing. A read answered with a redirect fails. A write answered with one, such as a 303 after a create, may have executed, so its outcome is `unknown` and the run parks.
 - An answer larger than the connection allows is refused, whether it says its size or streams: `connection <name> answered more than <n> bytes`.
 - No connection setting, config key or `connections.json` key can open loopback. Only the offline test fixtures can.
 
