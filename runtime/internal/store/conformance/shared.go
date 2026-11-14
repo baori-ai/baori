@@ -1,0 +1,80 @@
+package conformance
+
+import (
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+// repeatScope holds the NUL a real scope holds between the caller and the route.
+const repeatScope = "key:k1\x00http /refund"
+
+func shared(t *testing.T, h Harness) {
+	t.Helper()
+	t.Run("22 TD-01M75WA8BM AC-25 of two guards claiming one repeat key exactly one claims it", func(t *testing.T) {
+		s := fresh(t, h)
+		claimRace(t, s, h.second(t, s))
+	})
+	t.Run("23 TD-01M75WA8BM a failed start lets its claim go and a record with a run stays", func(t *testing.T) {
+		claimLetGo(t, fresh(t, h))
+	})
+}
+
+// second gives another handle on the store's database, open beside it, or the store itself when the driver opens one.
+func (h Harness) second(t *testing.T, s store.Store) store.Store {
+	t.Helper()
+	if h.Second == nil {
+		return s
+	}
+	other := h.Second(t, s)
+	t.Cleanup(func() { _ = other.Close() })
+	return other
+}
+
+func claimOf(round int) store.Repeat {
+	return store.Repeat{
+		Scope: repeatScope, Key: fmt.Sprintf("idem-%d", round), Digest: "d", Expires: noon().Add(time.Hour),
+	}
+}
+
+func claimRace(t *testing.T, s, other store.Store) {
+	t.Helper()
+	guards := [2]store.Store{s, other}
+	for round := range rounds {
+		results := race(func(who int) error {
+			held, claimed, err := guards[who].ClaimRepeat(claimOf(round), noon())
+			if err != nil || claimed {
+				return err
+			}
+			if held.Digest != "d" || held.RunID != "" {
+				return fmt.Errorf("the losing claim read %+v, want the pending claim", held)
+			}
+			return errNotClaimed
+		})
+		oneWon(t, round, results, errNotClaimed)
+	}
+}
+
+func claimLetGo(t *testing.T, s store.Store) {
+	t.Helper()
+	if _, claimed, err := s.ClaimRepeat(claimOf(0), noon()); !claimed || err != nil {
+		t.Fatalf("the first claim gave %v and %v", claimed, err)
+	}
+	must(t, s.ForgetRepeat(repeatScope, "idem-0"))
+	if _, claimed, err := s.ClaimRepeat(claimOf(0), noon()); !claimed || err != nil {
+		t.Fatalf("the key was not free again after its claim was let go: %v and %v", claimed, err)
+	}
+	started := claimOf(0)
+	started.RunID = "r1"
+	must(t, s.SaveRepeat(started))
+	must(t, s.ForgetRepeat(repeatScope, "idem-0"))
+	held, claimed, err := s.ClaimRepeat(claimOf(0), noon())
+	if claimed || err != nil || held.RunID != "r1" {
+		t.Fatalf("a record with a run was let go: %+v, %v and %v", held, claimed, err)
+	}
+	if _, claimed, err := s.ClaimRepeat(claimOf(0), noon().Add(2*time.Hour)); !claimed || err != nil {
+		t.Fatalf("an expired record still held the key: %v and %v", claimed, err)
+	}
+}

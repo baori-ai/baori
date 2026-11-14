@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"time"
@@ -94,7 +95,7 @@ func (s *Store) Repeat(scope, key string, now time.Time) (store.Repeat, bool, er
 	held := store.Repeat{Scope: scope, Key: key}
 	var expires int64
 	err = s.db.QueryRowContext(s.ctx(), s.q(`SELECT digest, run_id, expires FROM repeats WHERE scope = ? AND rkey = ?`),
-		scope, key).Scan(&held.Digest, &held.RunID, &expires)
+		s.scopeOf(scope), key).Scan(&held.Digest, &held.RunID, &expires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return store.Repeat{}, false, nil
 	}
@@ -111,9 +112,58 @@ func (s *Store) SaveRepeat(record store.Repeat) error {
 		_, err := tx.ExecContext(s.ctx(), s.q(`INSERT INTO repeats (scope, rkey, digest, run_id, expires)
 			VALUES (?, ?, ?, ?, ?)
 			ON CONFLICT (scope, rkey) DO UPDATE SET digest = excluded.digest, run_id = excluded.run_id,
-			expires = excluded.expires`), record.Scope, record.Key, record.Digest, record.RunID, nanos(record.Expires))
+			expires = excluded.expires`), s.scopeOf(record.Scope), record.Key, record.Digest, record.RunID,
+			nanos(record.Expires))
 		return writeErr(err)
 	})
+}
+
+// ClaimRepeat forgets an expired record of the key, then inserts a pending record unless one holds the key, in one
+// transaction, so of two guards on one database exactly one claims it. Otherwise it gives the record that holds it.
+func (s *Store) ClaimRepeat(claim store.Repeat, now time.Time) (store.Repeat, bool, error) {
+	claimed := false
+	err := s.tx(s.ctx(), true, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(s.ctx(), s.q(`DELETE FROM repeats WHERE scope = ? AND rkey = ? AND expires <= ?`),
+			s.scopeOf(claim.Scope), claim.Key, nanos(now))
+		if err != nil {
+			return writeErr(err)
+		}
+		done, err := tx.ExecContext(s.ctx(), s.q(`INSERT INTO repeats (scope, rkey, digest, run_id, expires)
+			VALUES (?, ?, ?, '', ?) ON CONFLICT (scope, rkey) DO NOTHING`),
+			s.scopeOf(claim.Scope), claim.Key, claim.Digest, nanos(claim.Expires))
+		if err != nil {
+			return writeErr(err)
+		}
+		inserted, err := done.RowsAffected()
+		claimed = inserted == 1
+		return writeErr(err)
+	})
+	if err != nil || claimed {
+		claim.RunID = ""
+		return claim, claimed, err
+	}
+	held, found, err := s.Repeat(claim.Scope, claim.Key, now)
+	if err == nil && !found {
+		err = fmt.Errorf("%w: the repeat key was claimed and let go at once", ErrWrite)
+	}
+	return held, false, err
+}
+
+// ForgetRepeat drops the pending claim of a repeat key whose run did not start.
+func (s *Store) ForgetRepeat(scope, key string) error {
+	return s.tx(s.ctx(), true, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(s.ctx(), s.q(`DELETE FROM repeats WHERE scope = ? AND rkey = ? AND run_id = ''`),
+			s.scopeOf(scope), key)
+		return writeErr(err)
+	})
+}
+
+// scopeOf gives a repeat scope as the engine keeps it: as it is, or as hex where text refuses its NUL.
+func (s *Store) scopeOf(scope string) string {
+	if !s.d.HexScopes {
+		return scope
+	}
+	return "hex:" + hex.EncodeToString([]byte(scope))
 }
 
 // TagSubject records that a run touched a subject, once.

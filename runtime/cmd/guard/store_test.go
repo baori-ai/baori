@@ -218,3 +218,21 @@ func TestAC43AnUnreachablePostgresStoreSaysWhyMeaningIsOffAndNeverPrintsItsAddre
 		t.Fatalf("guard store printed the connection string: %s", out.String())
 	}
 }
+
+func TestTD01M75WA8BMAc30AGuardWithNoDurableStoreWarnsOnceAtStart(t *testing.T) {
+	inProject(t, "storage/\n")
+	for chosen, warnings := range map[string]int{storeMemory: 1, embedded.DefaultPath: 0} {
+		var logged bytes.Buffer
+		s := servingOn(chosen)
+		s.logger = slog.New(slog.NewTextHandler(&logged, nil))
+		opened, err := startStore(context.Background(), &s)
+		if err != nil {
+			t.Fatalf("%s: start: %v", chosen, err)
+		}
+		_ = opened.Close()
+		got := strings.Count(logged.String(), "neither shared with another guard nor kept across a restart")
+		if got != warnings {
+			t.Errorf("%s: got %d warnings in %q, want %d", chosen, got, logged.String(), warnings)
+		}
+	}
+}

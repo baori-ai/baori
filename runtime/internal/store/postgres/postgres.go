@@ -42,7 +42,7 @@ func Open(ctx context.Context, connection, address string) (*Store, error) {
 			"in the environment is right", ErrUnreachable, connection)
 	}
 	opened, err := sqlstore.New(ctx, db, connection, sqlstore.Dialect{
-		Steps: steps(), Numbered: true,
+		Steps: steps(), Numbered: true, HexScopes: true,
 		ForUpdate: " FOR UPDATE", Words: words(), Meaning: meaning(),
 	})
 	if err != nil {

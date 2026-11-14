@@ -68,16 +68,44 @@ func (m *Store) Repeat(scope, key string, now time.Time) (store.Repeat, bool, er
 func (m *Store) SaveRepeat(record store.Repeat) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.repeats.save(record)
+	return nil
+}
+
+func (b *repeatBook) save(record store.Repeat) {
 	id := repeatID(record.Scope, record.Key)
-	if found, held := m.repeats.records[id]; held {
+	if found, held := b.records[id]; held {
 		found.Value = record
-		m.repeats.order.MoveToBack(found)
-		return nil
+		b.order.MoveToBack(found)
+		return
 	}
-	for len(m.repeats.records) >= m.repeats.cap {
-		m.repeats.dropOldest()
+	for len(b.records) >= b.cap {
+		b.dropOldest()
 	}
-	m.repeats.records[id] = m.repeats.order.PushBack(record)
+	b.records[id] = b.order.PushBack(record)
+}
+
+// ClaimRepeat claims a repeat key with a pending record when no live record holds it, under the store's one lock.
+func (m *Store) ClaimRepeat(claim store.Repeat, now time.Time) (store.Repeat, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.repeats.sweep(now)
+	found, held := m.repeats.records[repeatID(claim.Scope, claim.Key)]
+	if held && now.Before(m.repeats.recordOf(found).Expires) {
+		return m.repeats.recordOf(found), false, nil
+	}
+	claim.RunID = ""
+	m.repeats.save(claim)
+	return claim, true, nil
+}
+
+// ForgetRepeat drops the pending claim of a repeat key, and leaves a record that has its run.
+func (m *Store) ForgetRepeat(scope, key string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if found, held := m.repeats.records[repeatID(scope, key)]; held && m.repeats.recordOf(found).RunID == "" {
+		m.repeats.forget(found)
+	}
 	return nil
 }
 
