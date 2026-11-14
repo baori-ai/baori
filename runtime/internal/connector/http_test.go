@@ -13,6 +13,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
+	"github.com/baori-ai/baori/runtime/internal/events"
 )
 
 const (
@@ -140,7 +141,7 @@ func (h *held) Token(_ context.Context, connection, tenant, actor string) (strin
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.asked = append(h.asked, connection+"/"+tenant+"/"+actor)
-	return mintedValue + actor, h.refuse
+	return mintedValue + events.SubjectName(actor), h.refuse
 }
 
 func (h *held) Renew(ctx context.Context, connection, tenant, actor, _ string) (string, error) {
@@ -151,7 +152,8 @@ func (h *held) Renew(ctx context.Context, connection, tenant, actor, _ string) (
 }
 
 func (h *held) Refuse(connection, _, actor string) error {
-	return errors.New("connection " + connection + " needs " + actor + " to sign in again: open https://g/sign-in")
+	return errors.New("connection " + connection + " needs " + events.SubjectName(actor) +
+		" to sign in again: open https://g/sign-in")
 }
 
 func (h *held) Secrets(string, string, string) []string {
@@ -193,11 +195,11 @@ func TestAC35AC65TheRunsActorChoosesTheTokenAndAQueryDeclarationSendsItThere(t *
 	calls.Source.Table = driveTable(signIn)
 	tokens := &held{}
 	calls.Source.Tokens = tokens
-	ctx := connector.WithActor(context.Background(), "ann")
+	ctx := connector.WithActor(context.Background(), annActor())
 	if _, err := calls.Call(ctx, "drive/list-files", map[string]any{"actor": "bob"}); err != nil {
 		t.Fatal(err)
 	}
-	if len(tokens.asked) != 1 || tokens.asked[0] != "drive/default/ann" {
+	if len(tokens.asked) != 1 || tokens.asked[0] != "drive/default/api-key:ann" {
 		t.Fatalf("AC-35 the token must be asked for the run's actor only, got %v", tokens.asked)
 	}
 	sent := doer.sent[0]

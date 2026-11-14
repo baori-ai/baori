@@ -10,6 +10,7 @@ import (
 	"net/http"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/events"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -96,7 +97,14 @@ func parseSignIns(args []string) (signInOptions, error) {
 		return options, fmt.Errorf("guard store sign-in: %w, it takes --store, --store-config, --connections, "+
 			"--console, --addr, --connection, --actor, --after, --limit and --token-env", err)
 	}
+	options.actor, options.after = subjectOf(options.actor), subjectOf(options.after)
 	return options, nil
+}
+
+// subjectOf gives the subject a person named on the command line is kept under, the same a run with that person's key
+// carries.
+func subjectOf(person string) string {
+	return events.Actor{Kind: events.ActorKey, Name: person}.Subject()
 }
 
 func signInService(s serving, table *connections.Table, held store.SignIns) (*signin.Service, error) {
@@ -161,11 +169,11 @@ func listSignIns(held store.SignIns, options signInOptions, tenant string) (any,
 		if row.NeedsSignIn {
 			state = signin.StateNeeds
 		}
-		people = append(people, person{Actor: row.Actor, State: state})
+		people = append(people, person{Actor: events.SubjectName(row.Actor), State: state})
 	}
 	page := map[string]any{"people": people}
 	if len(rows) == limit {
-		page["next"] = rows[len(rows)-1].Actor
+		page["next"] = events.SubjectName(rows[len(rows)-1].Actor)
 	}
 	return page, nil
 }
@@ -191,5 +199,5 @@ func withdrawOf(ctx context.Context, s *signin.Service, options signInOptions, t
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"withdrawn": done.Found, "actor": options.actor, "revoke": done.Revoke}, nil
+	return map[string]any{"withdrawn": done.Found, "actor": events.SubjectName(options.actor), "revoke": done.Revoke}, nil
 }

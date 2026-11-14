@@ -138,6 +138,9 @@ func (s *Service) MintLink(connection, tenant, actor string) (string, error) {
 	if !s.EndUser(connection) {
 		actor = store.InstallationActor
 	}
+	if actor == "" {
+		return "", noPerson(connection)
+	}
 	value, err := randomText(s.cfg.Random, 24)
 	if err != nil {
 		return "", err

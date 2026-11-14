@@ -14,6 +14,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -48,7 +49,7 @@ func TestLiveSmokeMakesOneReadThroughTheFence(t *testing.T) {
 	if path := os.Getenv("BAORI_SMOKE_STORE"); path != "" {
 		executor.Source.Tokens = smokeTokens(ctx, t, table, path)
 	}
-	output, err := executor.Run(connector.WithActor(ctx, os.Getenv("BAORI_SMOKE_ACTOR")), tool, input)
+	output, err := executor.Run(connector.WithActor(ctx, events.Actor{Kind: events.ActorKey, Name: os.Getenv("BAORI_SMOKE_ACTOR")}), tool, input)
 	if err != nil {
 		t.Fatal(err)
 	}
