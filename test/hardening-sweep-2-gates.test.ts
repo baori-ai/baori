@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { readFileSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -100,4 +100,16 @@ void test('AC-37: given the repository after the fix, when npm run knip runs, th
     'packages/contract/src/types.ts',
   ])
   await run('npm', ['run', 'knip'], { cwd: root, maxBuffer: 2 ** 26 })
+})
+
+void test('the tooling tests run the load-timed files alone, after every other file has run together', () => {
+  const read = (file: string): string => readFileSync(join(root, file), 'utf8')
+  const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> }
+  assert.equal(scripts['test:tooling'], 'node scripts/test-tooling.mjs')
+  const script = read('scripts/test-tooling.mjs')
+  const alone = /const ALONE = \[([^\]]*)\]/.exec(script)?.[1] ?? ''
+  const files = [...alone.matchAll(/'([^']+)'/g)].map((found) => found[1] ?? '')
+  assert.deepEqual(files, ['test/guard-load-acceptance.test.ts', 'test/rules-runner.test.ts'])
+  for (const file of files) assert.ok(existsSync(join(root, file)), file)
+  assert.match(script, /'--test-concurrency=1', \.\.\.ALONE/)
 })
