@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 const (
@@ -44,5 +45,30 @@ func TestAC30AC31AValidSettlementIsKeptAndANeedlessOneGivesNothing(t *testing.T)
 	}
 	if kept, err := answering.Settled(json.RawMessage(`{"type":"object"}`), nil); kept != nil || err != nil {
 		t.Errorf("a schema that needs nothing settles as today, got %v %v", kept, err)
+	}
+}
+
+func TestAC30AC31ASettledWriteHasItsOutcome(t *testing.T) {
+	if answering.Outcome(true) != store.OpDone || answering.Outcome(false) != store.OpFailed {
+		t.Error("a write that happened is done and one that did not is failed")
+	}
+}
+
+func TestAC30AC31ASettledWriteKeepsItsOutputOrWhoSettledIt(t *testing.T) {
+	refund := json.RawMessage(refundOutput)
+	if kept, err := answering.Saved(refund, false, "sara", nil); kept != nil || err != nil {
+		t.Errorf("a write that did not happen keeps nothing, got %v %v", kept, err)
+	}
+	if _, err := answering.Saved(refund, true, "sara", nil); !errors.Is(err, answering.ErrSettleOutput) {
+		t.Errorf("a missing output must be refused, got %v", err)
+	}
+	supplied := map[string]any{"id": refundID, amount: 5.0}
+	if kept, err := answering.Saved(refund, true, "sara", supplied); err != nil ||
+		kept.(map[string]any)[amount] != 5.0 {
+		t.Errorf("a valid output must be kept, got %v %v", kept, err)
+	}
+	kept, err := answering.Saved(json.RawMessage(`{"type":"object"}`), true, "sara", nil)
+	if saved, _ := kept.(map[string]any); err != nil || saved["settledBy"] != "sara" || saved["happened"] != true {
+		t.Errorf("with nothing required the saved value names who settled it, got %v %v", kept, err)
 	}
 }

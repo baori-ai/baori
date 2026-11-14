@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -238,8 +240,8 @@ func (e *Engine) settleLocked(runID string, settlement Settlement) (store.Operat
 		return store.Operation{}, fmt.Errorf("run %s has no unknown write %q: %w",
 			runID, settlement.OperationID, ErrNotParked)
 	}
-	op, outcome := ops[at], settledOutcome(settlement)
-	output, err := r.settledOutput(op, settlement)
+	op, outcome := ops[at], answering.Outcome(settlement.Happened)
+	output, err := answering.Saved(r.stepOutput(op.Path), settlement.Happened, settlement.By, settlement.Output)
 	if err == nil {
 		err = e.options.Store.UpdateOperation(op.ID, store.Outcome{Status: outcome})
 	}
@@ -314,4 +316,19 @@ func (e *Engine) recordCards(shown cardsShown, sent []CardSent) {
 		}
 		e.options.Hub.Notify(shown.runID)
 	}
+}
+
+// stepOutput is the output schema of the step at a path of the run.
+func (r *runner) stepOutput(path string) json.RawMessage {
+	saved, _ := r.result(path)
+	return grant.OutputSchema(r.e.options.Tools, r.atPath(path, saved).step)
+}
+
+// needsOf gives the fields a person settling a parked write as happened supplies: those its output schema requires.
+func (e *Engine) needsOf(runID, path string) []string {
+	r, err := e.load(runID)
+	if err != nil {
+		return nil
+	}
+	return answering.Needs(r.stepOutput(path))
 }

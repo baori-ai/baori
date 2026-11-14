@@ -2,7 +2,6 @@ package engine
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -11,8 +10,6 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
-	"github.com/baori-ai/baori/runtime/internal/engine/answering"
-	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -343,43 +340,4 @@ func (w *writer) park(attempt int) store.StepResult {
 
 func parkedReason(s *plan.Step) string {
 	return "the guard does not know whether " + s.Tool + " took effect"
-}
-
-func settledOutcome(settlement Settlement) string {
-	if settlement.Happened {
-		return store.OpDone
-	}
-	return store.OpFailed
-}
-
-// outputSchema is the output schema of a step: its connector tool's, or the one its plan declares.
-func (r *runner) outputSchema(step *plan.Step) json.RawMessage {
-	if tool, ok := r.e.options.Tools.Find(step.Tool); ok && grant.IsConnector(step) {
-		return tool.Output
-	}
-	return step.Output
-}
-
-// settledOutput is the value saved under a settled write's key: the output a person supplied, checked against the
-// step's output schema, or who settled it when the schema requires nothing. A write that did not happen saves none.
-func (r *runner) settledOutput(op store.Operation, settlement Settlement) (any, error) {
-	if !settlement.Happened {
-		return nil, nil
-	}
-	saved, _ := r.result(op.Path)
-	kept, err := answering.Settled(r.outputSchema(r.atPath(op.Path, saved).step), settlement.Output)
-	if err != nil || kept != nil {
-		return kept, err
-	}
-	return map[string]any{"settledBy": settlement.By, "happened": true}, nil
-}
-
-// needsOf gives the fields a person settling a parked write as happened supplies: those its output schema requires.
-func (e *Engine) needsOf(runID, path string) []string {
-	r, err := e.load(runID)
-	if err != nil {
-		return nil
-	}
-	saved, _ := r.result(path)
-	return answering.Needs(r.outputSchema(r.atPath(path, saved).step))
 }

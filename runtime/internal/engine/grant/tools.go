@@ -1,6 +1,7 @@
 package grant
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -119,4 +120,42 @@ func ReadPinnedAsWrite(tools *connections.Tools, s *plan.Step) error {
 			ErrToolRefused, s.Tool, buildAgain)
 	}
 	return nil
+}
+
+// expresser is a connector that also calls the API description and package tools it expresses.
+type expresser interface {
+	Expresses(tool connections.Tool) error
+}
+
+// ExpressesOf gives the check of the API description and package tools a connector calls, or nil when it calls none.
+func ExpressesOf(connector any) Expresses {
+	if found, ok := connector.(expresser); ok {
+		return found.Expresses
+	}
+	return nil
+}
+
+// Uncallable says why nothing in this guard calls a connector tool: no connector, or an API description or package
+// tool the connector does not express.
+func Uncallable(connector any, tools *connections.Tools, s *plan.Step, input any) error {
+	found, err := Tool(tools, s)
+	if err != nil {
+		return err
+	}
+	expresses := ExpressesOf(connector)
+	if connector == nil || found.Source != connections.SourceMCP && expresses == nil {
+		return fmt.Errorf("%w: tool %s has nothing in this guard that calls it", ErrToolRefused, s.Tool)
+	}
+	if found.Source != connections.SourceMCP {
+		return ExpressedRefusal(tools, s, input, expresses)
+	}
+	return nil
+}
+
+// OutputSchema is the output schema of a step: its connector tool's, or the one its plan declares.
+func OutputSchema(tools *connections.Tools, s *plan.Step) json.RawMessage {
+	if found, ok := tools.Find(s.Tool); ok && IsConnector(s) {
+		return found.Output
+	}
+	return s.Output
 }

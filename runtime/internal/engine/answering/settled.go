@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/schema"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // ErrSettleOutput refuses a settlement of a write as happened whose output is missing a field the step's output
@@ -55,4 +56,25 @@ func Settled(output json.RawMessage, supplied map[string]any) (map[string]any, e
 		return nil, fmt.Errorf("%w: %s", ErrSettleOutput, strings.Join(wrong, "; "))
 	}
 	return supplied, nil
+}
+
+// Outcome is the status a settled write's operation takes: done when it happened, failed when it did not.
+func Outcome(happened bool) string {
+	if happened {
+		return store.OpDone
+	}
+	return store.OpFailed
+}
+
+// Saved is the value kept under a settled write's key: the output a person supplied, checked against the step's
+// output schema, or who settled it when the schema requires nothing. A write that did not happen keeps none.
+func Saved(output json.RawMessage, happened bool, by string, supplied map[string]any) (any, error) {
+	if !happened {
+		return nil, nil
+	}
+	kept, err := Settled(output, supplied)
+	if err != nil || kept != nil {
+		return kept, err
+	}
+	return map[string]any{"settledBy": by, "happened": true}, nil
 }
