@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { basename, extname, join, resolve } from 'node:path'
+import { basename, extname, join, relative, resolve } from 'node:path'
 
 import {
   checkPlan,
@@ -17,6 +17,7 @@ import { runConfig } from './config/run-config.js'
 import type { BaoriConfig } from '../project/define-config.js'
 import { loadProject } from '../project/load-project.js'
 import { buildInChild } from './evaluate/run-child.js'
+import { recheckPlan } from './recheck/plan-declarations.js'
 import { checkOwnGrants } from './memory/grants.js'
 import { checkShapeRecords } from './memory/shape-record.js'
 import { unusedDeclarations, type CompileWarning } from './unused.js'
@@ -89,6 +90,8 @@ export async function compileWithWarnings(options: CompileOptions): Promise<Comp
   const checked = checkPlan(plan)
   if (!checked.ok)
     throw invalidPlan(classOf(options, file), explain(checked.problems).replace(/\n/g, '; '))
+  const subject = `${options.agent} in ${relative(project.root, file)}`
+  recheckPlan(checked.value, project, { agent: options.agent, subject })
   checkShapeRecords(project.root, checked.value)
   return {
     plan: checked.value,

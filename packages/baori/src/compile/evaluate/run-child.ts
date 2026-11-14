@@ -2,11 +2,10 @@ import { relative } from 'node:path'
 
 import type { Connections, ConnectorTools } from '@baori/contract'
 
-import { BuildError } from '../../errors/BuildError.js'
-import { catalogCodes, type CatalogCode } from '../../errors/codes.js'
 import { evaluatorStopped } from '../../errors/flow.js'
 import { besideEvaluate, runSealed } from '../sealed/sealed-node.js'
 import type { BaoriConfig } from '../../project/define-config.js'
+import { problemError } from '../recheck/answered-problem.js'
 import { reasonOf } from './child-failure.js'
 
 /** What the child process loads, where it may read, and how long it may take. */
@@ -22,9 +21,6 @@ export interface ChildTarget {
 }
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor'])
-
-const isCatalog = (code: unknown): code is CatalogCode =>
-  (catalogCodes as readonly unknown[]).includes(code)
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -52,13 +48,14 @@ function answerOf(stdout: string, subject: string): unknown {
   if (!isObject(problem) || typeof problem.message !== 'string') {
     throw evaluatorStopped(subject, 'it did not answer one plan or one problem')
   }
-  if (isCatalog(problem.code)) throw new BuildError(problem.code, problem.message)
-  throw new Error(problem.message)
+  throw problemError(problem as { code?: unknown; message: string }, subject)
 }
 
 /**
  * Builds an agent's plan in a sealed child node process, which alone imports the agent file. The
- * child's stdout is read as untrusted: exactly one JSON value holding a plan or a problem.
+ * child's stdout is read as untrusted: exactly one JSON value holding a plan or a problem. A problem
+ * keeps its code only when the child could honestly give it, and its message is cleaned and capped;
+ * the caller checks a plan again against the declarations it holds itself.
  */
 export async function buildInChild(target: ChildTarget): Promise<unknown> {
   const subject = `${target.agent} in ${relative(target.root, target.file)}`
