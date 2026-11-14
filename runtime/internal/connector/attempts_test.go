@@ -16,7 +16,7 @@ import (
 )
 
 func refund() map[string]any {
-	return map[string]any{"charge": "ch_1", "metadata": map[string]any{"b": "2", "a": []any{"x"}}}
+	return map[string]any{chargeField: chargeID, "metadata": map[string]any{"b": "2", "a": []any{"x"}}}
 }
 
 func operation() context.Context {

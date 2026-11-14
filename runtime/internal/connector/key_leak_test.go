@@ -32,7 +32,7 @@ func leakPaths() map[string]leakPath {
 		"redirect": {grant: thingGet, input: id, answer: vendortest.Answer{Location: "https://other.vendor.test/x"}},
 		"failed block": {
 			grant: messageOut, input: map[string]any{textField: "hi"},
-			answer: vendortest.Answer{Body: `{"ok":false,"error":"channel_not_found"}`},
+			answer: vendortest.Answer{Body: notFound},
 		},
 	}
 }

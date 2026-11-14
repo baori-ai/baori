@@ -1,0 +1,158 @@
+{
+  "format": 1,
+  "tools": {
+    "stripe/create-refund": {
+      "connection": "stripe",
+      "source": "package",
+      "access": "write",
+      "description": "Refunds a charge or a payment intent, in whole or in part.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "charge": {
+            "type": "string",
+            "description": "The id of the charge to refund.",
+            "dataClass": "internal"
+          },
+          "payment_intent": {
+            "type": "string",
+            "description": "The id of the payment intent to refund.",
+            "dataClass": "internal"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The amount in the smallest unit of the currency. The whole charge when left out.",
+            "dataClass": "internal"
+          },
+          "reason": {
+            "type": "string",
+            "enum": ["requested_by_customer", "duplicate", "fraudulent"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["id", "object", "amount", "currency", "created"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "object": {
+            "type": "string",
+            "enum": ["refund"],
+            "dataClass": "public"
+          },
+          "amount": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "currency": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "charge": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "payment_intent": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "reason": {
+            "type": ["string", "null"],
+            "enum": ["requested_by_customer", "duplicate", "fraudulent", null],
+            "dataClass": "internal"
+          },
+          "status": {
+            "type": ["string", "null"],
+            "enum": ["succeeded", "pending", "failed", "canceled", null],
+            "dataClass": "internal"
+          },
+          "created": {
+            "type": "integer",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/v1/refunds",
+      "hash": "sha256:52ebab5c58626d90c37b30231e919bd235fab80172a14ce8712319bdad54ccc9",
+      "request": {
+        "body": "flat",
+        "encoding": "form",
+        "idempotency": {
+          "header": "Idempotency-Key"
+        }
+      }
+    },
+    "slack/post-message": {
+      "connection": "slack",
+      "source": "package",
+      "access": "write",
+      "description": "Posts a message in a channel, or in the thread of a message when thread_ts is given.",
+      "input": {
+        "type": "object",
+        "required": ["channel", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "The id of the channel to post in.",
+            "dataClass": "internal"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The words of the message.",
+            "dataClass": "personal"
+          },
+          "thread_ts": {
+            "type": "string",
+            "description": "The ts of the message to reply to.",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "False when Slack refused the call.",
+            "dataClass": "public"
+          },
+          "error": {
+            "type": "string",
+            "description": "The word Slack gives for why, when ok is false.",
+            "dataClass": "internal"
+          },
+          "channel": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "ts": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/api/chat.postMessage",
+      "hash": "sha256:6919778903556e6e4a33adbecdd4417c0dc0c805bc8b3a0b15d7a721f7bf6484",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "failed": {
+          "field": "ok",
+          "equals": false,
+          "reason": "error"
+        }
+      }
+    }
+  }
+}

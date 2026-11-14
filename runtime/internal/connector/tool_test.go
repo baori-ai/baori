@@ -84,9 +84,9 @@ func newLive(t *testing.T, policy *connections.Live) *live {
 	s := vendortest.New(vendorHost, "other.vendor.test")
 	t.Cleanup(s.Close)
 	table := &connections.Table{Format: 1, Connections: map[string]connections.Connection{payName: {
-		Driver: "stripe", Hosts: []string{vendorHost, "other.vendor.test"}, Server: "https://" + vendorHost,
+		Driver: stripeName, Hosts: []string{vendorHost, "other.vendor.test"}, Server: "https://" + vendorHost,
 		Env:  []connections.EnvKey{{Setting: keySetting, Key: "PAY_KEY"}},
-		Live: policy, Headers: map[string]string{"Stripe-Version": "2024-06-20"},
+		Live: policy, Headers: map[string]string{"Stripe-Version": stripePin},
 	}}}
 	resolver := vendortest.NewResolver().Answer(vendorHost, "203.0.113.10").Answer("other.vendor.test",
 		"203.0.113.11")
@@ -126,7 +126,7 @@ func TestAReadIsCalledLiveFromItsRequestBlockSignedInWithTheKeyTakenOut(t *testi
 	}
 	seen := l.server.Seen()[0]
 	if seen.Path != "/v1/things/th 1" || seen.Query != "expand=a+b" || seen.Header.Get("Authorization") !=
-		"Bearer "+vendorKey || seen.Header.Get("Stripe-Version") != "2024-06-20" || len(seen.Body) != 0 {
+		"Bearer "+vendorKey || seen.Header.Get("Stripe-Version") != stripePin || len(seen.Body) != 0 {
 		t.Errorf("the request must follow the block, got %+v", seen)
 	}
 }
@@ -136,7 +136,7 @@ func TestAC4ARedirectIsRefusedAndTheSecondHostGetsNothing(t *testing.T) {
 		l := newLive(t, nil)
 		l.server.Script(vendortest.Answer{Location: "https://other.vendor.test/steal"})
 		_, err := l.run(connector.WithOperation(context.Background(), "op-1"), t, grant,
-			map[string]any{"id": "th_1", "charge": "ch_1"})
+			map[string]any{"id": "th_1", chargeField: chargeID})
 		if !isStated(err) || !strings.Contains(err.Error(), "follows no redirect") {
 			t.Errorf("%s: a redirect must fail the step with its sentence, got %v", grant, err)
 		}
@@ -226,7 +226,7 @@ func TestAC26AHostilePathValueStaysInItsSegmentOrFailsTheStep(t *testing.T) {
 
 func TestAC44AnAnswerWithTheFailedFieldIsAStatedFailureWithItsReason(t *testing.T) {
 	l := newLive(t, nil)
-	l.server.Script(vendortest.Answer{Body: `{"ok":false,"error":"channel_not_found"}`, Execute: true})
+	l.server.Script(vendortest.Answer{Body: notFound, Execute: true})
 	_, err := l.run(connector.WithOperation(context.Background(), "op-1"), t, messageOut,
 		map[string]any{textField: "hi"})
 	var failure *connector.Failure
