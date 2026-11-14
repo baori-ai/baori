@@ -30,7 +30,7 @@ const spoken = (spec: SourceSpec): string =>
     : `source('${spec.connection ?? ''}', '${spec.location}')`
 
 /** The sources of a set, each checked: a known connection, never looser than the set. */
-export function sourcesOf(request: Request, set: Knowledge): readonly SourceSpec[] {
+function sourcesOf(request: Request, set: Knowledge): readonly SourceSpec[] {
   const cls = request.line.where.cls
   const from = set.from
   const lines: readonly SourceLine[] = from === undefined ? [] : Array.isArray(from) ? from : [from]

@@ -2,7 +2,7 @@ import { UNTRUSTED_STAMP } from '../../../state/story/stamps/stamp-words.js'
 import { beatAt } from '../../../state/story/story-clock.js'
 
 /** What the dot's badge says: a failure being handled, or a run that stopped. */
-export type DotMark = 'failed' | 'stopped' | 'none'
+type DotMark = 'failed' | 'stopped' | 'none'
 
 export interface MarkBeat {
   readonly kind: string

@@ -26,7 +26,7 @@ export interface ChildRoute {
 }
 
 /** Why the child stopped: the file, and the catalog code when the entry API raised it. */
-export interface ChildProblem {
+interface ChildProblem {
   readonly file: string
   readonly code?: string
   readonly message: string

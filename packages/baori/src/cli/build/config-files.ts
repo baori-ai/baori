@@ -15,7 +15,7 @@ import { writeWhole } from './write-whole.js'
 export const connectionsFile = '.baori/connections.json'
 
 /** The compiled approvers, beside the plans folder: the file the guard reads read-only. */
-export const approversFile = '.baori/approvers.json'
+const approversFile = '.baori/approvers.json'
 
 /** The compiled store choice, beside the plans folder: the Postgres connection the guard keeps its store in. */
 export const storeFile = '.baori/store.json'
@@ -59,7 +59,7 @@ export function writeConfigFiles(root: string, compiled: ConfigCompiled): void {
 }
 
 /** The compiled connector tools, beside the plans folder: the file the worker, doctor and the guard read. */
-export const toolsFile = '.baori/tools.json'
+const toolsFile = '.baori/tools.json'
 
 /** The editor's types for connector tool names, beside the plans folder. */
 const toolTypesFile = '.baori/tools.d.ts'

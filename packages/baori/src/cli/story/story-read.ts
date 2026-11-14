@@ -4,7 +4,7 @@ import { storyNoGuard, storyNotFakes, storyRunOpen, storyUnknownRun } from '../.
 import { devBearer } from '../dev/dev-key.js'
 
 /** One run's row in the guard's list, as the view shows it. */
-export interface StoryRow {
+interface StoryRow {
   readonly id: string
   readonly agent: string
   readonly state: string

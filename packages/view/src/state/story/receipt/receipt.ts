@@ -7,7 +7,7 @@ import type { Stamp } from '../stamps/stamp-words.js'
 import { capitalise, cutNear, quoted } from '../words.js'
 import { costWords, timeWords, toldWords, waitedFor } from './receipt-rows.js'
 
-export interface ReceiptRow {
+interface ReceiptRow {
   readonly label: string
   readonly text: string
 }

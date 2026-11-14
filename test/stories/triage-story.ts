@@ -19,12 +19,7 @@ const plantedFolder = join(shop, 'tests', 'support', 'fixtures', 'planted')
 export type Story = Record<string, readonly StreamEvent[] | undefined>
 
 /** The keys a model connection would read, cleared so the story runs as a new shop runs it: with no key. */
-export const keyNames = [
-  'ANTHROPIC_API_KEY',
-  'OPENAI_API_KEY',
-  'MISTRAL_API_KEY',
-  'BAORI_MEMORY_KEY',
-]
+const keyNames = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'MISTRAL_API_KEY', 'BAORI_MEMORY_KEY']
 
 export function withoutKeys(): void {
   for (const name of keyNames) Reflect.deleteProperty(process.env, name)
@@ -41,7 +36,7 @@ interface Ticket {
 export const ticket = (asked: Ticket): Record<string, string> => ({ ...asked, subject: 'Question' })
 
 /** The documents planted in the Drive source of Policies, read from the fixture folder. */
-export function plantedDocuments(): Record<string, string> {
+function plantedDocuments(): Record<string, string> {
   return Object.fromEntries(
     ['gift-cards.md', 'staff.md'].map((name) => [
       name,

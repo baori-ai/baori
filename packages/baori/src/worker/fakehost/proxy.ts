@@ -53,7 +53,7 @@ const unproxied = new Set(['then', 'toJSON', 'constructor'])
  * The client a tool gets for a fake connection: every member the fake has as a function becomes an
  * async member the fake host answers, with JSON arguments and a JSON result.
  */
-export function proxyOf(connection: string, fake: unknown, line: FakeLine): object {
+function proxyOf(connection: string, fake: unknown, line: FakeLine): object {
   return new Proxy(Object.create(null) as object, {
     get: (_, member) => {
       if (typeof member !== 'string' || unproxied.has(member)) return undefined

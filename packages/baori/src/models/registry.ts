@@ -25,7 +25,7 @@ export interface ModelDriver {
 }
 
 /** An embedding model the driver package declares: the size of its vectors and its input price. */
-export interface DeclaredEmbedding {
+interface DeclaredEmbedding {
   readonly dimensions: number
   readonly price: { readonly in: number; readonly currency: string }
 }
