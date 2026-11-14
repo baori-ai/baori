@@ -46,7 +46,7 @@ func (e *Executor) send(
 				return nil, signIn.Refuse(refused.request)
 			}
 			renewed = true
-			if err := signIn.Renew(refused.request); err != nil {
+			if err := signIn.Renew(ctx, refused.request); err != nil {
 				return nil, err
 			}
 			continue

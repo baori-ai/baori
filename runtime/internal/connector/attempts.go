@@ -225,7 +225,7 @@ func (e *Executor) renewed(c *call) outcome {
 		return outcome{status: status, err: stated(c.signIn.Refuse(c.signed))}
 	}
 	c.renewed = true
-	if err := c.signIn.Renew(c.signed); err != nil {
+	if err := c.signIn.Renew(c.signed.Context(), c.signed); err != nil {
 		return outcome{status: status, err: stated(err)}
 	}
 	if c.write() {

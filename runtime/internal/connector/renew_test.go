@@ -125,6 +125,9 @@ type renewRefused struct {
 	err error
 }
 
-func (r *renewRefused) Renew(context.Context, string, string, string, string) (string, error) {
+func (r *renewRefused) Renew(ctx context.Context, _, _, _, _ string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	return "", r.err
 }
