@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const DEBT_DIR = join(import.meta.dirname, '..', 'docs', 'instructions', 'tech-debt')
+export const DEBT_DIR = join(import.meta.dirname, '..', '..', 'docs', 'instructions', 'tech-debt')
 
 export const FEATURE_PREFIXES = [
   'TD-01M75N51V1',
