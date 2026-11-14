@@ -8,6 +8,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
+const settledRefund = `,"by":"sara","output":{"ok":true,"amount":140,"reference":"re_1"}}`
+
 func TestAC34ASettlementWhoseOutputFailsTheSchemaIsAnswered400WithTheEngineSentence(t *testing.T) {
 	s := newSite(t)
 	runID := parkRefund(s)
