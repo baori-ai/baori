@@ -1,17 +1,13 @@
 package door
 
 import (
-	"sync"
+	"fmt"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
-
-// DefaultBuckets is how many buckets a limiter holds at most, so a flood of distinct callers cannot grow it.
-const DefaultBuckets = 100_000
-
-// sweepBatch is how many held buckets one call looks at to drop the full ones, so no call scans them all.
-const sweepBatch = 8
 
 func spanOf(per string) time.Duration {
 	switch per {
@@ -40,88 +36,66 @@ func shapeOf(limit *entries.RateLimit) shape {
 	return shape{interval: spanOf(limit.Per) / time.Duration(limit.Count), burst: burst}
 }
 
-// Limiter is a token bucket per caller per route, kept as the time the bucket is full again: a call spends one token
-// by moving that time one interval on, and is refused while it would sit more than burst minus one intervals ahead.
-// A full bucket is the same as none, so it is dropped, and the limiter never holds more than its cap.
+// Buckets is where a limiter keeps its buckets: the store, which takes a token in one atomic step.
+type Buckets interface {
+	TakeToken(take store.Take) (store.Taken, error)
+}
+
+// Limiter is a token bucket per caller per route. It holds the shape of each route's bucket and asks its store for
+// the bucket, so two guards on one durable store share it and a restart does not refill it.
 type Limiter struct {
-	mu   sync.Mutex
-	full map[string]time.Time
-	cap  int
+	buckets Buckets
 }
 
-// NewLimiter returns a limiter holding no bucket, capped at DefaultBuckets.
+// NewLimiter returns a limiter over buckets held in this process, capped at memory.DefaultBuckets.
 func NewLimiter() *Limiter {
-	return NewLimiterOf(DefaultBuckets)
+	return NewLimiterOf(memory.DefaultBuckets)
 }
 
-// NewLimiterOf returns a limiter that holds at most size buckets.
+// NewLimiterOf returns a limiter over buckets held in this process, at most size of them.
 func NewLimiterOf(size int) *Limiter {
-	return &Limiter{full: map[string]time.Time{}, cap: max(1, size)}
+	held := memory.New()
+	held.LimitBuckets(size)
+	return &Limiter{buckets: held}
+}
+
+// NewStoredLimiter returns a limiter over the buckets of a store.
+func NewStoredLimiter(buckets Buckets) *Limiter {
+	return &Limiter{buckets: buckets}
 }
 
 // Allow spends one token of a caller's bucket on a route and says how long to wait when none is left. A route with no
-// limit always passes.
+// limit always passes, and a store that does not answer passes nothing.
 func (l *Limiter) Allow(key string, route entries.Route, now time.Time) (bool, time.Duration) {
-	return l.take(key, route, now, true)
+	ok, wait, _ := l.take(key, route, now, true)
+	return ok, wait
 }
 
 // Check says whether a caller's bucket on a route holds a token now, and how long to wait when not, spending none.
 func (l *Limiter) Check(key string, route entries.Route, now time.Time) (bool, time.Duration) {
-	return l.take(key, route, now, false)
+	ok, wait, _ := l.take(key, route, now, false)
+	return ok, wait
 }
 
-func (l *Limiter) take(key string, route entries.Route, now time.Time, spend bool) (bool, time.Duration) {
+func (l *Limiter) take(key string, route entries.Route, now time.Time, spend bool) (bool, time.Duration, error) {
 	if route.RateLimit == nil || route.RateLimit.Count <= 0 {
-		return true, 0
+		return true, 0, nil
 	}
 	bucket := shapeOf(route.RateLimit)
-	id := key + "\x00" + route.Kind + "\x00" + route.Address
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.sweep(now)
-	fullAt, held := l.full[id]
-	if !held || fullAt.Before(now) {
-		fullAt = now
+	taken, err := l.buckets.TakeToken(store.Take{
+		ID: key + "\x00" + route.Kind + "\x00" + route.Address, Interval: bucket.interval, Burst: bucket.burst,
+		Now: now, Spend: spend,
+	})
+	if err != nil {
+		return false, 0, fmt.Errorf("%w: taking a rate limit token: %w", ErrStoreDown, err)
 	}
-	ahead := fullAt.Sub(now)
-	room := time.Duration(bucket.burst-1) * bucket.interval
-	if ahead > room {
-		return false, ahead - room
-	}
-	if spend {
-		l.hold(id, fullAt.Add(bucket.interval))
-	}
-	return true, 0
+	return taken.OK, taken.Wait, nil
 }
 
-// hold keeps a bucket, making room first by dropping one held bucket when the limiter is at its cap.
-func (l *Limiter) hold(id string, fullAt time.Time) {
-	if _, held := l.full[id]; !held && len(l.full) >= l.cap {
-		for other := range l.full {
-			delete(l.full, other)
-			break
-		}
-	}
-	l.full[id] = fullAt
-}
-
-// sweep drops up to sweepBatch buckets that are full again by now.
-func (l *Limiter) sweep(now time.Time) {
-	looked := 0
-	for id, fullAt := range l.full {
-		if looked == sweepBatch {
-			return
-		}
-		looked++
-		if !fullAt.After(now) {
-			delete(l.full, id)
-		}
-	}
-}
-
-// Open counts the buckets held now.
+// Open counts the buckets held now, by a store that counts them.
 func (l *Limiter) Open() int {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return len(l.full)
+	if counted, ok := l.buckets.(interface{ Buckets() int }); ok {
+		return counted.Buckets()
+	}
+	return 0
 }

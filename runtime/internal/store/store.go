@@ -47,6 +47,8 @@ type Store interface {
 	ClaimRepeat(claim Repeat, now time.Time) (Repeat, bool, error)
 	// ForgetRepeat drops the pending claim of a repeat key whose run did not start, and leaves a record with a run.
 	ForgetRepeat(scope, key string) error
+	// TakeToken reads a rate limit bucket and, when the take spends, spends one token of it, in one atomic step.
+	TakeToken(take Take) (Taken, error)
 	// SaveCard records an approval card a channel posted, or its new state: one record per approval, connection and
 	// revision.
 	SaveCard(Card) error

@@ -178,7 +178,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	}
 	api := server.New(server.Options{
 		Entries: routes, Clock: s.clock, Env: s.env,
-		Door:   doorOf(s),
+		Door:   doorOf(s, memoryStore),
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
@@ -196,9 +196,9 @@ func storeOf(s serving) store.Store {
 	return s.kept.Store
 }
 
-func doorOf(s serving) *door.Door {
+func doorOf(s serving, held store.Store) *door.Door {
 	live := s.options.mode == engine.ModeLive
-	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: door.NewLimiter(), Live: live}
+	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: door.NewStoredLimiter(held), Live: live}
 }
 
 // refuseOpenRemote refuses --allow-remote while an open route is held, since a proxy makes outside callers look local.

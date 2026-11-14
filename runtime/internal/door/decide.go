@@ -115,7 +115,11 @@ func (d *Door) Admit(route entries.Route, call Call) Verdict {
 	if !verdict.Dev {
 		who = "key:" + verdict.Key.Name
 	}
-	if ok, wait := d.Limiter.Allow(who, route, call.Now); !ok {
+	ok, wait, err := d.Limiter.take(who, route, call.Now, true)
+	if err != nil {
+		return refused(http.StatusServiceUnavailable, StoreDown)
+	}
+	if !ok {
 		over := refused(http.StatusTooManyRequests, "")
 		over.RetryAfter = wait
 		over.Sentence = fmt.Sprintf("Too many calls with this key. Try again in %d seconds.", over.RetrySeconds())

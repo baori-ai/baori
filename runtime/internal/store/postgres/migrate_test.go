@@ -32,6 +32,7 @@ func TestAC4AC22APostgresSchemaBehindMigratesForward(t *testing.T) {
 		exec(t, in, `DROP TABLE `+table)
 	}
 	exec(t, in, `DROP TABLE memory_records`)
+	exec(t, in, `DROP TABLE buckets`)
 	exec(t, in, `UPDATE baori_schema SET version = 1`)
 	found, current, err := postgres.Version(context.Background(), connection, in)
 	if err != nil || found != current || current != s.Current() {
@@ -68,5 +69,27 @@ func TestAC22AnUnreachableServerIsASentenceThatNamesOnlyTheConnection(t *testing
 	if _, err := postgres.Open(context.Background(), connection, "::not a url"); err == nil ||
 		strings.Contains(err.Error(), "not a url") {
 		t.Fatalf("a bad url gave %v", err)
+	}
+}
+
+func TestTD01M75WA8Y1Ac31APostgresStoreStepsDownToVersionThreeWithoutItsBuckets(t *testing.T) {
+	in := schemaIn(t, server(t))
+	s := open(t, in)
+	if err := s.StepDown(context.Background()); err != nil {
+		t.Fatalf("stepping down: %v", err)
+	}
+	_ = s.Close()
+	db, err := sql.Open("pgx", in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	var version int
+	if err := db.QueryRowContext(context.Background(), `SELECT version FROM baori_schema`).Scan(&version); err != nil ||
+		version != 3 {
+		t.Fatalf("the store is at %d (%v), want 3", version, err)
+	}
+	if _, err := db.ExecContext(context.Background(), `SELECT 1 FROM buckets`); err == nil {
+		t.Error("the buckets table outlived the step down")
 	}
 }
