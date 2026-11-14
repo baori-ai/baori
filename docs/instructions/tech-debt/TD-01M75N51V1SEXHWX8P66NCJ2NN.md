@@ -3,7 +3,7 @@ id: "TD-01M75N51V1SEXHWX8P66NCJ2NN"
 title: "API description tools and package tools other than a source's reads have no live HTTP executor"
 kind: "follow-up"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/connector/caller.go"
   - "runtime/internal/engine/grant/tools.go"
@@ -16,7 +16,7 @@ session: "9e15b4bd-9c21-4635-ba84-d4204c626de5"
 created_at: "2026-11-11T15:55:45.853Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by change 01M7D0XX05ZQK2KE6068BS0NDH: the guard calls API description and package tools live, read and write. Tests: TestAReadIsCalledLiveFromItsRequestBlockSignedInWithTheKeyTakenOut, TestAC12AnIdempotentWriteRetriedTwiceExecutesOnceWithOneKeyAndOneBody, TestAC13AStripeRefundDroppedAfterItExecutedIsAskedOnceMoreAndReplayed and TestAC19AC20AnApprovalGatedWriteReachesTheVendorAndReadsTheKeyOnlyAfterTheBoundApproval."
 ---
 
 ## What
@@ -27,4 +27,4 @@ Narrowed in change 01M7AASR0M80JFKT9BB2FXEVKX: the guard's executor (`runtime/in
 
 ## Rating
 
-Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.
+Once re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.

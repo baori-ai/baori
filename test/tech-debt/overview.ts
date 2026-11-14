@@ -4,9 +4,6 @@ import { join } from 'node:path'
 export const DEBT_DIR = join(import.meta.dirname, '..', '..', 'docs', 'instructions', 'tech-debt')
 
 export const FEATURE_PREFIXES = [
-  'TD-01M75N51V1',
-  'TD-01M70H54Z3',
-  'TD-01M6HPC644',
   'TD-01M6TWBPZV',
   'TD-01M77BT3214',
   'TD-01M75WAAN0',
