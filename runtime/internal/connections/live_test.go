@@ -15,7 +15,8 @@ import (
 func TestAC40ANConnectionWithNoLivePolicyKeepsTheSafeDefaults(t *testing.T) {
 	table := &connections.Table{Connections: map[string]connections.Connection{pay: {Driver: stripeDriver}}}
 	policy := table.Policy(pay)
-	if policy.Attempt(context.Background(), time.Now()) != 30*time.Second || policy.Retries != 2 || policy.MaxAnswer != 1<<20 ||
+	attempt := policy.Attempt(context.Background(), time.Now())
+	if attempt != 30*time.Second || policy.Retries != 2 || policy.MaxAnswer != 1<<20 ||
 		!slices.Equal(policy.Ports, []int{443}) || policy.IdempotencyHeader != "" {
 		t.Errorf("the defaults must hold, got %+v", policy)
 	}

@@ -8,7 +8,7 @@ import { buildGuard } from '../guard-process.js'
 import type { Io } from '../io.js'
 
 /** What the guard says of one API description or package tool: live-callable, or its refusal. */
-export interface ToolLine {
+interface ToolLine {
   readonly tool: string
   readonly live: boolean
   readonly hosts?: readonly string[]
