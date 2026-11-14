@@ -190,13 +190,12 @@ void test('AC-29: no changed file holds a code comment', () => {
   assert.deepEqual(findingsOf('code-shape/002-no-code-comments-go.mjs', files), [])
 })
 
-void test('AC-29: the example entries in knip.json are those FR-28 requires', () => {
+void test('AC-29: the example entries in knip.json are those FR-28 requires, with the acme-shop pattern hardening sweep 2 FR-22 fixed', () => {
   const knip = JSON.parse(readFileSync(join(root, 'knip.json'), 'utf8')) as {
     workspaces: Record<string, { entry: string[] }>
   }
   const entry = knip.workspaces['examples/acme-shop']?.entry ?? []
   assert.deepEqual(entry, [
-    'app/agents/*/*.ts',
     'app/*/agents/*/*.ts',
     'app/fakes/*.ts',
     'baori.config.ts',
@@ -207,7 +206,7 @@ void test('AC-29: the example entries in knip.json are those FR-28 requires', ()
   const unmatched = entry.filter(
     (glob) => globSync(glob, { cwd: join(root, 'examples/acme-shop') }).length === 0,
   )
-  assert.deepEqual(unmatched, ['app/agents/*/*.ts'])
+  assert.deepEqual(unmatched, [])
 })
 
 const OLD_PATHS = [
