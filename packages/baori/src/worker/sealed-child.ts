@@ -29,6 +29,8 @@ export interface ChildStart {
   readonly onlyCall?: number
   /** Takes a message the child sends that is not a reply, with how to answer it; true when taken. */
   readonly onAsk?: (message: unknown, reply: (told: unknown) => void) => boolean
+  /** Takes how to kill the child as soon as it is forked, before it is ready. */
+  readonly onFork?: (kill: () => void) => void
 }
 
 const stderrSocket = (child: ChildProcess): Socket => child.stderr as Socket
@@ -77,6 +79,7 @@ function hearReplies(child: ChildProcess, table: CallTable, onAsk: ChildStart['o
 /** Forks the sealed process and waits until it is ready. A dead child is not restarted. */
 export async function startSealedChild(request: ChildStart): Promise<SealedChild> {
   const child = forkSealed(request)
+  request.onFork?.(() => child.kill('SIGKILL'))
   const closed = closing(child, request.onLog)
   const exited = exitOf(child)
   const table =
