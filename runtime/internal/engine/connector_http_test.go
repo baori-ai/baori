@@ -24,6 +24,7 @@ const (
 	payRefund     = "pay/create-refund"
 	payGet        = "pay/get-thing"
 	payPost       = "pay/post-message"
+	thingAnswer   = `{"id":"th_1"}`
 	payGrants     = `["pay:read","pay:write"]`
 	payObject     = `{"type":"object","required":["id"],"properties":{"id":{"type":"string"}}}`
 	payAsk        = `{"id":"large","kind":"approval","title":"Approve it","approvers":["support-lead"],"count":1,` +
@@ -110,7 +111,7 @@ func onVendorEngine(b *bench) *vendorLive {
 func TestALiveReadOfAnAPIDescriptionToolRunsThroughTheGuardAndNeverTheWorker(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		v := onVendorEngine(b)
-		v.vendor.Script(vendortest.Answer{Body: `{"id":"th_1"}`})
+		v.vendor.Script(vendortest.Answer{Body: thingAnswer})
 		runID := b.runToRest(decodePlan(t, grantedPlan(payGrants, payRead)), map[string]any{})
 		expect(t, "status", b.status(runID), store.RunCompleted)
 		expect(t, "output", asText(t, b.stepResult(runID, "thing").Output), `{"id":"th_1"}`)
