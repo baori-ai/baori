@@ -30,7 +30,7 @@
     "test": "npm run test --workspaces --if-present && npm run test:tooling && npm run test:go",
     "test:tooling": "tsx --test test/*.test.ts",
     "test:tap": "NODE_OPTIONS=--test-reporter=tap npm test",
-    "test:go": "cd runtime && go test -race -cover ./...",
+    "test:go": "cd runtime && go test -race -covermode=atomic -coverprofile=coverage.out ./... && cd .. && node scripts/go-coverage-floor.mjs runtime/coverage.out runtime",
     "typecheck": "tsc -b",
     "rules": "node scripts/rules.mjs",
     "lint": "eslint .",

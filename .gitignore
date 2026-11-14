@@ -2,6 +2,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 runtime/bin/
+runtime/coverage.out
 **/.baori/*
 !**/.baori/pinned/
 *.log
