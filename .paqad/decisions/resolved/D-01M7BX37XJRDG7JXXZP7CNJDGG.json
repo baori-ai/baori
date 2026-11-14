@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7BX37XJRDG7JXXZP7CNJDGG",
+  "category": "quality.ratchet_exception",
+  "title": "RL-fc32 flags the suite recorder's own Skip tests, which the 95% Go floor needs",
+  "context": "runtime/internal/suite (added in this change, g5-02) has a recorder that implements suite.T, including Skip, Skipf and SkipNow, so conformance harness checks can be run on broken drivers without failing the real test. suite_test.go calls r.Skip, r.Skipf and r.SkipNow on the recorder to prove a skip is recorded and not passed to the real test. RL-fc32 (005-no-focus-or-skip.mjs) matches any ident.Skip( in a _test.go file and reports 3 high findings, so npm run rules fails. Removing those calls drops the package to 86.1% coverage, below the 95% floor (FR-21). Calling them through method values to hide them from the regex was rejected as evading the rule. No test is skipped in the gate: the calls are on the recorder, not on a testing.T.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Allow it: add runtime/internal/suite/suite_test.go to the rule script's exemptions (or teach it to ignore calls on a suite.T recorder) through the rules workflow",
+      "one_line_preview": "Allow it: add runtime/internal/suite/suite_test.go to the rule script's exemptions (or teach it to ignore calls on a suite.T recorder) through the rules workflow",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Drop Skip, Skipf and SkipNow from the recorder so harnesses skip the real test directly, and lose recorded skips",
+      "one_line_preview": "Drop Skip, Skipf and SkipNow from the recorder so harnesses skip the real test directly, and lose recorded skips",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Leave the finding red and record it as tech debt for the rules owner",
+      "one_line_preview": "Leave the finding red and record it as tech debt for the rules owner",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-14T02:10:01.778Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 27,
+    "none_reason": "No earlier packet is about RL-fc32 or a Go test calling Skip on a recorder; the nearest (coverage floor F9, D-01M7B22VZ) rules on which packages the floor covers, not on this rule."
+  },
+  "chosen": "a",
+  "rationale": "Owner: teach the rule script to ignore Skip calls on the suite recorder (or exempt suite_test.go) through the rules workflow; real t.Skip stays forbidden",
+  "resolved_at": "2026-11-14T07:44:16.337Z",
+  "decision_id": "D-01M7BX37XJRDG7JXXZP7CNJDGG",
+  "fingerprint": "sha256:57aba860fb4c879785fd02059d79bd8742844fdfc6a74faf4acb9682bc998c68",
+  "question": "RL-fc32 flags the suite recorder's own Skip tests, which the 95% Go floor needs",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-12-14T02:10:01.778Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T07:44:16.337Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: teach the rule script to ignore Skip calls on the suite recorder (or exempt suite_test.go) through the rules workflow; real t.Skip stays forbidden"
+  }
+}
