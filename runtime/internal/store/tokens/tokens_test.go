@@ -64,7 +64,7 @@ func TestAC61AStoreThatFailsGivesAnErrorAndNeverAToken(t *testing.T) {
 	errs = append(errs, err)
 	_, err = s.ListSignIns("c", "t", "", 1)
 	errs = append(errs, err)
-	_, err = s.CountSignIns()
+	_, err = s.CountSignIns("t")
 	errs = append(errs, err)
 	_, err = s.LockSignIn("c", "t", "a", "h", now, now)
 	errs = append(errs, err)

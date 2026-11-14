@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -123,6 +124,21 @@ func TestAC46ThePagesAreRateLimitedPerTenantAndSource(t *testing.T) {
 	}
 	if source(&http.Request{RemoteAddr: "no-port"}) != "no-port" || origin("%zz") != "" {
 		t.Fatal("an odd source or address must still be read")
+	}
+}
+
+func TestAC46TheLimiterForgetsSpentWindowsAndKeysByTheGuardsTenant(t *testing.T) {
+	r := newRig(t)
+	r.s.cfg.Tenant = "tenant-2"
+	for i := range 50 {
+		r.s.limits.allow(strconv.Itoa(i), r.clock.Now())
+	}
+	r.clock.add(time.Minute)
+	r.serve(http.MethodGet, StartPath+"?link=x", nil)
+	r.s.limits.mu.Lock()
+	defer r.s.limits.mu.Unlock()
+	if len(r.s.limits.windows) != 1 || r.s.limits.windows["tenant-2\x00192.0.2.1"].count != 1 {
+		t.Fatalf("want only the live window of the guard's tenant, got %v", r.s.limits.windows)
 	}
 }
 

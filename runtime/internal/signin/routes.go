@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -18,6 +17,7 @@ const pageLimit = 20
 type limiter struct {
 	mu      sync.Mutex
 	windows map[string]window
+	swept   time.Time
 }
 
 type window struct {
@@ -32,6 +32,14 @@ func newLimiter() *limiter {
 func (l *limiter) allow(key string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if now.Sub(l.swept) >= time.Minute {
+		for stale, held := range l.windows {
+			if now.Sub(held.start) >= time.Minute {
+				delete(l.windows, stale)
+			}
+		}
+		l.swept = now
+	}
 	held := l.windows[key]
 	if now.Sub(held.start) >= time.Minute {
 		held = window{start: now}
@@ -59,7 +67,7 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("POST "+WithdrawPath, s.withdrawPost)
 	mux.HandleFunc("GET "+PickerPath, s.pickerPage)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !s.limits.allow(memory.DefaultTenant+"\x00"+source(r), s.cfg.Now()) {
+		if !s.limits.allow(s.cfg.Tenant+"\x00"+source(r), s.cfg.Now()) {
 			render(w, http.StatusTooManyRequests, page{
 				Title: "Too many tries",
 				Lines: []string{"Wait a minute, then open the sign-in link again."},

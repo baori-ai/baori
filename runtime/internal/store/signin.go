@@ -67,8 +67,8 @@ type SignIns interface {
 	DeleteSignIns(connection, tenant string) (int, error)
 	// ListSignIns lists a connection's sign-ins in one tenant by actor, those after the actor given, at most limit.
 	ListSignIns(connection, tenant, after string, limit int) ([]SignIn, error)
-	// CountSignIns gives the number of sign-ins of each connection, by connection name.
-	CountSignIns() ([]SignInCount, error)
+	// CountSignIns gives the number of sign-ins of each connection in one tenant, by connection name.
+	CountSignIns(tenant string) ([]SignInCount, error)
 	// LockSignIn takes the refresh lock of a row for the holder until the lease ends, when it is free or its lease
 	// passed, by compare and set, and says whether this call took it.
 	LockSignIn(connection, tenant, actor, holder string, now, until time.Time) (bool, error)
