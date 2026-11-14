@@ -18,6 +18,7 @@ import { answerCall, type PathIndexes } from './answers/index.js'
 import { captureChannel, type SealedChannel } from './channel.js'
 import { loadFakes, useFakes } from './connections.js'
 import { messageOf } from './failures.js'
+import { importFromSnapshot } from './origin-imports.js'
 import { buildIndex } from './path-index.js'
 import { refuseCopies } from './refuse-copies.js'
 
@@ -74,6 +75,7 @@ async function serveOneCall(
 
 async function start(begin: StartMessage['start'], channel: SealedChannel): Promise<void> {
   try {
+    if (begin.origin !== undefined) importFromSnapshot(begin.root, begin.origin)
     if (begin.host === true) await hostFakes(begin.root, begin.fakes, channel)
     else await serveOneCall(begin, channel)
     channel.send({ ready: true } satisfies StartingMessage)

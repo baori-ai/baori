@@ -35,7 +35,7 @@ const stderrSocket = (child: ChildProcess): Socket => child.stderr as Socket
 
 function forkSealed({ scratch, start, onLog }: ChildStart): ChildProcess {
   return fork(sealedEntry(), [], {
-    execArgv: sealedFlags(start.root, scratch),
+    execArgv: sealedFlags(start.root, scratch, start.origin),
     env: { TMPDIR: scratch },
     cwd: start.root,
     serialization: 'json',

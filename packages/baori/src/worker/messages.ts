@@ -29,6 +29,8 @@ export type Fields = Readonly<Record<string, unknown>>
 export interface StartMessage {
   readonly start: {
     readonly root: string
+    /** The project on disk when root is the worker's snapshot of it. */
+    readonly origin?: string
     readonly plans: readonly Plan[]
     readonly fakes: readonly FakeEntry[]
     readonly host?: true
