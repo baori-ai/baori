@@ -31,7 +31,7 @@ func searchTool(output string) connections.Tool {
 func callersOf(t *testing.T, s *server, log *bytes.Buffer) *Callers {
 	t.Helper()
 	logger := slog.New(slog.NewTextHandler(log, nil))
-	return NewCallers(Source{Table: tableOf(s.address, localhost), Env: set(), Logger: logger})
+	return NewCallers(Source{Fence: testFence(), Table: tableOf(s.address, localhost), Env: set(), Logger: logger})
 }
 
 func TestALiveCallGivesTheStructuredContentOrTheTextOfTheAnswer(t *testing.T) {
@@ -126,7 +126,7 @@ func TestAc32ACallWithNoUsableAnswerIsNotAStatedFailureAndIsSentOnce(t *testing.
 
 func TestACallThatCannotLeaveIsAStatedFailure(t *testing.T) {
 	s := newServer(t)
-	source := Source{Table: tableOf(s.address, "mcp.tracker.example"), Env: set()}
+	source := Source{Fence: testFence(), Table: tableOf(s.address, "mcp.tracker.example"), Env: set()}
 	cases := map[string]struct {
 		callers *Callers
 		tool    connections.Tool
@@ -135,7 +135,7 @@ func TestACallThatCannotLeaveIsAStatedFailure(t *testing.T) {
 	}{
 		"a host the connection does not list": {NewCallers(source), searchTool(issuesOutput), nil, "the host is refused"},
 		"a key that is not set": {
-			NewCallers(Source{Table: source.Table, Env: envOf(nil)}), searchTool(issuesOutput), nil,
+			NewCallers(Source{Fence: testFence(), Table: source.Table, Env: envOf(nil)}), searchTool(issuesOutput), nil,
 			"connection tracker needs TRACKER_TOKEN",
 		},
 		"a connection the file does not hold": {NewCallers(Source{Env: set()}), searchTool(issuesOutput), nil, "tracker"},

@@ -64,7 +64,9 @@ func startPinned(t *testing.T, trackerHash string, change func(*server)) started
 	s.notes.answer = s.tracker.answer
 	change(s.tracker)
 	logger := slog.New(slog.NewTextHandler(s.log, nil))
-	source := Source{Table: pinnedTable(s.tracker.address, s.notes.address), Env: set(), Logger: logger}
+	source := Source{
+		Fence: testFence(), Table: pinnedTable(s.tracker.address, s.notes.address), Env: set(), Logger: logger,
+	}
 	s.callers = Pinned(context.Background(), source, pinsOf(trackerHash))
 	return s
 }
@@ -186,7 +188,9 @@ func TestTD01M75EVDNAEveryKindOfChangeIsNamed(t *testing.T) {
 }
 
 func TestTD01M75EVDNAAConnectionWithNoKeyKeepsItsSentenceAndNoLogger(t *testing.T) {
-	source := Source{Table: pinnedTable("http://localhost:1/mcp", "http://localhost:1/mcp"), Env: envOf(nil)}
+	source := Source{
+		Fence: testFence(), Table: pinnedTable("http://localhost:1/mcp", "http://localhost:1/mcp"), Env: envOf(nil),
+	}
 	callers := Pinned(context.Background(), source, nil)
 	_, err := callers.Call(context.Background(), pinnedTool(tracker, searchHash), nil)
 	if err == nil || !strings.Contains(err.Error(), "needs "+tokenKey) {
