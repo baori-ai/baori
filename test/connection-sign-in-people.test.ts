@@ -34,8 +34,22 @@ void test('AC-49: doctor flags a moved redirect address', proven([states], [doct
 void test(
   'AC-50: baori connect prints the sign-in address first, waits and prints the outcome',
   proven(
-    [],
-    [{ file: connect, title: 'AC-50: baori connect prints the sign-in address first, waits' }],
+    [
+      guard('TestAC7AC50TheOwnersCommandsReachTheRunningGuardThatHoldsTheStore'),
+      signin('TestAC7AC50TheOwnersSignInRoutesAnswerAnOperatorAndNeverCarryAToken'),
+      'internal/server/TestAC7TheOwnersSignInRoutesSitBehindTheKeyAndNameAnOperatorAsFull',
+    ],
+    [
+      { file: connect, title: 'AC-50: baori connect prints the sign-in address first, waits' },
+      {
+        file: connect,
+        title: 'AC-7, AC-50: connect hands a running guard address and operator key',
+      },
+      {
+        file: 'test/connection-sign-in-demo.test.ts',
+        title: 'AC-7: the owner withdraws a sign-in through the running guard that holds the store',
+      },
+    ],
   ),
 )
 

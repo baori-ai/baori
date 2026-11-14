@@ -172,3 +172,39 @@ void test('AC-50, AC-48: on a real guard connect waits for the sign-in and docto
   }
   assert.equal(await guardSignIns(mkdtempSync(join(tmpdir(), 'baori-empty-'))), undefined)
 })
+
+void test('AC-7, AC-50: connect hands a running guard address and operator key to the guard binary, the key by its environment', async () => {
+  assert.deepEqual(connectFlagsOf(['cal', '--url', 'http://127.0.0.1:4400', '--key', 'k']), {
+    connection: 'cal',
+    url: 'http://127.0.0.1:4400',
+    key: 'k',
+  })
+  const handed: unknown[] = []
+  const seams = faked(['signed-in'])
+  const shown = io('/p')
+  const flags = { connection: 'drive', url: 'http://127.0.0.1:4400', key: 'k' }
+  const guard: ConnectSeams['guard'] = (root, running) => {
+    handed.push(running)
+    return seams.guard?.(root, running) ?? Promise.reject(new Error('no guard'))
+  }
+  assert.equal(await connectCommand(flags, shown.io, { ...seams, guard }), 0)
+  assert.deepEqual(handed, [{ url: 'http://127.0.0.1:4400', key: 'k' }])
+  const folder = mkdtempSync(join(tmpdir(), 'baori-running-guard-'))
+  try {
+    const binary = join(folder, 'guard')
+    writeFileSync(
+      binary,
+      '#!/bin/sh\necho "{\\"args\\":\\"$*\\",\\"key\\":\\"$BAORI_SIGN_IN_KEY\\"}"\n',
+    )
+    chmodSync(binary, 0o700)
+    const asked = signInGuard(binary, folder, { url: 'http://g', key: 'op' })('list', []) as {
+      args: string
+      key: string
+    }
+    assert.match(asked.args, /--url http:\/\/g --key-env BAORI_SIGN_IN_KEY$/u)
+    assert.equal(asked.key, 'op')
+    assert.doesNotMatch(asked.args, /\bop\b/u)
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
