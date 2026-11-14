@@ -61,12 +61,18 @@ function signsInByPerson(root: string): boolean {
   }
 }
 
-/** Asks the guard for the sign-in states; nothing when none is declared or it cannot answer, as with no key set. */
-export async function guardSignIns(root: string): Promise<SignInsLine | undefined> {
+/**
+ * Asks the guard for the sign-in states; nothing when none is declared or it cannot answer, as with no key set. It
+ * passes no address or operator key, so a running live guard refuses it and doctor shows no sign-in rows.
+ */
+export async function guardSignIns(
+  root: string,
+  build: typeof buildGuard = buildGuard,
+): Promise<SignInsLine | undefined> {
   if (!signsInByPerson(root)) return undefined
   const scratch = mkdtempSync(join(tmpdir(), 'baori-doctor-'))
   try {
-    return signInGuard(await buildGuard({ scratch }), root)('states', []) as SignInsLine
+    return signInGuard(await build({ scratch }), root)('states', []) as SignInsLine
   } catch {
     return undefined
   } finally {
