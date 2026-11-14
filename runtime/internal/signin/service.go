@@ -59,6 +59,8 @@ type Config struct {
 	Now     func() time.Time
 	Random  io.Reader
 	Record  func(Event)
+	// Tenant is the tenant the guard serves its sign-in pages for, the installation's one tenant when it is empty.
+	Tenant string
 	// Fakes completes a sign-in on the guard page with no vendor, client id or token, as Play and the demo do.
 	Fakes bool
 }
@@ -79,6 +81,9 @@ func New(cfg Config) (*Service, error) {
 	}
 	if cfg.Random == nil {
 		cfg.Random = rand.Reader
+	}
+	if cfg.Tenant == "" {
+		cfg.Tenant = memory.DefaultTenant
 	}
 	if cfg.Record == nil {
 		cfg.Record = func(Event) {}

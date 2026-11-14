@@ -216,11 +216,12 @@ func TestADurationReadBackFromItsJSONKeepsItsMilliseconds(t *testing.T) {
 }
 
 func TestAC6OnlyAPersonHasASubjectAndItCarriesTheActorKind(t *testing.T) {
-	person := events.Actor{Kind: events.ActorKey, Name: "ann"}
-	if person.Person() != "ann" || person.Subject() != "api-key:ann" || events.SubjectName(person.Subject()) != "ann" {
+	const name = "ann"
+	person := events.Actor{Kind: events.ActorKey, Name: name}
+	if person.Person() != name || person.Subject() != "api-key:ann" || events.SubjectName(person.Subject()) != name {
 		t.Fatalf("a person gave %q and %q", person.Person(), person.Subject())
 	}
-	for _, other := range []events.Actor{{Kind: events.ActorSystem, Name: "ann"}, {Kind: events.ActorDev}, {}} {
+	for _, other := range []events.Actor{{Kind: events.ActorSystem, Name: name}, {Kind: events.ActorDev}, {}} {
 		if other.Person() != "" || other.Subject() != "" {
 			t.Fatalf("%+v must have no person", other)
 		}

@@ -146,13 +146,15 @@ func (s *SignIns) ListSignIns(connection, tenant, after string, limit int) ([]st
 	return found[:min(limit, len(found))], nil
 }
 
-// CountSignIns gives the number of sign-ins of each connection, by name.
-func (s *SignIns) CountSignIns() ([]store.SignInCount, error) {
+// CountSignIns gives the number of sign-ins of each connection in one tenant, by name.
+func (s *SignIns) CountSignIns(tenant string) ([]store.SignInCount, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	counts := map[string]int{}
 	for _, in := range s.rows {
-		counts[in.Connection]++
+		if in.Tenant == tenant {
+			counts[in.Connection]++
+		}
 	}
 	found := []store.SignInCount{}
 	for _, name := range slices.Sorted(maps.Keys(counts)) {

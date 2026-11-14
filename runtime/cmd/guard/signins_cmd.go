@@ -125,7 +125,7 @@ func signInVerb(
 	tenant := memoryrules.DefaultTenant
 	switch verb {
 	case "counts":
-		counts, err := held.CountSignIns()
+		counts, err := held.CountSignIns(tenant)
 		return map[string]any{"counts": counts}, err
 	case verbList:
 		return listSignIns(held, options, tenant)
@@ -179,7 +179,7 @@ func listSignIns(held store.SignIns, options signInOptions, tenant string) (any,
 }
 
 func statesOf(s *signin.Service, held store.SignIns, tenant string) (any, error) {
-	counts, err := held.CountSignIns()
+	counts, err := held.CountSignIns(tenant)
 	if err != nil {
 		return nil, err
 	}

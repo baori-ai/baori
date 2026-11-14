@@ -91,7 +91,7 @@ func (s *Service) WithdrawAll(ctx context.Context, connection, tenant, who strin
 
 // Prune withdraws every sign-in of a connection the table no longer holds, as removing the connection does.
 func (s *Service) Prune(ctx context.Context, tenant, who string) int {
-	counts, err := s.cfg.Store.CountSignIns()
+	counts, err := s.cfg.Store.CountSignIns(tenant)
 	if err != nil {
 		return 0
 	}

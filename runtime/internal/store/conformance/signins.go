@@ -40,7 +40,7 @@ func SignIns(t *testing.T, h SignInHarness) {
 	t.Run("AC-66 a withdrawal leaves no copy", func(t *testing.T) { withdrawn(t, h) })
 	t.Run("AC-66 a renewal never brings back a withdrawn row", func(t *testing.T) { renewed(t, h) })
 	t.Run("AC-43 a tenant erase withdraws every sign-in", func(t *testing.T) { cascade(t, h) })
-	t.Run("AC-68 the list is paged and the counts hold names and numbers", func(t *testing.T) { paged(t, h) })
+	t.Run("AC-68 the list is paged and the counts are one tenant's names and numbers", func(t *testing.T) { paged(t, h) })
 	t.Run("AC-29 AC-30 the refresh lock is one holder at a time with a lease", func(t *testing.T) { locked(t, h) })
 	if h.Reopen != nil {
 		t.Run("a restart keeps the sign-ins", func(t *testing.T) { restarted(t, h) })
@@ -150,11 +150,12 @@ func paged(t *testing.T, h SignInHarness) {
 	for _, actor := range []string{"cat", annActor, bobActor} {
 		check(t, s.SaveSignIn(signInOf(tenantA, actor, "x")) == nil, "saving failed")
 	}
+	check(t, s.SaveSignIn(signInOf("tenant-b", annActor, "x")) == nil, "saving failed")
 	first, err := s.ListSignIns(signInConn, tenantA, "", 2)
 	check(t, err == nil && len(first) == 2 && first[0].Actor == annActor && first[1].Actor == bobActor, "got %+v", first)
 	rest, err := s.ListSignIns(signInConn, tenantA, bobActor, 2)
 	check(t, err == nil && len(rest) == 1 && rest[0].Actor == "cat", "the next page gave %+v, %v", rest, err)
-	counts, err := s.CountSignIns()
+	counts, err := s.CountSignIns(tenantA)
 	want := []store.SignInCount{{Connection: signInConn, People: 3}}
 	check(t, err == nil && slices.Equal(counts, want), "the counts gave %+v, %v", counts, err)
 }
