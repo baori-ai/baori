@@ -33,7 +33,15 @@
           "fallback": false
         }
       ],
-      "hosts": ["api.desk.example"]
+      "hosts": ["api.desk.example"],
+      "server": "https://desk.example.com/api",
+      "live": {
+        "timeout": "45s",
+        "retries": 1,
+        "maxAnswer": 2097152,
+        "ports": [443],
+        "idempotencyHeader": "Idempotency-Key"
+      }
     },
     "hooks": {
       "driver": "webhook",

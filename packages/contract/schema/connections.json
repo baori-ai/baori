@@ -71,6 +71,48 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "server": {
+          "type": "string",
+          "pattern": "^https://[^/?#@]+(/[^?#]*)?$",
+          "description": "The https base address of an openapi or connector package connection's live calls, from its API description."
+        },
+        "live": {
+          "$ref": "#/$defs/livePolicy"
+        }
+      }
+    },
+    "livePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The connection's live call policy. Every key is optional, and a missing one keeps its safe default: a 30s attempt never past the step's deadline, 2 read retries, a 1 MiB answer, port 443 and no idempotency header.",
+      "properties": {
+        "timeout": {
+          "$ref": "plan.json#/$defs/duration"
+        },
+        "retries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "maxAnswer": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "ports": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          }
+        },
+        "idempotencyHeader": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+$"
         }
       }
     },

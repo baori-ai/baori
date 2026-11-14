@@ -46,6 +46,48 @@ type Tool struct {
 	Hash        string          `json:"hash"`
 	Method      string          `json:"method,omitempty"`
 	Path        string          `json:"path,omitempty"`
+	Request     *Request        `json:"request,omitempty"`
+}
+
+// The places of an input field that is not in the body.
+const (
+	InPath  = "path"
+	InQuery = "query"
+)
+
+// The ways a body is held in the input.
+const (
+	BodyFlat  = "flat"
+	BodyWhole = "whole"
+	BodyNone  = "none"
+)
+
+// EncodingForm is a body sent as a form. Any other body is sent as JSON.
+const EncodingForm = "form"
+
+// Request is how the guard calls an openapi or package tool live, kept outside the tool hash: where each input field
+// goes, how the body is held and sent, the idempotency mechanism, the answer that is a stated failure, or the one
+// reason the tool cannot be called live.
+type Request struct {
+	In          map[string]string `json:"in,omitempty"`
+	Body        string            `json:"body,omitempty"`
+	Encoding    string            `json:"encoding,omitempty"`
+	Idempotency *Idempotency      `json:"idempotency,omitempty"`
+	Failed      *Failed           `json:"failed,omitempty"`
+	Refused     string            `json:"refused,omitempty"`
+}
+
+// Idempotency names where a write sends the operation id as the vendor's idempotency key.
+type Idempotency struct {
+	Header string `json:"header,omitempty"`
+	Field  string `json:"field,omitempty"`
+}
+
+// Failed names the answer that is a stated failure: its top-level field equal to a value, its reason in another.
+type Failed struct {
+	Field  string `json:"field"`
+	Equals any    `json:"equals"`
+	Reason string `json:"reason,omitempty"`
 }
 
 // Tools is every connector tool of the project by its grant name, <connection>/<tool>. The empty table holds no
