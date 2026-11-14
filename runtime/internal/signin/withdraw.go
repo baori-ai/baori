@@ -1,0 +1,106 @@
+package signin
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+// The vendor's part of a withdrawal.
+const (
+	RevokeDone        = "revoked"
+	RevokeUnreachable = "unreachable"
+	RevokeNone        = "none"
+)
+
+// Withdrawal says whether a sign-in was there and what the vendor's revoke did. The local row is gone either way.
+type Withdrawal struct {
+	Found  bool
+	Revoke string
+}
+
+// Withdraw removes one sign-in for good: it revokes at the vendor where the package declares a revoke address,
+// once, through the fence, and deletes the row whatever the vendor said.
+func (s *Service) Withdraw(ctx context.Context, connection, tenant, actor, who string) (Withdrawal, error) {
+	row := s.rowOf(connection, tenant, actor)
+	found, err := s.cfg.Store.ReadSignIn(row.connection, row.tenant, row.actor)
+	if errors.Is(err, store.ErrNotFound) {
+		return Withdrawal{Revoke: RevokeNone}, nil
+	}
+	if err != nil {
+		return Withdrawal{}, err
+	}
+	done := Withdrawal{Found: true, Revoke: RevokeNone}
+	declared, _ := s.signIn(row.connection)
+	if tokens, err := s.open(row, found); err == nil && declared.Revoke != "" {
+		done.Revoke = RevokeDone
+		form := url.Values{"token": {tokens.Refresh}, "client_id": {s.clientID(row.connection)}}
+		form.Set("client_secret", s.clientSecret(row.connection))
+		if _, err := s.post(ctx, row.connection, declared.Revoke, form); err != nil {
+			done.Revoke = RevokeUnreachable
+		}
+	}
+	if _, err := s.cfg.Store.DeleteSignIn(row.connection, row.tenant, row.actor); err != nil {
+		return Withdrawal{}, err
+	}
+	s.record("withdrawn", row, who, done.Revoke)
+	return done, nil
+}
+
+// WithdrawAll withdraws every sign-in of a tenant on one connection, or on all when connection is empty, as removing
+// a connection or erasing a tenant does.
+func (s *Service) WithdrawAll(ctx context.Context, connection, tenant, who string) (int, error) {
+	count := 0
+	for name := range s.cfg.Table.Connections {
+		if connection == "" || name == connection {
+			count += s.withdrawEach(ctx, name, tenant, who)
+		}
+	}
+	gone, err := s.cfg.Store.DeleteSignIns(connection, tenant)
+	return count + gone, err
+}
+
+func (s *Service) withdrawEach(ctx context.Context, connection, tenant, who string) int {
+	count, after := 0, ""
+	for {
+		rows, err := s.cfg.Store.ListSignIns(connection, tenant, after, 100)
+		if err != nil || len(rows) == 0 {
+			return count
+		}
+		for _, row := range rows {
+			if _, err := s.Withdraw(ctx, connection, tenant, row.Actor, who); err == nil {
+				count++
+			}
+			after = row.Actor
+		}
+	}
+}
+
+// withdrawPost is the person withdrawing their own sign-in on the page their link opens. The link names whose; a
+// link of A never withdraws B's.
+func (s *Service) withdrawPost(w http.ResponseWriter, r *http.Request) {
+	pending, err := s.cfg.Store.TakePending(store.PendingLink, digest(r.PostFormValue("link")), s.cfg.Now())
+	if err != nil {
+		render(w, http.StatusGone, outcomePage(Outcome{Kind: outcomeExpired}), "")
+		return
+	}
+	done, err := s.Withdraw(context.WithoutCancel(r.Context()), pending.Connection, pending.Tenant, pending.Actor,
+		pending.Actor)
+	if err != nil {
+		render(w, http.StatusInternalServerError, page{
+			Title: "Withdrawal did not complete",
+			Lines: []string{"The guard could not remove the sign-in; try again with a new link."},
+		}, "")
+		return
+	}
+	lines := []string{"You are signed out of " + pending.Connection + ". The next call that needs you will ask " +
+		"you to sign in again."}
+	if done.Revoke == RevokeUnreachable {
+		lines = append(lines, "The tool could not be reached to revoke the sign-in, so the guard deleted its copy; "+
+			"you may also remove Baori's access in the tool's own settings.")
+	}
+	render(w, http.StatusOK, page{Title: "Signed out", Lines: lines}, "")
+}

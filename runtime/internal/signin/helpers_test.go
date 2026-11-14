@@ -25,6 +25,7 @@ const (
 	bob        = "bob"
 	public     = "https://guard.example"
 	readScope  = "read"
+	linkField  = "link"
 	writeScope = "write"
 )
 
