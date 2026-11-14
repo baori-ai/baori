@@ -10,7 +10,10 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/events"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/signin"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 )
 
 const (
@@ -19,6 +22,7 @@ const (
 	refreshEnv   = "TEST_REFRESH_TOKEN"
 	refreshValue = "canary-refresh-token-77aa"
 	bobActor     = "bob"
+	annActor     = "ann"
 )
 
 type signInProject struct {
@@ -205,4 +209,45 @@ func stateIn(line map[string]any, connection string) map[string]any {
 		}
 	}
 	return nil
+}
+
+func TestAC6TheOwnerNamesAPersonAsTheirKeyCarriesThemAndALinkForNoOneIsRefused(t *testing.T) {
+	p := newSignInProject(t, false)
+	p.must("keep", "--connection", calendarName, "--actor", annActor, "--token-env", refreshEnv)
+	people := p.must("list", "--connection", calendarName)["people"].([]any)
+	if len(people) != 1 || people[0].(map[string]any)["actor"] != annActor {
+		t.Fatalf("the list must name the person as the owner named them, got %v", people)
+	}
+	if state := p.must("state", "--connection", calendarName, "--actor", annActor); state["state"] == signin.StateNeeds {
+		t.Fatalf("the person kept by name must be the one their key's runs find, got %v", state)
+	}
+	keptUnderTheKeysKind(t, p)
+	if _, err := p.run("link", "--connection", calendarName); err == nil || !strings.Contains(err.Error(),
+		"this run has no person") {
+		t.Fatalf("a link for no one must be refused, got %v", err)
+	}
+	if drive := p.must("link", "--connection", driveName); drive["address"] == "" {
+		t.Fatal("an installation sign-in needs no person")
+	}
+}
+
+// keptUnderTheKeysKind reads the row the CLI kept: it is under the kind and name a run with the person's key carries,
+// never the bare name, and a refused refresh shows in the owner's list.
+func keptUnderTheKeysKind(t *testing.T, p *signInProject) {
+	t.Helper()
+	opened, err := embedded.Open(context.Background(), p.args[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject := events.Actor{Kind: events.ActorKey, Name: annActor}.Subject()
+	_, bare := opened.ReadSignIn(calendarName, memoryrules.DefaultTenant, annActor)
+	if _, err := opened.ReadSignIn(calendarName, memoryrules.DefaultTenant, subject); err != nil || bare == nil {
+		t.Fatalf("want the row under %q only, got %v and %v", subject, err, bare)
+	}
+	_ = opened.MarkNeedsSignIn(calendarName, memoryrules.DefaultTenant, subject)
+	_ = opened.Close()
+	people := p.must("list", "--connection", calendarName)["people"].([]any)
+	if people[0].(map[string]any)["state"] != signin.StateNeeds {
+		t.Fatalf("a refused refresh must show in the list, got %v", people)
+	}
 }
