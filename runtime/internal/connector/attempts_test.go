@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"runtime"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -197,6 +198,24 @@ func TestAC8AnAnswerAt20sUnderA10sDeadlineFailsAt10sWithTheTimeLimitSentence(t *
 		_, err := l.run(ctx, t, thingGet, map[string]any{"id": "a"})
 		if !isStated(err) || !strings.Contains(err.Error(), "time limit") || time.Since(start) != 10*time.Second {
 			t.Errorf("the step must fail at 10s with the time limit, got %v after %s", err, time.Since(start))
+		}
+	})
+}
+
+func TestACallLeavesNoIdleConnectionAndNoGoroutineBehind(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l := newLive(t, nil)
+		l.server.Script(vendortest.Answer{Status: http.StatusServiceUnavailable}, vendortest.Answer{Body: answerA})
+		synctest.Wait()
+		before := runtime.NumGoroutine()
+		if _, err := l.run(context.Background(), t, thingGet, map[string]any{"id": "a"}); err != nil {
+			t.Fatalf("the read must succeed on its second attempt, got %v", err)
+		}
+		time.Sleep(time.Minute)
+		synctest.Wait()
+		if open, after := l.server.Open(), runtime.NumGoroutine(); open != 0 || after > before {
+			t.Errorf("no connection and no goroutine may stay, got %d open and %d goroutines over %d", open, after,
+				before)
 		}
 	})
 }
