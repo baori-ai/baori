@@ -303,7 +303,7 @@ func (r *runner) toolRefusal(a at) error {
 	if err := grant.HostRefusal(r.e.options.Connections, a.step); err != nil {
 		return err
 	}
-	return grant.ToolRefusal(r.e.options.Tools, a.step, a.input)
+	return grant.ExpressedRefusal(r.e.options.Tools, a.step, a.input, grant.ExpressesOf(r.e.options.Connector))
 }
 
 // changedWithoutOrder gives the reason an approval is asked whatever its condition says: an earlier answer changed a

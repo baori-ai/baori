@@ -9,8 +9,10 @@ import type { ToolEntries } from '../compile-tools.js'
 import { operationsOf, toolOf, type Operation } from '../openapi/operations.js'
 import { readSpec } from '../openapi/read-spec.js'
 import { isObject } from '../openapi/schema.js'
+import { serverRefusal } from '../openapi/servers.js'
 import { digestOf } from '../tool-hash.js'
 import { grantName } from '../tool-name.js'
+import { packageRequest } from './package-request.js'
 import type { ConnectorPackage } from './registry.js'
 
 type Declared = ConnectorMetadata['tools'][string]
@@ -54,22 +56,25 @@ interface Source {
   readonly pack: ConnectorPackage
   readonly connection: string
   readonly operations: readonly Operation[]
+  readonly refused: string | undefined
+}
+
+function operationOf(
+  { pack, operations }: Pick<Source, 'pack' | 'operations'>,
+  tool: string,
+  declared: Declared,
+): Operation {
+  const operation = operations.find(({ shown }) => shown === declared.operation)
+  if (operation !== undefined) return operation
+  const known = operations.map(({ shown }) => shown)
+  throw packageOperationUnknown({ name: pack.name, tool, operation: declared.operation, known })
 }
 
 function packageTool(
-  { pack, connection, operations }: Source,
+  { pack, connection, operations, refused }: Source,
   [name, declared]: readonly [string, Declared],
 ): ConnectorTool {
-  const operation = operations.find(({ shown }) => shown === declared.operation)
-  if (operation === undefined) {
-    const known = operations.map(({ shown }) => shown)
-    throw packageOperationUnknown({
-      name: pack.name,
-      tool: name,
-      operation: declared.operation,
-      known,
-    })
-  }
+  const operation = operationOf({ pack, operations }, name, declared)
   const queries = declared.query === true && operation.method === 'POST'
   if (declared.access === 'read' && !READS.has(operation.method) && !queries) {
     throw packageReadWrites(pack.name, name, operation.method)
@@ -91,6 +96,11 @@ function packageTool(
     access: declared.access,
     ...described,
     hash: digestOf({ name, ...described }),
+    request: packageRequest(
+      refused === undefined ? made.request : { refused },
+      pack.block,
+      declared,
+    ),
   } as ConnectorTool
 }
 
@@ -101,7 +111,7 @@ function packageTool(
  */
 export function toolsOfPackage(connection: string, pack: ConnectorPackage): ToolEntries {
   const spec = readSpec(pack.folder, connection, pack.block.description)
-  const source = { pack, connection, operations: operationsOf(spec) }
+  const source = { pack, connection, operations: operationsOf(spec), refused: serverRefusal(spec) }
   return Object.entries(pack.block.tools)
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map((entry): readonly [string, ConnectorTool] => [

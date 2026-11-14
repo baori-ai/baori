@@ -68,3 +68,30 @@ void test('AC-56: every source and both kinds of access appear in the example', 
   ])
   assert.deepEqual([...new Set(tools.map((tool) => tool.access))].sort(), ['read', 'write'])
 })
+
+void test('AC-41: a tool may carry a request block, and a request block with an unknown key is refused', () => {
+  const request = {
+    in: { charge: 'path', expand: 'query' },
+    body: 'flat',
+    encoding: 'form',
+    idempotency: { header: 'Idempotency-Key' },
+    failed: { field: 'ok', equals: false, reason: 'error' },
+  }
+  const ok = checkTools(withTool('desk/get-ticket', { request }))
+  assert.ok(ok.ok, ok.ok ? '' : explain(ok.problems))
+  const refused = checkTools(withTool('desk/get-ticket', { request: { refused: 'a header' } }))
+  assert.ok(refused.ok)
+  for (const bad of [
+    { key: 'x' },
+    { body: 'multipart' },
+    { idempotency: {} },
+    { in: { a: 'header' } },
+    { failed: { field: 'ok', equals: { nested: true } } },
+  ]) {
+    assert.equal(
+      checkTools(withTool('desk/get-ticket', { request: bad })).ok,
+      false,
+      JSON.stringify(bad),
+    )
+  }
+})

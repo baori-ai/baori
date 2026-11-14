@@ -19,10 +19,17 @@ export interface AgentPlan {
   readonly samples: readonly unknown[]
 }
 
+/** A connector tool a live run calls and the hosts it reaches, as the guard lists them. */
+export interface Reach {
+  readonly tool: string
+  readonly hosts: readonly string[]
+}
+
 export interface ViewState {
   readonly agents: readonly AgentRow[]
   readonly mode?: string
   readonly models?: string
+  readonly reach?: readonly Reach[]
   readonly allowRemote: boolean
   readonly plans: Readonly<Record<string, AgentPlan>>
   readonly agent?: string

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import { ParkedCard } from './card/ParkedCard.js'
+import { ParkedCard } from './card/parked/ParkedCard.js'
 import type { SidePanelProps } from './SidePanel.js'
 
 export interface ParkedPartProps {
@@ -16,8 +16,9 @@ export const ParkedPart = ({ panel }: ParkedPartProps): ReactElement | null => {
       parked={parked}
       refused={state.settleRefused}
       settling={state.settling}
-      onSettle={(happened) => {
-        void actions.settle({ runId: parked.runId, operationId: parked.operationId, happened })
+      onSettle={(happened, output) => {
+        const { runId, operationId } = parked
+        void actions.settle({ runId, operationId, happened, ...(output && { output }) })
       }}
     />
   )

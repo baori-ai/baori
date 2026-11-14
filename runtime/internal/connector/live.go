@@ -1,0 +1,71 @@
+package connector
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/baori-ai/baori/runtime/internal/connections"
+)
+
+// Live calls every connector tool a live guard runs: an mcp tool through its connection's client, and an API
+// description or package tool through the executor. Each call is made by the guard, never the worker.
+type Live struct {
+	MCP  *Callers
+	HTTP *Executor
+}
+
+// Call runs one tool by its source. A tool nothing here calls is refused with its sentence.
+func (l *Live) Call(ctx context.Context, tool connections.Tool, input any) (any, error) {
+	if tool.Source == connections.SourceMCP {
+		if l.MCP == nil {
+			return nil, stated(fmt.Errorf("%w: %s. Run baori build and start the guard again", ErrUnknown,
+				tool.Connection))
+		}
+		return l.MCP.Call(ctx, tool, input)
+	}
+	if l.HTTP == nil {
+		return nil, stated(fmt.Errorf("%w: connection %s has no executor in this guard", ErrNotExpressed,
+			tool.Connection))
+	}
+	return l.HTTP.Run(ctx, tool, input)
+}
+
+// Expresses says whether an API description or package tool is called live here, or gives its refusal sentence.
+func (l *Live) Expresses(tool connections.Tool) error {
+	if l.HTTP == nil {
+		return fmt.Errorf("%w: connection %s has no executor in this guard", ErrNotExpressed, tool.Connection)
+	}
+	return l.HTTP.Expresses(tool)
+}
+
+// Callability is what the guard says of one API description or package tool: whether a live run calls it, the
+// hosts of its connection, or the one sentence a live run refuses it with.
+type Callability struct {
+	Tool    string   `json:"tool"`
+	Live    bool     `json:"live"`
+	Hosts   []string `json:"hosts,omitempty"`
+	Refused string   `json:"refused,omitempty"`
+}
+
+// Callable says, for every API description and package tool in the compiled tools, sorted by name, whether the
+// executor expresses it. Doctor and dev --live print this answer and never work it out themselves.
+func Callable(table *connections.Table, tools *connections.Tools) []Callability {
+	executor := &Executor{Source: Source{Table: table}, Tools: tools}
+	found := []Callability{}
+	for _, name := range slices.Sorted(maps.Keys(tools.Tools)) {
+		tool := tools.Tools[name]
+		if tool.Source != connections.SourceOpenAPI && tool.Source != connections.SourcePackage {
+			continue
+		}
+		line := Callability{Tool: name, Live: true}
+		if err := executor.Expresses(tool); err != nil {
+			line = Callability{Tool: name, Refused: err.Error()}
+		} else if table != nil {
+			line.Hosts = slices.Clone(table.Connections[tool.Connection].Hosts)
+		}
+		found = append(found, line)
+	}
+	return found
+}

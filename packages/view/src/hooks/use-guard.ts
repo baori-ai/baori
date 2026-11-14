@@ -11,13 +11,14 @@ const readGuard = async (
   digests: Map<string, string>,
   dispatch: Dispatch<ViewAction>,
 ): Promise<void> => {
-  const { agents, mode, allowRemote, models } = await api.agents()
+  const { agents, mode, allowRemote, models, reach } = await api.agents()
   dispatch({
     type: 'agents',
     agents,
     mode,
     allowRemote,
     ...(models === undefined ? {} : { models }),
+    ...(reach === undefined ? {} : { reach }),
   })
   for (const { agent, digest } of agents) {
     if (digest === undefined || digests.get(agent) === digest) continue

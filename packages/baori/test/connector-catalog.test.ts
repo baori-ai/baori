@@ -32,7 +32,7 @@ void test('AC-50: the stop sentences of the guard have a row in the guard error 
     'the connector tool is refused: tool <name> is not among the compiled tools',
     'the connector tool is refused: the plan runs tool <name> as a <access>',
     'the connector tool is refused: tool <name> was given an input its schema refuses',
-    'live HTTP calls are not built yet: tool <name> of connection <connection>',
+    'the guard cannot call this tool live: tool <name> of connection <connection>',
     'the server answered tool <tool> with an error, in its own words, which are not trusted',
     'the server no longer takes this call as pinned',
   ]

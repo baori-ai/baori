@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -174,6 +176,7 @@ type ParkedWrite struct {
 	OperationID string   `json:"operationId"`
 	Key         []string `json:"key,omitempty"`
 	Unknown     string   `json:"unknown"`
+	Needs       []string `json:"needs,omitempty"`
 }
 
 // Parked lists the unknown writes of every parked run.
@@ -192,6 +195,7 @@ func (e *Engine) Parked() ([]ParkedWrite, error) {
 			parked = append(parked, ParkedWrite{
 				RunID: run.ID, Step: op.Path, Tool: op.Tool, OperationID: op.ID, Key: op.Key,
 				Unknown: "whether " + op.Tool + " took effect: it was sent and no answer came back",
+				Needs:   e.needsOf(run.ID, op.Path),
 			})
 		}
 	}
@@ -203,6 +207,7 @@ type Settlement struct {
 	OperationID string
 	Happened    bool
 	By          string
+	Output      map[string]any
 }
 
 // Settle records a person's word on the unknown write they named and carries the run on: from the next step when the
@@ -235,23 +240,19 @@ func (e *Engine) settleLocked(runID string, settlement Settlement) (store.Operat
 		return store.Operation{}, fmt.Errorf("run %s has no unknown write %q: %w",
 			runID, settlement.OperationID, ErrNotParked)
 	}
-	op := ops[at]
-	outcome := settledOutcome(settlement)
-	if err := e.options.Store.UpdateOperation(op.ID, store.Outcome{Status: outcome}); err != nil {
-		return store.Operation{}, fmt.Errorf("settling the write: %w", err)
+	op, outcome := ops[at], answering.Outcome(settlement.Happened)
+	output, err := answering.Saved(r.stepOutput(op.Path), settlement.Happened, settlement.By, settlement.Output)
+	if err == nil {
+		err = e.options.Store.UpdateOperation(op.ID, store.Outcome{Status: outcome})
 	}
-	r.finishSettled(op, outcome, settlement)
+	if err != nil {
+		return store.Operation{}, fmt.Errorf("settling the write of run %s: %w", runID, err)
+	}
+	r.finishSettled(op, outcome, settlement, output)
 	return op, r.failed()
 }
 
-func settledOutcome(settlement Settlement) string {
-	if settlement.Happened {
-		return store.OpDone
-	}
-	return store.OpFailed
-}
-
-func (r *runner) finishSettled(op store.Operation, outcome string, settlement Settlement) {
+func (r *runner) finishSettled(op store.Operation, outcome string, settlement Settlement, output any) {
 	saved, _ := r.result(op.Path)
 	a := r.atPath(op.Path, saved)
 	r.emit(a, events.Event{
@@ -264,7 +265,7 @@ func (r *runner) finishSettled(op store.Operation, outcome string, settlement Se
 	res := saved
 	res.Status = events.StatusDone
 	res.Error = ""
-	res.Output = map[string]any{"settledBy": settlement.By, "happened": settlement.Happened}
+	res.Output = output
 	if !settlement.Happened {
 		res.Status = events.StatusFailed
 		res.Output = nil
@@ -315,4 +316,19 @@ func (e *Engine) recordCards(shown cardsShown, sent []CardSent) {
 		}
 		e.options.Hub.Notify(shown.runID)
 	}
+}
+
+// stepOutput is the output schema of the step at a path of the run.
+func (r *runner) stepOutput(path string) json.RawMessage {
+	saved, _ := r.result(path)
+	return grant.OutputSchema(r.e.options.Tools, r.atPath(path, saved).step)
+}
+
+// needsOf gives the fields a person settling a parked write as happened supplies: those its output schema requires.
+func (e *Engine) needsOf(runID, path string) []string {
+	r, err := e.load(runID)
+	if err != nil {
+		return nil
+	}
+	return answering.Needs(r.stepOutput(path))
 }

@@ -28,19 +28,26 @@ const (
 	headerPrefix   = settingHeaders + "."
 )
 
-// Source is what a client is built from: the compiled connections, the guard's environment and where to log.
+// Source is what a client is built from: the compiled connections, the guard's environment, where to log and the
+// fence every live request crosses, the system's unless a test names another. Pinning marks the build's tool list
+// fetch through baori-guard mcp, which is not a live run: it reaches its connection's hosts with no address check.
 type Source struct {
-	Table  *connections.Table
-	Env    func(string) string
-	Logger *slog.Logger
+	Table   *connections.Table
+	Env     func(string) string
+	Logger  *slog.Logger
+	Fence   connections.Fence
+	Pinning bool
 }
 
-// direct reaches the host it is given and nothing else: no proxy is read from the environment.
-func direct() http.RoundTripper {
-	transport, _ := http.DefaultTransport.(*http.Transport)
-	plain := transport.Clone()
-	plain.Proxy = nil
-	return plain
+// network is the fenced network of one connection, its answers capped at the limit, none when it is zero.
+func (s Source) network(name string, limit int64) http.RoundTripper {
+	if s.Pinning {
+		transport, _ := http.DefaultTransport.(*http.Transport)
+		plain := transport.Clone()
+		plain.Proxy = nil
+		return s.Table.Transport(name, plain)
+	}
+	return s.Table.Network(name, s.Fence, limit)
 }
 
 func plainHeaders(connection connections.Connection) map[string]string {
@@ -65,7 +72,7 @@ func NewClient(source Source, name string) (*client.Client, error) {
 	address, _ := connection.Settings[settingURL].(string)
 	options := client.Options{
 		Connection: name, URL: address, Headers: plainHeaders(connection), Logger: source.Logger,
-		Transport: source.Table.Transport(name, direct()),
+		Transport: source.network(name, 0),
 	}
 	for _, read := range connection.Env {
 		value := source.Env(read.Key)

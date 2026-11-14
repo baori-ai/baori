@@ -28,7 +28,7 @@ function liveIn(models: boolean): void {
     if (models) cpSync(join(contract, 'models', 'models.json'), join(root, '.baori', 'models.json'))
     cpSync(join(contract, 'refund', 'plan.json'), join(root, '.baori', 'plans', 'refund.json'))
     writeFileSync(join(root, '.baori', 'connections.json'), JSON.stringify(modelConnections))
-    liveStart(root, [refundPlan()], {})
+    liveStart(root, { plans: [refundPlan()] }, {})
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

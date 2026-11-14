@@ -5,24 +5,51 @@ import (
 	"math"
 	"reflect"
 	"regexp"
+	"strings"
 	"unicode/utf8"
 )
 
 func buildType(_ *compiler, _ source, value any) (check, error) {
-	name, ok := value.(string)
-	if !ok {
-		return nil, fmt.Errorf("must be a string")
+	names, err := typeNames(value)
+	if err != nil {
+		return nil, err
 	}
-	test, known := typeTests()[name]
-	if !known {
-		return nil, fmt.Errorf("%q is not a JSON type", name)
+	tests := make([]func(any) bool, 0, len(names))
+	for _, name := range names {
+		test, known := typeTests()[name]
+		if !known {
+			return nil, fmt.Errorf("%q is not a JSON type", name)
+		}
+		tests = append(tests, test)
 	}
 	return func(got any, at string) []Problem {
-		if !test(got) {
-			return []Problem{{Pointer: at, Message: "is not of type " + name, Value: quoted(got)}}
+		for _, test := range tests {
+			if test(got) {
+				return nil
+			}
 		}
-		return nil
+		return []Problem{{Pointer: at, Message: "is not of type " + strings.Join(names, " or "), Value: quoted(got)}}
 	}, nil
+}
+
+// typeNames reads type as one name or a list of names, as a schema of a value that may be null writes it.
+func typeNames(value any) ([]string, error) {
+	if name, ok := value.(string); ok {
+		return []string{name}, nil
+	}
+	list, ok := value.([]any)
+	if !ok || len(list) == 0 {
+		return nil, fmt.Errorf("must be a string or a list of strings")
+	}
+	names := make([]string, 0, len(list))
+	for _, item := range list {
+		name, ok := item.(string)
+		if !ok {
+			return nil, fmt.Errorf("must be a string or a list of strings")
+		}
+		names = append(names, name)
+	}
+	return names, nil
 }
 
 func typeTests() map[string]func(any) bool {

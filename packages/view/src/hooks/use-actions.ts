@@ -126,8 +126,7 @@ const useSettling = ({
 
 const useSettle = (edges: ActionEdges): Actions['settle'] => {
   const settling = useSettling(edges)
-  return ({ runId, operationId, happened }) =>
-    settling(() => edges.api.settle(runId, { operationId, happened }))
+  return ({ runId, ...settlement }) => settling(() => edges.api.settle(runId, settlement))
 }
 
 const useBudget = (edges: ActionEdges): Actions['budget'] => {

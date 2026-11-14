@@ -8,9 +8,11 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
@@ -169,5 +171,73 @@ func TestALiveGuardWithAMemoryKeyTooShortIsNotWired(t *testing.T) {
 	}
 	if samplesOf("") != nil || samplesOf(t.TempDir()) == nil {
 		t.Fatal("the samples folder was not read as given")
+	}
+}
+
+const toolsConnections = `{"format":1,"connections":{"desk":{"driver":"openapi","settings":{},"env":[],` +
+	`"hosts":["api.desk.example"],"server":"https://api.desk.example"}}}`
+
+func deskTool(digit, request string) string {
+	return `{"connection":"desk","source":"openapi","access":"read","description":"Reads.",` +
+		`"input":{"type":"object"},"output":{"type":"object"},"hash":"sha256:` + strings.Repeat(digit, 64) +
+		`","method":"GET","path":"/t","request":` + request + `}`
+}
+
+func TestAC39GuardToolsPrintsWhetherEachToolIsCalledLive(t *testing.T) {
+	dir := t.TempDir()
+	conns, tools := filepath.Join(dir, "connections.json"), filepath.Join(dir, "tools.json")
+	refused := `{"refused":"its parameter X-Trace is a header, which the guard does not send live"}`
+	body := `{"format":1,"tools":{"desk/read":` + deskTool("0", `{"body":"none"}`) +
+		`,"desk/traced":` + deskTool("1", refused) + `}}`
+	if err := os.WriteFile(conns, []byte(toolsConnections), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(tools, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := runTools([]string{mcpFile, conns, "--tools", tools}, &out); err != nil {
+		t.Fatal(err)
+	}
+	want := `{"tools":[{"tool":"desk/read","live":true,"hosts":["api.desk.example"]},{"tool":"desk/traced",` +
+		`"live":false,"refused":"the guard cannot call this tool live: tool desk/traced of connection desk: ` +
+		`its parameter X-Trace is a header, which the guard does not send live"}]}`
+	if strings.TrimSpace(out.String()) != want {
+		t.Errorf("guard tools printed %s", out.String())
+	}
+	for _, args := range [][]string{{"-x"}, {mcpFile, tools}, {mcpFile, conns, "--tools", conns}} {
+		if err := runTools(args, &bytes.Buffer{}); err == nil || !strings.HasPrefix(err.Error(), "guard tools:") {
+			t.Errorf("%v must be refused with a sentence, got %v", args, err)
+		}
+	}
+}
+
+func TestAC38ALiveGuardListsTheToolsItCallsAndTheirHosts(t *testing.T) {
+	dir := t.TempDir()
+	conns, tools := filepath.Join(dir, "connections.json"), filepath.Join(dir, "tools.json")
+	refused := `{"refused":"its parameter X-Trace is a header, which the guard does not send live"}`
+	body := `{"format":1,"tools":{"desk/read":` + deskTool("0", `{"body":"none"}`) +
+		`,"desk/traced":` + deskTool("1", refused) + `}}`
+	if os.WriteFile(conns, []byte(toolsConnections), 0o600) != nil || os.WriteFile(tools, []byte(body), 0o600) != nil {
+		t.Fatal("writing the compiled files")
+	}
+	table, err := connections.Load(conns)
+	if err != nil {
+		t.Fatal(err)
+	}
+	held, err := connections.LoadTools(tools)
+	if err != nil {
+		t.Fatal(err)
+	}
+	live := serving{options: serveOptions{mode: engine.ModeLive}}
+	got := reachOf(live, table, held)
+	if len(got) != 1 || got[0].Tool != "desk/read" || !slices.Equal(got[0].Hosts, []string{"api.desk.example"}) {
+		t.Errorf("a live guard reaches %+v, want desk/read on api.desk.example only", got)
+	}
+	if reachOf(serving{options: serveOptions{mode: engine.ModeFakes}}, table, held) != nil {
+		t.Error("a guard on fakes must reach nothing")
+	}
+	if reachOf(live, table, nil) != nil {
+		t.Error("a live guard with no tools must reach nothing")
 	}
 }

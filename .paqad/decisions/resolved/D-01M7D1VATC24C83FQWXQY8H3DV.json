@@ -1,0 +1,67 @@
+{
+  "id": "D-01M7D1VATC24C83FQWXQY8H3DV",
+  "category": "intake.requirement",
+  "title": "Does baori dev --live call connector tools for real?",
+  "context": "Today baori dev --live uses live models but keeps every connector tool on fakes. Planning read item 7 as: dev --live keeps tools on fakes and shows which tools a live run could reach; only a guard started in live mode calls connector tools. Calling them from dev --live is closer to production but lets any development run charge a card or post a message. Plan step s15 changes if the answer is b.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Keep tools on fakes under dev --live; only a guard in live mode calls them; dev --live shows which tools are live-callable",
+      "one_line_preview": "Keep tools on fakes under dev --live; only a guard in live mode calls them; dev --live shows which tools are live-callable",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "dev --live calls connector tools for real through the guard, with the same fence and approvals",
+      "one_line_preview": "dev --live calls connector tools for real through the guard, with the same fence and approvals",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Keep fakes now and file a separate opt-in switch for real tool calls in development for a later run",
+      "one_line_preview": "Keep fakes now and file a separate opt-in switch for real tool calls in development for a later run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Default fake, configuration for real: dev --live keeps connector tools on fakes by default; a configuration setting switches real calls on through the guard with the same fence and approvals, built in this run",
+      "one_line_preview": "Default fake, configuration for real: dev --live keeps connector tools on fakes by default; a configuration setting switches real calls on through the guard with the same fence and approvals, built in this run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-14T12:52:19.917Z",
+  "status": "resolved",
+  "change": "01M7D0XX05ZQK2KE6068BS0NDH",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 30,
+    "none_reason": "D-01M73DWW1BKPPM7K1S2FHXK9YJ chose fakes for the earlier change only and is what this run ends; no earlier answer settles what dev --live does once the executor exists."
+  },
+  "chosen": "other",
+  "rationale": "Owner write-in",
+  "resolved_at": "2026-11-14T13:00:08.359Z",
+  "decision_id": "D-01M7D1VATC24C83FQWXQY8H3DV",
+  "fingerprint": "sha256:5bb78525fe13154a934dc139f928eb3b5f5cd49b45cfae14ccb4ec4e4cc7ea2e",
+  "question": "Does baori dev --live call connector tools for real?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7D0XX05ZQK2KE6068BS0NDH",
+  "ttl_until": "2026-11-28T12:52:19.917Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T13:00:08.359Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner write-in"
+  }
+}

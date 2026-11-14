@@ -80,6 +80,83 @@
           "type": "string",
           "pattern": "^/",
           "description": "For an openapi or package tool, the path of its operation."
+        },
+        "request": {
+          "$ref": "#/$defs/request"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How the guard calls an openapi or package tool live, kept outside the tool hash: where each input field goes, how the body is held and encoded, the idempotency mechanism, the answer that is a stated failure, or the one reason the tool cannot be called live.",
+      "properties": {
+        "in": {
+          "type": "object",
+          "description": "Each input field that is a path or query parameter, by name. Every other field is the body.",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["path", "query"]
+          }
+        },
+        "body": {
+          "type": "string",
+          "enum": ["flat", "whole", "none"],
+          "description": "How the body is held: its fields flat in the input, the whole body under the field body, or no body."
+        },
+        "encoding": {
+          "type": "string",
+          "enum": ["json", "form"],
+          "description": "How the body is sent."
+        },
+        "idempotency": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "Where a write sends the operation id as the vendor's idempotency key: a header or a body field.",
+          "properties": {
+            "header": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]+$"
+            },
+            "field": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            }
+          }
+        },
+        "failed": {
+          "type": "object",
+          "required": ["field", "equals"],
+          "additionalProperties": false,
+          "description": "An answer whose top-level field equals this value is a stated failure, its reason read from the reason field.",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "equals": {
+              "description": "The value of the field that marks the failure.",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "refused": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The one reason the guard cannot call the tool live, such as a header parameter. A live run refuses it with this sentence."
         }
       }
     }

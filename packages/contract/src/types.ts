@@ -1377,6 +1377,11 @@ export interface Connection {
   headers?: {
     [k: string]: string
   }
+  /**
+   * The https base address of an openapi or connector package connection's live calls, from its API description.
+   */
+  server?: string
+  live?: LivePolicy
 }
 /**
  * One setting read from the environment: where it sits, the key name and whether env() gave a fallback. The fallback value itself is never written.
@@ -1446,6 +1451,22 @@ export interface ConnectionSource {
     }
   }
   server?: string
+}
+/**
+ * The connection's live call policy. Every key is optional, and a missing one keeps its safe default: a 30s attempt never past the step's deadline, 2 read retries, a 1 MiB answer, port 443 and no idempotency header.
+ */
+export interface LivePolicy {
+  /**
+   * A duration such as 5s, 10m, 2d, 1w.
+   */
+  timeout?: string
+  retries?: number
+  maxAnswer?: number
+  /**
+   * @minItems 1
+   */
+  ports?: [number, ...number[]]
+  idempotencyHeader?: string
 }
 
 /**
@@ -1600,10 +1621,50 @@ export interface ConnectorTool {
    * For an openapi or package tool, the path of its operation.
    */
   path?: string
+  request?: Request
 }
 /**
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
  */
+export interface Request {
+  /**
+   * Each input field that is a path or query parameter, by name. Every other field is the body.
+   */
+  in?: {
+    [k: string]: 'path' | 'query'
+  }
+  /**
+   * How the body is held: its fields flat in the input, the whole body under the field body, or no body.
+   */
+  body?: 'flat' | 'whole' | 'none'
+  /**
+   * How the body is sent.
+   */
+  encoding?: 'json' | 'form'
+  /**
+   * Where a write sends the operation id as the vendor's idempotency key: a header or a body field.
+   */
+  idempotency?: {
+    header?: string
+    field?: string
+  }
+  /**
+   * An answer whose top-level field equals this value is a stated failure, its reason read from the reason field.
+   */
+  failed?: {
+    field: string
+    /**
+     * The value of the field that marks the failure.
+     */
+    equals: string | number | boolean
+    reason?: string
+  }
+  /**
+   * The one reason the guard cannot call the tool live, such as a header parameter. A live run refuses it with this sentence.
+   */
+  refused?: string
+}
+
 /**
  * The pinned tool list of one mcp connection, .baori/pinned/<connection>.json, written by baori build and baori connections:accept and committed. A build compares the server's list with it and stops on any difference. It never holds a key, a token or a request header.
  */

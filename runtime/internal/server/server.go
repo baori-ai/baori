@@ -19,6 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
@@ -64,6 +65,8 @@ type Options struct {
 	Subjects *subjects.Service
 	// Syncs plans and applies knowledge syncs. Nil serves no sync route.
 	Syncs *syncs.Service
+	// Reach is the connector tools a live run calls and the hosts each reaches, listed with the agents in live mode.
+	Reach []Reach
 }
 
 // Server holds what the handlers need.
@@ -140,6 +143,9 @@ func (s *Server) agents(w http.ResponseWriter, _ *http.Request) {
 	}
 	if s.options.ModelsLive {
 		listing["models"] = "live"
+	}
+	if s.options.Mode == engine.ModeLive && len(s.options.Reach) > 0 {
+		listing["reach"] = s.options.Reach
 	}
 	writeJSON(w, http.StatusOK, listing)
 }
@@ -257,6 +263,7 @@ func statusOf(err error) int {
 		{store.ErrNotChangeable, http.StatusBadRequest},
 		{store.ErrRaised, http.StatusBadRequest},
 		{engine.ErrInput, http.StatusBadRequest},
+		{answering.ErrSettleOutput, http.StatusBadRequest},
 		{engine.ErrRefused, http.StatusUnprocessableEntity},
 		{plan.ErrVersion, http.StatusUnprocessableEntity},
 		{plan.ErrInvalid, http.StatusUnprocessableEntity},

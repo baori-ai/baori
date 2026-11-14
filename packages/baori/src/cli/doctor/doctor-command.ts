@@ -3,6 +3,7 @@ import type { Io } from '../io.js'
 import { doctorReport } from './doctor-report.js'
 import { doctorLines } from './doctor-table.js'
 import type { StoreReader } from './doctor-store.js'
+import type { ToolsAnswer } from './doctor-tools.js'
 
 /** What baori doctor was asked for. */
 export interface DoctorFlags {
@@ -10,6 +11,8 @@ export interface DoctorFlags {
   readonly fakes: boolean
   /** Reads the store line from the guard; with none doctor shows no store line. */
   readonly readStore?: StoreReader
+  /** Asks the guard which tools a live run calls; with none doctor shows no tools rows. */
+  readonly readTools?: (root: string) => Promise<ToolsAnswer>
 }
 
 /**
@@ -17,13 +20,20 @@ export interface DoctorFlags {
  * a connection an agent grants is grey, and only reports with --fakes.
  */
 export async function doctorCommand(
-  { json, fakes, readStore }: DoctorFlags,
+  { json, fakes, readStore, readTools }: DoctorFlags,
   io: Io,
   environment: Environment = commandEnvironment(),
 ): Promise<number> {
   const store = readStore === undefined ? undefined : await readStore(io.cwd)
   const mode = fakes ? 'fakes' : 'live'
-  const report = doctorReport({ root: io.cwd, mode, environment, ...(store && { store }) })
+  const tools = readTools === undefined || fakes ? undefined : await readTools(io.cwd)
+  const report = doctorReport({
+    root: io.cwd,
+    mode,
+    environment,
+    ...(store && { store }),
+    ...(tools && { tools }),
+  })
   if (json) io.out(JSON.stringify(report))
   else
     doctorLines(report).forEach((line) => {

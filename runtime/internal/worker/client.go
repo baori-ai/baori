@@ -18,7 +18,8 @@ const (
 	maxAnswerSize = 16 << 20
 )
 
-// Client calls one worker. Every call has a timeout and ends with its context.
+// Client calls one worker. Every call ends with its context's deadline, and with a 30s timeout only when the caller
+// sets none, so a step whose plan declares longer is not cut short.
 type Client struct {
 	base string
 	http *http.Client
@@ -26,7 +27,15 @@ type Client struct {
 
 // New returns a client for the worker at a base URL. It follows no redirect: only that address may hear a request.
 func New(base string) *Client {
-	return &Client{base: base, http: &http.Client{Timeout: callTimeout, CheckRedirect: followNoRedirect}}
+	return &Client{base: base, http: &http.Client{CheckRedirect: followNoRedirect}}
+}
+
+// bounded gives the caller's context, with the default timeout added only when it has no deadline of its own.
+func bounded(ctx context.Context) (context.Context, context.CancelFunc) {
+	if _, set := ctx.Deadline(); set {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(ctx, callTimeout)
 }
 
 func followNoRedirect(*http.Request, []*http.Request) error {
@@ -35,6 +44,8 @@ func followNoRedirect(*http.Request, []*http.Request) error {
 
 // Health asks the worker whether it is up.
 func (c *Client) Health(ctx context.Context) error {
+	ctx, cancel := bounded(ctx)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/health", http.NoBody)
 	if err != nil {
 		return fmt.Errorf("worker address %s: %w", c.base, err)
@@ -62,6 +73,8 @@ func (c *Client) post(ctx context.Context, sent call) error {
 	if err != nil {
 		return fmt.Errorf("encoding the request to %s: %w", sent.path, err)
 	}
+	ctx, cancel := bounded(ctx)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+sent.path, bytes.NewReader(data))
 	if err != nil {
 		return fmt.Errorf("worker address %s: %w", c.base, err)

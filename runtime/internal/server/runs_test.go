@@ -227,7 +227,7 @@ func TestAParkedRunIsListedAndSettledOnceOverTheAPI(t *testing.T) {
 			sends := len(s.stub.CallsTo(workertest.EndpointExecute, agentName))
 			before := s.expectStatus(http.MethodGet, "/api/parked", "", http.StatusOK)
 			expect(t, "listed before", strings.Contains(before, runID), true)
-			body := `{"operationId":"` + s.parkedOperation(runID) + `","happened":` + tc.happened + `,"by":"sara"}`
+			body := `{"operationId":"` + s.parkedOperation(runID) + `","happened":` + tc.happened + settledRefund
 			s.expectStatus(http.MethodPost, "/api/parked/"+runID, body, http.StatusOK)
 			s.engine.Wait()
 			expect(t, "status", s.status(runID), tc.status)

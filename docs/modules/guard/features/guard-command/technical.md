@@ -9,6 +9,7 @@
 | `version` | `baori guard 0.1.0` on stdout | 0 |
 | `serve` and flags | Serves until interrupted or SIGTERM, then shuts down within 5 seconds | 0, or 1 on an error |
 | `guard store [--store <file>] [--store-config <file>] [--connections <file>]` | One JSON line on stdout: `kind` (`embedded`, `postgres` or `memory`), `at` (the file path or connection name), `version`, `current`, `ok` and `reason`. Doctor's store line reads it | 0 |
+| `guard tools --connections <file> --tools <file>` | One JSON line on stdout, `{"tools":[...]}`: for every API description and package tool, sorted, `tool`, `live`, the connection's `hosts` when live and the `refused` sentence when not (`connector.Callable`). Doctor and `dev --live` print this answer | 0, or 1 with a sentence |
 | anything else, or none | A sentence naming `guard serve` and `guard version` on stderr | 1 |
 
 ## `guard serve` flags
@@ -102,6 +103,18 @@ Every model call reserves its worst-case cost in one budget ledger (`internal/en
 - A refused step is saved as `refused` and emitted as `STEP_FINISHED` `failed`, and no fallback runs. A refusal after an attempt with no usable answer is not this case: the step is `parked`, whichever refusal above caused it.
 
 The reasoning is in `docs/decisions-during-build.md`.
+
+## Live connector calls
+
+In live mode `connector.Live` calls MCP tools through `connector.Pinned` and API description and package tools through `connector.Executor`, from each tool's `request` block in `tools.json`. Both dial through `connections.Fence` in the connection's transport: one lookup, every answered address checked, the checked address dialled, `https` only on the declared ports, no redirects, and the answer cut at `live.maxAnswer`. `connections.OpenLoopbackForTests` is the only way to reach loopback, and nothing a project writes reaches it. The user guide is [Running connectors live](../../../../instructions/connectors/live.md).
+
+- The policy is `connections.Table.Policy`: `live.timeout` (no default; the caller's deadline, and 30s only with none), `live.retries` (2, at most 5), `live.maxAnswer` (1 MiB, at most 16 MiB), `live.ports` (`[443]`) and `live.idempotencyHeader`. The build checks the bounds.
+- Reads are retried on a drop, a timeout, a 429 or a 5xx within the deadline. A write is retried only through its idempotency key or field; a write whose answer is lost after it left parks `unknown`, and an idempotent one is asked once more with the same key and body. Once any attempt was unknown the write stays `unknown` and parks unless a later answer succeeds and passes the output schema: a 409 for a key in progress, a 5xx past the retries or the deadline never makes it a stated failure, so no fallback runs. A write answered with a redirect, such as a 303 after a create, may have executed and parks `unknown`; a read so answered fails. Live calls keep no idle connection once the answer is read.
+- The refusal sentences: `the fence refused the request before sending it: connection <name>: the host <host> answers <kind>, which a live run never reaches`; `... may use only https on port [443], not <scheme>://<host>`; `the answer is larger than the connection allows`; `connection <name>: tool <tool> reached the step's time limit after <n> attempts; the last failure: <redacted>`; `the guard cannot call this tool live: tool <tool> of connection <name>: <reason>`. None carries a key.
+- Each call ends with one `live connector call` log record naming the connection, tool, operation id, method, host, status, attempts, duration and outcome, never the key, query or body.
+- A live guard's `GET /api/agents` lists `reach`, the tools a live run calls with their hosts, from the same `connector.Callable` answer (`reachOf` in `cmd/guard/serve.go`).
+- A parked write lists `needs`, the top-level fields its step's output schema requires (`answering.Needs`); a settlement as happened gives them in `output`, checked by `answering.Settled`, and later steps read that output.
+- A schema `type` may be a list of names, such as `["string", "null"]` in Stripe's answers; a value passes when it is any of them.
 
 ## Conditions and gates
 

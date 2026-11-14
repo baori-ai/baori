@@ -32,6 +32,7 @@ export interface ParkedRow {
   readonly tool: string
   readonly operationId: string
   readonly unknown: string
+  readonly needs?: readonly string[]
 }
 
 export interface RailRow extends RunRow {
