@@ -1,5 +1,14 @@
 import { BuildError } from './BuildError.js'
 
+/** The catalog entries of baori worker. */
+export const workerCodes = [
+  'worker-port-taken',
+  'worker-host-not-local',
+  'worker-plan-mismatch',
+  'worker-start-failed',
+  'worker-plans-choice',
+] as const
+
 export function workerPortTaken(port: number): BuildError {
   return new BuildError(
     'worker-port-taken',

@@ -3,9 +3,10 @@ import { storeCodes } from './config/store.js'
 import { connectorCodes } from './connectors/codes.js'
 import { keyCodes } from './keys.js'
 import { memoryCodes } from './memory/codes.js'
+import { workerCodes } from './worker.js'
 
-/** Every entry of the framework error catalog, one per sentence. */
-export const catalogCodes = [
+/** The catalog entries that loading the project and an agent and building its plan raise. */
+export const declarationCodes = [
   'missing-input',
   'ambiguous-input',
   'type-mismatch',
@@ -51,14 +52,15 @@ export const catalogCodes = [
   'missing-class-file',
   'impure-mapping',
   'denied',
+] as const
+
+/** Every entry of the framework error catalog, one per sentence. */
+export const catalogCodes = [
+  ...declarationCodes,
   'evaluator-stopped',
   'invalid-plan',
   'misplaced-fakes',
-  'worker-port-taken',
-  'worker-host-not-local',
-  'worker-plan-mismatch',
-  'worker-start-failed',
-  'worker-plans-choice',
+  ...workerCodes,
   'fake-nameless-class',
   'fake-function-from-test',
   'fake-after-worker-start',
