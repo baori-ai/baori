@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { DEBT_DIR, debts, FEATURE_PREFIXES, overviewOf } from './tech-debt-overview.js'
+import { DEBT_DIR, debts, FEATURE_PREFIXES, overviewOf } from './tech-debt/overview.js'
 
 const overview = (): string => readFileSync(join(DEBT_DIR, 'overview.md'), 'utf8')
 
