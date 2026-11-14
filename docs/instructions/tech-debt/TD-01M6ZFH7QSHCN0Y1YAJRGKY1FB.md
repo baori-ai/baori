@@ -21,9 +21,7 @@ closed_reason: "Closed for live mode, which the guard owns (hardening sweep 2, F
 
 ## What
 
-## What
-
-A plain step declared `access: read` that in fact writes still runs after an approval is skipped, in fakes and live mode alike. The guard holds writes to the approvals around them, but it learns that a step writes only from its declaration, so a misdeclared step passes as a read. `TestOpenRouteAPlainStepMisdeclaredAsAReadRuns` in `runtime/internal/engine/skip_open_routes_test.go` pins it: after a skip, a `sneak` step declared as a read sends 9999900 cents.
+A plain step declared `access: read` that in fact writes still runs after an approval is skipped, in fakes and live mode alike. The guard holds writes to the approvals around them, but it learns that a step writes only from its declaration, so a misdeclared step passes as a read. `TestOpenRouteOnFakesOnlyAPlainStepMisdeclaredAsAReadRuns` in `runtime/internal/engine/skip_open_routes_test.go` pins it on fakes, the one mode left open after the resolution below: after a skip, a `sneak` step declared as a read sends 9999900 cents.
 
 It is the one route of TD-01M6PS23KMSZ2X5NFE6V9VJV53 that D-01M6ZF33EQJEYSTNWR43H4FD3N left open: a guard check reading data cannot tell it from a real read.
 

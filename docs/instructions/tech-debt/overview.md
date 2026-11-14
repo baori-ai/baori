@@ -2,11 +2,12 @@
 - [TD-01M7ASCP1PVF9A6MBQ06X9100P](TD-01M7ASCP1PVF9A6MBQ06X9100P.md) (follow-up, medium): The run 2 live checks AC-16 to AC-18 have not been run
 - [TD-01M7ASCNHKESVPMANSG3K6HJWX](TD-01M7ASCNHKESVPMANSG3K6HJWX.md) (bug, low): A Drive file whose download answers application/json is refused
 - [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) (follow-up, low): SharePoint folder items are counted as not read on fakes only, not confirmed live
-- [TD-01M7ASCMH38J6HFE4977KAP93T](TD-01M7ASCMH38J6HFE4977KAP93T.md) (gap, medium): The Drive Picker page and sign-in redirect are not hosted; the refresh token comes from the environment
-- [TD-01M7ASCM0G8X5QEZ36QZH3K6X2](TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md) (gap, medium): Notion reads only a page's first hundred blocks, with no child blocks
+- [TD-01M7ASCMH38J6HFE4977KAP93T](TD-01M7ASCMH38J6HFE4977KAP93T.md) (follow-up, medium): The Drive Picker page and sign-in redirect are not hosted; the refresh token comes from the environment
+- [TD-01M7ASCM0G8X5QEZ36QZH3K6X2](TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md) (follow-up, medium): Notion reads only a page's first hundred blocks, with no child blocks
 - [TD-01M7AQ8TP1SJ5C8BKCFR88X0NY](TD-01M7AQ8TP1SJ5C8BKCFR88X0NY.md) (gap, medium): knowledge:sync plans no re-read when a set's embedding model changes
 - [TD-01M7AJ47DABEASZHW6GK1HCNFP](TD-01M7AJ47DABEASZHW6GK1HCNFP.md) (gap, low): A set pinned to an embedding model builds when no driver declares meaning
 - [TD-01M79Y6NJSQ8DF9DYAG9QNYEFW](TD-01M79Y6NJSQ8DF9DYAG9QNYEFW.md) (gap, low): Doctor on a Postgres store migrates its schema when it reads the version
+- [TD-01M79Y6NJRDMKEDGJGMCTGR7JR](TD-01M79Y6NJRDMKEDGJGMCTGR7JR.md) (risk, low): A Postgres server that asks for a clear-text password gets one, inside TLS only by default
 - [TD-01M79Y6NJQ6W819X0VXB99MPER](TD-01M79Y6NJQ6W819X0VXB99MPER.md) (gap, low): Finished runs are kept with no time limit
 - [TD-01M79Y6NJPY72SC1T21GGKSCCB](TD-01M79Y6NJPY72SC1T21GGKSCCB.md) (gap, low): No copy of an embedded store into Postgres
 - [TD-01M79Y6NJNBF22KC2AZSNR3VX2](TD-01M79Y6NJNBF22KC2AZSNR3VX2.md) (gap, medium): Runs found running at start are shown interrupted and not resumed
@@ -23,7 +24,7 @@
 - [TD-01M75WA9GXY3DEDHNY4TN1RQQT](TD-01M75WA9GXY3DEDHNY4TN1RQQT.md) (gap, medium): One signing secret per connection, no rotation overlap
 - [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) (follow-up, medium): Returning a run's output on the way in
 - [TD-01M75N55C4ZXMNY80EYXS3C2S3](TD-01M75N55C4ZXMNY80EYXS3C2S3.md) (gap, low): MCP servers over stdio are not supported
-- [TD-01M75N51V1SEXHWX8P66NCJ2NN](TD-01M75N51V1SEXHWX8P66NCJ2NN.md) (gap, medium): API description tools and package tools other than a source's reads have no live HTTP executor
+- [TD-01M75N51V1SEXHWX8P66NCJ2NN](TD-01M75N51V1SEXHWX8P66NCJ2NN.md) (follow-up, medium): API description tools and package tools other than a source's reads have no live HTTP executor
 - [TD-01M72PCS3N0KN4EEN80WCRY85J](TD-01M72PCS3N0KN4EEN80WCRY85J.md) (bug, low): Not-JSON 200 answers release their reservation instead of settling at most cost
 - [TD-01M70H56BQ0Y937888N77NGT7G](TD-01M70H56BQ0Y937888N77NGT7G.md) (follow-up, low): The refund manifest's PAYMENTS_KEY secret names a host no connection lists
 - [TD-01M70H55N7S53CZ5KQ5CHD0QBT](TD-01M70H55N7S53CZ5KQ5CHD0QBT.md) (follow-up, low): baori dev does not refuse to start in live mode on a grey granted connection
@@ -41,7 +42,6 @@
 - [TD-01M6SJG16E0Z2QWGPH4KZ53EZG](TD-01M6SJG16E0Z2QWGPH4KZ53EZG.md) (follow-up, low): There is no marketplace export
 - [TD-01M6SJG0M16421SR1RQQ0S54RE](TD-01M6SJG0M16421SR1RQQ0S54RE.md) (follow-up, low): There is no agent card export
 - [TD-01M6SJG01S34A65MMJ06SDG12B](TD-01M6SJG01S34A65MMJ06SDG12B.md) (gap, low): baori dev does not watch source files
-- [TD-01M6REMJCSJQWJV707ENGW9J4Z](TD-01M6REMJCSJQWJV707ENGW9J4Z.md) (debt, medium): paqad-ai update appends to lefthook's pre-push hook, so a failed job no longer stops the push
 - [TD-01M6PX4RPSVKEXH76XHM8PSRSS](TD-01M6PX4RPSVKEXH76XHM8PSRSS.md) (bug, low): CLI tests may leak baori-* temporary folders in TMPDIR
 - [TD-01M6PX4R54R260BG8MQ1N4SFVZ](TD-01M6PX4R54R260BG8MQ1N4SFVZ.md) (gap, low): The compiler gives no warning for a parallel approval beside an unbound write
 - [TD-01M6PV79ENG93J52MKK1DERKV2](TD-01M6PV79ENG93J52MKK1DERKV2.md) (gap, low): baori dev outlives a parent that dies without a signal reaching it
@@ -57,7 +57,6 @@
 - [TD-01M6KN4BFY62F0CSWARWZ9W6QZ](TD-01M6KN4BFY62F0CSWARWZ9W6QZ.md) (debt, low): Old AC-n test titles can match a new spec's criteria by substring
 - [TD-01M6KN4B5K3H3MMH6VR4D61WZ5](TD-01M6KN4B5K3H3MMH6VR4D61WZ5.md) (gap, low): Refund streams take inputs and reads from the stub, not the plan
 - [TD-01M6KN4AVTG8Q8BGKGW8X9CY57](TD-01M6KN4AVTG8Q8BGKGW8X9CY57.md) (follow-up, low): The demo's reconcile finds nothing when given a real operation id
-- [TD-01M6KN4AHPY1TVAKYE30KK77HB](TD-01M6KN4AHPY1TVAKYE30KK77HB.md) (debt, medium): npm run knip fails on the root test:tap script and the paqad-ai binary
 - [TD-01M6KMP9J577WF5G86STX2MX7X](TD-01M6KMP9J577WF5G86STX2MX7X.md) (gap, low): Two contract features have no api.md, so the docs gate fails when they are next edited
 - [TD-01M6KEWC2X8RF0X919RQGAJMGJ](TD-01M6KEWC2X8RF0X919RQGAJMGJ.md) (gap, low): No test fails if runParallel stops taking its frame from parallelFrame
 - [TD-01M6KDMVXWBQ2S76T6GC3DQ64Z](TD-01M6KDMVXWBQ2S76T6GC3DQ64Z.md) (gap, low): The guard module has no error catalog, so its refusals are not listed as RL-3335 asks
@@ -90,6 +89,31 @@
 - [TD-01M6HPC7MPSDYMKKRAXAC8NJTJ](TD-01M6HPC7MPSDYMKKRAXAC8NJTJ.md) (gap, low): events.json does not declare by on write.reconciled or unverified names
 - [TD-01M6HPC74EAFP5MTPM8XJMKA34](TD-01M6HPC74EAFP5MTPM8XJMKA34.md) (bug, low): Approvals of ended runs stay answerable; events after RUN_FINISHED keep the stream open
 - [TD-01M6HPC6M2YEGW0RZM54FD4EV3](TD-01M6HPC6M2YEGW0RZM54FD4EV3.md) (bug, medium): POST /api/events blocks behind any run being driven
-- [TD-01M6HPC6442RSCZHFHGAGKVQT6](TD-01M6HPC6442RSCZHFHGAGKVQT6.md) (debt, medium): Worker client's 30s timeout caps longer step timeouts
-- [TD-01M6H4M77A5FG8GSRTKG223MGZ](TD-01M6H4M77A5FG8GSRTKG223MGZ.md) (debt, medium): test:go runs without -race and coverage floor (RL-f26f)
+- [TD-01M6HPC6442RSCZHFHGAGKVQT6](TD-01M6HPC6442RSCZHFHGAGKVQT6.md) (follow-up, medium): Worker client's 30s timeout caps longer step timeouts
 <!-- paqad:tech-debt:end -->
+
+## Counts
+
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 91 open, 76 closed. Closed entries leave the list above.
+
+| Severity | Open |
+| --- | --- |
+| high | 0 |
+| medium | 20 |
+| low | 71 |
+
+## Re-rated as features
+
+These stay open as follow-up (feature): each is a feature still to build, not hardening debt, and keeps its severity.
+
+- [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) follow-up (feature), low: SharePoint folder items are counted as not read on fakes only, not confirmed live
+- [TD-01M7ASCMH38J6HFE4977KAP93T](TD-01M7ASCMH38J6HFE4977KAP93T.md) follow-up (feature), medium: The Drive Picker page and sign-in redirect are not hosted; the refresh token comes from the environment
+- [TD-01M7ASCM0G8X5QEZ36QZH3K6X2](TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md) follow-up (feature), medium: Notion reads only a page's first hundred blocks, with no child blocks
+- [TD-01M77BT3GQEHGDQKMHFVDBCZNC](TD-01M77BT3GQEHGDQKMHFVDBCZNC.md) follow-up (feature), medium: High-risk approvals need identity re-confirmation after sign-in
+- [TD-01M77BT3214FWK9ABX7A34PQBY](TD-01M77BT3214FWK9ABX7A34PQBY.md) follow-up (feature), medium: The Teams approval channel driver on the same seam
+- [TD-01M75WAAN0CK93VPY07MDTYH2X](TD-01M75WAAN0CK93VPY07MDTYH2X.md) follow-up (feature), medium: Connector event triggers
+- [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) follow-up (feature), medium: Returning a run's output on the way in
+- [TD-01M75N51V1SEXHWX8P66NCJ2NN](TD-01M75N51V1SEXHWX8P66NCJ2NN.md) follow-up (feature), medium: API description tools and package tools other than a source's reads have no live HTTP executor
+- [TD-01M70H54Z36AZN3H3CT0Z9SHPJ](TD-01M70H54Z36AZN3H3CT0Z9SHPJ.md) follow-up (feature), medium: Live egress enforcement beyond the host list, with http timeouts, retries and idempotency
+- [TD-01M6TWBPZVVWACE7A3FR5DWQ1W](TD-01M6TWBPZVVWACE7A3FR5DWQ1W.md) follow-up (feature), medium: The user and client (OAuth) auth kinds
+- [TD-01M6HPC6442RSCZHFHGAGKVQT6](TD-01M6HPC6442RSCZHFHGAGKVQT6.md) follow-up (feature), medium: Worker client's 30s timeout caps longer step timeouts

@@ -20,3 +20,7 @@ closed_reason: null
 ## What
 
 The output check closes TD-01M6TWBSBBABJ0QAFQNSQB430F. A way in still answers 202 with the run id only; returning the checked output to the caller (a synchronous answer or a callback) is not built.
+
+## Rating
+
+Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.
