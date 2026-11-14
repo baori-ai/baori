@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 
+import { environmentWith } from '../../config.js'
 import { connectionsFile, storeFile } from '../build/config-files.js'
 
 /** The embedded store file, relative to the project root. */
@@ -45,7 +46,7 @@ const reachOf = (running: RunningGuard): string[] => [
 export const signInGuard =
   (binary: string, root: string, running: RunningGuard = {}): SignInGuard =>
   (verb, extra) => {
-    const env = running.key === undefined ? process.env : { ...process.env, [keyEnv]: running.key }
+    const env = environmentWith(running.key === undefined ? {} : { [keyEnv]: running.key })
     const args = [...signInArgs(root, verb, extra), ...reachOf(running)]
     const run = spawnSync(binary, args, { cwd: root, encoding: 'utf8', env })
     if (run.status !== 0) {
