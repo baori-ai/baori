@@ -39,11 +39,6 @@ const packages = [...new Set(allProving.map((name) => `./${dirname(name)}`))]
 const names = [...new Set(allProving.map((name) => name.slice(dirname(name).length + 1)))]
 /** Every guard these proofs start keeps its runs on a fresh embedded store file, as baori dev does. */
 const onEmbedded = { ...process.env, BAORI_TEST_STORE: 'embedded' }
-const provingRun = run(
-  'go',
-  ['test', '-race', '-count=2', '-json', '-run', `^(${names.join('|')})$`, ...packages],
-  { cwd: join(root, 'runtime'), env: onEmbedded },
-)
 
 /**
  * The load thresholds of the durable store, stated here: 1,000 runs paused at their approval on the
@@ -66,6 +61,18 @@ const loadRun = run(
       BAORI_LOAD_ANSWERERS: String(answerers),
     },
   },
+)
+
+/**
+ * The load is measured first and alone in this file: the race-detector proofs and the two tsx runs
+ * below start once it has finished, as they would otherwise slow the answers it times.
+ */
+const afterLoad = (...command: Parameters<typeof run>): Promise<Run> =>
+  loadRun.then(() => run(...command))
+const provingRun = afterLoad(
+  'go',
+  ['test', '-race', '-count=2', '-json', '-run', `^(${names.join('|')})$`, ...packages],
+  { cwd: join(root, 'runtime'), env: onEmbedded },
 )
 
 /** Every run of a test must pass: one failure among the repeats stays a failure. */
@@ -93,13 +100,13 @@ const assertProven = async (id: string): Promise<void> => {
   }
 }
 
-const parityRun = run('npx', ['tsx', '--test', 'test/plan-parity.test.ts'])
+const parityRun = afterLoad('npx', ['tsx', '--test', 'test/plan-parity.test.ts'])
 const assertParity = async (): Promise<void> => {
   const done = await parityRun
   assert.equal(done.failed, false, done.stdout)
 }
 
-const compilerRun = run('npx', ['tsx', '--test', 'test/sibling-read.test.ts'], {
+const compilerRun = afterLoad('npx', ['tsx', '--test', 'test/sibling-read.test.ts'], {
   cwd: join(root, 'packages', 'baori'),
 })
 const assertCompiler = async (): Promise<void> => {
