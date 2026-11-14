@@ -64,6 +64,7 @@ type ExecuteRequest struct {
 	Context     map[string]any `json:"context"`
 	Attempt     int            `json:"attempt"`
 	OperationID string         `json:"operationId,omitempty"`
+	Person      string         `json:"person,omitempty"`
 }
 
 // ExecuteResponse is what the body returned. Source is where the answer of a connector tool on fakes came from.

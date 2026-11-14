@@ -91,6 +91,9 @@ func unwrapFence(err error) error {
 }
 
 func (s *Service) tokens(ctx context.Context, connection string, form url.Values) (tokenAnswer, error) {
+	if s.cfg.Fakes {
+		return tokenAnswer{}, nil
+	}
 	declared, _ := s.signIn(connection)
 	form.Set("client_id", s.clientID(connection))
 	form.Set("client_secret", s.clientSecret(connection))

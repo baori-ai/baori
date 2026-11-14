@@ -158,7 +158,7 @@ func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse
 	}
 	return r.worker().Execute(ctx, wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.Snapshot(),
-		Attempt: t.attempt, OperationID: t.operation,
+		Attempt: t.attempt, OperationID: t.operation, Person: r.run.Actor.Name,
 	})
 }
 

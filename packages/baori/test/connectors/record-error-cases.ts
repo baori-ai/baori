@@ -7,6 +7,7 @@ import { compiledTools } from '../../src/connectors/tools-file.js'
 import { unrecorded } from '../../src/errors/connectors/fakes.js'
 import {
   fakeMissing,
+  fakeSignIn,
   makeBadName,
   makeFolderTaken,
   farSideFailed,
@@ -116,6 +117,13 @@ export const packageCases: readonly Case[] = [
     'a package tool its fake does not answer',
     later(() => {
       throw fakeMissing('@baori/connector-payments', 'refund')
+    }),
+  ],
+  [
+    'connector-fake-sign-in',
+    'a per-person fake asked by a run with no signed-in person',
+    later(() => {
+      throw fakeSignIn('calendar')
     }),
   ],
   [

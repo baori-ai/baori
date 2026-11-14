@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"log/slog"
 	"net"
 	"net/http"
@@ -100,15 +101,15 @@ func heldTable(table *connections.Table) *connections.Table {
 	return table
 }
 
-// signInsOf is the guard's hosted sign-in, made once per durable store: live only, with the memory key set, since
-// the tokens it keeps are sealed with a key derived from it and must outlive a restart. The redirect address comes
-// from the console address alone.
+// signInsOf is the guard's hosted sign-in, made once per durable store. Live needs the memory key set, since the
+// tokens it keeps are sealed with a key derived from it and must outlive a restart; on fakes a sign-in holds no token,
+// so a key made for this guard does. The redirect address comes from the console address alone.
 func signInsOf(s serving, table *connections.Table) *signin.Service {
-	if s.kept == nil || s.kept.signIns != nil || s.options.mode != engine.ModeLive || s.env(memoryrules.KeyEnv) == "" {
+	if s.kept == nil || s.kept.signIns != nil {
 		return s.keptSignIns()
 	}
 	held, durable := s.kept.Store.(store.SignIns)
-	root, err := memoryrules.LiveKey(s.env)
+	root, err := signInRoot(s)
 	if !durable || err != nil {
 		return nil
 	}
@@ -119,7 +120,7 @@ func signInsOf(s serving, table *connections.Table) *signin.Service {
 	service, err := signin.New(signin.Config{
 		Table: table, Store: held, Key: memoryrules.Derive(root).SignIn, Env: s.env, Public: consoleOf(s.options),
 		Network: func(name string) http.RoundTripper { return table.Network(name, connections.Fence{}, 1<<20) },
-		Now:     clock.Now, Record: func(e signin.Event) {
+		Now:     clock.Now, Fakes: s.options.mode == engine.ModeFakes, Record: func(e signin.Event) {
 			s.logger.Info("connection sign-in", slog.String("kind", e.Kind), slog.String("connection", e.Connection),
 				slog.String("who", e.Who), slog.String("whose", e.Whose), slog.String("reason", e.Reason))
 		},
@@ -129,6 +130,17 @@ func signInsOf(s serving, table *connections.Table) *signin.Service {
 		s.kept.signIns = service
 	}
 	return service
+}
+
+// signInRoot is the key the sign-ins are sealed under: the memory key live, and on fakes a fresh one when none is set.
+func signInRoot(s serving) ([]byte, error) {
+	switch {
+	case s.options.mode == engine.ModeFakes && s.env(memoryrules.KeyEnv) == "":
+		return hex.DecodeString(freshSecret())
+	case s.options.mode == engine.ModeFakes, s.options.mode == engine.ModeLive:
+		return memoryrules.LiveKey(s.env)
+	}
+	return nil, errors.New("no sign-in in this mode")
 }
 
 func (s serving) keptSignIns() *signin.Service {
