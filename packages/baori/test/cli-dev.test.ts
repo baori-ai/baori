@@ -9,7 +9,10 @@ import { BuildError } from '../src/index.js'
 import { copyOf, fakeGuardBinary, gone, keep, until, type Kept } from './cli-support.js'
 
 const copies: (() => void)[] = []
-afterEach(() => {
+const unended = new Set<Promise<unknown>>()
+afterEach(async () => {
+  if (unended.size > 0) process.emit('SIGINT', 'SIGINT')
+  await Promise.all([...unended])
   for (const drop of copies.splice(0)) drop()
 })
 
@@ -41,6 +44,9 @@ function startDev(
     assert.ok(error instanceof BuildError)
     return error
   })
+  unended.add(ended)
+  const settled = (): boolean => unended.delete(ended)
+  ended.then(settled, settled)
   return { io, ended, scratch: () => scratch }
 }
 
