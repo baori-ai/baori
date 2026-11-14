@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -206,5 +206,25 @@ void test('AC-7, AC-50: connect hands a running guard address and operator key t
     assert.doesNotMatch(asked.args, /\bop\b/u)
   } finally {
     rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+void test('RL-0671: doctor asks a running guard for sign-ins with no address or operator key and shows nothing when it refuses', async () => {
+  const root = project()
+  try {
+    const binary = join(root, 'guard')
+    writeFileSync(
+      binary,
+      '#!/bin/sh\nprintf "%s|%s" "$*" "$BAORI_SIGN_IN_KEY" > "$(dirname "$0")/asked"\n' +
+        'echo "the guard refused: this route needs an operator key" >&2\nexit 1\n',
+    )
+    chmodSync(binary, 0o700)
+    assert.equal(await guardSignIns(root, () => Promise.resolve(binary)), undefined)
+    const [args = '', key] = readFileSync(join(root, 'asked'), 'utf8').split('|')
+    assert.match(args, /^store sign-in states /u)
+    assert.doesNotMatch(args, /--url|--key-env/u)
+    assert.equal(key, '')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })
