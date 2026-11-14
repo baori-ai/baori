@@ -12,7 +12,7 @@ export default defineConfig(
       '**/node_modules/**',
       'packages/contract/src/types.ts',
       'runtime/**',
-      'test/__fixtures__/tmp-*',
+      '**/test/__fixtures__/tmp-*',
       'examples/tmp-*',
       '.paqad/**',
       '.claude/**',
