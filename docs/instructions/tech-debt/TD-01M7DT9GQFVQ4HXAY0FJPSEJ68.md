@@ -21,8 +21,6 @@ closed_reason: null
 
 ## What
 
-## What
-
 On fakes the guard completes a person's sign-in on its own page, and the worker gives a per-person fake the run's actor as the person, but the engine does not read the guard's sign-in rows before the worker answers: a run whose actor never signed in on fakes still gets that actor's fake answer, and only a run with no actor at all is refused (`connector-fake-sign-in`). In live mode the custody check refuses with the sign-in address as the spec says. The check on fakes needs a line in `runtime/internal/engine/kinds.go` (513 lines) or `engine.go` (381 lines), both over the 300-line limit and not allowed to grow, and the engine folder already holds 12 source files.
 
 Pinned by `TestAC57TheExecuteRequestCarriesTheRunPersonAndNoToken` in `runtime/internal/engine/actor_test.go` (the person is sent with no sign-in check) and by `AC-57: on fakes a per-person fake is given the run person and never a token, and no person is refused` in `packages/baori/test/fakes-signin.test.ts`.
