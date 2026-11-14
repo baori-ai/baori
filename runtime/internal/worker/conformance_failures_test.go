@@ -167,9 +167,9 @@ func TestConformanceFailures(t *testing.T) {
 	t.Run("a condition that throws gives no result", f.condition("failsWriting", throwSentence))
 	t.Run("invalid read output is stated and no try helps", f.stated("badOutput", outputSentence, false))
 	t.Run("an AI step with no fake names the class", f.noFake)
-	t.Run("health after a dead child is an error", func(t *testing.T) {
-		if err := worker.New(targets.dead).Health(t.Context()); err == nil || !strings.Contains(err.Error(), "503") {
-			t.Errorf("got %v, want the 503 named", err)
+	t.Run("health after a call's child ended stays ok, as the next call gets a fresh child", func(t *testing.T) {
+		if err := worker.New(targets.dead).Health(t.Context()); err != nil {
+			t.Errorf("got %v, want the worker healthy", err)
 		}
 	})
 	t.Run("a stopped worker is unreachable and names its address", func(t *testing.T) {
