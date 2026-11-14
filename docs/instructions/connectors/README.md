@@ -118,7 +118,7 @@ An MCP tool that states no output schema answers with the server's text under `t
 
 In live mode the guard calls the MCP server itself. The worker is not asked, holds no key and sees no server. The guard reads the key from its own environment, calls the tool by the server's pinned name, checks the answer against the pinned output schema, and takes the key's value out of the answer.
 
-A live guard does not ask the server for its tool list at start, so it does not see a change made after the last build that had the key set. This is [TD-01M75EVDNABZ0G0C1V7K0SKVMF](../tech-debt/TD-01M75EVDNABZ0G0C1V7K0SKVMF.md).
+A live guard asks each MCP server for its tool list at start, takes out every key value the server echoed, hashes each tool the way the build does and compares the hashes with `.baori/tools.json`. A connection whose tools differ is refused until a restart: each of its calls gets a sentence, the guard log names the new, gone and changed tools (by name and the part that changed, never a key value) and the command `baori connections:accept <name>`, and the other connections start. A server that cannot be reached at start has its connection refused the same way until the guard restarts. After `baori connections:accept <name>`, `baori build` and a restart, the connection starts ([TD-01M75EVDNABZ0G0C1V7K0SKVMF](../tech-debt/TD-01M75EVDNABZ0G0C1V7K0SKVMF.md), closed).
 
 ## Layer two: an API description
 
