@@ -6,8 +6,8 @@ top="$(git rev-parse --show-toplevel)"
 if [ -z "$lefthook" ] && [ -x "$top/node_modules/.bin/lefthook" ]; then
   lefthook="$top/node_modules/.bin/lefthook"
 fi
-if [ -z "$lefthook" ] && command -v lefthook >/dev/null 2>&1; then
-  lefthook="$(command -v lefthook)"
+if [ -z "$lefthook" ] && lefthook version >/dev/null 2>&1; then
+  lefthook=lefthook
 fi
 if [ -z "$lefthook" ]; then
   echo "lefthook is missing, so the $hook checks cannot run and git stops here. Run npm install, or set LEFTHOOK_BIN to a lefthook binary." >&2
