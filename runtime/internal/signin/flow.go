@@ -66,7 +66,7 @@ func (s *Service) Start(link string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return s.authorizeAddress(pending.Connection, state, verifier), nil
+	return s.next(pending.Connection, state, verifier), nil
 }
 
 var errLink = errors.New("this sign-in link has expired or was already used; ask for a new one")
@@ -81,7 +81,7 @@ func (s *Service) Back(ctx context.Context, query url.Values) Outcome {
 	}
 	row := rowKey{pending.Connection, pending.Tenant, pending.Actor}
 	outcome := Outcome{Connection: pending.Connection}
-	if query.Get("error") != "" || query.Get("code") == "" {
+	if query.Get("error") != "" || query.Get(codeField) == "" {
 		outcome.Kind = outcomeCancelled
 		return outcome
 	}
@@ -92,7 +92,7 @@ func (s *Service) Back(ctx context.Context, query url.Values) Outcome {
 		return outcome
 	}
 	answer, err := s.tokens(ctx, pending.Connection, url.Values{
-		"grant_type": {"authorization_code"}, "code": {query.Get("code")}, "redirect_uri": {s.RedirectAddress()},
+		"grant_type": {"authorization_code"}, codeField: {query.Get(codeField)}, "redirect_uri": {s.RedirectAddress()},
 		"code_verifier": {text},
 	})
 	if outcome.Kind = failed(err); outcome.Kind != "" {

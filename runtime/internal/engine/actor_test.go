@@ -65,6 +65,16 @@ func TestAC8TheActorAndTheEntryAreRecordedOnTheRunAndItsFirstEvent(t *testing.T)
 	})
 }
 
+func TestAC57TheExecuteRequestCarriesTheRunPersonAndNoToken(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		b.startAs([]string{codeA}, events.Actor{Kind: events.ActorKey, Name: "ann"})
+		raw := executeRaw(b, "first")
+		if !strings.Contains(raw, `"person":"ann"`) || strings.Contains(raw, "token") {
+			b.t.Errorf("AC-57 got %s, want the run person and no token", raw)
+		}
+	})
+}
+
 func TestAnEmptyActorIsRecordedAsNoKey(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t

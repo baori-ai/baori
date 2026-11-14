@@ -35,7 +35,7 @@ func (s *Service) Withdraw(ctx context.Context, connection, tenant, actor, who s
 	}
 	done := Withdrawal{Found: true, Revoke: RevokeNone}
 	declared, _ := s.signIn(row.connection)
-	if tokens, err := s.open(row, found); err == nil && declared.Revoke != "" {
+	if tokens, err := s.open(row, found); err == nil && declared.Revoke != "" && !s.cfg.Fakes {
 		done.Revoke = RevokeDone
 		form := url.Values{"token": {tokens.Refresh}, "client_id": {s.clientID(row.connection)}}
 		form.Set("client_secret", s.clientSecret(row.connection))

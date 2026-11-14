@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
@@ -86,7 +88,7 @@ func TestAC20TheGuardHostsSignInLiveWithItsKeyAndADurableStoreOnly(t *testing.T)
 		t.Fatalf("AC-20 the redirect must come from the console address, got %s", first.RedirectAddress())
 	}
 	for _, off := range []serving{
-		{options: serveOptions{mode: engine.ModeFakes}, env: env, kept: &kept{Store: memory.New()}},
+		{options: serveOptions{mode: "replay"}, env: env, kept: &kept{Store: memory.New()}},
 		{options: live, env: func(string) string { return "" }, kept: &kept{Store: memory.New()}},
 		{options: live, env: func(string) string { return "zz" }, kept: &kept{Store: memory.New()}},
 		{options: live, env: env, kept: &kept{Store: noSignIns{memory.New()}}},
@@ -97,6 +99,29 @@ func TestAC20TheGuardHostsSignInLiveWithItsKeyAndADurableStoreOnly(t *testing.T)
 	}
 }
 
+func TestAC57AFakesGuardHostsSignInWithNoKeySet(t *testing.T) {
+	table := &connections.Table{Connections: map[string]connections.Connection{}}
+	s := serving{
+		options: serveOptions{mode: engine.ModeFakes, console: "http://localhost:4000"},
+		env:     func(string) string { return "" }, kept: &kept{Store: memory.New()}, logger: slog.New(slog.DiscardHandler),
+	}
+	if signInRoutes(s, table) == nil {
+		t.Fatal("AC-57 a fakes guard must host the sign-in pages with no key and no client id")
+	}
+}
+
 type noSignIns struct {
 	store.Store
+}
+
+func TestAC57AFakesGuardTakesTheMemoryKeyWhenItIsSet(t *testing.T) {
+	key := strings.Repeat("cd", 32)
+	s := serving{options: serveOptions{mode: engine.ModeFakes}, env: func(string) string { return key }}
+	root, err := signInRoot(s)
+	if err != nil || hex.EncodeToString(root) != key {
+		t.Fatalf("AC-57 a set key seals the fakes sign-ins too, got %x %v", root, err)
+	}
+	if reasonOf(nil) != "" || reasonOf(errors.New("down")) != "down" {
+		t.Fatal("a reason is the error's sentence, or nothing")
+	}
 }

@@ -59,6 +59,8 @@ type Config struct {
 	Now     func() time.Time
 	Random  io.Reader
 	Record  func(Event)
+	// Fakes completes a sign-in on the guard page with no vendor, client id or token, as Play and the demo do.
+	Fakes bool
 }
 
 // Service runs the hosted flow and keeps the tokens.

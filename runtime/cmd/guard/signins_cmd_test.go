@@ -101,6 +101,11 @@ func TestAC55AC48TheOwnerKeepsATokenAndDoctorReadsEachConnectionsState(t *testin
 		t.Fatalf("AC-50 a waiting caller reads the state with no new link, got %v", one)
 	}
 	p.must("keep", "--connection", driveName, "--token-env", refreshEnv)
+	keptAndHidden(t, p)
+}
+
+func keptAndHidden(t *testing.T, p *signInProject) {
+	t.Helper()
 	for _, verb := range []string{"states", "counts", "list"} {
 		text, _ := json.Marshal(p.must(verb, "--connection", calendarName))
 		if strings.Contains(string(text), refreshValue) {
