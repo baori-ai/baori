@@ -12,6 +12,8 @@ const KEY = 'fake-anthropic-livecheck-secret-value'
 const URL_TEXT = 'postgres://owner:pg-pass-9137@db.example.internal:5544/baori'
 const MEMORY_KEY = 'memory-key-livecheck-8812'
 const OPENAI = 'fake-openai-livecheck-4471'
+const PAIRS =
+  'host=kv-host.example.internal port=5544 user=kv-owner password=kv-pass-5521 dbname=baori'
 
 const FAKE = `import { writeFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -22,7 +24,12 @@ test('AC-16, 8.1 check 5: fake', (t) => {
 })
 test('AC-17, 8.2 check 6: fake', (t) => {
   t.diagnostic('AC-17 cost 0.002')
-  throw new Error('failed with ' + process.env.OPENAI_API_KEY + ' at ' + process.env.BAORI_STORE_POSTGRES_URL + ' pass ' + new URL(process.env.BAORI_STORE_POSTGRES_URL).password + ' ' + process.env.BAORI_MEMORY_KEY)
+  const store = process.env.BAORI_STORE_POSTGRES_URL
+  const url = URL.canParse(store) ? new URL(store) : undefined
+  const host = url?.hostname ?? /host=(\\S+)/.exec(store)?.[1]
+  const pass = url?.password ?? /password=(\\S+)/.exec(store)?.[1]
+  console.error('getaddrinfo ENOTFOUND ' + host)
+  throw new Error('failed with ' + process.env.OPENAI_API_KEY + ' at ' + store + ' pass ' + pass + ' ' + process.env.BAORI_MEMORY_KEY)
 })
 `
 
@@ -88,6 +95,25 @@ void test('AC-39: live:check never prints, logs or writes the key or the Postgre
   for (const secret of [KEY, URL_TEXT, MEMORY_KEY, OPENAI, 'pg-pass-9137', 'db.example.internal']) {
     assert.equal(out.includes(secret), false, `printed ${secret.slice(0, 6)}`)
     assert.equal(written.includes(secret), false, `wrote ${secret.slice(0, 6)}`)
+  }
+})
+
+void test('AC-39: live:check hides the Postgres host name and a key=value password, errors included', () => {
+  for (const [store, host, pass] of [
+    [URL_TEXT, 'db.example.internal', 'pg-pass-9137'],
+    [PAIRS, 'kv-host.example.internal', 'kv-pass-5521'],
+  ] as const) {
+    const { status, out, dir } = run({
+      ANTHROPIC_API_KEY: KEY,
+      BAORI_STORE_POSTGRES_URL: store,
+      BAORI_MEMORY_KEY: MEMORY_KEY,
+    })
+    assert.equal(status, 1, out)
+    assert.match(out, /getaddrinfo ENOTFOUND \[hidden\]/)
+    for (const secret of [host, pass]) {
+      assert.equal(out.includes(secret), false, `printed ${secret.slice(0, 6)}`)
+      assert.equal(everyFile(dir).includes(secret), false, `wrote ${secret.slice(0, 6)}`)
+    }
   }
 })
 
