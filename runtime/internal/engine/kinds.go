@@ -97,6 +97,32 @@ type Connector interface {
 	Call(ctx context.Context, tool connections.Tool, input any) (any, error)
 }
 
+// expresser is a connector that also calls the API description and package tools it expresses.
+type expresser interface {
+	Expresses(tool connections.Tool) error
+}
+
+// expresses gives the check of the API description and package tools the connector calls, or nil when it calls none.
+func (r *runner) expresses() grant.Expresses {
+	if found, ok := r.e.options.Connector.(expresser); ok {
+		return found.Expresses
+	}
+	return nil
+}
+
+// uncallable says why nothing in this guard calls a tool: no connector, or an API description or package tool the
+// connector does not express.
+func (r *runner) uncallable(a at, tool connections.Tool) error {
+	expresses := r.expresses()
+	if r.e.options.Connector == nil || tool.Source != connections.SourceMCP && expresses == nil {
+		return fmt.Errorf("%w: tool %s has nothing in this guard that calls it", grant.ErrToolRefused, a.step.Tool)
+	}
+	if tool.Source != connections.SourceMCP {
+		return grant.ExpressedRefusal(r.e.options.Tools, a.step, a.input, expresses)
+	}
+	return nil
+}
+
 // guardStated is a failure the guard itself saw: the call did not leave, or the server answered that it did not act.
 // It is not the worker's word, so live mode takes it as stated and a write that got it is known to have sent nothing.
 type guardStated struct {
@@ -117,8 +143,8 @@ func (r *runner) callConnector(ctx context.Context, a at) (wire.ExecuteResponse,
 	if err == nil {
 		err = grant.InputRefusal(a.step.Tool, tool, a.input)
 	}
-	if err == nil && (tool.Source != connections.SourceMCP || r.e.options.Connector == nil) {
-		err = fmt.Errorf("%w: tool %s has nothing in this guard that calls it", grant.ErrToolRefused, a.step.Tool)
+	if err == nil {
+		err = r.uncallable(a, tool)
 	}
 	if err != nil {
 		r.connectorRefused(a, err)
@@ -154,7 +180,7 @@ func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse
 
 func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
 	if r.e.options.Mode == ModeLive && grant.IsConnector(a.step) {
-		return r.callConnector(ctx, a)
+		return r.callConnector(connector.WithOperation(ctx, t.operation), a)
 	}
 	return r.worker().Execute(ctx, wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.Snapshot(),

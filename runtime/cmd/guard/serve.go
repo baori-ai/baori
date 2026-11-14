@@ -232,13 +232,17 @@ func loadTools(s serving) *connections.Tools {
 	return table
 }
 
-// connectorOf builds, for a live guard, what calls the mcp tools, each connection held against its pins at start. The
-// key is read here, from the guard's environment, never by the worker. On fakes nothing is built or reached.
+// connectorOf builds, for a live guard, what calls the connector tools: the mcp tools, each connection held against
+// its pins at start, and the API description and package tools the executor expresses. The key is read here, from the
+// guard's environment, only when a call is made, never by the worker. On fakes nothing is built or reached.
 func connectorOf(ctx context.Context, s serving, table *connections.Table, tools *connections.Tools) engine.Connector {
 	if s.options.mode != engine.ModeLive {
 		return nil
 	}
-	return connector.Pinned(ctx, connector.Source{Table: table, Env: s.env, Logger: s.logger}, tools)
+	source := connector.Source{Table: table, Env: s.env, Logger: s.logger}
+	return &connector.Live{
+		MCP: connector.Pinned(ctx, source, tools), HTTP: &connector.Executor{Source: source, Tools: tools},
+	}
 }
 
 // loadEntries routes from the entries file, or routes nothing and says so in one sentence.

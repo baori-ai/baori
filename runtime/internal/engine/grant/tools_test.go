@@ -149,3 +149,20 @@ func TestTD01M6ZFH7QSAReadPinnedAsAWriteIsRefusedAtLoad(t *testing.T) {
 		t.Errorf("no tools file: got %v", err)
 	}
 }
+
+func TestAC24AToolTheConnectorDoesNotExpressKeepsItsSentenceAndOneItExpressesRuns(t *testing.T) {
+	sentence := errors.New("tool desk/get-ticket of connection desk: its parameter X-Account is a header")
+	refuses := func(connections.Tool) error { return sentence }
+	err := grant.ExpressedRefusal(trackerTools(), connectorStep("desk/get-ticket", "desk", read), nil, refuses)
+	if !errors.Is(err, grant.ErrToolRefused) || !strings.Contains(err.Error(), "X-Account is a header") {
+		t.Errorf("a tool not expressed must keep its sentence, got %v", err)
+	}
+	expresses := func(connections.Tool) error { return nil }
+	tools := trackerTools()
+	ticket := tools.Tools["desk/get-ticket"]
+	ticket.Input = json.RawMessage(`{"type":"object"}`)
+	tools.Tools["desk/get-ticket"] = ticket
+	if err := grant.ExpressedRefusal(tools, connectorStep("desk/get-ticket", "desk", read), nil, expresses); err != nil {
+		t.Errorf("an expressed tool must run, got %v", err)
+	}
+}
