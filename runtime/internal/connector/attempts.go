@@ -177,9 +177,13 @@ func (e *Executor) toolAnswer(c *call, response *http.Response) outcome {
 			retry: !too,
 		}
 	}
-	if status := response.StatusCode; status >= 300 && status <= 399 {
-		return outcome{status: status, err: stated(fmt.Errorf("connection %s: %w: it answered %d and the guard "+
-			"follows no redirect", c.tool.Connection, errRedirect, status))}
+	if status >= 300 && status <= 399 {
+		err := fmt.Errorf("connection %s: %w: it answered %d and the guard follows no redirect", name, errRedirect,
+			status)
+		if c.write() {
+			return outcome{status: status, err: err, unknown: true}
+		}
+		return outcome{status: status, err: stated(err)}
 	}
 	if refused, ok := e.refusedStatus(c, response); ok {
 		return refused
