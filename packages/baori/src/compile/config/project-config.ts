@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { withEnvironment } from '../../config.js'
 import { connectionsInConfig } from '../../errors/config/connections.js'
 import { configNotData, configReadsEnv } from '../../errors/config/project.js'
 import type { BaoriConfig } from '../../project/define-config.js'
@@ -54,14 +55,10 @@ export async function readProjectConfig(root: string): Promise<BaoriConfig | und
   const file = join(root, projectConfigFile)
   if (!existsSync(file)) return undefined
   const watched = watchedEnvironment(file)
-  const before = process.env
-  process.env = watched.env
-  let loaded: { readonly config?: unknown }
-  try {
-    loaded = (await import(pathToFileURL(file).href)) as { readonly config?: unknown }
-  } finally {
-    process.env = before
-  }
+  const loaded = await withEnvironment(
+    watched.env,
+    async () => (await import(pathToFileURL(file).href)) as { readonly config?: unknown },
+  )
   if (watched.read.size > 0) throw configReadsEnv([...watched.read])
   const config = loaded.config ?? {}
   const why = notJson(config)
