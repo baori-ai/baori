@@ -58,6 +58,8 @@ A file name starting with a dot is not a plan. A swap, `POST /api/reload` with `
 
 The endpoints and request checks are in [api.md](api.md).
 
+- The month spend record `.baori/spend.jsonl` stays a file in the same format. `Reserve` and `Append` take a lock across processes on `spend.jsonl.lock` and count the lines other guards appended before they decide; a write that fails part way is cut back to the last good line, and a torn last line another guard left is cut before the next decision.
+
 ## Event stream
 
 SSE frames carry `id: <seq>` and the event as JSON. It starts at `?from=`, otherwise after `Last-Event-ID`, otherwise from the beginning, and ends after `RUN_FINISHED` or `RUN_ERROR`, so a paused run keeps its stream open. `model.text`, an AI step's answer streamed as it arrives, goes to live readers only: it is never saved, has no seq of its own and is not replayed on a reconnect. A reader subscribes to the hub before reading the store and re-reads from its last seq on each wake-up. The hub's channels hold one signal and carry no data: `Notify` never blocks, and a reader already due a wake-up keeps the one it has, so a slow reader never holds a run back. Each batch has a 30 second write deadline.
