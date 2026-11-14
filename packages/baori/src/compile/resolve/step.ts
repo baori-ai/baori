@@ -10,7 +10,7 @@ import { resolveAgentStep } from '../sub-agent.js'
 import type { Target } from '../../flow/nodes.js'
 import { propertyOf } from '../lines.js'
 import type { Fields } from '../scope.js'
-import type { Line } from '../unit.js'
+import type { Line, Unit } from '../unit.js'
 import type { Wiring } from '../wire.js'
 import type { Request, Resolved } from './request.js'
 import { resolveAi } from './ai.js'
@@ -54,6 +54,9 @@ function titleOf(line: Line, step: Fields, fallback?: Line): string {
   return `${where.title}${triesOf(line, step)}${other}`
 }
 
+/** The class file that holds the unit's flow, relative to the project root. */
+const fileOf = (unit: Unit): string => (unit.sub ? unit.project.classFile(unit.name) : unit.file)
+
 /** Resolves a step line and its .orUse fallback, which inherits the line's wiring. */
 export function resolveStep(request: Request): Resolved {
   const owner = resolveInstance(request, request.line.instance)
@@ -62,7 +65,7 @@ export function resolveStep(request: Request): Resolved {
     return { ...owner, step: { ...owner.step, title: titleOf(request.line, owner.step) } }
   }
   if (keyOrders[String(owner.step.kind)]?.includes('orUse') !== true) {
-    throw subAgentFallback(request.line.where, target.name)
+    throw subAgentFallback(request.line.where, target.name, fileOf(request.unit))
   }
   const line = fallbackLine(request.line, target)
   const fallback = resolveInstance({ ...request, line }, line.instance, owner.wiring)

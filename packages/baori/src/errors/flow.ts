@@ -50,10 +50,10 @@ export function approvalAfterWrite(where: Where, approval: string): BuildError {
   )
 }
 
-export function subAgentFallback(where: Where, fallback: string): BuildError {
+export function subAgentFallback(where: Where, fallback: string, file: string): BuildError {
   return new BuildError(
     'sub-agent-fallback',
-    `${where.cls} ${place(where)} is a sub-agent with .orUse(${fallback}), which a sub-agent line ` +
+    `${where.cls} ${place(where)} in ${file} is a sub-agent with .orUse(${fallback}), which a sub-agent line ` +
       `cannot have: its plan would leave the fallback out. Remove the .orUse, or give the fallback ` +
       `to a step inside ${where.cls}.`,
   )

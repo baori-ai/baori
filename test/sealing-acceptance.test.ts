@@ -1,24 +1,12 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-const root = fileURLToPath(new URL('..', import.meta.url))
+import { proves } from './go-proofs/package-proof.js'
 
-/** Runs the named tests of one packages/baori test file, which must all pass and be at least one. */
-function proves(file: string, names: string): () => void {
-  return () => {
-    const args = ['--import', 'tsx', '--test', '--test-name-pattern', names, `test/${file}`]
-    const env = { ...process.env }
-    Reflect.deleteProperty(env, 'NODE_TEST_CONTEXT')
-    const options = { cwd: join(root, 'packages/baori'), encoding: 'utf8' as const, env }
-    const done = spawnSync(process.execPath, args, options)
-    assert.equal(done.status, 0, `${file}:\n${done.stdout}${done.stderr}`)
-    assert.doesNotMatch(done.stdout, /pass 0\b/u, file)
-  }
-}
+const root = fileURLToPath(new URL('..', import.meta.url))
 
 const attacks = 'worker-sealed-attacks.test.ts'
 
