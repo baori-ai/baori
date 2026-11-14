@@ -63,6 +63,22 @@ func (s *Service) WithdrawAll(ctx context.Context, connection, tenant, who strin
 	return count + gone, err
 }
 
+// Prune withdraws every sign-in of a connection the table no longer holds, as removing the connection does.
+func (s *Service) Prune(ctx context.Context, tenant, who string) int {
+	counts, err := s.cfg.Store.CountSignIns()
+	if err != nil {
+		return 0
+	}
+	gone := 0
+	for _, count := range counts {
+		if _, ok := s.cfg.Table.Connections[count.Connection]; !ok {
+			removed, _ := s.WithdrawAll(ctx, count.Connection, tenant, who)
+			gone += removed
+		}
+	}
+	return gone
+}
+
 func (s *Service) withdrawEach(ctx context.Context, connection, tenant, who string) int {
 	count, after := 0, ""
 	for {

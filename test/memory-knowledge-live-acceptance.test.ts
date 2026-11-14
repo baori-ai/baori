@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { devHeaders, eventsUntil, startDev, shopCopy, stopLeftovers } from './cli-harness.js'
+import {
+  bin,
+  devHeaders,
+  eventsUntil,
+  repo,
+  startDev,
+  shopCopy,
+  stopLeftovers,
+} from './cli-harness.js'
 import { ticket } from './stories/triage-story.js'
 import type { StreamEvent } from './worker-harness.js'
 
@@ -93,8 +102,7 @@ function liveShop(drive: boolean): string {
     text = text.replace(
       "  drive: { driver: 'fakes' },",
       "  drive: {\n    driver: 'google-drive',\n    clientId: env('GOOGLE_DRIVE_CLIENT_ID'),\n" +
-        "    clientSecret: env('GOOGLE_DRIVE_CLIENT_SECRET'),\n" +
-        "    refreshToken: env('GOOGLE_DRIVE_REFRESH_TOKEN'),\n  },",
+        "    clientSecret: env('GOOGLE_DRIVE_CLIENT_SECRET'),\n  },",
     )
   writeFileSync(connections, text)
   writeFileSync(
@@ -102,6 +110,31 @@ function liveShop(drive: boolean): string {
     "import { defineStore } from 'baori'\n\nexport const store = defineStore({ connection: 'store' })\n",
   )
   return root
+}
+
+/** Builds the copy and stores the test refresh token sealed through guard store, as baori connect would. */
+function keepDriveToken(root: string): void {
+  execFileSync(process.execPath, [bin, 'build'], { cwd: root, stdio: 'ignore' })
+  const built = join(root, '.baori')
+  execFileSync(
+    'go',
+    [
+      ...['run', './cmd/guard', 'store', 'sign-in', 'keep', '--connection', 'drive'],
+      ...[
+        '--token-env',
+        'GOOGLE_DRIVE_REFRESH_TOKEN',
+        '--store',
+        join(root, 'storage', 'baori.db'),
+      ],
+      ...[
+        '--store-config',
+        join(built, 'store.json'),
+        '--connections',
+        join(built, 'connections.json'),
+      ],
+    ],
+    { cwd: join(repo, 'runtime'), stdio: 'ignore' },
+  )
 }
 
 interface Live {
@@ -187,7 +220,9 @@ if (liveMeaningWanted(process.env)) {
 
 if (liveDriveWanted(process.env)) {
   void test('AC-18, 8.2 check 7: a Drive source and the folder answer one search together', async (t) => {
-    const live = await liveDev(liveShop(true))
+    const root = liveShop(true)
+    keepDriveToken(root)
+    const live = await liveDev(root)
     const events = await triage(
       live.view,
       ticket({

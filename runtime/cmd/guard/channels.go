@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"log/slog"
@@ -124,6 +125,7 @@ func signInsOf(s serving, table *connections.Table) *signin.Service {
 		},
 	})
 	if err == nil {
+		service.Prune(context.Background(), memoryrules.DefaultTenant, owner)
 		s.kept.signIns = service
 	}
 	return service

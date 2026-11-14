@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -66,6 +68,7 @@ func (s *Service) open(row rowKey, sealed store.SignIn) (held, error) {
 	}
 	tokens.Access, _ = fields["access"].(string)
 	tokens.Refresh, _ = fields["refresh"].(string)
+	tokens.Redirect, _ = fields["redirect"].(string)
 	return tokens, nil
 }
 
@@ -135,4 +138,75 @@ func (l *rowLocks) of(row rowKey) chan struct{} {
 		l.rows[key] = make(chan struct{}, 1)
 	}
 	return l.rows[key]
+}
+
+// The states doctor shows a sign-in in.
+const (
+	StateSignedIn = "signed-in"
+	StateExpiring = "expiring"
+	StateNeeds    = "needs-sign-in"
+	StatePeople   = "people"
+)
+
+// State is one person-sign-in connection as doctor shows it: an installation sign-in's state, with when its access
+// token expires or the address to sign in at, and whether it was made under another redirect address; or, for a
+// connection that belongs to the end user, how many people are signed in, never who.
+type State struct {
+	Connection string     `json:"connection"`
+	State      string     `json:"state"`
+	Expires    *time.Time `json:"expires,omitempty"`
+	Address    string     `json:"address,omitempty"`
+	Mismatch   bool       `json:"redirectMismatch,omitempty"`
+	People     int        `json:"people,omitempty"`
+}
+
+// States gives the state of every connection that signs in by a person, by name.
+func (s *Service) States(tenant string, people map[string]int) []State {
+	var states []State
+	for _, name := range slices.Sorted(maps.Keys(s.cfg.Table.Connections)) {
+		if _, ok := s.signIn(name); !ok {
+			continue
+		}
+		if s.EndUser(name) {
+			states = append(states, State{Connection: name, State: StatePeople, People: people[name]})
+			continue
+		}
+		states = append(states, s.stateOf(rowKey{name, tenant, store.InstallationActor}))
+	}
+	return states
+}
+
+func (s *Service) stateOf(row rowKey) State {
+	shown := State{Connection: row.connection, State: StateNeeds}
+	found, err := s.cfg.Store.ReadSignIn(row.connection, row.tenant, row.actor)
+	tokens, opened := s.open(row, found)
+	if err != nil || found.NeedsSignIn || opened != nil {
+		shown.Address, _ = s.MintLink(row.connection, row.tenant, row.actor)
+		return shown
+	}
+	expires := found.ExpiresAt
+	shown.State, shown.Expires = StateSignedIn, &expires
+	if !s.cfg.Now().Before(expires.Add(-Margin)) {
+		shown.State = StateExpiring
+	}
+	shown.Mismatch = tokens.Redirect != "" && tokens.Redirect != s.RedirectAddress()
+	return shown
+}
+
+// Keep stores a refresh token the owner was given outside the flow, sealed, for the tenant and actor of a
+// connection, so the first call renews an access token from it.
+func (s *Service) Keep(connection, tenant, actor, refresh string) error {
+	if _, ok := s.signIn(connection); !ok || refresh == "" {
+		return fmt.Errorf("connection %s has no person sign-in, or no refresh token was given", connection)
+	}
+	row := s.rowOf(connection, tenant, actor)
+	sealed, err := s.sealer.SealValue(held{Refresh: refresh}, row.bound())
+	if err != nil {
+		return err
+	}
+	declared, _ := s.signIn(connection)
+	return s.cfg.Store.SaveSignIn(store.SignIn{
+		Connection: row.connection, Tenant: row.tenant, Actor: row.actor, Sealed: sealed, Scopes: declared.Scopes,
+		ExpiresAt: s.cfg.Now(), At: s.cfg.Now(),
+	})
 }

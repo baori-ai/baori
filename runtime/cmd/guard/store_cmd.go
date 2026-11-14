@@ -40,6 +40,9 @@ const unreached = "the store did not answer, so search by meaning is off until i
 
 // runStore prints the store the guard would run on: its kind, file path or connection name, schema version and health.
 func runStore(ctx context.Context, args []string, out io.Writer, env func(string) string) error {
+	if len(args) > 0 && args[0] == "sign-in" {
+		return runSignIns(ctx, args[1:], out, env)
+	}
 	var options serveOptions
 	flags := flag.NewFlagSet("store", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
