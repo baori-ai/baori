@@ -34,9 +34,7 @@
       },
       "then": {
         "required": ["signIn"],
-        "properties": {
-          "signIn": { "type": "object", "properties": { "kind": { "const": "person" } } }
-        }
+        "properties": { "signIn": { "$ref": "#/$defs/personSignIn" } }
       },
       "properties": {
         "driver": {
@@ -275,6 +273,13 @@
           "maximum": 86400
         }
       }
+    },
+    "personSignIn": {
+      "description": "A sign-in a person gives, the only kind a connection that belongs to the end user may have.",
+      "$ref": "#/$defs/connectionSignIn",
+      "type": "object",
+      "properties": { "kind": { "const": "person" } },
+      "additionalProperties": {}
     },
     "connectionSource": {
       "type": "object",
