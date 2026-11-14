@@ -43,6 +43,18 @@ void test('AC-48: the files this change touches hold no code comment, no em dash
     assert.deepEqual(findingsOf(script, files), [], script)
 })
 
+const goCodeLines = (text: string): number =>
+  text.split('\n').filter((line) => line.trim() !== '' && !line.trim().startsWith('//')).length
+
+void test('AC-48: no Go file this change touches has over 300 lines of code and more than it had on main', () => {
+  const grown = changed().filter((file) => {
+    if (!file.endsWith('.go')) return false
+    const now = goCodeLines(readFileSync(join(root, file), 'utf8'))
+    return now > 300 && now > goCodeLines(git('show', `${START}:${file}`))
+  })
+  assert.deepEqual(grown, [])
+})
+
 void test('AC-46: the gates keep -race and the coverage floor, and the rule runners pass', () => {
   const scripts = (
     JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
