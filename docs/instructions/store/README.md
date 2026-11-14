@@ -1,6 +1,6 @@
 # The store
 
-The guard keeps runs, their steps and events, approvals, write operations, idempotency keys, memory records and knowledge documents in one store. A guard restart loses nothing.
+The guard keeps runs, their steps and events, approvals, write operations, idempotency keys, rate limit buckets, memory records and knowledge documents in one store. A guard restart loses nothing, and guards on one Postgres store share their repeat keys and rate limits.
 
 ## Which store
 
@@ -15,7 +15,7 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
 
   `baori build` writes `.baori/store.json`; a missing connection, a connection that is not postgres, or any other field is a build error. TLS verifies the server certificate unless the url names an `sslmode`. Errors and doctor show the connection name, never the url.
 
-- **Memory.** `--store memory` keeps everything in the guard process. Go tests use it. `baori dev` never passes it: each root test dev run gets its own copy of the project, so it opens its own `storage/baori.db`. An empty `--store` is refused with a sentence rather than kept in memory.
+- **Memory.** `--store memory` keeps everything in the guard process. Go tests use it. It is no durable store: the guard prints one warning at start that its repeat keys and rate limits are neither shared with another guard nor kept across a restart, and otherwise behaves as before. The month spend file `.baori/spend.jsonl` stays a file on every store, locked across processes. `baori dev` never passes it: each root test dev run gets its own copy of the project, so it opens its own `storage/baori.db`. An empty `--store` is refused with a sentence rather than kept in memory.
 
 ## Git
 
@@ -27,7 +27,7 @@ The store records its schema version in itself. A store behind this guard is mig
 
 ## Durability
 
-An approval answer, a write step, a spent claim, an idempotency key, a memory write and an erase are on disk before they are acknowledged. Other run progress is committed in batches and reaches the disk with the next of those. If the store cannot write while an answer is saved, the answer is refused with a sentence and the approval stays pending.
+An approval answer, a write step, a spent claim, an idempotency key, a memory write and an erase are on disk before they are acknowledged. Other run progress is committed in batches and reaches the disk with the next of those. If the store cannot write while an answer is saved, the answer is refused with a sentence and the approval stays pending. If the store does not answer when a call needs its repeat key or rate limit checked, the guard answers `503` with a plain reason, starts nothing and sends nothing, and the caller may retry.
 
 A run the guard finds running when it starts is shown as interrupted and is not resumed. A pending approval stays pending across a restart, and answering it finishes its run.
 

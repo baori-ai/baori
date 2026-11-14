@@ -34,4 +34,4 @@ After the window, the same key starts a new run. A window shorter than a sender'
 
 ## Known limits
 
-The records live in the guard's memory, up to 100,000 of them, never more, with the oldest forgotten first: a restart forgets them and two guards do not share them. This is recorded as tech debt.
+The records live in the guard's store, so they survive a restart, and guards that share one Postgres store share them: when two guards get the same key at once, one claims it and starts the run, and the other answers `409` until the first run has started, then `202` with its run id. When the store does not answer, the guard answers `503` with a plain reason and starts nothing; the caller may send again. A guard on `--store memory` has no durable store: it keeps up to 100,000 records in its own memory, the oldest forgotten first, forgets them on restart, shares them with no other guard, and says so in one warning at start.
