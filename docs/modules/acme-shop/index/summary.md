@@ -4,7 +4,7 @@
 
 ## What it is for
 
-A support desk for a made-up webshop that runs entirely on fakes: no key, no account, no mail server. It is where Baori shows what it does: a refund agent with parallel lookups, a fraud-check sub-agent, an approval over 100 EUR and two over 1,000 EUR, a guarded write, a skill and a notification.
+A support desk for a made-up webshop that runs entirely on fakes: no key, no account, no mail server. The fakes in `app/fakes/` are held by the worker's fake host, outside the sealed child that runs each call, so their tools reach them asynchronously and their records last across calls. It is where Baori shows what it does: a refund agent with parallel lookups, a fraud-check sub-agent, an approval over 100 EUR and two over 1,000 EUR, a guarded write, a skill and a notification.
 
 ## The first-slice milestone
 
