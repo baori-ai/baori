@@ -24,6 +24,14 @@ Building a project runs its code in the calling process with the person's whole 
 
 `baori doctor [--json] [--fakes]`. `src/cli/doctor/doctor-report.ts` reads `.baori/connections.json` and the grants in `.baori/plans/*.json`, both checked against the contract, and the env key names from `environmentKeys` in `src/config.ts`, the one place a value is read: the process environment over `.env`, an empty value counting as none. `connectionHealth` gives each connection green or grey with what is missing and one fix line. The table, `--json` (`{ doctor: 1, mode, ready, connections }`) and the exit code come from that one report: 1 when a granted connection is grey in live mode, else 0, and always 0 with `--fakes`. `baori dev` prints the same table after its build through `printDoctor`, on fakes.
 
+## Live connector tools
+
+`.baori/connections.json` carries a connection's `live` policy (`timeout`, `retries`, `maxAnswer`, `ports`, `idempotencyHeader`) as `src/compile/config/live-policy.ts` checked it; only an `openapi` or connector package connection takes one, and a value out of bounds stops the build naming the connection. `.baori/tools.json` gives each API description and package tool its `request` block, outside the tool's hash, and `connection.server` comes from the description's first https server.
+
+`dev.liveTools` in `baori.config.ts` is the setting that lets `baori dev --live` call connector tools live: `liveStart` in `src/cli/dev/live.ts` then passes `--mode live`, requires every granted connection green and prints the guard's answer for each granted tool. Without it `dev --live` keeps the tools on fakes.
+
+`baori doctor` prints `Tools, as the guard calls them in a live run:` and one line per granted tool, `● live-callable <tool> (reaches <hosts>)` or `○ not live-callable <tool>: <reason>`, read from `guard tools` (`src/cli/doctor/doctor-tools.ts`), and a connector connection's note reads `ready, and baori doctor lists which of its tools a live run calls`. The user guide is [Running connectors live](../../../../instructions/connectors/live.md).
+
 ## Dev
 
 `src/cli/guard-process.ts` alone finds, builds and spawns the guard, so later packaging can replace that one file. It runs `go build` with its working directory at the `runtime` folder beside the package, into a private `mkdtemp` folder, then spawns the binary directly. That folder counts only when its `go.mod` declares `module github.com/baori-ai/baori/runtime`, since from a real install the same path lands on the project's own `runtime/`; any other stops with `runtime-missing`. What runs as the guard is never decided by the current directory or a shared temp path. The first build's silence is why dev prints a line first, and it spends part of step 4's 60-second target.
