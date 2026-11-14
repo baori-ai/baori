@@ -60,6 +60,12 @@ function checkSettings(declared: Declared, accepts: readonly string[]): void {
     )
   const unknown = Object.keys(spec).find((name) => name !== 'driver' && !accepts.includes(name))
   if (unknown === undefined) return
+  if (unknown === 'refreshToken')
+    throw badSetting(
+      file,
+      connection,
+      `has the setting refreshToken, but the guard keeps a person's sign-in itself, so drop it and run baori connect ${connection}`,
+    )
   const taken = accepts.length === 0 ? 'takes no settings' : `takes ${accepts.join(', ')}`
   throw badSetting(
     file,

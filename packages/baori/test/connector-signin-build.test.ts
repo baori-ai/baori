@@ -24,36 +24,68 @@ const person = {
   picker: true,
 }
 
-void test('FR-20: a person sign-in connection reads its client id, secret and refresh token through env() and compiles its source', () =>
+void test('FR-20: a person sign-in connection reads its client id and secret through env() and compiles its source', () =>
   within(
     {
       ...installedFiles({ [DOCS]: { ...sourceBlock(), signIn: person } }),
       'config/connections.ts': connectionsFile(
-        `{ docs: { driver: 'docs', clientId: env('DOCS_CLIENT_ID'), clientSecret: env('DOCS_CLIENT_SECRET'), refreshToken: env('DOCS_REFRESH_TOKEN') } }`,
+        `{ docs: { driver: 'docs', clientId: env('DOCS_CLIENT_ID'), clientSecret: env('DOCS_CLIENT_SECRET') } }`,
       ),
     },
     async (root) => {
       const docs = (await runConfig(root)).connections.connections.docs
       assert.ok(docs)
       assert.deepEqual(docs.signIn, person)
+      assert.equal(docs.endUser, undefined)
       assert.equal(docs.source?.read.tool, 'read-file')
       assert.deepEqual(
         docs.env.map((one) => one.setting),
-        ['clientId', 'clientSecret', 'refreshToken'],
+        ['clientId', 'clientSecret'],
       )
-      assert.doesNotMatch(JSON.stringify(docs), /DOCS_REFRESH_TOKEN_VALUE/u)
     },
   ))
 
-void test('FR-20: a person sign-in connection refuses a key setting and a plain refresh token', async () => {
-  for (const settings of [`key: env('DOCS_TOKEN')`, `refreshToken: 'plain'`]) {
+void test('FR-20: a person sign-in connection refuses a key setting', async () => {
+  const files = {
+    ...installedFiles({ [DOCS]: { ...sourceBlock(), signIn: person } }),
+    'config/connections.ts': connectionsFile(
+      `{ docs: { driver: 'docs', key: env('DOCS_TOKEN') } }`,
+    ),
+  }
+  await within(files, (root) => refuses(runConfig(root), 'connection-bad-setting'))
+})
+
+void test('AC-55: a refreshToken setting is refused with a sentence naming baori connect', async () => {
+  for (const setting of [`refreshToken: env('DOCS_REFRESH_TOKEN')`, `refreshToken: 'plain'`]) {
     const files = {
       ...installedFiles({ [DOCS]: { ...sourceBlock(), signIn: person } }),
-      'config/connections.ts': connectionsFile(`{ docs: { driver: 'docs', ${settings} } }`),
+      'config/connections.ts': connectionsFile(`{ docs: { driver: 'docs', ${setting} } }`),
     }
-    await within(files, (root) => refuses(runConfig(root), 'connection-bad-setting'))
+    await within(files, (root) =>
+      assert.rejects(runConfig(root), /refreshToken.*baori connect docs/u),
+    )
   }
 })
+
+void test('AC-64: an end-user person sign-in compiles to a connection marked as the end user', () =>
+  within(
+    {
+      ...installedFiles({
+        [DOCS]: {
+          ...sourceBlock(),
+          signIn: { ...person, endUser: true, revoke: 'https://accounts.example/revoke' },
+        },
+      }),
+      'config/connections.ts': connectionsFile(
+        `{ docs: { driver: 'docs', clientId: env('A'), clientSecret: env('B') } }`,
+      ),
+    },
+    async (root) => {
+      const docs = (await runConfig(root)).connections.connections.docs
+      assert.equal(docs?.endUser, true)
+      assert.deepEqual(docs.signIn, { ...person, revoke: 'https://accounts.example/revoke' })
+    },
+  ))
 
 void test('FR-18: a client credentials package adds the site host the connection names, and refuses another ending', async () => {
   const block = {
