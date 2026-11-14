@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"strings"
 	"testing"
@@ -77,6 +78,9 @@ func TestAC20TheGuardHostsSignInLiveWithItsKeyAndADurableStoreOnly(t *testing.T)
 	first := signInsOf(s, table)
 	if first == nil || signInsOf(s, table) != first || signInRoutes(s, table) == nil {
 		t.Fatal("a live guard with its key and store must host one sign-in")
+	}
+	if connectorOf(context.Background(), s, table, nil) == nil {
+		t.Fatal("a live guard with sign-ins must hold a connector that reads them")
 	}
 	if first.RedirectAddress() != "https://guard.example/sign-in/back" {
 		t.Fatalf("AC-20 the redirect must come from the console address, got %s", first.RedirectAddress())

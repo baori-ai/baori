@@ -107,10 +107,6 @@ func backoff(attempt int, stated time.Duration) time.Duration {
 func (e *Executor) attempt(ctx context.Context, c *call) outcome {
 	bounded, cancel := context.WithTimeout(ctx, c.policy.Attempt(ctx, e.now()))
 	defer cancel()
-	header, value, err := c.signIn.Header(bounded)
-	if err != nil {
-		return outcome{err: stated(err)}
-	}
 	var sent atomic.Bool
 	traced := httptrace.WithClientTrace(bounded, &httptrace.ClientTrace{WroteHeaders: func() { sent.Store(true) }})
 	request, err := http.NewRequestWithContext(traced, c.out.method, c.out.address, bytes.NewReader(c.out.body))
@@ -123,7 +119,9 @@ func (e *Executor) attempt(ctx context.Context, c *call) outcome {
 	for name, fixed := range c.out.headers {
 		request.Header.Set(name, fixed)
 	}
-	request.Header.Set(header, value)
+	if err := c.signIn.Sign(request); err != nil {
+		return outcome{err: stated(err)}
+	}
 	if c.out.media != "" {
 		request.Header.Set("Content-Type", c.out.media)
 	}

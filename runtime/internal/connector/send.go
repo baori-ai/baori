@@ -60,10 +60,6 @@ func (e *Executor) once(
 	}
 	bounded, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	header, value, err := signIn.Header(bounded)
-	if err != nil {
-		return nil, -1, err
-	}
 	request, err := http.NewRequestWithContext(bounded, tool.Method, address, bytes.NewReader(body))
 	if err != nil {
 		return nil, -1, fmt.Errorf("connection %s: the request cannot be made", tool.Connection)
@@ -71,7 +67,9 @@ func (e *Executor) once(
 	for name, fixed := range connection.Headers {
 		request.Header.Set(name, fixed)
 	}
-	request.Header.Set(header, value)
+	if err := signIn.Sign(request); err != nil {
+		return nil, -1, err
+	}
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}
