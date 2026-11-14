@@ -182,8 +182,8 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 		Answers:   cards.Desk(e, people),
-		Subjects:  subjectsOf(s, memoryStore, p),
-		Syncs:     syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
+		Subjects:  subjectsOf(s, memoryStore, p), SignIns: signInRoutes(s, table),
+		Syncs: syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
 	})
 	return e, api, nil
 }
