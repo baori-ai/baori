@@ -1,4 +1,5 @@
-import { extname } from 'node:path'
+import { existsSync } from 'node:fs'
+import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { connectionsFormat } from '@baori/contract'
@@ -56,7 +57,7 @@ async function answerOf(
  */
 export async function runConfig(root: string, limitMs = 10_000): Promise<ConfigCompiled> {
   const files = configFilesOf(root)
-  if (files.length === 0) return emptyConfig
+  if (files.length === 0 && !existsSync(join(root, 'baori.config.ts'))) return emptyConfig
   const answer = await answerOf(root, files, limitMs)
   if ('compiled' in answer) {
     const { compiled } = answer
@@ -75,5 +76,6 @@ export async function runConfig(root: string, limitMs = 10_000): Promise<ConfigC
   }
   const { file, code, message } = answer.problem
   if (isCode(code)) throw new BuildError(code, message)
-  throw configFileFailed(file, message.split('\n')[0] ?? message)
+  const line = message.split('\n')[0] ?? message
+  throw configFileFailed(file, code === 'ERR_ACCESS_DENIED' ? `${code}: ${line}` : line)
 }

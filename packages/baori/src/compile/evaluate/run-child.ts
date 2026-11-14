@@ -6,6 +6,7 @@ import { BuildError } from '../../errors/BuildError.js'
 import { catalogCodes, type CatalogCode } from '../../errors/codes.js'
 import { evaluatorStopped } from '../../errors/flow.js'
 import { besideEvaluate, runSealed } from '../sealed/sealed-node.js'
+import type { BaoriConfig } from '../../project/define-config.js'
 import { reasonOf } from './child-failure.js'
 
 /** What the child process loads, where it may read, and how long it may take. */
@@ -16,6 +17,7 @@ export interface ChildTarget {
   readonly agent: string
   readonly limitMs: number
   readonly connections: Connections
+  readonly config: BaoriConfig
   readonly tools: ConnectorTools
 }
 
@@ -71,6 +73,7 @@ export async function buildInChild(target: ChildTarget): Promise<unknown> {
         name: target.name,
         agent: target.agent,
         connections: target.connections,
+        config: target.config,
         tools: target.tools,
       },
       limitMs: target.limitMs,

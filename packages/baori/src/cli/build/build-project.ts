@@ -91,7 +91,7 @@ async function openProject(root: string, seams: BuildSeams) {
   const config = await runConfig(root)
   checkStorageDrivers(storageDrivers(root), config.compiledStore)
   for (const line of hostNotices(root, config.connections)) (seams.warn ?? quiet)(line)
-  const project = await loadProject(root, config.connections)
+  const project = await loadProject(root, config.connections, config.project)
   const tools = await projectTools(project, config.connections, seams)
   return { project, config, tools }
 }
@@ -104,9 +104,9 @@ export async function buildProject(
 ): Promise<Built> {
   const { project, config, tools } = await openProject(root, options)
   const compiled = []
+  const shared = { root, connections: config.connections, config: project.config, tools }
   for (const name of targetsOf(project, agent)) {
-    const one = { root, agent: name, connections: config.connections, tools }
-    compiled.push({ name, ...(await compileWithWarnings(one)) })
+    compiled.push({ name, ...(await compileWithWarnings({ ...shared, agent: name })) })
   }
   const entries = compileEntries(project, await readEntries(project))
   const byAgent = new Map(compiled.map(({ name, plan }) => [name, plan]))
