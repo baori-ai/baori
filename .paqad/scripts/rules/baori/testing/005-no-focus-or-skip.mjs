@@ -32,7 +32,41 @@ const TS_CHECKS = [
     what: (m) => `the { ${m[3]} } option`,
   },
 ];
-const GO_CHECK = /\b\w+\.(Skip|Skipf|SkipNow)\s*\(/g;
+const GO_CHECK = /\b(\w+)\.(Skip|Skipf|SkipNow)\s*\(/g;
+const GO_FUNC = /\bfunc\b\s*(?:\([^()]*\)\s*)?\w*\s*\(([^()]*)\)[^{]*\{/g;
+const RECORDER = 'suite.T';
+
+const bodyEnd = (text, open) => {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return i;
+  }
+  return text.length;
+};
+const paramType = (params, name) => {
+  let type = null;
+  let names = [];
+  for (const part of params.split(',').map((p) => p.trim()).filter(Boolean)) {
+    const [first, ...rest] = part.split(/\s+/);
+    names.push(first);
+    if (rest.length === 0) continue;
+    if (names.includes(name)) type = rest.join(' ');
+    names = [];
+  }
+  return type;
+};
+const onRecorder = (text, index, name) => {
+  let found = null;
+  for (const m of text.matchAll(GO_FUNC)) {
+    const open = m.index + m[0].length - 1;
+    if (open > index) break;
+    if (bodyEnd(text, open) < index) continue;
+    const type = paramType(m[1], name);
+    if (type !== null) found = type;
+  }
+  return found === RECORDER;
+};
 
 const lineAt = (text, index) => text.slice(0, index).split('\n').length;
 const inComment = (text, index) => {
@@ -56,7 +90,8 @@ for (const file of files) {
     continue;
   }
   for (const m of text.matchAll(GO_CHECK)) {
-    if (!inComment(text, m.index)) push(m.index, `Go test calls ${m[1]}, which skips it. ${FIX_GO}`);
+    if (inComment(text, m.index) || onRecorder(text, m.index, m[1])) continue;
+    push(m.index, `Go test calls ${m[2]}, which skips it. ${FIX_GO}`);
   }
 }
 process.stdout.write(JSON.stringify({ rule_id: 'RL-fc32', kind: 'deterministic', findings }));
