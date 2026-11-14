@@ -44,8 +44,8 @@ export interface Known {
 
 /**
  * The state of a connection whose tools come from a pinned list or an API description, once its
- * keys are set: an mcp connection by its pin, and any other by the one fact that live HTTP calls
- * are not built yet. Nothing for a connection of another kind.
+ * keys are set: an mcp connection by its pin, and any other ready, its tools called live as the
+ * guard says in the tools rows of baori doctor. Nothing for a connection of another kind.
  */
 export function connectorGap(
   name: string,
@@ -58,7 +58,8 @@ export function connectorGap(
   }
   if (!known.described) return undefined
   return {
-    missing: ['live HTTP calls are not built yet'],
-    fix: `Play ${name} on fakes with baori dev. Live HTTP calls come in a later version.`,
+    missing: [],
+    fix: null,
+    note: 'ready, and baori doctor lists which of its tools a live run calls',
   }
 }

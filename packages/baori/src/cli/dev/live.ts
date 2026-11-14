@@ -20,6 +20,21 @@ export interface LiveStart {
   readonly flags: readonly string[]
   readonly keys: Readonly<Record<string, string>>
   readonly lines: readonly string[]
+  /** The granted connections whose tools the guard calls live, when the project turned that on. */
+  readonly tools?: readonly string[]
+}
+
+/** What dev built: its plans, and whether the project turned live tools on in baori.config.ts. */
+export interface Built {
+  readonly plans: readonly Plan[]
+  readonly liveTools?: boolean
+}
+
+const toolsLine = {
+  fakes: 'Models are live: AI steps spend real tokens. Tools stay on fakes.',
+  live:
+    'Models and tools are live: AI steps spend real tokens, and each granted tool the guard ' +
+    'calls live reaches its vendor through the fence, with the same grants and approvals.',
 }
 
 function modelsOf(root: string): Models {
@@ -66,7 +81,7 @@ const budgetLine = (plan: Plan): string => {
  */
 export function liveStart(
   root: string,
-  plans: readonly Plan[],
+  { plans, liveTools = false }: Built,
   environment: Environment,
 ): LiveStart {
   const models = modelsOf(root)
@@ -74,7 +89,7 @@ export function liveStart(
     Object.values(models.models).flatMap((list) => list.map((m) => m.connection)),
   )
   const report = doctorReport({ root, mode: 'live', environment })
-  const rows = report.connections.filter((row) => used.has(row.name) && row.granted)
+  const rows = report.connections.filter((row) => row.granted && (liveTools || used.has(row.name)))
   const grey = rows.filter((row) => row.state === 'grey')
   if (grey.length > 0)
     throw devLiveGrey(grey.map((row) => `${row.name} (${row.missing.join(', ')})`))
@@ -84,10 +99,16 @@ export function liveStart(
   )
   const values = keyValues(root, wanted, environment)
   return {
-    flags: ['--models', join(root, modelsFile), '--models-live'],
+    flags: [
+      '--models',
+      join(root, modelsFile),
+      '--models-live',
+      ...(liveTools ? ['--mode', 'live'] : []),
+    ],
     keys: values,
+    ...(liveTools && { tools: rows.map((row) => row.name) }),
     lines: [
-      'Models are live: AI steps spend real tokens. Tools stay on fakes.',
+      toolsLine[liveTools ? 'live' : 'fakes'],
       ...Object.keys(models.models)
         .sort()
         .map((name) => tierLine(name, models)),
@@ -105,8 +126,8 @@ function connectionKeys(root: string, names: readonly string[]): string[] {
 }
 
 /** Checks the model connections, prints what is live and takes the keys out of this process. */
-export function goLive(root: string, plans: readonly Plan[], io: Io): LiveStart {
-  const live = liveStart(root, plans, commandEnvironment())
+export function goLive(root: string, built: Built, io: Io): LiveStart {
+  const live = liveStart(root, built, commandEnvironment())
   dropFromEnvironment(Object.keys(live.keys))
   for (const line of live.lines) io.out(line)
   return live

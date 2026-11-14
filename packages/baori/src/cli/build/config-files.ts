@@ -59,7 +59,7 @@ export function writeConfigFiles(root: string, compiled: ConfigCompiled): void {
 }
 
 /** The compiled connector tools, beside the plans folder: the file the worker, doctor and the guard read. */
-const toolsFile = '.baori/tools.json'
+export const toolsFile = '.baori/tools.json'
 
 /** The editor's types for connector tool names, beside the plans folder. */
 const toolTypesFile = '.baori/tools.d.ts'

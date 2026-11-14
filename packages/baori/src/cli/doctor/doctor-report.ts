@@ -15,6 +15,7 @@ import { connectionsFile } from '../build/config-files.js'
 import { entriesFile, plansFolder } from '../build/plans-folder.js'
 import { signedConnections } from '../../webhooks/signing.js'
 import type { StoreLine } from './doctor-store.js'
+import { grantedTools, type ToolsAnswer } from './doctor-tools.js'
 
 /** The version of the doctor's JSON shape, raised when the shape changes. */
 const doctorFormat = 1
@@ -30,6 +31,8 @@ export interface DoctorReport {
   readonly connections: readonly Health[]
   /** The store the guard keeps runs in, when doctor could ask the guard. */
   readonly store?: StoreLine
+  /** The guard's answer for each granted tool a live run calls or refuses, when doctor asked it. */
+  readonly tools?: ToolsAnswer
 }
 
 /** Where and how to judge: the project, the mode and the environment it reads keys from. */
@@ -38,6 +41,7 @@ export interface DoctorAsk {
   readonly mode: DoctorMode
   readonly environment: Environment
   readonly store?: StoreLine
+  readonly tools?: ToolsAnswer
 }
 
 function parsed(root: string, file: string): unknown {
@@ -76,7 +80,8 @@ function signedIn(root: string): Set<string> {
 }
 
 /** Judges every compiled connection; ready unless live mode finds a granted connection grey. */
-export function doctorReport({ root, mode, environment, store }: DoctorAsk): DoctorReport {
+export function doctorReport(ask: DoctorAsk): DoctorReport {
+  const { root, mode, environment, store } = ask
   registerDrivers(modelDrivers(root).map(asDriver))
   registerDrivers(
     connectorPackages(root).map(({ block }) => asPackageDriver(packageSettings(block))),
@@ -89,5 +94,13 @@ export function doctorReport({ root, mode, environment, store }: DoctorAsk): Doc
   const rows = connectionHealth(connections, { granted, present, pins, signed })
   const blocked = rows.some((row) => row.granted && row.state === 'grey') || store?.ok === false
   const ready = mode === 'fakes' || !blocked
-  return { doctor: doctorFormat, mode, ready, connections: rows, ...(store && { store }) }
+  const tools = ask.tools && grantedTools(ask.tools, granted)
+  return {
+    doctor: doctorFormat,
+    mode,
+    ready,
+    connections: rows,
+    ...(store && { store }),
+    ...(tools && { tools }),
+  }
 }
