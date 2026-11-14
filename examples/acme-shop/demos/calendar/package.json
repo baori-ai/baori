@@ -1,0 +1,9 @@
+{
+  "name": "acme-shop-calendar-demo",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@acme-shop/baori-connector-calendar": "*",
+    "baori": "*"
+  }
+}
