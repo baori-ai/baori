@@ -89,3 +89,15 @@ void test(
   'AC-34: given a failed gate job, when the push stops, then the failing job is named, and running paqad-ai update again leaves the hook failing closed',
   proves('pre-push-hook.test.ts', '^AC-34: ', '.'),
 )
+
+void test('AC-37: given the repository after the fix, when npm run knip runs, then it exits zero, and it is listed among the gate commands in test/refund-acceptance.test.ts', async () => {
+  const refund = readFileSync(join(root, 'test/refund-acceptance.test.ts'), 'utf8')
+  const gate = /const gateScripts = \[([^\]]*)\]/u.exec(refund)?.[1] ?? ''
+  assert.match(gate, /'knip'/u)
+  assert.match(refund, /for \(const script of gateScripts\) npm\(script\)/u)
+  const config = readFileSync(join(root, 'knip.json'), 'utf8')
+  assert.deepEqual((JSON.parse(config) as { ignore: string[] }).ignore, [
+    'packages/contract/src/types.ts',
+  ])
+  await run('npm', ['run', 'knip'], { cwd: root, maxBuffer: 2 ** 26 })
+})
