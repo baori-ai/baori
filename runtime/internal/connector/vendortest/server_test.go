@@ -141,6 +141,19 @@ func TestAC50AReplayedIdempotencyKeyExecutesOnceAndAnswersTheFirstResult(t *test
 	}
 }
 
+func TestAC50ABusyAnswerIsSentForAKeyAlreadyCarriedOut(t *testing.T) {
+	s := vendortest.New(host)
+	defer s.Close()
+	s.Script(vendortest.Answer{Execute: true, Body: "{}"},
+		vendortest.Answer{Status: http.StatusConflict, Body: `{"error":"in progress"}`, Busy: true})
+	_, _, _ = ask(t, s, "op-1")
+	busy, body, err := ask(t, s, "op-1")
+	if err != nil || busy.StatusCode != http.StatusConflict || body != `{"error":"in progress"}` || s.Executed() != 1 {
+		t.Errorf("the second ask must answer 409 and execute nothing, got %d %q %v %d", busy.StatusCode, body, err,
+			s.Executed())
+	}
+}
+
 func TestAC50ASlowAnswerStopsWhenTheCallerGivesUp(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s := vendortest.New(host)

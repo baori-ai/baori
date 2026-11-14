@@ -130,7 +130,7 @@ func (s *Server) next(seen Seen) Answer {
 func (s *Server) execute(key string, answer Answer) (int, string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if first, ok := s.keys[key]; ok && key != "" {
+	if first, ok := s.keys[key]; ok && key != "" && !answer.Busy {
 		return first.status, first.body
 	}
 	if answer.Execute {
