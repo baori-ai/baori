@@ -1,6 +1,8 @@
 package sqlstore
 
 import (
+	"context"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"errors"
@@ -158,12 +160,104 @@ func (s *Store) ForgetRepeat(scope, key string) error {
 	})
 }
 
+// BucketSteps is version 4 of every SQL store: each rate limit bucket as the time it is full again.
+func BucketSteps(nanos string) []string {
+	return []string{
+		`CREATE TABLE buckets (id TEXT PRIMARY KEY, full_at ` + nanos + ` NOT NULL)`,
+		`CREATE INDEX buckets_full ON buckets (full_at)`,
+	}
+}
+
+// downOf undoes a schema version, by the version it takes the store back from.
+func downOf(version int) ([]string, bool) {
+	if version != 4 {
+		return nil, false
+	}
+	return []string{`DROP TABLE IF EXISTS buckets`}, true
+}
+
+// StepDown takes the schema back one version, in one transaction, so a guard that knows only the version before can
+// open the store. Only a version that is purely additive has a way down.
+func (s *Store) StepDown(ctx context.Context) error {
+	found, err := s.Version(ctx)
+	if err != nil {
+		return err
+	}
+	statements, known := downOf(found)
+	if !known {
+		return fmt.Errorf("the store %s is at schema version %d, which has no way down", s.name, found)
+	}
+	return s.tx(ctx, true, func(tx *sql.Tx) error {
+		for _, statement := range append(statements, `DELETE FROM baori_schema`) {
+			if _, err := tx.ExecContext(ctx, statement); err != nil {
+				return fmt.Errorf("taking %s back to schema version %d: %w", s.name, found-1, err)
+			}
+		}
+		_, err := tx.ExecContext(ctx, s.q(`INSERT INTO baori_schema (version) VALUES (?)`), found-1)
+		return err
+	})
+}
+
+// TakeToken reads a bucket, and for a take that spends, sweeps a bounded batch of full buckets, then reads the bucket
+// and spends a token of it in one transaction. It inserts the bucket first, so it holds the row, or the file, before
+// it reads, and of two guards on one database each sees the other's spend.
+func (s *Store) TakeToken(take store.Take) (store.Taken, error) {
+	if !take.Spend {
+		next, held, err := s.bucket(s.db, take, "")
+		_, taken := store.Spent(next, held, take)
+		return taken, err
+	}
+	var taken store.Taken
+	err := s.tx(s.ctx(), false, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(s.ctx(), s.q(`DELETE FROM buckets WHERE id IN
+			(SELECT id FROM buckets WHERE full_at <= ? ORDER BY full_at LIMIT ?)`), nanos(take.Now), sweepBatch)
+		if err == nil {
+			_, err = tx.ExecContext(s.ctx(), s.q(`INSERT INTO buckets (id, full_at) VALUES (?, 0)
+				ON CONFLICT (id) DO NOTHING`), bucketID(take))
+		}
+		if err != nil {
+			return writeErr(err)
+		}
+		next, held, err := s.bucket(tx, take, s.d.ForUpdate)
+		if err != nil {
+			return err
+		}
+		if next, taken = store.Spent(next, held, take); taken.OK {
+			_, err = tx.ExecContext(s.ctx(), s.q(`UPDATE buckets SET full_at = ? WHERE id = ?`), nanos(next), bucketID(take))
+		}
+		return writeErr(err)
+	})
+	return taken, err
+}
+
 // scopeOf gives a repeat scope as the engine keeps it: as it is, or as hex where text refuses its NUL.
 func (s *Store) scopeOf(scope string) string {
 	if !s.d.HexScopes {
 		return scope
 	}
 	return "hex:" + hex.EncodeToString([]byte(scope))
+}
+
+// bucketID keys a bucket by the hex sha256 of its id, which holds a key name and a NUL that Postgres text refuses.
+func bucketID(take store.Take) string {
+	sum := sha256.Sum256([]byte(take.ID))
+	return hex.EncodeToString(sum[:])
+}
+
+type querier interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+func (s *Store) bucket(on querier, take store.Take, lock string) (time.Time, bool, error) {
+	var fullAt int64
+	err := on.QueryRowContext(s.ctx(), s.q(`SELECT full_at FROM buckets WHERE id = ?`+lock), bucketID(take)).Scan(&fullAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, false, nil
+	}
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("%w: reading a rate limit bucket: %w", ErrWrite, err)
+	}
+	return timeOf(fullAt), true, nil
 }
 
 // TagSubject records that a run touched a subject, once.

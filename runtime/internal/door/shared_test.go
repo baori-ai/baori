@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
+	"github.com/baori-ai/baori/runtime/internal/keys"
+	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
@@ -17,6 +19,14 @@ import (
 var errDown = errors.New("the database did not answer")
 
 const firstRun = "run_1"
+
+type unreachable struct {
+	*memory.Store
+}
+
+func (unreachable) TakeToken(store.Take) (store.Taken, error) {
+	return store.Taken{}, errDown
+}
 
 func TestTD01M75WA8BMAc25TwoGuardsOnOneStoreStartOneRunAndTheOtherIsTold409(t *testing.T) {
 	shared := memory.New()
@@ -74,6 +84,33 @@ func TestTD01M75WA8BMAc26ARestartOnTheSameStoreReplaysTheFirstRun(t *testing.T) 
 	}
 }
 
+func TestTD01M75WA8Y1Ac26Ac27TwoLimitersOnOneStoreAdmitOneBurstAndARestartDoesNotRefill(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "storage", "baori.db")
+	held, err := embedded.Open(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	limiters := [2]*door.Limiter{door.NewStoredLimiter(held), door.NewStoredLimiter(held)}
+	admitted := 0
+	for call := range 80 {
+		if ok, _ := limiters[call%2].Allow("key:desk", refundRoute(), moment()); ok {
+			admitted++
+		}
+	}
+	if admitted != 60 || limiters[0].Open() != 0 {
+		t.Fatalf("two limiters admitted %d, want one burst of 60", admitted)
+	}
+	_ = held.Close()
+	again, err := embedded.Open(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = again.Close() }()
+	if ok, wait := door.NewStoredLimiter(again).Allow("key:desk", refundRoute(), moment()); ok || wait <= 0 {
+		t.Errorf("after the restart got %v and %v, want the spent bucket still spent", ok, wait)
+	}
+}
+
 func TestTD01M75WA8BMAc29AStoreThatCannotBeReachedRefuses503AndStartsNothing(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "storage", "baori.db")
 	gone, err := embedded.Open(context.Background(), path)
@@ -92,5 +129,24 @@ func TestTD01M75WA8BMAc29AStoreThatCannotBeReachedRefuses503AndStartsNothing(t *
 	}
 	if _, _, refused := door.RepeatRefused(errDown, "/refunds"); refused {
 		t.Error("another error was taken for a refusal")
+	}
+}
+
+func TestTD01M75WA8Y1Ac29ALimitTheStoreCannotCheckRefuses503(t *testing.T) {
+	d := newDoor(t, false)
+	d.Limiter = door.NewStoredLimiter(unreachable{memory.New()})
+	got := d.Admit(refundRoute(), door.Call{Bearer: deskKey, Now: moment()})
+	if got.Status != http.StatusServiceUnavailable || got.Sentence != door.StoreDown {
+		t.Errorf("got %+v, want 503 with the plain reason", got)
+	}
+	if ok, _ := d.Limiter.Check("x", refundRoute(), moment()); ok {
+		t.Error("a check the store did not answer passed")
+	}
+	delivered := d.Receive(stripeDelivery(`{"id":"evt_1"}`))
+	if delivered.Status != http.StatusServiceUnavailable || delivered.Sentence != door.StoreDown {
+		t.Errorf("got %+v, want the delivery refused with 503", delivered)
+	}
+	if (&door.Door{Keys: keys.NewStore(""), Limiter: door.NewLimiter()}).Limiter.Open() != 0 {
+		t.Error("a new limiter holds a bucket")
 	}
 }

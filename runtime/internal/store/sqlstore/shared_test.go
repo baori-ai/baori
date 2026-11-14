@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -33,7 +34,7 @@ func hexScoped(t *testing.T) *sqlstore.Store {
 	}
 	_ = made.Close()
 	s, err := sqlstore.New(context.Background(), rawOver(t, path), "hex", sqlstore.Dialect{
-		Steps: [][]string{{}, {}, {}}, HexScopes: true,
+		Steps: [][]string{{}, {}, {}, {}}, HexScopes: true,
 	})
 	if err != nil {
 		t.Fatalf("new: %v", err)
@@ -48,14 +49,37 @@ func TestTD01M75WA8BMARepeatScopeWithANULIsKeptAsHexWhereTextRefusesIt(t *testin
 	}})
 }
 
-func TestTD01M75WA8BMEveryRepeatClaimOnAClosedStoreFails(t *testing.T) {
+func TestTD01M75WA8BMEveryRepeatClaimAndBucketCallOnAClosedStoreFails(t *testing.T) {
 	s := closed(t)
 	at := time.Now()
-	calls := map[string]error{"forget": s.ForgetRepeat("s", "k")}
+	calls := map[string]error{"forget": s.ForgetRepeat("s", "k"), "down": s.StepDown(context.Background())}
 	_, _, calls["claim"] = s.ClaimRepeat(store.Repeat{Scope: "s", Key: "k"}, at)
+	_, calls["take"] = s.TakeToken(store.Take{ID: "b", Burst: 1, Now: at, Spend: true})
+	_, calls["check"] = s.TakeToken(store.Take{ID: "b", Burst: 1, Now: at})
 	for name, err := range calls {
 		if err == nil {
 			t.Errorf("%s on a closed store gave no error", name)
 		}
+	}
+}
+
+func TestTD01M75WA8Y1Ac31AStoreStepsDownFromVersionFourOnlyAndDropsTheBuckets(t *testing.T) {
+	ctx := context.Background()
+	s := hexScoped(t)
+	take := store.Take{ID: "k", Interval: time.Minute, Burst: 1, Now: time.Now(), Spend: true}
+	if _, err := s.TakeToken(take); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.StepDown(ctx); err != nil {
+		t.Fatalf("stepping down: %v", err)
+	}
+	if found, _ := s.Version(ctx); found != 3 {
+		t.Fatalf("the store is at %d, want 3", found)
+	}
+	if _, err := s.TakeToken(take); err == nil {
+		t.Error("the buckets table outlived the step down")
+	}
+	if err := s.StepDown(ctx); err == nil || !strings.Contains(err.Error(), "has no way down") {
+		t.Errorf("a step down from version 3 gave %v", err)
 	}
 }
