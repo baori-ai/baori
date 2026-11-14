@@ -31,3 +31,7 @@ If Graph answers a folder another way, a SharePoint sync could fail on its first
 ## Fix
 
 Once a tenant or a qualifying sandbox is named, run the SharePoint live check, confirm the folder answer and skip folder items by their `folder` facet before any read. Replace the pinning test in `runtime/internal/knowledge/connection_kinds_test.go`.
+
+## Rating
+
+Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.

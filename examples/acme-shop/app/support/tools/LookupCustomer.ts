@@ -12,7 +12,7 @@ export class LookupCustomer extends Tool {
   readonly input = z.object({ customerId: z.string() })
   readonly output = Customer
 
-  run({ customerId }: In<this>): Customer | undefined {
+  run({ customerId }: In<this>): Promise<Customer | undefined> {
     return this.connection<Shop>('shop').customer(customerId)
   }
 }

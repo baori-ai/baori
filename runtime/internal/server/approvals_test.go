@@ -15,6 +15,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/server"
@@ -45,7 +46,8 @@ func lateSite(t *testing.T) (*site, *movedClock) {
 	hub := events.NewHub()
 	logger := slog.New(slog.DiscardHandler)
 	s.engine = engine.New(engine.Options{
-		Store: s.store, Worker: s.stub, Hub: hub, Clock: clock, Logger: logger,
+		Approvers: approverstest.Shop(),
+		Store:     s.store, Worker: s.stub, Hub: hub, Clock: clock, Logger: logger,
 		Memory: shopMemory(), Knowledge: shopKnowledge(),
 	})
 	t.Cleanup(s.engine.Close)

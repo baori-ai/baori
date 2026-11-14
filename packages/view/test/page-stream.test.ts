@@ -62,7 +62,10 @@ void test('AC-27: hostile strings stay inert text and no run data lands in stora
     assert.equal(await page.locator('.panel img, .main img').count(), 0)
     assert.equal(await page.evaluate(() => (globalThis as { hacked?: number }).hacked), undefined)
     assert.match((await page.textContent('.panel')) ?? '', /<script>/)
-    assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0)
+    assert.deepEqual(
+      await page.evaluate(() => [localStorage.length, Object.keys(sessionStorage)]),
+      [0, ['baori.answerer']],
+    )
     assert.ok(!page.url().includes('note'))
     assert.ok(logged.every((line) => !line.includes('hacked')))
   } finally {

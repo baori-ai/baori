@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
-	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
@@ -13,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
 const (
@@ -60,7 +60,7 @@ func shapingOf(caller models.Caller) *knowledgestep.Shaping {
 // shapedByModel runs guard check 15 with model shaping on: one budgeted, metered model call on the chosen passages,
 // an output in budget marked shaped and untrusted that lists its sources, and the chosen passages in the run record.
 // In fakes mode the guard has no shaping models, so the same set gives the passages and calls no model.
-func shapedByModel(t *testing.T, fresh func() wire.Driver) {
+func shapedByModel(t suite.T, fresh func() wire.Driver) {
 	t.Helper()
 	caller, meter := &shapingCaller{}, &shapingMeter{}
 	s := storeOf(fresh(), folderOf())
@@ -81,7 +81,7 @@ func shapedByModel(t *testing.T, fresh func() wire.Driver) {
 	}
 }
 
-func shapedInBudget(t *testing.T, outcome knowledgestep.Outcome) {
+func shapedInBudget(t suite.T, outcome knowledgestep.Outcome) {
 	t.Helper()
 	shaped := shapedOf(t, outcome)
 	data, _ := json.Marshal(outcome.Output)
@@ -96,7 +96,7 @@ func shapedInBudget(t *testing.T, outcome knowledgestep.Outcome) {
 	}
 }
 
-func searchedWith(t *testing.T, s *knowledgestep.Store, set *plan.Step) knowledgestep.Outcome {
+func searchedWith(t suite.T, s *knowledgestep.Store, set *plan.Step) knowledgestep.Outcome {
 	t.Helper()
 	outcome, err := knowledgestep.Run(context.Background(), s, knowledgestep.Line{
 		Step: set, Question: question, Meter: &shapingMeter{},
@@ -107,7 +107,7 @@ func searchedWith(t *testing.T, s *knowledgestep.Store, set *plan.Step) knowledg
 	return outcome
 }
 
-func shapedOf(t *testing.T, outcome knowledgestep.Outcome) knowledgestep.Shaped {
+func shapedOf(t suite.T, outcome knowledgestep.Outcome) knowledgestep.Shaped {
 	t.Helper()
 	if len(outcome.Output) != 1 {
 		t.Fatalf("a shaped search gave %d results", len(outcome.Output))

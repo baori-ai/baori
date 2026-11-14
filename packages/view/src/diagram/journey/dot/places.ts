@@ -11,7 +11,7 @@ export interface Target {
   readonly resting: boolean
 }
 
-export const inletOf = ({ x, y, height }: GraphNode): Point => ({ x, y: y + height / 2 })
+const inletOf = ({ x, y, height }: GraphNode): Point => ({ x, y: y + height / 2 })
 
 export const outletOf = ({ x, y, width, height }: GraphNode): Point => ({
   x: x + width,

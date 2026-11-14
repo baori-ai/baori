@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/models"
@@ -62,7 +63,8 @@ func (b *bench) useModels(caller models.Caller) {
 func (b *bench) useSpend(caller models.Caller, record store.Spend) {
 	b.engine.Close()
 	b.engine = engine.New(engine.Options{
-		Store: b.store, Worker: b.stub, Hub: b.hub, Mode: engine.ModeFakes, IDs: b.ids,
+		Approvers: approverstest.Shop(),
+		Store:     b.store, Worker: b.stub, Hub: b.hub, Mode: engine.ModeFakes, IDs: b.ids,
 		Logger: slog.New(slog.DiscardHandler), Spend: record,
 		Models: &engine.Models{Table: liveTable(), Callers: map[string]models.Caller{anthropic: caller}},
 	})

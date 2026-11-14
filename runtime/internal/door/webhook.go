@@ -50,7 +50,10 @@ func turnedAway(status int, sentence, reason string) Received {
 }
 
 func (d *Door) overLimit(route entries.Route, now time.Time, spend bool) (Received, bool) {
-	ok, wait := d.Limiter.take("webhook:"+route.Source, route, now, spend)
+	ok, wait, err := d.Limiter.take("webhook:"+route.Source, route, now, spend)
+	if err != nil {
+		return turnedAway(http.StatusServiceUnavailable, StoreDown, "the store did not answer"), true
+	}
 	if ok {
 		return Received{}, false
 	}

@@ -27,6 +27,7 @@ type Store struct {
 	apOrder   []string
 	outbox    []store.Message
 	repeats   repeatBook
+	buckets   bucketBook
 	cards     map[string][]store.Card
 	subjects  map[string][]string
 }
@@ -40,6 +41,7 @@ func New() *Store {
 		approvals: map[string]*store.Approval{},
 		subjects:  map[string][]string{},
 		repeats:   newRepeatBook(DefaultRepeats),
+		buckets:   newBucketBook(DefaultBuckets),
 		cards:     map[string][]store.Card{},
 	}
 }

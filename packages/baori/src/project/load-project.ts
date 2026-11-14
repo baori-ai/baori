@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -10,7 +10,6 @@ import {
   type Connections,
 } from '@baori/contract'
 
-import { connectionsInConfig } from '../errors/config/connections.js'
 import { invalidManifest, missingManifest } from '../errors/declarations.js'
 import { connectionCalls, type ConnectionCalls } from './connection-calls.js'
 import type { BaoriConfig } from './define-config.js'
@@ -64,18 +63,14 @@ function manifestOf(root: string, file: string): AgentManifest {
   return checked.value
 }
 
-async function configOf(root: string): Promise<BaoriConfig> {
-  const file = join(root, 'baori.config.ts')
-  if (!existsSync(file)) return {}
-  const loaded = (await import(pathToFileURL(file).href)) as { readonly config?: object }
-  if (loaded.config !== undefined && 'connections' in loaded.config) throw connectionsInConfig()
-  return loaded.config ?? {}
-}
-
-/** Scans app/, then loads baori.config.ts, and gives a reader for each agent.yaml. */
-export async function loadProject(
+/**
+ * Scans app/ and gives a reader for each agent.yaml. baori.config.ts is never imported here: the
+ * sealed config child reads it, and its config export comes in as data.
+ */
+export function loadProject(
   root: string,
   connections: Connections = noConnections,
+  config: BaoriConfig = {},
 ): Promise<Project> {
   const dir = resolve(root)
   const { agents, toolFiles, toolFileOf, fakeFiles } = scanLayout(dir)
@@ -92,9 +87,9 @@ export async function loadProject(
     cache.set(agent, known)
     return known
   }
-  return {
+  return Promise.resolve({
     root: dir,
-    config: await configOf(dir),
+    config,
     connections,
     toolFiles,
     agents: [...agents.keys()].sort(),
@@ -110,7 +105,7 @@ export async function loadProject(
       if (file === undefined) return undefined
       return { file, ...connectionCalls(readFileSync(join(dir, file), 'utf8')) }
     },
-  }
+  })
 }
 
 /** Loads the module that exports the agent class. */

@@ -156,12 +156,11 @@ func TestOversizedUnknownAndMalformedBodiesAreRefusedEverywhere(t *testing.T) {
 
 const eventPath = "/api/events"
 
-func eventRequest(t *testing.T, remote, body string, headers map[string]string) *http.Request {
+func eventRequest(t *testing.T, key, remote, body string, headers map[string]string) *http.Request {
 	t.Helper()
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, eventPath, strings.NewReader(body))
-	r.Header.Set("Authorization", devBearer)
-	r.RemoteAddr = remote
-	r.Host = loopHost
+	r.Header.Set("Authorization", "Bearer "+key)
+	r.RemoteAddr, r.Host = remote, loopHost
 	r.Header.Set("Content-Type", jsonType)
 	for name, value := range headers {
 		r.Header.Set(name, value)
@@ -186,9 +185,9 @@ func TestOutsideEventsAreAcceptedFromThisMachineOnly(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			s := newSite(t)
+			s, _, _ := routedSite(t)
 			w := httptest.NewRecorder()
-			s.server.Handler().ServeHTTP(w, eventRequest(t, tc.remote, `{"name":"x"}`, tc.headers))
+			s.server.Handler().ServeHTTP(w, eventRequest(t, s.keys.ops, tc.remote, `{"name":"x"}`, tc.headers))
 			expect(t, "status", w.Code, tc.want)
 		})
 	}
@@ -357,7 +356,8 @@ func TestAnAnswerFromBeforeAChangeGetsAConflictAndRecordsNothing(t *testing.T) {
 	after, _ := s.store.PendingApprovals()
 	eventsAfter, _ := s.store.Events(runID, 0)
 	expect(t, "answers recorded", len(after[0].Answers), len(before[0].Answers))
-	expect(t, "events", len(eventsAfter), len(eventsBefore))
+	expect(t, "events", len(eventsAfter), len(eventsBefore)+1)
+	expect(t, "the refusal is recorded", eventsAfter[len(eventsAfter)-1].Value["reason"], "replaced")
 	expect(t, "status", s.status(runID), store.RunWaiting)
 	expect(t, "sends", len(s.stub.CallsTo(workertest.EndpointExecute, "pay")), 0)
 	s.expectStatus(http.MethodPost, approvePath+id, answeredAt("ann", second, ""), http.StatusOK)

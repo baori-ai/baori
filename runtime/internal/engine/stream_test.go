@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/models"
@@ -114,7 +115,8 @@ func driverCallers(t *testing.T) map[string]func(doer *streaming) models.Caller 
 func (b *bench) streamingEngine(caller models.Caller, logs io.Writer) *tapped {
 	b.engine.Close()
 	b.engine = engine.New(engine.Options{
-		Store: b.store, Worker: b.stub, Hub: b.hub, Mode: engine.ModeFakes, IDs: b.ids,
+		Approvers: approverstest.Shop(),
+		Store:     b.store, Worker: b.stub, Hub: b.hub, Mode: engine.ModeFakes, IDs: b.ids,
 		Logger: slog.New(slog.NewTextHandler(logs, nil)),
 		Models: &engine.Models{Table: liveTable(), Callers: map[string]models.Caller{anthropic: caller}},
 	})

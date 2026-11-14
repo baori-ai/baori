@@ -35,7 +35,15 @@ type answerRequest struct {
 	Via      string         `json:"via"`
 }
 
+// AnswerHereOnly refuses an approval answer from another machine: until approvers sign in, an answer is taken only on
+// the guard's own machine, whatever key it carries.
+const AnswerHereOnly = "An approval is answered on the guard's own machine until approvers can sign in."
+
 func (s *Server) answerApproval(w http.ResponseWriter, r *http.Request) {
+	if !fromLoopback(r) {
+		writeSentence(w, http.StatusForbidden, AnswerHereOnly)
+		return
+	}
 	var req answerRequest
 	if !decodeBody(w, r, &req) {
 		return

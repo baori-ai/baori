@@ -76,6 +76,15 @@ func (d Directory) Lookup(connection, user string) (Identity, bool) {
 	return Identity{}, false
 }
 
+// Person finds the identity the file names exactly, with its roles.
+func (d Directory) Person(name string) (Identity, bool) {
+	person, ok := d.People[name]
+	if !ok || name == "" {
+		return Identity{}, false
+	}
+	return Identity{Name: name, Roles: slices.Clone(person.Roles)}, true
+}
+
 // File is the approvers file on disk, read again on each lookup. An empty path maps nobody.
 type File struct {
 	Path string
@@ -84,20 +93,28 @@ type File struct {
 // Lookup reads the file and finds the identity of a channel user. A missing file maps nobody; an unreadable one maps
 // nobody and says why.
 func (f File) Lookup(connection, user string) (Identity, bool, error) {
+	directory, err := f.read()
+	who, found := directory.Lookup(connection, user)
+	return who, found, err
+}
+
+// Person reads the file and finds the identity a console answer's typed name names. A missing file names nobody.
+func (f File) Person(name string) (Identity, bool, error) {
+	directory, err := f.read()
+	who, found := directory.Person(name)
+	return who, found, err
+}
+
+func (f File) read() (Directory, error) {
 	if f.Path == "" {
-		return Identity{}, false, nil
+		return Directory{}, nil
 	}
 	data, err := os.ReadFile(f.Path)
 	if errors.Is(err, os.ErrNotExist) {
-		return Identity{}, false, nil
+		return Directory{}, nil
 	}
 	if err != nil {
-		return Identity{}, false, fmt.Errorf("%w: %w", ErrInvalid, err)
+		return Directory{}, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
-	directory, err := Parse(data)
-	if err != nil {
-		return Identity{}, false, err
-	}
-	who, found := directory.Lookup(connection, user)
-	return who, found, nil
+	return Parse(data)
 }

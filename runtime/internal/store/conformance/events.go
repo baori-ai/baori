@@ -2,18 +2,18 @@ package conformance
 
 import (
 	"reflect"
-	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
-func replay(t *testing.T, h Harness) {
+func replay(t suite.T, h Harness) {
 	t.Helper()
-	t.Run("11 AC-1 events are numbered per run from one and replay in order from any seq", func(t *testing.T) {
+	t.Run("11 AC-1 events are numbered per run from one and replay in order from any seq", func(t suite.T) {
 		eventsInOrder(t, fresh(t, h))
 	})
-	t.Run("12 AC-1 erase drops the content of a run and keeps its outline", func(t *testing.T) {
+	t.Run("12 AC-1 erase drops the content of a run and keeps its outline", func(t suite.T) {
 		erased(t, fresh(t, h))
 	})
 }
@@ -25,7 +25,7 @@ func eventOf(kind string) store.Event {
 	}
 }
 
-func eventsInOrder(t *testing.T, s store.Store) {
+func eventsInOrder(t suite.T, s store.Store) {
 	t.Helper()
 	withRun(t, s, "r1")
 	withRun(t, s, "r2")
@@ -48,7 +48,7 @@ func eventsInOrder(t *testing.T, s store.Store) {
 	}
 }
 
-func replayed(t *testing.T, got []store.Event, kinds []string, first int) {
+func replayed(t suite.T, got []store.Event, kinds []string, first int) {
 	t.Helper()
 	for i, e := range got {
 		wanted := eventOf(kinds[i])
@@ -59,7 +59,7 @@ func replayed(t *testing.T, got []store.Event, kinds []string, first int) {
 	}
 }
 
-func erased(t *testing.T, s store.Store) {
+func erased(t suite.T, s store.Store) {
 	t.Helper()
 	withRun(t, s, "r1")
 	must(t, s.SaveStep("r1", "a", store.StepResult{Status: stepDone, Input: "in", Output: "out", Error: "e"}))
@@ -70,7 +70,7 @@ func erased(t *testing.T, s store.Store) {
 	checkErased(t, s, "r1")
 }
 
-func checkErased(t *testing.T, s store.Store, runID string) {
+func checkErased(t suite.T, s store.Store, runID string) {
 	t.Helper()
 	run, steps, err := s.LoadRun(runID)
 	must(t, err)

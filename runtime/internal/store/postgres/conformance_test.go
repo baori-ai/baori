@@ -93,6 +93,11 @@ func TestAC1AC22StoreConformanceOnPostgres(t *testing.T) {
 			held, _ := s.(opened)
 			return opened{open(t, held.address), held.address}
 		},
+		Second: func(t *testing.T, s store.Store) store.Store {
+			t.Helper()
+			held, _ := s.(opened)
+			return opened{open(t, held.address), held.address}
+		},
 	})
 }
 

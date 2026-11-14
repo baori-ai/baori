@@ -11,8 +11,11 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
+	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
@@ -38,7 +41,8 @@ func newSwapSite(t *testing.T) *swapSite {
 	hub := events.NewHub()
 	logger := slog.New(slog.DiscardHandler)
 	s.engine = engine.New(engine.Options{
-		Store: s.store, Workers: engine.NewWorkers("http://127.0.0.1:5000", s.stub), Hub: hub, Clock: instantClock{},
+		Approvers: approverstest.Shop(),
+		Store:     s.store, Workers: engine.NewWorkers("http://127.0.0.1:5000", s.stub), Hub: hub, Clock: instantClock{},
 		Logger: logger, Memory: shopMemory(), Knowledge: shopKnowledge(),
 	})
 	t.Cleanup(s.engine.Close)
@@ -47,9 +51,12 @@ func newSwapSite(t *testing.T) *swapSite {
 		t.Fatalf("loading plans: %v", err)
 	}
 	second := workertest.New()
+	keyPath, made := keysFile(t, t.TempDir())
+	s.keys = made
 	s.server = server.New(server.Options{
 		Entries: refundRoutes(t), Engine: s.engine, Store: s.store, Hub: hub, Plans: plans, Logger: logger,
 		NewWorker: func(string) engine.Worker { return second },
+		Door:      &door.Door{Keys: keys.NewStore(keyPath), Limiter: door.NewLimiter()},
 	})
 	handler := s.server.Handler()
 	web := httptest.NewServer(handler)
@@ -128,7 +135,7 @@ func TestASwapFromAnotherMachineChangesNothing(t *testing.T) {
 	s := newSwapSite(t)
 	body := strings.NewReader(swapBody(t, newWorker, s.digests()))
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, reloadRoute, body)
-	r.Header.Set("Authorization", devBearer)
+	r.Header.Set("Authorization", "Bearer "+s.keys.ops)
 	r.RemoteAddr = "10.0.0.5:6000"
 	r.Host = "127.0.0.1:4317"
 	r.Header.Set("Content-Type", "application/json")
@@ -176,7 +183,7 @@ func TestARunHeldAcrossASwapFinishesOnItsOldWorkerAndANewRunUsesTheNewOne(t *tes
 	s.expectStatus(http.MethodPost, reloadRoute, swapBody(t, newWorker, s.digests()), http.StatusOK)
 	expect(t, "the old worker is held", s.listWorkers()[0].LiveRuns, 1)
 	expect(t, "still waiting", s.status(held), store.RunWaiting)
-	answer := fmt.Sprintf(`{"decision":"approved","by":"local developer","revision":%d}`, 1)
+	answer := fmt.Sprintf(`{"decision":"approved","by":"sara","revision":%d}`, 1)
 	s.expectStatus(http.MethodPost, approvePath+id, answer, http.StatusOK)
 	s.engine.Wait()
 	expect(t, "the second worker saw nothing", len(s.second.Calls()), beforeCalls)

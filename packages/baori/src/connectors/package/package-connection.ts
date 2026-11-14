@@ -18,7 +18,7 @@ const settingsBySignIn: Readonly<Record<SignIn['kind'], readonly string[]>> = {
 }
 
 /** The setting a connection of a package with a siteHost names its own host in. */
-export const siteSetting = 'site'
+const siteSetting = 'site'
 
 /** The settings a connection of a package accepts: those its sign-in reads, and site when it serves each customer from a host of their own. */
 export function packageSettings(block: ConnectorMetadata): PackageDriverSpec {
@@ -66,7 +66,7 @@ function siteHostOf(name: string, connection: Connection, ending: string): strin
  * site host it names when its package serves each customer from their own host, how the guard
  * signs it in, its fixed headers and its source ability.
  */
-export function packageConnection(
+function packageConnection(
   name: string,
   connection: Connection,
   block: ConnectorMetadata,

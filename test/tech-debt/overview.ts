@@ -1,0 +1,86 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+export const DEBT_DIR = join(import.meta.dirname, '..', '..', 'docs', 'instructions', 'tech-debt')
+
+export const FEATURE_PREFIXES = [
+  'TD-01M75N51V1',
+  'TD-01M70H54Z3',
+  'TD-01M6HPC644',
+  'TD-01M6TWBPZV',
+  'TD-01M77BT3214',
+  'TD-01M75WAAN0',
+  'TD-01M77BT3GQ',
+  'TD-01M75WA7RB',
+  'TD-01M7ASCM0G',
+  'TD-01M7ASCMH3',
+  'TD-01M7ASCN1F',
+]
+
+export interface Debt {
+  readonly id: string
+  readonly file: string
+  readonly title: string
+  readonly kind: string
+  readonly severity: string
+  readonly status: string
+  readonly feature: boolean
+}
+
+const field = (text: string, name: string): string => {
+  const found = new RegExp(`^${name}: (["']?)(.*)\\1$`, 'm').exec(text)
+  return found?.[2] ?? ''
+}
+
+export function debts(): Debt[] {
+  return readdirSync(DEBT_DIR)
+    .filter((file) => /^TD-[0-9A-Z]+\.md$/.test(file))
+    .map((file) => {
+      const text = readFileSync(join(DEBT_DIR, file), 'utf8')
+      return {
+        id: file.slice(0, -3),
+        file,
+        title: field(text, 'title'),
+        kind: field(text, 'kind'),
+        severity: field(text, 'severity'),
+        status: field(text, 'status'),
+        feature: text.includes('\n## Rating\n\nRe-rated as follow-up (feature)'),
+      }
+    })
+    .sort((a, b) => b.id.localeCompare(a.id))
+}
+
+const SEVERITIES = ['high', 'medium', 'low']
+
+export function overviewOf(all: readonly Debt[]): string {
+  const open = all.filter((debt) => debt.status === 'open')
+  const line = (debt: Debt): string =>
+    `- [${debt.id}](${debt.file}) (${debt.kind}, ${debt.severity}): ${debt.title}`
+  const counted = (severity: string): string =>
+    `| ${severity} | ${String(open.filter((debt) => debt.severity === severity).length)} |`
+  return [
+    '<!-- paqad:tech-debt:start -->',
+    ...open.map(line),
+    '<!-- paqad:tech-debt:end -->',
+    '',
+    '## Counts',
+    '',
+    `Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: ${String(open.length)} open, ${String(all.length - open.length)} closed. Closed entries leave the list above.`,
+    '',
+    '| Severity | Open |',
+    '| --- | --- |',
+    ...SEVERITIES.map(counted),
+    '',
+    '## Re-rated as features',
+    '',
+    'These stay open as follow-up (feature): each is a feature still to build, not hardening debt, and keeps its severity.',
+    '',
+    ...open
+      .filter((debt) => debt.feature)
+      .map(
+        (debt) =>
+          `- [${debt.id}](${debt.file}) follow-up (feature), ${debt.severity}: ${debt.title}`,
+      ),
+    '',
+  ].join('\n')
+}

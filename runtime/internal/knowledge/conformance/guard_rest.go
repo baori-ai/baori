@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
-	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
@@ -18,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	storememory "github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
 const c42 = "c-42"
@@ -28,7 +28,7 @@ func subjectSet() *plan.Step {
 	return set
 }
 
-func eventShape(t *testing.T, d wire.Driver) {
+func eventShape(t suite.T, d wire.Driver) {
 	t.Helper()
 	s := &knowledgestep.Store{Driver: d, Name: d.Declare().Driver, Key: []byte("session key")}
 	digest := memory.Digest(s.Key, kind, c42)
@@ -47,7 +47,7 @@ func eventShape(t *testing.T, d wire.Driver) {
 	}
 }
 
-func deletedAtSource(t *testing.T, d wire.Driver) {
+func deletedAtSource(t suite.T, d wire.Driver) {
 	t.Helper()
 	folder := folderOf()
 	s := storeOf(d, folder)
@@ -60,7 +60,7 @@ func deletedAtSource(t *testing.T, d wire.Driver) {
 		t.Fatalf("reading in again removed %d (%v)", synced.Removed, err)
 	}
 	for _, each := range passagesOf(t, searched(t, s, setOf(), question)) {
-		if strings.HasPrefix(each.Document, "refunds") {
+		if each.Document == refunds {
 			t.Fatalf("the deleted document is still found: %+v", each)
 		}
 	}
@@ -78,7 +78,7 @@ func (p pinned) Declare() wire.Declaration {
 	return declared
 }
 
-func changedModel(t *testing.T, d wire.Driver) {
+func changedModel(t suite.T, d wire.Driver) {
 	t.Helper()
 	set := setOf()
 	set.Embedding = "voyage-3"
@@ -90,7 +90,7 @@ func changedModel(t *testing.T, d wire.Driver) {
 	searched(t, storeOf(pinned{Driver: d, model: "voyage-3"}, folderOf()), set, question)
 }
 
-func granted(t *testing.T) {
+func granted(t suite.T) {
 	t.Helper()
 	set := setOf()
 	if err := grant.KnowledgeRefusal(&plan.Plan{Agent: "refund"}, set); !errors.Is(err, grant.ErrNotGranted) {
@@ -107,7 +107,7 @@ func granted(t *testing.T) {
 	}
 }
 
-func erased(t *testing.T, d wire.Driver) {
+func erased(t suite.T, d wire.Driver) {
 	t.Helper()
 	key, err := memory.SessionKey(rand.Reader)
 	if err != nil {
@@ -128,7 +128,7 @@ func erased(t *testing.T, d wire.Driver) {
 	}
 }
 
-func shapedByCode(t *testing.T, s *knowledgestep.Store) {
+func shapedByCode(t suite.T, s *knowledgestep.Store) {
 	t.Helper()
 	set := setOf()
 	outcome := searched(t, s, set, question)

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7CGYTGF51W7ZD80VKZJ403R",
+  "category": "quality.ratchet_exception",
+  "title": "One sealed child per call loads code from disk, so a rebuild no longer keeps a held run on the old code (AC-18, AC-20 of living-view-rebuild)",
+  "context": "FR-10 runs each call in a fresh sealed child forked from the project root on disk. Before, one long-lived child loaded the project once, so after a rebuild the old worker kept old code. Now the old worker's next child loads whatever is on disk: test/living-view-rebuild.test.ts AC-20 fails (an edit that will not load makes the old pair answer 500 'no usable answer' on /map), and AC-18 can run a held run's later steps on new code; AC-18 also counts the consumed warm spare as a guard process that went away. FR-10 says nothing about rebuilds.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Snapshot the project's loadable files into the worker's scratch at worker start and fork every call child and the fake host from the snapshot, so the old pair keeps old code as before; AC-18 stops counting the per-call spare as a guard process",
+      "one_line_preview": "Snapshot the project's loadable files into the worker's scratch at worker start and fork every call child and the fake host from the snapshot, so the old pair keeps old code as before; AC-18 stops counting the per-call spare as a guard process",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Accept that later calls of a held run use the code on disk; rewrite AC-18 and AC-20 to that and update the living-view rebuild docs",
+      "one_line_preview": "Accept that later calls of a held run use the code on disk; rewrite AC-18 and AC-20 to that and update the living-view rebuild docs",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Leave AC-18 and AC-20 red and record a tech debt",
+      "one_line_preview": "Leave AC-18 and AC-20 red and record a tech debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-14T07:57:08.496Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 28,
+    "none_reason": "D-01M7B22SG7 chose one child per call but did not rule on what a rebuild does to a held run; no earlier packet covers keeping old code across a rebuild"
+  },
+  "chosen": "a",
+  "rationale": "Owner: snapshot the project's loadable files at worker start and fork every call child and the fake host from it; AC-18 stops counting the per-call spare as a guard process",
+  "resolved_at": "2026-11-14T08:13:39.093Z",
+  "decision_id": "D-01M7CGYTGF51W7ZD80VKZJ403R",
+  "fingerprint": "sha256:6a233e2a23e9ab9f796ee9062c7374b82f54cc4b047cce149b832d6f61b0258c",
+  "question": "One sealed child per call loads code from disk, so a rebuild no longer keeps a held run on the old code (AC-18, AC-20 of living-view-rebuild)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-12-14T07:57:08.496Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T08:13:39.093Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: snapshot the project's loadable files at worker start and fork every call child and the fake host from it; AC-18 stops counting the per-call spare as a guard process"
+  }
+}

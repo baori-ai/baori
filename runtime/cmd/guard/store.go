@@ -23,6 +23,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 )
 
+// noDurableStore is the one warning of a guard on --store memory.
+const noDurableStore = "this guard has no durable store, so its repeat keys and rate limits are neither shared with " +
+	"another guard nor kept across a restart; the spend file stays locked"
+
 // storeMemory is the --store value that keeps everything in this process, for tests and fakes runs.
 const storeMemory = "memory"
 
@@ -208,5 +212,8 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 	}
 	s.kept = &opened
 	s.logger.Info("the guard keeps its runs in a store", slog.String("store", opened.kind), slog.String("at", opened.name))
+	if opened.kind == storeMemory {
+		s.logger.Warn(noDurableStore)
+	}
 	return opened, nil
 }

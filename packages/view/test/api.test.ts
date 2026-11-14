@@ -31,7 +31,7 @@ void test('AC-33: the only writes are the run start, the answer and the settleme
   await api.approvals()
   await api.parked()
   await api.start('refund', { id: 1 })
-  await api.answer('a', { decision: 'approved', revision: 2, change: { amount: 120 } })
+  await api.answer('a', { decision: 'approved', revision: 2, change: { amount: 120 }, by: 'sara' })
   await api.settle('r', { operationId: 'op', happened: true })
   const writes = calls.filter(({ init }) => init?.method === 'POST').map(({ url }) => url)
   assert.deepEqual(writes, ['/api/runs', '/api/approvals/a', '/api/parked/r'])
@@ -39,14 +39,14 @@ void test('AC-33: the only writes are the run start, the answer and the settleme
   assert.doesNotMatch(source, /api\/reload|api\/events|api\/outbox/)
 })
 
-void test('FR-40: an answer sends the revision, the fixed name and the channel', async () => {
+void test('FR-40, FR-1: an answer sends the revision, the name the person typed and the channel', async () => {
   const { api, calls } = answering({})
-  await api.answer('a', { decision: 'approved', revision: 2, change: { amount: 120 } })
+  await api.answer('a', { decision: 'approved', revision: 2, change: { amount: 120 }, by: 'sara' })
   assert.deepEqual(posted(calls[0]), {
     decision: 'approved',
     revision: 2,
     change: { amount: 120 },
-    by: LOCAL_DEVELOPER,
+    by: 'sara',
     via: 'view',
   })
   const headers = calls[0]?.init?.headers as Record<string, string>
@@ -61,7 +61,7 @@ void test('FR-46: a settlement sends its operation, what happened and the fixed 
 
 void test('FR-41: a refusal is the guard own sentence', async () => {
   const { api } = answering({ error: 'a change must keep a number' }, 400)
-  await assert.rejects(api.answer('a', { decision: 'approved', revision: 1 }), {
+  await assert.rejects(api.answer('a', { decision: 'approved', revision: 1, by: 'sara' }), {
     message: 'a change must keep a number',
   })
 })
@@ -69,7 +69,7 @@ void test('FR-41: a refusal is the guard own sentence', async () => {
 void test('AC-24: only a 4xx is the guard refusing this answer', async () => {
   const of = async (status: number): Promise<unknown> =>
     answering({ error: 'no' }, status)
-      .api.answer('a', { decision: 'approved', revision: 1 })
+      .api.answer('a', { decision: 'approved', revision: 1, by: 'sara' })
       .catch((error: unknown) => error)
   assert.equal(isRefusal(await of(400)), true)
   assert.equal(isRefusal(await of(409)), true)

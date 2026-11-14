@@ -1,10 +1,12 @@
 import { approverCodes } from './config/approvers.js'
 import { storeCodes } from './config/store.js'
 import { connectorCodes } from './connectors/codes.js'
+import { keyCodes } from './keys.js'
 import { memoryCodes } from './memory/codes.js'
+import { workerCodes } from './worker.js'
 
-/** Every entry of the framework error catalog, one per sentence. */
-export const catalogCodes = [
+/** The catalog entries that loading the project and an agent and building its plan raise. */
+export const declarationCodes = [
   'missing-input',
   'ambiguous-input',
   'type-mismatch',
@@ -39,6 +41,7 @@ export const catalogCodes = [
   'service-mismatch',
   'no-data-class',
   'sub-agent-wider',
+  'sub-agent-fallback',
   'missing-manifest',
   'invalid-manifest',
   'no-app-folder',
@@ -49,14 +52,15 @@ export const catalogCodes = [
   'missing-class-file',
   'impure-mapping',
   'denied',
+] as const
+
+/** Every entry of the framework error catalog, one per sentence. */
+export const catalogCodes = [
+  ...declarationCodes,
   'evaluator-stopped',
   'invalid-plan',
   'misplaced-fakes',
-  'worker-port-taken',
-  'worker-host-not-local',
-  'worker-plan-mismatch',
-  'worker-start-failed',
-  'worker-plans-choice',
+  ...workerCodes,
   'fake-nameless-class',
   'fake-function-from-test',
   'fake-after-worker-start',
@@ -103,13 +107,6 @@ export const catalogCodes = [
   'entry-webhook-path',
   'entry-bad-burst',
   'entry-bad-repeat-window',
-  'key-bad-name',
-  'key-reserved',
-  'key-taken',
-  'key-bad-permission',
-  'key-bad-expiry',
-  'key-unknown',
-  'key-file-broken',
   'env-outside-config',
   'env-bad-key',
   'config-file-failed',
@@ -124,6 +121,8 @@ export const catalogCodes = [
   'connection-file-shape',
   'connection-misplaced',
   'connections-in-config',
+  'config-reads-env',
+  'config-not-data',
   'env-not-ignored',
   'doctor-no-build',
   'doctor-bad-file',
@@ -148,6 +147,7 @@ export const catalogCodes = [
   ...memoryCodes,
   ...approverCodes,
   ...storeCodes,
+  ...keyCodes,
 ] as const
 
 export type CatalogCode = (typeof catalogCodes)[number]

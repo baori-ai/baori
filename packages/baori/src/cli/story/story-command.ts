@@ -28,7 +28,7 @@ export const storyTemplate = (bundleOf: () => string | undefined = viewBundle): 
 }
 
 /** The template with the run in its slot, every < escaped, as the view's Save the story writes it. */
-export const filledStory = (template: string, read: StoryRead): string => {
+const filledStory = (template: string, read: StoryRead): string => {
   const json = JSON.stringify({ version: 1, ...read }).replaceAll('<', '\\u003c')
   return template.replace(
     SLOT,

@@ -3,7 +3,7 @@ id: "TD-01M6NW5GDS2G52W9ZHA0SA4KZM"
 title: "A sealed tool can forge a reply to another pending call through the IPC file descriptor"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/baori/src/worker/call-table.ts"
   - "packages/baori/src/worker/sealed/channel.ts"
@@ -16,7 +16,7 @@ session: "74e24991-53bc-43c7-9fba-c152607fac47"
 created_at: "2026-11-05T12:50:29.924Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Each call runs in its own sealed child, used once and bound to its one call id, and fake state lives in one sealed fake host (hardening sweep 2, FR-9, FR-10). Tests: AC-14 in packages/baori/test/worker-sealed-attacks.test.ts, FR-10 table test there, AC-17 and FR-9 in packages/baori/test/worker-fake-host.test.ts."
 ---
 
 ## What
@@ -42,3 +42,9 @@ The sweep before live money looked for a fix it could build now and found none t
 - RL-a00e puts the sandbox after the milestone.
 
 The limit stays stated in `packages/baori/api.md`. Nothing describes the worker as sealed against this route. The sandbox step must give each call its own process, or keep fake state outside the process that runs tools.
+
+## Closed by hardening sweep 2 (14 November 2026)
+
+The sandbox step's two conditions are met. No other call shares the process a tool runs in: the front keeps one warm spare child with the project and its agents loaded, hands it exactly one call and starts the next spare (`packages/baori/src/worker/pool/one-per-call.ts`). The call table of that child opens only its own call id, once (`packages/baori/src/worker/call-table.ts`), so a reply written to file descriptor 3 for any other id is ignored, and no other call is pending in that process to forge for. Fake state is kept outside the process that runs tools: one sealed fake host loads `app/fakes` and the applied snapshot and answers `{connection, member, args}` with JSON, so a lookup and the write after it still read and change the same fake (`packages/baori/src/worker/fakehost/`).
+
+`AC-14: a forged reply written to file descriptor 3 for another pending call does not settle it` performs the probe of this entry against the real worker: a held call stays pending while another tool writes forged replies for ids 1 to 64, and the held call gets its own answer.

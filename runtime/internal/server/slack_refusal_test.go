@@ -203,12 +203,12 @@ func TestAC28AnUnansweredHighRiskCardExpires(t *testing.T) {
 func TestAC39AConsoleAnswerStaysAnUnverifiedName(t *testing.T) {
 	s := newSlackSite(t, shape{})
 	runID, approval := s.waiting()
-	s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"kim","revision":1}`,
+	s.expectStatus(http.MethodPost, "/api/approvals/"+approval.ID, `{"decision":"approved","by":"sara","revision":1}`,
 		http.StatusOK)
 	s.settle()
 	answered, _ := s.store.Approval(approval.ID)
-	if !answered.Answers[0].Unverified || answered.Answers[0].By != "kim" || len(s.refusals(runID)) != 0 {
-		t.Errorf("got %+v, want kim recorded unverified with no check", answered.Answers)
+	if !answered.Answers[0].Unverified || answered.Answers[0].By != saraName || len(s.refusals(runID)) != 0 {
+		t.Errorf("got %+v, want sara recorded unverified", answered.Answers)
 	}
 }
 

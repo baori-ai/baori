@@ -7,10 +7,10 @@ import { connectionsFile, storeFile } from '../build/config-files.js'
 import { buildGuard } from '../guard-process.js'
 
 /** The embedded store file, relative to the project root. */
-export const storeFilePath = 'storage/baori.db'
+const storeFilePath = 'storage/baori.db'
 
 /** The memory or knowledge driver a store gives, and why it does not search by meaning. */
-export interface DriverLine {
+interface DriverLine {
   readonly driver: string
   readonly durable: boolean
   readonly meaning: boolean

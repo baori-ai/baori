@@ -2,22 +2,22 @@ package conformance
 
 import (
 	"reflect"
-	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
-func reopened(t *testing.T, h Harness) {
+func reopened(t suite.T, h Harness) {
 	t.Helper()
-	t.Run("17 AC-1 a durable store keeps every kind across a close and a reopen", func(t *testing.T) {
+	t.Run("17 AC-1 a durable store keeps every kind across a close and a reopen", func(t suite.T) {
 		durable(t, h)
 		keepsEverything(t, h)
 	})
 }
 
 // everything writes one record of every kind.
-func everything(t *testing.T, s store.Store) {
+func everything(t suite.T, s store.Store) {
 	t.Helper()
 	withRun(t, s, "r1")
 	must(t, s.SaveStep("r1", "a", store.StepResult{Status: stepDone, Output: "out"}))
@@ -48,7 +48,7 @@ type snapshot struct {
 	Claimed   bool
 }
 
-func snapshotOf(t *testing.T, s store.Store) snapshot {
+func snapshotOf(t suite.T, s store.Store) snapshot {
 	t.Helper()
 	var got snapshot
 	var err error
@@ -73,12 +73,12 @@ func snapshotOf(t *testing.T, s store.Store) snapshot {
 	return got
 }
 
-func keepsEverything(t *testing.T, h Harness) {
+func keepsEverything(t suite.T, h Harness) {
 	t.Helper()
-	s := h.Fresh(t)
+	s := h.Fresh(t.Testing())
 	everything(t, s)
 	before := snapshotOf(t, s)
-	again := h.Reopen(t, s)
+	again := h.Reopen(t.Testing(), s)
 	t.Cleanup(func() { _ = again.Close() })
 	if after := snapshotOf(t, again); !reflect.DeepEqual(before, after) {
 		t.Fatalf("after a reopen the store holds %+v, before it held %+v", after, before)

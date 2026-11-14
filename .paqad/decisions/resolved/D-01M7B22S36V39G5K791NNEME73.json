@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7B22S36V39G5K791NNEME73",
+  "category": "intake.requirement",
+  "title": "F3 close TD-01M6ZFH7QS on the guard-owned route",
+  "context": "F3. A step declared as a read that actually writes still runs after an approval is skipped. In live mode the guard owns the connection and the tool child has no network, so it can only write through fake mode. Can TD-01M6ZFH7QS close on that basis? Why it matters: It decides whether this item is marked done now, or stays open until the sandbox work makes a read have no effect anywhere. Grounded in: docs/instructions/tech-debt/TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB.md",
+  "options": [
+    {
+      "option_key": "o1",
+      "label": "close it for live mode, which the guard owns, prove that with a test, and write in the file that the fake-mode route is accepted",
+      "one_line_preview": "close it for live mode, which the guard owns, prove that with a test, and write in the file that the fake-mode route is accepted",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o2",
+      "label": "Keep it open but narrow it to the fake-mode route, waiting for the sandbox step",
+      "one_line_preview": "Keep it open but narrow it to the fake-mode route, waiting for the sandbox step",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o3",
+      "label": "Keep it fully open with no change",
+      "one_line_preview": "Keep it fully open with no change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "o1",
+  "created_at": "2026-11-13T18:17:55.046Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 9,
+    "none_reason": "D-01M6ZF33EQJEYSTNWR43H4FD3N closed the code-visible routes and left this misdeclared-read route open. Whether it may now close on the guard-owned route was never asked."
+  },
+  "chosen": "o1",
+  "rationale": "Owner: close for live mode with a test; fakes route accepted in the file",
+  "resolved_at": "2026-11-13T18:32:27.337Z",
+  "decision_id": "D-01M7B22S36V39G5K791NNEME73",
+  "fingerprint": "sha256:459c0b595d3396983ba1a0ff61ace2011867d650d2f5f688f19e56c410134fab",
+  "question": "F3 close TD-01M6ZFH7QS on the guard-owned route",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-11-27T18:17:55.046Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "o1",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T18:32:27.337Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: close for live mode with a test; fakes route accepted in the file"
+  }
+}

@@ -9,12 +9,12 @@ const whole = new Set(['.baori', '.baori/', '/.baori', '/.baori/'])
 const inside = new Set(['.baori/*', '/.baori/*'])
 
 /** The line that keeps the embedded store file, storage/baori.db, and its side files out of git. */
-export const storageLine = 'storage/'
+const storageLine = 'storage/'
 
 const storage = new Set(['storage', 'storage/', '/storage', '/storage/', 'storage/*', '/storage/*'])
 
 /** The two lines that ignore the build output and keep the pinned folder in git. */
-export const ignoreLines = ['.baori/*', '!.baori/pinned/'] as const
+const ignoreLines = ['.baori/*', '!.baori/pinned/'] as const
 
 const IGNORED = 0
 const NOT_IGNORED = 1

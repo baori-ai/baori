@@ -1,0 +1,137 @@
+package conformance
+
+import (
+	"fmt"
+	"sync/atomic"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/suite"
+)
+
+// burst is the room of the bucket the shared checks race: one token a minute, five at once.
+const burst = 5
+
+// repeatScope holds the NUL a real scope holds between the caller and the route.
+const repeatScope = "key:k1\x00http /refund"
+
+func shared(t suite.T, h Harness) {
+	t.Helper()
+	t.Run("22 TD-01M75WA8BM AC-25 of two guards claiming one repeat key exactly one claims it", func(t suite.T) {
+		s := fresh(t, h)
+		claimRace(t, s, h.second(t, s))
+	})
+	t.Run("23 TD-01M75WA8BM a failed start lets its claim go and a record with a run stays", func(t suite.T) {
+		claimLetGo(t, fresh(t, h))
+	})
+	t.Run("24 TD-01M75WA8Y1 AC-27 two guards taking from one bucket admit one burst", func(t suite.T) {
+		s := fresh(t, h)
+		bucketRace(t, s, h.second(t, s))
+	})
+	t.Run("25 TD-01M75WA8Y1 AC-26 a spent bucket is not refilled and a repeat replays after a reopen", func(t suite.T) {
+		durable(t, h)
+		keptAfterReopen(t, h)
+	})
+}
+
+// second gives another handle on the store's database, open beside it, or the store itself when the driver opens one.
+func (h Harness) second(t suite.T, s store.Store) store.Store {
+	t.Helper()
+	if h.Second == nil {
+		return s
+	}
+	other := h.Second(t.Testing(), s)
+	t.Cleanup(func() { _ = other.Close() })
+	return other
+}
+
+func claimOf(round int) store.Repeat {
+	return store.Repeat{
+		Scope: repeatScope, Key: fmt.Sprintf("idem-%d", round), Digest: "d", Expires: noon().Add(time.Hour),
+	}
+}
+
+func claimRace(t suite.T, s, other store.Store) {
+	t.Helper()
+	guards := [2]store.Store{s, other}
+	for round := range rounds {
+		results := race(func(who int) error {
+			held, claimed, err := guards[who].ClaimRepeat(claimOf(round), noon())
+			if err != nil || claimed {
+				return err
+			}
+			if held.Digest != "d" || held.RunID != "" {
+				return fmt.Errorf("the losing claim read %+v, want the pending claim", held)
+			}
+			return errNotClaimed
+		})
+		oneWon(t, round, results, errNotClaimed)
+	}
+}
+
+func claimLetGo(t suite.T, s store.Store) {
+	t.Helper()
+	if _, claimed, err := s.ClaimRepeat(claimOf(0), noon()); !claimed || err != nil {
+		t.Fatalf("the first claim gave %v and %v", claimed, err)
+	}
+	must(t, s.ForgetRepeat(repeatScope, "idem-0"))
+	if _, claimed, err := s.ClaimRepeat(claimOf(0), noon()); !claimed || err != nil {
+		t.Fatalf("the key was not free again after its claim was let go: %v and %v", claimed, err)
+	}
+	started := claimOf(0)
+	started.RunID = "r1"
+	must(t, s.SaveRepeat(started))
+	must(t, s.ForgetRepeat(repeatScope, "idem-0"))
+	held, claimed, err := s.ClaimRepeat(claimOf(0), noon())
+	if claimed || err != nil || held.RunID != "r1" {
+		t.Fatalf("a record with a run was let go: %+v, %v and %v", held, claimed, err)
+	}
+	if _, claimed, err := s.ClaimRepeat(claimOf(0), noon().Add(2*time.Hour)); !claimed || err != nil {
+		t.Fatalf("an expired record still held the key: %v and %v", claimed, err)
+	}
+}
+
+func takeOf(spend bool) store.Take {
+	return store.Take{ID: "key:k1\x00http\x00/refund", Interval: time.Minute, Burst: burst, Now: noon(), Spend: spend}
+}
+
+func bucketRace(t suite.T, s, other store.Store) {
+	t.Helper()
+	guards := [2]store.Store{s, other}
+	var admitted atomic.Int64
+	for range burst {
+		race(func(who int) error {
+			taken, err := guards[who].TakeToken(takeOf(true))
+			if taken.OK {
+				admitted.Add(1)
+			}
+			return err
+		})
+	}
+	if admitted.Load() != burst {
+		t.Fatalf("two guards admitted %d calls on one bucket, want one burst of %d", admitted.Load(), burst)
+	}
+	if taken, err := other.TakeToken(takeOf(false)); taken.OK || taken.Wait != time.Minute || err != nil {
+		t.Fatalf("a check after the burst gave %+v and %v, want a wait of a minute", taken, err)
+	}
+}
+
+func keptAfterReopen(t suite.T, h Harness) {
+	t.Helper()
+	s := h.Fresh(t.Testing())
+	for range burst {
+		if taken, err := s.TakeToken(takeOf(true)); !taken.OK || err != nil {
+			t.Fatalf("a take within the burst gave %+v and %v", taken, err)
+		}
+	}
+	started := claimOf(0)
+	started.RunID = "r1"
+	must(t, s.SaveRepeat(started))
+	again := reopen(t, h, s)
+	if taken, err := again.TakeToken(takeOf(true)); taken.OK || err != nil {
+		t.Fatalf("after the reopen the spent bucket gave %+v and %v, want it still spent", taken, err)
+	}
+	if held, claimed, err := again.ClaimRepeat(claimOf(0), noon()); claimed || held.RunID != "r1" || err != nil {
+		t.Fatalf("after the reopen the repeat key gave %+v, %v and %v, want the first run", held, claimed, err)
+	}
+}

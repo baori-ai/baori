@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 	workerwire "github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
@@ -43,7 +44,7 @@ func storeOf(d wire.Driver, folder fstest.MapFS) *knowledgestep.Store {
 	return &knowledgestep.Store{Driver: d, Name: d.Declare().Driver, Folders: folder, Key: []byte("session key")}
 }
 
-func searched(t *testing.T, s *knowledgestep.Store, set *plan.Step, asked string) knowledgestep.Outcome {
+func searched(t suite.T, s *knowledgestep.Store, set *plan.Step, asked string) knowledgestep.Outcome {
 	t.Helper()
 	outcome, err := knowledgestep.Run(context.Background(), s, knowledgestep.Line{Step: set, Question: asked})
 	if err != nil {
@@ -52,7 +53,7 @@ func searched(t *testing.T, s *knowledgestep.Store, set *plan.Step, asked string
 	return outcome
 }
 
-func passagesOf(t *testing.T, outcome knowledgestep.Outcome) []wire.Passage {
+func passagesOf(t suite.T, outcome knowledgestep.Outcome) []wire.Passage {
 	t.Helper()
 	data, _ := json.Marshal(outcome.Output)
 	var passages []wire.Passage
@@ -74,39 +75,44 @@ func many(n int) []wire.Passage {
 // Guard runs the fifteen guard checks against a driver, the fake in this run.
 func Guard(t *testing.T, fresh func() wire.Driver) {
 	t.Helper()
+	guardAll(suite.Of(t), fresh)
+}
+
+func guardAll(t suite.T, fresh func() wire.Driver) {
+	t.Helper()
 	g := func() *knowledgestep.Store { return storeOf(fresh(), folderOf()) }
-	t.Run("1 a result never exceeds the budget", func(t *testing.T) { budget(t, fresh()) })
-	t.Run("2 a passage is never cut and the weakest is dropped whole", func(t *testing.T) { neverCut(t, fresh()) })
-	t.Run("3 every passage carries its source, address, data class and date", func(t *testing.T) { carries(t, g()) })
-	t.Run("4 everything returned is marked untrusted", func(t *testing.T) { untrusted(t, g()) })
-	t.Run("5 a source or document looser than its set is refused at sync", func(t *testing.T) { looser(t, fresh()) })
-	t.Run("6 when nothing fits well enough the search returns nothing", func(t *testing.T) { nothingFits(t, g()) })
-	t.Run("7 two near-identical passages count once", func(t *testing.T) { once(t) })
-	t.Run("8 no model is called in fakes mode and a folder source is searched by words", func(t *testing.T) {
+	t.Run("1 a result never exceeds the budget", func(t suite.T) { budget(t, fresh()) })
+	t.Run("2 a passage is never cut and the weakest is dropped whole", func(t suite.T) { neverCut(t, fresh()) })
+	t.Run("3 every passage carries its source, address, data class and date", func(t suite.T) { carries(t, g()) })
+	t.Run("4 everything returned is marked untrusted", func(t suite.T) { untrusted(t, g()) })
+	t.Run("5 a source or document looser than its set is refused at sync", func(t suite.T) { looser(t, fresh()) })
+	t.Run("6 when nothing fits well enough the search returns nothing", func(t suite.T) { nothingFits(t, g()) })
+	t.Run("7 two near-identical passages count once", func(t suite.T) { once(t) })
+	t.Run("8 no model is called in fakes mode and a folder source is searched by words", func(t suite.T) {
 		byWords(t, fresh())
 	})
-	t.Run("9 embeddings are made only by the guard and the worker never holds a key", func(t *testing.T) {
+	t.Run("9 embeddings are made only by the guard and the worker never holds a key", func(t suite.T) {
 		noKeyInWorker(t, fresh())
 	})
 	t.Run("10 a search event carries passage ids and versions, never text and never a subject id",
-		func(t *testing.T) { eventShape(t, fresh()) })
-	t.Run("11 a document deleted at its source is not found after the next sync", func(t *testing.T) {
+		func(t suite.T) { eventShape(t, fresh()) })
+	t.Run("11 a document deleted at its source is not found after the next sync", func(t suite.T) {
 		deletedAtSource(t, fresh())
 	})
-	t.Run("12 a changed embedding model without a planned re-read is refused", func(t *testing.T) {
+	t.Run("12 a changed embedding model without a planned re-read is refused", func(t suite.T) {
 		changedModel(t, fresh())
 	})
-	t.Run("13 a flow without the grant cannot search the set and no agent can write to it", func(t *testing.T) {
+	t.Run("13 a flow without the grant cannot search the set and no agent can write to it", func(t suite.T) {
 		granted(t)
 	})
-	t.Run("14 erase removes the subject's documents", func(t *testing.T) { erased(t, fresh()) })
+	t.Run("14 erase removes the subject's documents", func(t suite.T) { erased(t, fresh()) })
 	t.Run("15 with model shaping off the output is the original passages, in budget, with their sources",
-		func(t *testing.T) { shapedByCode(t, g()) })
+		func(t suite.T) { shapedByCode(t, g()) })
 	t.Run("15 with model shaping on the output fits the budget, is shaped, lists its sources and keeps the originals",
-		func(t *testing.T) { shapedByModel(t, fresh) })
+		func(t suite.T) { shapedByModel(t, fresh) })
 }
 
-func budget(t *testing.T, d wire.Driver) {
+func budget(t suite.T, d wire.Driver) {
 	t.Helper()
 	stored(t, d, knowledge.Tenant, wire.Document{
 		Set: policies, Source: "folder", Document: "big.md", Version: "v1",
@@ -134,7 +140,7 @@ func boolInt(b bool) int {
 	return 0
 }
 
-func neverCut(t *testing.T, d wire.Driver) {
+func neverCut(t suite.T, d wire.Driver) {
 	t.Helper()
 	all := many(8)
 	stored(t, d, knowledge.Tenant, wire.Document{
@@ -158,7 +164,7 @@ func neverCut(t *testing.T, d wire.Driver) {
 	}
 }
 
-func carries(t *testing.T, s *knowledgestep.Store) {
+func carries(t suite.T, s *knowledgestep.Store) {
 	t.Helper()
 	for _, each := range passagesOf(t, searched(t, s, setOf(), question)) {
 		if each.Source.Name == "" || each.Address == "" || each.DataClass == "" || each.Date.IsZero() {
@@ -167,7 +173,7 @@ func carries(t *testing.T, s *knowledgestep.Store) {
 	}
 }
 
-func untrusted(t *testing.T, s *knowledgestep.Store) {
+func untrusted(t suite.T, s *knowledgestep.Store) {
 	t.Helper()
 	passages := passagesOf(t, searched(t, s, setOf(), question))
 	for _, each := range passages {
@@ -180,7 +186,7 @@ func untrusted(t *testing.T, s *knowledgestep.Store) {
 	}
 }
 
-func looser(t *testing.T, d wire.Driver) {
+func looser(t suite.T, d wire.Driver) {
 	t.Helper()
 	looser := knowledge.Placement{Set: "personal", Source: internal, Name: "drive"}
 	if _, err := knowledge.ClassOf(looser); !errors.Is(err, knowledge.ErrLooser) {
@@ -194,14 +200,14 @@ func looser(t *testing.T, d wire.Driver) {
 	}
 }
 
-func nothingFits(t *testing.T, s *knowledgestep.Store) {
+func nothingFits(t suite.T, s *knowledgestep.Store) {
 	t.Helper()
 	if passages := passagesOf(t, searched(t, s, setOf(), "warranty for a laptop battery")); len(passages) != 0 {
 		t.Fatalf("a question nothing fits gave %d passages", len(passages))
 	}
 }
 
-func once(t *testing.T) {
+func once(t suite.T) {
 	t.Helper()
 	a := passage("a.md", "a.md#1", "digital goods get a refund within 14 days")
 	b := passage("b.md", "b.md#1", "digital goods get a refund within 14 days.")
@@ -210,7 +216,7 @@ func once(t *testing.T) {
 	}
 }
 
-func byWords(t *testing.T, d wire.Driver) {
+func byWords(t suite.T, d wire.Driver) {
 	t.Helper()
 	s := storeOf(meaningless{Driver: d, t: t}, folderOf())
 	outcome := searched(t, s, setOf(), question)
@@ -222,7 +228,7 @@ func byWords(t *testing.T, d wire.Driver) {
 // vectorless fails a test when a document reaches the driver with vectors the guard did not make.
 type vectorless struct {
 	wire.Driver
-	t *testing.T
+	t suite.T
 }
 
 func (v vectorless) StoreDocument(ctx context.Context, tenant string, document wire.Document) (int, int, error) {
@@ -232,7 +238,7 @@ func (v vectorless) StoreDocument(ctx context.Context, tenant string, document w
 	return v.Driver.StoreDocument(ctx, tenant, document)
 }
 
-func noKeyInWorker(t *testing.T, d wire.Driver) {
+func noKeyInWorker(t suite.T, d wire.Driver) {
 	t.Helper()
 	searched(t, storeOf(vectorless{Driver: meaningless{Driver: d, t: t}, t: t}, folderOf()), setOf(), question)
 	for _, shape := range []reflect.Type{reflect.TypeFor[workerwire.MapRequest](), reflect.TypeFor[knowledgestep.Line]()} {

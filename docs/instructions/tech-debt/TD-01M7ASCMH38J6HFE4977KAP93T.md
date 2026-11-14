@@ -1,7 +1,7 @@
 ---
 id: "TD-01M7ASCMH38J6HFE4977KAP93T"
 title: "The Drive Picker page and sign-in redirect are not hosted; the refresh token comes from the environment"
-kind: "gap"
+kind: "follow-up"
 severity: "medium"
 status: "open"
 files:
@@ -31,3 +31,7 @@ A person cannot connect Drive from Baori itself: someone runs the sign-in once o
 ## Fix
 
 Host the Picker page and the redirect in the dev server, keep the refresh token in the guard's store sealed under its key, and drop the environment variable. Replace the pinning test in `packages/connector-google-drive/test/package.test.js`.
+
+## Rating
+
+Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.

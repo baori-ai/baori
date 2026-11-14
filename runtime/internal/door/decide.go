@@ -58,13 +58,14 @@ func refused(status int, sentence string) Verdict {
 	return Verdict{Status: status, Sentence: sentence}
 }
 
-// Identify checks the bearer alone: the dev key in fakes mode, or a named key that has not expired.
+// Identify checks the bearer alone: the dev key in fakes mode from this machine, or a named key that has not expired.
+// The dev key is public, so a call from another machine never passes with it.
 func (d *Door) Identify(call Call) Verdict {
 	if call.Bearer == "" {
 		return refused(http.StatusUnauthorized, NoKey)
 	}
 	if call.Bearer == keys.DevKey {
-		if d.Live {
+		if d.Live || !call.Loopback {
 			return refused(http.StatusUnauthorized, NoKey)
 		}
 		return Verdict{Actor: events.Actor{Kind: events.ActorDev}, Dev: true}
@@ -114,7 +115,11 @@ func (d *Door) Admit(route entries.Route, call Call) Verdict {
 	if !verdict.Dev {
 		who = "key:" + verdict.Key.Name
 	}
-	if ok, wait := d.Limiter.Allow(who, route, call.Now); !ok {
+	ok, wait, err := d.Limiter.take(who, route, call.Now, true)
+	if err != nil {
+		return refused(http.StatusServiceUnavailable, StoreDown)
+	}
+	if !ok {
 		over := refused(http.StatusTooManyRequests, "")
 		over.RetryAfter = wait
 		over.Sentence = fmt.Sprintf("Too many calls with this key. Try again in %d seconds.", over.RetrySeconds())

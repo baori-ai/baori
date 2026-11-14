@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -8,7 +8,9 @@ import { workerHostNotLocal, workerPlansChoice } from '../errors/worker.js'
 import { fakeSnapshot, workerStarted, workerStopped } from '../testing/registry.js'
 import { startFront, type Front } from './http-server.js'
 import { isLocalHost, urlHost } from './local-host.js'
-import { startSealedChild, type ChildExit, type SealedChild } from './sealed-child.js'
+import { startOnePerCall } from './pool/one-per-call.js'
+import { snapshotProject } from './pool/snapshot.js'
+import type { ChildExit, SealedChild } from './sealed-child.js'
 
 const defaultHost = '127.0.0.1'
 const defaultPort = 4318
@@ -68,11 +70,16 @@ function stopping(parts: {
   return () => (stopped ??= stop())
 }
 
-/** The scratch folder of one worker, gone at exit with the process it was made for. */
-function holdScratch(kill: () => void): { scratch: string; forget: () => void } {
-  const scratch = makeScratch()
+/**
+ * The folder of one worker, gone at exit with the process it was made for: the scratch its
+ * children may write and, beside it, the project snapshot they read.
+ */
+function holdScratch(kill: () => void): { scratch: string; snapshot: string; forget: () => void } {
+  const folder = makeScratch()
+  const scratch = join(folder, 'scratch')
+  mkdirSync(scratch)
   const dropScratch = (): void => {
-    rmSync(scratch, { recursive: true, force: true })
+    rmSync(folder, { recursive: true, force: true })
   }
   const leaveNothing = (): void => {
     kill()
@@ -83,12 +90,14 @@ function holdScratch(kill: () => void): { scratch: string; forget: () => void } 
     process.off('exit', leaveNothing)
     dropScratch()
   }
-  return { scratch, forget }
+  return { scratch, snapshot: join(folder, 'project'), forget }
 }
 
 /**
- * Runs an agent's project code for the guard: a front in this process holds the socket, and a sealed
- * process holds the code, with no network, no child process and no write outside one scratch folder.
+ * Runs an agent's project code for the guard: a front in this process holds the socket, and each
+ * call runs in its own sealed process, used once, with no network, no child process and no write
+ * outside one scratch folder. Fake state lives in one sealed fake host. Every child is forked from a
+ * snapshot of the project taken at start, so the worker keeps its code after a rebuild.
  */
 export async function startWorker(options: WorkerOptions): Promise<RunningWorker> {
   const host = options.host ?? defaultHost
@@ -103,11 +112,11 @@ export async function startWorker(options: WorkerOptions): Promise<RunningWorker
     isWrite: (agent, path) => writes.get(agent)?.has(path) === true,
     child: () => runningChild(child),
   })
-  const { scratch, forget } = holdScratch(() => child?.kill())
+  const { scratch, snapshot, forget } = holdScratch(() => child?.kill())
   try {
-    const root = resolve(options.root)
-    const start = { root, plans, fakes }
-    child = await startSealedChild({
+    const origin = realpathSync(resolve(options.root))
+    const start = { root: snapshotProject(origin, snapshot), origin, plans, fakes }
+    child = await startOnePerCall({
       scratch,
       start,
       ...(options.onLog === undefined ? {} : { onLog: options.onLog }),

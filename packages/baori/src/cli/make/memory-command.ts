@@ -5,7 +5,7 @@ const camel = (kind: string): string =>
   kind.replace(/-([a-z0-9])/gu, (_, letter: string) => letter.toUpperCase())
 
 /** The class baori make:memory writes: a subject, a purpose, keepDays and a shape with a max length. */
-export function memoryClassText({ name, subject }: StoreScaffold): string {
+function memoryClassText({ name, subject }: StoreScaffold): string {
   return [
     `import { z } from 'zod'`,
     `import { Memory } from 'baori'`,
@@ -24,7 +24,7 @@ export function memoryClassText({ name, subject }: StoreScaffold): string {
 }
 
 /** The flow lines to add: recall before the reply, remember after it with .orContinue(), and the grant. */
-export function memoryFlowLines(scaffold: StoreScaffold): string[] {
+function memoryFlowLines(scaffold: StoreScaffold): string[] {
   const { name, subject } = scaffold
   const grant = grantOf(scaffold)
   return [

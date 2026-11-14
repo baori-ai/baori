@@ -41,6 +41,20 @@ export function setInEnvironment(values: ReadonlyMap<string, string>): () => voi
   }
 }
 
+/** Runs the given work with this process's environment replaced by the given one, then puts it back. */
+export async function withEnvironment<T>(
+  env: NodeJS.ProcessEnv,
+  work: () => Promise<T>,
+): Promise<T> {
+  const before = process.env
+  process.env = env
+  try {
+    return await work()
+  } finally {
+    process.env = before
+  }
+}
+
 /** An environment as a command reads it: names to values, a value possibly unset. */
 export type Environment = Readonly<Record<string, string | undefined>>
 

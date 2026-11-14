@@ -12,7 +12,7 @@ export class LookupOrder extends Tool {
   readonly input = z.object({ orderId: z.string() })
   readonly output = Order
 
-  run({ orderId }: In<this>): Order | undefined {
+  run({ orderId }: In<this>): Promise<Order | undefined> {
     return this.connection<Shop>('shop').order(orderId)
   }
 }

@@ -45,6 +45,7 @@ void test('the story hold passes axe in both themes, its faded steps inert', asy
 })
 
 void test('approving on the stage card finishes the run, and the story ends on its receipt', async () => {
+  await page.fill('.stage-card #answer-by', 'sara')
   await page.click('.stage-card .approve')
   await page.waitForFunction(
     () => (document.querySelector('[data-caption]')?.textContent ?? '').startsWith('Refunded'),

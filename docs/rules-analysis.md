@@ -247,7 +247,7 @@ To write once the compiler, view, tools or drivers exist (11): RL-567a, RL-6d9c,
 | RL-c789 | A duration is a `time.Duration` and an instant is a `time.Time`; MUST NOT hold time in a bare integer. | Review (warns) | flag integer fields or parameters named like durations or instants |
 | RL-4a81 | Tests are table-driven with named cases, call `t.Helper()` in helpers and report `got` and `want`. MUST NOT import an... | Tool: `golangci-lint:thelper`, `golangci-lint:depguard` | table-driven shape and got/want are review |
 | RL-d225 | Tests never sleep: time and concurrency are tested inside `testing/synctest`. | Script now | no time.Sleep in a _test.go file |
-| RL-f26f | The gate runs `go test -race ./...`. | Script now | the Go test command carries -race; npm run test:go does not today |
+| RL-f26f | The gate runs `go test -race ./...`. | Script now | the Go test command carries -race; npm run test:go does, with `-covermode=atomic` and the floor of `scripts/go-coverage-floor.mjs` |
 
 ### baori/living-view.md
 

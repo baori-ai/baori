@@ -8,7 +8,7 @@ export type AgentClass = new () => Agent
 export type KnowledgeClass = (new () => object) & { readonly packageName?: string | undefined }
 
 /** The kinds of way in an entries file can register. */
-export type WayKind = 'http' | 'mcp' | 'schedule' | 'sync' | 'webhook'
+type WayKind = 'http' | 'mcp' | 'schedule' | 'sync' | 'webhook'
 
 /** The settings a group shares with every way registered in its body. */
 export interface GroupSettings {

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { Agent, step, type AgentFlow } from '../../../../../../src/index.js'
+import * as attacks from '../../tools/attacks.js'
 import * as basic from '../../tools/basic.js'
 import { Disconnects } from '../../tools/disconnects.js'
 import * as sealed from '../../tools/sealed.js'
@@ -60,9 +61,9 @@ function sealedLines(flow: ReturnType<typeof reads>) {
     .step(sealed.InScratch)
     .optional()
     .with(() => ({}))
-    .step(sealed.Held)
+    .step(attacks.Held)
     .optional()
-    .step(sealed.Release)
+    .step(attacks.Release)
     .optional()
     .step(sealed.Exits)
     .optional()
@@ -71,6 +72,8 @@ function sealedLines(flow: ReturnType<typeof reads>) {
     .step(sealed.Spins)
     .optional()
     .step(Disconnects)
+    .optional()
+    .step(attacks.Attacks)
     .optional()
     .step(sealed.DeniedWrite)
     .optional()

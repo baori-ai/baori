@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 	storememory "github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
 const (
@@ -41,7 +42,7 @@ func lineOf(verb, op string) memorystep.Line {
 	}
 }
 
-func run(t *testing.T, s *memorystep.Store, line memorystep.Line) memorystep.Outcome {
+func run(t suite.T, s *memorystep.Store, line memorystep.Line) memorystep.Outcome {
 	t.Helper()
 	outcome, err := memorystep.Run(context.Background(), s, line)
 	if err != nil {
@@ -50,7 +51,7 @@ func run(t *testing.T, s *memorystep.Store, line memorystep.Line) memorystep.Out
 	return outcome
 }
 
-func recalled(t *testing.T, s *memorystep.Store) memorystep.Outcome {
+func recalled(t suite.T, s *memorystep.Store) memorystep.Outcome {
 	t.Helper()
 	return run(t, s, lineOf(recall, ""))
 }
@@ -58,32 +59,37 @@ func recalled(t *testing.T, s *memorystep.Store) memorystep.Outcome {
 // Guard runs the ten guard checks against a driver, the fake in this run.
 func Guard(t *testing.T, fresh func() wire.Driver) {
 	t.Helper()
-	g := func(t *testing.T) *memorystep.Store {
+	guardAll(suite.Of(t), fresh)
+}
+
+func guardAll(t suite.T, fresh func() wire.Driver) {
+	t.Helper()
+	g := func(t suite.T) *memorystep.Store {
 		t.Helper()
 		return storeOver(t, fresh(), false)
 	}
-	t.Run("1 increment counts once when the write is retried", func(t *testing.T) { incrementOnce(t, g(t)) })
-	t.Run("2 append stops at the shape's maximum and each item carries the guard's date", func(t *testing.T) {
+	t.Run("1 increment counts once when the write is retried", func(t suite.T) { incrementOnce(t, g(t)) })
+	t.Run("2 append stops at the shape's maximum and each item carries the guard's date", func(t suite.T) {
 		appendCapped(t, g(t))
 	})
-	t.Run("3 a write past the size cap is refused, not cut short", func(t *testing.T) { pastCap(t, g(t)) })
-	t.Run("4 a subject named from an untrusted value is refused", func(t *testing.T) { untrustedSubject(t, g(t)) })
-	t.Run("5 a field written from untrusted input comes back untrusted in a later run", func(t *testing.T) {
+	t.Run("3 a write past the size cap is refused, not cut short", func(t suite.T) { pastCap(t, g(t)) })
+	t.Run("4 a subject named from an untrusted value is refused", func(t suite.T) { untrustedSubject(t, g(t)) })
+	t.Run("5 a field written from untrusted input comes back untrusted in a later run", func(t suite.T) {
 		untrustedField(t, g(t))
 	})
-	t.Run("6 a subject with the do-not-remember marker is not written", func(t *testing.T) { marked(t, g(t)) })
-	t.Run("7 a fakes, replay or test run writes nothing to the real store", func(t *testing.T) {
+	t.Run("6 a subject with the do-not-remember marker is not written", func(t suite.T) { marked(t, g(t)) })
+	t.Run("7 a fakes, replay or test run writes nothing to the real store", func(t suite.T) {
 		nothingReal(t, fresh())
 	})
-	t.Run("8 no event carries a subject id", func(t *testing.T) { noSubjectID(t, g(t)) })
+	t.Run("8 no event carries a subject id", func(t suite.T) { noSubjectID(t, g(t)) })
 	t.Run("9 erase removes the subject's records and the stored content of the runs that touched it",
-		func(t *testing.T) { erased(t, g(t)) })
-	t.Run("10 a shape that renames or retypes a field stops the build", func(t *testing.T) {
+		func(t suite.T) { erased(t, g(t)) })
+	t.Run("10 a shape that renames or retypes a field stops the build", func(t suite.T) {
 		t.Skip("proven at build by the AC-22, memory guard 10 tests of packages/baori/test/compile-memory-shape.test.ts")
 	})
 }
 
-func incrementOnce(t *testing.T, s *memorystep.Store) {
+func incrementOnce(t suite.T, s *memorystep.Store) {
 	t.Helper()
 	line := lineOf(remember, "op-1")
 	line.Step.Increment = []string{"contacts"}
@@ -94,7 +100,7 @@ func incrementOnce(t *testing.T, s *memorystep.Store) {
 	}
 }
 
-func appendCapped(t *testing.T, s *memorystep.Store) {
+func appendCapped(t suite.T, s *memorystep.Store) {
 	t.Helper()
 	for i, topic := range []string{"a", "b", "c"} {
 		line := lineOf(remember, "op-"+topic)
@@ -111,7 +117,7 @@ func appendCapped(t *testing.T, s *memorystep.Store) {
 	}
 }
 
-func pastCap(t *testing.T, s *memorystep.Store) {
+func pastCap(t suite.T, s *memorystep.Store) {
 	t.Helper()
 	line := lineOf(remember, "op-1")
 	line.With = map[string]any{topicField: strings.Repeat("x", 1500)}
@@ -124,7 +130,7 @@ func pastCap(t *testing.T, s *memorystep.Store) {
 	}
 }
 
-func untrustedSubject(t *testing.T, s *memorystep.Store) {
+func untrustedSubject(t suite.T, s *memorystep.Store) {
 	t.Helper()
 	line := lineOf(recall, "")
 	line.SubjectUntrusted, line.SubjectReads = true, []string{"input.body"}
@@ -133,7 +139,7 @@ func untrustedSubject(t *testing.T, s *memorystep.Store) {
 	}
 }
 
-func untrustedField(t *testing.T, s *memorystep.Store) {
+func untrustedField(t suite.T, s *memorystep.Store) {
 	t.Helper()
 	line := lineOf(remember, "op-1")
 	line.With = map[string]any{topicField: agentName}
@@ -145,7 +151,7 @@ func untrustedField(t *testing.T, s *memorystep.Store) {
 	}
 }
 
-func marked(t *testing.T, s *memorystep.Store) {
+func marked(t suite.T, s *memorystep.Store) {
 	t.Helper()
 	digest := memory.Digest(s.Key, kind, c42)
 	subject := wire.Subject{Tenant: memory.DefaultTenant, SubjectKind: kind, SubjectDigest: digest}
@@ -162,7 +168,7 @@ func marked(t *testing.T, s *memorystep.Store) {
 	}
 }
 
-func nothingReal(t *testing.T, session wire.Driver) {
+func nothingReal(t suite.T, session wire.Driver) {
 	t.Helper()
 	if session.Declare().Durable {
 		t.Fatal("the session store of a fakes run declares itself durable")
@@ -175,7 +181,7 @@ func nothingReal(t *testing.T, session wire.Driver) {
 	}
 }
 
-func noSubjectID(t *testing.T, s *memorystep.Store) {
+func noSubjectID(t suite.T, s *memorystep.Store) {
 	t.Helper()
 	line := lineOf(remember, "op-1")
 	line.With = map[string]any{topicField: agentName, "email": "ann@example.com"}
@@ -186,7 +192,7 @@ func noSubjectID(t *testing.T, s *memorystep.Store) {
 	}
 }
 
-func erased(t *testing.T, s *memorystep.Store) {
+func erased(t suite.T, s *memorystep.Store) {
 	t.Helper()
 	runs := storememory.New()
 	if err := runs.CreateRun(store.Run{ID: runID, Input: map[string]any{"customerId": c42}}); err != nil {

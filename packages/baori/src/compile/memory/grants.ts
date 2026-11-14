@@ -8,7 +8,7 @@ import { declared, type Request } from '../resolve/request.js'
 import type { CompileWarning } from '../unused.js'
 
 /** The grant a line needs: recall reads, remember and forget write, search reads. */
-export function grantOf(name: string, verb: string): string {
+function grantOf(name: string, verb: string): string {
   return `${name}:${verb === 'remember' || verb === 'forget' ? 'write' : 'read'}`
 }
 

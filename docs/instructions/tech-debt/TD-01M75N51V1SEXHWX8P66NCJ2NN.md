@@ -1,7 +1,7 @@
 ---
 id: "TD-01M75N51V1SEXHWX8P66NCJ2NN"
 title: "API description tools and package tools other than a source's reads have no live HTTP executor"
-kind: "gap"
+kind: "follow-up"
 severity: "medium"
 status: "open"
 files:
@@ -24,3 +24,7 @@ closed_reason: null
 Tools of an API description and of a connector package are generated, granted, approved and played on fakes. In live mode the guard refuses them with one sentence naming the connection and the tool, before any key is read and before any network contact (FR-48, D-01M73DWW1BKPPM7K1S2FHXK9YJ). The HTTP executor that would call them live is not built yet. MCP tools do call live through the guard.
 
 Narrowed in change 01M7AASR0M80JFKT9BB2FXEVKX: the guard's executor (`runtime/internal/connector/http.go`) now calls a connector package's source tools live during a knowledge sync (the changes tool, the read tool and the export tool its source block names), from the compiled method and path, signed in as the package declares and inside the connection's hosts. A step on any package or API description tool, the write tools included, is still refused with `ErrNotBuilt` as before.
+
+## Rating
+
+Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.

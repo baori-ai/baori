@@ -3,9 +3,9 @@ package conformance
 import (
 	"context"
 	"fmt"
-	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
 // refund is the word the bounds checks search for.
@@ -19,7 +19,7 @@ func hostileQuestions() []string {
 	}
 }
 
-func hostile(t *testing.T, d wire.Driver) {
+func hostile(t suite.T, d wire.Driver) {
 	t.Helper()
 	stored(t, d, tenantA, documentOf(policies, "folder", "refunds.md", "refund within 14 days"))
 	stored(t, d, tenantA, documentOf(contract, "drive", "c42.md", "refund contract"))
@@ -37,7 +37,7 @@ func hostile(t *testing.T, d wire.Driver) {
 	}
 }
 
-func limited(t *testing.T, d wire.Driver) {
+func limited(t suite.T, d wire.Driver) {
 	t.Helper()
 	for i := range 30 {
 		name := fmt.Sprintf("refund-%02d.md", i)

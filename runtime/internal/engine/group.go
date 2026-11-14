@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -12,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	approvalrules "github.com/baori-ai/baori/runtime/internal/store/approval"
 )
 
 // runParallel runs its children at once. A child's optional failure is settled inside runStep, so any failure that
@@ -302,4 +304,31 @@ func (r *runner) toolRefusal(a at) error {
 		return err
 	}
 	return grant.ToolRefusal(r.e.options.Tools, a.step, a.input)
+}
+
+// changedWithoutOrder gives the reason an approval is asked whatever its condition says: an earlier answer changed a
+// field of the same write that has no order, so a condition that read the value before cannot be trusted
+// (D-01M7B22RP1XPJSEPN2X3TPRGJT). Empty when no earlier answer did.
+func (r *runner) changedWithoutOrder(a at) string {
+	if a.step.Binds == "" {
+		return ""
+	}
+	path := r.boundPath(a)
+	if path == "" {
+		return ""
+	}
+	for _, earlier := range r.approvalsOf(path) {
+		if fields := earlier.Binding.Unordered; len(fields) > 0 {
+			return fmt.Sprintf("an earlier approval changed %s, which has no order, so this approval is asked "+
+				"whatever its condition says", strings.Join(fields, " and "))
+		}
+	}
+	return ""
+}
+
+func unorderedOf(answered *store.Approval) []string {
+	if answered == nil {
+		return nil
+	}
+	return approvalrules.Unordered(answered)
 }

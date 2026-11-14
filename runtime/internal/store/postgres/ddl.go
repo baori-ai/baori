@@ -4,7 +4,7 @@ import "github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 
 // steps is the Postgres schema, one list of statements per version, the same tables as the embedded file.
 func steps() [][]string {
-	return [][]string{runSteps(), sqlstore.MemorySteps("BIGINT"), knowledgeSteps()}
+	return [][]string{runSteps(), sqlstore.MemorySteps("BIGINT"), knowledgeSteps(), sqlstore.BucketSteps("BIGINT")}
 }
 
 // runSteps is version 1: runs, steps, events, operations, approvals and the tables beside them.

@@ -21,10 +21,10 @@ All of it goes through `packages/view/src/data/api.ts`, `sse.ts` and `fetch-sour
 | Route | Body the view sends |
 | --- | --- |
 | `POST /api/runs` | `agent`, and the next sample as `input` |
-| `POST /api/approvals/{id}` | `decision`, `revision`, `change` when a value changed, `comment` when one was typed, trimmed, and the fixed `by: "local developer"` and `via: "view"` |
-| `POST /api/parked/{id}` | `operationId`, `happened` and the same fixed `by` |
+| `POST /api/approvals/{id}` | `decision`, `revision`, `change` when a value changed, `comment` when one was typed, trimmed, `by`, the name the person typed as `.baori/approvers.json` has it, and `via: "view"` |
+| `POST /api/parked/{id}` | `operationId`, `happened` and the fixed `by: "local developer"` |
 
-`by` is wording, not a verified person.
+`by` is wording, not a verified person: the guard looks an approval answer's name up in `.baori/approvers.json`, and the view keeps the name in `sessionStorage` for the tab.
 
 It never calls `POST /api/reload`, `POST /api/events`, `GET /api/workers` or `GET /api/outbox`. Reloading plans and swapping workers belong to `baori dev`.
 

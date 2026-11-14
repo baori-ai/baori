@@ -110,7 +110,7 @@ void test('FR-41: a refused answer is one sentence under error on both', async (
     body: JSON.stringify({
       decision: 'approved',
       revision: 99,
-      by: 'local developer',
+      by: 'sara',
       via: 'view',
     }),
   })

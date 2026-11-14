@@ -2,6 +2,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 runtime/bin/
+runtime/coverage.out
 **/.baori/*
 !**/.baori/pinned/
 *.log
@@ -15,3 +16,6 @@ packages/view/share/
 
 # Copies of Acme Shop the dev tests make beside it and remove on exit.
 examples/tmp-*/
+
+# Copies of fixture projects the tests make beside them and remove when done.
+**/test/__fixtures__/tmp-*/

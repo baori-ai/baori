@@ -1,0 +1,18 @@
+import { BuildError } from '../BuildError.js'
+
+export function configReadsEnv(names: readonly string[]): BuildError {
+  return new BuildError(
+    'config-reads-env',
+    `baori.config.ts reads the environment variable ${names.join(', ')}, and it is read sealed ` +
+      'with no environment, so the value is never there. Write the value into baori.config.ts; a ' +
+      "connection setting goes in config/ with env('NAME').",
+  )
+}
+
+export function configNotData(why: string): BuildError {
+  return new BuildError(
+    'config-not-data',
+    `The config export of baori.config.ts is not plain data: ${why}. Give a namespace and the ` +
+      'memory retention as plain values.',
+  )
+}

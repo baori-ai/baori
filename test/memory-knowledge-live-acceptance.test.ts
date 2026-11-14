@@ -147,7 +147,7 @@ const sara = (body: string): Record<string, string> =>
   ticket({ id: 'T-41', customerId: 'C-21', orderId: 'A-1002', body })
 
 if (liveMemoryWanted(process.env)) {
-  void test('AC-16, 8.1 check 5: after a restart on Postgres the second ticket still recalls Sara', async () => {
+  void test('AC-16, 8.1 check 5: after a restart on Postgres the second ticket still recalls Sara', async (t) => {
     const root = liveShop(false)
     const first = await liveDev(root)
     const before = await triage(first.view, sara('My order has not arrived.')).finally(first.stop)
@@ -156,6 +156,7 @@ if (liveMemoryWanted(process.env)) {
       second.view,
       sara('Still nothing. My parcel has not arrived.'),
     ).finally(second.stop)
+    t.diagnostic(`AC-16 cost ${String(spent(before) + spent(after))}`)
     const recalled = after.find((event) => event.name === 'memory.recalled')?.value ?? {}
     assert.notEqual(recalled.defaults, true)
     assert.ok(after.some((event) => event.name === 'notify.sent'))
@@ -164,7 +165,7 @@ if (liveMemoryWanted(process.env)) {
 }
 
 if (liveMeaningWanted(process.env)) {
-  void test('AC-17, 8.2 check 6: money back finds the returns passage by meaning, its cost in the budget', async () => {
+  void test('AC-17, 8.2 check 6: money back finds the returns passage by meaning, its cost in the budget', async (t) => {
     const live = await liveDev(liveShop(false))
     const events = await triage(
       live.view,
@@ -175,6 +176,7 @@ if (liveMeaningWanted(process.env)) {
         body: 'I want my money back for worn shoes',
       }),
     ).finally(live.stop)
+    t.diagnostic(`AC-17 cost ${String(spent(events))}`)
     const searched = searchedOf(events)
     assert.equal(searched.search, 'meaning')
     assert.ok(searched.cost !== undefined)
@@ -184,7 +186,7 @@ if (liveMeaningWanted(process.env)) {
 }
 
 if (liveDriveWanted(process.env)) {
-  void test('AC-18, 8.2 check 7: a Drive source and the folder answer one search together', async () => {
+  void test('AC-18, 8.2 check 7: a Drive source and the folder answer one search together', async (t) => {
     const live = await liveDev(liveShop(true))
     const events = await triage(
       live.view,
@@ -195,6 +197,7 @@ if (liveDriveWanted(process.env)) {
         body: 'Can I return shoes I wore once?',
       }),
     ).finally(live.stop)
+    t.diagnostic(`AC-18 cost ${String(spent(events))}`)
     const sources = new Set(
       ((searchedOf(events).passages ?? []) as { source?: string }[]).map(
         (passage) => passage.source,

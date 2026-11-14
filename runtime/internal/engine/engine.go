@@ -13,10 +13,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
@@ -101,6 +103,14 @@ type Options struct {
 	Memory *memorystep.Store
 	// Knowledge is the knowledge store the guard searches for search lines. Nil fails every search with a sentence.
 	Knowledge *knowledgestep.Store
+	// Approvers finds the person a console answer's typed name names in approvers.json. Nil names nobody, so a console
+	// answer then holds only a slot that names it.
+	Approvers People
+}
+
+// People finds an approver identity by its name.
+type People interface {
+	Person(name string) (approvers.Identity, bool, error)
 }
 
 // The notes the engine gives approval channels.
@@ -236,8 +246,10 @@ func (e *Engine) Check(p *plan.Plan) error {
 	if found != nil {
 		return found
 	}
-	if sentence := plan.SiblingRead(p); sentence != "" {
-		return fmt.Errorf("%w: %s", ErrRefused, sentence)
+	for _, sentence := range []string{plan.SiblingRead(p), check.FallbackOfBoundWrite(p)} {
+		if sentence != "" {
+			return fmt.Errorf("%w: %s", ErrRefused, sentence)
+		}
 	}
 	return conditionalGroupBinding(p)
 }
@@ -246,13 +258,9 @@ func (e *Engine) checkStep(path string, s *plan.Step) error {
 	if _, known := e.kinds[s.Kind]; !known {
 		return fmt.Errorf("%w: step %s is a %s step, which is not supported by this guard yet", ErrRefused, path, s.Kind)
 	}
-	if s.Kind == plan.KindAI && e.options.Mode == ModeLive && e.options.Models == nil {
-		return fmt.Errorf("%w: step %s is an ai step, which is not supported by this guard yet in live mode",
-			ErrRefused, path)
-	}
-	if s.Kind == plan.KindMemory && e.options.Mode == ModeLive {
-		if err := memorystep.Unsealable(e.options.Memory, path, s); err != nil {
-			return fmt.Errorf("%w: %w", ErrRefused, err)
+	if e.options.Mode == ModeLive {
+		if err := e.checkLiveStep(path, s); err != nil {
+			return err
 		}
 	}
 	if s.Kind == plan.KindApproval && s.Count > len(s.Approvers) {

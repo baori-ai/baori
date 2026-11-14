@@ -19,6 +19,7 @@ tools:
   leaves-timer: read
   spins: read
   disconnects: read
+  attacks: read
   faked: read
   backup: read
   pay-once:

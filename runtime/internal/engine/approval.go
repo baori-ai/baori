@@ -329,6 +329,7 @@ func (r *runner) bound(a at, saved store.StepResult, answer boundAnswer) store.S
 	}
 	res.Binding = &store.Binding{
 		Path: saved.Binding.Path, OperationID: saved.Binding.OperationID, Digest: digest, Input: final,
+		Unordered: unorderedOf(saved.Answered),
 	}
 	r.custom(a, events.NameApprovalBound, map[string]any{
 		keyApproval: saved.Answered.ID, keyOperation: saved.Binding.OperationID, keyDigest: digest,
