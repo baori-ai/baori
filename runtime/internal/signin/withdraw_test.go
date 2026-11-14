@@ -121,3 +121,23 @@ func TestAC66AWithdrawalDuringARefreshInFlightStaysWithdrawn(t *testing.T) {
 		synctest.Wait()
 	})
 }
+
+func TestAC42ThePageSaysWhenTheToolOffersNoRevokeOrTheCopyCouldNotBeRead(t *testing.T) {
+	r := newRig(t)
+	r.signedIn(calendar, ann)
+	_ = r.store.SaveSignIn(store.SignIn{Connection: calendar, Tenant: tenant, Actor: bob, Sealed: "not sealed"})
+	_, text := r.serve(http.MethodPost, WithdrawPath, url.Values{linkField: {r.link(calendar, bob)}})
+	if !strings.Contains(text, "could not read its copy") || strings.Contains(text, "offers no way") {
+		t.Fatalf("a copy that does not open is not a tool with no revoke:\n%s", text)
+	}
+	tab := table()
+	plain := tab.Connections[calendar]
+	declared := *plain.SignIn
+	declared.Revoke, plain.SignIn = "", &declared
+	tab.Connections[calendar] = plain
+	r.s = r.service(tab)
+	_, text = r.serve(http.MethodPost, WithdrawPath, url.Values{linkField: {r.link(calendar, ann)}})
+	if !strings.Contains(text, "offers no way for the guard to revoke") || len(r.o.Revoked()) != 0 {
+		t.Fatalf("AC-42 the page must say the tool offers no revoke:\n%s", text)
+	}
+}

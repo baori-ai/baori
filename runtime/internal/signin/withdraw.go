@@ -14,7 +14,23 @@ const (
 	RevokeDone        = "revoked"
 	RevokeUnreachable = "unreachable"
 	RevokeNone        = "none"
+	RevokeUnopened    = "unopened"
 )
+
+// revokeLine says on the person's withdrawal page what the vendor's part of it was, when there is more to say.
+func revokeLine(revoke string) string {
+	const settings = "remove Baori's access in the tool's own settings to end it there too."
+	switch revoke {
+	case RevokeUnreachable:
+		return "The tool could not be reached to revoke the sign-in, so the guard deleted its copy; you may also " +
+			"remove Baori's access in the tool's own settings."
+	case RevokeNone:
+		return "The tool offers no way for the guard to revoke the sign-in, so the guard deleted its copy; " + settings
+	case RevokeUnopened:
+		return "The guard could not read its copy of the sign-in to revoke it at the tool, so it deleted it; " + settings
+	}
+	return ""
+}
 
 // Withdrawal says whether a sign-in was there and what the vendor's revoke did. The local row is gone either way.
 type Withdrawal struct {
@@ -33,21 +49,31 @@ func (s *Service) Withdraw(ctx context.Context, connection, tenant, actor, who s
 	if err != nil {
 		return Withdrawal{}, err
 	}
-	done := Withdrawal{Found: true, Revoke: RevokeNone}
-	declared, _ := s.signIn(row.connection)
-	if tokens, err := s.open(row, found); err == nil && declared.Revoke != "" && !s.cfg.Fakes {
-		done.Revoke = RevokeDone
-		form := url.Values{"token": {tokens.Refresh}, "client_id": {s.clientID(row.connection)}}
-		form.Set("client_secret", s.clientSecret(row.connection))
-		if _, err := s.post(ctx, row.connection, declared.Revoke, form); err != nil {
-			done.Revoke = RevokeUnreachable
-		}
-	}
+	done := Withdrawal{Found: true, Revoke: s.revoke(ctx, row, found)}
 	if _, err := s.cfg.Store.DeleteSignIn(row.connection, row.tenant, row.actor); err != nil {
 		return Withdrawal{}, err
 	}
 	s.record("withdrawn", row, who, done.Revoke)
 	return done, nil
+}
+
+// revoke asks the vendor to revoke the sign-in once, through the fence, where the package declares a revoke address
+// and the guard can read its copy, and says what came of it.
+func (s *Service) revoke(ctx context.Context, row rowKey, found store.SignIn) string {
+	declared, _ := s.signIn(row.connection)
+	if declared.Revoke == "" || s.cfg.Fakes {
+		return RevokeNone
+	}
+	tokens, err := s.open(row, found)
+	if err != nil {
+		return RevokeUnopened
+	}
+	form := url.Values{"token": {tokens.Refresh}, "client_id": {s.clientID(row.connection)}}
+	form.Set("client_secret", s.clientSecret(row.connection))
+	if _, err := s.post(ctx, row.connection, declared.Revoke, form); err != nil {
+		return RevokeUnreachable
+	}
+	return RevokeDone
 }
 
 // WithdrawAll withdraws every sign-in of a tenant on one connection, or on all when connection is empty, as removing
@@ -114,9 +140,8 @@ func (s *Service) withdrawPost(w http.ResponseWriter, r *http.Request) {
 	}
 	lines := []string{"You are signed out of " + pending.Connection + ". The next call that needs you will ask " +
 		"you to sign in again."}
-	if done.Revoke == RevokeUnreachable {
-		lines = append(lines, "The tool could not be reached to revoke the sign-in, so the guard deleted its copy; "+
-			"you may also remove Baori's access in the tool's own settings.")
+	if line := revokeLine(done.Revoke); line != "" && done.Found && !s.cfg.Fakes {
+		lines = append(lines, line)
 	}
 	render(w, http.StatusOK, page{Title: "Signed out", Lines: lines}, "")
 }
