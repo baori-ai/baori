@@ -17,6 +17,18 @@ export function changeOf(
   )
 }
 
+const settledValue = (text: string): unknown => {
+  const trimmed = text.trim()
+  if (trimmed === 'true' || trimmed === 'false') return trimmed === 'true'
+  return asValue(text)
+}
+
+/** The output a person gives for a write that happened: one value per needed field, numbers and yes or no read. */
+export const settledOutput = (typed: Typed): Readonly<Record<string, unknown>> =>
+  Object.fromEntries(
+    Object.entries(typed).map(([field, text]): [string, unknown] => [field, settledValue(text)]),
+  )
+
 interface AnswerParts {
   readonly id: string
   readonly revision: number
