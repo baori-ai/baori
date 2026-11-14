@@ -2,6 +2,7 @@ import { env, type CatalogCode } from '../src/index.js'
 import { checkEnvIgnored } from '../src/cli/build/gitignore.js'
 import { doctorReport } from '../src/cli/doctor/doctor-report.js'
 import { runConfig } from '../src/compile/config/run-config.js'
+import { gitRepo } from './cli-support.js'
 import { connectionsFile, within } from './config-support.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
@@ -88,6 +89,7 @@ export const configCases: readonly Case[] = [
     (): Promise<void> =>
       within({ '.env': '', '.gitignore': '.baori/\n.env\n!.env\n' }, async (root) => {
         await Promise.resolve()
+        gitRepo(root)
         checkEnvIgnored(root)
       }),
   ],
