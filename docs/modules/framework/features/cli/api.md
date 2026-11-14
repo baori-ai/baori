@@ -81,9 +81,9 @@ Writes a new connector package from fixed templates into `connector-<name>/` und
 
 These three are described on [the connectors page](../../../../instructions/connectors/README.md) and [the authoring page](../../../../instructions/connectors/authoring.md).
 
-## `baori connect <connection> [--as <person>] [--console <address>]`
+## `baori connect <connection> [--as <person>] [--console <address>] [--url <a running guard>] [--key <an operator key>]`
 
-Asks the built guard for a personal sign-in address for the connection, prints it first, then waits up to ten minutes for the person to sign in, looking every two seconds. It prints a line naming the connection when they did, or the redirect page's own failure words. `--as` names the person of a connection that belongs to the end user; `--console` is the guard's public address when it is not the default. It never reads the store or a token itself. See [the sign-in page](../../../../instructions/connectors/sign-in.md).
+Asks the built guard for a personal sign-in address for the connection, prints it first, then waits up to ten minutes for the person to sign in, looking every two seconds. It prints a line naming the connection when they did, or the redirect page's own failure words. `--as` names the person of a connection that belongs to the end user, by the name of their key; without it on such a connection it is refused. `--console` is the guard's public address when it is not the default. While a guard runs and holds the project's store, it asks that guard instead, at `--url` or `http://127.0.0.1:4317` by default, with the operator key `--key` gives, or the dev key on fakes. The key is handed to the guard binary in its environment, never as an argument. It never reads the store or a token itself. See [the sign-in page](../../../../instructions/connectors/sign-in.md).
 
 ## `baori make:memory <Name> [--module <module>] [--agent <agent>] [--subject <kind>]` and `baori make:knowledge <Name> [--module <module>] [--agent <agent>]`
 
