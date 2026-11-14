@@ -79,7 +79,6 @@ func driveTable(signIn connections.SignIn) *connections.Table {
 			Env: []connections.EnvKey{
 				{Setting: "clientId", Key: "DRIVE_CLIENT_ID"},
 				{Setting: "clientSecret", Key: secretKey},
-				{Setting: "refreshToken", Key: "DRIVE_REFRESH_TOKEN"},
 			},
 			Hosts:  []string{"oauth2.example", "files.example", "download.example"},
 			SignIn: &signIn,
@@ -124,17 +123,32 @@ func env(key string) string {
 
 func executor(doer *recorder) *connector.Executor {
 	return &connector.Executor{
-		Source: connector.Source{Table: driveTable(personSignIn()), Env: env}, Tools: driveTools(),
+		Source: connector.Source{Table: driveTable(personSignIn()), Env: env, Tokens: &held{}}, Tools: driveTools(),
 		Doer:  func(string) connector.Doer { return doer },
 		Sleep: func(context.Context, time.Duration) error { return nil },
 	}
 }
 
-func TestAC53TheGuardRenewsAPersonsTokenFromTheRefreshTokenItAloneHoldsAndHidesIt(t *testing.T) {
-	doer := &recorder{replies: func(request *http.Request, _ int) reply {
-		if answer, ok := tokenReply(request); ok {
-			return answer
-		}
+// held is the guard's token custody as a test holds it: one token per actor, and the actors asked.
+type held struct {
+	mu     sync.Mutex
+	asked  []string
+	refuse error
+}
+
+func (h *held) Token(_ context.Context, connection, tenant, actor string) (string, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.asked = append(h.asked, connection+"/"+tenant+"/"+actor)
+	return mintedValue + actor, h.refuse
+}
+
+func (h *held) Secrets(string, string, string) []string {
+	return []string{mintedValue}
+}
+
+func TestAC53TheGuardSignsAPersonsCallWithTheTokenItAloneHoldsAndHidesIt(t *testing.T) {
+	doer := &recorder{replies: func(*http.Request, int) reply {
 		return reply{
 			status: 200, headers: map[string]string{contentType: jsonType},
 			body: `{"files":[],"next":"m","echo":"` + mintedValue + `"}`,
@@ -147,57 +161,68 @@ func TestAC53TheGuardRenewsAPersonsTokenFromTheRefreshTokenItAloneHoldsAndHidesI
 			t.Fatal(err)
 		}
 		if strings.Contains(mustJSON(t, output), mintedValue) {
-			t.Fatal("the minted token came back in an answer")
+			t.Fatal("the token came back in an answer")
 		}
 	}
-	if len(doer.sent) != 3 || !strings.Contains(doer.bodies[0], "grant_type=refresh_token") ||
-		!strings.Contains(doer.bodies[0], "refresh_token="+refreshValue) {
-		t.Fatalf("want one token renewal then two calls, got %d sends: %v", len(doer.sent), doer.bodies)
+	if len(doer.sent) != 2 || strings.Contains(doer.bodies[0], refreshValue) {
+		t.Fatalf("want two calls and no token renewal from the environment, got %d sends", len(doer.sent))
 	}
 	if got := doer.sent[1].Header.Get("Authorization"); got != "Bearer "+mintedValue {
-		t.Fatalf("the call was not signed with the minted token: %q", got)
+		t.Fatalf("the call was not signed with the held token: %q", got)
 	}
 }
 
-func TestAC53AnExpiredTokenIsRenewedBeforeItsExpiry(t *testing.T) {
-	now := time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC)
-	doer := &recorder{replies: func(request *http.Request, _ int) reply {
-		if answer, ok := tokenReply(request); ok {
-			return answer
-		}
-		return reply{status: 200, headers: map[string]string{contentType: jsonType}, body: `{}`}
+func TestAC35AC65TheRunsActorChoosesTheTokenAndAQueryDeclarationSendsItThere(t *testing.T) {
+	doer := &recorder{replies: func(*http.Request, int) reply {
+		return reply{status: 200, headers: map[string]string{contentType: jsonType}, body: `{"files":[],"next":""}`}
 	}}
 	calls := executor(doer)
-	calls.Now = func() time.Time { return now }
-	_, _ = calls.Call(context.Background(), "drive/list-files", map[string]any{})
-	now = now.Add(59*time.Minute + 30*time.Second)
-	_, _ = calls.Call(context.Background(), "drive/list-files", map[string]any{})
-	renewals := 0
-	for _, request := range doer.sent {
-		if strings.Contains(request.URL.Path, "token") {
-			renewals++
-		}
+	signIn := personSignIn()
+	signIn.Query = "access_token"
+	calls.Source.Table = driveTable(signIn)
+	tokens := &held{}
+	calls.Source.Tokens = tokens
+	ctx := connector.WithActor(context.Background(), "ann")
+	if _, err := calls.Call(ctx, "drive/list-files", map[string]any{"actor": "bob"}); err != nil {
+		t.Fatal(err)
 	}
-	if renewals != 2 {
-		t.Fatalf("want the token renewed again within a minute of its expiry, got %d renewals", renewals)
+	if len(tokens.asked) != 1 || tokens.asked[0] != "drive/default/ann" {
+		t.Fatalf("AC-35 the token must be asked for the run's actor only, got %v", tokens.asked)
+	}
+	sent := doer.sent[0]
+	if sent.URL.Query().Get("access_token") != mintedValue+"ann" || sent.Header.Get("Authorization") != "" {
+		t.Fatalf("AC-65 the token must be sent in the declared query, got %s", sent.URL)
+	}
+	if tenant, actor := connector.ActorOf(context.Background()); tenant != "default" || actor != "" {
+		t.Fatalf("a context with no actor gave %s %s", tenant, actor)
 	}
 }
 
-func TestAC10ARevokedSignInStopsTheSourceNamingTheConnectionAndNoSecret(t *testing.T) {
-	doer := &recorder{replies: func(*http.Request, int) reply {
-		return reply{status: 400, body: `{"error":"invalid_grant","detail":"` + refreshValue + `"}`}
-	}}
-	_, err := executor(doer).Call(context.Background(), "drive/list-files", map[string]any{})
-	if !errors.Is(err, connector.ErrSignIn) && !strings.Contains(err.Error(), "refused a token") {
-		t.Fatalf("want a refused sign-in, got %v", err)
+func TestAC10ARefusedSignInStopsTheCallNamingTheConnectionAndNoSecret(t *testing.T) {
+	doer := &recorder{replies: func(*http.Request, int) reply { return reply{status: 200} }}
+	calls := executor(doer)
+	calls.Source.Tokens = &held{refuse: errors.New("connection drive needs ann to sign in: open https://g/sign-in")}
+	_, err := calls.Call(context.Background(), "drive/list-files", map[string]any{})
+	if err == nil || !strings.Contains(err.Error(), "needs ann to sign in") || len(doer.sent) != 0 {
+		t.Fatalf("want the refusal sentence and nothing sent, got %v", err)
+	}
+	calls.Source.Tokens = nil
+	_, err = executor(doer).Call(context.Background(), "drive/list-files", map[string]any{})
+	if err != nil {
+		t.Fatalf("a fresh executor with custody must call, got %v", err)
+	}
+	none := &connector.Executor{
+		Source: connector.Source{Table: driveTable(personSignIn()), Env: env},
+		Tools:  driveTools(), Doer: func(string) connector.Doer { return doer },
+	}
+	if _, err = none.Call(context.Background(), "drive/list-files", map[string]any{}); !errors.Is(err,
+		connector.ErrSignIn) {
+		t.Fatalf("a guard with no sign-ins must refuse a person call, got %v", err)
 	}
 	for _, canary := range []string{refreshValue, secretValue, mintedValue} {
 		if strings.Contains(err.Error(), canary) {
 			t.Fatalf("the sentence holds a secret: %v", err)
 		}
-	}
-	if !strings.Contains(err.Error(), ".baori/connections.json") {
-		t.Fatalf("the sentence does not name where the connection is: %v", err)
 	}
 }
 

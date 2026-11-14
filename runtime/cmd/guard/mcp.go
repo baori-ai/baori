@@ -150,6 +150,9 @@ func connectorOf(ctx context.Context, s serving, table *connections.Table, tools
 		return nil
 	}
 	source := connector.Source{Table: table, Env: s.env, Logger: s.logger}
+	if held := signInsOf(s, table); held != nil {
+		source.Tokens = held
+	}
 	return &connector.Live{
 		MCP: connector.Pinned(ctx, source, tools), HTTP: &connector.Executor{Source: source, Tools: tools},
 	}

@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -26,9 +27,15 @@ const (
 	settingKey          = "key"
 	settingClientID     = "clientId"
 	settingClientSecret = "clientSecret"
-	settingRefresh      = "refreshToken"
 	settingTenant       = "tenant"
 )
+
+// Tokens is the guard's custody of person sign-ins: the token of a connection for a tenant and actor, renewed when
+// due, and every token it holds for a caller that scrubs them.
+type Tokens interface {
+	Token(ctx context.Context, connection, tenant, actor string) (string, error)
+	Secrets(connection, tenant, actor string) []string
+}
 
 // Doer sends one request. The guard's own client reaches only a connection's hosts; a test records what is sent.
 type Doer interface {
@@ -40,6 +47,7 @@ type Doer interface {
 type SignIn struct {
 	connection string
 	declared   connections.SignIn
+	tokens     Tokens
 	settings   map[string]string
 	doer       Doer
 	now        func() time.Time
@@ -77,7 +85,7 @@ func NewSignIn(source Source, name string, doer Doer, now func() time.Time) (*Si
 	}
 	return &SignIn{
 		connection: name, declared: declared, settings: settings, doer: doer, now: now,
-		secrets: secrets,
+		secrets: secrets, tokens: source.Tokens,
 	}, nil
 }
 
@@ -93,6 +101,36 @@ func (s *SignIn) Secrets() Secrets {
 		held[s.connection+" access token"] = s.token
 	}
 	return held
+}
+
+// Sign puts a call's credential where the connection declares it: the key or a minted token in its header, or a
+// person's token, chosen by the run's tenant and actor on the context, in its header or its query parameter.
+func (s *SignIn) Sign(request *http.Request) error {
+	if s.declared.Kind != connections.SignInPerson {
+		header, value, err := s.Header(request.Context())
+		request.Header.Set(header, value)
+		return err
+	}
+	if s.tokens == nil {
+		return fmt.Errorf("%w: connection %s signs in by a person and this guard holds no sign-ins; set %s and "+
+			"run it live with a durable store", ErrSignIn, s.connection, "BAORI_MEMORY_KEY")
+	}
+	tenant, actor := ActorOf(request.Context())
+	token, err := s.tokens.Token(request.Context(), s.connection, tenant, actor)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.secrets[s.connection+" token "+strconv.Itoa(len(s.secrets))] = token
+	s.mu.Unlock()
+	if s.declared.Query != "" {
+		query := request.URL.Query()
+		query.Set(s.declared.Query, token)
+		request.URL.RawQuery = query.Encode()
+		return nil
+	}
+	request.Header.Set("Authorization", "Bearer "+token)
+	return nil
 }
 
 // Header gives the header name and value that sign one call in.
@@ -124,9 +162,6 @@ func (s *SignIn) fresh(ctx context.Context) (string, error) {
 	form := url.Values{"client_id": {s.settings[settingClientID]}, "client_secret": {s.settings[settingClientSecret]}}
 	address := s.declared.Token
 	switch s.declared.Kind {
-	case connections.SignInPerson:
-		form.Set("grant_type", "refresh_token")
-		form.Set("refresh_token", s.settings[settingRefresh])
 	case connections.SignInClientCredentials:
 		form.Set("grant_type", "client_credentials")
 		form.Set("scope", s.declared.Scope)
