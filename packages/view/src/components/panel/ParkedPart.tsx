@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import { ParkedCard } from './card/ParkedCard.js'
+import { ParkedCard } from './card/parked/ParkedCard.js'
 import type { SidePanelProps } from './SidePanel.js'
 
 export interface ParkedPartProps {
