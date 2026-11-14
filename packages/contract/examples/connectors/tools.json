@@ -11,7 +11,9 @@
         "required": ["subject"],
         "additionalProperties": false,
         "properties": {
-          "subject": { "type": "string" }
+          "subject": {
+            "type": "string"
+          }
         }
       },
       "output": {
@@ -19,12 +21,21 @@
         "required": ["id"],
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string" }
+          "id": {
+            "type": "string"
+          }
         }
       },
       "hash": "sha256:5f1f2f0a7b0f6d1c3c7a9d4b8e2a6c0d4f8b2e6a0c4d8f2b6e0a4c8d2f6b0e4a",
       "method": "POST",
-      "path": "/tickets"
+      "path": "/tickets",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "idempotency": {
+          "header": "Idempotency-Key"
+        }
+      }
     },
     "desk/get-ticket": {
       "connection": "desk",
@@ -36,7 +47,9 @@
         "required": ["id"],
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string" }
+          "id": {
+            "type": "string"
+          }
         }
       },
       "output": {
@@ -44,13 +57,138 @@
         "required": ["id", "subject"],
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string" },
-          "subject": { "type": "string" }
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
         }
       },
       "hash": "sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809",
       "method": "GET",
-      "path": "/tickets/{id}"
+      "path": "/tickets/{id}",
+      "request": {
+        "in": {
+          "id": "path"
+        },
+        "body": "none"
+      }
+    },
+    "desk/search-tickets": {
+      "connection": "desk",
+      "source": "openapi",
+      "access": "read",
+      "description": "Search tickets.",
+      "input": {
+        "type": "object",
+        "required": ["query"],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["id", "subject"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
+      "hash": "sha256:d613e2f42476ea5fd6135da240355f800991fd7ff8db4832085b8ae88bf1426f",
+      "method": "GET",
+      "path": "/tickets",
+      "request": {
+        "in": {
+          "query": "query"
+        },
+        "body": "none"
+      }
+    },
+    "desk/update-ticket": {
+      "connection": "desk",
+      "source": "openapi",
+      "access": "write",
+      "description": "Replace a ticket.",
+      "input": {
+        "type": "object",
+        "required": ["id", "body"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "body": {
+            "type": "object"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["id", "subject"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
+      "hash": "sha256:ce2b1c444ede0f0f33b00739b75b8b95d7b3d717f602eb163968623ed360b49f",
+      "method": "PUT",
+      "path": "/tickets/{id}",
+      "request": {
+        "in": {
+          "id": "path"
+        },
+        "body": "whole",
+        "encoding": "json",
+        "failed": {
+          "field": "ok",
+          "equals": false,
+          "reason": "error"
+        }
+      }
+    },
+    "desk/upload-file": {
+      "connection": "desk",
+      "source": "openapi",
+      "access": "write",
+      "description": "Upload a file.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "required": ["id", "subject"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
+      "hash": "sha256:d7c407cc672de23c9069f2ecd86962c6fca14268204ad870de4b3877c13e9b32",
+      "method": "POST",
+      "path": "/files",
+      "request": {
+        "refused": "its body is multipart, which the guard does not send live"
+      }
     },
     "payments/retrieve-customer": {
       "connection": "payments",
@@ -62,7 +200,9 @@
         "required": ["customer"],
         "additionalProperties": false,
         "properties": {
-          "customer": { "type": "string" }
+          "customer": {
+            "type": "string"
+          }
         }
       },
       "output": {
@@ -70,13 +210,25 @@
         "required": ["id"],
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string" },
-          "email": { "type": "string", "dataClass": "personal" }
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "dataClass": "personal"
+          }
         }
       },
       "hash": "sha256:9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0",
       "method": "GET",
-      "path": "/v1/customers/{customer}"
+      "path": "/v1/customers/{customer}",
+      "request": {
+        "in": {
+          "customer": "path"
+        },
+        "body": "none",
+        "encoding": "form"
+      }
     },
     "tracker/create-issue": {
       "connection": "tracker",
@@ -89,7 +241,9 @@
         "required": ["title"],
         "additionalProperties": false,
         "properties": {
-          "title": { "type": "string" }
+          "title": {
+            "type": "string"
+          }
         }
       },
       "output": {
@@ -108,7 +262,9 @@
         "required": ["query"],
         "additionalProperties": false,
         "properties": {
-          "query": { "type": "string" }
+          "query": {
+            "type": "string"
+          }
         }
       },
       "output": {
@@ -123,8 +279,12 @@
               "required": ["id", "title"],
               "additionalProperties": false,
               "properties": {
-                "id": { "type": "string" },
-                "title": { "type": "string" }
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
               }
             }
           }
