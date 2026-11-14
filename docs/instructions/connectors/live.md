@@ -1,0 +1,62 @@
+# Running connectors live
+
+On fakes a connector tool answers from its fake and reaches nothing. In live mode the guard calls the tool itself: an MCP server, an API description tool or a connector package tool. The worker never holds a key and never reaches the network. This page says what a live call can reach, what it retries, and what you see when it is refused.
+
+## Turn it on
+
+`baori dev --live` runs models live and keeps every connector tool on fakes. To call the granted connector tools live as well, set the dev setting in `baori.config.ts`:
+
+```ts
+import { defineConfig } from 'baori'
+
+export const config = defineConfig({ namespace: 'com.acme', dev: { liveTools: true } })
+```
+
+With `liveTools` on, `dev --live` starts the guard in live mode, needs every granted connection green in `baori doctor`, and prints the guard's own answer for each granted tool before the first run. The view's badge then names the tools and hosts a run reaches, such as `live tools: stripe/create-refund on api.stripe.com`. With the setting absent the badge says `tools on fakes`, and no request leaves the machine.
+
+`baori doctor` lists, under `Tools, as the guard calls them in a live run:`, each granted tool as `● live-callable <tool> (reaches <hosts>)` or `○ not live-callable <tool>: <reason>`. The list is what `guard tools` answers, never worked out by the CLI.
+
+## What a live call can reach
+
+Every live request goes through one fence in the guard:
+
+- Only `https` on a declared port, 443 unless the connection declares `live.ports`. Anything else is refused: `connection <name> may use only https on port [443], not http://...`.
+- The host is looked up once, every address it answers is checked, and the guard dials the checked address itself, so a second lookup cannot move the call. An address on loopback, a private range, link-local, multicast or otherwise off the public internet is refused before a byte is sent: `the host <host> answers a private address, which a live run never reaches`.
+- A redirect is never followed. The step fails and the second host gets nothing.
+- An answer larger than the connection allows is refused, whether it says its size or streams: `connection <name> answered more than <n> bytes`.
+- No connection setting, config key or `connections.json` key can open loopback. Only the offline test fixtures can.
+
+The key is read from the guard's own environment after the step is authorized and any approval is bound. It never appears in an event, a log line, a refusal sentence, doctor output or the badge.
+
+## The live policy
+
+A connection whose tools the guard calls live (`openapi` or a connector package) may declare a policy in `config/connections.ts`. Anything left out keeps the safe default.
+
+| Key | Default | Bounds |
+| --- | --- | --- |
+| `live.timeout` | The step's own deadline, or 30s when there is none | A duration from 1ms to 5m, like `10s` |
+| `live.retries` | 2 | A whole number from 0 to 5 |
+| `live.maxAnswer` | 1 MiB | 1 byte to 16 MiB |
+| `live.ports` | `[443]` | Ports from 1 to 65535, each once |
+| `live.idempotencyHeader` | None | A header name, like `Idempotency-Key` |
+
+A value outside its bounds stops the build with a sentence naming the connection and the bound.
+
+## Retries and writes
+
+- A read is retried on a dropped connection, a timeout, a 429 or a 5xx, within the step's deadline. When retries or time run out, the step fails with one sentence naming the time limit and the last failure, with the key taken out.
+- A write is retried only when its tool declares an idempotency mechanism. Stripe's `create-refund` sends the operation id as `Idempotency-Key`; when its answer is lost after it executed, the guard asks once more with the same key and body and takes the replayed result.
+- A write with no mechanism, such as Slack's `post-message`, is never retried. When its answer is lost the run parks with the write `unknown`.
+- A tool may declare that an answer means failure, such as Slack's `ok: false`. The step then ends as a stated failure with the vendor's reason.
+
+## Settling a parked write
+
+The parked card in the living view asks whether the write happened. When later steps read the write's output, the card shows one input per field the output schema requires, and the guard checks the values. A value of the wrong shape is refused with `the settlement does not give the write's output`, naming the fields, and the write stays parked. A settled write is never sent again.
+
+## What is not called live
+
+The guard refuses, before it reads a key, a tool whose API description needs a header or cookie parameter, a multipart body, or a server with variables. `baori doctor` shows it as not live-callable with the reason ([TD-01M7GQ4HDR6Z0S9N2V5B3K8XWE](../tech-debt/TD-01M7GQ4HDR6Z0S9N2V5B3K8XWE.md)).
+
+## Vendor smoke tests
+
+`test/connector-live-smoke.test.ts` holds one opt-in read per first-party connector (Stripe, Slack, Google Drive, Notion, SharePoint). Each is off unless `BAORI_LIVE_SMOKE=1`, `BAORI_SMOKE_BUILD` (the folder holding a project's `connections.json` and `tools.json`), the connector's keys and `BAORI_SMOKE_<DRIVER>_INPUT` are set, and says which it lacks. Stripe runs only with a `sk_test_` key. Each makes exactly one read through the real fence and prints only how many fields came back. The smokes have not yet been run against the vendors ([TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA](../tech-debt/TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA.md)).
