@@ -18,8 +18,10 @@ func TestTD01M75WA8Y1Ac31TheDownMigrationRemovesTheBucketsSoAnOlderGuardOpensThe
 	if taken, err := s.TakeToken(take); !taken.OK || err != nil {
 		t.Fatalf("a take at version 4 gave %+v and %v", taken, err)
 	}
-	if err := s.StepDown(ctx); err != nil {
-		t.Fatalf("stepping down: %v", err)
+	for range 2 {
+		if err := s.StepDown(ctx); err != nil {
+			t.Fatalf("stepping down: %v", err)
+		}
 	}
 	if found, err := s.Version(ctx); found != 3 || err != nil {
 		t.Fatalf("after the step down the store is at %d (%v), want 3", found, err)
@@ -48,4 +50,25 @@ func olderOpens(t *testing.T, path string, take store.Take) {
 	if taken, err := again.TakeToken(take); !taken.OK || err != nil {
 		t.Errorf("after migrating forward again a take gave %+v and %v, want a fresh bucket", taken, err)
 	}
+}
+
+func TestAC62TheDownMigrationFromFiveRemovesTheSignInsSoAnOlderGuardOpensTheStore(t *testing.T) {
+	ctx := context.Background()
+	path := pathIn(t)
+	s := open(t, path)
+	if err := s.SaveSignIn(store.SignIn{Connection: "c", Tenant: "t", Actor: "a", Sealed: "x"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.StepDown(ctx); err != nil {
+		t.Fatalf("stepping down: %v", err)
+	}
+	if _, err := s.ReadSignIn("c", "t", "a"); err == nil {
+		t.Error("the sign-ins outlived the step down")
+	}
+	_ = s.Close()
+	older, err := embedded.OpenAt(ctx, path, 4)
+	if err != nil {
+		t.Fatalf("an older guard could not open the stepped down store: %v", err)
+	}
+	_ = older.Close()
 }

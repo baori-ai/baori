@@ -27,6 +27,10 @@ func TestAC36TheStoreSuiteRunsOnAStoreThatKeepsNothing(t *testing.T) {
 	Store(t, Harness{Fresh: func(*testing.T) store.Store { return memory.New() }})
 }
 
+func TestAC62TheSignInSuiteRunsOnAStoreThatKeepsNothing(t *testing.T) {
+	SignIns(t, SignInHarness{Fresh: func(*testing.T) store.SignIns { return memory.New() }})
+}
+
 // onFile keeps a shared SQL store on one sqlite file, with no file lock, so a restart, a crash and a second guard each
 // open another handle on the same file.
 type onFile struct {
@@ -41,7 +45,7 @@ func (f onFile) handle(path string) store.Store {
 		f.t.Fatalf("opening the file: %v", err)
 	}
 	db.SetMaxOpenConns(1)
-	s, err := sqlstore.New(context.Background(), db, "file", sqlstore.Dialect{Steps: [][]string{{}, {}, {}, {}}})
+	s, err := sqlstore.New(context.Background(), db, "file", sqlstore.Dialect{Steps: [][]string{{}, {}, {}, {}, {}}})
 	if err != nil {
 		f.t.Fatalf("opening the store: %v", err)
 	}

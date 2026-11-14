@@ -122,3 +122,27 @@ func TestAC10AC19MemoryConformanceDriverChecksOnPostgres(t *testing.T) {
 	memoryconformance.Driver(t, h)
 	conformance.Retention(t, h.Fresh, h.Restart)
 }
+
+func TestAC62SignInConformanceOnPostgres(t *testing.T) {
+	address := server(t)
+	another := func(t *testing.T, s store.SignIns) store.SignIns {
+		t.Helper()
+		held, _ := s.(opened)
+		return opened{open(t, held.address), held.address}
+	}
+	conformance.SignIns(t, conformance.SignInHarness{
+		Fresh: func(t *testing.T) store.SignIns {
+			t.Helper()
+			in := schemaIn(t, address)
+			made := opened{open(t, in), in}
+			t.Cleanup(func() { _ = made.Close() })
+			return made
+		},
+		Reopen: func(t *testing.T, s store.SignIns) store.SignIns {
+			t.Helper()
+			_ = s.(opened).Close()
+			return another(t, s)
+		},
+		Second: another,
+	})
+}
