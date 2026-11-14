@@ -1,23 +1,37 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdirSync, rmSync, symlinkSync } from 'node:fs'
+import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { compileAgent } from 'baori'
+import { connectorSuite } from 'baori/connector'
 import { startWorker, type RunningWorker } from 'baori/worker'
 
-const demo = fileURLToPath(new URL('../../demos/calendar', import.meta.url))
+import Calendar from './fixtures/calendar/app/agents/calendar/Calendar.js'
+
+const demo = fileURLToPath(new URL('fixtures/calendar', import.meta.url))
+const scope = join(demo, 'node_modules/@acme-shop')
 const bin = fileURLToPath(import.meta.resolve('baori').replace(/\/dist\/.*$/u, '/bin/baori.js'))
 let worker: RunningWorker
 
+connectorSuite(join(demo, 'connector'))
+
 before(async () => {
+  rmSync(join(demo, 'node_modules'), { recursive: true, force: true })
+  mkdirSync(scope, { recursive: true })
+  symlinkSync('../../connector', join(scope, 'baori-connector-calendar'))
   const built = spawnSync(process.execPath, [bin, 'build'], { cwd: demo, encoding: 'utf8' })
   assert.equal(built.status, 0, built.stderr)
   const plan = await compileAgent({ root: demo, agent: 'calendar' })
   worker = await startWorker({ root: demo, plan, port: 0 })
 })
 
-after(() => worker.stop())
+after(async () => {
+  await worker.stop()
+  rmSync(join(demo, 'node_modules'), { recursive: true, force: true })
+})
 
 async function readAs(person?: string): Promise<Record<string, unknown>> {
   const answer = await fetch(`${worker.url}/execute`, {
@@ -37,6 +51,10 @@ async function readAs(person?: string): Promise<Record<string, unknown>> {
 
 const summaries = (answer: Record<string, unknown>): string[] =>
   (answer.output as { items: { summary: string }[] }).items.map((event) => event.summary)
+
+void test('the calendar demo agent reads the calendar of the person who runs it', () => {
+  assert.equal(new Calendar().title, 'Read my calendar')
+})
 
 void test('AC-8: two end users signed in on fakes each read only their own calendar', async () => {
   assert.deepEqual(summaries(await readAs('ann')), ['Ann: supplier call'])

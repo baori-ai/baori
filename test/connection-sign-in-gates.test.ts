@@ -54,7 +54,6 @@ void test(
 
 void test('AC-13: build and test run in every package', () => {
   assert.match(scripts().test ?? '', /--workspaces.*test:tooling.*test:go/u)
-  assert.match(read('package.json'), /"examples\/acme-shop\/connectors\/calendar"/u)
 })
 
 void test('AC-14: the new Go packages hold the coverage floor under -race, offline', async () => {
