@@ -261,6 +261,16 @@ void test('a temporary project a CLI test makes is outside lint, format and the 
   assert.ok(exclude.includes('__fixtures__/tmp-*'))
 })
 
+void test("a package test's fixture copy is outside git, lint, format and duplicates, so a gate test running beside it never reads it", async () => {
+  const file = join(root, 'packages/baori/test/__fixtures__/tmp-abc123/app/agents/shop/Shop.ts')
+  assert.equal(await new ESLint({ cwd: root }).isPathIgnored(file), true)
+  const ignorePath = join(root, '.prettierignore')
+  assert.equal((await getFileInfo(file, { ignorePath })).ignored, true)
+  const ignored = spawnSync('git', ['check-ignore', '-q', file], { cwd: root })
+  assert.equal(ignored.status, 0)
+  assert.equal((JSON.parse(read('.jscpd.json')) as { gitignore: boolean }).gitignore, true)
+})
+
 void test('AC-15: the demo extends the starter and turns none of its flags off', () => {
   const demo = config('examples/acme-shop/tsconfig.json')
   assert.equal(demo.extends, 'baori/tsconfig.starter.json')
