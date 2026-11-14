@@ -29,7 +29,7 @@ type OAuthScript struct {
 	Delay time.Duration
 	// Hold, when set, holds each refresh answer until it is closed, so two callers meet at it.
 	Hold chan struct{}
-	// Rotate gives a new refresh token with each refresh.
+	// Rotate gives a new refresh token with each refresh and forgets the one it replaced.
 	Rotate bool
 	// Unauthorized answers the next calls of the API 401, whatever the token.
 	Unauthorized int

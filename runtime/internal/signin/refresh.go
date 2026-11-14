@@ -38,23 +38,11 @@ func (s *Service) renew(ctx context.Context, row rowKey, used string) (string, e
 }
 
 // tryRenew gives a token another run renewed, or renews it when it takes the store lock; done is false when another
-// guard holds the lock.
+// guard holds the lock. The row is read again under the lock, so a renewal another guard finished between the first
+// read and the lock is taken as it is and the vendor is not asked.
 func (s *Service) tryRenew(ctx context.Context, row rowKey, used string) (string, bool, error) {
-	found, err := s.cfg.Store.ReadSignIn(row.connection, row.tenant, row.actor)
-	switch {
-	case errors.Is(err, store.ErrNotFound):
-		return "", true, s.refuse(row, false)
-	case err != nil:
-		return "", true, err
-	case found.NeedsSignIn:
-		return "", true, s.refuse(row, true)
-	}
-	tokens, err := s.open(row, found)
-	if err != nil {
-		return "", true, err
-	}
-	if tokens.Access != used && s.cfg.Now().Before(found.ExpiresAt.Add(-Margin)) {
-		return tokens.Access, true, nil
+	if _, _, token, err := s.current(row, used); token != "" || err != nil {
+		return token, true, err
 	}
 	took, err := s.cfg.Store.LockSignIn(row.connection, row.tenant, row.actor, s.holder, s.cfg.Now(),
 		s.cfg.Now().Add(lease))
@@ -62,8 +50,33 @@ func (s *Service) tryRenew(ctx context.Context, row rowKey, used string) (string
 		return "", err != nil, err
 	}
 	defer func() { _ = s.cfg.Store.UnlockSignIn(row.connection, row.tenant, row.actor, s.holder) }()
-	token, err := s.refresh(ctx, row, found, tokens)
+	found, tokens, token, err := s.current(row, used)
+	if token != "" || err != nil {
+		return token, true, err
+	}
+	token, err = s.refresh(ctx, row, found, tokens)
 	return token, true, err
+}
+
+// current reads the row and gives its token when another run already renewed it, else the row to renew.
+func (s *Service) current(row rowKey, used string) (store.SignIn, held, string, error) {
+	found, err := s.cfg.Store.ReadSignIn(row.connection, row.tenant, row.actor)
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return found, held{}, "", s.refuse(row, false)
+	case err != nil:
+		return found, held{}, "", err
+	case found.NeedsSignIn:
+		return found, held{}, "", s.refuse(row, true)
+	}
+	tokens, err := s.open(row, found)
+	if err != nil {
+		return found, held{}, "", err
+	}
+	if tokens.Access != used && s.cfg.Now().Before(found.ExpiresAt.Add(-Margin)) {
+		return found, tokens, tokens.Access, nil
+	}
+	return found, tokens, "", nil
 }
 
 func (s *Service) wait(ctx context.Context) error {
