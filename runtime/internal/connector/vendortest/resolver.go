@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -63,6 +64,12 @@ type pipes struct {
 	accepted chan net.Conn
 	done     chan struct{}
 	once     sync.Once
+	open     atomic.Int64
+}
+
+// address is where every in-memory connection says it leads.
+func address() net.Addr {
+	return &net.TCPAddr{IP: net.IPv4(203, 0, 113, 10), Port: 443}
 }
 
 func newPipes() *pipes {
@@ -70,11 +77,13 @@ func newPipes() *pipes {
 }
 
 func (p *pipes) dial() (net.Conn, error) {
-	client, server := net.Pipe()
+	p.open.Add(1)
+	client, server := connected(&p.open)
 	select {
 	case p.accepted <- server:
 		return client, nil
 	case <-p.done:
+		_ = client.Close()
 		return nil, ErrClosed
 	}
 }
@@ -94,7 +103,7 @@ func (p *pipes) Close() error {
 }
 
 func (p *pipes) Addr() net.Addr {
-	return &net.TCPAddr{IP: net.IPv4(203, 0, 113, 10), Port: 443}
+	return address()
 }
 
 // certify makes a self-signed certificate for the hosts and the pool that trusts it.

@@ -107,6 +107,11 @@ func (s *Server) Dialed() []string {
 	return append([]string(nil), s.dialed...)
 }
 
+// Open is how many connections dialled to the fixture the caller has not closed yet.
+func (s *Server) Open() int {
+	return int(s.listener.open.Load())
+}
+
 // Executed is how many requests carried out the vendor's action.
 func (s *Server) Executed() int {
 	s.mu.Lock()
