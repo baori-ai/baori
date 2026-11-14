@@ -82,7 +82,7 @@ func TestAC25ATokenIsRenewedOnlyInsideTheMargin(t *testing.T) {
 	first := r.signedIn(drive, ann)
 	r.clock.add(time.Hour - Margin - time.Second)
 	if got, _ := r.s.Token(context.Background(), drive, tenant, ann); got != first {
-		t.Fatal("a token just outside the margin was renewed")
+		t.Fatal("a token outside the margin was renewed")
 	}
 	r.clock.add(time.Second)
 	at, _ := r.s.Token(context.Background(), drive, tenant, ann)

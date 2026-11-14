@@ -11,7 +11,6 @@
 - [TD-01M7ASCP1PVF9A6MBQ06X9100P](TD-01M7ASCP1PVF9A6MBQ06X9100P.md) (follow-up, medium): The run 2 live checks AC-16 to AC-18 have not been run
 - [TD-01M7ASCNHKESVPMANSG3K6HJWX](TD-01M7ASCNHKESVPMANSG3K6HJWX.md) (bug, low): A Drive file whose download answers application/json is refused
 - [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) (follow-up, low): SharePoint folder items are counted as not read on fakes only, not confirmed live
-- [TD-01M7ASCMH38J6HFE4977KAP93T](TD-01M7ASCMH38J6HFE4977KAP93T.md) (follow-up, medium): The Drive Picker page and sign-in redirect are not hosted; the refresh token comes from the environment
 - [TD-01M7ASCM0G8X5QEZ36QZH3K6X2](TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md) (follow-up, medium): Notion reads only a page's first hundred blocks, with no child blocks
 - [TD-01M7AQ8TP1SJ5C8BKCFR88X0NY](TD-01M7AQ8TP1SJ5C8BKCFR88X0NY.md) (gap, medium): knowledge:sync plans no re-read when a set's embedding model changes
 - [TD-01M7AJ47DABEASZHW6GK1HCNFP](TD-01M7AJ47DABEASZHW6GK1HCNFP.md) (gap, low): A set pinned to an embedding model builds when no driver declares meaning
@@ -99,12 +98,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 96 open, 82 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 95 open, 83 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | --- | --- |
 | high | 0 |
-| medium | 19 |
+| medium | 18 |
 | low | 77 |
 
 ## Re-rated as features
@@ -112,7 +111,6 @@ Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 96 open, 
 These stay open as follow-up (feature): each is a feature still to build, not hardening debt, and keeps its severity.
 
 - [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) follow-up (feature), low: SharePoint folder items are counted as not read on fakes only, not confirmed live
-- [TD-01M7ASCMH38J6HFE4977KAP93T](TD-01M7ASCMH38J6HFE4977KAP93T.md) follow-up (feature), medium: The Drive Picker page and sign-in redirect are not hosted; the refresh token comes from the environment
 - [TD-01M7ASCM0G8X5QEZ36QZH3K6X2](TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md) follow-up (feature), medium: Notion reads only a page's first hundred blocks, with no child blocks
 - [TD-01M77BT3GQEHGDQKMHFVDBCZNC](TD-01M77BT3GQEHGDQKMHFVDBCZNC.md) follow-up (feature), medium: High-risk approvals need identity re-confirmation after sign-in
 - [TD-01M77BT3214FWK9ABX7A34PQBY](TD-01M77BT3214FWK9ABX7A34PQBY.md) follow-up (feature), medium: The Teams approval channel driver on the same seam

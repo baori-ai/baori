@@ -3,14 +3,14 @@
 The Google Drive connector for Baori. It feeds a knowledge set from the Drive files a person picks. It is data and holds no call code: the `baori` block of its `package.json` declares the hosts, the sign-in and the source; `openapi.json` describes the three operations; `fake.js` answers each on fakes. It never reads a key.
 
 - The hosts the guard may reach: `oauth2.googleapis.com`, to renew the access token, and `www.googleapis.com`, to list and read files.
-- Sign-in: the person signs in once with their own Google account, asking for `https://www.googleapis.com/auth/drive.file` and no other scope. Google gives a refresh token on that first consent; the guard alone keeps it and renews a short-lived access token from it a minute before expiry. No token reaches the worker, an event, a log or a report.
-- The env keys it names: `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET` and `GOOGLE_DRIVE_REFRESH_TOKEN`. The package holds the names and never a value.
+- Sign-in: the person signs in once with their own Google account on the guard's sign-in page, opened by `baori connect drive`, asking for `https://www.googleapis.com/auth/drive.file` and no other scope. Google gives a refresh token on that first consent; the guard alone keeps it, sealed in its store, and renews a short-lived access token from it a minute before expiry. No token reaches the worker, an event, a log or a report.
+- The env keys it names: `GOOGLE_DRIVE_CLIENT_ID` and `GOOGLE_DRIVE_CLIENT_SECRET`, the OAuth client only. The package holds the names and never a value.
 
 ## Why drive.file and the Picker
 
 `drive.file` is not a sensitive scope: it reaches only the files the person picks with the Google Picker, or opens with the app. `drive.readonly` would reach every file and needs Google's verification and a security assessment. So the person picks the policy files to share; a file added to a folder later is not seen until it is picked too. The ruling is D-01M7AF174WEBT420S7DEZNQR6N.
 
-`signInAddress({ clientId, redirectUri, state })` gives the address to open for the sign-in: Google's OAuth web-server flow with `access_type=offline`, `prompt=consent` and the state the caller checks on return. The project shows the Google Picker on its own page with the same OAuth client, and the files picked there are the ones the connection reads. Baori does not host the Picker page yet.
+The guard hosts the sign-in and the Picker. After the sign-in, its page offers "Choose the files Baori may read", which opens the Google Picker on a guard page that holds only the short-lived access token, for the person who has signed in, once. The files picked there are the ones the connection reads. `signInAddress({ clientId, redirectUri, state })` still gives Google's OAuth web-server address for a project that wants to show it itself.
 
 ## Tools
 
@@ -46,7 +46,6 @@ export const connections = defineConnections({
     driver: 'google-drive',
     clientId: env('GOOGLE_DRIVE_CLIENT_ID'),
     clientSecret: env('GOOGLE_DRIVE_CLIENT_SECRET'),
-    refreshToken: env('GOOGLE_DRIVE_REFRESH_TOKEN'),
   },
 })
 ```
@@ -63,7 +62,7 @@ export class Policies extends Knowledge {
 }
 ```
 
-Then sync it with `baori knowledge:sync Policies`. On fakes the files come from `fake.js`, with no sign-in and no network.
+Run `baori connect drive` once to sign in and pick the files, then sync it with `baori knowledge:sync Policies`. On fakes the files come from `fake.js`, with no sign-in and no network.
 
 ## Check it
 

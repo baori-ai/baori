@@ -29,6 +29,7 @@ type Outcome struct {
 	Connection string
 	Kind       string
 	Missing    []string
+	Picker     string
 }
 
 // held is a sealed sign-in opened in the guard.
@@ -102,21 +103,25 @@ func (s *Service) Back(ctx context.Context, query url.Values) Outcome {
 		outcome.Kind = outcomeMissing
 		return outcome
 	}
-	outcome.Kind = s.finish(row, state, answer)
+	outcome.Kind, outcome.Picker = s.finish(row, state, answer)
 	return outcome
 }
 
-// finish stores the sign-in and remembers its state as done, so a reload shows it signed in.
-func (s *Service) finish(row rowKey, state string, answer tokenAnswer) string {
+// finish stores the sign-in and remembers its state as done, so a reload shows it signed in; a connection that
+// picks files also gets a Picker ticket.
+func (s *Service) finish(row rowKey, state string, answer tokenAnswer) (string, string) {
 	if err := s.save(row, answer, held{Access: answer.AccessToken, Refresh: answer.RefreshToken}); err != nil {
-		return outcomeRefused
+		return outcomeRefused, ""
 	}
 	_ = s.cfg.Store.SavePending(store.Pending{
 		Kind: pendingDone, Digest: digest(state), Connection: row.connection,
 		Tenant: row.tenant, Actor: row.actor, ExpiresAt: s.cfg.Now().Add(LinkLife),
 	})
 	s.record("signed-in", row, row.actor, "")
-	return outcomeSignedIn
+	if declared, _ := s.signIn(row.connection); declared.Picker {
+		return outcomeSignedIn, s.pickerTicket(row)
+	}
+	return outcomeSignedIn, ""
 }
 
 func scopeOf(answer tokenAnswer) string {
