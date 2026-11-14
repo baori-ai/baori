@@ -17,6 +17,8 @@ type Harness struct {
 	Fresh  func(t *testing.T) store.Store
 	Reopen func(t *testing.T, s store.Store) store.Store
 	Crash  func(t *testing.T, s store.Store) store.Store
+	// Second opens another handle on the same database beside s, as a second guard would. Nil uses s itself.
+	Second func(t *testing.T, s store.Store) store.Store
 }
 
 // Store runs every check.
@@ -28,6 +30,7 @@ func Store(t *testing.T, h Harness) {
 	expiry(t, h)
 	reopened(t, h)
 	durability(t, h)
+	shared(t, h)
 }
 
 const (

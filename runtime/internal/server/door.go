@@ -79,12 +79,11 @@ func (s *Server) front(w http.ResponseWriter, r *http.Request) {
 	s.answerOnce(w, r, door.CallRepeat(verdict, route, door.Repeatable{Key: key, Body: body, Now: s.now()}), start)
 }
 
-// answerOnce starts a repeatable call through the door's repeats and answers it, 422 when its key was used for another
-// body.
+// answerOnce starts a repeatable call through the door's repeats and answers it, or the refusal RepeatRefused gives.
 func (s *Server) answerOnce(w http.ResponseWriter, r *http.Request, key door.RepeatKey, start func() (string, error)) {
 	answer, err := s.options.Door.Repeats.Once(key, start)
-	if errors.Is(err, door.ErrOtherBody) {
-		writeSentence(w, http.StatusUnprocessableEntity, door.OtherBody(r.URL.Path))
+	if status, sentence, refused := door.RepeatRefused(err, r.URL.Path); refused {
+		writeSentence(w, status, sentence)
 		return
 	}
 	if err != nil && answer.RunID != "" {

@@ -58,6 +58,9 @@ A file name starting with a dot is not a plan. A swap, `POST /api/reload` with `
 
 The endpoints and request checks are in [api.md](api.md).
 
+- Repeat records (`Idempotency-Key` and webhook delivery ids) live on the store. `door.Repeats.Once` claims a key first with an insert-if-absent pending record (`Store.ClaimRepeat`), starts the run, then fills in its id; a failed start lets the claim go (`ForgetRepeat`). Of two guards on one store exactly one claims a key, and the other gets 409 with a sentence while the run is starting, then the first run replayed. On Postgres the repeat scope is kept as hex, since Postgres text refuses the NUL a scope holds.
+- When the durable store does not answer a repeat claim or a rate limit take, the guard answers 503 with a plain reason, starts nothing and sends nothing; the caller may retry.
+- A guard on `--store memory` has no durable store: it prints one warning at start that its repeat keys and rate limits are neither shared with another guard nor kept across a restart, and otherwise behaves as before.
 - The month spend record `.baori/spend.jsonl` stays a file in the same format. `Reserve` and `Append` take a lock across processes on `spend.jsonl.lock` and count the lines other guards appended before they decide; a write that fails part way is cut back to the last good line, and a torn last line another guard left is cut before the next decision.
 
 ## Event stream

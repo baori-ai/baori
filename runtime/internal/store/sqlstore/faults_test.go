@@ -141,6 +141,7 @@ func TestAWriteTheDatabaseRefusesIsAnErrorAndNothingIsKept(t *testing.T) {
 	}
 	_, calls["append"] = s.AppendEvent("r", store.Event{})
 	_, calls["claim"] = s.ClaimUnique("t", []string{"k"}, "o")
+	_, _, calls["claim repeat"] = s.ClaimRepeat(store.Repeat{Scope: "s", Key: "k3"}, time.Now())
 	_, calls["answer"] = s.AnswerApproval("ap", store.Answer{By: "a", Revision: 1, Decision: store.ApprovalApproved})
 	_, _, calls["expire"] = s.ExpireApproval("ap", time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC))
 	_, calls["first put"] = s.Memory(embedded.Name).PutIfVersion(ctx, wire.Put{Key: wire.Key{Tenant: "t2"}})
