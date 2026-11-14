@@ -38,7 +38,7 @@ const (
 )
 
 // signInVerbs are the verbs `guard store sign-in` takes.
-const signInVerbs = "link, states, list, counts, withdraw or keep"
+const signInVerbs = "link, state, states, list, counts, withdraw or keep"
 
 // runSignIns runs one `guard store sign-in` verb on the project's store and prints one JSON line: a sign-in link, the
 // state of each connection, a page of who is signed in, the counts Egret may read, a withdrawal, or a kept token.
@@ -132,6 +132,8 @@ func signInVerb(
 		return map[string]string{"address": address, fieldRedirect: s.RedirectAddress()}, err
 	case "states":
 		return statesOf(s, held, tenant)
+	case "state":
+		return s.StateOf(options.connection, tenant, options.actor), nil
 	case "withdraw":
 		return withdrawOf(ctx, s, options, tenant)
 	case "keep":

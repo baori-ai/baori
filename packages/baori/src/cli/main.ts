@@ -3,11 +3,13 @@ import '../compile/evaluate/resolve-hook.js'
 import { badCommand } from '../errors/cli.js'
 import { buildCommand } from './build-command.js'
 import { acceptCommand, acceptedOf } from './connections/accept-command.js'
+import { connectCommand, connectFlagsOf } from './connections/connect-command.js'
 import { type Confirm, terminalConfirm } from './connections/confirm.js'
 import { recordCommand, recordedOf } from './connections/record-command.js'
 import { buildGuard, type GuardBuild } from './guard-process.js'
 import { devCommand } from './dev-command.js'
 import { doctorCommand } from './doctor/doctor-command.js'
+import { guardSignIns } from './doctor/doctor-signins.js'
 import { guardStore } from './doctor/doctor-store.js'
 import { builtGuardTools } from './doctor/doctor-tools.js'
 import { entriesListCommand } from './entries-list-command.js'
@@ -48,13 +50,19 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
     'doctor',
     (rest, io) =>
       doctorCommand(
-        { ...doctorFlagsOf(rest), readStore: guardStore, readTools: builtGuardTools },
+        {
+          ...doctorFlagsOf(rest),
+          readStore: guardStore,
+          readTools: builtGuardTools,
+          readSignIns: guardSignIns,
+        },
         io,
       ),
   ],
   ['explain', (rest, io) => explainCommand(explainAgentOf(rest), io)],
   ['story', (rest, io) => storyCommand(storyFlagsOf(rest), io)],
   ['entries:list', (rest, io) => entriesListCommand({ json: rest.includes('--json') }, io)],
+  ['connect', (rest, io) => connectCommand(connectFlagsOf(rest), io)],
   ['connections:accept', (rest, io, seams) => acceptCommand(acceptedOf(rest), io, seams)],
   ['connections:record', (rest, io, seams) => recordCommand(recordedOf(rest), io, seams)],
   ['make:connector', (rest, io) => makeConnectorCommand(scaffoldOf(rest), io)],

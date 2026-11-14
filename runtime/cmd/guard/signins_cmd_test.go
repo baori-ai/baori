@@ -97,6 +97,9 @@ func TestAC55AC48TheOwnerKeepsATokenAndDoctorReadsEachConnectionsState(t *testin
 		!strings.HasPrefix(drive["address"].(string), "https://guard.example/sign-in/start?link=") {
 		t.Fatalf("AC-48 a connection not signed in needs sign-in with its address, got %v", drive)
 	}
+	if one := p.must("state", "--connection", driveName); one["state"] != "needs-sign-in" || one["address"] != nil {
+		t.Fatalf("AC-50 a waiting caller reads the state with no new link, got %v", one)
+	}
 	p.must("keep", "--connection", driveName, "--token-env", refreshEnv)
 	for _, verb := range []string{"states", "counts", "list"} {
 		text, _ := json.Marshal(p.must(verb, "--connection", calendarName))
