@@ -74,11 +74,22 @@ func table() *connections.Table {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
+	return newRigOn(t, storememory.NewSignIns())
+}
+
+func newRigOn(t *testing.T, kept store.SignIns) *rig {
+	t.Helper()
 	o := vendortest.NewOAuth(vendorHost)
 	t.Cleanup(o.Close)
 	start := time.Date(2026, 11, 14, 9, 0, 0, 0, time.UTC)
-	r := &rig{t: t, o: o, store: storememory.NewSignIns(), clock: &clock{now: start}}
-	tab := table()
+	r := &rig{t: t, o: o, store: kept, clock: &clock{now: start}}
+	r.s = r.service(table())
+	return r
+}
+
+func (r *rig) service(tab *connections.Table) *Service {
+	r.t.Helper()
+	o := r.o
 	fence := connections.OpenLoopbackForTests(connections.Fence{
 		Resolver: vendortest.NewResolver().Answer(vendorHost, "127.0.0.1"), Dial: o.Dial, Roots: o.Roots(),
 	})
@@ -95,10 +106,9 @@ func newRig(t *testing.T) *rig {
 		},
 	})
 	if err != nil {
-		t.Fatal(err)
+		r.t.Fatal(err)
 	}
-	r.s = s
-	return r
+	return s
 }
 
 func (r *rig) client() *http.Client {

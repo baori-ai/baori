@@ -1,0 +1,111 @@
+package signin
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+// lease is how long a refresh lock is held before another run may take it over.
+const lease = time.Minute
+
+// waitStep is how often a run waiting on another guard's refresh looks at the row again.
+const waitStep = 250 * time.Millisecond
+
+// renew refreshes a row's token once under the process lock and the store lock. A run that finds the token changed
+// since the one it used takes the new one and asks the vendor nothing.
+func (s *Service) renew(ctx context.Context, row rowKey, used string) (string, error) {
+	local := s.locks.of(row)
+	select {
+	case local <- struct{}{}:
+	case <-ctx.Done():
+		return "", fmt.Errorf("%w: another run was renewing the sign-in and this call stopped waiting", ErrTryAgain)
+	}
+	defer func() { <-local }()
+	for {
+		token, done, err := s.tryRenew(ctx, row, used)
+		if done || err != nil {
+			return token, err
+		}
+		if err := s.wait(ctx); err != nil {
+			return "", err
+		}
+	}
+}
+
+// tryRenew gives a token another run renewed, or renews it when it takes the store lock; done is false when another
+// guard holds the lock.
+func (s *Service) tryRenew(ctx context.Context, row rowKey, used string) (string, bool, error) {
+	found, err := s.cfg.Store.ReadSignIn(row.connection, row.tenant, row.actor)
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return "", true, s.refuse(row, false)
+	case err != nil:
+		return "", true, err
+	case found.NeedsSignIn:
+		return "", true, s.refuse(row, true)
+	}
+	tokens, err := s.open(row, found)
+	if err != nil {
+		return "", true, err
+	}
+	if tokens.Access != used && s.cfg.Now().Before(found.ExpiresAt.Add(-Margin)) {
+		return tokens.Access, true, nil
+	}
+	took, err := s.cfg.Store.LockSignIn(row.connection, row.tenant, row.actor, s.holder, s.cfg.Now(),
+		s.cfg.Now().Add(lease))
+	if err != nil || !took {
+		return "", err != nil, err
+	}
+	defer func() { _ = s.cfg.Store.UnlockSignIn(row.connection, row.tenant, row.actor, s.holder) }()
+	token, err := s.refresh(ctx, row, found, tokens)
+	return token, true, err
+}
+
+func (s *Service) wait(ctx context.Context) error {
+	timer := time.NewTimer(waitStep)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("%w: another run was renewing the sign-in and this call stopped waiting", ErrTryAgain)
+	}
+}
+
+// refresh asks the vendor for a new token. A refusal marks the row as needing sign-in in one write and refuses the
+// call with the address; a vendor that is down refuses the call with a try-again sentence and leaves the row signed in.
+// A rotated refresh token replaces the old one in the same sealed write as the new access token.
+func (s *Service) refresh(ctx context.Context, row rowKey, found store.SignIn, tokens held) (string, error) {
+	answer, err := s.tokens(ctx, row.connection, url.Values{
+		"grant_type": {"refresh_token"}, "refresh_token": {tokens.Refresh},
+	})
+	var refused *refusal
+	if errors.As(err, &refused) {
+		_ = s.cfg.Store.MarkNeedsSignIn(row.connection, row.tenant, row.actor)
+		s.record("refresh-refused", row, "guard", refused.code)
+		return "", s.refuse(row, true)
+	}
+	if err != nil {
+		s.record("refresh-failed", row, "guard", "unreachable")
+		return "", fmt.Errorf("%w: connection %s could not renew its sign-in because the tool did not answer; "+
+			"try again in a moment", ErrTryAgain, row.connection)
+	}
+	renewed := held{Access: answer.AccessToken, Refresh: tokens.Refresh}
+	if answer.RefreshToken != "" {
+		renewed.Refresh = answer.RefreshToken
+	}
+	sealed, err := s.sealer.SealValue(renewed, row.bound())
+	if err != nil {
+		return "", err
+	}
+	found.Sealed, found.ExpiresAt = sealed, s.expiry(row.connection, answer)
+	if err := s.cfg.Store.SaveSignIn(found); err != nil {
+		return "", err
+	}
+	return renewed.Access, nil
+}
