@@ -8,10 +8,10 @@ import { test } from 'node:test'
 const ROOT = resolve(import.meta.dirname, '..')
 const SCRIPT = join(ROOT, 'scripts', 'live-check.mjs')
 
-const KEY = 'sk-ant-api03-livecheck-secret-value'
+const KEY = 'fake-anthropic-livecheck-secret-value'
 const URL_TEXT = 'postgres://owner:pg-pass-9137@db.example.internal:5544/baori'
 const MEMORY_KEY = 'memory-key-livecheck-8812'
-const OPENAI = 'sk-openai-livecheck-4471'
+const OPENAI = 'fake-openai-livecheck-4471'
 
 const FAKE = `import { writeFileSync } from 'node:fs'
 import { test } from 'node:test'
