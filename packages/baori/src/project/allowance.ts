@@ -45,6 +45,9 @@ export function sealedReadAllowance(root: string): string[] {
   return [...new Set([...entries, ...own.filter((path) => existsSync(path)), ...packages])]
 }
 
+/** The installed packages a project at root reaches, its own node_modules included. */
+export const packageAllowance = (root: string): string[] => modulesAbove(realpathSync(root))
+
 /** The folders the evaluator may read: the project, the framework and the installed packages. */
 export function readAllowance(root: string): string[] {
   const project = realpathSync(root)
