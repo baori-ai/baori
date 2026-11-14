@@ -1656,9 +1656,7 @@ export interface Request {
     /**
      * The value of the field that marks the failure.
      */
-    equals: {
-      [k: string]: unknown
-    }
+    equals: string | number | boolean
     reason?: string
   }
   /**

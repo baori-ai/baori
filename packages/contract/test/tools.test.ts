@@ -86,6 +86,7 @@ void test('AC-41: a tool may carry a request block, and a request block with an 
     { body: 'multipart' },
     { idempotency: {} },
     { in: { a: 'header' } },
+    { failed: { field: 'ok', equals: { nested: true } } },
   ]) {
     assert.equal(
       checkTools(withTool('desk/get-ticket', { request: bad })).ok,
