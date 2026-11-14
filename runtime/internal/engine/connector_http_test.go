@@ -23,6 +23,7 @@ const (
 	payKey        = "sk_test_engine_sentinel_77"
 	payRefund     = "pay/create-refund"
 	payGet        = "pay/get-thing"
+	payPost       = "pay/post-message"
 	payGrants     = `["pay:read","pay:write"]`
 	payObject     = `{"type":"object","required":["id"],"properties":{"id":{"type":"string"}}}`
 	payAsk        = `{"id":"large","kind":"approval","title":"Approve it","approvers":["support-lead"],"count":1,` +
@@ -54,6 +55,11 @@ func payTools() *connections.Tools {
 				Body: "flat", Encoding: "form",
 				Idempotency: &connections.Idempotency{Header: vendortest.IdempotencyHeader},
 			},
+		},
+		payPost: {
+			Connection: payConnection, Source: connections.SourceOpenAPI, Access: "write", Method: "POST",
+			Path: "/api/chat.postMessage", Input: input, Output: json.RawMessage(payObject), Hash: createHash,
+			Request: &connections.Request{Body: "flat"},
 		},
 		payGet: {
 			Connection: payConnection, Source: connections.SourceOpenAPI, Access: readAccess, Method: "GET",
