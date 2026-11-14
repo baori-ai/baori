@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
 
 import { checkManifest, explain } from '../packages/contract/src/index.js'
+import { floorOf, profilePath } from './go-proofs/coverage.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const engine = 'runtime/internal/engine'
@@ -70,10 +71,11 @@ void test('AC-17: the guard lints, builds, and each engine package holds its cov
   assert.equal(lint.status, 0, lint.out)
   const build = run('go', ['build', '-o', 'bin/baori-guard', './cmd/guard'], 'runtime')
   assert.equal(build.status, 0, build.out)
-  const { out } = run('go', ['test', '-cover', './internal/engine/...'], 'runtime')
-  const figures = [...out.matchAll(/coverage: ([\d.]+)% of statements/g)]
-  assert.ok(figures.length >= 3, out)
-  for (const [, percent = '0'] of figures) assert.ok(Number(percent) >= 95, percent)
+  const profile = profilePath()
+  const tests = run('go', ['test', `-coverprofile=${profile}`, './internal/engine/...'], 'runtime')
+  assert.equal(tests.status, 0, tests.out)
+  const { status, out } = floorOf(profile)
+  assert.equal(status, 0, out)
 })
 
 void test('AC-17: the engine folder holds at most 12 source files', () => {
