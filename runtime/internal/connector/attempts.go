@@ -33,6 +33,7 @@ type outcome struct {
 	err     error
 	retry   bool
 	unknown bool
+	replay  bool
 	wait    time.Duration
 }
 
@@ -47,6 +48,9 @@ func (e *Executor) attempts(ctx context.Context, c *call) (any, int, error) {
 		got := e.attempt(ctx, c)
 		if got.err == nil {
 			return got.output, got.status, nil
+		}
+		if got.replay {
+			continue
 		}
 		unknown = unknown || got.unknown && c.write()
 		if !again(c, got, &reasked) {
@@ -122,6 +126,7 @@ func (e *Executor) attempt(ctx context.Context, c *call) outcome {
 	if err := c.signIn.Sign(request); err != nil {
 		return outcome{err: stated(err)}
 	}
+	c.signed = request
 	if c.out.media != "" {
 		request.Header.Set("Content-Type", c.out.media)
 	}
@@ -198,6 +203,8 @@ func (e *Executor) refusedStatus(c *call, response *http.Response) (outcome, boo
 			status: status, retry: true, wait: waitOf(response, e.now()),
 			err: stated(fmt.Errorf("connection %s: the far side answered %d, rate limited", name, status)),
 		}, true
+	case status == http.StatusUnauthorized && c.signIn.person():
+		return e.renewed(c), true
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
 		return outcome{status: status, err: stated(fmt.Errorf("%w: connection %s was refused (%d). Check its "+
 			"credentials", ErrSignIn, name, status))}, true
@@ -208,6 +215,25 @@ func (e *Executor) refusedStatus(c *call, response *http.Response) (outcome, boo
 		return e.serverFailed(c, response), true
 	}
 	return outcome{}, false
+}
+
+// renewed answers a 401 to a person's call: the token is renewed once, and only a read is sent again with it; a
+// second 401, or a write, ends the call with a sentence.
+func (e *Executor) renewed(c *call) outcome {
+	status := http.StatusUnauthorized
+	if c.renewed {
+		return outcome{status: status, err: stated(c.signIn.Refuse(c.signed))}
+	}
+	c.renewed = true
+	if err := c.signIn.Renew(c.signed); err != nil {
+		return outcome{status: status, err: stated(err)}
+	}
+	if c.write() {
+		return outcome{status: status, err: stated(fmt.Errorf("%w: connection %s refused the sign-in (401) and it "+
+			"was renewed; tool %s writes, so the call is not sent again. Run it again", ErrSignIn, c.tool.Connection,
+			c.grant))}
+	}
+	return outcome{status: status, replay: true, err: ErrSignIn}
 }
 
 // serverFailed reads a server failure: 502, 503 and 504 are transient; any other leaves the outcome unknown.

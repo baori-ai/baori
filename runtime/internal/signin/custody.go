@@ -99,6 +99,11 @@ func (s *Service) Renew(ctx context.Context, connection, tenant, actor, used str
 	return s.renew(ctx, s.rowOf(connection, tenant, actor), used)
 }
 
+// Refuse gives the sign-in sentence for a call the vendor refused again after its one renewal.
+func (s *Service) Refuse(connection, tenant, actor string) error {
+	return s.refuse(s.rowOf(connection, tenant, actor), true)
+}
+
 // Secrets lists the tokens of a sign-in, for a caller that scrubs them from what it writes.
 func (s *Service) Secrets(connection, tenant, actor string) []string {
 	row := s.rowOf(connection, tenant, actor)
