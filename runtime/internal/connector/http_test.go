@@ -143,6 +143,14 @@ func (h *held) Token(_ context.Context, connection, tenant, actor string) (strin
 	return mintedValue + actor, h.refuse
 }
 
+func (h *held) Renew(ctx context.Context, connection, tenant, actor, _ string) (string, error) {
+	return h.Token(ctx, connection, tenant, actor)
+}
+
+func (h *held) Refuse(connection, _, actor string) error {
+	return errors.New("connection " + connection + " needs " + actor + " to sign in again: open https://g/sign-in")
+}
+
 func (h *held) Secrets(string, string, string) []string {
 	return []string{mintedValue}
 }

@@ -34,6 +34,8 @@ const (
 // due, and every token it holds for a caller that scrubs them.
 type Tokens interface {
 	Token(ctx context.Context, connection, tenant, actor string) (string, error)
+	Renew(ctx context.Context, connection, tenant, actor, used string) (string, error)
+	Refuse(connection, tenant, actor string) error
 	Secrets(connection, tenant, actor string) []string
 }
 
@@ -120,9 +122,7 @@ func (s *SignIn) Sign(request *http.Request) error {
 	if err != nil {
 		return err
 	}
-	s.mu.Lock()
-	s.secrets[s.connection+" token "+strconv.Itoa(len(s.secrets))] = token
-	s.mu.Unlock()
+	s.keep(token)
 	if s.declared.Query != "" {
 		query := request.URL.Query()
 		query.Set(s.declared.Query, token)
@@ -131,6 +131,50 @@ func (s *SignIn) Sign(request *http.Request) error {
 	}
 	request.Header.Set("Authorization", "Bearer "+token)
 	return nil
+}
+
+func (s *SignIn) keep(token string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.secrets[s.connection+" token "+strconv.Itoa(len(s.secrets))] = token
+}
+
+func (s *SignIn) person() bool {
+	return s.declared.Kind == connections.SignInPerson && s.tokens != nil
+}
+
+// Renew asks custody once for a new token after the far side refused the one a person's call carried.
+func (s *SignIn) Renew(request *http.Request) error {
+	used := strings.TrimPrefix(request.Header.Get("Authorization"), "Bearer ")
+	if s.declared.Query != "" {
+		used = request.URL.Query().Get(s.declared.Query)
+	}
+	tenant, actor := ActorOf(request.Context())
+	token, err := s.tokens.Renew(request.Context(), s.connection, tenant, actor, used)
+	if err != nil {
+		return err
+	}
+	s.keep(token)
+	return nil
+}
+
+// Refuse gives the sign-in sentence for a person's call the far side refused again after its one renewal.
+func (s *SignIn) Refuse(request *http.Request) error {
+	tenant, actor := ActorOf(request.Context())
+	return &refusal{err: s.tokens.Refuse(s.connection, tenant, actor)}
+}
+
+// refusal keeps custody's sentence as it is and is also a refused sign-in, so a source stops on it.
+type refusal struct {
+	err error
+}
+
+func (r *refusal) Error() string {
+	return r.err.Error()
+}
+
+func (r *refusal) Unwrap() []error {
+	return []error{r.err, ErrSignIn}
 }
 
 // Header gives the header name and value that sign one call in.

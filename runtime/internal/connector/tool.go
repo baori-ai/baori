@@ -58,6 +58,8 @@ type call struct {
 	out       outbound
 	reaskable bool
 	attempts  int
+	signed    *http.Request
+	renewed   bool
 }
 
 func (c *call) write() bool {
