@@ -9,7 +9,6 @@ import { Worker } from 'node:worker_threads'
 import { z } from 'zod'
 
 import { Tool } from '../../../../../src/index.js'
-import { latch } from '../fakes/system.js'
 import { builtinAttempts } from '../support/builtin-attempts.js'
 import { linkAttempts } from '../support/link-attempts.js'
 
@@ -111,24 +110,6 @@ export class InScratch extends Tool {
     const file = join(tmpdir(), 'note.txt')
     if (text !== undefined) writeFileSync(file, text)
     return { text: readFileSync(file, 'utf8'), isFile: lstatSync(file).isFile() }
-  }
-}
-
-export class Held extends Tool {
-  override readonly input = z.object({})
-  override readonly output = z.looseObject({})
-  override async run(): Promise<unknown> {
-    await latch.held()
-    return { was: 'held' }
-  }
-}
-
-export class Release extends Tool {
-  override readonly input = z.object({})
-  override readonly output = z.looseObject({})
-  override run(): unknown {
-    latch.release()
-    return { was: 'released' }
   }
 }
 

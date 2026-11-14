@@ -8,7 +8,8 @@ import { workerHostNotLocal, workerPlansChoice } from '../errors/worker.js'
 import { fakeSnapshot, workerStarted, workerStopped } from '../testing/registry.js'
 import { startFront, type Front } from './http-server.js'
 import { isLocalHost, urlHost } from './local-host.js'
-import { startSealedChild, type ChildExit, type SealedChild } from './sealed-child.js'
+import { startOnePerCall } from './pool/one-per-call.js'
+import type { ChildExit, SealedChild } from './sealed-child.js'
 
 const defaultHost = '127.0.0.1'
 const defaultPort = 4318
@@ -87,8 +88,9 @@ function holdScratch(kill: () => void): { scratch: string; forget: () => void } 
 }
 
 /**
- * Runs an agent's project code for the guard: a front in this process holds the socket, and a sealed
- * process holds the code, with no network, no child process and no write outside one scratch folder.
+ * Runs an agent's project code for the guard: a front in this process holds the socket, and each
+ * call runs in its own sealed process, used once, with no network, no child process and no write
+ * outside one scratch folder. Fake state lives in one sealed fake host.
  */
 export async function startWorker(options: WorkerOptions): Promise<RunningWorker> {
   const host = options.host ?? defaultHost
@@ -107,7 +109,7 @@ export async function startWorker(options: WorkerOptions): Promise<RunningWorker
   try {
     const root = resolve(options.root)
     const start = { root, plans, fakes }
-    child = await startSealedChild({
+    child = await startOnePerCall({
       scratch,
       start,
       ...(options.onLog === undefined ? {} : { onLog: options.onLog }),

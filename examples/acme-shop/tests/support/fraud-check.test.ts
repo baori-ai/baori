@@ -9,8 +9,8 @@ import { shop } from '../../app/fakes/shop.js'
 
 useConnections({ shop })
 
-void test('AC-10: an id with no refund history counts zero and an order of 140 scores ok', () => {
-  const { count, total } = new RecentRefunds().run({ customerId: 'C-unknown' })
+void test('AC-10: an id with no refund history counts zero and an order of 140 scores ok', async () => {
+  const { count, total } = await new RecentRefunds().run({ customerId: 'C-unknown' })
   assert.deepEqual([count, total], [0, 0])
   assert.equal(new ScoreRisk().run({ count, total, amount: 140 }).ok, true)
 })

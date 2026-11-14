@@ -54,21 +54,11 @@ async function served(mode?: string): Promise<Running & { pid: number; workerUrl
   return { ...dev, pid: Number(pid), workerUrl: String(workerUrl) }
 }
 
-async function sealedPid(dev: { io: Kept; workerUrl: string }): Promise<number> {
-  await fetch(`${dev.workerUrl}/execute`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      agent: 'alpha',
-      path: 'prints',
-      input: { size: 1 },
-      context: {},
-      attempt: 1,
-    }),
-  })
-  await until(() => hasLine(dev.io, 'sealed-pid='), 'the sealed pid')
-  const said = dev.io.lines.find((line) => line.includes('sealed-pid='))
-  return Number(/sealed-pid=(\d+)/.exec(String(said))?.[1])
+/** The fake host's pid: it loads app/fakes before any call's process, so its line comes first. */
+async function sealedPid(dev: { io: Kept }): Promise<number> {
+  await until(() => hasLine(dev.io, 'fakes-pid='), 'the fake host pid')
+  const said = dev.io.lines.find((line) => line.includes('fakes-pid='))
+  return Number(/fakes-pid=(\d+)/.exec(String(said))?.[1])
 }
 
 const stopSignal = (name: NodeJS.Signals): void => {
@@ -136,7 +126,7 @@ void test('AC-15: a guard exiting on its own with a code names the code', async 
 })
 
 for (const name of ['SIGKILL', 'SIGINT'] as const) {
-  void test(`AC-15: the sealed process killed by ${name} alone stops the guard and names the worker`, async () => {
+  void test(`AC-15: the fake host, the worker's long-lived sealed process, killed by ${name} alone stops the guard and names the worker`, async () => {
     const dev = await served()
     process.kill(await sealedPid(dev), name)
     const ended = await dev.ended
@@ -147,7 +137,7 @@ for (const name of ['SIGKILL', 'SIGINT'] as const) {
   })
 }
 
-void test('AC-11: the sealed process exiting first on a group SIGINT is a stop once dev hears it', async () => {
+void test('AC-11: the fake host exiting first on a group SIGINT is a stop once dev hears it', async () => {
   const dev = await served()
   process.kill(await sealedPid(dev), 'SIGINT')
   stopSignal('SIGINT')
@@ -173,7 +163,7 @@ void test('AC-16: a guard exiting with no words says how it ended', async () => 
 
 void test('AC-16: the worker failing to start stops dev with its sentence and no block', async () => {
   const broken = startDev('serves', (root) => {
-    mkdirSync(join(root, 'app/fakes'))
+    mkdirSync(join(root, 'app/fakes'), { recursive: true })
     writeFileSync(join(root, 'app/fakes/boom.ts'), "throw new Error('no such fake')\n")
   })
   const ended = await broken.ended
