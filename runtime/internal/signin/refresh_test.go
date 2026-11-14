@@ -10,6 +10,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 const tenant = memory.DefaultTenant
@@ -125,5 +126,40 @@ func TestAC65NoExpiresInUsesTheDeclaredExpiry(t *testing.T) {
 	row, _ := r.row(calendar, ann)
 	if want := r.clock.Now().Add(1800 * time.Second); !row.ExpiresAt.Equal(want) {
 		t.Fatalf("the expiry is %v, want the declared %v", row.ExpiresAt, want)
+	}
+}
+
+type lockHook struct {
+	store.SignIns
+	once   sync.Once
+	before func()
+}
+
+func (l *lockHook) LockSignIn(connection, tenant, actor, holder string, now, until time.Time) (bool, error) {
+	l.once.Do(l.before)
+	return l.SignIns.LockSignIn(connection, tenant, actor, holder, now, until)
+}
+
+func TestAC4AHandleThatLosesTheRaceToTheLockTakesTheRenewedTokenAndAsksNothing(t *testing.T) {
+	r := newRig(t)
+	r.signedIn(calendar, ann)
+	r.o.Set(func(s *vendortest.OAuthScript) { s.Rotate = true })
+	r.clock.add(time.Hour)
+	other := r.s
+	var first string
+	hooked := &lockHook{SignIns: r.store, before: func() {
+		first, _ = other.Token(context.Background(), calendar, tenant, ann)
+	}}
+	r.store = hooked
+	late := r.service(table())
+	got, err := late.Token(context.Background(), calendar, tenant, ann)
+	if err != nil || got != first || first == "" {
+		t.Fatalf("the late handle gave %q, %v; the first renewed %q", got, err, first)
+	}
+	if _, refreshes := r.o.Counts(); refreshes != 1 {
+		t.Fatalf("want one vendor refresh, got %d", refreshes)
+	}
+	if row, _ := r.row(calendar, ann); row.NeedsSignIn {
+		t.Fatal("the row must not be marked as needing sign-in")
 	}
 }

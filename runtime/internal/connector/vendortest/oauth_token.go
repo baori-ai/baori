@@ -99,6 +99,9 @@ func (o *OAuth) renew(w http.ResponseWriter, refresh string, script OAuthScript)
 	keep := refresh
 	if script.Rotate {
 		keep = ""
+		o.mu.Lock()
+		delete(o.refresh, refresh)
+		o.mu.Unlock()
 	}
 	o.answer(w, account, keep, nil, script)
 }
