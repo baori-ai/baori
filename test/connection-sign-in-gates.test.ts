@@ -22,6 +22,11 @@ void test(
         file: 'examples/acme-shop/tests/support/calendar.test.ts',
         title: 'AC-8: two end users signed in on fakes each read only their own calendar',
       },
+      {
+        file: 'test/connection-sign-in-demo.test.ts',
+        title:
+          'AC-8: two end users signed in on fakes run the demo through the guard and each sees only their own calendar',
+      },
     ],
   ),
 )
