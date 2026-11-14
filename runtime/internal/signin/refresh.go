@@ -95,7 +95,7 @@ func (s *Service) refresh(ctx context.Context, row rowKey, found store.SignIn, t
 		return "", fmt.Errorf("%w: connection %s could not renew its sign-in because the tool did not answer; "+
 			"try again in a moment", ErrTryAgain, row.connection)
 	}
-	renewed := held{Access: answer.AccessToken, Refresh: tokens.Refresh}
+	renewed := held{Access: answer.AccessToken, Refresh: tokens.Refresh, Redirect: tokens.Redirect}
 	if answer.RefreshToken != "" {
 		renewed.Refresh = answer.RefreshToken
 	}

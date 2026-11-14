@@ -34,8 +34,9 @@ type Outcome struct {
 
 // held is a sealed sign-in opened in the guard.
 type held struct {
-	Access  string `json:"access"`
-	Refresh string `json:"refresh"`
+	Access   string `json:"access"`
+	Refresh  string `json:"refresh"`
+	Redirect string `json:"redirect,omitempty"`
 }
 
 // Start takes a personal link once and gives the vendor address the person's browser goes to next. The actor of the
@@ -110,7 +111,9 @@ func (s *Service) Back(ctx context.Context, query url.Values) Outcome {
 // finish stores the sign-in and remembers its state as done, so a reload shows it signed in; a connection that
 // picks files also gets a Picker ticket.
 func (s *Service) finish(row rowKey, state string, answer tokenAnswer) (string, string) {
-	if err := s.save(row, answer, held{Access: answer.AccessToken, Refresh: answer.RefreshToken}); err != nil {
+	if err := s.save(row, answer, held{
+		Access: answer.AccessToken, Refresh: answer.RefreshToken, Redirect: s.RedirectAddress(),
+	}); err != nil {
 		return outcomeRefused, ""
 	}
 	_ = s.cfg.Store.SavePending(store.Pending{

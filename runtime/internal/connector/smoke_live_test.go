@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -13,6 +14,9 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
+	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/signin"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 )
 
 // TestLiveSmokeMakesOneReadThroughTheFence is built only with the livesmoke tag, which the root smoke test sets once
@@ -41,10 +45,35 @@ func TestLiveSmokeMakesOneReadThroughTheFence(t *testing.T) {
 	}}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	if path := os.Getenv("BAORI_SMOKE_STORE"); path != "" {
+		executor.Source.Tokens = smokeTokens(ctx, t, table, path)
+	}
 	output, err := executor.Run(ctx, tool, input)
 	if err != nil {
 		t.Fatal(err)
 	}
 	fields, _ := output.(map[string]any)
 	t.Logf("smoke read answered with %d fields", len(fields))
+}
+
+// smokeTokens is the guard's custody over the store the smoke kept its test refresh token in.
+func smokeTokens(ctx context.Context, t *testing.T, table *connections.Table, path string) *signin.Service {
+	t.Helper()
+	kept, err := embedded.Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = kept.Close() })
+	root, err := memory.LiveKey(os.Getenv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := signin.New(signin.Config{
+		Table: table, Store: kept, Key: memory.Derive(root).SignIn, Env: os.Getenv,
+		Network: func(name string) http.RoundTripper { return table.Network(name, connections.Fence{}, 1<<20) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return service
 }
