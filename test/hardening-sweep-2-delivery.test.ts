@@ -15,12 +15,32 @@ const git = (...args: string[]): { readonly ok: boolean; readonly out: string } 
   return { ok: done.status === 0, out: done.stdout.trim() }
 }
 
-const base =
-  ['origin/main', 'main'].map((main) => git('merge-base', 'HEAD', main)).find((found) => found.ok)
-    ?.out ?? ''
+const BEFORE = '80a88717af5f98bcc432bc5f0645d36f806705a4'
+const SWEEP = '01d6d84da81828963a3c4cc8286bcbc90d6db478'
+
+const SWEEP_CLOSED = [
+  'TD-01M6H4M77A5FG8GSRTKG223MGZ',
+  'TD-01M6JMVC1NGV6YNAVK9NDY65P7',
+  'TD-01M6JPV7PPXEN7XQWEP5HSQ82A',
+  'TD-01M6JRYPCPJS73VFS156RGPYP9',
+  'TD-01M6JRYPXQXR3NE8XZRSG08PKV',
+  'TD-01M6JRYSMHHBJHWP6HFNSZD920',
+  'TD-01M6JTNX3K5VM48GBGM4V0CR1K',
+  'TD-01M6KN4AHPY1TVAKYE30KK77HB',
+  'TD-01M6NW5GDS2G52W9ZHA0SA4KZM',
+  'TD-01M6REMJCSJQWJV707ENGW9J4Z',
+  'TD-01M6X6KSWN8EQBKC2SEVZ1ACME',
+  'TD-01M6XEVV1GKR7JRBWZDPWQ1RBT',
+  'TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB',
+  'TD-01M72PCRCWXSQ1PYTMCN4CBTCE',
+  'TD-01M75EVDNABZ0G0C1V7K0SKVMF',
+  'TD-01M75WA8BMMABQ66B0V5DMB5M1',
+  'TD-01M75WA8Y1R3WV5D95TST6MTC5',
+  'TD-01M77BT3Z7N42MJQVF5GQ5R8T3',
+]
 
 const changed = (...paths: string[]): string[] =>
-  git('diff', '--name-only', '--diff-filter=d', base, '--', ...paths)
+  git('diff', '--name-only', '--diff-filter=d', BEFORE, SWEEP, '--', ...paths)
     .out.split('\n')
     .filter((file) => file !== '' && existsSync(join(root, file)))
 
@@ -56,15 +76,10 @@ const goTests = (): string => {
 }
 
 void test('AC-41: each TD this run closes names its tests beside its id, and each named test exists', () => {
-  assert.notEqual(base, '', 'this checkout has no main to compare with')
-  const closed = changed('docs/instructions/tech-debt').filter((file) => {
-    const before = git('show', `${base}:${file}`)
-    return (
-      statusOf(readFileSync(join(root, file), 'utf8')) === 'closed' &&
-      (!before.ok || statusOf(before.out) !== 'closed')
-    )
-  })
+  const closed = SWEEP_CLOSED.map((id) => `docs/instructions/tech-debt/${id}.md`)
   assert.ok(closed.length >= 10, `only ${String(closed.length)} entries closed`)
+  for (const file of closed)
+    assert.equal(statusOf(readFileSync(join(root, file), 'utf8')), 'closed', file)
   const go = goTests()
   for (const file of closed) {
     const reason = /^closed_reason: (.*)$/m.exec(readFileSync(join(root, file), 'utf8'))?.[1] ?? ''
@@ -120,7 +135,7 @@ const kept = (line: string): string => line.trim().replace(/, (async )?\(t?\) =>
 void test('AC-44: on Node 25 the milestone, view, store and memory acceptance keep every test and assertion they had', () => {
   assert.ok(Number(process.versions.node.split('.')[0]) >= 25, process.versions.node)
   for (const file of KEPT) {
-    const before = git('show', `${base}:${file}`)
+    const before = git('show', `${BEFORE}:${file}`)
     assert.ok(before.ok, `${file} is not on main`)
     const now = new Set(readFileSync(join(root, file), 'utf8').split('\n').map(kept))
     const lost = before.out
@@ -169,6 +184,6 @@ void test('AC-45: the diff of this run adds no code comment, no em dash and no s
   )
   const grown = findingsOf('code-shape/003-directory-size.mjs', files)
     .map(({ file }) => dirname(file))
-    .filter((folder) => sourcesIn(folder, 'HEAD') > sourcesIn(folder, base))
+    .filter((folder) => sourcesIn(folder, SWEEP) > sourcesIn(folder, BEFORE))
   assert.deepEqual([...new Set(grown)], [])
 })
