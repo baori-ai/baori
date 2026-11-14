@@ -54,6 +54,9 @@ type SignIns interface {
 	TakePending(kind, digest string, now time.Time) (Pending, error)
 	// SaveSignIn keeps a sign-in, replacing the one row of its tenant, connection and actor.
 	SaveSignIn(SignIn) error
+	// RenewSignIn replaces the sealed tokens and expiry of a row that is still there, and gives ErrNotFound when it
+	// is gone, so a refresh never brings back a sign-in withdrawn while it was in flight.
+	RenewSignIn(SignIn) error
 	// ReadSignIn reads the sign-in of a tenant, connection and actor.
 	ReadSignIn(connection, tenant, actor string) (SignIn, error)
 	// MarkNeedsSignIn records a refused refresh on the row in one write.

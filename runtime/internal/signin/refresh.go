@@ -117,7 +117,9 @@ func (s *Service) refresh(ctx context.Context, row rowKey, found store.SignIn, t
 		return "", err
 	}
 	found.Sealed, found.ExpiresAt = sealed, s.expiry(row.connection, answer)
-	if err := s.cfg.Store.SaveSignIn(found); err != nil {
+	if err := s.cfg.Store.RenewSignIn(found); errors.Is(err, store.ErrNotFound) {
+		return "", s.refuse(row, false)
+	} else if err != nil {
 		return "", err
 	}
 	return renewed.Access, nil
