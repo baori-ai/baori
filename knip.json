@@ -32,10 +32,6 @@
       "project": ["src/**/*.ts", "test/**/*.ts"],
       "ignoreDependencies": ["@baori/view"]
     },
-    "examples/acme-shop/connectors/calendar": {
-      "entry": ["fake.js", "test/*.test.js"],
-      "project": ["*.js", "test/*.js"]
-    },
     "packages/connector-slack": {
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
@@ -56,11 +52,10 @@
         "baori.config.ts",
         "config/**/*.ts",
         "tests/*/*.test.ts",
-        "tests/*/fixtures/*.ts",
-        "demos/*/app/*/*/*.ts",
-        "demos/*/config/*.ts"
+        "tests/*/fixtures/*.ts"
       ],
       "project": ["**/*.ts"],
+      "ignore": ["tests/support/fixtures/calendar/config/connections.ts"],
       "ignoreDependencies": ["@baori/connector-slack", "@baori/model-anthropic"]
     }
   },
