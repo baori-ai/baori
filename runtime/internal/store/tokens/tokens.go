@@ -124,20 +124,20 @@ func (s *SQL) ReadSignIn(connection, tenant, actor string) (store.SignIn, error)
 	return in, nil
 }
 
-// RenewSignIn updates the row in place and never inserts one.
-func (s *SQL) RenewSignIn(in store.SignIn) error {
-	n, err := s.exec(`UPDATE sign_ins SET sealed = ?, expires_at = ? WHERE tenant = ? AND connection = ? AND actor = ?`,
-		in.Sealed, in.ExpiresAt.UnixNano(), in.Tenant, in.Connection, in.Actor)
+// RenewSignIn updates the row read in place and never inserts one.
+func (s *SQL) RenewSignIn(in store.SignIn, was string) error {
+	n, err := s.exec(`UPDATE sign_ins SET sealed = ?, expires_at = ? WHERE tenant = ? AND connection = ? AND actor = ?
+		AND sealed = ?`, in.Sealed, in.ExpiresAt.UnixNano(), in.Tenant, in.Connection, in.Actor, was)
 	if err == nil && n == 0 {
 		err = store.ErrNotFound
 	}
 	return err
 }
 
-// MarkNeedsSignIn sets the flag in one write.
-func (s *SQL) MarkNeedsSignIn(connection, tenant, actor string) error {
-	n, err := s.exec(`UPDATE sign_ins SET needs_sign_in = 1 WHERE tenant = ? AND connection = ? AND actor = ?`,
-		tenant, connection, actor)
+// MarkNeedsSignIn sets the flag on the row read in one write.
+func (s *SQL) MarkNeedsSignIn(connection, tenant, actor, was string) error {
+	n, err := s.exec(`UPDATE sign_ins SET needs_sign_in = 1 WHERE tenant = ? AND connection = ? AND actor = ?
+		AND sealed = ?`, tenant, connection, actor, was)
 	if err == nil && n == 0 {
 		err = store.ErrNotFound
 	}

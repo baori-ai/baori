@@ -39,6 +39,7 @@ func SignIns(t *testing.T, h SignInHarness) {
 	t.Run("AC-60 needs sign-in is set in one write", func(t *testing.T) { needsSignIn(t, h) })
 	t.Run("AC-66 a withdrawal leaves no copy", func(t *testing.T) { withdrawn(t, h) })
 	t.Run("AC-66 a renewal never brings back a withdrawn row", func(t *testing.T) { renewed(t, h) })
+	t.Run("AC-66 a renewal or refusal of a replaced row leaves the new sign-in", func(t *testing.T) { replaced(t, h) })
 	t.Run("AC-43 a tenant erase withdraws every sign-in", func(t *testing.T) { cascade(t, h) })
 	t.Run("AC-68 the list is paged and the counts are one tenant's names and numbers", func(t *testing.T) { paged(t, h) })
 	t.Run("AC-29 AC-30 the refresh lock is one holder at a time with a lease", func(t *testing.T) { locked(t, h) })
@@ -89,11 +90,11 @@ func needsSignIn(t *testing.T, h SignInHarness) {
 	t.Helper()
 	s := h.Fresh(t)
 	check(t, s.SaveSignIn(signInOf(tenantA, annActor, "x")) == nil, "saving failed")
-	check(t, s.MarkNeedsSignIn(signInConn, tenantA, annActor) == nil, "marking failed")
+	check(t, s.MarkNeedsSignIn(signInConn, tenantA, annActor, "x") == nil, "marking failed")
 	got, err := s.ReadSignIn(signInConn, tenantA, annActor)
 	check(t, err == nil && got.NeedsSignIn && got.ExpiresAt.Equal(noon().Add(time.Hour)), "got %+v, %v", got, err)
 	check(t, slices.Equal(got.Scopes, []string{"read"}), "the granted scopes must be kept, got %v", got.Scopes)
-	err = s.MarkNeedsSignIn(signInConn, tenantA, bobActor)
+	err = s.MarkNeedsSignIn(signInConn, tenantA, bobActor, "x")
 	check(t, errors.Is(err, store.ErrNotFound), "marking a missing row must say so, got %v", err)
 }
 
@@ -115,14 +116,35 @@ func renewed(t *testing.T, h SignInHarness) {
 	check(t, s.SaveSignIn(signInOf(tenantA, annActor, "old")) == nil, "saving failed")
 	later := signInOf(tenantA, annActor, "new")
 	later.ExpiresAt = noon().Add(2 * time.Hour)
-	check(t, s.RenewSignIn(later) == nil, "renewing a row that is there failed")
+	check(t, s.RenewSignIn(later, "old") == nil, "renewing a row that is there failed")
 	got, err := s.ReadSignIn(signInConn, tenantA, annActor)
 	check(t, err == nil && got.Sealed == "new" && got.ExpiresAt.Equal(later.ExpiresAt), "got %+v, %v", got, err)
 	_, _ = s.DeleteSignIn(signInConn, tenantA, annActor)
-	err = s.RenewSignIn(later)
+	err = s.RenewSignIn(later, "new")
 	check(t, errors.Is(err, store.ErrNotFound), "renewing a withdrawn row must say it is gone, got %v", err)
 	_, err = s.ReadSignIn(signInConn, tenantA, annActor)
 	check(t, errors.Is(err, store.ErrNotFound), "a renewal brought back a withdrawn row: %v", err)
+}
+
+// replaced withdraws and signs in again between the read a refresh started from and its write, as a person who
+// withdraws and signs in again during a slow vendor call does.
+func replaced(t *testing.T, h SignInHarness) {
+	t.Helper()
+	s := h.Fresh(t)
+	check(t, s.SaveSignIn(signInOf(tenantA, annActor, "read")) == nil, "saving failed")
+	read, err := s.ReadSignIn(signInConn, tenantA, annActor)
+	check(t, err == nil, "reading failed: %v", err)
+	_, _ = s.DeleteSignIn(signInConn, tenantA, annActor)
+	check(t, s.SaveSignIn(signInOf(tenantA, annActor, "again")) == nil, "signing in again failed")
+	stale := read
+	stale.Sealed, stale.ExpiresAt = "renewed", noon().Add(3*time.Hour)
+	err = s.RenewSignIn(stale, read.Sealed)
+	check(t, errors.Is(err, store.ErrNotFound), "renewing a replaced row must say the row read is gone, got %v", err)
+	err = s.MarkNeedsSignIn(signInConn, tenantA, annActor, read.Sealed)
+	check(t, errors.Is(err, store.ErrNotFound), "marking a replaced row must say the row read is gone, got %v", err)
+	got, err := s.ReadSignIn(signInConn, tenantA, annActor)
+	check(t, err == nil && got.Sealed == "again" && !got.NeedsSignIn && got.ExpiresAt.Equal(noon().Add(time.Hour)),
+		"the new sign-in was changed: %+v, %v", got, err)
 }
 
 func cascade(t *testing.T, h SignInHarness) {
