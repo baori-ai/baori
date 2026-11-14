@@ -26,6 +26,8 @@ const (
 	headerTool = "pay/with-header"
 	payName    = "pay"
 	keySetting = "key"
+	textField  = "text"
+	answerA    = `{"id":"a"}`
 )
 
 type live struct {
@@ -208,7 +210,7 @@ func TestAC24AToolWithAHeaderParameterRefusesWithItsSentenceAndReadsNoKey(t *tes
 func TestAC26AHostilePathValueStaysInItsSegmentOrFailsTheStep(t *testing.T) {
 	for _, value := range []string{"../admin", "a/b", "https://evil.test", "@evil.test", "..", "x?y=1#z"} {
 		l := newLive(t, nil)
-		l.server.Script(vendortest.Answer{Body: `{"id":"a"}`})
+		l.server.Script(vendortest.Answer{Body: answerA})
 		_, err := l.run(context.Background(), t, thingGet, map[string]any{"id": value})
 		for _, seen := range l.server.Seen() {
 			if seen.Host != vendorHost || !strings.HasPrefix(seen.Path, "/v1/things/") ||
@@ -226,7 +228,7 @@ func TestAC44AnAnswerWithTheFailedFieldIsAStatedFailureWithItsReason(t *testing.
 	l := newLive(t, nil)
 	l.server.Script(vendortest.Answer{Body: `{"ok":false,"error":"channel_not_found"}`, Execute: true})
 	_, err := l.run(connector.WithOperation(context.Background(), "op-1"), t, messageOut,
-		map[string]any{"text": "hi"})
+		map[string]any{textField: "hi"})
 	var failure *connector.Failure
 	if !errors.As(err, &failure) || !failure.Untrusted || !strings.Contains(failure.Message, "channel_not_found") {
 		t.Errorf("ok=false must be a stated failure with its reason, got %v", err)
