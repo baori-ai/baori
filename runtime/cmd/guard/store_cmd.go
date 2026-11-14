@@ -8,6 +8,7 @@ import (
 	"io"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
@@ -106,4 +107,31 @@ func reasonOf(err error) string {
 		return ""
 	}
 	return err.Error()
+}
+
+// runTools prints, as one JSON line for doctor and dev --live, whether a live guard calls each API description and
+// package tool, so TypeScript never works it out itself.
+func runTools(args []string, out io.Writer) error {
+	var options serveOptions
+	flags := flag.NewFlagSet("tools", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	flags.StringVar(&options.connections, "connections", ".baori/connections.json", "the compiled connections")
+	flags.StringVar(&options.tools, "tools", ".baori/tools.json", "the compiled connector tools")
+	if err := flags.Parse(args); err != nil {
+		return fmt.Errorf("guard tools: %w, it takes --connections and --tools", err)
+	}
+	table, err := connections.Load(options.connections)
+	if err != nil {
+		return fmt.Errorf("guard tools: %w", err)
+	}
+	tools, err := connections.LoadTools(options.tools)
+	if err != nil {
+		return fmt.Errorf("guard tools: %w", err)
+	}
+	data, err := json.Marshal(map[string]any{"tools": connector.Callable(table, tools)})
+	if err != nil {
+		return fmt.Errorf("guard tools: %w", err)
+	}
+	_, err = fmt.Fprintln(out, string(data))
+	return err
 }
