@@ -129,6 +129,16 @@ func (s *Service) signIn(connection string) (connections.SignIn, bool) {
 	return *held.SignIn, true
 }
 
+// NoSignIn refuses a connection that has no person sign-in.
+type NoSignIn struct {
+	Connection string
+}
+
+// Error gives the sentence.
+func (e *NoSignIn) Error() string {
+	return "connection " + e.Connection + " has no person sign-in, so there is nothing to sign in to"
+}
+
 // EndUser says whether a connection keeps one sign-in per person.
 func (s *Service) EndUser(connection string) bool {
 	return s.cfg.Table.Connections[connection].EndUser
@@ -138,7 +148,7 @@ func (s *Service) EndUser(connection string) bool {
 // installation sign-in is minted for store.InstallationActor.
 func (s *Service) MintLink(connection, tenant, actor string) (string, error) {
 	if _, ok := s.signIn(connection); !ok {
-		return "", fmt.Errorf("connection %s has no person sign-in, so there is nothing to sign in to", connection)
+		return "", &NoSignIn{Connection: connection}
 	}
 	if !s.EndUser(connection) {
 		actor = store.InstallationActor

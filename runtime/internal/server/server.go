@@ -67,8 +67,8 @@ type Options struct {
 	Syncs *syncs.Service
 	// Reach is the connector tools a live run calls and the hosts each reaches, listed with the agents in live mode.
 	Reach []Reach
-	// SignIns serves the connection sign-in pages. Nil serves no sign-in route.
-	SignIns http.Handler
+	// SignIns serves the connection sign-in pages and the owner's sign-in routes. Nil serves neither.
+	SignIns SignIns
 }
 
 // Server holds what the handlers need.

@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -150,10 +151,10 @@ func (s serving) keptSignIns() *signin.Service {
 	return s.kept.signIns
 }
 
-// signInRoutes are the sign-in pages of the guard's hosted sign-in, none when it has none.
-func signInRoutes(s serving, table *connections.Table) http.Handler {
+// signInRoutes are the sign-in pages and owner's routes of the guard's hosted sign-in, none when it has none.
+func signInRoutes(s serving, table *connections.Table) server.SignIns {
 	if service := signInsOf(s, table); service != nil {
-		return service.Handler()
+		return service
 	}
 	return nil
 }

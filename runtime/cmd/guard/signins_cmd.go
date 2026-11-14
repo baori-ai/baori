@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -8,9 +9,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
+	"strings"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
-	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/keys"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -27,25 +31,34 @@ type signInOptions struct {
 	limit      int
 	tokenEnv   string
 	token      string
+	url        string
+	keyEnv     string
 }
 
 // owner is who the CLI acts as when it withdraws a sign-in.
 const owner = "owner"
 
-// The verb that pages through who is signed in, and the field naming the redirect address to register.
+// The verbs that page through who is signed in and count them, which need no key.
 const (
-	verbList      = "list"
-	fieldRedirect = "redirect"
+	verbList   = "list"
+	verbCounts = "counts"
 )
 
 // signInVerbs are the verbs `guard store sign-in` takes.
-const signInVerbs = "link, state, states, list, counts, withdraw or keep"
+const (
+	signInVerbs    = "link, state, states, list, counts, withdraw or keep"
+	signInVerbList = "link state states list counts withdraw keep"
+	verbKeep       = "keep"
+)
 
 // runSignIns runs one `guard store sign-in` verb on the project's store and prints one JSON line: a sign-in link, the
 // state of each connection, a page of who is signed in, the counts Egret may read, a withdrawal, or a kept token.
 func runSignIns(ctx context.Context, args []string, out io.Writer, env func(string) string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("guard store sign-in: name a verb, %s", signInVerbs)
+	}
+	if !slices.Contains(strings.Split(signInVerbList, " "), args[0]) {
+		return fmt.Errorf("guard store sign-in: %q is not a verb, use %s", args[0], signInVerbs)
 	}
 	options, err := parseSignIns(args[1:])
 	if err != nil {
@@ -60,6 +73,9 @@ func runSignIns(ctx context.Context, args []string, out io.Writer, env func(stri
 	}
 	s := serving{options: options.serveOptions, env: env}
 	opened, err := openStore(ctx, s, table)
+	if held := new(*embedded.HeldError); errors.As(err, held) {
+		return remoteSignIns(ctx, args[0], options, out, env)
+	}
 	if err != nil {
 		return fmt.Errorf("guard store sign-in: %w", err)
 	}
@@ -93,18 +109,13 @@ func parseSignIns(args []string) (signInOptions, error) {
 	flags.StringVar(&options.after, "after", "", "list the people after this one")
 	flags.IntVar(&options.limit, "limit", 50, "list at most this many people")
 	flags.StringVar(&options.tokenEnv, "token-env", "", "the environment key holding a refresh token to keep")
+	flags.StringVar(&options.url, "url", "", "the running guard's address, when it holds the store")
+	flags.StringVar(&options.keyEnv, "key-env", "", "the environment key holding an operator key for that guard")
 	if err := flags.Parse(args); err != nil {
 		return options, fmt.Errorf("guard store sign-in: %w, it takes --store, --store-config, --connections, "+
-			"--console, --addr, --connection, --actor, --after, --limit and --token-env", err)
+			"--console, --addr, --connection, --actor, --after, --limit, --token-env, --url and --key-env", err)
 	}
-	options.actor, options.after = subjectOf(options.actor), subjectOf(options.after)
 	return options, nil
-}
-
-// subjectOf gives the subject a person named on the command line is kept under, the same a run with that person's key
-// carries.
-func subjectOf(person string) string {
-	return events.Actor{Kind: events.ActorKey, Name: person}.Subject()
 }
 
 func signInService(s serving, table *connections.Table, held store.SignIns) (*signin.Service, error) {
@@ -124,80 +135,64 @@ func signInVerb(
 ) (any, error) {
 	tenant := memoryrules.DefaultTenant
 	switch verb {
-	case "counts":
-		counts, err := held.CountSignIns(tenant)
-		return map[string]any{"counts": counts}, err
+	case verbCounts:
+		return signin.Counts(held, tenant)
 	case verbList:
-		return listSignIns(held, options, tenant)
+		return signin.List(held, options.asked(), tenant)
 	}
 	s, err := service()
 	if err != nil {
 		return nil, err
 	}
-	switch verb {
-	case "link":
-		address, err := s.MintLink(options.connection, tenant, options.actor)
-		return map[string]string{"address": address, fieldRedirect: s.RedirectAddress()}, err
-	case "states":
-		return statesOf(s, held, tenant)
-	case "state":
-		return s.StateOf(options.connection, tenant, options.actor), nil
-	case "withdraw":
-		return withdrawOf(ctx, s, options, tenant)
-	case "keep":
-		err := s.Keep(options.connection, tenant, options.actor, options.token)
+	if verb == verbKeep {
+		err := s.Keep(options.connection, tenant, signin.SubjectOf(options.actor), options.token)
 		return map[string]bool{"kept": err == nil}, err
 	}
-	return nil, fmt.Errorf("%q is not a verb, use %s", verb, signInVerbs)
+	return s.Answer(ctx, verb, options.asked(), tenant, owner)
 }
 
-// person is one signed-in person on a page of the list: who, and in what state, never a token.
-type person struct {
-	Actor string `json:"actor"`
-	State string `json:"state"`
+func (o signInOptions) asked() signin.Asked {
+	return signin.Asked{Connection: o.connection, Actor: o.actor, After: o.after, Limit: o.limit}
 }
 
-func listSignIns(held store.SignIns, options signInOptions, tenant string) (any, error) {
-	limit := min(max(options.limit, 1), 500)
-	rows, err := held.ListSignIns(options.connection, tenant, options.after, limit)
+// remoteSignIns runs a verb on the running guard that holds the store, through its owner's sign-in routes, with the
+// key the --key-env variable holds, or the dev key a guard on fakes takes.
+func remoteSignIns(
+	ctx context.Context, verb string, options signInOptions, out io.Writer, env func(string) string,
+) error {
+	if verb == verbKeep {
+		return errors.New("guard store sign-in keep: a running guard holds the store; stop it, then keep the token")
+	}
+	address := strings.TrimSuffix(options.url, "/") + signin.OwnerPrefix + verb
+	if options.url == "" {
+		address = "http://" + options.addr + signin.OwnerPrefix + verb
+	}
+	body, _ := json.Marshal(options.asked())
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address, //nolint:gosec // the owner's own guard
+		bytes.NewReader(body))
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("guard store sign-in %s: %w", verb, err)
 	}
-	people := []person{}
-	for _, row := range rows {
-		state := signin.StateSignedIn
-		if row.NeedsSignIn {
-			state = signin.StateNeeds
-		}
-		people = append(people, person{Actor: events.SubjectName(row.Actor), State: state})
+	key := keys.DevKey
+	if options.keyEnv != "" {
+		key = env(options.keyEnv)
 	}
-	page := map[string]any{"people": people}
-	if len(rows) == limit {
-		page["next"] = events.SubjectName(rows[len(rows)-1].Actor)
-	}
-	return page, nil
-}
-
-func statesOf(s *signin.Service, held store.SignIns, tenant string) (any, error) {
-	counts, err := held.CountSignIns(tenant)
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Authorization", "Bearer "+key)
+	answer, err := (&http.Client{Timeout: 30 * time.Second}).Do(request) //nolint:gosec // the owner's own guard
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("guard store sign-in %s: a running guard holds the store and does not answer at %s; "+
+			"give its address with --url", verb, address)
 	}
-	people := map[string]int{}
-	for _, count := range counts {
-		people[count.Connection] = count.People
+	defer func() { _ = answer.Body.Close() }()
+	data, _ := io.ReadAll(io.LimitReader(answer.Body, 1<<20))
+	if answer.StatusCode != http.StatusOK {
+		said := struct {
+			Error string `json:"error"`
+		}{Error: "the guard answered " + answer.Status}
+		_ = json.Unmarshal(data, &said)
+		return fmt.Errorf("guard store sign-in %s: %s", verb, said.Error)
 	}
-	return map[string]any{fieldRedirect: s.RedirectAddress(), "connections": s.States(tenant, people)}, nil
-}
-
-func withdrawOf(ctx context.Context, s *signin.Service, options signInOptions, tenant string) (any, error) {
-	if options.actor == "" {
-		count, err := s.WithdrawAll(ctx, options.connection, tenant, owner)
-		return map[string]any{"withdrawn": count}, err
-	}
-	done, err := s.Withdraw(ctx, options.connection, tenant, options.actor, owner)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]any{"withdrawn": done.Found, "actor": events.SubjectName(options.actor), "revoke": done.Revoke}, nil
+	_, err = fmt.Fprintln(out, strings.TrimSpace(string(data)))
+	return err
 }

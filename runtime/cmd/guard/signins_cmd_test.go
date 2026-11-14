@@ -23,6 +23,7 @@ const (
 	refreshValue = "canary-refresh-token-77aa"
 	bobActor     = "bob"
 	annActor     = "ann"
+	guardConsole = "https://guard.example"
 )
 
 type signInProject struct {
@@ -62,7 +63,7 @@ func newSignInProject(t *testing.T, removed bool) *signInProject {
 		t: t, env: map[string]string{memoryrules.KeyEnv: strings.Repeat("01", 32), refreshEnv: refreshValue},
 		args: []string{
 			"--store", filepath.Join(dir, "storage", "baori.db"), "--store-config", filepath.Join(dir, "none.json"),
-			"--connections", path, "--console", "https://guard.example",
+			"--connections", path, "--console", guardConsole,
 		},
 	}
 }
