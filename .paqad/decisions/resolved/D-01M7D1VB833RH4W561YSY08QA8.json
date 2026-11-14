@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7D1VB833RH4W561YSY08QA8",
+  "category": "intake.requirement",
+  "title": "Settling a stuck write whose result details never came back",
+  "context": "When a person confirms a parked payment or message really went through, the details later steps and the agent answer need (for example the refund amount) may be missing. TD-01M6HPC855 allows either asking for them or letting later steps fail. Asking adds a small form but keeps the run correct; just confirming is quicker but the run can stop later after someone said it worked. Who may settle stays as it is today. Earlier settle tests (AC-17, AC-29, AC-32, FR-46) stay green.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "The person enters exactly the missing required details, checked against the tool's output shape before the run continues",
+      "one_line_preview": "The person enters exactly the missing required details, checked against the tool's output shape before the run continues",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "The person just confirms; a later step that needs a missing detail stops with a sentence naming it",
+      "one_line_preview": "The person just confirms; a later step that needs a missing detail stops with a sentence naming it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Ask for details only when a later step uses them, otherwise just confirm",
+      "one_line_preview": "Ask for details only when a later step uses them, otherwise just confirm",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-14T12:52:20.355Z",
+  "status": "resolved",
+  "change": "01M7D0XX05ZQK2KE6068BS0NDH",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 30,
+    "none_reason": "No earlier answer covers settling a parked write with missing output fields; D-01M72BB8GBAPFT15BYSTM1XAWQ is about budget raises, not settle shape."
+  },
+  "chosen": "a",
+  "rationale": "Owner chose: enter the missing fields, checked against the output shape",
+  "resolved_at": "2026-11-14T13:00:08.848Z",
+  "decision_id": "D-01M7D1VB833RH4W561YSY08QA8",
+  "fingerprint": "sha256:c75d53306a0a66ea42806e05157fbccac545231a1275cdc514cca435f9df8cdb",
+  "question": "Settling a stuck write whose result details never came back",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7D0XX05ZQK2KE6068BS0NDH",
+  "ttl_until": "2026-11-28T12:52:20.355Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T13:00:08.848Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose: enter the missing fields, checked against the output shape"
+  }
+}
