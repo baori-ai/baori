@@ -44,6 +44,7 @@ The address carries no vendor value, OAuth state or secret. After the person sig
 - A token is renewed only when it expires within a minute. Two runs that need a renewal at once renew once: a lock in the store lets one renew and the other reuses its token, across guards that share a store.
 - A vendor that answers a call with 401 gets one renewal. A read is then sent once more; a write is not sent again and fails with a sentence. A second refusal ends with the sign-in sentence.
 - A vendor that refuses the renewal marks the sign-in as needing a new one, and the next call is refused with the sign-in sentence. A vendor that is down or slow refuses the call with a try-again sentence and the sign-in stays.
+- A renewal writes only to the sign-in it started from. When the person withdrew and signed in again while the vendor was answering, the renewal or its refusal is dropped, the new sign-in stays as it is, and the call uses it.
 
 ## Withdrawing a sign-in
 
@@ -66,6 +67,6 @@ A run with no person is refused with `connector-fake-sign-in`. Live, a run with 
 
 ## What the owner and Egret see
 
-`baori doctor` shows each connection on one line: signed in, expiring with when, or needs sign-in with the address. A connection that belongs to the end user shows a count of people, never names. `guard store sign-in list` gives the owner a page of who is signed in.
+`baori doctor` shows each connection on one line: signed in, expiring with when, or needs sign-in with the address. A connection that belongs to the end user shows a count of people, never names. While a live guard runs, doctor shows no sign-in rows: it asks that guard with the dev key and has no `--url` or `--key` flag, so the guard refuses it ([TD-01M7DZP3HRADJM4SF7K0J8E3SW](../tech-debt/TD-01M7DZP3HRADJM4SF7K0J8E3SW.md)). Use `baori connect` or `guard store sign-in states` with the operator key meanwhile. `guard store sign-in list` gives the owner a page of who is signed in.
 
 Everything stays on the machine that runs the guard. What Egret may read is `guard store sign-in counts`: the count of people connected per connection and nothing else.
