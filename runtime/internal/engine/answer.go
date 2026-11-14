@@ -166,6 +166,20 @@ func (e *Engine) RefuseAnswer(approvalID string, refusal Refusal) error {
 	if err != nil {
 		return fmt.Errorf("refusing an answer: %w", err)
 	}
+	return e.atApproval(approval, func(r *runner, a at, _ store.StepResult) {
+		value := map[string]any{
+			keyApproval: approval.ID, keyStep: ref(a), "via": refusal.Via, keyReason: refusal.Reason,
+			"channelUser": refusal.User,
+		}
+		if refusal.Identity != "" {
+			value["identity"] = refusal.Identity
+		}
+		r.custom(a, events.NameApprovalAnswerRefused, value)
+	})
+}
+
+// atApproval runs do on the approval's step under its run's lock, then reports the run's failure.
+func (e *Engine) atApproval(approval store.Approval, do func(*runner, at, store.StepResult)) error {
 	defer e.lockRun(approval.RunID)()
 	r, err := e.load(approval.RunID)
 	if err != nil {
@@ -175,15 +189,7 @@ func (e *Engine) RefuseAnswer(approvalID string, refusal Refusal) error {
 	if !found {
 		return fmt.Errorf("run %s has no step at %s: %w", approval.RunID, approval.Path, store.ErrNotFound)
 	}
-	a := r.atPath(approval.Path, saved)
-	value := map[string]any{
-		keyApproval: approval.ID, keyStep: ref(a), "via": refusal.Via, keyReason: refusal.Reason,
-		"channelUser": refusal.User,
-	}
-	if refusal.Identity != "" {
-		value["identity"] = refusal.Identity
-	}
-	r.custom(a, events.NameApprovalAnswerRefused, value)
+	do(r, r.atPath(approval.Path, saved), saved)
 	return r.failed()
 }
 
@@ -206,28 +212,19 @@ func (e *Engine) take(approvalID string, given store.Answer) (store.Approval, er
 }
 
 func (e *Engine) recordAnswer(approval store.Approval) error {
-	defer e.lockRun(approval.RunID)()
-	r, err := e.load(approval.RunID)
-	if err != nil {
-		return err
-	}
-	saved, found := r.result(approval.Path)
-	if !found {
-		return fmt.Errorf("run %s has no step at %s: %w", approval.RunID, approval.Path, store.ErrNotFound)
-	}
-	a := r.atPath(approval.Path, saved)
-	r.custom(a, events.NameApprovalAnswered, answeredValue(approval))
-	if len(approval.Reopened) > 0 {
-		r.tellChannels(a, r.outboxOnly(a.step.Via), "A value changed, approve again: "+approvalText(a))
-		r.tellCards(a, NoteReopened, approval)
-	} else {
-		r.tellCards(a, NoteAnswered, approval)
-	}
-	if approval.Status != store.ApprovalPending {
-		saved.Answered = &approval
-		r.save(approval.Path, saved)
-	}
-	return r.failed()
+	return e.atApproval(approval, func(r *runner, a at, saved store.StepResult) {
+		r.custom(a, events.NameApprovalAnswered, answeredValue(approval))
+		if len(approval.Reopened) > 0 {
+			r.tellChannels(a, r.outboxOnly(a.step.Via), "A value changed, approve again: "+approvalText(a))
+			r.tellCards(a, NoteReopened, approval)
+		} else {
+			r.tellCards(a, NoteAnswered, approval)
+		}
+		if approval.Status != store.ApprovalPending {
+			saved.Answered = &approval
+			r.save(approval.Path, saved)
+		}
+	})
 }
 
 func answeredValue(approval store.Approval) map[string]any {
