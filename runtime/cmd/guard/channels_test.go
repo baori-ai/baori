@@ -65,7 +65,7 @@ const signingEnv = "SLACK_SIGNING_SECRET"
 func TestAC20TheGuardHostsSignInLiveWithItsKeyAndADurableStoreOnly(t *testing.T) {
 	key := strings.Repeat("ab", 32)
 	table := &connections.Table{Connections: map[string]connections.Connection{}}
-	live := serveOptions{mode: engine.ModeLive, console: "https://guard.example"}
+	live := serveOptions{mode: engine.ModeLive, console: guardConsole}
 	env := func(name string) string {
 		if name == memoryrules.KeyEnv {
 			return key
