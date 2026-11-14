@@ -19,6 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
@@ -257,6 +258,7 @@ func statusOf(err error) int {
 		{store.ErrNotChangeable, http.StatusBadRequest},
 		{store.ErrRaised, http.StatusBadRequest},
 		{engine.ErrInput, http.StatusBadRequest},
+		{answering.ErrSettleOutput, http.StatusBadRequest},
 		{engine.ErrRefused, http.StatusUnprocessableEntity},
 		{plan.ErrVersion, http.StatusUnprocessableEntity},
 		{plan.ErrInvalid, http.StatusUnprocessableEntity},
