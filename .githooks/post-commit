@@ -1,0 +1,3 @@
+#!/bin/sh
+# paqad-ai delivery-link
+if command -v paqad-ai >/dev/null 2>&1; then paqad-ai delivery-link commit >/dev/null 2>&1 || true; fi
