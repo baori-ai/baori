@@ -23,3 +23,7 @@ closed_reason: null
 ## What
 
 Later work from the entries change. Only api-key and none (localhost, public) exist. user (the application's own login or SSO) and client (an MCP client over OAuth, carrying its user) are needed before an approval answered with a key can record a verified person; until then operator is a key permission, not an identity.
+
+## Rating
+
+Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.

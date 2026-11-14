@@ -29,9 +29,33 @@ export type Fields = Readonly<Record<string, unknown>>
 export interface StartMessage {
   readonly start: {
     readonly root: string
+    /** The project on disk when root is the worker's snapshot of it. */
+    readonly origin?: string
     readonly plans: readonly Plan[]
     readonly fakes: readonly FakeEntry[]
+    readonly host?: true
   }
+}
+
+/** The route the front asks the fake host on: one member of one fake connection. */
+export const connectionRoute = '/connection'
+
+/** Every route the front sends a sealed process: a call route, or the fake host's own. */
+export type ChildRoute = CallRoute | typeof connectionRoute
+
+/** What a tool's process asks the front to pass to the fake host. */
+export interface AskMessage {
+  readonly ask: {
+    readonly seq: number
+    readonly connection: string
+    readonly member: string
+    readonly args: readonly unknown[]
+  }
+}
+
+/** What the front tells a tool's process back: the fake's JSON value, or why there is none. */
+export interface ToldMessage {
+  readonly told: { readonly seq: number; readonly value?: unknown; readonly failure?: string }
 }
 
 /** One call the front hands to the child. */

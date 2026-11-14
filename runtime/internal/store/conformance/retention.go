@@ -7,13 +7,19 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
 // Retention runs the retention scan on a durable memory records driver: records at their expiry, one second before
 // it and one erased, scanned on a fixed clock before and after a restart.
 func Retention(t *testing.T, fresh func() wire.Driver, restart func(wire.Driver) wire.Driver) {
 	t.Helper()
-	t.Run("22 AC-10 only the due record is scanned and the erased one stays gone across a restart", func(t *testing.T) {
+	retentionOn(suite.Of(t), fresh, restart)
+}
+
+func retentionOn(t suite.T, fresh func() wire.Driver, restart func(wire.Driver) wire.Driver) {
+	t.Helper()
+	t.Run("22 AC-10 only the due record is scanned and the erased one stays gone across a restart", func(t suite.T) {
 		retained(t, fresh, restart)
 	})
 }
@@ -22,7 +28,7 @@ func recordKey(digest string) wire.Key {
 	return wire.Key{Tenant: tenantA, Memory: "notes", SubjectKind: "customer", SubjectDigest: digest}
 }
 
-func putRecord(t *testing.T, d wire.Driver, digest string, expires time.Time) {
+func putRecord(t suite.T, d wire.Driver, digest string, expires time.Time) {
 	t.Helper()
 	body := wire.Body{Fields: map[string]any{"topic": "refund"}, Envelope: wire.Envelope{Written: noon()}}
 	result, err := d.PutIfVersion(context.Background(), wire.Put{Key: recordKey(digest), Expires: &expires, Body: body})
@@ -31,7 +37,7 @@ func putRecord(t *testing.T, d wire.Driver, digest string, expires time.Time) {
 	}
 }
 
-func retained(t *testing.T, fresh func() wire.Driver, restart func(wire.Driver) wire.Driver) {
+func retained(t suite.T, fresh func() wire.Driver, restart func(wire.Driver) wire.Driver) {
 	t.Helper()
 	d := fresh()
 	putRecord(t, d, "due", noon().Add(-time.Nanosecond))
@@ -49,7 +55,7 @@ func retained(t *testing.T, fresh func() wire.Driver, restart func(wire.Driver) 
 	}
 }
 
-func scanned(t *testing.T, d wire.Driver) {
+func scanned(t suite.T, d wire.Driver) {
 	t.Helper()
 	keys, err := d.ScanExpired(context.Background(), wire.Scan{Tenant: tenantA, Now: noon()})
 	if err != nil || !reflect.DeepEqual(keys, []wire.Key{recordKey("due")}) {

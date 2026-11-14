@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -11,6 +12,7 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
@@ -61,6 +63,7 @@ const (
 func (b *bench) newEngine(mode string) *engine.Engine {
 	return engine.New(engine.Options{
 		Store: b.store, Worker: b.stub, Hub: b.hub, Mode: mode, IDs: b.ids, Logger: slog.New(slog.DiscardHandler),
+		Approvers: approverstest.Shop(),
 		Memory: &memorystep.Store{
 			Driver: memoryfake.New(), Name: memoryfake.Name, Key: []byte(benchKey), Real: mode == engine.ModeLive,
 		},
@@ -85,6 +88,15 @@ const planHead = `{"plan":1,"agent":"demo","version":"1.0.0","input":{},"steps":
 func planOf(t *testing.T, steps ...string) *plan.Plan {
 	t.Helper()
 	return decodePlan(t, planHead+strings.Join(steps, ",")+`]}`)
+}
+
+// refusedAtLoad holds that loading refuses a plan for its bindings, so no run of it can start.
+func refusedAtLoad(t *testing.T, steps ...string) {
+	t.Helper()
+	_, err := plan.Decode(strings.NewReader(planHead + strings.Join(steps, ",") + `]}`))
+	if !errors.Is(err, plan.ErrBinds) {
+		t.Errorf("got %v, want the plan refused for its bindings", err)
+	}
 }
 
 func decodePlan(t *testing.T, text string) *plan.Plan {

@@ -4,21 +4,21 @@ import (
 	"errors"
 	"fmt"
 	"sync"
-	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
 // rounds is how many times each race runs, every round on a fresh key behind a shared barrier.
 const rounds = 100
 
-func races(t *testing.T, h Harness) {
+func races(t suite.T, h Harness) {
 	t.Helper()
-	t.Run("8 AC-2 of two answers on one approval exactly one wins and the other is already answered", func(t *testing.T) {
+	t.Run("8 AC-2 of two answers on one approval exactly one wins and the other is already answered", func(t suite.T) {
 		answersRace(t, fresh(t, h))
 	})
-	t.Run("9 AC-2 of two claims on one unique key exactly one wins", func(t *testing.T) { claimsRace(t, fresh(t, h)) })
-	t.Run("10 AC-2 of two runs created under one id exactly one wins", func(t *testing.T) {
+	t.Run("9 AC-2 of two claims on one unique key exactly one wins", func(t suite.T) { claimsRace(t, fresh(t, h)) })
+	t.Run("10 AC-2 of two runs created under one id exactly one wins", func(t suite.T) {
 		createRace(t, fresh(t, h))
 	})
 }
@@ -42,7 +42,7 @@ func race(write func(who int) error) [2]error {
 	return results
 }
 
-func oneWon(t *testing.T, round int, results [2]error, lost error) {
+func oneWon(t suite.T, round int, results [2]error, lost error) {
 	t.Helper()
 	won := 0
 	for _, err := range results {
@@ -58,7 +58,7 @@ func oneWon(t *testing.T, round int, results [2]error, lost error) {
 	}
 }
 
-func answersRace(t *testing.T, s store.Store) {
+func answersRace(t suite.T, s store.Store) {
 	t.Helper()
 	withRun(t, s, "r1")
 	for round := range rounds {
@@ -74,7 +74,7 @@ func answersRace(t *testing.T, s store.Store) {
 
 var errNotClaimed = errors.New("the key went to the other writer")
 
-func claimsRace(t *testing.T, s store.Store) {
+func claimsRace(t suite.T, s store.Store) {
 	t.Helper()
 	for round := range rounds {
 		key := []string{fmt.Sprintf("order-%d", round)}
@@ -89,7 +89,7 @@ func claimsRace(t *testing.T, s store.Store) {
 	}
 }
 
-func createRace(t *testing.T, s store.Store) {
+func createRace(t suite.T, s store.Store) {
 	t.Helper()
 	for round := range rounds {
 		id := fmt.Sprintf("run_%d", round)

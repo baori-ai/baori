@@ -5,11 +5,11 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { provenBy } from './guard-acceptance-proofs.js'
+import { floorOf, profilePath } from './go-proofs/coverage.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const runtime = join(root, 'runtime')
 const modulePrefix = 'github.com/baori-ai/baori/runtime/'
-const coverageFloor = 95
 const maxOutput = 256 * 1024 * 1024
 
 interface Run {
@@ -32,7 +32,14 @@ const packages = [...new Set(allProving.map(packageOf))].map((path) => `./${path
 const pattern = `^(${[...new Set(allProving.map(testOf))].join('|')})$`
 
 const provingRun = run('go', ['test', '-race', '-count=1', '-json', '-run', pattern, ...packages])
-const coverageRun = run('go', ['test', '-race', '-cover', './...'])
+const profile = profilePath()
+const coverageRun = run('go', [
+  'test',
+  '-race',
+  '-covermode=atomic',
+  `-coverprofile=${profile}`,
+  './...',
+])
 const lintRun = run('golangci-lint', ['run', './...'])
 
 interface GoEvent {
@@ -64,17 +71,6 @@ const assertProven = async (id: string): Promise<void> => {
     assert.equal(found.get(name), 'pass', `${id}: ${name} did not run and pass. ${stderr}`)
   }
   assert.ok((provenBy[id] ?? []).length > 0, `${id} names no Go test`)
-}
-
-const assertCoverage = (stdout: string): void => {
-  const measured = [...stdout.matchAll(/^ok\s+(\S+).*coverage: ([\d.]+)% of statements/gm)]
-  assert.ok(measured.length > 0, `no coverage figures in:\n${stdout}`)
-  for (const [, name, percent] of measured) {
-    if (name === `${modulePrefix}cmd/guard`) continue
-    const serverless = process.env.BAORI_STORE_POSTGRES_URL === undefined
-    if (name === `${modulePrefix}internal/store/postgres` && serverless) continue
-    assert.ok(Number(percent) >= coverageFloor, `${name ?? ''} is at ${percent ?? ''}%`)
-  }
 }
 
 const readTags = (): Record<string, string[]> => {
@@ -180,7 +176,8 @@ void test('AC-20: lint reports zero issues and every package but main is at 95% 
   assert.match(lint.stdout, /0 issues/)
   const suite = await coverageRun
   assert.equal(suite.failed, false, `go test failed:\n${suite.stdout}${suite.stderr}`)
-  assertCoverage(suite.stdout)
+  const { status, out } = floorOf(profile)
+  assert.equal(status, 0, out)
 })
 
 void test('AC-21: a client starts a run, follows it through the approval and sees completed or a decline', async () => {

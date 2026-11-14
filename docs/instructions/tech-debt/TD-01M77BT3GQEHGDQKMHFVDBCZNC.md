@@ -22,3 +22,7 @@ closed_reason: null
 ## What
 
 A high-risk approval is answered on the console run page only, and a channel answer to one is refused. Re-confirming the identity of the person who answers a high-risk approval waits for the sign-in package.
+
+## Rating
+
+Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.

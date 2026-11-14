@@ -1,5 +1,5 @@
 /** How long one memory keeps a record after its last write, in the environment the build runs for. */
-export interface MemoryRetention {
+interface MemoryRetention {
   readonly keepDays: number
 }
 

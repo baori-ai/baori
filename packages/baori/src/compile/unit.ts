@@ -15,6 +15,8 @@ export interface Unit {
   readonly outcomes: Outcomes
   readonly prefix: string
   readonly sub: boolean
+  /** The class file of the top agent, relative to the project root. */
+  readonly file: string
 }
 
 /** One line of the flow, named: its id, title and the class it uses. */

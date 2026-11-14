@@ -30,3 +30,7 @@ Once a live driver sends requests, the host list is the only fence.
 ## Fix
 
 Route every live driver's requests through Table.Transport, resolve and pin addresses, and add per-connection timeouts, retries and idempotency.
+
+## Rating
+
+Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.

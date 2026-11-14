@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -106,7 +107,8 @@ func (s *brokenStore) SaveOutbox(message store.Message) error {
 
 func (b *bench) engineOver(s store.Store) *engine.Engine {
 	return engine.New(engine.Options{
-		Store: s, Worker: b.stub, Hub: b.hub, IDs: b.ids, Clock: instantClock{},
+		Approvers: approverstest.Shop(),
+		Store:     s, Worker: b.stub, Hub: b.hub, IDs: b.ids, Clock: instantClock{},
 		Logger: discardLogger(),
 	})
 }

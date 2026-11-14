@@ -44,7 +44,7 @@ export interface DotPose extends Placed {
 }
 
 /** The dot's box at camera scale 1, in drawing units: the floor below keeps it readable. */
-export const DOT_BOX = 22
+const DOT_BOX = 22
 const EMPTY = 0.2
 const LEVEL_DELAY = 40
 const RIPPLE_GROWTH = 1.2

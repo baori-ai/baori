@@ -47,6 +47,7 @@ interface Answer {
   readonly revision: number
   readonly change?: Readonly<Record<string, unknown>>
   readonly comment?: string
+  readonly by: string
 }
 
 export interface Settlement {
@@ -112,11 +113,7 @@ export function createApi(transport: Transport, hold: KeyHold = new KeyHold()): 
     start: async (agent, input) =>
       (await post<{ runId: string }>('/api/runs', { agent, input })).runId,
     answer: async (id, answer) => {
-      await post(`/api/approvals/${encodeURIComponent(id)}`, {
-        ...answer,
-        by: LOCAL_DEVELOPER,
-        via: 'view',
-      })
+      await post(`/api/approvals/${encodeURIComponent(id)}`, { ...answer, via: 'view' })
     },
     settle: async (runId, settlement) => {
       await post(`/api/parked/${encodeURIComponent(runId)}`, {

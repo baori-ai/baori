@@ -21,8 +21,8 @@ void test('AC-11: order-status reads the order and nightly-report has one code s
   )
 })
 
-void test('AC-11: the nightly report counts on fakes with no network', () => {
-  assert.deepEqual(new CountRefunds().run(), { count: 0 })
+void test('AC-11: the nightly report counts on fakes with no network', async () => {
+  assert.deepEqual(await new CountRefunds().run(), { count: 0 })
 })
 
 void test('FR-80, AC-11: refund is routed on http, mcp and a signed Zendesk webhook, order-status public, the report daily', () => {

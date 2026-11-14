@@ -199,6 +199,7 @@ void test('AC-9: under reduced motion no animation runs and the hold stays legib
 })
 
 void test('FR-53: the real guard refusing an amount reads as the rule, with no prefix or id', async () => {
+  await page.fill('#answer-by', 'sara')
   await page.fill('#change-amount', '99999')
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
   await page.waitForSelector('[data-refused]')
@@ -296,6 +297,9 @@ void test('AC-8: the flow is done once by keyboard alone', async () => {
     await keyboard.keyboard.press('Tab')
     assert.equal(await keyboard.evaluate(() => document.activeElement?.id), 'answer-comment')
     await keyboard.keyboard.type('Partial refund')
+    await keyboard.keyboard.press('Tab')
+    assert.equal(await keyboard.evaluate(() => document.activeElement?.id), 'answer-by')
+    await keyboard.keyboard.type('sara')
     await keyboard.keyboard.press('Tab')
     assert.equal(await focusedText(keyboard), 'Approve')
     await keyboard.keyboard.press('Enter')

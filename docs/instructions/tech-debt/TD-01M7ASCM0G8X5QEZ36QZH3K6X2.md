@@ -1,7 +1,7 @@
 ---
 id: "TD-01M7ASCM0G8X5QEZ36QZH3K6X2"
 title: "Notion reads only a page's first hundred blocks, with no child blocks"
-kind: "gap"
+kind: "follow-up"
 severity: "medium"
 status: "open"
 files:
@@ -31,3 +31,7 @@ A help article longer than a hundred blocks, or one that keeps its answers in to
 ## Fix
 
 Let the source read block page through the block list with `next_cursor` and read the children of a block whose `has_children` is true, within a bound on calls per page. Replace the pinning test in `packages/connector-notion/test/package.test.js` with one that proves the whole page is read.
+
+## Rating
+
+Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.

@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
 // Harness makes the driver under test. Restart opens the same store again after the process stopped; it is nil for a
@@ -51,7 +52,7 @@ func bodyOf(topic string) wire.Body {
 	}}
 }
 
-func put(t *testing.T, d wire.Driver, key wire.Key, expected int, expires *time.Time) wire.PutResult {
+func put(t suite.T, d wire.Driver, key wire.Key, expected int, expires *time.Time) wire.PutResult {
 	t.Helper()
 	result, err := d.PutIfVersion(context.Background(), wire.Put{
 		Key: key, Expected: expected, Expires: expires,
@@ -66,22 +67,27 @@ func put(t *testing.T, d wire.Driver, key wire.Key, expected int, expires *time.
 // Driver runs the nine driver checks.
 func Driver(t *testing.T, h Harness) {
 	t.Helper()
-	t.Run("1 what is put comes back unchanged with its version", func(t *testing.T) { putComesBack(t, h.Fresh()) })
-	t.Run("2 of two writers on one version exactly one wins", func(t *testing.T) { oneWriterWins(t, h.Fresh()) })
-	t.Run("3 two tenants never see each other's records", func(t *testing.T) { tenantsApart(t, h.Fresh()) })
-	t.Run("4 delete subject removes everything about it in its tenant only", func(t *testing.T) {
-		deleteSubject(t, h.Fresh())
-	})
-	t.Run("5 list subject returns everything about it in its tenant only", func(t *testing.T) {
-		listSubject(t, h.Fresh())
-	})
-	t.Run("6 scan expired returns only what is past its date", func(t *testing.T) { scanExpired(t, h.Fresh()) })
-	t.Run("7 count is correct per memory and per tenant", func(t *testing.T) { counted(t, h.Fresh()) })
-	t.Run("8 a durable driver keeps everything across a restart", func(t *testing.T) { restarted(t, h) })
-	t.Run("9 the driver never receives a personal field in clear", func(t *testing.T) { neverClear(t, h.Fresh()) })
+	driverAll(suite.Of(t), h)
 }
 
-func putComesBack(t *testing.T, d wire.Driver) {
+func driverAll(t suite.T, h Harness) {
+	t.Helper()
+	t.Run("1 what is put comes back unchanged with its version", func(t suite.T) { putComesBack(t, h.Fresh()) })
+	t.Run("2 of two writers on one version exactly one wins", func(t suite.T) { oneWriterWins(t, h.Fresh()) })
+	t.Run("3 two tenants never see each other's records", func(t suite.T) { tenantsApart(t, h.Fresh()) })
+	t.Run("4 delete subject removes everything about it in its tenant only", func(t suite.T) {
+		deleteSubject(t, h.Fresh())
+	})
+	t.Run("5 list subject returns everything about it in its tenant only", func(t suite.T) {
+		listSubject(t, h.Fresh())
+	})
+	t.Run("6 scan expired returns only what is past its date", func(t suite.T) { scanExpired(t, h.Fresh()) })
+	t.Run("7 count is correct per memory and per tenant", func(t suite.T) { counted(t, h.Fresh()) })
+	t.Run("8 a durable driver keeps everything across a restart", func(t suite.T) { restarted(t, h) })
+	t.Run("9 the driver never receives a personal field in clear", func(t suite.T) { neverClear(t, h.Fresh()) })
+}
+
+func putComesBack(t suite.T, d wire.Driver) {
 	t.Helper()
 	key := keyOf(tenantA, notes, "d1")
 	stored := put(t, d, key, 0, nil)
@@ -95,7 +101,7 @@ func putComesBack(t *testing.T, d wire.Driver) {
 // writerRounds is how many times the writers race, every round on a fresh key behind one barrier.
 const writerRounds = 100
 
-func oneWriterWins(t *testing.T, d wire.Driver) {
+func oneWriterWins(t suite.T, d wire.Driver) {
 	t.Helper()
 	for round := range writerRounds {
 		key := keyOf(tenantA, notes, fmt.Sprintf("d%d", round))
@@ -106,7 +112,7 @@ func oneWriterWins(t *testing.T, d wire.Driver) {
 
 // raceWriters releases two writers on one expected version together and checks exactly one stored, the other got a
 // conflict, and the record holds the winner's body. It gives the version the winner stored.
-func raceWriters(t *testing.T, d wire.Driver, key wire.Key, expected int) int {
+func raceWriters(t suite.T, d wire.Driver, key wire.Key, expected int) int {
 	t.Helper()
 	var results [2]wire.PutResult
 	var errs [2]error
@@ -154,7 +160,7 @@ func winnerOf(results [2]wire.PutResult) (int, bool) {
 	}
 }
 
-func tenantsApart(t *testing.T, d wire.Driver) {
+func tenantsApart(t suite.T, d wire.Driver) {
 	t.Helper()
 	put(t, d, keyOf(tenantA, notes, "d1"), 0, nil)
 	if _, found, _ := d.Get(context.Background(), keyOf(tenantB, notes, "d1")); found {
@@ -170,7 +176,7 @@ func subjectOf(tenant, digest string) wire.Subject {
 	return wire.Subject{Tenant: tenant, SubjectKind: kind, SubjectDigest: digest}
 }
 
-func fill(t *testing.T, d wire.Driver) {
+func fill(t suite.T, d wire.Driver) {
 	t.Helper()
 	for _, key := range []wire.Key{
 		keyOf(tenantA, notes, "d1"), keyOf(tenantA, orders, "d1"), keyOf(tenantA, notes, "d2"),
@@ -180,7 +186,7 @@ func fill(t *testing.T, d wire.Driver) {
 	}
 }
 
-func deleteSubject(t *testing.T, d wire.Driver) {
+func deleteSubject(t suite.T, d wire.Driver) {
 	t.Helper()
 	fill(t, d)
 	removed, err := d.DeleteSubject(context.Background(), subjectOf(tenantA, "d1"))
@@ -193,7 +199,7 @@ func deleteSubject(t *testing.T, d wire.Driver) {
 	}
 }
 
-func listSubject(t *testing.T, d wire.Driver) {
+func listSubject(t suite.T, d wire.Driver) {
 	t.Helper()
 	fill(t, d)
 	listed, err := d.ListSubject(context.Background(), subjectOf(tenantA, "d1"))
@@ -207,7 +213,7 @@ func listSubject(t *testing.T, d wire.Driver) {
 	}
 }
 
-func scanExpired(t *testing.T, d wire.Driver) {
+func scanExpired(t suite.T, d wire.Driver) {
 	t.Helper()
 	past, now, future := noonOf().Add(-time.Hour), noonOf(), noonOf().Add(time.Hour)
 	put(t, d, keyOf(tenantA, notes, "old"), 0, &past)
@@ -221,7 +227,7 @@ func scanExpired(t *testing.T, d wire.Driver) {
 	}
 }
 
-func counted(t *testing.T, d wire.Driver) {
+func counted(t suite.T, d wire.Driver) {
 	t.Helper()
 	fill(t, d)
 	all, errAll := d.Count(context.Background(), wire.CountOf{Tenant: tenantA})
@@ -232,7 +238,7 @@ func counted(t *testing.T, d wire.Driver) {
 	}
 }
 
-func restarted(t *testing.T, h Harness) {
+func restarted(t suite.T, h Harness) {
 	t.Helper()
 	d := h.Fresh()
 	if !d.Declare().Durable || h.Restart == nil {
@@ -256,7 +262,7 @@ func (r *recorder) PutIfVersion(ctx context.Context, p wire.Put) (wire.PutResult
 	return r.Driver.PutIfVersion(ctx, p)
 }
 
-func neverClear(t *testing.T, d wire.Driver) {
+func neverClear(t suite.T, d wire.Driver) {
 	t.Helper()
 	seen := &recorder{Driver: d}
 	store := storeOver(t, seen, false)
@@ -272,7 +278,7 @@ func neverClear(t *testing.T, d wire.Driver) {
 	}
 }
 
-func storeOver(t *testing.T, d wire.Driver, isReal bool) *memorystep.Store {
+func storeOver(t suite.T, d wire.Driver, isReal bool) *memorystep.Store {
 	t.Helper()
 	key, err := memory.SessionKey(rand.Reader)
 	if err != nil {

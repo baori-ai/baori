@@ -28,7 +28,7 @@ export function mcpConnections(connections: Connections): string[] {
 }
 
 /** The env keys of a connection that hold no value. */
-export function unsetKeys(run: PinRun, connection: string): string[] {
+function unsetKeys(run: PinRun, connection: string): string[] {
   const set = environmentKeys(run.root, run.environment)
   return keysOf(run.connections, connection).filter((key) => !set.has(key))
 }

@@ -1,11 +1,11 @@
 // Package spend keeps the month spend record: an append-only JSON lines file, one per project, with each entry keyed by
-// agent and UTC calendar month. Every write is flushed to disk before the run goes on, one writer lock serialises
-// them, and the record is indexed by agent and month when it loads, so a budget check reads only the current month.
-// With no file it is the memory form the tests use.
+// agent and UTC calendar month. Every write is flushed to disk before the run goes on. One writer lock serialises
+// writes in this process and a lock file beside the record serialises them across processes; before it decides, a
+// book counts the lines other guards appended. The record is indexed by agent and month when it loads, so a budget
+// check reads only the current month. With no file it is the memory form the tests use.
 package spend
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -45,6 +45,7 @@ type Book struct {
 	index  map[string]*month
 	file   *os.File
 	broken error
+	shared shared
 }
 
 var _ store.Spend = (*Book)(nil)
@@ -62,9 +63,11 @@ func key(agent, name string) string {
 func (b *Book) Reserve(e store.SpendEntry, fits func(store.MonthTotal) bool) (store.MonthTotal, bool, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.broken != nil {
-		return store.MonthTotal{}, false, b.broken
+	release, err := b.ready()
+	if err != nil {
+		return store.MonthTotal{}, false, err
 	}
+	defer release()
 	total := b.at(e.Agent, e.Month).total()
 	if !fits(total) {
 		return total, false, nil
@@ -77,9 +80,11 @@ func (b *Book) Reserve(e store.SpendEntry, fits func(store.MonthTotal) bool) (st
 func (b *Book) Append(e store.SpendEntry) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.broken != nil {
-		return b.broken
+	release, err := b.ready()
+	if err != nil {
+		return err
 	}
+	defer release()
 	return b.write(e)
 }
 
@@ -106,28 +111,28 @@ func (b *Book) at(agent, name string) *month {
 	return found
 }
 
+// ready refuses a broken record, or takes the lock across processes and catches up with the other guards' lines.
+func (b *Book) ready() (func(), error) {
+	if b.broken != nil {
+		return nil, b.broken
+	}
+	return b.hold()
+}
+
 // write flushes an entry to disk, then counts it.
 func (b *Book) write(e store.SpendEntry) error {
 	e.Format = store.SpendFormat
 	if b.file != nil {
-		if err := flushed(b.file, e); err != nil {
+		line, err := json.Marshal(e)
+		if err == nil {
+			err = b.appendLine(append(line, '\n'))
+		}
+		if err != nil {
 			return fmt.Errorf("writing the spend record: %w", err)
 		}
 	}
 	b.count(e)
 	return nil
-}
-
-// flushed writes one entry as a line and syncs it to disk.
-func flushed(file *os.File, e store.SpendEntry) error {
-	line, err := json.Marshal(e)
-	if err == nil {
-		_, err = file.Write(append(line, '\n'))
-	}
-	if err == nil {
-		err = file.Sync()
-	}
-	return err
 }
 
 func (b *Book) count(e store.SpendEntry) {
@@ -147,20 +152,36 @@ func (b *Book) count(e store.SpendEntry) {
 	}
 }
 
-// Close closes the file.
+// Close closes the file and its lock.
 func (b *Book) Close() error {
 	if b.file == nil {
 		return nil
 	}
-	return b.file.Close()
+	return errors.Join(b.file.Close(), b.shared.lock.Close())
 }
 
 // Open loads the record at a path, creating it when missing. A torn last line is skipped and truncated with a warning;
 // reservations an earlier guard left open settle at their worst case, as an estimate; months older than the last twelve
 // are pruned. An entry of an unknown format version leaves the record unreadable, so every budget check reads it as
-// reached.
+// reached. It loads under the lock every guard on the same file takes.
 func Open(path string, now time.Time, logger *slog.Logger) (*Book, error) {
+	held, err := openLock(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = unlockFile(held) }()
+	b, err := load(path, now, logger)
+	if err != nil || b.file == nil {
+		_ = held.Close()
+		return b, err
+	}
+	b.shared.lock = held
+	return b, nil
+}
+
+func load(path string, now time.Time, logger *slog.Logger) (*Book, error) {
 	b := NewMemory()
+	b.shared = shared{path: path, logger: logger, write: writeSynced}
 	entries, good, err := read(path, logger)
 	if errors.Is(err, store.ErrSpendUnreadable) {
 		b.broken = err
@@ -196,10 +217,14 @@ func (b *Book) attach(path string, good int64) error {
 	if err == nil && good >= 0 {
 		err = file.Truncate(good)
 	}
+	var info os.FileInfo
+	if err == nil {
+		info, err = file.Stat()
+	}
 	if err != nil {
 		return fmt.Errorf("opening the spend record: %w", err)
 	}
-	b.file = file
+	b.file, b.shared.offset = file, info.Size()
 	return nil
 }
 
@@ -217,68 +242,6 @@ func (b *Book) settleOpen(now time.Time) error {
 		if err := b.write(held); err != nil {
 			return err
 		}
-	}
-	return nil
-}
-
-// read gives every whole entry and the length of the whole lines, or -1 when nothing was torn. Only the last line can
-// be torn by a crash; a broken line before it leaves the record unreadable.
-func read(path string, logger *slog.Logger) ([]store.SpendEntry, int64, error) {
-	data, err := os.ReadFile(filepath.Clean(path))
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, -1, nil
-	}
-	if err != nil {
-		return nil, -1, fmt.Errorf("reading the spend record: %w", err)
-	}
-	entries := []store.SpendEntry{}
-	var offset int64
-	for len(data) > 0 {
-		end := bytes.IndexByte(data, '\n')
-		var e store.SpendEntry
-		if end < 0 || json.Unmarshal(data[:end], &e) != nil {
-			if end < 0 || end == len(data)-1 {
-				logger.Warn("the spend record's last line was torn, so it is skipped and cut",
-					slog.String("path", path), slog.Int64("offset", offset))
-				return entries, offset, nil
-			}
-			return nil, -1, fmt.Errorf("%w: %s has a broken line at byte %d", store.ErrSpendUnreadable, path, offset)
-		}
-		entries = append(entries, e)
-		offset += int64(end) + 1
-		data = data[end+1:]
-	}
-	return entries, -1, nil
-}
-
-func pruned(entries []store.SpendEntry, now time.Time) []store.SpendEntry {
-	oldest := store.MonthOf(time.Date(now.UTC().Year(), now.UTC().Month()-keptMonths+1, 1, 0, 0, 0, 0, time.UTC))
-	kept := make([]store.SpendEntry, 0, len(entries))
-	for _, e := range entries {
-		if e.Month >= oldest {
-			kept = append(kept, e)
-		}
-	}
-	return kept
-}
-
-// rewrite replaces the record with the kept entries through a temporary file and a rename.
-func rewrite(path string, kept []store.SpendEntry) error {
-	temp := path + ".tmp"
-	file, err := os.OpenFile(filepath.Clean(temp), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
-	for _, e := range kept {
-		if err == nil {
-			err = flushed(file, e)
-		}
-	}
-	if file != nil {
-		err = errors.Join(err, file.Close())
-	}
-	if err == nil {
-		err = os.Rename(temp, path)
-	}
-	if err != nil {
-		return fmt.Errorf("pruning the spend record: %w", err)
 	}
 	return nil
 }

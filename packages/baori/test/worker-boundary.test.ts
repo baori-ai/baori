@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
 
 import type { RunningWorker } from '../src/worker/index.js'
@@ -119,9 +119,11 @@ void test('the flags grant no network, child process, worker thread or addons', 
   assert.equal((execArgv as string[]).filter((one) => one.startsWith('--allow-fs-write')).length, 1)
 })
 
-void test('the working directory is the project root', async () => {
-  const { cwd } = await reports()
-  assert.equal(cwd, realpathSync(shopRoot).replace(/\/$/, ''))
+void test("the working directory is the worker's snapshot of the project root", async () => {
+  const { cwd, tmpdir: scratch } = await reports()
+  assert.equal(cwd, join(dirname(String(scratch)), 'project'))
+  assert.notEqual(cwd, realpathSync(shopRoot))
+  assert.ok(existsSync(join(cwd, 'app/agents/shop/Shop.ts')))
 })
 
 void test('AC-11: a tool finds no process.send, no channel, no disconnect and no message listener', async () => {

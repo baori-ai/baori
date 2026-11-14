@@ -19,7 +19,7 @@ function normalised(owner: Owner, host: unknown): string {
 }
 
 /** The hosts of an http connection, normalised for case, a trailing dot and a default port, sorted. */
-export function hostsOf(owner: Owner, hosts: unknown): string[] {
+function hostsOf(owner: Owner, hosts: unknown): string[] {
   if (!Array.isArray(hosts) || hosts.length === 0) throw noHosts(owner.file, owner.connection)
   return [...new Set(hosts.map((host: unknown) => normalised(owner, host)))].sort()
 }

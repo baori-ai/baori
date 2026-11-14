@@ -17,17 +17,18 @@ const refunds: readonly { readonly customerId: string; readonly amount: number }
   { customerId: 'C-7', amount: 25 },
 ]
 
-/** The Acme Shop system, in process: no network, no key. */
+/** The Acme Shop system, held by the fake host: no network, no key. A tool gets each answer as a promise. */
 export const shop = {
-  order(id: string): Order | undefined {
-    return orders.find((order) => order.id === id)
+  order(id: string): Promise<Order | undefined> {
+    return Promise.resolve(orders.find((order) => order.id === id))
   },
-  customer(id: string): Customer | undefined {
-    return customers.find((customer) => customer.id === id)
+  customer(id: string): Promise<Customer | undefined> {
+    return Promise.resolve(customers.find((customer) => customer.id === id))
   },
-  recentRefunds(customerId: string): { count: number; total: number } {
+  recentRefunds(customerId: string): Promise<{ count: number; total: number }> {
     const own = refunds.filter((refund) => refund.customerId === customerId)
-    return { count: own.length, total: own.reduce((sum, refund) => sum + refund.amount, 0) }
+    const total = own.reduce((sum, refund) => sum + refund.amount, 0)
+    return Promise.resolve({ count: own.length, total })
   },
 }
 

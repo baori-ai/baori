@@ -113,15 +113,15 @@ void test('a project whose class exports no agent stops the start with the sente
   await assert.rejects(startWorker({ root, plan, port: 0 }), refusedWith('not-an-agent'))
 })
 
-void test('a child that exits answers 503 on health and an empty 500 to every later call', async () => {
+void test('FR-10: a tool that exits fails only its own call, and the next call runs in a fresh child', async () => {
   const worker = await startShop()
   const gone = await post(worker, '/execute', { path: 'exits', input: {}, context })
   assert.equal(gone.status, 500)
   assert.equal(gone.text, '')
-  assert.equal((await fetch(`${worker.url}/health`)).status, 503)
+  assert.equal((await fetch(`${worker.url}/health`)).status, 200)
   const later = await post(worker, '/map', { path: 'sorted', context })
-  assert.equal(later.status, 500)
-  assert.equal(later.text, '')
+  assert.equal(later.status, 200)
+  assert.deepEqual(later.json.input, { subject: 'Refund' })
   await worker.stop()
 })
 

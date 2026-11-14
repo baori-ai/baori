@@ -1,0 +1,58 @@
+{
+  "id": "D-01M7B25MVKV99D5ZP6G44J5GJY",
+  "category": "intake.requirement",
+  "title": "Store unreachable: a write that might be a repeat",
+  "context": "Repeat records, rate limits and spend move onto the database. When the guard restarts or the database is briefly unreachable, the guard cannot tell whether a write is a repeat or within its limit. Why it matters: refusing protects against a write that runs twice or a limit that is passed, and allowing keeps agents working during an outage. Raised by the db-expert; TD-01M75WA8BM, TD-01M75WA8Y1.",
+  "options": [
+    {
+      "option_key": "o1",
+      "label": "Refuse the write with a plain reason until the database answers, and the caller may retry (fail closed)",
+      "one_line_preview": "Refuse the write with a plain reason until the database answers, and the caller may retry (fail closed)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o2",
+      "label": "Allow the write and record that the repeat and limit checks were skipped",
+      "one_line_preview": "Allow the write and record that the repeat and limit checks were skipped",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "o1",
+  "created_at": "2026-11-13T18:19:29.011Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 9
+  },
+  "suggestion": {
+    "earlier_id": "D-01M72BBBFK3C4ERBFX4DP4SCQQ",
+    "option_key": "o1",
+    "reason": "The owner ruled that a live run is refused when the spend record cannot be read, which is failing closed. Refusing a possible repeat while the database is unreachable is the same rule applied to repeats and limits.",
+    "at": "2026-11-13T18:19:40.938Z"
+  },
+  "chosen": "o1",
+  "rationale": "Owner: refuse with a plain reason until the database answers (fail closed)",
+  "resolved_at": "2026-11-13T18:32:31.938Z",
+  "decision_id": "D-01M7B25MVKV99D5ZP6G44J5GJY",
+  "fingerprint": "sha256:82934c6fbda48d1cad6f03c317c39af6baae2591e080cf813982c3eb0c38732b",
+  "question": "Store unreachable: a write that might be a repeat",
+  "recommendation_reason": "The owner ruled that a live run is refused when the spend record cannot be read, which is failing closed. Refusing a possible repeat while the database is unreachable is the same rule applied to repeats and limits.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-11-27T18:19:29.011Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "o1",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T18:32:31.938Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: refuse with a plain reason until the database answers (fail closed)"
+  }
+}

@@ -20,3 +20,7 @@ closed_reason: null
 ## What
 
 A connector package's webhook block covers verifying inbound events only. Subscribing to the far side's events (registering the webhook with the vendor) is not built.
+
+## Rating
+
+Re-rated as follow-up (feature) by the hardening sweep 2 re-triage on 14 November 2026 (FR-26): this is a feature still to build, not hardening debt. It stays open, with its severity unchanged.

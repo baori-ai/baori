@@ -22,6 +22,8 @@ const (
 	headerKey  = "TRACKER_KEY"
 	headerVal  = "fake-header-key"
 	callMethod = "tools/call"
+
+	searchListing = `{"name":"search_issues","description":"Finds.","inputSchema":{"type":"object"}}`
 )
 
 // server is a small MCP server on loopback, reached as localhost. It keeps the headers of every request.
@@ -33,6 +35,8 @@ type server struct {
 	fail    string
 	status  int
 	address string
+	tools   string
+	down    bool
 }
 
 func (s *server) serve(w http.ResponseWriter, r *http.Request) {
@@ -47,8 +51,15 @@ func (s *server) serve(w http.ResponseWriter, r *http.Request) {
 	if message.Method == callMethod {
 		s.calls++
 	}
-	answer, fail, status := s.answer, s.fail, s.status
+	answer, fail, status, tools, down := s.answer, s.fail, s.status, s.tools, s.down
 	s.mu.Unlock()
+	if down {
+		w.WriteHeader(http.StatusBadGateway)
+		return
+	}
+	if tools == "" {
+		tools = searchListing
+	}
 	if message.Method == callMethod && status != 0 {
 		w.WriteHeader(status)
 		return
@@ -60,7 +71,7 @@ func (s *server) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	body := map[string]string{
 		"initialize": `{"protocolVersion":"` + mcp.ProtocolVersion + `"}`,
-		"tools/list": `{"tools":[{"name":"search_issues","description":"Finds.","inputSchema":{"type":"object"}}]}`,
+		"tools/list": `{"tools":[` + tools + `]}`,
 		callMethod:   answer,
 	}[message.Method]
 	if body == "" {

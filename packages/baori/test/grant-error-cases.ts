@@ -1,6 +1,6 @@
 import type { CatalogCode } from '../src/index.js'
 import { resolveConnection } from '../src/connections/resolve.js'
-import { loadProject } from '../src/project/load-project.js'
+import { runConfig } from '../src/compile/config/run-config.js'
 import { within } from './config-support.js'
 import { compileDesk } from './grant-support.js'
 
@@ -17,8 +17,11 @@ const leftover = (): Promise<unknown> =>
       'app/.keep': '',
       'baori.config.ts': `export const config = { connections: { shop: { tools: [], hosts: [] } } }\n`,
     },
-    (root) => loadProject(root),
+    (root) => runConfig(root),
   )
+
+const projectConfig = (source: string) => (): Promise<unknown> =>
+  within({ 'app/.keep': '', 'baori.config.ts': source }, (root) => runConfig(root))
 
 export const grantCases: readonly Case[] = [
   [
@@ -40,4 +43,14 @@ export const grantCases: readonly Case[] = [
   ],
   ['connection-unreachable', 'this.connection() outside a running tool', unreachable],
   ['connections-in-config', 'a connections block left in baori.config.ts (AC-17)', leftover],
+  [
+    'config-reads-env',
+    'a baori.config.ts that reads the environment (AC-19)',
+    projectConfig('export const config = { namespace: process.env.SOME_NAME }\n'),
+  ],
+  [
+    'config-not-data',
+    'a config export that is not plain data',
+    projectConfig('export const config = { namespace: new Date(0) }\n'),
+  ],
 ]

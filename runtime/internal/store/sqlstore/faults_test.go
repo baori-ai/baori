@@ -2,7 +2,9 @@ package sqlstore_test
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -94,7 +96,9 @@ func TestADocumentTheStoreCannotReadIsAnErrorNeverAnEmptyRecord(t *testing.T) {
 	exec(t, raw, `UPDATE repeats SET digest = 'x', expires = 'soon'`)
 	exec(t, raw, `UPDATE operations SET status = 'sent'`)
 	at := time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC)
+	exec(t, raw, `INSERT INTO buckets (id, full_at) VALUES ('`+bucketOf("b")+`', 'soon')`)
 	calls := map[string]error{}
+	_, calls["bucket"] = s.TakeToken(store.Take{ID: "b", Burst: 1, Now: at})
 	_, calls["runs"] = s.Runs("")
 	_, _, calls["load"] = s.LoadRun("r")
 	_, calls["events"] = s.Events("r", 0)
@@ -114,11 +118,16 @@ func TestADocumentTheStoreCannotReadIsAnErrorNeverAnEmptyRecord(t *testing.T) {
 	failed(t, calls)
 }
 
+func bucketOf(id string) string {
+	sum := sha256.Sum256([]byte(id))
+	return hex.EncodeToString(sum[:])
+}
+
 func TestAWriteTheDatabaseRefusesIsAnErrorAndNothingIsKept(t *testing.T) {
 	s, raw := seeded(t)
 	for _, table := range []string{
 		"runs", "steps", "events", "operations", "claims", "approvals", outboxTable, "repeats", "cards", "subjects",
-		"memory_records",
+		"memory_records", "buckets",
 	} {
 		for _, verb := range []string{"INSERT", "UPDATE", "DELETE"} {
 			exec(t, raw, `CREATE TRIGGER refuse_`+verb+`_`+table+` BEFORE `+verb+` ON `+table+
@@ -141,6 +150,8 @@ func TestAWriteTheDatabaseRefusesIsAnErrorAndNothingIsKept(t *testing.T) {
 	}
 	_, calls["append"] = s.AppendEvent("r", store.Event{})
 	_, calls["claim"] = s.ClaimUnique("t", []string{"k"}, "o")
+	_, _, calls["claim repeat"] = s.ClaimRepeat(store.Repeat{Scope: "s", Key: "k3"}, time.Now())
+	_, calls["take"] = s.TakeToken(store.Take{ID: "b", Burst: 1, Now: time.Now(), Spend: true})
 	_, calls["answer"] = s.AnswerApproval("ap", store.Answer{By: "a", Revision: 1, Decision: store.ApprovalApproved})
 	_, _, calls["expire"] = s.ExpireApproval("ap", time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC))
 	_, calls["first put"] = s.Memory(embedded.Name).PutIfVersion(ctx, wire.Put{Key: wire.Key{Tenant: "t2"}})

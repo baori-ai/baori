@@ -108,6 +108,7 @@ func TestAPlansDirectoryThatCannotBeReadIsReported(t *testing.T) {
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/reload", http.NoBody)
 	r.Header.Set("Authorization", devBearer)
 	r.Host = loopHost
+	r.RemoteAddr = loopPeer
 	r.Header.Set("Content-Type", jsonType)
 	w := httptest.NewRecorder()
 	api.Handler().ServeHTTP(w, r)

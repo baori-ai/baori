@@ -49,6 +49,9 @@ const openPage = async (
   const guard = await startFakeGuard({ plan, mode: 'live', ...options })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(10_000)
+  await page.addInitScript(() => {
+    sessionStorage.setItem('baori.answerer', 'sara')
+  })
   if (onClock) await page.clock.install()
   await page.goto(guard.url)
   await page.waitForSelector('.diagram')

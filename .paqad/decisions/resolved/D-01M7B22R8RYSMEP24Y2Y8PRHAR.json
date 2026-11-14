@@ -1,0 +1,67 @@
+{
+  "id": "D-01M7B22R8RYSMEP24Y2Y8PRHAR",
+  "category": "intake.requirement",
+  "title": "F1 console approval identity before sign-in",
+  "context": "F1. Sign-in for approvers does not exist yet, so an approval answered in the console only carries a typed name. Which rule should the console use so that it goes through the same role and starter checks as Slack? Why it matters: It decides whether a console answer can approve a write that its person is not allowed to approve, or that the person who started the run is approving. Grounded in: docs/instructions/tech-debt/TD-01M77BT3Z7N42MJQVF5GQ5R8T3.md",
+  "options": [
+    {
+      "option_key": "o1",
+      "label": "the console keeps the typed name and looks up that person's roles in approvers.json, so it gets the same role and starter checks as Slack",
+      "one_line_preview": "the console keeps the typed name and looks up that person's roles in approvers.json, so it gets the same role and starter checks as Slack",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o2",
+      "label": "Each console user gets their own key, and a console entry in approvers.json links that key to a person",
+      "one_line_preview": "Each console user gets their own key, and a console entry in approvers.json links that key to a person",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o3",
+      "label": "Only the typed name counts and roles are looked up by that name, with no link to a key",
+      "one_line_preview": "Only the typed name counts and roles are looked up by that name, with no link to a key",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o4",
+      "label": "Change nothing in this run and keep TD-01M77BT3Z7 open until sign-in exists",
+      "one_line_preview": "Change nothing in this run and keep TD-01M77BT3Z7 open until sign-in exists",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "o1",
+  "created_at": "2026-11-13T18:17:54.200Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 9,
+    "none_reason": "D-01M779A4WDETNKDQ2BZ3KADGND left console answers as unverified names under a TD until sign-in. This run is asked to close that TD so that every channel goes through one check path, so the earlier answer is what is being revisited."
+  },
+  "chosen": "o1",
+  "rationale": "Owner: typed name, roles from approvers.json, same checks as Slack",
+  "resolved_at": "2026-11-13T18:32:26.500Z",
+  "decision_id": "D-01M7B22R8RYSMEP24Y2Y8PRHAR",
+  "fingerprint": "sha256:b89251fa1daa16e9ba82d08d9fdbebfcea389d849e75f24e69a4c872b518fa04",
+  "question": "F1 console approval identity before sign-in",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-11-27T18:17:54.200Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "o1",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T18:32:26.500Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: typed name, roles from approvers.json, same checks as Slack"
+  }
+}

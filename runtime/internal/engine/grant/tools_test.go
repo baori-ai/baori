@@ -129,3 +129,23 @@ func TestAc41AToolOfAnApiDescriptionOrAPackageIsRefusedLiveNamingItsConnection(t
 		}
 	}
 }
+
+func TestTD01M6ZFH7QSAReadPinnedAsAWriteIsRefusedAtLoad(t *testing.T) {
+	pinnedWrite := connectorStep(createIssue, tracker, read)
+	if err := grant.ReadPinnedAsWrite(trackerTools(), pinnedWrite); !errors.Is(err, grant.ErrToolRefused) ||
+		!strings.Contains(err.Error(), "tools.json pins it as a write") {
+		t.Errorf("got %v, want the read refused", err)
+	}
+	for _, step := range []*plan.Step{
+		connectorStep(createIssue, tracker, plan.AccessWrite),
+		connectorStep("lookup-order", "shop", read),
+		connectorStep("tracker/delete-issue", tracker, read),
+	} {
+		if err := grant.ReadPinnedAsWrite(trackerTools(), step); err != nil {
+			t.Errorf("%s: got %v", step.Tool, err)
+		}
+	}
+	if err := grant.ReadPinnedAsWrite(nil, pinnedWrite); err != nil {
+		t.Errorf("no tools file: got %v", err)
+	}
+}

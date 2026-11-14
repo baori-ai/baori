@@ -3,7 +3,7 @@ import { dotPoses, type DotPose, type DotTokens } from './pose.js'
 import { ringOf, ringPose, type RingPose, type RingTokens } from './ring.js'
 import type { Leg } from './routes.js'
 
-export interface ReelBeat {
+interface ReelBeat {
   readonly kind: string
   readonly start: number
   readonly travel: number

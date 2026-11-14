@@ -3,7 +3,7 @@ id: "TD-01M6JPV7PPXEN7XQWEP5HSQ82A"
 title: "The guard loads a plan where two writes share a bound id, and the other write runs unbound if it names no approval"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/engine/approval.go"
   - "runtime/internal/plan/decode.go"
@@ -16,7 +16,7 @@ session: "185ae530-da5d-407c-b7ab-fc9502f0d005"
 created_at: "2026-11-04T07:19:47.148Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "plan.Decode refuses an approval whose binds names no write of its own plan, or a write when another write in its reach shares the id, sub-agents included (hardening sweep 2, FR-3). Tests: TestAC6AnApprovalWhoseBoundWriteSharesItsIDWithASubAgentWriteIsRefusedAtLoad, TestTD01M6JPV7PPEveryApprovalBindsExactlyOneWriteInItsReach."
 ---
 
 ## What
@@ -32,3 +32,7 @@ An approval authorises one write. The contract says "the write step this approva
 ## Follow-up
 
 Have `plan.Decode` (runtime/internal/plan/decode.go) refuse, with a sentence, a plan where an approval's `binds` could name more than one write in its reach, or names no write. That also turns the runtime failures on ambiguity into load errors.
+
+## Resolution
+
+`plan.Decode` now refuses, with a sentence naming the approval, a plan where an approval's `binds` names no write of its own plan, or names one when another write in its reach, a sub-agent's included, has the same id. No run of such a plan starts. The engine tests that pinned the runtime handling of these plans now hold the load refusal. Named tests: `TestAC6AnApprovalWhoseBoundWriteSharesItsIDWithASubAgentWriteIsRefusedAtLoad` and `TestTD01M6JPV7PPEveryApprovalBindsExactlyOneWriteInItsReach` (runtime/internal/plan/binds_test.go).

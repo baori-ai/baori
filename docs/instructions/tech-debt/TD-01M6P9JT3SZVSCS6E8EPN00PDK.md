@@ -1,6 +1,6 @@
 ---
 id: "TD-01M6P9JT3SZVSCS6E8EPN00PDK"
-title: "A sealed tool still reaches its process's read window through process.nextTick, the channel Pipe and signals"
+title: "A sealed tool can still signal the front and any process of the same user"
 kind: "gap"
 severity: "medium"
 status: "open"
@@ -47,3 +47,9 @@ The sweep before live money found no fix to build now that is not the sandbox st
 - RL-a00e puts the sandbox after the milestone.
 
 A half fix is not shipped: the limit stays stated in `packages/baori/api.md`, and nothing describes the worker as sealed against these routes.
+
+## Narrowed by hardening sweep 2 (14 November 2026): open on signals only
+
+The nextTick, read window and Pipe routes are closed: each call runs in its own sealed child, used once, so no later call is read in the process a tool ran in (TD-01M6NW5GDS2G52W9ZHA0SA4KZM, closed). Tests in `packages/baori/test/worker-sealed-attacks.test.ts` perform each route and are refused: `AC-15: a sealed tool that hooks process.nextTick hears no later /execute` and `AC-15: a sealed tool that taps the channel pipe cannot reach a later read window`.
+
+The agreed fix does not close signals, and this entry records why rather than half fixing it. `process.kill` is not gated by Node's permission model on any flag Node 25 has, so a sealed tool can still send a signal to the front and to any process of the same user. Only an operating system boundary stops that: another user, or a container. `AC-16: TD-01M6P9JT3S stays open on signals, process.kill(process.ppid, 0) still succeeds from a sealed tool` pins today's behaviour, so the day it changes the test says so. The sandbox step before live mode must put the sealed processes behind such a boundary.

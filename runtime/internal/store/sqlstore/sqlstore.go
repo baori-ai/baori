@@ -31,6 +31,8 @@ type Dialect struct {
 	Compact func(ctx context.Context, db *sql.DB) error
 	// BeforeMigrate runs before the first forward step from the version found, such as taking a backup.
 	BeforeMigrate func(ctx context.Context, found int) error
+	// HexScopes keeps a repeat scope as hex, for an engine whose text refuses the NUL a scope holds.
+	HexScopes bool
 	// Words is how the knowledge driver searches passages by words.
 	Words Words
 	// Meaning is how it searches by meaning; nil searches by words only.

@@ -2,7 +2,7 @@ import type { Io } from '../io.js'
 import { grantOf, makeStoreCommand, storeScaffoldOf, type StoreScaffold } from './class-files.js'
 
 /** The class baori make:knowledge writes: a purpose and a folder to read from. */
-export function knowledgeClassText(scaffold: StoreScaffold): string {
+function knowledgeClassText(scaffold: StoreScaffold): string {
   return [
     `import { Knowledge } from 'baori'`,
     '',
@@ -15,7 +15,7 @@ export function knowledgeClassText(scaffold: StoreScaffold): string {
 }
 
 /** The flow line to add and the grant, with where the documents go. */
-export function knowledgeFlowLines(scaffold: StoreScaffold): string[] {
+function knowledgeFlowLines(scaffold: StoreScaffold): string[] {
   const grant = grantOf(scaffold)
   return [
     `Put the documents in knowledge/${grant}/ as Markdown with headings, then search before the reply:`,

@@ -25,7 +25,7 @@ func TestAC24TheSixtyFirstCallWaitsForTheNextTokenAndThenPasses(t *testing.T) {
 	if over.Status != http.StatusTooManyRequests || over.RetrySeconds() != 1 {
 		t.Errorf("got %+v, want 429 retrying in 1 second", over)
 	}
-	if got := d.Admit(refundRoute(), door.Call{Bearer: keys.DevKey, Now: start}); !got.Passed() {
+	if got := d.Admit(refundRoute(), door.Call{Bearer: keys.DevKey, Loopback: true, Now: start}); !got.Passed() {
 		t.Errorf("another caller was limited: %+v", got)
 	}
 	other := refundRoute()

@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7B22VHZPNYMZC4WZ0QHQZA4",
+  "category": "intake.requirement",
+  "title": "F8 how the pre-push gate fails closed",
+  "context": "F8. paqad-ai update adds lines to the end of the pre-push hook, so a failed check no longer stops the push. Also, the hook lets the push through when lefthook is not installed. How should the gate fail closed? Why it matters: It decides whether a push with failing tests can still reach the server. Grounded in: docs/instructions/tech-debt/TD-01M6REMJCSJQWJV707ENGW9J4Z.md",
+  "options": [
+    {
+      "option_key": "o1",
+      "label": "keep the hooks in a tracked .githooks folder that git is pointed at, and stop the push when lefthook is missing. This closes TD-01M6REMJCS",
+      "one_line_preview": "keep the hooks in a tracked .githooks folder that git is pointed at, and stop the push when lefthook is missing. This closes TD-01M6REMJCS",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o2",
+      "label": "Only stop the push when lefthook is missing, and keep TD-01M6REMJCS open on the route where update adds to the end",
+      "one_line_preview": "Only stop the push when lefthook is missing, and keep TD-01M6REMJCS open on the route where update adds to the end",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "o1",
+  "created_at": "2026-11-13T18:17:57.568Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 9,
+    "none_reason": "No earlier answer covers how the pre-push hook fails closed."
+  },
+  "chosen": "o1",
+  "rationale": "Owner: tracked .githooks via core.hooksPath, stop the push when lefthook is missing",
+  "resolved_at": "2026-11-13T18:32:29.843Z",
+  "decision_id": "D-01M7B22VHZPNYMZC4WZ0QHQZA4",
+  "fingerprint": "sha256:373e481c02556e0666b0f2f54e89a790410eade54b29d77de2fee2316d3e7e69",
+  "question": "F8 how the pre-push gate fails closed",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-11-27T18:17:57.568Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "o1",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T18:32:29.843Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: tracked .githooks via core.hooksPath, stop the push when lefthook is missing"
+  }
+}

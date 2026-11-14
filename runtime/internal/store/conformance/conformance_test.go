@@ -1,0 +1,108 @@
+package conformance
+
+import (
+	"context"
+	"database/sql"
+	"path/filepath"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/memory/wire"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+)
+
+func opened(t *testing.T, path string) *embedded.Store {
+	t.Helper()
+	s, err := embedded.Open(context.Background(), path)
+	if err != nil {
+		t.Fatalf("opening the store: %v", err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	return s
+}
+
+func TestAC36TheStoreSuiteRunsOnAStoreThatKeepsNothing(t *testing.T) {
+	Store(t, Harness{Fresh: func(*testing.T) store.Store { return memory.New() }})
+}
+
+// onFile keeps a shared SQL store on one sqlite file, with no file lock, so a restart, a crash and a second guard each
+// open another handle on the same file.
+type onFile struct {
+	t     *testing.T
+	paths map[store.Store]string
+}
+
+func (f onFile) handle(path string) store.Store {
+	f.t.Helper()
+	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(5000)")
+	if err != nil {
+		f.t.Fatalf("opening the file: %v", err)
+	}
+	db.SetMaxOpenConns(1)
+	s, err := sqlstore.New(context.Background(), db, "file", sqlstore.Dialect{Steps: [][]string{{}, {}, {}, {}}})
+	if err != nil {
+		f.t.Fatalf("opening the store: %v", err)
+	}
+	f.t.Cleanup(func() { _ = db.Close() })
+	f.paths[s] = path
+	return s
+}
+
+func (f onFile) fresh(t *testing.T) store.Store {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "baori.db")
+	made, err := embedded.Open(context.Background(), path)
+	if err != nil {
+		t.Fatalf("making the file: %v", err)
+	}
+	_ = made.Close()
+	return f.handle(path)
+}
+
+func TestAC36TheStoreSuiteRunsOnAStoreThatKeepsItsFile(t *testing.T) {
+	f := onFile{t: t, paths: map[store.Store]string{}}
+	Store(t, Harness{
+		Fresh: f.fresh,
+		Reopen: func(_ *testing.T, s store.Store) store.Store {
+			_ = s.Close()
+			return f.handle(f.paths[s])
+		},
+		Crash:  func(_ *testing.T, s store.Store) store.Store { return f.handle(f.paths[s]) },
+		Second: func(_ *testing.T, s store.Store) store.Store { return f.handle(f.paths[s]) },
+	})
+}
+
+func TestAC36TheRetentionScanRunsOnADurableRecordsDriver(t *testing.T) {
+	held := map[wire.Driver]*embedded.Store{}
+	open := func(path string) wire.Driver {
+		s := opened(t, path)
+		d := s.Memory(embedded.Name)
+		held[d] = s
+		return d
+	}
+	Retention(t, func() wire.Driver { return open(filepath.Join(t.TempDir(), "baori.db")) },
+		func(d wire.Driver) wire.Driver {
+			s := held[d]
+			_ = s.Close()
+			return open(s.Path())
+		})
+}
+
+func TestAC36APostgresCheckIsSkippedWhenNoServerIsNamed(t *testing.T) {
+	t.Setenv(PostgresEnv, "")
+	skipped := t.Run("no server", func(t *testing.T) { PostgresURL(t) })
+	if !skipped {
+		t.Fatalf("a missing server failed the check")
+	}
+	t.Setenv(PostgresEnv, "postgres://db.example/shop")
+	if got := PostgresURL(t); got != "postgres://db.example/shop" {
+		t.Fatalf("the named server came back as %q", got)
+	}
+	t.Run("server not as needed", func(t *testing.T) {
+		SkipUnless(t, true, "kept")
+		SkipUnless(t, false, "the server has no vector extension")
+		t.Fatalf("a check whose server is not as needed ran on")
+	})
+}

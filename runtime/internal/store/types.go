@@ -124,6 +124,9 @@ type Binding struct {
 	Input       map[string]any `json:"input"`
 	// Skipped marks what a skipped approval recorded. It has no operation id: that is minted at the send.
 	Skipped bool `json:"skipped,omitempty"`
+	// Unordered names the fields the answer changed that have no order, so every later conditioned approval of the
+	// write is asked whatever its condition says.
+	Unordered []string `json:"unordered,omitempty"`
 }
 
 // Operation is the write-ahead record of one write: it exists before the request leaves.

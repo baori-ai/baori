@@ -131,7 +131,7 @@ func TestSlotJudgesAVerifiedIdentity(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			slot, err := Slot(c.approval, c.who, c.starter)
+			slot, err := Slot(c.approval, c.who, c.starter, "")
 			if slot != c.slot || !errors.Is(err, c.err) {
 				t.Errorf("got %q %v, want %q %v", slot, err, c.slot, c.err)
 			}
@@ -145,3 +145,53 @@ const (
 	slackChannel = "slack"
 	supportLead  = "support-lead"
 )
+
+func TestAC2AConsoleNameFindsItsPersonAndRolesByNameOnly(t *testing.T) {
+	f := written(t, file)
+	cases := []struct {
+		name, given, want string
+	}{
+		{"the typed name maps sara with her role", saraName, saraName},
+		{"a user id maps nobody", "U02FINANCE1", ""},
+		{"a name not in the file maps nobody", "local developer", ""},
+		{"an empty name maps nobody", "", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			who, found, err := f.Person(c.given)
+			if err != nil || who.Name != c.want || found != (c.want != "") {
+				t.Errorf("got %+v %v %v, want %q", who, found, err, c.want)
+			}
+		})
+	}
+	if who, _, _ := f.Person(saraName); len(who.Roles) != 1 || who.Roles[0] != supportLead {
+		t.Errorf("got %+v, want the support-lead role", who)
+	}
+	if _, found, err := written(t, "{").Person(saraName); found || !errors.Is(err, ErrInvalid) {
+		t.Errorf("got %v %v, want nobody and ErrInvalid", found, err)
+	}
+}
+
+func TestSlotHonoursAWantedSlotAndKeepsTheOpenSlotOfAnApprovalNamingNone(t *testing.T) {
+	both := store.Approval{Approvers: []string{supportLead, financeRole}, Count: 1}
+	chief := Identity{Name: "chief", Roles: []string{supportLead, financeRole}}
+	if slot, err := Slot(both, chief, events.Actor{}, financeRole); slot != financeRole || err != nil {
+		t.Errorf("got %q %v, want the wanted finance slot", slot, err)
+	}
+	sara := Identity{Name: saraName, Roles: []string{supportLead}}
+	if _, err := Slot(both, sara, events.Actor{}, financeRole); !errors.Is(err, ErrIneligible) {
+		t.Errorf("got %v, want a wanted slot outside her roles refused", err)
+	}
+	if slot, err := Slot(both, sara, events.Actor{}, "nobody"); slot != "nobody" || err != nil {
+		t.Errorf("got %q %v, want a slot the approval lacks left for the store", slot, err)
+	}
+	open := store.Approval{Count: 1}
+	anyone := Identity{Name: "anyone"}
+	if slot, err := Slot(open, anyone, events.Actor{}, ""); slot != "" || err != nil {
+		t.Errorf("got %q %v, want the open slot kept", slot, err)
+	}
+	starter := events.Actor{Kind: events.ActorKey, Name: anyone.Name}
+	if _, err := Slot(open, anyone, starter, ""); !errors.Is(err, ErrStarter) {
+		t.Errorf("got %v, want the starter refused on an open slot", err)
+	}
+}

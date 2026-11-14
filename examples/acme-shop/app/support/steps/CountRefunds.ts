@@ -9,8 +9,9 @@ export class CountRefunds extends CodeStep {
   readonly title = 'Count the returned orders'
   readonly output = z.object({ count: z.number() })
 
-  run(): { count: number } {
+  async run(): Promise<{ count: number }> {
     const ids = ['A-1001', 'A-1002', 'A-1003', 'A-1004', 'A-1005']
-    return { count: ids.filter((id) => shop.order(id)?.status === 'returned').length }
+    const orders = await Promise.all(ids.map((id) => shop.order(id)))
+    return { count: orders.filter((order) => order?.status === 'returned').length }
   }
 }

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7B22TQKNSS0W9XDKNMRCVTF",
+  "category": "intake.requirement",
+  "title": "Gap 2 guard with no database",
+  "context": "Gap 2. When the guard runs without a database, what should it do about repeat requests, rate limits and the monthly spend? Why it matters: Without a database, a restart forgets repeats and limits, so a retried write could run twice. Grounded in: docs/instructions/tech-debt/TD-01M72PCRCWXSQ1PYTMCN4CBTCE.md",
+  "options": [
+    {
+      "option_key": "o1",
+      "label": "keep working as today, keep the spend file safe with a lock, and print a clear warning at start",
+      "one_line_preview": "keep working as today, keep the spend file safe with a lock, and print a clear warning at start",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o2",
+      "label": "Refuse to start a live guard without a database. Fake mode keeps working",
+      "one_line_preview": "Refuse to start a live guard without a database. Fake mode keeps working",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o3",
+      "label": "Keep working as today with no warning",
+      "one_line_preview": "Keep working as today with no warning",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "o1",
+  "created_at": "2026-11-13T18:17:56.724Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 9,
+    "none_reason": "D-01M72BBBFK3C4ERBFX4DP4SCQQ refuses a live run when the spend record is unreadable, and D-01M75SREX0WG5RPCMVJ612CP0Q accepted in-memory repeats as a TD. Neither says what a guard with no database does once a store exists."
+  },
+  "chosen": "o1",
+  "rationale": "Owner: work as today, lock the spend file, warn at start",
+  "resolved_at": "2026-11-13T18:32:29.005Z",
+  "decision_id": "D-01M7B22TQKNSS0W9XDKNMRCVTF",
+  "fingerprint": "sha256:11d9afef492c6ffa523d9a010eb0fe7c34cdf462a29b5bb51bd14575cfd49eec",
+  "question": "Gap 2 guard with no database",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-11-27T18:17:56.724Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "o1",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T18:32:29.005Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: work as today, lock the spend file, warn at start"
+  }
+}

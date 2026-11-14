@@ -7,7 +7,7 @@ import { toolsUnreadable } from '../errors/connectors/fakes.js'
 import { pinnedFolder } from './mcp/pin-file.js'
 
 /** The compiled connector tools, relative to the project root. */
-export const compiledToolsFile = '.baori/tools.json'
+const compiledToolsFile = '.baori/tools.json'
 
 /**
  * The two things under .baori the worker's sealed process may read: the compiled connector tools

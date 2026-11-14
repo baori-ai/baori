@@ -11,7 +11,7 @@ export class RecentRefunds extends Tool {
   readonly input = z.object({ customerId: z.string() })
   readonly output = z.object({ count: z.number(), total: z.number() })
 
-  run({ customerId }: In<this>): { count: number; total: number } {
+  run({ customerId }: In<this>): Promise<{ count: number; total: number }> {
     return this.connection<Shop>('shop').recentRefunds(customerId)
   }
 }

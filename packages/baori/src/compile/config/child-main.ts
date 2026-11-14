@@ -12,6 +12,8 @@ import {
 import { takeApprovers, type ApproverSpecs } from '../../approvers/define-approvers.js'
 import { takeStore } from '../../store/define-store.js'
 import { keysOf } from './keys-of.js'
+import { projectConfigFile, readProjectConfig } from './project-config.js'
+import type { BaoriConfig } from '../../project/define-config.js'
 import { compileConnections, type Declared } from '../../connections/compile-connections.js'
 import { takeConnections } from '../../connections/define-connections.js'
 import { openConfig, takeReads } from '../../connections/env.js'
@@ -50,6 +52,8 @@ export interface ConfigCompiled {
   readonly store?: unknown
   /** The compiled .baori/store.json, filled in by the parent. */
   readonly compiledStore?: StoreChoice
+  /** The config export of baori.config.ts, read here with no environment. */
+  readonly project?: BaoriConfig
 }
 
 /** Why the child stopped: the file, and the catalog code when the framework raised it. */
@@ -152,6 +156,8 @@ export async function runConfigChild(request: ConfigRequest): Promise<string> {
       picked = pick(picked, loaded)
       others.push(...loaded.others)
     }
+    file = projectConfigFile
+    const project = await readProjectConfig(request.root)
     file = 'config/'
     checkNames(declared)
     const connections = compileConnections(declared)
@@ -161,6 +167,7 @@ export async function runConfigChild(request: ConfigRequest): Promise<string> {
       keys,
       ...(models && { models }),
       ...picked,
+      ...(project && { project }),
     }
     const answer: ConfigAnswer = { compiled }
     return JSON.stringify(answer)

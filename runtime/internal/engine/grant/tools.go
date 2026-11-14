@@ -89,3 +89,17 @@ func ToolRefusal(tools *connections.Tools, s *plan.Step, input any) error {
 	}
 	return InputRefusal(s.Tool, found, input)
 }
+
+// ReadPinnedAsWrite refuses a connector tool step declared as a read whose tool the pins in tools.json declare a write:
+// such a step would write while every approval around it treats it as a read. The guard owns the live route, so it
+// refuses the step at load as well as at the call, and nothing is sent.
+func ReadPinnedAsWrite(tools *connections.Tools, s *plan.Step) error {
+	if !IsConnector(s) || s.Access == plan.AccessWrite || tools == nil {
+		return nil
+	}
+	if found, ok := tools.Find(s.Tool); ok && found.Access == plan.AccessWrite {
+		return fmt.Errorf("%w: the plan runs tool %s as a read, and tools.json pins it as a write, so it never runs. %s",
+			ErrToolRefused, s.Tool, buildAgain)
+	}
+	return nil
+}

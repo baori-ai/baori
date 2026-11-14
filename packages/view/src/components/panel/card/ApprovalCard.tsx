@@ -6,6 +6,7 @@ import type { Answering } from '../../../hooks/use-actions.js'
 import { useAnswerForm } from '../../../hooks/use-answer-form.js'
 import type { PendingRow } from '../../../state/run-rows.js'
 import type { ApprovalState } from '../../../state/run-state.js'
+import { AnswererField } from '../AnswererField.js'
 import { BoundWritePart } from './BoundWritePart.js'
 import { CardButtons } from './CardButtons.js'
 import { CardHead } from './CardHead.js'
@@ -30,11 +31,7 @@ export interface ApprovalCardProps {
 
 export const ApprovalCard = (props: ApprovalCardProps): ReactElement => {
   const { approval, pending, condition, binds, refused, answering, takeFocus, clock } = props
-  const { typed, comment, setField, setComment, send } = useAnswerForm(
-    approval,
-    pending,
-    props.onAnswer,
-  )
+  const form = useAnswerForm(approval, pending, props.onAnswer)
   return (
     <section className="card" data-card="approval" aria-label="Approval">
       <CardHead takeFocus={takeFocus} condition={condition} />
@@ -45,21 +42,22 @@ export const ApprovalCard = (props: ApprovalCardProps): ReactElement => {
         <ChangeField
           key={field}
           field={field}
-          value={typed[field] ?? ''}
-          onChange={setField(field)}
+          value={form.typed[field] ?? ''}
+          onChange={form.setField(field)}
         />
       ))}
-      <CommentField value={comment} onChange={setComment} />
+      <CommentField value={form.comment} onChange={form.setComment} />
+      <AnswererField value={form.name} problem={form.nameProblem} onChange={form.setName} />
       {refused === undefined ? null : (
         <CardRefusal refused={refused} onFreshRead={props.onFreshRead} />
       )}
       <CardButtons
         closed={pending === undefined || answering}
         onApprove={() => {
-          send('approved')
+          form.send('approved')
         }}
         onDecline={() => {
-          send('declined')
+          form.send('declined')
         }}
       />
     </section>

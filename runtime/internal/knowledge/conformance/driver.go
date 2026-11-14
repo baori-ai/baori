@@ -11,6 +11,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/knowledge"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
 // Harness makes the driver under test. Restart opens the same store again after the process stopped; it is nil for a
@@ -52,7 +53,7 @@ func about(document wire.Document, digest string) wire.Document {
 	return document
 }
 
-func stored(t *testing.T, d wire.Driver, tenant string, documents ...wire.Document) {
+func stored(t suite.T, d wire.Driver, tenant string, documents ...wire.Document) {
 	t.Helper()
 	for _, document := range documents {
 		if _, _, err := d.StoreDocument(context.Background(), tenant, document); err != nil {
@@ -61,7 +62,7 @@ func stored(t *testing.T, d wire.Driver, tenant string, documents ...wire.Docume
 	}
 }
 
-func words(t *testing.T, d wire.Driver, tenant, set, asked, digest string) []wire.Passage {
+func words(t suite.T, d wire.Driver, tenant, set, asked, digest string) []wire.Passage {
 	t.Helper()
 	search := wire.Search{Tenant: tenant, Set: set, Words: asked, Limit: 50}
 	if digest != "" {
@@ -77,35 +78,40 @@ func words(t *testing.T, d wire.Driver, tenant, set, asked, digest string) []wir
 // Driver runs the ten driver checks.
 func Driver(t *testing.T, h Harness) {
 	t.Helper()
-	t.Run("1 what is stored comes back whole with address, source, data class and version", func(t *testing.T) {
-		whole(t, h.Fresh())
-	})
-	t.Run("2 a new version replaces the old passages and leaves nothing behind", func(t *testing.T) {
-		replaced(t, h.Fresh())
-	})
-	t.Run("3 delete document removes all its passages in its tenant only", func(t *testing.T) {
-		deleteDocument(t, h.Fresh())
-	})
-	t.Run("4 delete subject removes every document about it in its tenant only", func(t *testing.T) {
-		deleteSubject(t, h.Fresh())
-	})
-	t.Run("5 two tenants never see each other's passages in any search", func(t *testing.T) { apart(t, h.Fresh()) })
-	t.Run("6 search by words finds a passage holding the words and scores it", func(t *testing.T) {
-		scored(t, h.Fresh())
-	})
-	t.Run("7 a driver that does not declare search by meaning is never asked", func(t *testing.T) {
-		neverMeaning(t, h.Fresh())
-	})
-	t.Run("8 a subject filter returns only that subject's passages", func(t *testing.T) { filtered(t, h.Fresh()) })
-	t.Run("9 list and count are correct per set, per source and per tenant", func(t *testing.T) {
-		listed(t, h.Fresh())
-	})
-	t.Run("10 a durable driver keeps everything across a restart", func(t *testing.T) { restarted(t, h) })
-	t.Run("11 hostile search text neither fails nor widens the search", func(t *testing.T) { hostile(t, h.Fresh()) })
-	t.Run("12 a search gives at most the limit it is asked for", func(t *testing.T) { limited(t, h.Fresh()) })
+	driverAll(suite.Of(t), h)
 }
 
-func whole(t *testing.T, d wire.Driver) {
+func driverAll(t suite.T, h Harness) {
+	t.Helper()
+	t.Run("1 what is stored comes back whole with address, source, data class and version", func(t suite.T) {
+		whole(t, h.Fresh())
+	})
+	t.Run("2 a new version replaces the old passages and leaves nothing behind", func(t suite.T) {
+		replaced(t, h.Fresh())
+	})
+	t.Run("3 delete document removes all its passages in its tenant only", func(t suite.T) {
+		deleteDocument(t, h.Fresh())
+	})
+	t.Run("4 delete subject removes every document about it in its tenant only", func(t suite.T) {
+		deleteSubject(t, h.Fresh())
+	})
+	t.Run("5 two tenants never see each other's passages in any search", func(t suite.T) { apart(t, h.Fresh()) })
+	t.Run("6 search by words finds a passage holding the words and scores it", func(t suite.T) {
+		scored(t, h.Fresh())
+	})
+	t.Run("7 a driver that does not declare search by meaning is never asked", func(t suite.T) {
+		neverMeaning(t, h.Fresh())
+	})
+	t.Run("8 a subject filter returns only that subject's passages", func(t suite.T) { filtered(t, h.Fresh()) })
+	t.Run("9 list and count are correct per set, per source and per tenant", func(t suite.T) {
+		listed(t, h.Fresh())
+	})
+	t.Run("10 a durable driver keeps everything across a restart", func(t suite.T) { restarted(t, h) })
+	t.Run("11 hostile search text neither fails nor widens the search", func(t suite.T) { hostile(t, h.Fresh()) })
+	t.Run("12 a search gives at most the limit it is asked for", func(t suite.T) { limited(t, h.Fresh()) })
+}
+
+func whole(t suite.T, d wire.Driver) {
 	t.Helper()
 	document := documentOf(policies, "folder", "refunds.md", "digital goods get a refund within 14 days")
 	stored(t, d, tenantA, document)
@@ -120,7 +126,7 @@ func whole(t *testing.T, d wire.Driver) {
 	}
 }
 
-func replaced(t *testing.T, d wire.Driver) {
+func replaced(t suite.T, d wire.Driver) {
 	t.Helper()
 	stored(t, d, tenantA, documentOf(policies, "folder", "refunds.md", "the old refund text"))
 	newer := documentOf(policies, "folder", "refunds.md", "the new refund text")
@@ -132,7 +138,7 @@ func replaced(t *testing.T, d wire.Driver) {
 	}
 }
 
-func deleteDocument(t *testing.T, d wire.Driver) {
+func deleteDocument(t suite.T, d wire.Driver) {
 	t.Helper()
 	document := documentOf(policies, "folder", "refunds.md", "refund within 14 days")
 	stored(t, d, tenantA, document)
@@ -144,7 +150,7 @@ func deleteDocument(t *testing.T, d wire.Driver) {
 	}
 }
 
-func deleteSubject(t *testing.T, d wire.Driver) {
+func deleteSubject(t suite.T, d wire.Driver) {
 	t.Helper()
 	stored(t, d, tenantA, about(documentOf(contract, "drive", "c42.md", "refund contract"), "d42"),
 		about(documentOf(contract, "drive", "c42b.md", "refund annex"), "d42"),
@@ -159,7 +165,7 @@ func deleteSubject(t *testing.T, d wire.Driver) {
 	}
 }
 
-func apart(t *testing.T, d wire.Driver) {
+func apart(t suite.T, d wire.Driver) {
 	t.Helper()
 	stored(t, d, tenantA, documentOf(policies, "folder", "refunds.md", "refund within 14 days"))
 	if found := words(t, d, tenantB, policies, "refund", ""); len(found) != 0 {
@@ -167,7 +173,7 @@ func apart(t *testing.T, d wire.Driver) {
 	}
 }
 
-func scored(t *testing.T, d wire.Driver) {
+func scored(t suite.T, d wire.Driver) {
 	t.Helper()
 	stored(t, d, tenantA, documentOf(policies, "folder", "refunds.md", "digital goods get a refund"),
 		documentOf(policies, "folder", "delivery.md", "orders ship in two days"))
@@ -180,7 +186,7 @@ func scored(t *testing.T, d wire.Driver) {
 // meaningless fails a test that asks it for a search by meaning.
 type meaningless struct {
 	wire.Driver
-	t *testing.T
+	t suite.T
 }
 
 func (m meaningless) SearchMeaning(context.Context, wire.Search) ([]wire.Passage, error) {
@@ -188,7 +194,7 @@ func (m meaningless) SearchMeaning(context.Context, wire.Search) ([]wire.Passage
 	return nil, nil
 }
 
-func neverMeaning(t *testing.T, d wire.Driver) {
+func neverMeaning(t suite.T, d wire.Driver) {
 	t.Helper()
 	if d.Declare().Abilities.Meaning {
 		t.Skip("the driver declares search by meaning; its nearest passages are checked by its own suite")
@@ -202,7 +208,7 @@ func neverMeaning(t *testing.T, d wire.Driver) {
 	}
 }
 
-func filtered(t *testing.T, d wire.Driver) {
+func filtered(t suite.T, d wire.Driver) {
 	t.Helper()
 	stored(t, d, tenantA, about(documentOf(contract, "drive", "c42.md", "refund contract"), "d42"),
 		about(documentOf(contract, "drive", "c43.md", "refund contract"), "d43"))
@@ -211,7 +217,7 @@ func filtered(t *testing.T, d wire.Driver) {
 	}
 }
 
-func listed(t *testing.T, d wire.Driver) {
+func listed(t suite.T, d wire.Driver) {
 	t.Helper()
 	stored(t, d, tenantA, documentOf(policies, "folder", "refunds.md", "refund"),
 		documentOf(policies, "drive", "returns.md", "returns"), documentOf(contract, "drive", "c42.md", "contract"))
@@ -226,7 +232,7 @@ func listed(t *testing.T, d wire.Driver) {
 	}
 }
 
-func restarted(t *testing.T, h Harness) {
+func restarted(t suite.T, h Harness) {
 	t.Helper()
 	d := h.Fresh()
 	skipUnlessDurable(t, d.Declare().Durable && h.Restart != nil)
@@ -236,7 +242,7 @@ func restarted(t *testing.T, h Harness) {
 	}
 }
 
-func skipUnlessDurable(t *testing.T, durable bool) {
+func skipUnlessDurable(t suite.T, durable bool) {
 	t.Helper()
 	if !durable {
 		t.Skip("skipped: not durable")

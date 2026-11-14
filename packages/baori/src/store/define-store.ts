@@ -9,7 +9,7 @@ export interface StoreSpec {
 }
 
 /** The one file the store is chosen in. */
-export const storeFile = 'config/store.ts'
+const storeFile = 'config/store.ts'
 
 const recorded: unknown[] = []
 

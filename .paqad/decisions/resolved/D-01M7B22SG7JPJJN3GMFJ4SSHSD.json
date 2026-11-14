@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7B22SG7JPJJN3GMFJ4SSHSD",
+  "category": "intake.requirement",
+  "title": "F4 fakes outside the tool process",
+  "context": "F4. To stop a sealed tool from faking replies or reaching the window it reads from, fakes would run outside the tool's own process. Each call would get one fresh sealed child, and fakes would answer asynchronously in plain JSON. Fakes that answer at once, or that answer with something other than JSON, would break. Go ahead? Why it matters: It closes two sealing items but changes how project fakes must be written. The signal route may still stay open with its reason recorded. Grounded in: docs/instructions/tech-debt/TD-01M6NW5GDS2G52W9ZHA0SA4KZM.md",
+  "options": [
+    {
+      "option_key": "o1",
+      "label": "move fakes out, so each call gets its own child and fakes answer asynchronously in JSON. Existing fakes are updated in this run",
+      "one_line_preview": "move fakes out, so each call gets its own child and fakes answer asynchronously in JSON. Existing fakes are updated in this run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "o2",
+      "label": "Keep TD-01M6NW5GDS and TD-01M6P9JT3S open until the sandbox step, and record why in their files",
+      "one_line_preview": "Keep TD-01M6NW5GDS and TD-01M6P9JT3S open until the sandbox step, and record why in their files",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "o1",
+  "created_at": "2026-11-13T18:17:55.464Z",
+  "status": "resolved",
+  "change": "01M7B12G3D2SGPNPD302FMZSTN",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 9,
+    "none_reason": "D-01M6P9QH9QVBRS6638PZ18JTXE accepted the nextTick route as a named limit. This run is asked to fix it, so the earlier answer does not decide how."
+  },
+  "chosen": "o1",
+  "rationale": "Owner: move fakes out, one sealed child per call, async JSON fakes",
+  "resolved_at": "2026-11-13T18:32:27.754Z",
+  "decision_id": "D-01M7B22SG7JPJJN3GMFJ4SSHSD",
+  "fingerprint": "sha256:baa92b3eed62a67680b726253678b1dd7ac005667c7e412da37fb3c0c22a547f",
+  "question": "F4 fakes outside the tool process",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7B12G3D2SGPNPD302FMZSTN",
+  "ttl_until": "2026-11-27T18:17:55.464Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "o1",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-13T18:32:27.754Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: move fakes out, one sealed child per call, async JSON fakes"
+  }
+}

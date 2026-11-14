@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/http"
 	"sync"
 	"time"
 
@@ -23,8 +24,37 @@ const (
 		"Send a new delivery id for a new delivery."
 )
 
+// Pending is the sentence for a repeat key another guard on the same store has claimed and not yet started.
+const Pending = "This key is already starting a run on another guard of this store. " +
+	"Send it again in a moment to get that run."
+
+// StoreDown is the sentence for a call the guard could not check, as its store did not answer.
+const StoreDown = "The guard cannot reach its store to check this call's repeat key or rate limit, so nothing was " +
+	"sent. Try again in a moment."
+
 // ErrOtherBody marks a repeat key sent again with a different body.
 var ErrOtherBody = errors.New("the repeat key was already used for a different body")
+
+// ErrPending marks a repeat key claimed by another guard whose run has not started yet.
+var ErrPending = errors.New("the repeat key is claimed and its run has not started yet")
+
+// ErrStoreDown marks a repeat or limit check the store did not answer, so nothing was started or sent.
+var ErrStoreDown = errors.New("the store cannot be reached")
+
+// RepeatRefused gives the status and sentence of a repeat the door refuses: 422 for another body, 409 for a key
+// another guard is starting, and 503 when the store did not answer.
+func RepeatRefused(err error, path string) (int, string, bool) {
+	switch {
+	case errors.Is(err, ErrOtherBody):
+		return http.StatusUnprocessableEntity, OtherBody(path), true
+	case errors.Is(err, ErrPending):
+		return http.StatusConflict, Pending, true
+	case errors.Is(err, ErrStoreDown):
+		return http.StatusServiceUnavailable, StoreDown, true
+	default:
+		return 0, "", false
+	}
+}
 
 // RepeatKey is one repeatable call: who and where it came from, its key, the digest of its body, and its window.
 type RepeatKey struct {
@@ -87,33 +117,41 @@ func (r *Repeats) lock(id string) func() {
 }
 
 // Once answers a repeat key with the run it started within its window, refuses it with ErrOtherBody when its body
-// differs, and otherwise starts the run. A start that fails saves nothing, so a retry starts fresh.
+// differs and with ErrPending while another guard is starting it, and otherwise claims the key on the store, starts
+// the run and fills in its id. A start that fails lets the claim go, so a retry starts fresh.
 func (r *Repeats) Once(key RepeatKey, start func() (string, error)) (Answer, error) {
 	unlock := r.lock(key.Scope + "\x00" + key.Key)
 	defer unlock()
-	found, ok, err := r.store.Repeat(key.Scope, key.Key, key.Now)
-	if err != nil {
-		return Answer{}, fmt.Errorf("reading the repeat record: %w", err)
-	}
-	if ok {
-		if found.Digest != key.Digest {
-			return Answer{}, ErrOtherBody
-		}
-		return Answer{RunID: found.RunID, Replayed: true}, nil
-	}
-	runID, err := start()
-	if err != nil {
-		return Answer{}, err
-	}
 	window := key.Window
 	if window <= 0 {
 		window = RepeatWindow
 	}
-	record := store.Repeat{
-		Scope: key.Scope, Key: key.Key, Digest: key.Digest, RunID: runID, Expires: key.Now.Add(window),
+	claim := store.Repeat{Scope: key.Scope, Key: key.Key, Digest: key.Digest, Expires: key.Now.Add(window)}
+	found, claimed, err := r.store.ClaimRepeat(claim, key.Now)
+	if err != nil {
+		return Answer{}, fmt.Errorf("%w: claiming the repeat key: %w", ErrStoreDown, err)
 	}
-	if err := r.store.SaveRepeat(record); err != nil {
+	if !claimed {
+		return replayOf(found, key)
+	}
+	runID, err := start()
+	if err != nil {
+		return Answer{}, errors.Join(err, r.store.ForgetRepeat(key.Scope, key.Key))
+	}
+	claim.RunID = runID
+	if err := r.store.SaveRepeat(claim); err != nil {
 		return Answer{RunID: runID}, fmt.Errorf("remembering the repeat record of %s: %w", runID, err)
 	}
 	return Answer{RunID: runID}, nil
+}
+
+func replayOf(found store.Repeat, key RepeatKey) (Answer, error) {
+	switch {
+	case found.Digest != key.Digest:
+		return Answer{}, ErrOtherBody
+	case found.RunID == "":
+		return Answer{}, ErrPending
+	default:
+		return Answer{RunID: found.RunID, Replayed: true}, nil
+	}
 }

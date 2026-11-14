@@ -18,18 +18,30 @@ function readReply(reply: Fields): Settled {
   return { kind: 'none' }
 }
 
-/** The calls waiting on the child. Every message from the child is untrusted. */
+/**
+ * The calls waiting on the child. Every message from the child is untrusted. A table made for one
+ * call opens only its own id, once, so a child bound to that call can settle nothing else.
+ */
 export class CallTable {
-  private next = 1
+  private next: number
   private closed = false
+  private used = false
+  private readonly once: boolean
   private readonly waiting = new Map<number, (settled: Settled) => void>()
+
+  constructor(first = 1, once = false) {
+    this.next = first
+    this.once = once
+  }
 
   /** Opens a call and gives its id with the promise of how it comes out. */
   open(): { readonly id: number; readonly settled: Promise<Settled> } {
     const id = this.next
     this.next += 1
+    const spent = this.once && this.used
+    this.used = true
     const settled = new Promise<Settled>((resolve) => {
-      if (this.closed) resolve({ kind: 'none' })
+      if (this.closed || spent) resolve({ kind: 'none' })
       else this.waiting.set(id, resolve)
     })
     return { id, settled }

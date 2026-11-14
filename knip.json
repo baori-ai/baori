@@ -2,32 +2,19 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": [
-        "test/*.test.ts",
-        "scripts/*.mjs"
-      ],
-      "project": [
-        "test/**/*.ts",
-        "scripts/**/*.mjs",
-        "!test/__fixtures__/**"
-      ],
+      "entry": ["test/*.test.ts", "scripts/*.mjs"],
+      "project": ["test/**/*.ts", "scripts/**/*.mjs", "!test/__fixtures__/**"],
       "tsx": {
         "config": [],
-        "entry": [
-          "test/*.test.ts"
-        ]
+        "entry": ["test/*.test.ts"]
+      },
+      "lefthook": {
+        "config": ["lefthook.yml", ".githooks/lefthook-run"]
       }
     },
     "packages/contract": {
-      "entry": [
-        "scripts/*.ts",
-        "test/*.test.ts"
-      ],
-      "project": [
-        "src/**/*.ts",
-        "scripts/**/*.ts",
-        "test/**/*.ts"
-      ]
+      "entry": ["scripts/*.ts", "test/*.test.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
     },
     "packages/baori": {
       "entry": [
@@ -42,49 +29,24 @@
         "test/*.test.ts",
         "test/__fixtures__/**/*.ts"
       ],
-      "project": [
-        "src/**/*.ts",
-        "test/**/*.ts"
-      ],
-      "ignoreDependencies": [
-        "@baori/view"
-      ]
+      "project": ["src/**/*.ts", "test/**/*.ts"],
+      "ignoreDependencies": ["@baori/view"]
     },
     "packages/connector-slack": {
-      "entry": [
-        "fake.js",
-        "test/*.test.js"
-      ],
-      "project": [
-        "*.js",
-        "test/*.js"
-      ]
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
     },
     "packages/connector-stripe": {
-      "entry": [
-        "fake.js",
-        "test/*.test.js"
-      ],
-      "project": [
-        "*.js",
-        "test/*.js"
-      ]
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
     },
     "packages/view": {
-      "entry": [
-        "test/*.test.ts"
-      ],
-      "project": [
-        "src/**/*.{ts,tsx}",
-        "test/**/*.ts"
-      ],
-      "ignoreDependencies": [
-        "axe-core"
-      ]
+      "entry": ["test/*.test.ts"],
+      "project": ["src/**/*.{ts,tsx}", "test/**/*.ts"],
+      "ignoreDependencies": ["axe-core"]
     },
     "examples/acme-shop": {
       "entry": [
-        "app/agents/*/*.ts",
         "app/*/agents/*/*.ts",
         "app/fakes/*.ts",
         "baori.config.ts",
@@ -92,17 +54,11 @@
         "tests/*/*.test.ts",
         "tests/*/fixtures/*.ts"
       ],
-      "project": [
-        "**/*.ts"
-      ]
+      "project": ["**/*.ts"],
+      "ignoreDependencies": ["@baori/connector-slack", "@baori/model-anthropic"]
     }
   },
-  "ignore": [
-    "packages/contract/src/types.ts"
-  ],
-  "ignoreBinaries": [
-    "go",
-    "golangci-lint",
-    "osv-scanner"
-  ]
+  "ignore": ["packages/contract/src/types.ts"],
+  "ignoreBinaries": ["go", "golangci-lint", "osv-scanner", "ffmpeg", "paqad-ai"],
+  "ignoreUnresolved": ["tap"]
 }

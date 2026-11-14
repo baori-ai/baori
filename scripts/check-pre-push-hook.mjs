@@ -4,10 +4,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
 
-const LEFTHOOK_CALL = 'call_lefthook run "pre-push" "$@"'
-const FIX =
-  'Fix: delete those lines from the hook, or run `npx lefthook install --force` to write it again. ' +
-  'See docs/instructions/tech-debt/TD-01M6REMJCSJQWJV707ENGW9J4Z.md.'
+const HAND_OVER = 'exec "$(dirname "$0")/lefthook-run" pre-push "$@"'
+const SEE = 'See docs/instructions/tech-debt/TD-01M6REMJCSJQWJV707ENGW9J4Z.md.'
 
 const hookPath = (root) => {
   const { status, stdout } = spawnSync('git', ['rev-parse', '--git-path', 'hooks/pre-push'], {
@@ -17,21 +15,26 @@ const hookPath = (root) => {
   return status === 0 ? resolve(root, stdout.trim()) : null
 }
 
-const problemIn = (path, text) => {
-  const lines = text.split(/\r?\n/)
-  const at = lines.lastIndexOf(LEFTHOOK_CALL)
-  if (at < 0) {
-    return `${path} does not run lefthook, so a failed pre-push job stops nothing. Fix: run \`npx lefthook install\`.`
+const firstCommand = (text) =>
+  text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line !== '' && !line.startsWith('#'))
+
+const problemOf = (root, path) => {
+  const tracked = resolve(root, '.githooks/pre-push')
+  if (path !== tracked) {
+    return `git runs ${path}, not the tracked .githooks/pre-push, so an append there can stop a failed pre-push job from stopping the push. Fix: run \`git config core.hooksPath .githooks\`, which npm install does. ${SEE}`
   }
-  const after = lines.slice(at + 1).filter((line) => line.trim() !== '')
-  if (after.length === 0) return null
-  const shown = after.map((line) => `  ${line}`).join('\n')
-  return `${path} holds lines after lefthook's call, and their exit status replaces lefthook's, so a failed pre-push job no longer stops the push:\n${shown}\n${FIX}`
+  if (!existsSync(path)) return `${path} is missing, so git runs no pre-push check. ${SEE}`
+  if (firstCommand(readFileSync(path, 'utf8')) !== HAND_OVER) {
+    return `${path} does not hand the push to lefthook first with \`${HAND_OVER}\`, so a failed pre-push job may not stop the push. Fix: restore it with \`git checkout -- .githooks/pre-push\`. ${SEE}`
+  }
+  return null
 }
 
 const root = resolve(process.argv[2] ?? process.cwd())
 const path = hookPath(root)
-const problem =
-  path !== null && existsSync(path) ? problemIn(path, readFileSync(path, 'utf8')) : null
+const problem = path === null ? null : problemOf(root, path)
 if (problem !== null) process.stderr.write(`${problem}\n`)
 process.exitCode = problem === null ? 0 : 1

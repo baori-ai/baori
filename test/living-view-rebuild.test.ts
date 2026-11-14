@@ -109,7 +109,7 @@ const approve = async (up: Up, runId: string): Promise<void> => {
   const answered = await fetch(`${up.view}/api/approvals/${row.id}`, {
     method: 'POST',
     headers: json,
-    body: JSON.stringify({ decision: 'approved', by: 'local developer', revision: row.revision }),
+    body: JSON.stringify({ decision: 'approved', by: 'sara', revision: row.revision }),
   })
   assert.equal(answered.status, 200)
 }
@@ -145,7 +145,8 @@ const sealedOf = (dev: Dev): number[] =>
 void test('AC-18: a rebuild keeps the guard and a held run on the old code, and the old worker then stops', async () => {
   const running = await up()
   try {
-    const guardPids = pidsUnder(running.dev.child.pid ?? 0)
+    const perCall = new Set(sealedOf(running.dev))
+    const guardPids = pidsUnder(running.dev.child.pid ?? 0).filter((pid) => !perCall.has(pid))
     const before = await digestOf(running)
     const held = await holdRun(running)
     const oldSealed = sealedOf(running.dev)
