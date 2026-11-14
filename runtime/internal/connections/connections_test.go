@@ -89,3 +89,22 @@ func TestABrokenFileIsRefusedAndAnEmptyPathReachesNothing(t *testing.T) {
 		t.Errorf("an empty path must be the empty table, got %+v and %v", empty, err)
 	}
 }
+
+func TestAc64TheGoSignInAgreesWithTheContractOnRevokeQueryExpiryAndEndUser(t *testing.T) {
+	body := `{"format":1,"connections":{"cal":{"driver":"cal","settings":{},"env":[],"endUser":true,` +
+		`"signIn":{"kind":"person","authorize":"https://a.example/auth","token":"https://a.example/token",` +
+		`"scopes":["read"],"revoke":"https://a.example/revoke","query":"access_token","expires":1800}}}}`
+	table, err := connections.Parse([]byte(body))
+	if err != nil {
+		t.Fatalf("an end-user person connection must parse, got %v", err)
+	}
+	cal := table.Connections["cal"]
+	in := cal.SignIn
+	if !cal.EndUser || in.Revoke != "https://a.example/revoke" || in.Query != "access_token" || in.Expires != 1800 {
+		t.Fatalf("the sign-in must carry every declared field, got %+v", cal)
+	}
+	keyed := strings.Replace(body, `"kind":"person"`, `"kind":"key"`, 1)
+	if _, err := connections.Parse([]byte(keyed)); !errors.Is(err, connections.ErrInvalid) {
+		t.Fatalf("an end-user mark without a person sign-in must be refused, got %v", err)
+	}
+}
