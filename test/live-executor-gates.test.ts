@@ -63,8 +63,12 @@ void test('AC-46: the gates keep -race and the coverage floor, and the rule runn
   ).scripts
   assert.match(scripts['test:go'] ?? '', /go test -race .*go-coverage-floor\.mjs/u)
   assert.match(scripts.test ?? '', /npm run test:go/u)
-  const done = spawnSync('npm', ['run', 'rules'], { cwd: root, encoding: 'utf8' })
-  assert.equal(done.status, 0, done.stdout + done.stderr)
+  assert.equal(scripts.rules, 'node scripts/rules.mjs')
+  const runner = readFileSync(join(root, 'test/rules-runner.test.ts'), 'utf8')
+  const green = runner.split("void test('AC-2: the finished branch has no finding")[1] ?? ''
+  const body = green.split('void test(')[0] ?? ''
+  assert.match(body, /spawnSync\(process\.execPath, \['scripts\/rules\.mjs'\]/u)
+  assert.match(body, /assert\.equal\(status, 0, stdout \+ stderr\)/u)
 })
 
 void test(
