@@ -10,7 +10,7 @@ export interface ApproverSpec {
 export type ApproverSpecs = Readonly<Record<string, ApproverSpec>>
 
 /** The one file approvers are declared in. */
-export const approversFile = 'config/approvers.ts'
+const approversFile = 'config/approvers.ts'
 
 const recorded: ApproverSpecs[] = []
 

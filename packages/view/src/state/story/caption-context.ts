@@ -80,7 +80,7 @@ export const runNameOf = (plan: Plan): string =>
 export const movesMoney = (plan: Plan): boolean =>
   (plan.manifest?.riskDrivers ?? []).some((driver) => /\bmoney\b/i.test(driver))
 
-export const idWords = (id: string): string =>
+const idWords = (id: string): string =>
   id
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/[-_]/g, ' ')

@@ -27,8 +27,8 @@ export interface TimingOptions {
   readonly real?: boolean
 }
 
-export const REAL_FLOOR = 400
-export const REAL_CAP = 30_000
+const REAL_FLOOR = 400
+const REAL_CAP = 30_000
 
 interface Share {
   readonly travel: number

@@ -7,7 +7,7 @@ import { recordUnreadable, shapeChanged } from '../../errors/memory/shape.js'
 import { propertiesOf, type JsonSchema } from '../scope.js'
 
 /** The committed folder of accepted memory shapes, beside .baori/pinned. */
-export const memoryFolder = '.baori/memory'
+const memoryFolder = '.baori/memory'
 
 /** The last shape the build accepted for one memory. */
 interface ShapeRecord {

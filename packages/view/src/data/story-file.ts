@@ -32,8 +32,7 @@ const isStory = (held: unknown): held is StoryData =>
   typeof held.run.id === 'string'
 
 /** The story as the slot holds it: JSON with every < escaped, so no text in it can end the script. */
-export const storyJson = (data: StoryData): string =>
-  JSON.stringify(data).replaceAll('<', '\\u003c')
+const storyJson = (data: StoryData): string => JSON.stringify(data).replaceAll('<', '\\u003c')
 
 /** The template with this story in its slot. */
 export const fillStory = (template: string, data: StoryData): string => {

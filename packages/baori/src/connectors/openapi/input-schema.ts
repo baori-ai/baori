@@ -21,7 +21,7 @@ function parametersOf(listed: unknown): Parameter[] {
 const BODY = /^application\/(?:[\w.+-]*\+)?json$|^application\/x-www-form-urlencoded$/u
 
 /** The schema of the first JSON or form content of a body or a response, when it has one. */
-export function contentSchema(holder: unknown): unknown {
+function contentSchema(holder: unknown): unknown {
   const content = isObject(holder) && isObject(holder.content) ? holder.content : {}
   const type = Object.keys(content).find((one) => BODY.test(one.split(';')[0]?.trim() ?? ''))
   const media = type === undefined ? undefined : content[type]

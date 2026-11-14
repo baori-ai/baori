@@ -9,7 +9,7 @@ import type { Project } from '../../project/load-project.js'
 import type { FoundRoute } from './run-entries.js'
 
 /** How a route is named in a sentence: its kind, its agent and its file. */
-export const routeWhere = (route: { kind: string; agent: string; file: string }): string =>
+const routeWhere = (route: { kind: string; agent: string; file: string }): string =>
   `The ${route.kind} route to ${route.agent} in ${route.file}`
 
 function addressOf(route: FoundRoute): string {

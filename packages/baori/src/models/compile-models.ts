@@ -24,7 +24,7 @@ import type { ModelEntry, ModelSpecs } from './define-models.js'
 import type { DeclaredModel, ModelDriver } from './registry.js'
 
 /** One built agent: its plan and the module folder its prompt files are read from. */
-export interface PlannedAgent {
+interface PlannedAgent {
   readonly agent: string
   readonly plan: Plan
   readonly folder: string

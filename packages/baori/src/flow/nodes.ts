@@ -5,7 +5,7 @@ export type NodeKind =
   'step' | 'parallel' | 'gate' | 'approval' | 'notify' | 'wait' | 'memory' | 'knowledge'
 
 /** What a memory or knowledge line does. */
-export type Verb = 'recall' | 'remember' | 'forget' | 'search'
+type Verb = 'recall' | 'remember' | 'forget' | 'search'
 
 /** A mapping, condition, show or message: recorded, never run in the flow builder. */
 export type Fn = (c: never) => unknown
