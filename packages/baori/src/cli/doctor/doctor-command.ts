@@ -2,6 +2,7 @@ import { commandEnvironment, type Environment } from '../../config.js'
 import type { Io } from '../io.js'
 import { doctorReport } from './doctor-report.js'
 import { doctorLines } from './doctor-table.js'
+import type { SignInsReader } from './doctor-signins.js'
 import type { StoreReader } from './doctor-store.js'
 import type { ToolsAnswer } from './doctor-tools.js'
 
@@ -13,6 +14,15 @@ export interface DoctorFlags {
   readonly readStore?: StoreReader
   /** Asks the guard which tools a live run calls; with none doctor shows no tools rows. */
   readonly readTools?: (root: string) => Promise<ToolsAnswer>
+  /** Asks the guard for each person sign-in's state; with none doctor shows no sign-in rows. */
+  readonly readSignIns?: SignInsReader
+}
+
+/** What doctor asks the guard: the store, and on live the tools a run calls and each sign-in's state. */
+async function guardAnswers(flags: DoctorFlags, root: string) {
+  const store = await flags.readStore?.(root)
+  if (flags.fakes) return { store }
+  return { store, tools: await flags.readTools?.(root), signIns: await flags.readSignIns?.(root) }
 }
 
 /**
@@ -20,21 +30,21 @@ export interface DoctorFlags {
  * a connection an agent grants is grey, and only reports with --fakes.
  */
 export async function doctorCommand(
-  { json, fakes, readStore, readTools }: DoctorFlags,
+  flags: DoctorFlags,
   io: Io,
   environment: Environment = commandEnvironment(),
 ): Promise<number> {
-  const store = readStore === undefined ? undefined : await readStore(io.cwd)
-  const mode = fakes ? 'fakes' : 'live'
-  const tools = readTools === undefined || fakes ? undefined : await readTools(io.cwd)
+  const { store, tools, signIns } = await guardAnswers(flags, io.cwd)
+  const mode = flags.fakes ? 'fakes' : 'live'
   const report = doctorReport({
     root: io.cwd,
     mode,
     environment,
     ...(store && { store }),
     ...(tools && { tools }),
+    ...(signIns && { signIns }),
   })
-  if (json) io.out(JSON.stringify(report))
+  if (flags.json) io.out(JSON.stringify(report))
   else
     doctorLines(report).forEach((line) => {
       io.out(line)

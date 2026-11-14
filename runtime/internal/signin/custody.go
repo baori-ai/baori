@@ -171,17 +171,24 @@ func (s *Service) States(tenant string, people map[string]int) []State {
 			states = append(states, State{Connection: name, State: StatePeople, People: people[name]})
 			continue
 		}
-		states = append(states, s.stateOf(rowKey{name, tenant, store.InstallationActor}))
+		states = append(states, s.stateOf(rowKey{name, tenant, store.InstallationActor}, true))
 	}
 	return states
 }
 
-func (s *Service) stateOf(row rowKey) State {
+// StateOf gives one sign-in's state with no sign-in address, for a caller that waits for a person to sign in.
+func (s *Service) StateOf(connection, tenant, actor string) State {
+	return s.stateOf(s.rowOf(connection, tenant, actor), false)
+}
+
+func (s *Service) stateOf(row rowKey, mint bool) State {
 	shown := State{Connection: row.connection, State: StateNeeds}
 	found, err := s.cfg.Store.ReadSignIn(row.connection, row.tenant, row.actor)
 	tokens, opened := s.open(row, found)
 	if err != nil || found.NeedsSignIn || opened != nil {
-		shown.Address, _ = s.MintLink(row.connection, row.tenant, row.actor)
+		if mint {
+			shown.Address, _ = s.MintLink(row.connection, row.tenant, row.actor)
+		}
 		return shown
 	}
 	expires := found.ExpiresAt
