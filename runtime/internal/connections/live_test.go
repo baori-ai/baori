@@ -15,7 +15,7 @@ import (
 func TestAC40ANConnectionWithNoLivePolicyKeepsTheSafeDefaults(t *testing.T) {
 	table := &connections.Table{Connections: map[string]connections.Connection{pay: {Driver: stripeDriver}}}
 	policy := table.Policy(pay)
-	if policy.Timeout != 30*time.Second || policy.Retries != 2 || policy.MaxAnswer != 1<<20 ||
+	if policy.Attempt(context.Background(), time.Now()) != 30*time.Second || policy.Retries != 2 || policy.MaxAnswer != 1<<20 ||
 		!slices.Equal(policy.Ports, []int{443}) || policy.IdempotencyHeader != "" {
 		t.Errorf("the defaults must hold, got %+v", policy)
 	}
@@ -44,6 +44,11 @@ func TestAC40ADeclaredLivePolicyIsReadAndATimeoutNeverRunsPastTheCallersDeadline
 	defer cancel()
 	if got := policy.Attempt(short, now); got != 10*time.Second {
 		t.Errorf("the attempt must end at the caller's deadline, got %s", got)
+	}
+	long, stop := context.WithDeadline(context.Background(), now.Add(time.Minute))
+	defer stop()
+	if got := (connections.Policy{}).Attempt(long, now); got != time.Minute {
+		t.Errorf("with no timeout declared the attempt runs to the caller's deadline, got %s", got)
 	}
 }
 

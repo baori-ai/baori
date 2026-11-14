@@ -22,7 +22,8 @@ const (
 	DefaultMaxAnswer = 1 << 20
 )
 
-// Policy is a connection's live call policy with every default filled in.
+// Policy is a connection's live call policy with every default filled in but the timeout, which is zero when the
+// connection declares none.
 type Policy struct {
 	Timeout           time.Duration
 	Retries           int
@@ -33,7 +34,7 @@ type Policy struct {
 
 // Policy is the live policy of a connection: what it declares, and the safe default for anything it does not.
 func (t *Table) Policy(name string) Policy {
-	policy := Policy{Timeout: DefaultTimeout, Retries: DefaultRetries, MaxAnswer: DefaultMaxAnswer, Ports: []int{443}}
+	policy := Policy{Retries: DefaultRetries, MaxAnswer: DefaultMaxAnswer, Ports: []int{443}}
 	declared := t.Connections[name].Live
 	if declared == nil {
 		return policy
@@ -54,12 +55,18 @@ func (t *Table) Policy(name string) Policy {
 	return policy
 }
 
-// Attempt is how long one attempt may take: the policy's timeout or the time the caller has left, whichever is
-// shorter, and the policy's timeout when the caller sets no deadline.
+// Attempt is how long one attempt may take: the declared timeout or the time the caller has left, whichever is
+// shorter. With no timeout declared it is the time the caller has left, and the default only when the caller sets
+// no deadline.
 func (p Policy) Attempt(ctx context.Context, now time.Time) time.Duration {
 	deadline, set := ctx.Deadline()
-	if !set {
+	switch {
+	case !set && p.Timeout == 0:
+		return DefaultTimeout
+	case !set:
 		return p.Timeout
+	case p.Timeout == 0:
+		return deadline.Sub(now)
 	}
 	return min(p.Timeout, deadline.Sub(now))
 }

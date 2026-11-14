@@ -58,14 +58,14 @@ func NewSignIn(source Source, name string, doer Doer, now func() time.Time) (*Si
 	if connection.SignIn != nil {
 		declared = *connection.SignIn
 	}
-	settings := map[string]string{}
+	settings, secrets := map[string]string{}, Secrets{}
 	for _, read := range connection.Env {
 		value := source.Env(read.Key)
 		if value == "" {
 			return nil, fmt.Errorf("%w: connection %s needs %s. Set it in .env or the environment",
 				ErrNoKey, name, read.Key)
 		}
-		settings[read.Setting] = value
+		settings[read.Setting], secrets[read.Key] = value, value
 	}
 	for setting, value := range connection.Settings {
 		if text, ok := value.(string); ok && settings[setting] == "" {
@@ -77,7 +77,7 @@ func NewSignIn(source Source, name string, doer Doer, now func() time.Time) (*Si
 	}
 	return &SignIn{
 		connection: name, declared: declared, settings: settings, doer: doer, now: now,
-		secrets: SecretsOf(source, name),
+		secrets: secrets,
 	}, nil
 }
 
