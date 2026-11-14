@@ -16,10 +16,20 @@ const CHECKS = [
 
 const missingOf = (env, names) => names.filter((name) => (env[name] ?? '') === '')
 
+const PAIR = /(\w+)\s*=\s*('(?:[^'\\]|\\.)*'|\S+)/g
+const HIDDEN_KEYS = new Set(['host', 'hostaddr', 'user', 'password'])
+
+const pairsOf = (value) =>
+  [...value.matchAll(PAIR)]
+    .filter(([, key]) => HIDDEN_KEYS.has(key.toLowerCase()))
+    .flatMap(([, , raw]) => [raw, raw.replace(/^'|'$/g, '').replace(/\\(.)/g, '$1')])
+
 const partsOf = (value) => {
-  if (!URL.canParse(value)) return [value]
+  if (!URL.canParse(value)) return [value, ...pairsOf(value)]
   const url = new URL(value)
-  return [value, url.username, url.password, decodeURIComponent(url.password), url.host]
+  const { username, password, host, hostname } = url
+  const decoded = [username, password].map((part) => decodeURIComponent(part))
+  return [value, username, password, ...decoded, host, hostname, hostname.replace(/^\[|\]$/g, '')]
 }
 
 const hiddenOf = (env) => {
