@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7D1VMN5C6DEMHJ8CWRFZGXE",
+  "category": "intake.requirement",
+  "title": "May a live connection call an address on the same machine?",
+  "context": "The fence refuses private, loopback and link-local addresses. The offline fixture vendor and the local MCP acceptance server listen on localhost, so tests need some way in. Allowing same-machine addresses in a production run lets a connection reach local services that were never meant to be exposed.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Only during baori dev --live, and only when the declared host is literally localhost",
+      "one_line_preview": "Only during baori dev --live, and only when the declared host is literally localhost",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Also in production when the owner declares it per connection",
+      "one_line_preview": "Also in production when the owner declares it per connection",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Never in a live run; the fixtures and the MCP acceptance server use a test-only switch that connection settings cannot turn on",
+      "one_line_preview": "Never in a live run; the fixtures and the MCP acceptance server use a test-only switch that connection settings cannot turn on",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "c",
+  "created_at": "2026-11-14T12:52:29.989Z",
+  "status": "resolved",
+  "change": "01M7D0XX05ZQK2KE6068BS0NDH",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 30,
+    "none_reason": "No earlier title is about loopback or same-machine addresses for live connections."
+  },
+  "chosen": "c",
+  "rationale": "Owner chose: never in a live run; test-only switch connection settings cannot set",
+  "resolved_at": "2026-11-14T13:00:09.693Z",
+  "decision_id": "D-01M7D1VMN5C6DEMHJ8CWRFZGXE",
+  "fingerprint": "sha256:ecf651248b5ce1ad3ae752924fdf5052c293e944caaf366fef205aa169a0d683",
+  "question": "May a live connection call an address on the same machine?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7D0XX05ZQK2KE6068BS0NDH",
+  "ttl_until": "2026-11-28T12:52:29.989Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "c",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T13:00:09.693Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose: never in a live run; test-only switch connection settings cannot set"
+  }
+}

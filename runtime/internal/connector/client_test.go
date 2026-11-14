@@ -110,7 +110,9 @@ func set() func(string) string {
 
 func TestAClientSendsTheTokenAndHeadersFromTheEnvironmentAndTheFile(t *testing.T) {
 	s := newServer(t)
-	built, err := NewClient(Source{Table: tableOf(s.address, "localhost"), Env: set()}, tracker)
+	built, err := NewClient(Source{
+		Fence: testFence(), Table: tableOf(s.address, "localhost"), Env: set(),
+	}, tracker)
 	if err != nil {
 		t.Fatalf("got %v, want a client", err)
 	}
@@ -130,7 +132,8 @@ func TestAClientSendsTheTokenAndHeadersFromTheEnvironmentAndTheFile(t *testing.T
 func TestAKeyThatIsNotSetIsNamedByItsNameOnly(t *testing.T) {
 	s := newServer(t)
 	env := envOf(map[string]string{headerKey: headerVal})
-	source := Source{Table: tableOf(s.address, "localhost"), Env: env}
+	source := Source{Fence: testFence(), Table: tableOf(s.address, "localhost"), Env: env}
+
 	_, err := NewClient(source, tracker)
 	if !errors.Is(err, ErrNoKey) || !strings.Contains(err.Error(), "connection tracker needs TRACKER_TOKEN") {
 		t.Errorf("got %v, want the missing key named", err)
@@ -155,7 +158,9 @@ func TestOnlyAnMcpConnectionOfTheFileGetsAClient(t *testing.T) {
 
 func TestInv2TheTokenLeavesOnlyForAHostTheConnectionLists(t *testing.T) {
 	s := newServer(t)
-	built, err := NewClient(Source{Table: tableOf(s.address, "mcp.tracker.example"), Env: set()}, tracker)
+	built, err := NewClient(Source{
+		Fence: testFence(), Table: tableOf(s.address, "mcp.tracker.example"), Env: set(),
+	}, tracker)
 	if err != nil {
 		t.Fatalf("got %v", err)
 	}
@@ -166,4 +171,8 @@ func TestInv2TheTokenLeavesOnlyForAHostTheConnectionLists(t *testing.T) {
 	if len(s.headers) != 0 {
 		t.Errorf("the server got %d requests, want none", len(s.headers))
 	}
+}
+
+func testFence() connections.Fence {
+	return connections.OpenLoopbackForTests(connections.Fence{})
 }

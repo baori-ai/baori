@@ -4,6 +4,9 @@ type SignIn = NonNullable<ConnectorMetadata['signIn']>
 
 import { badSetting } from '../../errors/config/connections.js'
 import type { Driver } from '../../connections/drivers.js'
+import { readSpec } from '../openapi/read-spec.js'
+import { serverOf } from '../openapi/servers.js'
+import type { ConnectorPackage } from './registry.js'
 
 /** What the config child needs to know of a connector package: its driver and the settings its sign-in reads. */
 export interface PackageDriverSpec {
@@ -64,13 +67,15 @@ function siteHostOf(name: string, connection: Connection, ending: string): strin
 /**
  * One package connection as the guard needs it: the hosts its package declares and no other, the
  * site host it names when its package serves each customer from their own host, how the guard
- * signs it in, its fixed headers and its source ability.
+ * signs it in, its fixed headers, its source ability and the server its description calls.
  */
 function packageConnection(
   name: string,
   connection: Connection,
-  block: ConnectorMetadata,
+  pack: ConnectorPackage,
 ): Connection {
+  const { block } = pack
+  const server = serverOf(readSpec(pack.folder, name, block.description))
   const hosts = [...block.hosts]
   if (block.siteHost !== undefined) hosts.push(siteHostOf(name, connection, block.siteHost))
   return {
@@ -79,19 +84,20 @@ function packageConnection(
     ...(block.signIn !== undefined && { signIn: { ...block.signIn } }),
     ...(block.headers !== undefined && { headers: { ...block.headers } }),
     ...(block.source !== undefined && { source: structuredClone(block.source) }),
+    ...(server !== undefined && { server }),
   }
 }
 
 /** The connections with each connector package connection filled in from its package. */
 export function withPackageConnections(
   connections: Connections,
-  packages: readonly { readonly block: ConnectorMetadata }[],
+  packages: readonly ConnectorPackage[],
 ): Connections {
-  const blocks = new Map(packages.map(({ block }) => [block.driver, block]))
+  const blocks = new Map(packages.map((pack) => [pack.block.driver, pack]))
   const filled = Object.entries(connections.connections).map(
     ([name, connection]): [string, Connection] => {
-      const block = blocks.get(connection.driver)
-      return [name, block === undefined ? connection : packageConnection(name, connection, block)]
+      const pack = blocks.get(connection.driver)
+      return [name, pack === undefined ? connection : packageConnection(name, connection, pack)]
     },
   )
   return { ...connections, connections: Object.fromEntries(filled) }

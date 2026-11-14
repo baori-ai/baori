@@ -129,7 +129,7 @@ func (e *Executor) doer(name string) Doer {
 		return e.Doer(name)
 	}
 	return &http.Client{
-		Transport:     e.Source.Table.Transport(name, direct()),
+		Transport:     e.Source.network(name, 0),
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 }

@@ -85,9 +85,10 @@ func (s *Server) parked(w http.ResponseWriter, r *http.Request) {
 }
 
 type settleRequest struct {
-	OperationID string `json:"operationId"`
-	Happened    *bool  `json:"happened"`
-	By          string `json:"by"`
+	OperationID string         `json:"operationId"`
+	Happened    *bool          `json:"happened"`
+	By          string         `json:"by"`
+	Output      map[string]any `json:"output"`
 }
 
 func (s *Server) settleParked(w http.ResponseWriter, r *http.Request) {
@@ -104,7 +105,7 @@ func (s *Server) settleParked(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	op, err := s.options.Engine.Settle(r.PathValue("id"), engine.Settlement{
-		OperationID: req.OperationID, Happened: *req.Happened, By: req.By,
+		OperationID: req.OperationID, Happened: *req.Happened, By: req.By, Output: req.Output,
 	})
 	if err != nil {
 		s.writeError(w, r, err)

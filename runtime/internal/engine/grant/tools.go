@@ -1,6 +1,7 @@
 package grant
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -76,6 +77,17 @@ func InputRefusal(name string, tool connections.Tool, input any) error {
 // wrote, and for a connector tool the table, the access and the input. A tool of an API description or a connector
 // package is refused here, before any key is read and before any network contact.
 func ToolRefusal(tools *connections.Tools, s *plan.Step, input any) error {
+	return ExpressedRefusal(tools, s, input, nil)
+}
+
+// Expresses says whether this guard calls an API description or package tool live, or gives the one sentence it
+// refuses it with. Nil calls none of them.
+type Expresses func(connections.Tool) error
+
+// ExpressedRefusal is ToolRefusal for a guard whose connector calls the API description and package tools it
+// expresses. A tool it does not express keeps its one sentence, and with nothing that expresses, the sentence says
+// it plays on fakes only.
+func ExpressedRefusal(tools *connections.Tools, s *plan.Step, input any, expresses Expresses) error {
 	if !IsConnector(s) {
 		return nil
 	}
@@ -83,9 +95,15 @@ func ToolRefusal(tools *connections.Tools, s *plan.Step, input any) error {
 	if err != nil {
 		return err
 	}
-	if found.Source != connections.SourceMCP {
+	if found.Source != connections.SourceMCP && expresses == nil {
 		return fmt.Errorf("%w: tool %s of connection %s plays on fakes only in this version, so it was not called, "+
 			"no key was read and no host was reached. Play it with baori dev", ErrNotBuilt, s.Tool, s.Connection)
+	}
+	if found.Source != connections.SourceMCP {
+		if err := expresses(found); err != nil {
+			return fmt.Errorf("%w: %w, so it was not called, no key was read and no host was reached", ErrToolRefused,
+				err)
+		}
 	}
 	return InputRefusal(s.Tool, found, input)
 }
@@ -102,4 +120,42 @@ func ReadPinnedAsWrite(tools *connections.Tools, s *plan.Step) error {
 			ErrToolRefused, s.Tool, buildAgain)
 	}
 	return nil
+}
+
+// expresser is a connector that also calls the API description and package tools it expresses.
+type expresser interface {
+	Expresses(tool connections.Tool) error
+}
+
+// ExpressesOf gives the check of the API description and package tools a connector calls, or nil when it calls none.
+func ExpressesOf(connector any) Expresses {
+	if found, ok := connector.(expresser); ok {
+		return found.Expresses
+	}
+	return nil
+}
+
+// Uncallable says why nothing in this guard calls a connector tool: no connector, or an API description or package
+// tool the connector does not express.
+func Uncallable(connector any, tools *connections.Tools, s *plan.Step, input any) error {
+	found, err := Tool(tools, s)
+	if err != nil {
+		return err
+	}
+	expresses := ExpressesOf(connector)
+	if connector == nil || found.Source != connections.SourceMCP && expresses == nil {
+		return fmt.Errorf("%w: tool %s has nothing in this guard that calls it", ErrToolRefused, s.Tool)
+	}
+	if found.Source != connections.SourceMCP {
+		return ExpressedRefusal(tools, s, input, expresses)
+	}
+	return nil
+}
+
+// OutputSchema is the output schema of a step: its connector tool's, or the one its plan declares.
+func OutputSchema(tools *connections.Tools, s *plan.Step) json.RawMessage {
+	if found, ok := tools.Find(s.Tool); ok && IsConnector(s) {
+		return found.Output
+	}
+	return s.Output
 }

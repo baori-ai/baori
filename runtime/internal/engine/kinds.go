@@ -117,8 +117,8 @@ func (r *runner) callConnector(ctx context.Context, a at) (wire.ExecuteResponse,
 	if err == nil {
 		err = grant.InputRefusal(a.step.Tool, tool, a.input)
 	}
-	if err == nil && (tool.Source != connections.SourceMCP || r.e.options.Connector == nil) {
-		err = fmt.Errorf("%w: tool %s has nothing in this guard that calls it", grant.ErrToolRefused, a.step.Tool)
+	if err == nil {
+		err = grant.Uncallable(r.e.options.Connector, r.e.options.Tools, a.step, a.input)
 	}
 	if err != nil {
 		r.connectorRefused(a, err)
@@ -154,7 +154,7 @@ func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse
 
 func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
 	if r.e.options.Mode == ModeLive && grant.IsConnector(a.step) {
-		return r.callConnector(ctx, a)
+		return r.callConnector(connector.WithOperation(ctx, t.operation), a)
 	}
 	return r.worker().Execute(ctx, wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.Snapshot(),

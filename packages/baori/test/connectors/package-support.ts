@@ -19,7 +19,9 @@ export function chatBlock(): Record<string, unknown> {
   >
 }
 
-/** The files of a project that depends on the given packages, each with its package.json. */
+const bareSpec = { openapi: '3.1.0', info: { title: 'bare', version: '1' }, paths: {} }
+
+/** A project that depends on each package, with its block and a description that names no server. */
 export function installedFiles(
   packages: Readonly<Record<string, unknown>>,
 ): Record<string, string> {
@@ -30,6 +32,7 @@ export function installedFiles(
     const manifest = baori === undefined ? { name } : { name, baori }
     files[`node_modules/${name}/package.json`] = JSON.stringify(manifest)
     files[`node_modules/${name}/index.js`] = `throw new Error('${name} was run')\n`
+    files[`node_modules/${name}/openapi.json`] = JSON.stringify(bareSpec)
   }
   return files
 }

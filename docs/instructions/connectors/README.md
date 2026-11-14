@@ -156,10 +156,12 @@ stripe: { driver: 'stripe', key: env('STRIPE_API_KEY') },
 | Tools of | On fakes | Live |
 | --- | --- | --- |
 | An MCP server | Recorded answers | The guard calls the server |
-| An API description | Example values | Refused |
-| A connector package | The package's fake | Refused |
+| An API description | Example values | The guard calls it through the fence |
+| A connector package | The package's fake | The guard calls it through the fence |
 
-A connector package with a `source` block is the one exception: the guard calls its two read tools live, as the source of a knowledge set during `baori knowledge:sync`, and never for an agent's step. Google Drive, Notion and SharePoint are built that way; see [where documents come from](../../modules/knowledge/features/sources/technical.md). Other live HTTP calls for API descriptions and connector packages are not built yet. The guard refuses such a step before it reads a key or reaches the network, and says the tool plays on fakes only. `baori doctor` shows such a connection grey in live mode with "live HTTP calls are not built yet".
+In live mode the guard calls API description and connector package tools itself, read and write, from the request block the build gives each tool: pinned public addresses only, declared ports, no redirects, a size cap, reads retried inside the step's deadline and writes retried only through an idempotency key. What a live call can reach, the live policy keys, the `dev.liveTools` setting and the refusal sentences are on [Running connectors live](live.md). A tool the guard cannot call live, such as one with a header parameter, is refused before a key is read, and `baori doctor` names it with the reason.
+
+A connector package with a `source` block also serves as the source of a knowledge set during `baori knowledge:sync`. Google Drive, Notion and SharePoint are built that way; see [where documents come from](../../modules/knowledge/features/sources/technical.md).
 
 ## What the build writes
 

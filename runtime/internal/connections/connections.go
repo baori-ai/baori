@@ -30,6 +30,17 @@ type Connection struct {
 	SignIn   *SignIn           `json:"signIn,omitempty"`
 	Source   *Source           `json:"source,omitempty"`
 	Headers  map[string]string `json:"headers,omitempty"`
+	Server   string            `json:"server,omitempty"`
+	Live     *Live             `json:"live,omitempty"`
+}
+
+// Live is a connection's declared live call policy, every key optional.
+type Live struct {
+	Timeout           string `json:"timeout,omitempty"`
+	Retries           *int   `json:"retries,omitempty"`
+	MaxAnswer         int64  `json:"maxAnswer,omitempty"`
+	Ports             []int  `json:"ports,omitempty"`
+	IdempotencyHeader string `json:"idempotencyHeader,omitempty"`
 }
 
 // The ways a connector package connection signs in, as its package declares.

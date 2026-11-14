@@ -93,3 +93,32 @@ void test('AC-19: a compiled signing object holds names only and refuses a value
   }
   assert.equal(checkConnections(leaked).ok, false)
 })
+
+void test('AC-40: a connection may declare a server and a bounded live policy, and nothing past its bounds', () => {
+  const withConnection = (change: Record<string, unknown>): Record<string, unknown> => {
+    const doc = compiled() as { connections: Record<string, Record<string, unknown>> }
+    const [name, first] = Object.entries(doc.connections)[0] ?? ['', {}]
+    return { ...doc, connections: { ...doc.connections, [name]: { ...first, ...change } } }
+  }
+  const live = {
+    timeout: '45s',
+    retries: 3,
+    maxAnswer: 2048,
+    ports: [443, 8443],
+    idempotencyHeader: 'Idem',
+  }
+  const ok = checkConnections(withConnection({ server: 'https://api.example.com/v1', live }))
+  assert.ok(ok.ok, ok.ok ? '' : explain(ok.problems))
+  const bad = [
+    { server: 'http://api.example.com' },
+    { server: 'https://user@api.example.com' },
+    { live: { retries: 6 } },
+    { live: { ports: [0] } },
+    { live: { ports: [65536] } },
+    { live: { timeout: 30 } },
+    { live: { loopback: true } },
+  ]
+  for (const change of bad) {
+    assert.equal(checkConnections(withConnection(change)).ok, false, JSON.stringify(change))
+  }
+})

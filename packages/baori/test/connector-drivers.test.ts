@@ -125,11 +125,11 @@ void test('doctor names the drivers that exist for a connection whose driver is 
   )
 })
 
-void test('an openapi connection with no hosts yet is not grey for its hosts, only for live calls', () => {
+void test('an openapi connection with no hosts yet is ready, its tools listed by the guard', () => {
   const connections = { desk: { driver: 'openapi', settings: {}, env: [], hosts: [] } }
   const [health] = connectionHealth(
     { format: 1, connections },
     { granted: new Set(), present: new Set() },
   )
-  assert.deepEqual(health?.missing, ['live HTTP calls are not built yet'])
+  assert.deepEqual(health?.missing, [])
 })

@@ -90,3 +90,27 @@ func TestAToolsFileThatCannotBeReadIsNamedWithItsPath(t *testing.T) {
 		t.Errorf("a broken file must be named, got %v", err)
 	}
 }
+
+func TestAToolRequestBlockAndAConnectionLivePolicyDecode(t *testing.T) {
+	tools, err := connections.ParseTools([]byte(`{"format":1,"tools":{"pay/create-refund":{"connection":"pay",
+		"source":"package","access":"write","description":"d","input":{"type":"object"},"output":{"type":"object"},
+		"hash":"sha256:` + strings.Repeat("a", 64) + `","method":"POST","path":"/v1/refunds","request":{
+		"in":{"id":"path"},"body":"flat","encoding":"form","idempotency":{"header":"Idempotency-Key"},
+		"failed":{"field":"ok","equals":false,"reason":"error"}}}}}`))
+	if err != nil {
+		t.Fatalf("the request block must parse: %v", err)
+	}
+	request := tools.Tools["pay/create-refund"].Request
+	if request.In["id"] != connections.InPath || request.Encoding != connections.EncodingForm ||
+		request.Idempotency.Header != "Idempotency-Key" || request.Failed.Equals != false {
+		t.Errorf("the request block must decode, got %+v", request)
+	}
+	table, err := connections.Parse([]byte(`{"format":1,"connections":{"pay":{"driver":"stripe","settings":{},
+		"env":[],"server":"https://api.stripe.com","live":{"timeout":"45s","retries":1,"ports":[443]}}}}`))
+	if err != nil {
+		t.Fatalf("the live policy must parse: %v", err)
+	}
+	if got := table.Connections["pay"]; got.Server != "https://api.stripe.com" || *got.Live.Retries != 1 {
+		t.Errorf("the server and the live policy must decode, got %+v", got)
+	}
+}
