@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { ParkedCard } from '../src/components/panel/card/ParkedCard.js'
+import { ParkedCard } from '../src/components/panel/card/parked/ParkedCard.js'
 import { SidePanel } from '../src/components/panel/SidePanel.js'
 import type { Clock } from '../src/data/clock.js'
 import { createApi, LOCAL_DEVELOPER } from '../src/data/api.js'

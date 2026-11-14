@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test'
 
 import type { Browser } from 'playwright'
 
-import { ParkedCard } from '../src/components/panel/card/ParkedCard.js'
+import { ParkedCard } from '../src/components/panel/card/parked/ParkedCard.js'
 import { settledOutput } from '../src/state/answer.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { render } from './draw-support.js'
