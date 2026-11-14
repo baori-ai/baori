@@ -67,6 +67,7 @@ type Service struct {
 	sealer *memory.Sealer
 	holder string
 	limits *limiter
+	locks  rowLocks
 }
 
 // New makes the service. The key is the guard's sign-in key, from memory.Derive.
