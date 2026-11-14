@@ -65,6 +65,8 @@ type Options struct {
 	Subjects *subjects.Service
 	// Syncs plans and applies knowledge syncs. Nil serves no sync route.
 	Syncs *syncs.Service
+	// Reach is the connector tools a live run calls and the hosts each reaches, listed with the agents in live mode.
+	Reach []Reach
 }
 
 // Server holds what the handlers need.
@@ -141,6 +143,9 @@ func (s *Server) agents(w http.ResponseWriter, _ *http.Request) {
 	}
 	if s.options.ModelsLive {
 		listing["models"] = "live"
+	}
+	if s.options.Mode == engine.ModeLive && len(s.options.Reach) > 0 {
+		listing["reach"] = s.options.Reach
 	}
 	writeJSON(w, http.StatusOK, listing)
 }

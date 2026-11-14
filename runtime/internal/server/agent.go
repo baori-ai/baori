@@ -8,6 +8,12 @@ import (
 	"net/http"
 )
 
+// Reach is one connector tool a live run calls and the hosts its connection reaches, never a key.
+type Reach struct {
+	Tool  string   `json:"tool"`
+	Hosts []string `json:"hosts"`
+}
+
 // agentDetail is one agent's line with its samples. The plan is added by hand so its bytes stay those of the file.
 type agentDetail struct {
 	Agent
