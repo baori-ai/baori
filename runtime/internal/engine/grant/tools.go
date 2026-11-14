@@ -76,6 +76,17 @@ func InputRefusal(name string, tool connections.Tool, input any) error {
 // wrote, and for a connector tool the table, the access and the input. A tool of an API description or a connector
 // package is refused here, before any key is read and before any network contact.
 func ToolRefusal(tools *connections.Tools, s *plan.Step, input any) error {
+	return ExpressedRefusal(tools, s, input, nil)
+}
+
+// Expresses says whether this guard calls an API description or package tool live, or gives the one sentence it
+// refuses it with. Nil calls none of them.
+type Expresses func(connections.Tool) error
+
+// ExpressedRefusal is ToolRefusal for a guard whose connector calls the API description and package tools it
+// expresses. A tool it does not express keeps its one sentence, and with nothing that expresses, the sentence says
+// it plays on fakes only.
+func ExpressedRefusal(tools *connections.Tools, s *plan.Step, input any, expresses Expresses) error {
 	if !IsConnector(s) {
 		return nil
 	}
@@ -83,9 +94,15 @@ func ToolRefusal(tools *connections.Tools, s *plan.Step, input any) error {
 	if err != nil {
 		return err
 	}
-	if found.Source != connections.SourceMCP {
+	if found.Source != connections.SourceMCP && expresses == nil {
 		return fmt.Errorf("%w: tool %s of connection %s plays on fakes only in this version, so it was not called, "+
 			"no key was read and no host was reached. Play it with baori dev", ErrNotBuilt, s.Tool, s.Connection)
+	}
+	if found.Source != connections.SourceMCP {
+		if err := expresses(found); err != nil {
+			return fmt.Errorf("%w: %w, so it was not called, no key was read and no host was reached", ErrToolRefused,
+				err)
+		}
 	}
 	return InputRefusal(s.Tool, found, input)
 }
