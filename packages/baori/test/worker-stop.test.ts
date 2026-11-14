@@ -42,14 +42,18 @@ void test(
       const worker = await startWorker({ root: copy.root, plan: await shopPlan(), port: 0 })
       const report = await post(worker, '/execute', { path: 'reports', input: {}, context })
       const scratch = (report.json.output as { tmpdir: string }).tmpdir
-      await post(worker, '/execute', { path: 'reports', input: {}, context })
       const loads = join(scratch, loadsFile)
       const counted = (): number => (existsSync(loads) ? readFileSync(loads, 'utf8').length : 0)
-      const deadline = performance.now() + 60_000
-      while (counted() < 3) {
-        assert.ok(performance.now() < deadline, `the children loaded ${String(counted())} times`)
-        await new Promise((resolve) => setImmediate(resolve))
+      const loaded = async (times: number): Promise<void> => {
+        const deadline = performance.now() + 60_000
+        while (counted() < times) {
+          assert.ok(performance.now() < deadline, `the children loaded ${String(counted())} times`)
+          await new Promise((resolve) => setImmediate(resolve))
+        }
       }
+      await loaded(2)
+      await post(worker, '/execute', { path: 'reports', input: {}, context })
+      await loaded(3)
       const children = sealedChildren()
       assert.ok(children.length >= 2, String(children))
       await worker.stop()
