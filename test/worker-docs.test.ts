@@ -39,9 +39,9 @@ const NUDGE_PROOFS = [
   'TestAC2AnApprovalAnsweredBeforeItsReminderIsNeverNudged',
   'TestAC3ARunWhoseDriveIsBusyIsRemindedWithoutTheSweepWaiting',
 ]
-const MISDECLARED_READ = 'TestOpenRouteAPlainStepMisdeclaredAsAReadRuns'
+const MISDECLARED_READ = 'TestOpenRouteOnFakesOnlyAPlainStepMisdeclaredAsAReadRuns'
 
-void test('AC-32: the routes TD is closed with a proof per route, and the misdeclared read is open with its pin', () => {
+void test('AC-32: the routes TD is closed with a proof per route, and the misdeclared read is closed for live mode with its fakes-only pin', () => {
   assert.match(debt('01M6NTKQPM705NT2X6K7FVV01V'), /^status: "closed"$/m)
   const closed = debt('01M6PS23KMSZ2X5NFE6V9VJV53')
   assert.match(closed, /^status: "closed"$/m)
@@ -53,14 +53,14 @@ void test('AC-32: the routes TD is closed with a proof per route, and the misdec
     assert.ok(tests.includes(`func ${name}(`), name)
   }
   const misread = debt('01M6ZFH7QSHCN0Y1YAJRGKY1FB')
-  assert.match(misread, /^status: "open"$/m)
+  assert.match(misread, /^status: "closed"$/m)
+  assert.match(misread, /^closed_reason: "Closed for live mode/m)
   assert.ok(misread.includes(MISDECLARED_READ))
   assert.ok(tests.includes(`func ${MISDECLARED_READ}(`))
   assert.match(debt('01M6PS24814ETGHPAQYT41T2W4'), /^status: "open"$/m)
   const overview = read('docs/instructions/tech-debt/overview.md')
   assert.ok(!overview.includes('TD-01M6NTKQPM705NT2X6K7FVV01V'))
   assert.ok(!overview.includes('TD-01M6PS23KMSZ2X5NFE6V9VJV53'))
-  assert.ok(overview.includes('TD-01M6ZFH7QSHCN0Y1YAJRGKY1FB'))
   const design = read(SEALED)
   assert.ok(design.includes('sealed ahead of step 8 by the two-process design'))
   assert.ok(design.includes('so live mode must not ship on it'))
