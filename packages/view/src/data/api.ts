@@ -53,6 +53,7 @@ interface Answer {
 export interface Settlement {
   readonly operationId: string
   readonly happened: boolean
+  readonly output?: Readonly<Record<string, unknown>>
 }
 
 /** A person's word on a run parked at its budget: a new limit, or stop the run. */
