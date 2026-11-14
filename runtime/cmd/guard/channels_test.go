@@ -1,11 +1,15 @@
 package main
 
 import (
+	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/channels/slack"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
@@ -54,3 +58,41 @@ func TestAC35TheGuardHoldsAChannelForEachSignedSlackConnection(t *testing.T) {
 }
 
 const signingEnv = "SLACK_SIGNING_SECRET"
+
+func TestAC20TheGuardHostsSignInLiveWithItsKeyAndADurableStoreOnly(t *testing.T) {
+	key := strings.Repeat("ab", 32)
+	table := &connections.Table{Connections: map[string]connections.Connection{}}
+	live := serveOptions{mode: engine.ModeLive, console: "https://guard.example"}
+	env := func(name string) string {
+		if name == memoryrules.KeyEnv {
+			return key
+		}
+		return ""
+	}
+	if signInRoutes(serving{options: live, env: env}, table) != nil {
+		t.Fatal("a guard with no kept store must host no sign-in")
+	}
+	held := &kept{Store: memory.New()}
+	s := serving{options: live, env: env, kept: held, logger: slog.New(slog.DiscardHandler)}
+	first := signInsOf(s, table)
+	if first == nil || signInsOf(s, table) != first || signInRoutes(s, table) == nil {
+		t.Fatal("a live guard with its key and store must host one sign-in")
+	}
+	if first.RedirectAddress() != "https://guard.example/sign-in/back" {
+		t.Fatalf("AC-20 the redirect must come from the console address, got %s", first.RedirectAddress())
+	}
+	for _, off := range []serving{
+		{options: serveOptions{mode: engine.ModeFakes}, env: env, kept: &kept{Store: memory.New()}},
+		{options: live, env: func(string) string { return "" }, kept: &kept{Store: memory.New()}},
+		{options: live, env: func(string) string { return "zz" }, kept: &kept{Store: memory.New()}},
+		{options: live, env: env, kept: &kept{Store: noSignIns{memory.New()}}},
+	} {
+		if signInsOf(off, table) != nil {
+			t.Fatalf("got a sign-in for %+v", off.options)
+		}
+	}
+}
+
+type noSignIns struct {
+	store.Store
+}

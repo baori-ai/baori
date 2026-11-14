@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"log/slog"
 	"net"
 	"net/http"
 	"strings"
@@ -11,6 +12,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/channels/slack"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -94,4 +97,49 @@ func heldTable(table *connections.Table) *connections.Table {
 		return &connections.Table{}
 	}
 	return table
+}
+
+// signInsOf is the guard's hosted sign-in, made once per durable store: live only, with the memory key set, since
+// the tokens it keeps are sealed with a key derived from it and must outlive a restart. The redirect address comes
+// from the console address alone.
+func signInsOf(s serving, table *connections.Table) *signin.Service {
+	if s.kept == nil || s.kept.signIns != nil || s.options.mode != engine.ModeLive || s.env(memoryrules.KeyEnv) == "" {
+		return s.keptSignIns()
+	}
+	held, durable := s.kept.Store.(store.SignIns)
+	root, err := memoryrules.LiveKey(s.env)
+	if !durable || err != nil {
+		return nil
+	}
+	clock := s.clock
+	if clock == nil {
+		clock = guardClock()
+	}
+	service, err := signin.New(signin.Config{
+		Table: table, Store: held, Key: memoryrules.Derive(root).SignIn, Env: s.env, Public: consoleOf(s.options),
+		Network: func(name string) http.RoundTripper { return table.Network(name, connections.Fence{}, 1<<20) },
+		Now:     clock.Now, Record: func(e signin.Event) {
+			s.logger.Info("connection sign-in", slog.String("kind", e.Kind), slog.String("connection", e.Connection),
+				slog.String("who", e.Who), slog.String("whose", e.Whose), slog.String("reason", e.Reason))
+		},
+	})
+	if err == nil {
+		s.kept.signIns = service
+	}
+	return service
+}
+
+func (s serving) keptSignIns() *signin.Service {
+	if s.kept == nil {
+		return nil
+	}
+	return s.kept.signIns
+}
+
+// signInRoutes are the sign-in pages of the guard's hosted sign-in, none when it has none.
+func signInRoutes(s serving, table *connections.Table) http.Handler {
+	if service := signInsOf(s, table); service != nil {
+		return service.Handler()
+	}
+	return nil
 }
