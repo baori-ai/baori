@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7DFR3036Q7MQY6Q8GTKRVGV",
+  "category": "spec.contradiction",
+  "title": "The Google Picker page needs a short-lived access token in the person's browser",
+  "context": "TD-01M7ASCMH3 says the guard serves the Drive Picker page. Google's Picker runs in the browser and needs an OAuth access token there, through setOAuthToken, plus a developer key and app id. The invariants say the guard holds every token and none appears in an event, log, story, error or compiled output. A browser page is not on that list, but it is a place outside the guard. Without the Picker, drive.file reaches no files, as ruled in D-01M7AF174WEBT420S7DEZNQR6N.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Serve the Picker page with only the short-lived access token, never the refresh token. It goes only to the person who just signed in, on a no-store page with a tight content policy, and the access token expires within the hour. Log it as a departure, and add a test that the page never holds the refresh token",
+      "one_line_preview": "Serve the Picker page with only the short-lived access token, never the refresh token. It goes only to the person who just signed in, on a no-store page with a tight content policy, and the access token expires within the hour. Log it as a departure, and add a test that the page never holds the refresh token",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Keep every token out of the browser and do not serve a Picker. The owner picks the files outside Baori, and the TD stays partly open for the Picker",
+      "one_line_preview": "Keep every token out of the browser and do not serve a Picker. The owner picks the files outside Baori, and the TD stays partly open for the Picker",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Serve the Picker page with a separate access token minted only for it, with the same drive.file scope, and revoke it when the page closes or after 10 minutes",
+      "one_line_preview": "Serve the Picker page with a separate access token minted only for it, with the same drive.file scope, and revoke it when the page closes or after 10 minutes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-14T16:55:13.667Z",
+  "status": "resolved",
+  "change": "01M7DFD65ZN3WQZERR15QBG80R",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 33,
+    "none_reason": "D-01M7AF174WEBT420S7DEZNQR6N chose drive.file with the Picker but did not say where the Picker's access token may live; the live-check ruling covers printing keys in live checks, not a browser page. Neither answers this."
+  },
+  "chosen": "a",
+  "rationale": "Owner: short-lived access token only, no-store page, test that the refresh token never reaches it",
+  "resolved_at": "2026-11-14T17:16:13.841Z",
+  "decision_id": "D-01M7DFR3036Q7MQY6Q8GTKRVGV",
+  "fingerprint": "sha256:1e263116fa71e6f2ceb3b62125e443b4cea832ce09e6957b8d5046027a87b84e",
+  "question": "The Google Picker page needs a short-lived access token in the person's browser",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7DFD65ZN3WQZERR15QBG80R",
+  "ttl_until": "2026-11-21T16:55:13.667Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T17:16:13.841Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: short-lived access token only, no-store page, test that the refresh token never reaches it"
+  }
+}
