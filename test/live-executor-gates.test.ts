@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+import { goProof } from './go-proofs/runner.js'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const rules = '.paqad/scripts/rules/baori'
+
+const git = (...args: string[]): string =>
+  spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 26 }).stdout.trim()
+
+const base = git('merge-base', 'HEAD', 'main')
+
+const changed = (): string[] =>
+  git('diff', '--name-only', '--diff-filter=d', base, '--', '.', ':!.paqad')
+    .split('\n')
+    .filter((file) => file !== '')
+
+const findingsOf = (script: string, files: readonly string[]): unknown[] => {
+  const done = spawnSync(process.execPath, [join(root, rules, script)], {
+    cwd: root,
+    encoding: 'utf8',
+    input: JSON.stringify({ projectRoot: root, files }),
+    maxBuffer: 2 ** 26,
+  })
+  assert.equal(done.status, 0, `${script}: ${done.stderr}`)
+  return (JSON.parse(done.stdout) as { findings: unknown[] }).findings
+}
+
+void test('AC-48: the files this change touches hold no code comment, no em dash and no folder over its size', () => {
+  const files = changed()
+  assert.ok(files.length > 0, 'this change touches no file')
+  for (const script of [
+    'code-shape/001-no-code-comments-ts.mjs',
+    'code-shape/002-no-code-comments-go.mjs',
+    'code-shape/003-directory-size.mjs',
+    'constitution/001-no-em-dash.mjs',
+  ])
+    assert.deepEqual(findingsOf(script, files), [], script)
+})
+
+void test('AC-46: the gates keep -race and the coverage floor, and the rule runners pass', () => {
+  const scripts = (
+    JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>
+    }
+  ).scripts
+  assert.match(scripts['test:go'] ?? '', /go test -race .*go-coverage-floor\.mjs/u)
+  assert.match(scripts.test ?? '', /npm run test:go/u)
+  const done = spawnSync('npm', ['run', 'rules'], { cwd: root, encoding: 'utf8' })
+  assert.equal(done.status, 0, done.stdout + done.stderr)
+})
+
+void test(
+  'AC-52: the MCP client and source sync tests pass unchanged now that they dial through the fence',
+  goProof(
+    'internal/connector/TestAClientSendsTheTokenAndHeadersFromTheEnvironmentAndTheFile',
+    'internal/connector/TestInv2TheTokenLeavesOnlyForAHostTheConnectionLists',
+    'internal/connector/TestFR18ARedirectToADeclaredHostIsFollowedWithoutTheCredential',
+    'internal/connector/TestAC34ARateLimitedSourceIsWaitedForAsToldAndRetriedABoundedNumberOfTimes',
+    'cmd/guard/TestMcpListPrintsTheToolListAndTheVersion',
+    'cmd/guard/TestMcpCallRunsTheToolOnceWithTheArgumentsFromStandardInput',
+    'cmd/guard/TestFR9ALiveGuardReadsAConnectionSourceThroughItsPackageAndAFolderFromTheProject',
+  ),
+)
