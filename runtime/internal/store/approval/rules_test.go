@@ -12,6 +12,9 @@ import (
 const (
 	amountField    = "amount"
 	noteField      = "note"
+	currencyField  = "currency"
+	recipientField = "recipient"
+	expressField   = "express"
 	unseenField    = "unseen"
 	shownField     = "shownOnly"
 	noteText       = "text"
@@ -143,7 +146,7 @@ func TestAnswersCrossTheApiAsCopies(t *testing.T) {
 	if err != nil {
 		t.Fatalf("answer: %v", err)
 	}
-	got.Answers[0].Change["amount"] = 1.0
+	got.Answers[0].Change[amountField] = 1.0
 	pending, err := m.PendingApprovals()
 	if err != nil {
 		t.Fatalf("pending: %v", err)
@@ -188,7 +191,7 @@ func TestAChangeMayLowerANumberButNotRaiseIt(t *testing.T) {
 		{"true over text", noteField, true, nil},
 		{"null over text", noteField, nil, nil},
 		{"a number over text", noteField, 5.0, store.ErrRaised},
-		{"an object over text", noteField, map[string]any{"amount": 1200.0}, store.ErrRaised},
+		{"an object over text", noteField, map[string]any{amountField: 1200.0}, store.ErrRaised},
 		{"a number with nothing to compare", unseenField, 5.0, store.ErrRaised},
 		{"text with nothing to compare", unseenField, noteText, nil},
 	}
@@ -515,7 +518,7 @@ func TestDigitsWithNothingToCompareThemToAreRefused(t *testing.T) {
 
 // @obligation AC-37
 func TestDigitsOverAnObjectOrAListBaselineAreRefused(t *testing.T) {
-	object := map[string]any{"value": 140.0, "currency": "EUR"}
+	object := map[string]any{"value": 140.0, currencyField: "EUR"}
 	list := []any{140.0}
 	cases := []struct {
 		name     string

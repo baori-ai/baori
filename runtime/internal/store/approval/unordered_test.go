@@ -10,14 +10,14 @@ import (
 
 func TestTD01M6JMVC1NAChangeToAFieldWithNoOrderIsNamed(t *testing.T) {
 	held := &store.Approval{
-		Proposed: map[string]any{"currency": "EUR", "amount": 140.0, "code": "A-1", "express": false},
-		Shows:    map[string]any{"recipient": nil},
+		Proposed: map[string]any{currencyField: "EUR", amountField: 140.0, "code": "A-1", expressField: false},
+		Shows:    map[string]any{recipientField: nil},
 		Agreed: map[string]any{
-			"currency": "USD", "amount": 80.0, "code": "A-0", "express": true, "recipient": "bo",
+			currencyField: "USD", amountField: 80.0, "code": "A-0", expressField: true, recipientField: "bo",
 		},
 	}
 	got := approval.Unordered(held)
-	if want := []string{"currency", "express", "recipient"}; !slices.Equal(got, want) {
+	if want := []string{currencyField, expressField, recipientField}; !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 	if got := approval.Unordered(&store.Approval{}); len(got) != 0 {
