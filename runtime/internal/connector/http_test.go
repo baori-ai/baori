@@ -144,6 +144,9 @@ func (h *held) Token(_ context.Context, connection, tenant, actor string) (strin
 }
 
 func (h *held) Renew(ctx context.Context, connection, tenant, actor, _ string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	return h.Token(ctx, connection, tenant, actor)
 }
 

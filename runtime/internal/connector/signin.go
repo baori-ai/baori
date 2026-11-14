@@ -143,14 +143,15 @@ func (s *SignIn) person() bool {
 	return s.declared.Kind == connections.SignInPerson && s.tokens != nil
 }
 
-// Renew asks custody once for a new token after the far side refused the one a person's call carried.
-func (s *SignIn) Renew(request *http.Request) error {
+// Renew asks custody once for a new token after the far side refused the one a person's call carried, under the
+// context of the call, not that of the attempt that was refused.
+func (s *SignIn) Renew(ctx context.Context, request *http.Request) error {
 	used := strings.TrimPrefix(request.Header.Get("Authorization"), "Bearer ")
 	if s.declared.Query != "" {
 		used = request.URL.Query().Get(s.declared.Query)
 	}
-	tenant, actor := ActorOf(request.Context())
-	token, err := s.tokens.Renew(request.Context(), s.connection, tenant, actor, used)
+	tenant, actor := ActorOf(ctx)
+	token, err := s.tokens.Renew(ctx, s.connection, tenant, actor, used)
 	if err != nil {
 		return err
 	}
