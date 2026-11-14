@@ -32,12 +32,8 @@ void test('AC-56: the real calendar smoke is skipped with its env absent, and sa
   if (reason !== undefined) t.diagnostic(reason)
 })
 
-void test(
-  'AC-8: the calendar demo reads a real calendar once, as one signed-in end user',
-  {
-    skip: calendarSmokeOff(process.env),
-  },
-  () => {
+if (calendarSmokeOff(process.env) === undefined)
+  void test('AC-8: the calendar demo reads a real calendar once, as one signed-in end user', () => {
     const built = spawnSync(process.execPath, [bin, 'build'], { cwd: demo, encoding: 'utf8' })
     assert.equal(built.status, 0, built.stderr)
     const build = join(demo, '.baori')
@@ -85,5 +81,4 @@ void test(
       './internal/connector/',
     ]
     execFileSync('go', args, { cwd: runtime, env: smoke, stdio: 'inherit' })
-  },
-)
+  })

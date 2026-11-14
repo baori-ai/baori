@@ -52,6 +52,6 @@ A guard that keeps sign-ins (live with `BAORI_MEMORY_KEY` and a durable store, o
 | `POST /sign-in/start` | Takes the link once and sends the browser to the vendor, or on fakes straight back |
 | `GET /sign-in/back` | Finishes the sign-in and names the outcome in plain words |
 | `POST /sign-in/withdraw` | Withdraws the sign-in of the link's own person |
-| `GET /sign-in/picker` | The Drive Picker page, for the person who just signed in, once |
+| `GET /sign-in/picker` | The Drive Picker page, once, for the person who signed in a moment before |
 
 `guard store sign-in <link|state|states|list|counts|withdraw|keep>` prints one JSON line for the CLI: a sign-in link, the state of one or every connection, a page of who is signed in, the count of people per connection, a withdrawal, or a test refresh token kept sealed for the ruled opt-in live tests.
