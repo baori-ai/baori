@@ -8,6 +8,12 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/approval"
 )
 
+const (
+	currencyField  = "currency"
+	recipientField = "recipient"
+	expressField   = "express"
+)
+
 func TestTD01M6JMVC1NAChangeToAFieldWithNoOrderIsNamed(t *testing.T) {
 	held := &store.Approval{
 		Proposed: map[string]any{currencyField: "EUR", amountField: 140.0, "code": "A-1", expressField: false},
