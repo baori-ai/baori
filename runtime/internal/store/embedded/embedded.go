@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
 // DefaultPath is where the store lives in a project.
@@ -28,6 +29,7 @@ const Name = "embedded"
 // Store is the embedded store: the shared SQL store over the file, holding the file's lock.
 type Store struct {
 	*sqlstore.Store
+	*tokens.SQL
 	db   *sql.DB
 	path string
 	lock *os.File
@@ -73,7 +75,7 @@ func openWith(ctx context.Context, driver, path string, schema [][]string) (*Sto
 		_ = held.Close()
 		return nil, unreadable(path, err)
 	}
-	return &Store{Store: opened, db: db, path: path, lock: held}, nil
+	return &Store{Store: opened, SQL: tokens.New(db, false), db: db, path: path, lock: held}, nil
 }
 
 // Path is the store file.

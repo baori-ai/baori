@@ -30,11 +30,13 @@ type Store struct {
 	buckets   bucketBook
 	cards     map[string][]store.Card
 	subjects  map[string][]string
+	*SignIns
 }
 
 // New returns an empty store.
 func New() *Store {
 	return &Store{
+		SignIns:   NewSignIns(),
 		runs:      map[string]*runRecord{},
 		ops:       map[string]*store.Operation{},
 		claims:    map[string]string{},
