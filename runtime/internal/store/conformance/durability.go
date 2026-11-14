@@ -2,41 +2,41 @@ package conformance
 
 import (
 	"errors"
-	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
-func durability(t *testing.T, h Harness) {
+func durability(t suite.T, h Harness) {
 	t.Helper()
-	t.Run("18 AC-5 AC-14 an approval answered before a reopen refuses a second answer after it", func(t *testing.T) {
+	t.Run("18 AC-5 AC-14 an approval answered before a reopen refuses a second answer after it", func(t suite.T) {
 		durable(t, h)
 		answeredOnce(t, h)
 	})
-	t.Run("19 AC-5 a repeat key and a unique claim dedupe after a reopen", func(t *testing.T) {
+	t.Run("19 AC-5 a repeat key and a unique claim dedupe after a reopen", func(t suite.T) {
 		durable(t, h)
 		dedupedAfter(t, h)
 	})
-	t.Run("20 AC-6 an acknowledged answer and write step survive a crash without close", func(t *testing.T) {
+	t.Run("20 AC-6 an acknowledged answer and write step survive a crash without close", func(t suite.T) {
 		durable(t, h)
 		survivesCrash(t, h)
 	})
-	t.Run("21 AC-10 erase holds after a reopen", func(t *testing.T) {
+	t.Run("21 AC-10 erase holds after a reopen", func(t suite.T) {
 		durable(t, h)
 		eraseHolds(t, h)
 	})
 }
 
-func reopen(t *testing.T, h Harness, s store.Store) store.Store {
+func reopen(t suite.T, h Harness, s store.Store) store.Store {
 	t.Helper()
-	again := h.Reopen(t, s)
+	again := h.Reopen(t.Testing(), s)
 	t.Cleanup(func() { _ = again.Close() })
 	return again
 }
 
-func answeredOnce(t *testing.T, h Harness) {
+func answeredOnce(t suite.T, h Harness) {
 	t.Helper()
-	s := h.Fresh(t)
+	s := h.Fresh(t.Testing())
 	withRun(t, s, "r1")
 	must(t, s.CreateApproval(approvalOf(approvalID, "r1")))
 	if _, err := s.AnswerApproval(approvalID, answerOf("ann")); err != nil {
@@ -50,9 +50,9 @@ func answeredOnce(t *testing.T, h Harness) {
 	}
 }
 
-func dedupedAfter(t *testing.T, h Harness) {
+func dedupedAfter(t suite.T, h Harness) {
 	t.Helper()
-	s := h.Fresh(t)
+	s := h.Fresh(t.Testing())
 	record := store.Repeat{Scope: "key:k1", Key: "idem-1", Digest: "d", RunID: "r1", Expires: noon().AddDate(1, 0, 0)}
 	must(t, s.SaveRepeat(record))
 	if _, err := s.ClaimUnique(agentName, []string{orderID}, opID); err != nil {
@@ -68,16 +68,16 @@ func dedupedAfter(t *testing.T, h Harness) {
 	}
 }
 
-func survivesCrash(t *testing.T, h Harness) {
+func survivesCrash(t suite.T, h Harness) {
 	t.Helper()
-	s := h.Fresh(t)
+	s := h.Fresh(t.Testing())
 	withRun(t, s, "r1")
 	must(t, s.CreateApproval(approvalOf(approvalID, "r1")))
 	if _, err := s.AnswerApproval(approvalID, answerOf("ann")); err != nil {
 		t.Fatalf("the answer: %v", err)
 	}
 	must(t, s.CreateOperation(store.Operation{ID: opID, RunID: "r1", Path: sendPath, Status: store.OpSent}))
-	again := h.Crash(t, s)
+	again := h.Crash(t.Testing(), s)
 	t.Cleanup(func() { _ = again.Close() })
 	got, err := again.Approval(approvalID)
 	if err != nil || got.Status != store.ApprovalApproved {
@@ -88,9 +88,9 @@ func survivesCrash(t *testing.T, h Harness) {
 	}
 }
 
-func eraseHolds(t *testing.T, h Harness) {
+func eraseHolds(t suite.T, h Harness) {
 	t.Helper()
-	s := h.Fresh(t)
+	s := h.Fresh(t.Testing())
 	everything(t, s)
 	must(t, s.EraseContent("r1"))
 	checkErased(t, reopen(t, h, s), "r1")

@@ -2,27 +2,27 @@ package conformance
 
 import (
 	"reflect"
-	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
-func expiry(t *testing.T, h Harness) {
+func expiry(t suite.T, h Harness) {
 	t.Helper()
-	t.Run("13 AC-10 an approval expires only once its deadline has come, and only once", func(t *testing.T) {
+	t.Run("13 AC-10 an approval expires only once its deadline has come, and only once", func(t suite.T) {
 		expires(t, fresh(t, h))
 	})
-	t.Run("14 AC-10 a reminder and an escalation are each marked once when due", func(t *testing.T) {
+	t.Run("14 AC-10 a reminder and an escalation are each marked once when due", func(t suite.T) {
 		nudges(t, fresh(t, h))
 	})
-	t.Run("15 AC-10 a repeat is found within its window and forgotten at its expiry", func(t *testing.T) {
+	t.Run("15 AC-10 a repeat is found within its window and forgotten at its expiry", func(t suite.T) {
 		repeats(t, fresh(t, h))
 	})
-	t.Run("16 AC-19 two repeat scopes never see each other's keys", func(t *testing.T) { scopesApart(t, fresh(t, h)) })
+	t.Run("16 AC-19 two repeat scopes never see each other's keys", func(t suite.T) { scopesApart(t, fresh(t, h)) })
 }
 
-func expires(t *testing.T, s store.Store) {
+func expires(t suite.T, s store.Store) {
 	t.Helper()
 	withRun(t, s, "r1")
 	asked := approvalOf(approvalID, "r1")
@@ -40,7 +40,7 @@ func expires(t *testing.T, s store.Store) {
 	}
 }
 
-func nudges(t *testing.T, s store.Store) {
+func nudges(t suite.T, s store.Store) {
 	t.Helper()
 	withRun(t, s, "r1")
 	asked := approvalOf(approvalID, "r1")
@@ -63,7 +63,7 @@ func nudges(t *testing.T, s store.Store) {
 	}
 }
 
-func repeats(t *testing.T, s store.Store) {
+func repeats(t suite.T, s store.Store) {
 	t.Helper()
 	record := store.Repeat{Scope: "key:k1", Key: "idem-1", Digest: "d", RunID: "r1", Expires: noon()}
 	must(t, s.SaveRepeat(record))
@@ -81,7 +81,7 @@ func repeats(t *testing.T, s store.Store) {
 	}
 }
 
-func scopesApart(t *testing.T, s store.Store) {
+func scopesApart(t suite.T, s store.Store) {
 	t.Helper()
 	must(t, s.SaveRepeat(store.Repeat{Scope: tenantA, Key: "k", RunID: "ra", Expires: noon().Add(time.Hour)}))
 	must(t, s.SaveRepeat(store.Repeat{Scope: "tenant-b", Key: "k", RunID: "rb", Expires: noon().Add(time.Hour)}))

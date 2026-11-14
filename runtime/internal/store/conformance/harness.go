@@ -9,6 +9,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
 // Harness makes the store under test. Reopen closes a store and opens the same one again; Crash drops a store without
@@ -23,6 +24,11 @@ type Harness struct {
 
 // Store runs every check.
 func Store(t *testing.T, h Harness) {
+	t.Helper()
+	storeAll(suite.Of(t), h)
+}
+
+func storeAll(t suite.T, h Harness) {
 	t.Helper()
 	kinds(t, h)
 	races(t, h)
@@ -68,26 +74,26 @@ func answerOf(by string) store.Answer {
 	return store.Answer{By: by, Unverified: true, Revision: 1, Decision: store.ApprovalApproved, At: noon()}
 }
 
-func fresh(t *testing.T, h Harness) store.Store {
+func fresh(t suite.T, h Harness) store.Store {
 	t.Helper()
-	s := h.Fresh(t)
+	s := h.Fresh(t.Testing())
 	t.Cleanup(func() { _ = s.Close() })
 	return s
 }
 
-func withRun(t *testing.T, s store.Store, id string) {
+func withRun(t suite.T, s store.Store, id string) {
 	t.Helper()
 	must(t, s.CreateRun(runOf(id, noon())))
 }
 
-func must(t *testing.T, err error) {
+func must(t suite.T, err error) {
 	t.Helper()
 	if err != nil {
 		t.Fatalf("the store refused: %v", err)
 	}
 }
 
-func durable(t *testing.T, h Harness) {
+func durable(t suite.T, h Harness) {
 	t.Helper()
 	if h.Reopen == nil {
 		t.Skip("skipped: this store keeps nothing across a restart")
