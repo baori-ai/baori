@@ -4,7 +4,11 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 
-const ALONE = ['test/guard-load-acceptance.test.ts', 'test/rules-runner.test.ts']
+const ALONE = [
+  'test/guard-load-acceptance.test.ts',
+  'test/live-executor-gates.test.ts',
+  'test/rules-runner.test.ts',
+]
 
 const root = join(import.meta.dirname, '..')
 const files = readdirSync(join(root, 'test'))
