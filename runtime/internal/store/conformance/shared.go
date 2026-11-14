@@ -3,10 +3,10 @@ package conformance
 import (
 	"fmt"
 	"sync/atomic"
-	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
 // burst is the room of the bucket the shared checks race: one token a minute, five at once.
@@ -15,32 +15,32 @@ const burst = 5
 // repeatScope holds the NUL a real scope holds between the caller and the route.
 const repeatScope = "key:k1\x00http /refund"
 
-func shared(t *testing.T, h Harness) {
+func shared(t suite.T, h Harness) {
 	t.Helper()
-	t.Run("22 TD-01M75WA8BM AC-25 of two guards claiming one repeat key exactly one claims it", func(t *testing.T) {
+	t.Run("22 TD-01M75WA8BM AC-25 of two guards claiming one repeat key exactly one claims it", func(t suite.T) {
 		s := fresh(t, h)
 		claimRace(t, s, h.second(t, s))
 	})
-	t.Run("23 TD-01M75WA8BM a failed start lets its claim go and a record with a run stays", func(t *testing.T) {
+	t.Run("23 TD-01M75WA8BM a failed start lets its claim go and a record with a run stays", func(t suite.T) {
 		claimLetGo(t, fresh(t, h))
 	})
-	t.Run("24 TD-01M75WA8Y1 AC-27 two guards taking from one bucket admit one burst", func(t *testing.T) {
+	t.Run("24 TD-01M75WA8Y1 AC-27 two guards taking from one bucket admit one burst", func(t suite.T) {
 		s := fresh(t, h)
 		bucketRace(t, s, h.second(t, s))
 	})
-	t.Run("25 TD-01M75WA8Y1 AC-26 a spent bucket is not refilled and a repeat replays after a reopen", func(t *testing.T) {
+	t.Run("25 TD-01M75WA8Y1 AC-26 a spent bucket is not refilled and a repeat replays after a reopen", func(t suite.T) {
 		durable(t, h)
 		keptAfterReopen(t, h)
 	})
 }
 
 // second gives another handle on the store's database, open beside it, or the store itself when the driver opens one.
-func (h Harness) second(t *testing.T, s store.Store) store.Store {
+func (h Harness) second(t suite.T, s store.Store) store.Store {
 	t.Helper()
 	if h.Second == nil {
 		return s
 	}
-	other := h.Second(t, s)
+	other := h.Second(t.Testing(), s)
 	t.Cleanup(func() { _ = other.Close() })
 	return other
 }
@@ -51,7 +51,7 @@ func claimOf(round int) store.Repeat {
 	}
 }
 
-func claimRace(t *testing.T, s, other store.Store) {
+func claimRace(t suite.T, s, other store.Store) {
 	t.Helper()
 	guards := [2]store.Store{s, other}
 	for round := range rounds {
@@ -69,7 +69,7 @@ func claimRace(t *testing.T, s, other store.Store) {
 	}
 }
 
-func claimLetGo(t *testing.T, s store.Store) {
+func claimLetGo(t suite.T, s store.Store) {
 	t.Helper()
 	if _, claimed, err := s.ClaimRepeat(claimOf(0), noon()); !claimed || err != nil {
 		t.Fatalf("the first claim gave %v and %v", claimed, err)
@@ -95,7 +95,7 @@ func takeOf(spend bool) store.Take {
 	return store.Take{ID: "key:k1\x00http\x00/refund", Interval: time.Minute, Burst: burst, Now: noon(), Spend: spend}
 }
 
-func bucketRace(t *testing.T, s, other store.Store) {
+func bucketRace(t suite.T, s, other store.Store) {
 	t.Helper()
 	guards := [2]store.Store{s, other}
 	var admitted atomic.Int64
@@ -116,9 +116,9 @@ func bucketRace(t *testing.T, s, other store.Store) {
 	}
 }
 
-func keptAfterReopen(t *testing.T, h Harness) {
+func keptAfterReopen(t suite.T, h Harness) {
 	t.Helper()
-	s := h.Fresh(t)
+	s := h.Fresh(t.Testing())
 	for range burst {
 		if taken, err := s.TakeToken(takeOf(true)); !taken.OK || err != nil {
 			t.Fatalf("a take within the burst gave %+v and %v", taken, err)

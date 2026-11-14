@@ -3,30 +3,30 @@ package conformance
 import (
 	"errors"
 	"reflect"
-	"testing"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
-func kinds(t *testing.T, h Harness) {
+func kinds(t suite.T, h Harness) {
 	t.Helper()
-	t.Run("1 AC-1 a run round-trips with its plan and lists by status oldest first", func(t *testing.T) {
+	t.Run("1 AC-1 a run round-trips with its plan and lists by status oldest first", func(t suite.T) {
 		runsRoundTrip(t, fresh(t, h))
 	})
-	t.Run("2 AC-1 step results round-trip in the order first saved", func(t *testing.T) { stepsRoundTrip(t, fresh(t, h)) })
-	t.Run("3 AC-1 operations round-trip and unresolved lists the sent ones", func(t *testing.T) {
+	t.Run("2 AC-1 step results round-trip in the order first saved", func(t suite.T) { stepsRoundTrip(t, fresh(t, h)) })
+	t.Run("3 AC-1 operations round-trip and unresolved lists the sent ones", func(t suite.T) {
 		opsRoundTrip(t, fresh(t, h))
 	})
-	t.Run("4 AC-1 an approval round-trips with its digest and revision", func(t *testing.T) {
+	t.Run("4 AC-1 an approval round-trips with its digest and revision", func(t suite.T) {
 		approvalRoundTrip(t, fresh(t, h))
 	})
-	t.Run("5 AC-1 cards and the outbox round-trip", func(t *testing.T) { cardsRoundTrip(t, fresh(t, h)) })
-	t.Run("6 AC-1 subject tags list the runs about a subject once", func(t *testing.T) { tagsRoundTrip(t, fresh(t, h)) })
-	t.Run("7 AC-1 a missing run or approval is not found", func(t *testing.T) { missing(t, fresh(t, h)) })
+	t.Run("5 AC-1 cards and the outbox round-trip", func(t suite.T) { cardsRoundTrip(t, fresh(t, h)) })
+	t.Run("6 AC-1 subject tags list the runs about a subject once", func(t suite.T) { tagsRoundTrip(t, fresh(t, h)) })
+	t.Run("7 AC-1 a missing run or approval is not found", func(t suite.T) { missing(t, fresh(t, h)) })
 }
 
-func runsRoundTrip(t *testing.T, s store.Store) {
+func runsRoundTrip(t suite.T, s store.Store) {
 	t.Helper()
 	first, second := runOf("r1", noon()), runOf("r2", noon().Add(time.Second))
 	must(t, s.CreateRun(first))
@@ -47,7 +47,7 @@ func runsRoundTrip(t *testing.T, s store.Store) {
 	}
 }
 
-func stepsRoundTrip(t *testing.T, s store.Store) {
+func stepsRoundTrip(t suite.T, s store.Store) {
 	t.Helper()
 	withRun(t, s, "r1")
 	b := store.StepResult{Status: stepDone, Attempt: 1, Output: map[string]any{"n": 1.0}, Started: noon()}
@@ -66,7 +66,7 @@ func stepsRoundTrip(t *testing.T, s store.Store) {
 	}
 }
 
-func opsRoundTrip(t *testing.T, s store.Store) {
+func opsRoundTrip(t suite.T, s store.Store) {
 	t.Helper()
 	withRun(t, s, "r1")
 	op := store.Operation{
@@ -97,7 +97,7 @@ func opsRoundTrip(t *testing.T, s store.Store) {
 	}
 }
 
-func approvalRoundTrip(t *testing.T, s store.Store) {
+func approvalRoundTrip(t suite.T, s store.Store) {
 	t.Helper()
 	withRun(t, s, "r1")
 	asked := approvalOf(approvalID, "r1")
@@ -123,7 +123,7 @@ func approvalRoundTrip(t *testing.T, s store.Store) {
 	}
 }
 
-func cardsRoundTrip(t *testing.T, s store.Store) {
+func cardsRoundTrip(t suite.T, s store.Store) {
 	t.Helper()
 	card := store.Card{ApprovalID: approvalID, Connection: "slack", Channel: "#ops", Ref: "m1", Revision: 1, State: "open"}
 	must(t, s.SaveCard(card))
@@ -144,7 +144,7 @@ func cardsRoundTrip(t *testing.T, s store.Store) {
 	}
 }
 
-func tagsRoundTrip(t *testing.T, s store.Store) {
+func tagsRoundTrip(t suite.T, s store.Store) {
 	t.Helper()
 	must(t, s.CreateRun(runOf("r1", noon())))
 	must(t, s.CreateRun(runOf("r2", noon().Add(time.Second))))
@@ -160,7 +160,7 @@ func tagsRoundTrip(t *testing.T, s store.Store) {
 	}
 }
 
-func missing(t *testing.T, s store.Store) {
+func missing(t suite.T, s store.Store) {
 	t.Helper()
 	if _, _, err := s.LoadRun("nope"); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("a missing run gave %v", err)
