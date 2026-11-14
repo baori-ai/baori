@@ -8,19 +8,20 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // The reasons of a refused answer, as approval.answer_refused names them.
 const (
-	ReasonUnmapped   = engine.ReasonUnmapped
-	ReasonIneligible = engine.ReasonIneligible
-	ReasonStarter    = engine.ReasonStarter
-	ReasonAnswered   = engine.ReasonAnswered
-	ReasonLate       = engine.ReasonLate
-	ReasonReplaced   = engine.ReasonReplaced
-	ReasonHighRisk   = engine.ReasonHighRisk
-	ReasonChange     = engine.ReasonChange
+	ReasonUnmapped   = answering.Unmapped
+	ReasonIneligible = answering.Ineligible
+	ReasonStarter    = answering.Starter
+	ReasonAnswered   = answering.Answered
+	ReasonLate       = answering.Late
+	ReasonReplaced   = answering.Replaced
+	ReasonHighRisk   = answering.HighRisk
+	ReasonChange     = answering.Change
 )
 
 // replyFor is the polite sentence each refusal shows the person who pressed, and only them. None says who may answer

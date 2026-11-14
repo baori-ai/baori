@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
+	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -19,15 +20,9 @@ var ErrNotParked = errors.New("the run is not parked on an unknown write")
 // refusal is recorded on the run. The store's compare-and-set makes it single-use; the name is marked unverified. The
 // answer that completes the approval resumes the run, and only that answer can.
 func (e *Engine) Answer(approvalID string, answer store.Answer) (store.Approval, error) {
-	who := approvers.Identity{Name: answer.By}
-	if e.options.Approvers != nil {
-		found, ok, err := e.options.Approvers.Person(answer.By)
-		if err != nil {
-			return store.Approval{}, fmt.Errorf("answering: %w", err)
-		}
-		if ok {
-			who = found
-		}
+	who, err := answering.Who(e.options.Approvers, answer.By)
+	if err != nil {
+		return store.Approval{}, fmt.Errorf("answering: %w", err)
 	}
 	slot, err := e.judge(approvalID, who, answer.Slot, false)
 	if err != nil {
@@ -43,9 +38,6 @@ func (e *Engine) Answer(approvalID string, answer store.Answer) (store.Approval,
 	return approval, err
 }
 
-// ViaConsole is the channel a refused answer from POST /api/approvals/{id} is recorded under when it names none.
-const ViaConsole = "console"
-
 // refuseHere records a refused console or API answer. A late answer is told by the stop it causes, and an answer to a
 // run that has ended adds nothing after its last event.
 func (e *Engine) refuseHere(approvalID string, answer store.Answer, why error) {
@@ -56,64 +48,25 @@ func (e *Engine) refuseHere(approvalID string, answer store.Answer, why error) {
 	if run, _, err := e.options.Store.LoadRun(approval.RunID); err != nil || finalStatus(run.Status) {
 		return
 	}
-	via := answer.Via
-	if via == "" {
-		via = ViaConsole
-	}
-	err = e.RefuseAnswer(approvalID, Refusal{Via: via, Reason: ReasonOf(why), User: answer.By})
+	err = e.RefuseAnswer(approvalID, Refusal{Via: answering.Via(answer), Reason: ReasonOf(why), User: answer.By})
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		e.options.Logger.Error("a refused answer could not be recorded", slog.String("approvalId", approvalID),
 			slog.Any("error", err))
 	}
 }
 
-// The reasons of a refused answer, as approval.answer_refused names them.
-const (
-	ReasonUnmapped   = "unmapped"
-	ReasonIneligible = "ineligible"
-	ReasonStarter    = "starter"
-	ReasonAnswered   = "answered"
-	ReasonLate       = "late"
-	ReasonReplaced   = "replaced"
-	ReasonHighRisk   = "high-risk"
-	ReasonChange     = "change-refused"
-)
-
-// ReasonOf names the refusal of an answer's error; anything it does not know reads as already answered, the refusal
-// that changes nothing.
+// ReasonOf names the refusal of an answer's error as answering.ReasonOf does, a refused raise included.
 func ReasonOf(err error) string {
-	for _, known := range []struct {
-		err    error
-		reason string
-	}{
-		{ErrHighRisk, ReasonHighRisk},
-		{approvers.ErrIneligible, ReasonIneligible},
-		{approvers.ErrStarter, ReasonStarter},
-		{store.ErrApprovalExpired, ReasonLate},
-		{store.ErrStaleRevision, ReasonReplaced},
-		{store.ErrNotChangeable, ReasonChange},
-		{store.ErrRaised, ReasonChange},
-		{ErrRaise, ReasonChange},
-		{store.ErrNoSuchSlot, ReasonIneligible},
-	} {
-		if errors.Is(err, known.err) {
-			return known.reason
-		}
-	}
-	return ReasonAnswered
+	return answering.ReasonOf(err, answering.Known{Err: ErrRaise, Reason: answering.Change})
 }
 
-// ErrHighRisk refuses an answer from a channel to an approval of a high-risk agent: that approval is answered on the
-// console run page only, whatever a channel shows or sends.
-var ErrHighRisk = errors.New("a high-risk approval is answered in the console only")
+// ErrHighRisk refuses an answer from a channel to an approval of a high-risk agent, as answering.ErrHighRisk.
+var ErrHighRisk = answering.ErrHighRisk
 
 const riskHigh = "high"
 
-// Verified is an answer whose person a channel's signed payload and the owner's mapping vouch for.
-type Verified struct {
-	Answer   store.Answer
-	Identity approvers.Identity
-}
+// Verified is an answer whose person a channel vouches for, as answering.Verified.
+type Verified = answering.Verified
 
 // AnswerVerified takes an answer from a verified identity through the same path as Answer. Before the store is asked,
 // a high-risk approval is refused, and the identity must hold an open slot by its name or a role and must not be the
@@ -136,8 +89,7 @@ func (e *Engine) judge(approvalID string, who approvers.Identity, wanted string,
 	if err != nil {
 		return "", fmt.Errorf("answering: %w", err)
 	}
-	due := !approval.ExpiresAt.IsZero() && !e.options.Clock.Now().Before(approval.ExpiresAt)
-	if approval.Status != store.ApprovalPending || due {
+	if approval.Status != store.ApprovalPending || answering.Due(approval, e.options.Clock.Now()) {
 		return wanted, nil
 	}
 	defer e.lockRun(approval.RunID)()
@@ -151,14 +103,8 @@ func (e *Engine) judge(approvalID string, who approvers.Identity, wanted string,
 	return approvers.Slot(approval, who, r.run.Actor, wanted)
 }
 
-// Refusal is an answer from a channel the guard refused: the connection, why, the channel's user id and the identity
-// it maps to, when it maps.
-type Refusal struct {
-	Via      string
-	Reason   string
-	User     string
-	Identity string
-}
+// Refusal is an answer from a channel the guard refused, as answering.Refusal.
+type Refusal = answering.Refusal
 
 // RefuseAnswer writes approval.answer_refused on the approval's run. Nothing changes on the approval.
 func (e *Engine) RefuseAnswer(approvalID string, refusal Refusal) error {
@@ -167,14 +113,7 @@ func (e *Engine) RefuseAnswer(approvalID string, refusal Refusal) error {
 		return fmt.Errorf("refusing an answer: %w", err)
 	}
 	return e.atApproval(approval, func(r *runner, a at, _ store.StepResult) {
-		value := map[string]any{
-			keyApproval: approval.ID, keyStep: ref(a), "via": refusal.Via, keyReason: refusal.Reason,
-			"channelUser": refusal.User,
-		}
-		if refusal.Identity != "" {
-			value["identity"] = refusal.Identity
-		}
-		r.custom(a, events.NameApprovalAnswerRefused, value)
+		r.custom(a, events.NameApprovalAnswerRefused, refusal.Value(approval.ID, ref(a)))
 	})
 }
 
@@ -213,7 +152,7 @@ func (e *Engine) take(approvalID string, given store.Answer) (store.Approval, er
 
 func (e *Engine) recordAnswer(approval store.Approval) error {
 	return e.atApproval(approval, func(r *runner, a at, saved store.StepResult) {
-		r.custom(a, events.NameApprovalAnswered, answeredValue(approval))
+		r.custom(a, events.NameApprovalAnswered, answering.Value(approval))
 		if len(approval.Reopened) > 0 {
 			r.tellChannels(a, r.outboxOnly(a.step.Via), "A value changed, approve again: "+approvalText(a))
 			r.tellCards(a, NoteReopened, approval)
@@ -225,24 +164,6 @@ func (e *Engine) recordAnswer(approval store.Approval) error {
 			r.save(approval.Path, saved)
 		}
 	})
-}
-
-func answeredValue(approval store.Approval) map[string]any {
-	last := approval.Answers[len(approval.Answers)-1]
-	value := map[string]any{
-		keyApproval: approval.ID, "decision": last.Decision, "by": last.By,
-		"received": len(approval.Answers), "needed": approval.Count,
-	}
-	if last.Via != "" {
-		value["via"] = last.Via
-	}
-	if len(last.Change) > 0 {
-		value["change"] = last.Change
-	}
-	if last.Comment != "" {
-		value["comment"] = last.Comment
-	}
-	return value
 }
 
 // ParkedWrite is what a person needs to know to settle an unknown write.
