@@ -465,6 +465,27 @@
             "picker": {
               "type": "boolean",
               "description": "True when the person picks the files the connection may read, as a file-only scope needs."
+            },
+            "revoke": {
+              "type": "string",
+              "pattern": "^https://[a-z0-9][a-z0-9.-]*(/[A-Za-z0-9._~{}/-]*)?$",
+              "maxLength": 300,
+              "description": "The address the guard revokes a withdrawn sign-in at. Left out, the vendor offers no revoke."
+            },
+            "query": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "description": "The query parameter the access token is sent in. Left out, the token is sent in the Authorization header after Bearer."
+            },
+            "expires": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 86400,
+              "description": "The seconds an access token lives when the token answer gives no expires_in. Left out, 3600."
+            },
+            "endUser": {
+              "type": "boolean",
+              "description": "True when each end user signs in with their own account, so a call uses the token of the run's person only."
             }
           }
         },

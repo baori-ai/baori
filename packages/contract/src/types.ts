@@ -1370,6 +1370,10 @@ export interface Connection {
   hosts?: string[]
   signing?: ConnectionSigning
   signIn?: ConnectionSignIn
+  /**
+   * True when the connection belongs to the end user: its person sign-in is kept per tenant and actor, and a call uses the run's actor's token only.
+   */
+  endUser?: boolean
   source?: ConnectionSource
   /**
    * Fixed request headers the package declares for every live call. Never a credential.
@@ -1420,6 +1424,9 @@ export interface ConnectionSignIn {
   scopes?: string[]
   scope?: string
   picker?: boolean
+  revoke?: string
+  query?: string
+  expires?: number
 }
 /**
  * The source ability of the connection's package: the read tool listing changes since a resume marker and the read tool reading one document, with the fields each uses.
@@ -1802,6 +1809,22 @@ export type SignIn =
        * True when the person picks the files the connection may read, as a file-only scope needs.
        */
       picker?: boolean
+      /**
+       * The address the guard revokes a withdrawn sign-in at. Left out, the vendor offers no revoke.
+       */
+      revoke?: string
+      /**
+       * The query parameter the access token is sent in. Left out, the token is sent in the Authorization header after Bearer.
+       */
+      query?: string
+      /**
+       * The seconds an access token lives when the token answer gives no expires_in. Left out, 3600.
+       */
+      expires?: number
+      /**
+       * True when each end user signs in with their own account, so a call uses the token of the run's person only.
+       */
+      endUser?: boolean
     }
   | {
       kind: 'client-credentials'
