@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdtempSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -10,7 +10,8 @@ import { bin, repo } from './cli-harness.js'
 
 type Env = Readonly<Record<string, string | undefined>>
 
-const demo = join(repo, 'examples/acme-shop/demos/calendar')
+const demo = join(repo, 'examples/acme-shop/tests/support/fixtures/calendar')
+const scope = join(demo, 'node_modules/@acme-shop')
 const runtime = join(repo, 'runtime')
 const needs = ['CALENDAR_CLIENT_ID', 'CALENDAR_CLIENT_SECRET', 'CALENDAR_REFRESH_TOKEN']
 
@@ -34,6 +35,9 @@ void test('AC-56: the real calendar smoke is skipped with its env absent, and sa
 
 if (calendarSmokeOff(process.env) === undefined)
   void test('AC-8: the calendar demo reads a real calendar once, as one signed-in end user', () => {
+    rmSync(join(demo, 'node_modules'), { recursive: true, force: true })
+    mkdirSync(scope, { recursive: true })
+    symlinkSync('../../connector', join(scope, 'baori-connector-calendar'))
     const built = spawnSync(process.execPath, [bin, 'build'], { cwd: demo, encoding: 'utf8' })
     assert.equal(built.status, 0, built.stderr)
     const build = join(demo, '.baori')

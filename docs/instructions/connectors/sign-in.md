@@ -62,7 +62,7 @@ export default {
 }
 ```
 
-A run with no person is refused with `connector-fake-sign-in`. The Acme Shop calendar demo in `examples/acme-shop/demos/calendar` reads the calendar for two people, and each sees only their own. On fakes the guard does not yet check the sign-in row before the fake answers ([TD-01M7DT9GQFVQ4HXAY0FJPSEJ68](../tech-debt/TD-01M7DT9GQFVQ4HXAY0FJPSEJ68.md)).
+A run with no person is refused with `connector-fake-sign-in`. The Acme Shop calendar demo in `examples/acme-shop/tests/support/fixtures/calendar` reads the calendar for two people, and each sees only their own. On fakes the guard does not yet check the sign-in row before the fake answers ([TD-01M7DT9GQFVQ4HXAY0FJPSEJ68](../tech-debt/TD-01M7DT9GQFVQ4HXAY0FJPSEJ68.md)).
 
 ## What the owner and Egret see
 

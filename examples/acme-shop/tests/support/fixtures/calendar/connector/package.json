@@ -9,12 +9,6 @@
     "openapi.json",
     "fake.js"
   ],
-  "scripts": {
-    "test": "node --test test/*.test.js"
-  },
-  "devDependencies": {
-    "baori": "*"
-  },
   "baori": {
     "driver": "calendar",
     "kind": "connector",
