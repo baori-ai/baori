@@ -166,3 +166,47 @@ func TestAC24AToolTheConnectorDoesNotExpressKeepsItsSentenceAndOneItExpressesRun
 		t.Errorf("an expressed tool must run, got %v", err)
 	}
 }
+
+type expressing struct{ err error }
+
+func (e expressing) Expresses(connections.Tool) error { return e.err }
+
+func TestAC19AToolIsCallableOnlyWhenAConnectorCallsItsKind(t *testing.T) {
+	ticket := connectorStep("desk/get-ticket", "desk", read)
+	issue := connectorStep(createIssue, tracker, plan.AccessWrite)
+	good := map[string]any{titleKey: "Printer on fire"}
+	if err := grant.Uncallable(nil, trackerTools(), issue, good); !errors.Is(err, grant.ErrToolRefused) ||
+		!strings.Contains(err.Error(), "has nothing in this guard that calls it") {
+		t.Errorf("with no connector the tool must be refused, got %v", err)
+	}
+	if err := grant.Uncallable(struct{}{}, trackerTools(), ticket, nil); !errors.Is(err, grant.ErrToolRefused) {
+		t.Errorf("a connector that expresses nothing must refuse an API description tool, got %v", err)
+	}
+	if err := grant.Uncallable(struct{}{}, trackerTools(), issue, good); err != nil {
+		t.Errorf("an mcp tool must be callable, got %v", err)
+	}
+	refused := errors.New("its parameter X-Account is a header")
+	if err := grant.Uncallable(expressing{refused}, trackerTools(), ticket, nil); !errors.Is(err, grant.ErrToolRefused) ||
+		!strings.Contains(err.Error(), "X-Account") {
+		t.Errorf("a tool the connector does not express must keep its sentence, got %v", err)
+	}
+	gone := connectorStep("tracker/gone", tracker, read)
+	if err := grant.Uncallable(expressing{}, trackerTools(), gone, nil); err == nil {
+		t.Error("a tool the build never compiled must be refused")
+	}
+	if grant.ExpressesOf(struct{}{}) != nil || grant.ExpressesOf(expressing{}) == nil {
+		t.Error("only a connector that expresses gives a check")
+	}
+}
+
+func TestAC29TheOutputSchemaIsTheConnectorToolsOrThePlansOwn(t *testing.T) {
+	issue := connectorStep(createIssue, tracker, plan.AccessWrite)
+	if got := string(grant.OutputSchema(trackerTools(), issue)); got != `{"type":"object"}` {
+		t.Errorf("a connector tool's output schema must be the compiled one, got %s", got)
+	}
+	own := &plan.Step{ID: "lookup", Kind: plan.KindTool, Tool: "lookup-order"}
+	own.Output = json.RawMessage(`{"type":"string"}`)
+	if got := string(grant.OutputSchema(trackerTools(), own)); got != `{"type":"string"}` {
+		t.Errorf("a project tool's output schema must be the plan's, got %s", got)
+	}
+}
