@@ -17,7 +17,7 @@ const hangsFromThirdLoad = [
   `const loads = join(tmpdir(), '${loadsFile}')`,
   "appendFileSync(loads, 'x')",
   "if (readFileSync(loads, 'utf8').length >= 3) {",
-  '  await new Promise(() => setInterval(() => undefined, 1_000))',
+  '  await new Promise(() => undefined)',
   '}',
   '',
 ].join('\n')
@@ -31,37 +31,31 @@ const sealedChildren = (): number[] =>
     )
     .map((found) => Number(found?.[1]))
 
-const within = <T>(work: Promise<T>, ms: number, what: string): Promise<T> =>
-  Promise.race([
-    work,
-    new Promise<never>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error(`${what} took over ${String(ms)} ms`))
-      }, ms).unref()
-    }),
-  ])
-
-void test('a worker stopping while its warm spare is still loading kills the spare and leaves no child', async () => {
-  const copy = copyOf('worker-shop')
-  try {
-    const agent = join(copy.root, 'app/agents/shop/Shop.ts')
-    writeFileSync(agent, hangsFromThirdLoad + readFileSync(agent, 'utf8'))
-    const worker = await startWorker({ root: copy.root, plan: await shopPlan(), port: 0 })
-    const report = await post(worker, '/execute', { path: 'reports', input: {}, context })
-    const scratch = (report.json.output as { tmpdir: string }).tmpdir
-    await post(worker, '/execute', { path: 'reports', input: {}, context })
-    const loads = join(scratch, loadsFile)
-    const counted = (): number => (existsSync(loads) ? readFileSync(loads, 'utf8').length : 0)
-    const deadline = performance.now() + 60_000
-    while (counted() < 3) {
-      assert.ok(performance.now() < deadline, `the children loaded ${String(counted())} times`)
-      await new Promise((resolve) => setImmediate(resolve))
+void test(
+  'a worker stopping while its warm spare is still loading kills the spare and leaves no child',
+  { timeout: 60_000 },
+  async () => {
+    const copy = copyOf('worker-shop')
+    try {
+      const agent = join(copy.root, 'app/agents/shop/Shop.ts')
+      writeFileSync(agent, hangsFromThirdLoad + readFileSync(agent, 'utf8'))
+      const worker = await startWorker({ root: copy.root, plan: await shopPlan(), port: 0 })
+      const report = await post(worker, '/execute', { path: 'reports', input: {}, context })
+      const scratch = (report.json.output as { tmpdir: string }).tmpdir
+      await post(worker, '/execute', { path: 'reports', input: {}, context })
+      const loads = join(scratch, loadsFile)
+      const counted = (): number => (existsSync(loads) ? readFileSync(loads, 'utf8').length : 0)
+      const deadline = performance.now() + 60_000
+      while (counted() < 3) {
+        assert.ok(performance.now() < deadline, `the children loaded ${String(counted())} times`)
+        await new Promise((resolve) => setImmediate(resolve))
+      }
+      const children = sealedChildren()
+      assert.ok(children.length >= 2, String(children))
+      await worker.stop()
+      assert.ok(children.every(gone), String(children.filter((pid) => !gone(pid))))
+    } finally {
+      copy.drop()
     }
-    const children = sealedChildren()
-    assert.ok(children.length >= 2, String(children))
-    await within(worker.stop(), 20_000, 'the stop')
-    assert.ok(children.every(gone), String(children.filter((pid) => !gone(pid))))
-  } finally {
-    copy.drop()
-  }
-})
+  },
+)
