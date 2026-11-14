@@ -47,3 +47,14 @@ void test('AC-64: connections.json carries the revoke, query, expiry and an end-
   assert.equal(checkConnections(withConnection({ signIn: key, endUser: true })).ok, false)
   assert.equal(checkConnections(withConnection({ endUser: true })).ok, false)
 })
+
+void test('AC-64: the person sign-in examples are valid, one with a revoke on an end-user connection', () => {
+  const connector = checkConnector(read('connectors/connector-person.json'))
+  assert.ok(connector.ok, connector.ok ? '' : explain(connector.problems))
+  const listed = read('connections/connections-person.json')
+  const result = checkConnections(listed)
+  assert.ok(result.ok, result.ok ? '' : explain(result.problems))
+  const held = listed.connections as Record<string, Doc>
+  assert.equal(held.calendar?.endUser, true)
+  assert.equal((held.drive?.signIn as Doc).revoke, 'https://accounts.example.com/oauth/revoke')
+})
