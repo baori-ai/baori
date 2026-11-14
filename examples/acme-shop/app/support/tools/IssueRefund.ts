@@ -12,11 +12,11 @@ export class IssueRefund extends Tool {
   readonly input = RefundRequest
   readonly output = RefundOutcome
 
-  run({ orderId, amount }: In<this>): RefundOutcome {
+  run({ orderId, amount }: In<this>): Promise<RefundOutcome> {
     return this.connection<Payments>('payments').refund(orderId, amount)
   }
 
-  reconcile(op: Operation): RefundOutcome | undefined {
+  reconcile(op: Operation): Promise<RefundOutcome | undefined> {
     return this.connection<Payments>('payments').find(op.id)
   }
 }

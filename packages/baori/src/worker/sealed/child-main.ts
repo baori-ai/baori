@@ -11,6 +11,8 @@ import { workerStartFailed } from '../../errors/worker.js'
 import { loadModule, loadProject, type Project } from '../../project/load-project.js'
 import { Agent } from '../../steps/Agent.js'
 import { applyFakes } from '../../testing/registry.js'
+import { hostFakes } from '../fakehost/host-main.js'
+import { fakeLine, proxiesOf, type FakeLine } from '../fakehost/proxy.js'
 import type { CallMessage, StartMessage, StartingMessage } from '../messages.js'
 import { answerCall, type PathIndexes } from './answers/index.js'
 import { captureChannel, type SealedChannel } from './channel.js'
@@ -31,14 +33,21 @@ async function loadAgent(project: Project, plan: Plan): Promise<Agent> {
   return agent
 }
 
-/** Loads the project and its fake files once, and every plan's agent, then its fake files. */
-async function loadAgents(root: string, plans: readonly Plan[]): Promise<PathIndexes> {
+/**
+ * Loads the project, every plan's agent, then its fake files. Their AI and other fakes answer here;
+ * each connection is a proxy the fake host answers, so this process holds no fake state.
+ */
+async function loadAgents(
+  root: string,
+  plans: readonly Plan[],
+  line: FakeLine,
+): Promise<PathIndexes> {
   const project = await loadProject(root)
   setToolTable(compiledTools(project.root))
   useAnswers(project.root)
   const loaded: { plan: Plan; agent: Agent }[] = []
   for (const plan of plans) loaded.push({ plan, agent: await loadAgent(project, plan) })
-  useFakes(await loadFakes(project))
+  useFakes(proxiesOf(await loadFakes(project), line))
   return new Map(loaded.map(({ plan, agent }) => [plan.agent, buildIndex(plan, agent)]))
 }
 
@@ -47,16 +56,26 @@ function refusalOf(error: unknown): StartingMessage {
   return { refused: { code: stopped.code, message: stopped.message } }
 }
 
-async function start(
+/** Answers the one call this process is given, and hears the fake host's answers through the front. */
+async function serveOneCall(
   { root, plans, fakes }: StartMessage['start'],
   channel: SealedChannel,
 ): Promise<void> {
+  const line = fakeLine(channel.send)
+  const indexes = await loadAgents(root, plans, line)
+  applyFakes(fakes)
+  let answered = false
+  channel.onMessage((message) => {
+    if (line.hear(message) || answered) return
+    answered = true
+    void answerCall(indexes, message as CallMessage).then(channel.send)
+  })
+}
+
+async function start(begin: StartMessage['start'], channel: SealedChannel): Promise<void> {
   try {
-    const indexes = await loadAgents(root, plans)
-    applyFakes(fakes)
-    channel.onMessage((message) => {
-      void answerCall(indexes, message as CallMessage).then(channel.send)
-    })
+    if (begin.host === true) await hostFakes(begin.root, begin.fakes, channel)
+    else await serveOneCall(begin, channel)
     channel.send({ ready: true } satisfies StartingMessage)
   } catch (error) {
     channel.send(refusalOf(error))
