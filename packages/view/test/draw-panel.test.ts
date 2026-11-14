@@ -124,13 +124,13 @@ void test('FR-39: the card shows what will change, proposed values, a change fie
   assert.ok(!markup.includes('<input name'))
 })
 
-void test('FR-40: Approve waits for the revision to be read, and there is no name field', () => {
+void test('FR-40: Approve waits for the revision to be read, and the one name field asks for the approvers name', () => {
   assert.ok(card().includes('disabled'))
   const ready = card({ pending: { id: 'a', runId: 'r', path: 'p', revision: 3 } })
   assert.ok(!ready.includes('disabled'))
   assert.deepEqual(
     [...ready.matchAll(/<input[^>]* id="([^"]+)"/g)].map(([, id]) => id),
-    ['change-amount', 'answer-comment'],
+    ['change-amount', 'answer-comment', 'answer-by'],
   )
 })
 
