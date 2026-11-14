@@ -75,7 +75,10 @@ func TestAC61AStoreThatFailsGivesAnErrorAndNeverAToken(t *testing.T) {
 }
 
 func TestAC62PlaceholdersAreNumberedForPostgres(t *testing.T) {
-	if got := tokens.Numbered("a = ? AND b = ?"); got != "a = $1 AND b = $2" {
+	if got := tokens.QueryOf(true, "a = ? AND b = ?"); got != "a = $1 AND b = $2" {
+		t.Fatalf("got %q", got)
+	}
+	if got := tokens.QueryOf(false, "a = ?"); got != "a = ?" {
 		t.Fatalf("got %q", got)
 	}
 }

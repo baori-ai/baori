@@ -7,7 +7,7 @@ import { signInGuard } from '../connections/signin-guard.js'
 import { buildGuard } from '../guard-process.js'
 
 /** One person-sign-in connection as the guard reports it: never a token, and never a person for an end-user one. */
-export interface SignInState {
+interface SignInState {
   readonly connection: string
   readonly state: 'signed-in' | 'expiring' | 'needs-sign-in' | 'people'
   readonly expires?: string

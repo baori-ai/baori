@@ -27,6 +27,11 @@ func (s *SQL) q(query string) string {
 	if !s.numbered {
 		return query
 	}
+	return Numbered(query)
+}
+
+// Numbered rewrites ? placeholders as $1, $2, for an engine that numbers them.
+func Numbered(query string) string {
 	var b strings.Builder
 	n := 0
 	for _, r := range query {
