@@ -3,6 +3,7 @@ import type { Connection, Connections, EnvKey, Plain } from '@baori/contract'
 import { connectionsFormat } from '@baori/contract'
 
 import { badSetting, toolsList } from '../errors/config/connections.js'
+import { livePolicy } from '../compile/config/live-policy.js'
 import type { ConnectionSpec } from './define-connections.js'
 import { driverOf } from './drivers.js'
 import { isEnvRead } from './env.js'
@@ -68,6 +69,16 @@ function checkSettings(declared: Declared, accepts: readonly string[]): void {
 }
 
 function compileOne(declared: Declared): Connection {
+  const spec = Object.fromEntries(Object.entries(declared.spec).filter(([key]) => key !== 'live'))
+  const compiled = compileSettings({ ...declared, spec: spec as ConnectionSpec })
+  const callable =
+    compiled.driver === 'openapi' ||
+    driverOf(declared.file, declared.connection, compiled.driver).connector === true
+  const live = livePolicy(declared, declared.spec.live, callable)
+  return live === undefined ? compiled : { ...compiled, live }
+}
+
+function compileSettings(declared: Declared): Connection {
   const { driver: name, hosts, ...settings } = declared.spec
   const driver = driverOf(declared.file, declared.connection, name)
   checkSettings(declared, driver.accepts)
