@@ -13,6 +13,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 )
 
+// mediaJSON is the media type of a JSON body.
+const mediaJSON = "application/json"
+
 // kindOfStatus is the kind of failure an answer a source tells apart stands for, or nil.
 func kindOfStatus(status int) error {
 	switch status {
@@ -40,7 +43,7 @@ func (e *Executor) answerOf(tool connections.Tool, response *http.Response) (any
 		return nil, wait, err
 	}
 	media, _, _ := mime.ParseMediaType(response.Header.Get("Content-Type"))
-	if media != "application/json" {
+	if media != mediaJSON {
 		return map[string]any{FieldContent: string(data), FieldMediaType: response.Header.Get("Content-Type")}, -1, nil
 	}
 	var output any
