@@ -23,10 +23,13 @@ const hangsFromThirdLoad = [
 ].join('\n')
 
 const sealedChildren = (): number[] =>
-  spawnSync('pgrep', ['-P', String(process.pid), '-f', 'child-entry'], { encoding: 'utf8' })
+  spawnSync('ps', ['-A', '-o', 'pid=,ppid=,command='], { encoding: 'utf8' })
     .stdout.split('\n')
-    .filter((line) => line !== '')
-    .map(Number)
+    .map((line) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line))
+    .filter(
+      (found) => found?.[2] === String(process.pid) && found[3]?.includes('child-entry') === true,
+    )
+    .map((found) => Number(found?.[1]))
 
 const within = <T>(work: Promise<T>, ms: number, what: string): Promise<T> =>
   Promise.race([
