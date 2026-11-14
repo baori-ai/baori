@@ -30,7 +30,9 @@ export const Header = (props: HeaderProps): ReactElement => {
         <h1 className="title">{plan?.title ?? state.agent ?? 'Baori'}</h1>
         {plan?.module === undefined ? null : <span className="header-module">{plan.module}</span>}
       </div>
-      {fakesBadge(state) || liveModels(state) ? <FakesBadge live={liveModels(state)} /> : null}
+      {fakesBadge(state) || liveModels(state) ? (
+        <FakesBadge live={liveModels(state)} reach={state.reach} />
+      ) : null}
       <span className="header-gap" />
       <button type="button" className="quiet" aria-pressed={state.explain} onClick={onExplain}>
         Explain

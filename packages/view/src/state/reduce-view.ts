@@ -7,13 +7,12 @@ import type { ParkedRow, PendingRow, RunRow } from './run-rows.js'
 import type { AgentPlan, AgentRow, ViewState } from './view-state.js'
 
 export type ViewAction =
-  | {
+  | ({
       readonly type: 'agents'
       readonly agents: readonly AgentRow[]
       readonly mode: string
       readonly allowRemote: boolean
-      readonly models?: string
-    }
+    } & Pick<ViewState, 'models' | 'reach'>)
   | { readonly type: 'plan'; readonly agent: string; readonly plan: AgentPlan }
   | {
       readonly type: 'rows'
@@ -89,12 +88,13 @@ const reopened = (state: ViewState): ViewState => {
 }
 
 const table: Table = {
-  agents: (state, { agents, mode, allowRemote, models }) => ({
+  agents: (state, { agents, mode, allowRemote, models, reach }) => ({
     ...state,
     agents,
     mode,
     allowRemote,
     ...(models === undefined ? {} : { models }),
+    ...(reach === undefined ? {} : { reach }),
     loaded: true,
     guardGone: false,
   }),

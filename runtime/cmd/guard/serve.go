@@ -184,7 +184,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
 		Answers:   cards.Desk(e, people),
 		Subjects:  subjectsOf(s, memoryStore, p),
-		Syncs:     syncsOf(s, plans, p, sourcesOf(s, table, tools)),
+		Syncs:     syncsOf(s, plans, p, sourcesOf(s, table, tools)), Reach: reachOf(s, table, tools),
 	})
 	return e, api, nil
 }
@@ -243,6 +243,21 @@ func connectorOf(ctx context.Context, s serving, table *connections.Table, tools
 	return &connector.Live{
 		MCP: connector.Pinned(ctx, source, tools), HTTP: &connector.Executor{Source: source, Tools: tools},
 	}
+}
+
+// reachOf lists, for a live guard, the connector tools the executor expresses and their hosts, from the same answer
+// guard tools gives. On fakes a run reaches nothing.
+func reachOf(s serving, table *connections.Table, tools *connections.Tools) []server.Reach {
+	if s.options.mode != engine.ModeLive || tools == nil {
+		return nil
+	}
+	reach := []server.Reach{}
+	for _, line := range connector.Callable(table, tools) {
+		if line.Live {
+			reach = append(reach, server.Reach{Tool: line.Tool, Hosts: line.Hosts})
+		}
+	}
+	return reach
 }
 
 // loadEntries routes from the entries file, or routes nothing and says so in one sentence.

@@ -1,7 +1,7 @@
 import type { Plan } from '@baori/contract'
 
 import type { ParkedRow, PendingRow, RunRow } from '../state/run-rows.js'
-import type { AgentRow } from '../state/view-state.js'
+import type { AgentRow, Reach } from '../state/view-state.js'
 import { bearer } from './key.js'
 import { KeyHold, keyHold } from './key-hold.js'
 
@@ -29,6 +29,7 @@ interface AgentsAnswer {
   readonly mode: string
   readonly allowRemote: boolean
   readonly models?: string
+  readonly reach?: readonly Reach[]
 }
 
 interface AgentAnswer extends AgentRow {
