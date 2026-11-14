@@ -1,4 +1,5 @@
-import { basename, extname, resolve } from 'node:path'
+import { existsSync } from 'node:fs'
+import { basename, extname, join, resolve } from 'node:path'
 
 import {
   checkPlan,
@@ -13,6 +14,7 @@ import { checkConnectorGrants } from '../connectors/grants.js'
 
 import { invalidPlan } from '../errors/flow.js'
 import { runConfig } from './config/run-config.js'
+import type { BaoriConfig } from '../project/define-config.js'
 import { loadProject } from '../project/load-project.js'
 import { buildInChild } from './evaluate/run-child.js'
 import { checkOwnGrants } from './memory/grants.js'
@@ -32,6 +34,8 @@ export interface CompileOptions {
   readonly limitMs?: number
   /** The compiled connections, when the build has loaded config/ already. */
   readonly connections?: Connections
+  /** The config export of baori.config.ts as the sealed config child read it, given with connections. */
+  readonly config?: BaoriConfig
   /** The compiled connector tools, when the build has them already; else the committed pins give them. */
   readonly tools?: ConnectorTools
 }
@@ -50,10 +54,19 @@ export async function compileAgent(options: CompileOptions): Promise<Plan> {
 const classOf = (options: CompileOptions, file: string): string =>
   options.exportName ?? basename(file, extname(file))
 
+/** The connections and the project config, read by the sealed config child unless given. */
+async function configOf(options: CompileOptions): Promise<[Connections, BaoriConfig]> {
+  const { connections, config, root } = options
+  const unread = config === undefined && existsSync(join(root, 'baori.config.ts'))
+  if (connections !== undefined && !unread) return [connections, config ?? {}]
+  const read = await runConfig(root)
+  return [connections ?? read.connections, config ?? read.project ?? {}]
+}
+
 /** compileAgent with its warnings. A warning stops nothing. */
 export async function compileWithWarnings(options: CompileOptions): Promise<Compiled> {
-  const connections = options.connections ?? (await runConfig(options.root)).connections
-  const project = await loadProject(options.root, connections)
+  const [connections, config] = await configOf(options)
+  const project = await loadProject(options.root, connections, config)
   const tools = options.tools ?? committedTools(project.root, connections)
   const granting = {
     agent: options.agent,
@@ -70,6 +83,7 @@ export async function compileWithWarnings(options: CompileOptions): Promise<Comp
     agent: options.agent,
     limitMs: options.limitMs ?? 10_000,
     connections,
+    config,
     tools,
   })) as Plan
   const checked = checkPlan(plan)

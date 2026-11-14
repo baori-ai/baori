@@ -5,6 +5,7 @@ import type { Connections, ConnectorTools } from '@baori/contract'
 
 import { moduleFailed, notAnAgent } from '../../errors/declarations.js'
 import { setToolTable } from '../../connectors/tool-table.js'
+import type { BaoriConfig } from '../../project/define-config.js'
 import { loadProject } from '../../project/load-project.js'
 import { Agent } from '../../steps/Agent.js'
 import { buildPlan } from '../build-plan.js'
@@ -21,6 +22,8 @@ export interface ChildRequest {
   readonly name: string
   readonly agent: string
   readonly connections: Connections
+  /** The config export of baori.config.ts, as data: this child never imports that file. */
+  readonly config?: BaoriConfig
   /** The compiled connector tools, which tool('<connection>/<tool>') reads its access and schemas from. */
   readonly tools?: ConnectorTools
 }
@@ -87,7 +90,7 @@ async function loadAgent(request: ChildRequest): Promise<Agent> {
  */
 export async function runChild(request: ChildRequest): Promise<string> {
   setToolTable(request.tools)
-  const project = await loadProject(request.root, request.connections)
+  const project = await loadProject(request.root, request.connections, request.config)
   const manifest = project.manifest(request.agent)
   const agent = await loadAgent(request).catch((error: unknown) => error)
   if (!(agent instanceof Agent)) {
