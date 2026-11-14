@@ -38,6 +38,7 @@ func SignIns(t *testing.T, h SignInHarness) {
 	t.Run("AC-59 one row per tenant connection and actor", func(t *testing.T) { oneRow(t, h) })
 	t.Run("AC-60 needs sign-in is set in one write", func(t *testing.T) { needsSignIn(t, h) })
 	t.Run("AC-66 a withdrawal leaves no copy", func(t *testing.T) { withdrawn(t, h) })
+	t.Run("AC-66 a renewal never brings back a withdrawn row", func(t *testing.T) { renewed(t, h) })
 	t.Run("AC-43 a tenant erase withdraws every sign-in", func(t *testing.T) { cascade(t, h) })
 	t.Run("AC-68 the list is paged and the counts hold names and numbers", func(t *testing.T) { paged(t, h) })
 	t.Run("AC-29 AC-30 the refresh lock is one holder at a time with a lease", func(t *testing.T) { locked(t, h) })
@@ -106,6 +107,22 @@ func withdrawn(t *testing.T, h SignInHarness) {
 	check(t, errors.Is(err, store.ErrNotFound), "a withdrawn row must be gone, got %v", err)
 	again, err := s.DeleteSignIn(signInConn, tenantA, annActor)
 	check(t, !again && err == nil, "a second delete gave %v, %v", again, err)
+}
+
+func renewed(t *testing.T, h SignInHarness) {
+	t.Helper()
+	s := h.Fresh(t)
+	check(t, s.SaveSignIn(signInOf(tenantA, annActor, "old")) == nil, "saving failed")
+	later := signInOf(tenantA, annActor, "new")
+	later.ExpiresAt = noon().Add(2 * time.Hour)
+	check(t, s.RenewSignIn(later) == nil, "renewing a row that is there failed")
+	got, err := s.ReadSignIn(signInConn, tenantA, annActor)
+	check(t, err == nil && got.Sealed == "new" && got.ExpiresAt.Equal(later.ExpiresAt), "got %+v, %v", got, err)
+	_, _ = s.DeleteSignIn(signInConn, tenantA, annActor)
+	err = s.RenewSignIn(later)
+	check(t, errors.Is(err, store.ErrNotFound), "renewing a withdrawn row must say it is gone, got %v", err)
+	_, err = s.ReadSignIn(signInConn, tenantA, annActor)
+	check(t, errors.Is(err, store.ErrNotFound), "a renewal brought back a withdrawn row: %v", err)
 }
 
 func cascade(t *testing.T, h SignInHarness) {

@@ -50,7 +50,8 @@ func TestAC61AStoreThatFailsGivesAnErrorAndNeverAToken(t *testing.T) {
 	}
 	now := time.Now()
 	errs := []error{
-		s.SavePending(store.Pending{}), s.SaveSignIn(store.SignIn{}), s.MarkNeedsSignIn("c", "t", "a"),
+		s.SavePending(store.Pending{}), s.SaveSignIn(store.SignIn{}), s.RenewSignIn(store.SignIn{}),
+		s.MarkNeedsSignIn("c", "t", "a"),
 		s.UnlockSignIn("c", "t", "a", "h"),
 	}
 	_, err := s.TakePending(store.PendingState, "d", now)

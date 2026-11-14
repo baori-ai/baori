@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -87,4 +89,35 @@ func eventsNameWhoWhoseAndWhen(t *testing.T, r *rig) {
 	if kinds["withdrawn"] != 3 || kinds["signed-in"] != 3 {
 		t.Fatalf("AC-44 the events were %v", kinds)
 	}
+}
+
+func TestAC66AWithdrawalDuringARefreshInFlightStaysWithdrawn(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig(t)
+		r.signedIn(calendar, ann)
+		hold := make(chan struct{})
+		r.o.Set(func(s *vendortest.OAuthScript) { s.Hold = hold })
+		r.clock.add(time.Hour)
+		var err error
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			_, err = r.s.Token(context.Background(), calendar, tenant, ann)
+		}()
+		synctest.Wait()
+		if _, werr := r.s.Withdraw(context.Background(), calendar, tenant, ann, ann); werr != nil {
+			t.Fatal(werr)
+		}
+		close(hold)
+		<-done
+		if _, read := r.row(calendar, ann); !errors.Is(read, store.ErrNotFound) {
+			t.Fatal("a refresh in flight brought back a withdrawn sign-in")
+		}
+		var refused *Refused
+		if !errors.As(err, &refused) || refused.Again {
+			t.Fatalf("the call in flight must be refused with the sign-in sentence, got %v", err)
+		}
+		r.o.Close()
+		synctest.Wait()
+	})
 }

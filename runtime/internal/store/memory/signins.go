@@ -78,6 +78,20 @@ func (s *SignIns) ReadSignIn(connection, tenant, actor string) (store.SignIn, er
 	return in, nil
 }
 
+// RenewSignIn updates the row when it is still there.
+func (s *SignIns) RenewSignIn(in store.SignIn) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := rowKey(in.Connection, in.Tenant, in.Actor)
+	kept, ok := s.rows[key]
+	if !ok {
+		return store.ErrNotFound
+	}
+	kept.Sealed, kept.ExpiresAt = in.Sealed, in.ExpiresAt
+	s.rows[key] = kept
+	return nil
+}
+
 // MarkNeedsSignIn sets the flag on the row.
 func (s *SignIns) MarkNeedsSignIn(connection, tenant, actor string) error {
 	s.mu.Lock()

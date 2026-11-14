@@ -39,6 +39,13 @@ func (b *broken) SaveSignIn(s store.SignIn) error {
 	return b.SignIns.SaveSignIn(s)
 }
 
+func (b *broken) RenewSignIn(s store.SignIn) error {
+	if b.fail["SaveSignIn"] {
+		return errBroken
+	}
+	return b.SignIns.RenewSignIn(s)
+}
+
 func (b *broken) ReadSignIn(connection, tenant, actor string) (store.SignIn, error) {
 	if b.fail["ReadSignIn"] {
 		return store.SignIn{}, errBroken
