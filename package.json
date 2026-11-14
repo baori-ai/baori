@@ -22,8 +22,7 @@
     "packages/model-local",
     "packages/model-openai",
     "packages/view",
-    "examples/acme-shop",
-    "examples/acme-shop/connectors/calendar"
+    "examples/acme-shop"
   ],
   "scripts": {
     "dev": "npm run dev --workspace examples/acme-shop",
