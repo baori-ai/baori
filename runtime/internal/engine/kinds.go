@@ -154,7 +154,7 @@ func (r *runner) execute(ctx context.Context, a at, t try) (wire.ExecuteResponse
 
 func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse, error) {
 	if r.e.options.Mode == ModeLive && grant.IsConnector(a.step) {
-		return r.callConnector(connector.WithOperation(ctx, t.operation), a)
+		return r.callConnector(connector.WithActor(connector.WithOperation(ctx, t.operation), r.run.Actor.Name), a)
 	}
 	return r.worker().Execute(ctx, wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: a.path, Input: a.input, Context: a.frame.scope.Snapshot(),
