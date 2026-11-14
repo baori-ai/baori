@@ -1,4 +1,8 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7CQJ8XAM4Z2AAKZ4CJ15V1Z](TD-01M7CQJ8XAM4Z2AAKZ4CJ15V1Z.md) (bug, medium): memory-knowledge-gates AC-48 coverage gate is red on main and on every branch
+- [TD-01M7CQJ8CR8939DEP31FWJZZN4](TD-01M7CQJ8CR8939DEP31FWJZZN4.md) (gap, low): baori.config.ts env reads made through an imported helper are not named by the build
+- [TD-01M7CQJ7W62WSZNTAZP6HXZ1CK](TD-01M7CQJ7W62WSZNTAZP6HXZ1CK.md) (bug, medium): A pending repeat claim left by a crashed start blocks its key with 409 for the whole 72h window
+- [TD-01M7CQJ7BMHN65QHJB8S5KNPH8](TD-01M7CQJ7BMHN65QHJB8S5KNPH8.md) (bug, medium): Starting a second guard on one spend file settles the other guard's live reservations, so calls count twice
 - [TD-01M7ASCP1PVF9A6MBQ06X9100P](TD-01M7ASCP1PVF9A6MBQ06X9100P.md) (follow-up, medium): The run 2 live checks AC-16 to AC-18 have not been run
 - [TD-01M7ASCNHKESVPMANSG3K6HJWX](TD-01M7ASCNHKESVPMANSG3K6HJWX.md) (bug, low): A Drive file whose download answers application/json is refused
 - [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) (follow-up, low): SharePoint folder items are counted as not read on fakes only, not confirmed live
@@ -94,13 +98,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 91 open, 76 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 95 open, 76 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | --- | --- |
 | high | 0 |
-| medium | 20 |
-| low | 71 |
+| medium | 23 |
+| low | 72 |
 
 ## Re-rated as features
 
