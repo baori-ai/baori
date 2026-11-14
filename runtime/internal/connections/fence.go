@@ -67,9 +67,9 @@ func (f Fence) refusal(address netip.Addr) string {
 	return ""
 }
 
-func (f Fence) resolve(ctx context.Context, connection, host string) (netip.Addr, error) {
+func (f Fence) resolve(ctx context.Context, connection, host string) ([]netip.Addr, error) {
 	if literal, err := netip.ParseAddr(host); err == nil {
-		return literal, nil
+		return []netip.Addr{literal}, nil
 	}
 	var resolver Resolver = net.DefaultResolver
 	if f.Resolver != nil {
@@ -77,15 +77,15 @@ func (f Fence) resolve(ctx context.Context, connection, host string) (netip.Addr
 	}
 	found, err := resolver.LookupNetIP(ctx, "ip", host)
 	if err != nil || len(found) == 0 {
-		return netip.Addr{}, fmt.Errorf("%w: connection %s: the host %s does not resolve", ErrFenced, connection, host)
+		return nil, fmt.Errorf("%w: connection %s: the host %s does not resolve", ErrFenced, connection, host)
 	}
 	for _, address := range found {
 		if why := f.refusal(address); why != "" {
-			return netip.Addr{}, fmt.Errorf("%w: connection %s: the host %s answers %s, which a live run never "+
+			return nil, fmt.Errorf("%w: connection %s: the host %s answers %s, which a live run never "+
 				"reaches", ErrFenced, connection, host, why)
 		}
 	}
-	return found[0], nil
+	return found, nil
 }
 
 // dialer resolves a host once, checks every address it answers and dials the checked address itself, so no second
@@ -100,17 +100,28 @@ func (f Fence) dialer(connection string) func(ctx context.Context, network, addr
 		if err != nil {
 			return nil, err
 		}
-		if why := f.refusal(pinned); why != "" {
-			return nil, fmt.Errorf("%w: connection %s: %s is %s, which a live run never reaches", ErrFenced,
-				connection, host, why)
+		var last error
+		for _, address := range pinned {
+			if why := f.refusal(address); why != "" {
+				return nil, fmt.Errorf("%w: connection %s: %s is %s, which a live run never reaches", ErrFenced,
+					connection, host, why)
+			}
+			made, err := f.dial(ctx, network, net.JoinHostPort(address.Unmap().String(), port))
+			if err == nil {
+				return made, nil
+			}
+			last = err
 		}
-		target := net.JoinHostPort(pinned.Unmap().String(), port)
-		if f.Dial != nil {
-			return f.Dial(ctx, network, target)
-		}
-		var plain net.Dialer
-		return plain.DialContext(ctx, network, target)
+		return nil, last
 	}
+}
+
+func (f Fence) dial(ctx context.Context, network, address string) (net.Conn, error) {
+	if f.Dial != nil {
+		return f.Dial(ctx, network, address)
+	}
+	var plain net.Dialer
+	return plain.DialContext(ctx, network, address)
 }
 
 // Door is the scheme and the ports a connection's live requests may use.

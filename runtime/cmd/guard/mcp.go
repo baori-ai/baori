@@ -91,7 +91,7 @@ func argumentsOf(in io.Reader) (json.RawMessage, error) {
 
 func answerMCP(ctx context.Context, table *connections.Table, names []string, streams mcpStreams) (mcpAnswer, error) {
 	logger := slog.New(slog.NewTextHandler(streams.log, nil))
-	source := connector.Source{Table: table, Env: streams.env, Logger: logger}
+	source := connector.Source{Table: table, Env: streams.env, Logger: logger, Pinning: true}
 	built, err := connector.NewClient(source, names[0])
 	if err != nil {
 		return failed(err), nil
