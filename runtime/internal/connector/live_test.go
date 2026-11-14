@@ -88,3 +88,33 @@ func TestARefusedSignInARateLimitAndAFailedFieldWithNoReasonAreStated(t *testing
 		t.Errorf("an input the schema refuses must be stated, got %v", err)
 	}
 }
+
+func TestAC39TheGuardSaysWhichToolsALiveRunCallsAndWhyTheOthersRefuse(t *testing.T) {
+	l := newLive(t, nil)
+	tools := &connections.Tools{Format: connections.ToolsFormat, Tools: map[string]connections.Tool{}}
+	for name, tool := range l.executor.Tools.Tools {
+		tools.Tools[name] = tool
+	}
+	held, _ := tools.Find(thingGet)
+	header := held
+	header.Request = &connections.Request{Refused: "its parameter X-Trace is a header, which the guard does not send live"}
+	tools.Tools[payName+"/traced"] = header
+	tools.Tools["tracker/search"] = connections.Tool{Connection: "tracker", Source: connections.SourceMCP}
+	found := connector.Callable(l.executor.Source.Table, tools)
+	byName := map[string]connector.Callability{}
+	for _, line := range found {
+		byName[line.Tool] = line
+	}
+	if _, listed := byName["tracker/search"]; listed {
+		t.Errorf("an mcp tool is not the executor's to answer, got %v", found)
+	}
+	if line := byName[thingGet]; !line.Live || len(line.Hosts) == 0 || line.Refused != "" {
+		t.Errorf("an expressed tool must be live with its hosts, got %+v", line)
+	}
+	if line := byName[payName+"/traced"]; line.Live || !strings.Contains(line.Refused, "X-Trace is a header") {
+		t.Errorf("a header tool must keep its sentence, got %+v", line)
+	}
+	if empty := connector.Callable(nil, tools); empty[0].Live {
+		t.Errorf("with no connections nothing is live, got %+v", empty)
+	}
+}
