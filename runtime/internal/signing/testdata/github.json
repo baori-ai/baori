@@ -1,0 +1,37 @@
+{
+  "scheme": "github",
+  "documented": {
+    "source": "https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries",
+    "signingValue": "It's a Secret to Everybody",
+    "body": "Hello, World!",
+    "headers": {
+      "X-Hub-Signature-256": "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17"
+    }
+  },
+  "deliveries": [
+    {
+      "signingValue": "fake-github-webhook-secret",
+      "body": "{\"action\":\"opened\",\"issue\":{\"number\":7,\"title\":\"The checkout button does nothing\",\"body\":\"Steps: open the cart and press Checkout.\",\"state\":\"open\",\"user\":{\"login\":\"sam-example\"}},\"repository\":{\"id\":700000001,\"name\":\"widgets\",\"full_name\":\"octo-example/widgets\",\"private\":true},\"sender\":{\"login\":\"sam-example\"}}",
+      "headers": {
+        "X-GitHub-Event": "issues",
+        "X-GitHub-Delivery": "8f2a6c10-c2b1-11f0-8a1e-0e0c8f3d5a77",
+        "X-GitHub-Hook-ID": "409000001",
+        "User-Agent": "GitHub-Hookshot/0a1b2c3",
+        "X-Hub-Signature": "sha1=eee5046a6d7defe6cd231fd3d36319a0684497cc",
+        "X-Hub-Signature-256": "sha256=15f8e1de3f1a0ad584519a41f46157e420dbe54ec585c81310bf3d1888b9bfda"
+      }
+    },
+    {
+      "signingValue": "fake-github-webhook-secret",
+      "body": "{\"zen\":\"Design for failure.\",\"hook_id\":409000001,\"hook\":{\"type\":\"Repository\",\"id\":409000001,\"events\":[\"issues\",\"issue_comment\"],\"active\":true,\"config\":{\"content_type\":\"json\",\"url\":\"https://guard.example.com/webhooks/github-issues\",\"insecure_ssl\":\"0\"}},\"repository\":{\"id\":700000001,\"name\":\"widgets\",\"full_name\":\"octo-example/widgets\",\"private\":true}}",
+      "headers": {
+        "X-GitHub-Event": "ping",
+        "X-GitHub-Delivery": "7e1b5d00-c2b1-11f0-9b3c-1f2e3d4c5b6a",
+        "X-GitHub-Hook-ID": "409000001",
+        "User-Agent": "GitHub-Hookshot/0a1b2c3",
+        "X-Hub-Signature": "sha1=e6d8227ae9c4145ae34b3d8101f1399ed0fec130",
+        "X-Hub-Signature-256": "sha256=eb9f7d0edde185ad6d68da5107893e4e1a38972c50ce718652b70ae7df4f04a9"
+      }
+    }
+  ]
+}

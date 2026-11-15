@@ -100,11 +100,12 @@ type Sender struct {
 	Field   string `json:"field"`
 }
 
-// Compose is a query parameter the guard assembles from plain input fields: the fixed first term, then each given
-// field after its prefix, as its own term.
+// Compose is a query parameter the guard assembles from plain input fields: the fixed terms, the fixed first term
+// when one is named, then each given field after its prefix, as its own term.
 type Compose struct {
 	Param string            `json:"param"`
-	First string            `json:"first"`
+	Fixed []string          `json:"fixed,omitempty"`
+	First string            `json:"first,omitempty"`
 	Terms map[string]string `json:"terms"`
 }
 

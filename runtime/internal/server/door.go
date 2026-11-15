@@ -139,7 +139,7 @@ func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if got.DeliveryID == "" {
-		writeJSON(w, http.StatusOK, map[string]string{"challenge": got.Challenge})
+		writeJSON(w, http.StatusOK, got.Answer())
 		return
 	}
 	repeat := door.DeliveryRepeat(route, door.Repeatable{Key: got.DeliveryID, Body: body, Now: s.now()})

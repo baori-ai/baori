@@ -34,13 +34,16 @@ func withFixed(input json.RawMessage, given map[string]any) map[string]any {
 	return filled
 }
 
-// composed assembles a query parameter from plain fields: the fixed first term, then each given field after its
-// prefix, in the order of the field names. The fields leave the plain query.
+// composed assembles a query parameter from plain fields: the fixed terms, the fixed first term when one is named,
+// then each given field after its prefix, in the order of the field names. The fields leave the plain query.
 func composed(compose *connections.Compose, query map[string]any) map[string]any {
 	if compose == nil {
 		return query
 	}
-	terms, rest := []string{compose.First}, map[string]any{}
+	terms, rest := slices.Clone(compose.Fixed), map[string]any{}
+	if compose.First != "" {
+		terms = append(terms, compose.First)
+	}
 	for name, value := range query {
 		if _, ok := compose.Terms[name]; !ok {
 			rest[name] = value

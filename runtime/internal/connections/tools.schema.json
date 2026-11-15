@@ -101,9 +101,9 @@
         },
         "compose": {
           "type": "object",
-          "required": ["param", "first", "terms"],
+          "required": ["param", "terms"],
           "additionalProperties": false,
-          "description": "A query parameter the guard assembles from plain input fields: the fixed first term, then each given field after its prefix, as its own term.",
+          "description": "A query parameter the guard assembles from plain input fields: the fixed terms, the fixed first term when one is named, then each given field after its prefix, as its own term.",
           "properties": {
             "param": {
               "type": "string",
@@ -118,6 +118,15 @@
               "additionalProperties": {
                 "type": "string",
                 "pattern": "^([a-z_]+[:<>])?$"
+              }
+            },
+            "fixed": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z_]+:[A-Za-z0-9._/-]+$",
+                "maxLength": 200
               }
             }
           }

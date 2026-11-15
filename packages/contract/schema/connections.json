@@ -136,7 +136,7 @@
       "properties": {
         "scheme": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3"]
+          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github"]
         },
         "secret": {
           "type": "string",
@@ -160,6 +160,9 @@
         "encoding": {
           "type": "string",
           "enum": ["hex", "base64"]
+        },
+        "listed": {
+          "$ref": "#/$defs/signingListed"
         }
       }
     },
@@ -286,8 +289,16 @@
           "type": "string",
           "enum": ["POST", "DELETE"]
         },
+        "revokeAuth": {
+          "type": "string",
+          "enum": ["client-basic"]
+        },
         "tokenScope": {
           "type": "boolean"
+        },
+        "grantedScope": {
+          "type": "string",
+          "enum": ["space", "comma"]
         },
         "rotatesRefresh": {
           "type": "boolean"
@@ -418,6 +429,27 @@
         "server": {
           "type": "string",
           "pattern": "^https://[a-z0-9][a-z0-9.-]*$"
+        }
+      }
+    },
+    "signingListed": {
+      "type": "object",
+      "required": ["field", "values"],
+      "additionalProperties": false,
+      "description": "The values a signed delivery's event must name in its field, or it is answered and starts nothing.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$"
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
         }
       }
     }
