@@ -3,8 +3,10 @@ package door_test
 import (
 	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"net/http"
+	"reflect"
 	"strconv"
 	"testing"
 
@@ -99,5 +101,27 @@ func TestAC22AnUnsetSecretIsRefusedNamingItsKey(t *testing.T) {
 	got := newDoor(t, false).Receive(delivery)
 	if got.Status != http.StatusServiceUnavailable || got.Sentence != door.Unset(stripeEnv) {
 		t.Errorf("got %+v", got)
+	}
+}
+
+func TestAnArrayBodyOnARouteThatIsNotHubSpotIsReadAsBefore(t *testing.T) {
+	stamp := strconv.FormatInt(moment().Unix(), 10)
+	body := `[{"id":"a"},{"id":"b"}]`
+	mac := hmac.New(sha256.New, []byte(stripeValue))
+	mac.Write([]byte(stamp + body))
+	header := http.Header{}
+	header.Set(signing.DefaultTimestampHeader, stamp)
+	header.Set(signing.DefaultSignatureHeader, base64.StdEncoding.EncodeToString(mac.Sum(nil)))
+	header.Set("X-Delivery", "delivery-7")
+	delivery := stripeDelivery(body)
+	delivery.Header, delivery.Route.Signing.Scheme = header, signing.SchemeHMAC
+	delivery.Route.Signing.DeliveryID = entries.DeliveryID{Header: "X-Delivery"}
+	got := newDoor(t, false).Receive(delivery)
+	want := []any{map[string]any{"id": "a"}, map[string]any{"id": "b"}}
+	if !got.Passed() || got.DeliveryID != "delivery-7" || !reflect.DeepEqual(got.Input, want) {
+		t.Errorf("a header id route read an array as %+v", got)
+	}
+	if got := newDoor(t, false).Receive(stripeDelivery(body)); got.Sentence != door.NoDeliveryID {
+		t.Errorf("a field id route read an array as %+v", got)
 	}
 }
