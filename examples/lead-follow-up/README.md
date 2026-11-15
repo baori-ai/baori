@@ -36,7 +36,7 @@ The flow is in `app/sales/agents/follow-up/FollowUp.ts`, its permissions in `app
 
 ## Going live
 
-Set `HUBSPOT_CLIENT_ID` and `HUBSPOT_CLIENT_SECRET` in `.env`, and set `account` in `config/connections.ts` to your HubSpot account id: an event from any other account starts nothing. HubSpot signs each webhook over the address it posted to, so start the guard with `--console` set to the public address HubSpot posts to. Without it the guard checks the signature against its own listening address, and a delivery through a proxy fails verification. A signed delivery with several events starts one run that follows the first event.
+Set `HUBSPOT_CLIENT_ID` and `HUBSPOT_CLIENT_SECRET` in `.env`, and set `account` in `config/connections.ts` to your HubSpot account id: an event from any other account starts nothing. HubSpot signs each webhook over the address it posted to, so start the guard with `--console` set to the public address HubSpot posts to. Without it the guard checks the signature against its own listening address, and a delivery through a proxy fails verification. The webhook subscribes to `contact.creation` with `.on`, so a signed delivery of several new contacts starts one run per contact, and a resent delivery starts none.
 
 ## Docs
 
