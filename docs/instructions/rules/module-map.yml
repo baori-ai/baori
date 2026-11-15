@@ -189,6 +189,7 @@ modules:
       - packages/connector-sharepoint
       - packages/connector-zendesk
       - packages/connector-hubspot
+      - packages/connector-google-workspace
     evidence: {}
     features:
       - name: Zendesk tickets
@@ -205,3 +206,10 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-hubspot
+      - name: Google Workspace
+        slug: google-workspace
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-google-workspace
