@@ -69,7 +69,7 @@ func TestAC20TheWindowRefusesAStaleFutureOrSecondsTimestamp(t *testing.T) {
 	if err := signing.Verify(signedAt(r, r.Now.Add(-signing.Tolerance))); err != nil {
 		t.Errorf("a timestamp exactly 5 minutes old: %v", err)
 	}
-	refused(t, signedAt(r, r.Now.Add(-signing.Tolerance-time.Millisecond)), "just past 5 minutes")
+	refused(t, signedAt(r, r.Now.Add(-signing.Tolerance-time.Millisecond)), "one millisecond past 5 minutes")
 	refused(t, signedAt(r, r.Now.Add(signing.Tolerance+time.Millisecond)), "in the future")
 	seconds := signedAt(r, r.Now)
 	stamp := strconv.FormatInt(r.Now.Unix(), 10)

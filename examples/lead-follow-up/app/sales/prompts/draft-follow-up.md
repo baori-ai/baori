@@ -1,4 +1,4 @@
-Write a short, friendly follow-up to a person who just asked about our work.
+Write a short, friendly follow-up to a person who asked about our work.
 
 Their name: {{name}}
 What they wrote: {{message}}
