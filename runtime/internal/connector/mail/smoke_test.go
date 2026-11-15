@@ -1,3 +1,5 @@
+//go:build livesmoke
+
 package mail_test
 
 import (
@@ -13,9 +15,6 @@ import (
 )
 
 func TestEmailSmokeReadsOneInboxAndSendsOnlyWithWrite(t *testing.T) {
-	if os.Getenv("BAORI_LIVE_SMOKE") != "1" || os.Getenv("EMAIL_SMOKE_PASSWORD") == "" {
-		t.Skip("the email smoke is off: set BAORI_LIVE_SMOKE=1 and the EMAIL_SMOKE_ env")
-	}
 	smtpHost, imapHost := os.Getenv("EMAIL_SMOKE_SMTP_HOST"), os.Getenv("EMAIL_SMOKE_IMAP_HOST")
 	declared := connections.Mail{
 		SMTP: connections.Endpoint{Host: smtpHost, Port: 465, TLS: connections.TLSImplicit},

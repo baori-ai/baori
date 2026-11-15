@@ -1868,9 +1868,9 @@ export type ConnectorMetadata = {
    */
   driver: string
   /**
-   * How the guard reaches the far side: https calls to the declared hosts, the default; mail, SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres. A mail package declares no hosts and no server.
+   * How the guard reaches the far side: https calls to the declared hosts, the default, or mail: SMTP and IMAP over TLS to the hosts and ports each connection names. A mail package declares no hosts and no server.
    */
-  transport?: 'https' | 'mail' | 'postgres'
+  transport?: 'https' | 'mail'
   kind: 'connector'
   /**
    * The names of the env keys the connection reads.
