@@ -17,11 +17,12 @@ import {
   modelUnanswered,
   modelUndeclaredId,
   modelUnknownDriver,
+  modelUnpriced,
   promptMissing,
   shapingUnknownList,
 } from '../errors/config/models.js'
 import type { ModelEntry, ModelSpecs } from './define-models.js'
-import type { DeclaredModel, ModelDriver } from './registry.js'
+import type { ModelDriver, OpenModel } from './registry.js'
 
 /** One built agent: its plan and the module folder its prompt files are read from. */
 interface PlannedAgent {
@@ -46,7 +47,7 @@ function declaredOf(
   driver: ModelDriver,
   id: string,
   at: { name: string; model: string },
-): DeclaredModel {
+): OpenModel {
   const declared = driver.models[id] ?? driver.open
   if (declared === undefined) throw modelUndeclaredId(at.name, at.model, Object.keys(driver.models))
   return declared
@@ -61,12 +62,14 @@ function modelOf(input: ModelsInput, name: string, entry: ModelEntry): Model {
   const connection = spec.connection ?? driver.driver
   if (input.connections.connections[connection]?.driver !== driver.driver)
     throw modelConnection(name, connection, driver.driver)
+  const price = spec.price ?? declared.price
+  if (price === undefined) throw modelUnpriced(name, spec.model)
   return {
     driver: driver.driver,
     connection,
     model: id,
     maxTokens: spec.maxTokens ?? declared.maxTokens,
-    price: { ...(spec.price ?? declared.price) },
+    price: { ...price },
   }
 }
 

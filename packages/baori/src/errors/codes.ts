@@ -133,6 +133,7 @@ export const catalogCodes = [
   'model-unanswered',
   'model-unknown-driver',
   'model-undeclared-id',
+  'model-unpriced',
   'model-connection',
   'model-currency',
   'embedding-undeclared',

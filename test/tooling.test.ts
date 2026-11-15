@@ -20,6 +20,7 @@ const workspaces = [
   'packages/memory-postgres',
   'packages/knowledge-postgres',
   'packages/model-anthropic',
+  'packages/model-compatible',
   'packages/model-local',
   'packages/model-openai',
   'packages/view',

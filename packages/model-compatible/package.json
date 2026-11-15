@@ -1,0 +1,82 @@
+{
+  "name": "@baori/model-compatible",
+  "version": "0.1.0",
+  "description": "The generic model driver's metadata for Baori: any hosted service that speaks the OpenAI chat completions format, reached at a base address through its connection, Mistral the first one tested. The call itself is made by the guard.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "baori": {
+    "driver": "compatible",
+    "kind": "model",
+    "url": "url",
+    "key": "key",
+    "env": "MISTRAL_API_KEY",
+    "version": "v1",
+    "hosted": true,
+    "models": {
+      "mistral-small-2506": {
+        "maxTokens": 1024,
+        "price": {
+          "in": 0.1,
+          "out": 0.3,
+          "currency": "USD"
+        }
+      },
+      "mistral-medium-2505": {
+        "maxTokens": 1024,
+        "price": {
+          "in": 0.4,
+          "out": 2,
+          "currency": "USD"
+        }
+      },
+      "mistral-large-2411": {
+        "maxTokens": 1024,
+        "price": {
+          "in": 2,
+          "out": 6,
+          "currency": "USD"
+        }
+      }
+    },
+    "open": {
+      "maxTokens": 1024
+    },
+    "embeddings": {
+      "mistral-embed": {
+        "dimensions": 1024,
+        "price": {
+          "in": 0.1,
+          "currency": "USD"
+        }
+      }
+    },
+    "prices": {
+      "source": "https://mistral.ai/pricing#api-pricing",
+      "checked": "2026-11-15",
+      "embeddingsSource": "https://mistral.ai/pricing#api-pricing",
+      "embeddingsChecked": "2026-11-15"
+    }
+  }
+}

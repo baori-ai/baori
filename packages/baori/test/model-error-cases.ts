@@ -6,7 +6,14 @@ import { fileURLToPath } from 'node:url'
 import { liveStart } from '../src/cli/dev/live.js'
 import type { CatalogCode } from '../src/index.js'
 import { runConfig } from '../src/compile/config/run-config.js'
-import { compileWith, modelConnections, refundPlan, shopSpecs } from './model-support.js'
+import {
+  compatibleConnections,
+  compatibleDriver,
+  compileWith,
+  modelConnections,
+  refundPlan,
+  shopSpecs,
+} from './model-support.js'
 import { within } from './config-support.js'
 import { compilePinned } from './__fixtures__/knowledge-support.js'
 
@@ -61,6 +68,17 @@ export const modelCases: readonly Case[] = [
     'model-undeclared-id',
     'AC-13: a model id the driver does not declare',
     later(() => compileWith({ specs: { ...shopSpecs, cheap: ['anthropic:claude-haiku-latest'] } })),
+  ],
+  [
+    'model-unpriced',
+    'AC-7: a model of an open driver named without a price',
+    later(() =>
+      compileWith({
+        drivers: [compatibleDriver()],
+        connections: compatibleConnections,
+        specs: { cheap: ['compatible:llama-3.3-70b'] },
+      }),
+    ),
   ],
   [
     'prompt-missing',

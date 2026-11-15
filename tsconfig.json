@@ -20,6 +20,7 @@
     { "path": "packages/memory-postgres" },
     { "path": "packages/knowledge-postgres" },
     { "path": "packages/model-anthropic" },
+    { "path": "packages/model-compatible" },
     { "path": "packages/model-local" },
     { "path": "packages/model-openai" },
     { "path": "packages/view" },

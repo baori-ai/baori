@@ -18,6 +18,14 @@ export function modelUnknownDriver(name: string, model: string): BuildError {
   )
 }
 
+export function modelUnpriced(name: string, model: string): BuildError {
+  return new BuildError(
+    'model-unpriced',
+    `${MODELS_FILE} lists ${model} under ${name}, and its driver has no price for it. ` +
+      `State its price: { model: '${model}', price: { in, out, currency } }; zero is allowed.`,
+  )
+}
+
 export function modelUndeclaredId(
   name: string,
   model: string,
