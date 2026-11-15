@@ -12,6 +12,11 @@
 - [TD-01M7GQ4JRX3D9F6H0K2M5P8S1V](TD-01M7GQ4JRX3D9F6H0K2M5P8S1V.md) (gap, low): The build's MCP pin call does not cross the fence
 - [TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA](TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA.md) (follow-up, medium): The live vendor smoke tests have not been run against the vendors
 - [TD-01M7GQ4HDR6Z0S9N2V5B3K8XWE](TD-01M7GQ4HDR6Z0S9N2V5B3K8XWE.md) (gap, low): Header, cookie and multipart parameters and server variables are not called live
+- [TD-01M7GD696R09DGAPC0SNTG4BJ6](TD-01M7GD696R09DGAPC0SNTG4BJ6.md) (follow-up, medium): Mistral prices and the tracing page's image versions need a check against the live pages
+- [TD-01M7GD68NZ2XMBVBS8RKWR1M9X](TD-01M7GD68NZ2XMBVBS8RKWR1M9X.md) (gap, low): Search does not mark older runs as still being filled
+- [TD-01M7GD6859F4TSKQ6BDZC1DS5D](TD-01M7GD6859F4TSKQ6BDZC1DS5D.md) (debt, low): Postgres version 6 indexes are built inside the migration transaction
+- [TD-01M7GD67MK8SVYX01D2759ZDYK](TD-01M7GD67MK8SVYX01D2759ZDYK.md) (gap, medium): Run search has no browser walk proving two clicks
+- [TD-01M7GD673Q51P82AQXH5Y5XE03](TD-01M7GD673Q51P82AQXH5Y5XE03.md) (gap, low): The error-code picker shows no catalog description
 - [TD-01M7FHR8K8ECBZFC7QJSDTN2BS](TD-01M7FHR8K8ECBZFC7QJSDTN2BS.md) (debt, low): RL-fc32 lets a reasoned conditional skip through only when held in a named const
 - [TD-01M7DZP3HRADJM4SF7K0J8E3SW](TD-01M7DZP3HRADJM4SF7K0J8E3SW.md) (gap, low): Doctor shows no sign-in rows while a live guard runs
 - [TD-01M7DT9GQFVQ4HXAY0FJPSEJ68](TD-01M7DT9GQFVQ4HXAY0FJPSEJ68.md) (gap, low): On fakes a per-person fake answers without the guard checking the sign-in
@@ -110,13 +115,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 106 open, 83 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 112 open, 83 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | --- | --- |
 | high | 0 |
-| medium | 20 |
-| low | 86 |
+| medium | 22 |
+| low | 90 |
 
 ## Re-rated as features
 
