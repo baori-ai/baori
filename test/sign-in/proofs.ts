@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,4 +38,24 @@ export function proven(
     }
     await go?.()
   }
+}
+
+const gitIn = (cwd: string, ...args: string[]) => spawnSync('git', args, { cwd, encoding: 'utf8' })
+
+/**
+ * Why a comparison with the commit a change started from proves nothing here, or false when it
+ * does. It does only while that commit is in this clone, the branch still starts at it, and the
+ * branch is not yet in main, since later work may then change what it compared.
+ */
+export function baseWithheld(base: string, cwd: string = repo): string | false {
+  const at = gitIn(cwd, 'rev-parse', '--verify', '--quiet', `${base}^{commit}`)
+  if (at.status !== 0) return `the base commit ${base} is not in this clone`
+  for (const main of ['origin/main', 'main']) {
+    if (gitIn(cwd, 'rev-parse', '--verify', '--quiet', main).status !== 0) continue
+    if (gitIn(cwd, 'merge-base', '--is-ancestor', 'HEAD', main).status === 0)
+      return `HEAD is already in ${main}`
+    if (gitIn(cwd, 'merge-base', 'HEAD', main).stdout.trim() !== at.stdout.trim())
+      return `this branch no longer starts at ${base}`
+  }
+  return false
 }

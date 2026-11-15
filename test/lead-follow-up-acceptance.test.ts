@@ -12,7 +12,7 @@ import {
   type BuiltLeads,
 } from './connectors/lead-answers.js'
 import { builtText, doctorOf } from './connectors/zendesk-shop.js'
-import { executor, proven, type TsProof } from './sign-in/proofs.js'
+import { baseWithheld, executor, proven, type TsProof } from './sign-in/proofs.js'
 
 /** The commit this change started from, which the earlier suites are compared with. */
 const base = 'e1ba5266'
@@ -77,16 +77,20 @@ void test("AC-31: doctor lists every connection with its dot on an empty and a f
     '● green  mail (fakes, granted): ready',
   ])
     assert.ok(green.text.includes(row), row)
-  const changed = execFileSync(
-    'git',
-    ['diff', '--name-only', base, '--', 'test/doctor-acceptance.test.ts'],
-    {
-      cwd: repo,
-      encoding: 'utf8',
-    },
-  )
-  assert.equal(changed.trim(), '')
 })
+
+void test(
+  "AC-31: Acme Shop's doctor suite is unchanged since the commit this change started from",
+  { skip: baseWithheld(base) },
+  () => {
+    const changed = execFileSync(
+      'git',
+      ['diff', '--name-only', base, '--', 'test/doctor-acceptance.test.ts'],
+      { cwd: repo, encoding: 'utf8' },
+    )
+    assert.equal(changed.trim(), '')
+  },
+)
 
 void test('AC-32: with no key every HubSpot tool of the built example answers from the package fake', async () => {
   const answers = await leadAnswers(leads.root)

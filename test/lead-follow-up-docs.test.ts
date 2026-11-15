@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { repo } from './cli-harness.js'
-import { proven } from './sign-in/proofs.js'
+import { baseWithheld, proven } from './sign-in/proofs.js'
 
 /** The commit this change started from, which the earlier suites are compared with. */
 const base = 'e1ba5266'
@@ -59,15 +60,49 @@ void test('AC-36: the HubSpot api, business and technical pages exist, are linke
     assert.ok(technical.includes(part), part)
 })
 
-void test('AC-37: the earlier suites run as they were, and any edit to one is logged under NFR-4', () => {
-  const logged = entry()
-  assert.match(logged, /Edits to earlier suites \(logged under NFR-4\)/u)
-  for (const file of earlier) {
-    const changed = execFileSync('git', ['diff', '--name-only', base, '--', file], {
-      cwd: repo,
+void test('AC-37: any edit to an earlier suite is logged under NFR-4', () => {
+  assert.match(entry(), /Edits to earlier suites \(logged under NFR-4\)/u)
+})
+
+void test(
+  'AC-37: the earlier suites run as they were since the commit this change started from',
+  { skip: baseWithheld(base) },
+  () => {
+    const logged = entry()
+    for (const file of earlier) {
+      const changed = execFileSync('git', ['diff', '--name-only', base, '--', file], {
+        cwd: repo,
+        encoding: 'utf8',
+      })
+      if (changed.trim() !== '')
+        assert.ok(logged.includes(file), `${file} changed but is not logged`)
+    }
+  },
+)
+
+void test('AC-37: a comparison with the starting commit runs only while this branch is open on it', () => {
+  const root = mkdtempSync(join(tmpdir(), 'baori-base-'))
+  const git = (...args: string[]): string =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
+      cwd: root,
       encoding: 'utf8',
-    })
-    if (changed.trim() !== '') assert.ok(logged.includes(file), `${file} changed but is not logged`)
+    }).trim()
+  try {
+    git('init', '-q', '-b', 'main')
+    git('commit', '-q', '--allow-empty', '-m', 'start')
+    const start = git('rev-parse', 'HEAD')
+    assert.match(String(baseWithheld('0000000', root)), /not in this clone/u)
+    git('switch', '-q', '-c', 'change')
+    git('commit', '-q', '--allow-empty', '-m', 'change')
+    assert.equal(baseWithheld(start, root), false)
+    git('switch', '-q', 'main')
+    git('merge', '-q', '--ff-only', 'change')
+    assert.match(String(baseWithheld(start, root)), /already in main/u)
+    git('switch', '-q', '-c', 'later')
+    git('commit', '-q', '--allow-empty', '-m', 'later')
+    assert.match(String(baseWithheld(start, root)), /no longer starts at/u)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })
 
