@@ -16,11 +16,11 @@ npm run build
 ## The story
 
 1. A lead arrives: a form hands in a name, an email and a message, or HubSpot sends a signed event for a new contact.
-2. The contact is looked up in HubSpot, by the contact id the event names or by the email. A lead with neither, or one HubSpot does not know, ends here with its reason, and nothing is drafted.
+2. The contact is looked up in HubSpot, by the contact id the event names or by the email. A lead with neither, one HubSpot does not know, or a contact with no email ends here with its reason, and nothing is drafted or sent.
 3. A follow-up is drafted: a subject and a few lines that answer the message and offer a short call.
 4. A person approves the send. The approval shows the recipient, the subject and the exact text; nothing goes out before it, and a declined send sends nothing and saves nothing.
 5. A person approves the note. The approval shows the note body that says what was sent; a declined note leaves the mail sent once and saves no note, and the run says it stopped there.
-6. The note is saved on the contact in HubSpot, with exactly the body the person approved.
+6. The note is saved on the contact in HubSpot, with exactly the body the person approved, dated when the lead came in, or when the mail was sent if the lead names no time.
 
 The mail send is a stand-in: `app/fakes/mail.ts` records each send in an outbox until the email connector lands, and the agent then sends through it unchanged.
 

@@ -31,7 +31,12 @@ export const FollowUpResult = z.object({
 /** The drafted follow-up mail. */
 export const Draft = z.object({ subject: z.string(), text: z.string() })
 
-/** What the mail send records. */
-export const Sent = z.object({ id: z.string(), to: z.string(), text: z.string() })
+/** What the mail send records, with the time of the send on the run's own clock. */
+export const Sent = z.object({
+  id: z.string(),
+  to: z.string(),
+  text: z.string(),
+  sentAt: z.string(),
+})
 
 export type Sent = z.infer<typeof Sent>
