@@ -1358,7 +1358,9 @@ export interface EventShape {
   description?: string
   required: string[]
   properties: {
-    [k: string]: {}
+    [k: string]: {
+      [k: string]: unknown
+    }
   }
 }
 
