@@ -1,0 +1,66 @@
+{
+  "id": "D-01M7F3Z99HV632GTQN5WN99D0K",
+  "category": "intake.requirement",
+  "title": "Zendesk update-status: which ticket states the agent may set",
+  "context": "Zendesk's states are new, open, pending, hold, solved and closed. Normally closed cannot be set directly: Zendesk closes a solved ticket itself after a while, so a request to set closed fails. Solving a ticket ends the conversation with the customer. Every status change is an approval-gated write. A: every state except closed (new, open, pending, hold, solved), each change approved. B: open, pending and hold only; solving and closing stay with a person. C: every state including closed, each change approved, accepting that Zendesk refuses closed in most cases. Recommended: A. It matches what Zendesk accepts, and approval guards solved.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "All states except closed (new, open, pending, hold, solved), each change approved",
+      "one_line_preview": "All states except closed (new, open, pending, hold, solved), each change approved",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Open, pending and hold only; solved and closed stay with a person",
+      "one_line_preview": "Open, pending and hold only; solved and closed stay with a person",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "All states including closed, each change approved",
+      "one_line_preview": "All states including closed, each change approved",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "The settable statuses become a connection configuration option; the default allows every status except closed (new, open, pending, hold, solved); each change approved",
+      "one_line_preview": "The settable statuses become a connection configuration option; the default allows every status except closed (new, open, pending, hold, solved); each change approved",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-15T08:07:55.441Z",
+  "status": "resolved",
+  "change": "01M7F2MX57BXZVBKGG84DFED7V",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 39,
+    "none_reason": "No earlier answer covers this Zendesk question. The closest ones (partial scope grants refused at sign-in, Drive's drive.file scope, where sign-ins are withdrawn) settle other questions."
+  },
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-15T08:16:18.715Z",
+  "decision_id": "D-01M7F3Z99HV632GTQN5WN99D0K",
+  "fingerprint": "sha256:6ffb8fc2295c9d8dd0928a6b523888e785bf4afd23e35af07cb72a9babcef3d0",
+  "question": "Zendesk update-status: which ticket states the agent may set",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7F2MX57BXZVBKGG84DFED7V",
+  "ttl_until": "2026-11-29T08:07:55.441Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T08:16:18.715Z",
+    "responded_by": "human",
+    "carry_over_scope": "task"
+  }
+}

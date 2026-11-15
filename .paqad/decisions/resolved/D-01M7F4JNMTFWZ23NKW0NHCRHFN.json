@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7F4JNMTFWZ23NKW0NHCRHFN",
+  "category": "spec.contradiction",
+  "title": "Zendesk disconnect: call Zendesk's own revoke, or leave revoke out as tech debt",
+  "context": "The plan left revoke out. Zendesk has no standard (RFC 7009) revoke address, so disconnecting a zendesk-tickets sign-in would delete the tokens in baori only, tell the person Zendesk was not told, and file a tech-debt note with a pinning test. The High Table accepted three findings that say the opposite (EX-integration-architect-9, EX-security-auditor-6, EX-qa-engineer-12): disconnect must call Zendesk's own form, DELETE https://{site}/api/v2/oauth/tokens/current with the current access token, still clear the stored sign-in when that call fails, and report it. Without the call, a Zendesk refresh token stays valid at Zendesk for its whole life (30 days by default, up to 90) after the person disconnects. The owner's earlier answer on withdrawing a sign-in (D-01M7DHN4WRH6WB6ZMX5JA84C7R) already has the confirmation say when the tool could not be reached to cancel. A: add the vendor revoke in this PR. The sign-in contract's revoke gains a form that sends DELETE with the bearer access token, withdraw.go uses it (no new source file), the fixture server serves it, and a failed call still clears the sign-in and says so. No tech-debt file. B: keep the plan. Withdrawal clears the sign-in in baori only and says Zendesk was not told; tech debt is filed with a pinning test. Recommended: A. It closes a real exposure for a small contained change, and it matches the owner's earlier withdrawal answer.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Call Zendesk's DELETE /api/v2/oauth/tokens/current on disconnect in this PR; a failed call still clears the sign-in and says so",
+      "one_line_preview": "Call Zendesk's DELETE /api/v2/oauth/tokens/current on disconnect in this PR; a failed call still clears the sign-in and says so",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Leave revoke out; disconnect clears baori's copy only, says Zendesk was not told, tech debt filed with a pinning test",
+      "one_line_preview": "Leave revoke out; disconnect clears baori's copy only, says Zendesk was not told, tech debt filed with a pinning test",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-15T08:18:30.683Z",
+  "status": "resolved",
+  "change": "01M7F2MX57BXZVBKGG84DFED7V",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 47,
+    "none_reason": "D-01M7DHN4WRH6WB6ZMX5JA84C7R settled where and how a sign-in is withdrawn, not whether a vendor-specific revoke form is built for Zendesk, so it informs this question but does not answer it."
+  },
+  "chosen": "A",
+  "rationale": "Owner chose to call Zendesk's own revoke on disconnect; a failed call still clears the sign-in and says so",
+  "resolved_at": "2026-11-15T08:25:34.175Z",
+  "decision_id": "D-01M7F4JNMTFWZ23NKW0NHCRHFN",
+  "fingerprint": "sha256:5a43b3f7cd2504457ff4aa38ce3343a7370b3cf82a1eef75a70d7cfd94f06d54",
+  "question": "Zendesk disconnect: call Zendesk's own revoke, or leave revoke out as tech debt",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7F2MX57BXZVBKGG84DFED7V",
+  "ttl_until": "2026-11-22T08:18:30.683Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T08:25:34.175Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to call Zendesk's own revoke on disconnect; a failed call still clears the sign-in and says so"
+  }
+}
