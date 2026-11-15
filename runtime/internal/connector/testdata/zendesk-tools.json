@@ -1,0 +1,501 @@
+{
+  "format": 1,
+  "tools": {
+    "zendesk-tickets/add-comment": {
+      "connection": "zendesk-tickets",
+      "source": "package",
+      "access": "write",
+      "description": "Add a comment to a ticket: an internal note unless public is true.",
+      "input": {
+        "type": "object",
+        "required": ["ticket_id", "ticket"],
+        "additionalProperties": false,
+        "properties": {
+          "ticket_id": {
+            "type": "integer",
+            "minimum": 1,
+            "dataClass": "internal"
+          },
+          "ticket": {
+            "type": "object",
+            "required": ["comment"],
+            "additionalProperties": false,
+            "properties": {
+              "comment": {
+                "type": "object",
+                "required": ["body"],
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 65536,
+                    "dataClass": "personal"
+                  },
+                  "public": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "false: an internal note only agents see. true: a public reply the requester receives.",
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "subject": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "description": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "status": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "requester_id": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "created_at": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "updated_at": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "PUT",
+      "path": "/tickets/{ticket_id}",
+      "hash": "sha256:6e31ebb25de69f3477081e7ceb1b6657c9a9812246745159e892caaeb632a2e3",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "ticket_id": "path"
+        }
+      }
+    },
+    "zendesk-tickets/get-ticket": {
+      "connection": "zendesk-tickets",
+      "source": "package",
+      "access": "read",
+      "description": "Read one ticket, with its requester.",
+      "input": {
+        "type": "object",
+        "required": ["ticket_id"],
+        "additionalProperties": false,
+        "properties": {
+          "ticket_id": {
+            "type": "integer",
+            "minimum": 1,
+            "dataClass": "internal"
+          },
+          "include": {
+            "type": "string",
+            "const": "users",
+            "dataClass": "public"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "subject": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "description": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "status": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "requester_id": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "created_at": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "updated_at": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "name": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "email": {
+                  "type": "string",
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/tickets/{ticket_id}",
+      "hash": "sha256:8481ccd4fd523b471ce815c9f839da646f00e003090000374fad4f7ab40230e9",
+      "request": {
+        "body": "none",
+        "in": {
+          "ticket_id": "path",
+          "include": "query"
+        }
+      }
+    },
+    "zendesk-tickets/list-ticket-comments": {
+      "connection": "zendesk-tickets",
+      "source": "package",
+      "access": "read",
+      "description": "Read a page of at most 100 comments of a ticket, oldest first, with the cursor of the next page.",
+      "input": {
+        "type": "object",
+        "required": ["ticket_id"],
+        "additionalProperties": false,
+        "properties": {
+          "ticket_id": {
+            "type": "integer",
+            "minimum": 1,
+            "dataClass": "internal"
+          },
+          "page[size]": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "dataClass": "public"
+          },
+          "page[after]": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9=_-]{1,200}$",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "comments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "type": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "body": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "public": {
+                  "type": "boolean",
+                  "dataClass": "internal"
+                },
+                "author_id": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "created_at": {
+                  "type": "string",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "has_more": {
+                "type": "boolean",
+                "dataClass": "public"
+              },
+              "after_cursor": {
+                "type": ["string", "null"],
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/tickets/{ticket_id}/comments",
+      "hash": "sha256:1c4cc42f8fec1de2a6b6b59d73f14006f7b3e434fa468251449850cd6e5fe6a0",
+      "request": {
+        "body": "none",
+        "in": {
+          "ticket_id": "path",
+          "page[size]": "query",
+          "page[after]": "query"
+        }
+      }
+    },
+    "zendesk-tickets/search-tickets": {
+      "connection": "zendesk-tickets",
+      "source": "package",
+      "access": "read",
+      "description": "Search tickets by plain filters, newest first, 100 a page, at most 10 pages.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["new", "open", "pending", "hold", "solved", "closed"],
+            "dataClass": "internal"
+          },
+          "requester": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+            "maxLength": 254,
+            "dataClass": "personal"
+          },
+          "text": {
+            "type": "string",
+            "pattern": "^[\\p{L}\\p{N}]+( [\\p{L}\\p{N}]+)*$",
+            "maxLength": 200,
+            "dataClass": "personal"
+          },
+          "created_since": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "dataClass": "internal"
+          },
+          "updated_since": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "dataClass": "internal"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "dataClass": "public"
+          },
+          "sort_by": {
+            "type": "string",
+            "const": "created_at",
+            "dataClass": "public"
+          },
+          "sort_order": {
+            "type": "string",
+            "const": "desc",
+            "dataClass": "public"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "subject": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "description": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "status": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "requester_id": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "created_at": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          },
+          "count": {
+            "type": "integer",
+            "dataClass": "public"
+          },
+          "next_page": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "previous_page": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/search",
+      "hash": "sha256:ed7b03ea6dffe31fb88addaca77822b4624add4f2f20bc921dd63f63008c3739",
+      "request": {
+        "body": "none",
+        "in": {
+          "status": "query",
+          "requester": "query",
+          "text": "query",
+          "created_since": "query",
+          "updated_since": "query",
+          "page": "query",
+          "sort_by": "query",
+          "sort_order": "query"
+        },
+        "compose": {
+          "param": "query",
+          "first": "type:ticket",
+          "terms": {
+            "status": "status:",
+            "requester": "requester:",
+            "text": "",
+            "created_since": "created>",
+            "updated_since": "updated>"
+          }
+        }
+      }
+    },
+    "zendesk-tickets/update-status": {
+      "connection": "zendesk-tickets",
+      "source": "package",
+      "access": "write",
+      "description": "Set the status of a ticket.",
+      "input": {
+        "type": "object",
+        "required": ["ticket_id", "ticket"],
+        "additionalProperties": false,
+        "properties": {
+          "ticket_id": {
+            "type": "integer",
+            "minimum": 1,
+            "dataClass": "internal"
+          },
+          "ticket": {
+            "type": "object",
+            "required": ["status"],
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": ["new", "open", "pending", "hold", "solved"],
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "subject": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "description": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "status": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "requester_id": {
+                "type": "integer",
+                "dataClass": "internal"
+              },
+              "created_at": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "updated_at": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "PUT",
+      "path": "/tickets/{ticket_id}.json",
+      "hash": "sha256:e0f40d9326b69c4594b6ad9f42fae39877cb2591d0d16346121c6fec69d51f29",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "ticket_id": "path"
+        }
+      }
+    }
+  }
+}
