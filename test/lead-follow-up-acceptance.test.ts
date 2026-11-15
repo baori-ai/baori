@@ -21,6 +21,8 @@ const example = (file: string, title: string): TsProof => ({
   file: `examples/lead-follow-up/tests/sales/${file}`,
   title,
 })
+const door = (name: string): string => `internal/door/${name}`
+const signed = (name: string): string => `internal/signing/${name}`
 const read = (path: string): string => readFileSync(join(repo, path), 'utf8')
 
 let leads: BuiltLeads
@@ -132,4 +134,43 @@ void test(
       },
     ],
   ),
+)
+
+void test(
+  'AC-7: the renewal runs on expires_in before the call, keeps or stores the refresh token, and invalid_grant needs a sign-in',
+  proven([
+    executor('TestAC7TheRenewalRunsOnExpiresInBeforeTheCallAndKeepsOrStoresTheRefreshToken'),
+    executor('TestAC7InvalidGrantNeedsASignInAndTheFailedCallNamesTheSignInAddress'),
+  ]),
+)
+
+void test(
+  'AC-16: an approved note write whose answer is lost is unknown and not sent again',
+  proven([executor('TestAC16ANoteWriteWhoseAnswerIsLostIsUnknownAndNotSentAgain')]),
+)
+
+void test(
+  'AC-17: an approved note write HubSpot refuses ends with its reason and is not retried',
+  proven([executor('TestAC17ANoteHubSpotRefusesEndsWithItsReasonAndIsNotRetried')]),
+)
+
+void test(
+  'AC-20: hubspot-v3 verifies the documented vector and refuses every listed change, stamp and header',
+  proven([
+    signed('TestAC20AVectorFromHubSpotsDocumentedSignedStringVerifies'),
+    signed('TestAC20TheWindowRefusesAStaleFutureOrSecondsTimestamp'),
+    signed('TestAC20AChangedMethodAddressBodyOrSignatureByteIsRefused'),
+    signed('TestAC20AMissingHeaderAnEmptySecretOrTheV1AndV2HeadersAreRefused'),
+    signed('TestAC20EachOfTheTwelveListedEscapesIsDecodedAndNoOther'),
+  ]),
+)
+
+void test(
+  'AC-21: the signed address is built from the public address, never a forged Host or X-Forwarded-Host',
+  proven([door('TestAC21TheSignedAddressIsBuiltFromThePublicAddressNeverAForgedHost')]),
+)
+
+void test(
+  'AC-23: a verified HubSpot event from another account starts no entry',
+  proven([door('TestAC23AnEventFromAnotherAccountStartsNothing')]),
 )
