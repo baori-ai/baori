@@ -138,8 +138,15 @@ const rulingA = /"stepName":"(type|unlessType)","type":"STEP_FINISHED","untruste
 const citedReply = /"stepName":"reply","type":"STEP_FINISHED","untrusted":true/
 const replyReadsPolicies =
   /^(\{"input":\{[^}]*),"policies":\[[^\]]*\]\},"reads":\["order\.id","policies"\],(.*"stepName":"reply","type":"STEP_STARTED")/
+const withoutStartInput = (line: string): string => {
+  if (!line.includes('"type":"RUN_STARTED"')) return line
+  const comma = line.endsWith(',')
+  const started = JSON.parse(comma ? line.slice(0, -1) : line) as Record<string, unknown>
+  delete started.input
+  return `${JSON.stringify(started)}${comma ? ',' : ''}`
+}
 const withoutActor = (line: string): string =>
-  line
+  withoutStartInput(line)
     .replace('{"actor":{"kind":"none"},', '{')
     .replace(rulingA, '"stepName":"$1","type":"STEP_FINISHED"')
     .replace(citedReply, '"stepName":"reply","type":"STEP_FINISHED"')
