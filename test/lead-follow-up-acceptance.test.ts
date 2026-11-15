@@ -137,41 +137,33 @@ void test(
   ),
 )
 
-void test(
-  'AC-7: the renewal runs on expires_in before the call, keeps or stores the refresh token, and invalid_grant needs a sign-in',
-  proven([
-    executor('TestAC7TheRenewalRunsOnExpiresInBeforeTheCallAndKeepsOrStoresTheRefreshToken'),
-    executor('TestAC7InvalidGrantNeedsASignInAndTheFailedCallNamesTheSignInAddress'),
-  ]),
-)
+const renewal = proven([
+  executor('TestAC7TheRenewalRunsOnExpiresInBeforeTheCallAndKeepsOrStoresTheRefreshToken'),
+  executor('TestAC7InvalidGrantNeedsASignInAndTheFailedCallNamesTheSignInAddress'),
+])
+void test('AC-7: renewal on expires_in, refresh token kept, invalid_grant needs sign-in', renewal)
 
-void test(
-  'AC-16: an approved note write whose answer is lost is unknown and not sent again',
-  proven([executor('TestAC16ANoteWriteWhoseAnswerIsLostIsUnknownAndNotSentAgain')]),
-)
+const lostNote = proven([executor('TestAC16ANoteWriteWhoseAnswerIsLostIsUnknownAndNotSentAgain')])
+void test('AC-16: an approved note write whose answer is lost is unknown, not resent', lostNote)
 
-void test(
-  'AC-17: an approved note write HubSpot refuses ends with its reason and is not retried',
-  proven([executor('TestAC17ANoteHubSpotRefusesEndsWithItsReasonAndIsNotRetried')]),
-)
+const refusedNote = proven([
+  executor('TestAC17ANoteHubSpotRefusesEndsWithItsReasonAndIsNotRetried'),
+])
+void test('AC-17: a refused approved note write ends with its reason, not retried', refusedNote)
 
-void test(
-  'AC-20: hubspot-v3 verifies the documented vector and refuses every listed change, stamp and header',
-  proven([
-    signed('TestAC20AVectorFromHubSpotsDocumentedSignedStringVerifies'),
-    signed('TestAC20TheWindowRefusesAStaleFutureOrSecondsTimestamp'),
-    signed('TestAC20AChangedMethodAddressBodyOrSignatureByteIsRefused'),
-    signed('TestAC20AMissingHeaderAnEmptySecretOrTheV1AndV2HeadersAreRefused'),
-    signed('TestAC20EachOfTheTwelveListedEscapesIsDecodedAndNoOther'),
-  ]),
-)
+const verified = proven([
+  signed('TestAC20AVectorFromHubSpotsDocumentedSignedStringVerifies'),
+  signed('TestAC20TheWindowRefusesAStaleFutureOrSecondsTimestamp'),
+  signed('TestAC20AChangedMethodAddressBodyOrSignatureByteIsRefused'),
+  signed('TestAC20AMissingHeaderAnEmptySecretOrTheV1AndV2HeadersAreRefused'),
+  signed('TestAC20EachOfTheTwelveListedEscapesIsDecodedAndNoOther'),
+])
+void test('AC-20: hubspot-v3 verifies the vector and refuses each listed change', verified)
 
-void test(
-  'AC-21: the signed address is built from the public address, never a forged Host or X-Forwarded-Host',
-  proven([door('TestAC21TheSignedAddressIsBuiltFromThePublicAddressNeverAForgedHost')]),
-)
+const address = proven([
+  door('TestAC21TheSignedAddressIsBuiltFromThePublicAddressNeverAForgedHost'),
+])
+void test('AC-21: the signed address uses the public address, never a forged host', address)
 
-void test(
-  'AC-23: a verified HubSpot event from another account starts no entry',
-  proven([door('TestAC23AnEventFromAnotherAccountStartsNothing')]),
-)
+const account = proven([door('TestAC23AnEventFromAnotherAccountStartsNothing')])
+void test('AC-23: a verified HubSpot event from another account starts no entry', account)
