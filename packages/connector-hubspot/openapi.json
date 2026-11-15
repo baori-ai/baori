@@ -40,7 +40,8 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "const": "email"
+              "enum": ["email"],
+              "description": "email reads the contact by its email; left out, contactId is the numeric id."
             }
           }
         ],
