@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"net"
 	"strings"
 	"testing"
 
@@ -25,6 +26,18 @@ func TestAC38TheRunPageLinkReachesTheConsoleWhateverTheListenAddress(t *testing.
 		if got := consoleOf(serveOptions{addr: addr}); got != want {
 			t.Errorf("%s: got %s, want %s", addr, got, want)
 		}
+	}
+}
+
+func TestAC25AGuardOnAFreePortSignsItsWebhookAddressWithThePortItGot(t *testing.T) {
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = listener.Close() }()
+	got := consoleOf(bound(serveOptions{addr: "127.0.0.1:0"}, listener))
+	if want := "http://" + listener.Addr().String(); got != want || strings.HasSuffix(got, ":0") {
+		t.Fatalf("got %s, want %s", got, want)
 	}
 }
 
