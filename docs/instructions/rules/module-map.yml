@@ -192,6 +192,7 @@ modules:
       - packages/connector-google-workspace
       - packages/connector-github
       - packages/connector-email
+      - packages/connector-postgres
     evidence: {}
     features:
       - name: Zendesk tickets
@@ -229,3 +230,10 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-email
+      - name: Postgres
+        slug: postgres
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-postgres
