@@ -12,6 +12,8 @@ const planted = {
   GITHUB_CLIENT_ID: 'planted-github-client-id-5e2c',
   GITHUB_CLIENT_SECRET: 'planted-github-client-secret-8a1f',
   GITHUB_WEBHOOK_SECRET: 'planted-github-webhook-secret-3d7b',
+  MAIL_USERNAME: 'planted-mail-username-4f6d',
+  MAIL_PASSWORD: 'planted-mail-password-2c9e',
 }
 
 const github = `  github: {
@@ -19,6 +21,14 @@ const github = `  github: {
     clientId: env('GITHUB_CLIENT_ID'),
     clientSecret: env('GITHUB_CLIENT_SECRET'),
     repositories: ['octo-example/widgets'],
+  },
+  mailbox: {
+    driver: 'email',
+    smtp: { host: 'smtp.example.com', port: 465, tls: 'implicit' },
+    imap: { host: 'imap.example.com', port: 993, tls: 'implicit' },
+    username: env('MAIL_USERNAME'),
+    password: env('MAIL_PASSWORD'),
+    from: 'desk@example.com',
   },
 `
 
@@ -31,6 +41,7 @@ before(() => {
     dependencies: Record<string, string>
   }
   manifest.dependencies['@baori/connector-github'] = '*'
+  manifest.dependencies['@baori/connector-email'] = '*'
   writeFileSync(join(root, 'package.json'), JSON.stringify(manifest, null, 2))
   const connections = join(root, 'config', 'connections.ts')
   const text = readFileSync(connections, 'utf8')
@@ -53,5 +64,18 @@ void test('AC-24: no planted GitHub client secret or webhook secret appears in c
   for (const value of Object.values(planted)) {
     assert.ok(!text.includes(value), 'a planted value reached the compiled output')
     assert.ok(!doctor.text.includes(value), 'a planted value reached the doctor output')
+  }
+})
+
+void test('AC-36: no planted mail username or password appears in compiled output, .baori files or doctor output', () => {
+  const text = builtText(root) + printed
+  assert.match(text, /"key": ?"MAIL_PASSWORD"/u)
+  assert.match(text, /"tls": ?"implicit"/u)
+  const env = Object.entries(planted).map(([key, value]) => `${key}=${value}\n`)
+  const doctor = doctorOf(root, env.join(''))
+  assert.match(doctor.text, /green {2}mailbox \(email, not granted\): ready/u)
+  for (const value of [planted.MAIL_USERNAME, planted.MAIL_PASSWORD]) {
+    assert.ok(!text.includes(value), 'a planted mail value reached the compiled output')
+    assert.ok(!doctor.text.includes(value), 'a planted mail value reached the doctor output')
   }
 })
