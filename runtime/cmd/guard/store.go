@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,6 +24,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
+	"github.com/baori-ai/baori/runtime/internal/telemetry"
 )
 
 // noDurableStore is the one warning of a guard on --store memory.
@@ -204,7 +207,8 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 	if s.logger == nil {
 		s.logger = slog.New(slog.DiscardHandler)
 	}
-	opened, err := openStore(ctx, *s, loadConnections(*s))
+	table := loadConnections(*s)
+	opened, err := openStore(ctx, *s, table)
 	if err != nil {
 		return kept{}, err
 	}
@@ -212,10 +216,43 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 		_ = opened.Close()
 		return kept{}, err
 	}
+	opened.Store = exporting(*s, table, opened.Store, connections.Fence{})
 	s.kept = &opened
 	s.logger.Info("the guard keeps its runs in a store", slog.String("store", opened.kind), slog.String("at", opened.name))
 	if opened.kind == storeMemory {
 		s.logger.Warn(noDurableStore)
 	}
 	return opened, nil
+}
+
+// driverOTLP is the built-in driver of the one trace collector a project may declare.
+const driverOTLP = "otlp"
+
+// exporting wraps the store so each run that ends is exported as a trace, when the connections declare an otlp
+// connection; with none the store is returned as it is, and no socket is opened. The collector's headers are read from
+// the guard's environment once, and every send crosses the connection's fence to its one declared host and port.
+func exporting(s serving, table *connections.Table, held store.Store, fence connections.Fence) store.Store {
+	if table == nil {
+		return held
+	}
+	for _, name := range slices.Sorted(maps.Keys(table.Connections)) {
+		connection := table.Connections[name]
+		address, _ := connection.Settings[urlSetting].(string)
+		parsed, err := url.Parse(address)
+		if connection.Driver != driverOTLP || err != nil || parsed.Host == "" {
+			continue
+		}
+		headers := map[string]string{}
+		for _, read := range connection.Env {
+			if header, ok := strings.CutPrefix(read.Setting, "headers."); ok {
+				headers[header] = s.env(read.Key)
+			}
+		}
+		network := table.Exact(name, fence, 1<<16, connections.ServerOf(parsed, true))
+		s.logger.Info("the guard exports each run's trace", slog.String("connection", name))
+		return telemetry.Wrap(held, telemetry.Collector{
+			Connection: name, URL: address, Headers: headers, Network: network,
+		}, s.logger)
+	}
+	return held
 }
