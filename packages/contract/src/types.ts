@@ -278,6 +278,10 @@ export type AgentStep = Common & {
     outputReads?: Reads
     budget?: Budget
     risk?: Risk
+    /**
+     * Whether the run's content (its input, prompts, answers and outputs) may leave in trace spans and in run.started. Compiled from the agent's data.captureContent; absent means off.
+     */
+    captureContent?: boolean
     manifest?: PlanManifest
     connections?: ConnectionGrants
     memory?: MemoryGrants
@@ -457,6 +461,10 @@ export interface Plan {
   outputReads?: Reads
   budget?: Budget
   risk?: Risk
+  /**
+   * Whether the run's content (its input, prompts, answers and outputs) may leave in trace spans and in run.started. Compiled from the agent's data.captureContent; absent means off.
+   */
+  captureContent?: boolean
   manifest?: PlanManifest
   connections?: ConnectionGrants
   memory?: MemoryGrants
@@ -1370,7 +1378,7 @@ export interface Connections {
  */
 export interface Connection {
   /**
-   * The driver: a built-in one (fakes, http, mcp, openapi, webhook, postgres) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only.
+   * The driver: a built-in one (fakes, http, mcp, openapi, otlp, webhook, postgres) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only. An otlp connection is the one trace collector the guard exports to: its url is a plain setting whose host joins the hosts, and its auth headers are read through env() only.
    */
   driver: string
   /**
