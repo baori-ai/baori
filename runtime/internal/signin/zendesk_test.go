@@ -184,3 +184,29 @@ func TestAC12ADisconnectZendeskCannotConfirmStillClearsTheSignInAndSaysSo(t *tes
 		t.Fatalf("a revoke address off the hosts gave %+v", done)
 	}
 }
+
+func TestAC11AC35DoctorStatesShowALapsedOrWithdrawnZendeskSignInWithItsSignInAddress(t *testing.T) {
+	r := zendeskRig(t)
+	way := r.s.cfg.Public + StartPath + "?link="
+	shown := func(when string) {
+		t.Helper()
+		got := r.s.States(tenant, nil)
+		at := slices.IndexFunc(got, func(one State) bool { return one.Connection == zendesk })
+		if at < 0 || got[at].State != StateNeeds || !strings.HasPrefix(got[at].Address, way) {
+			t.Fatalf("%s doctor shows %+v", when, got)
+		}
+	}
+	r.signedIn(zendesk, ann)
+	r.o.Set(func(s *vendortest.OAuthScript) { s.RejectRefresh = true })
+	r.clock.add(time.Hour)
+	if _, err := r.s.Token(context.Background(), zendesk, tenant, ann); !errors.Is(err, ErrNeedsSignIn) {
+		t.Fatalf("a lapsed refresh gave %v", err)
+	}
+	shown("after a lapsed sign-in")
+	r.o.Set(func(s *vendortest.OAuthScript) { s.RejectRefresh = false })
+	r.signedIn(zendesk, ann)
+	if done, err := r.s.Withdraw(context.Background(), zendesk, tenant, ann, "owner"); err != nil || !done.Found {
+		t.Fatalf("the withdrawal gave %+v %v", done, err)
+	}
+	shown("after a withdrawal")
+}
