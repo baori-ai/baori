@@ -1676,6 +1676,14 @@ export interface Request {
   idempotency?: {
     header?: string
     field?: string
+    /**
+     * Only lowercase a to v and digits of the operation id are sent in the field.
+     */
+    alphabet?: 'base32hex'
+    /**
+     * The status the far side answers for a key used already: the write was made already.
+     */
+    duplicate?: number
   }
   /**
    * An answer whose top-level field equals this value is a stated failure, its reason read from the reason field.
@@ -1687,6 +1695,21 @@ export interface Request {
      */
     equals: string | number | boolean
     reason?: string
+  }
+  /**
+   * The server the operation names for itself, used instead of the connection's server. Its host is one the package declares.
+   */
+  server?: string
+  /**
+   * A mail tool whose message the guard writes from the structured input and sends base64url in field, or reads from field into headers and plain text. sender is the address that answers the signed-in account's own address in its field.
+   */
+  message?: {
+    kind: 'compose' | 'read'
+    field: string
+    sender?: {
+      address: string
+      field: string
+    }
   }
   /**
    * The one reason the guard cannot call the tool live, such as a header parameter. A live run refuses it with this sentence.
@@ -2108,6 +2131,7 @@ export interface PackageTool {
    */
   query?: boolean
   compose?: Compose
+  message?: Message
 }
 /**
  * Whether the far side accepts an idempotency key for this write, and under which header or body field. Every write states it.
@@ -2116,6 +2140,14 @@ export interface Idempotency {
   accepted: boolean
   header?: string
   field?: string
+  /**
+   * The far side takes only lowercase a to v and digits in the key field, so the guard keeps only those characters of the operation id.
+   */
+  alphabet?: 'base32hex'
+  /**
+   * The status the far side answers when the key was used already, read as the write already made.
+   */
+  duplicate?: number
 }
 /**
  * How the far side reports a failure inside a successful answer: the output field that holds the given value, and the output field that holds its word for why. Such an answer is a stated failure, never an output.
@@ -2133,6 +2165,20 @@ export interface Compose {
   first: string
   terms: {
     [k: string]: string
+  }
+}
+/**
+ * A mail tool whose message the guard writes or reads: compose writes a plain text message from the tool's structured fields and sends it base64url in field; read decodes the base64url message in field into its headers and its plain text. No tool takes raw message text.
+ */
+export interface Message {
+  kind: 'compose' | 'read'
+  field: FieldName
+  /**
+   * The read operation of the description that answers the signed-in account's own address in field, which a composed message is from.
+   */
+  sender?: {
+    operation: string
+    field: FieldName
   }
 }
 /**

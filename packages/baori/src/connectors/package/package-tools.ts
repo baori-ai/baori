@@ -14,6 +14,7 @@ import { digestOf } from '../tool-hash.js'
 import { grantName } from '../tool-name.js'
 import { composed, optionInput } from './package-options.js'
 import { packageRequest } from './package-request.js'
+import { withServer } from './package-server.js'
 import type { ConnectorPackage } from './registry.js'
 
 type Declared = ConnectorMetadata['tools'][string]
@@ -99,9 +100,13 @@ function packageTool(
     ...described,
     input: optionInput({ block: pack.block, connection, tool: name }, settings, input),
     hash: digestOf({ name, ...described }),
-    request: composed(
-      packageRequest(refused === undefined ? made.request : { refused }, pack.block, declared),
-      declared.compose,
+    request: withServer(
+      { pack, operations },
+      composed(
+        packageRequest(refused === undefined ? made.request : { refused }, pack.block, declared),
+        declared.compose,
+      ),
+      [name, declared],
     ),
   } as ConnectorTool
 }

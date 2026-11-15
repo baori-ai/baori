@@ -9,6 +9,7 @@ import { serverHosts } from '../connectors/openapi/servers.js'
 import { operationsOf, toolOf, type Operation } from '../connectors/openapi/operations.js'
 import { readSpec, type ApiSpec } from '../connectors/openapi/read-spec.js'
 import { manifestAt } from '../connectors/package/package-reader.js'
+import { operationHosts } from '../connectors/package/package-server.js'
 import { unknownRequired } from '../connectors/package/package-tools.js'
 import { connectorDriverOf, sourceProblem } from '../connectors/package/registry.js'
 
@@ -99,9 +100,9 @@ export function readPackage(folder: string): Checked | Finding {
   }
 }
 
-function hostFindings({ name, block, spec }: Checked): Finding[] {
-  return serverHosts(spec)
-    .hosts.filter((host) => !block.hosts.includes(host))
+function hostFindings({ name, block, spec, operations }: Checked): Finding[] {
+  return [...new Set([...serverHosts(spec).hosts, ...operationHosts(operations)])]
+    .filter((host) => !block.hosts.includes(host))
     .map((host) =>
       finding(
         rules.host,

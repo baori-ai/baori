@@ -145,6 +145,16 @@
             "field": {
               "type": "string",
               "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "alphabet": {
+              "const": "base32hex",
+              "description": "Only lowercase a to v and digits of the operation id are sent in the field."
+            },
+            "duplicate": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 499,
+              "description": "The status the far side answers for a key used already: the write was made already."
             }
           }
         },
@@ -173,6 +183,42 @@
             },
             "reason": {
               "type": "string"
+            }
+          }
+        },
+        "server": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9][a-z0-9.-]*$",
+          "description": "The server the operation names for itself, used instead of the connection's server. Its host is one the package declares."
+        },
+        "message": {
+          "type": "object",
+          "required": ["kind", "field"],
+          "additionalProperties": false,
+          "description": "A mail tool whose message the guard writes from the structured input and sends base64url in field, or reads from field into headers and plain text. sender is the address that answers the signed-in account's own address in its field.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["compose", "read"]
+            },
+            "field": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "sender": {
+              "type": "object",
+              "required": ["address", "field"],
+              "additionalProperties": false,
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "pattern": "^https://[a-z0-9][a-z0-9.-]*/[A-Za-z0-9._~/-]*$"
+                },
+                "field": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                }
+              }
             }
           }
         },

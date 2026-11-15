@@ -303,6 +303,9 @@
         },
         "compose": {
           "$ref": "#/$defs/compose"
+        },
+        "message": {
+          "$ref": "#/$defs/message"
         }
       }
     },
@@ -344,6 +347,46 @@
         "field": {
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "alphabet": {
+          "const": "base32hex",
+          "description": "The far side takes only lowercase a to v and digits in the key field, so the guard keeps only those characters of the operation id."
+        },
+        "duplicate": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 499,
+          "description": "The status the far side answers when the key was used already, read as the write already made."
+        }
+      }
+    },
+    "message": {
+      "type": "object",
+      "required": ["kind", "field"],
+      "additionalProperties": false,
+      "description": "A mail tool whose message the guard writes or reads: compose writes a plain text message from the tool's structured fields and sends it base64url in field; read decodes the base64url message in field into its headers and its plain text. No tool takes raw message text.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["compose", "read"]
+        },
+        "field": {
+          "$ref": "#/$defs/fieldName"
+        },
+        "sender": {
+          "type": "object",
+          "required": ["operation", "field"],
+          "additionalProperties": false,
+          "description": "The read operation of the description that answers the signed-in account's own address in field, which a composed message is from.",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "minLength": 1
+            },
+            "field": {
+              "$ref": "#/$defs/fieldName"
+            }
+          }
         }
       }
     },
