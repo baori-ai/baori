@@ -12,6 +12,7 @@ import type { ConnectorPackage } from './registry.js'
 export interface PackageDriverSpec {
   readonly driver: string
   readonly accepts: readonly string[]
+  readonly plain?: readonly string[]
 }
 
 const settingsBySignIn: Readonly<Record<SignIn['kind'], readonly string[]>> = {
@@ -26,8 +27,11 @@ const siteSetting = 'site'
 /** The settings a connection of a package accepts: those its sign-in reads, and site when it serves each customer from a host of their own. */
 export function packageSettings(block: ConnectorMetadata): PackageDriverSpec {
   const accepts: string[] = [...settingsBySignIn[block.signIn?.kind ?? 'key']]
-  if (block.siteHost !== undefined) accepts.push(siteSetting)
-  return { driver: block.driver, accepts }
+  const plain = [
+    ...(block.siteHost === undefined ? [] : [siteSetting]),
+    ...Object.keys(block.options ?? {}),
+  ]
+  return { driver: block.driver, accepts: [...accepts, ...plain], plain }
 }
 
 /**
@@ -36,39 +40,53 @@ export function packageSettings(block: ConnectorMetadata): PackageDriverSpec {
  * from the package and a connection cannot widen them.
  */
 export function asPackageDriver(spec: PackageDriverSpec | string): Driver {
-  const { driver, accepts } = typeof spec === 'string' ? { driver: spec, accepts: ['key'] } : spec
+  const {
+    driver,
+    accepts,
+    plain = [],
+  } = typeof spec === 'string' ? { driver: spec, accepts: ['key'] } : spec
   return {
     name: driver,
     accepts,
     needs: [],
     hosts: false,
-    secret: (setting) => setting !== siteSetting,
+    secret: (setting) => !plain.includes(setting.split('.')[0] ?? ''),
     fake: 'optional',
     connector: true,
   }
 }
 
+const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u
+
 function siteHostOf(name: string, connection: Connection, ending: string): string {
   const site = connection.settings[siteSetting]
   const named = typeof site === 'string' ? site.toLowerCase() : ''
-  if (
-    named.endsWith(ending) &&
-    /^[a-z0-9][a-z0-9.-]*$/u.test(named) &&
-    named.length > ending.length
-  )
-    return named
+  if (named.endsWith(ending) && LABEL.test(named.slice(0, -ending.length))) return named
   throw badSetting(
     'config/connections.ts',
     name,
-    `needs site: the one host of its own that ends with ${ending}, in plain words`,
+    `needs site: one name of letters, digits and hyphens followed by ${ending}, such as acme${ending}, with no dot, slash, at sign or port before it`,
   )
 }
 
-function signInOf(signIn: SignIn | undefined): Pick<Connection, 'signIn' | 'endUser'> {
+const ADDRESSES = new Set(['authorize', 'token', 'revoke'])
+
+function signInOf(
+  signIn: SignIn | undefined,
+  site: string | undefined,
+): Pick<Connection, 'signIn' | 'endUser'> {
   if (signIn === undefined) return {}
-  if (signIn.kind !== 'person' || signIn.endUser === undefined) return { signIn: { ...signIn } }
-  const { endUser, ...rest } = signIn
-  return endUser ? { signIn: rest, endUser } : { signIn: rest }
+  const placed = Object.fromEntries(
+    Object.entries(signIn)
+      .filter(([key]) => signIn.kind !== 'person' || key !== 'endUser')
+      .map(([key, value]) => [
+        key,
+        site !== undefined && ADDRESSES.has(key) ? String(value).replaceAll('{site}', site) : value,
+      ]),
+  ) as SignIn
+  return signIn.kind === 'person' && signIn.endUser === true
+    ? { signIn: placed, endUser: true }
+    : { signIn: placed }
 }
 
 /**
@@ -82,13 +100,14 @@ function packageConnection(
   pack: ConnectorPackage,
 ): Connection {
   const { block } = pack
-  const server = serverOf(readSpec(pack.folder, name, block.description))
-  const hosts = [...block.hosts]
-  if (block.siteHost !== undefined) hosts.push(siteHostOf(name, connection, block.siteHost))
+  const site =
+    block.siteHost === undefined ? undefined : siteHostOf(name, connection, block.siteHost)
+  const server = serverOf(readSpec(pack.folder, name, block.description), site)
+  const hosts = [...block.hosts, ...(site === undefined ? [] : [site])]
   return {
     ...connection,
     hosts: [...new Set(hosts)].sort(),
-    ...signInOf(block.signIn),
+    ...signInOf(block.signIn, site),
     ...(block.headers !== undefined && { headers: { ...block.headers } }),
     ...(block.source !== undefined && { source: structuredClone(block.source) }),
     ...(server !== undefined && { server }),
