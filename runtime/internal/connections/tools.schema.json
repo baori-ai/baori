@@ -99,6 +99,29 @@
             "enum": ["path", "query"]
           }
         },
+        "compose": {
+          "type": "object",
+          "required": ["param", "first", "terms"],
+          "additionalProperties": false,
+          "description": "A query parameter the guard assembles from plain input fields: the fixed first term, then each given field after its prefix, as its own term.",
+          "properties": {
+            "param": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "first": {
+              "type": "string",
+              "pattern": "^[a-z_]+:[a-z_]+$"
+            },
+            "terms": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^([a-z_]+[:<>])?$"
+              }
+            }
+          }
+        },
         "body": {
           "type": "string",
           "enum": ["flat", "whole", "none"],
