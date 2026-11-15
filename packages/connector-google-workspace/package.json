@@ -1,0 +1,217 @@
+{
+  "name": "@baori/connector-google-workspace",
+  "version": "0.1.0",
+  "description": "The Google Workspace connector for Baori: Gmail search, read and send, and Calendar list and create, on each end user's own sign-in, with its scopes, its hosts and its fake, as data. gmail.readonly is a Google restricted scope. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "google-workspace",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "GOOGLE_WORKSPACE_CLIENT_ID",
+      "GOOGLE_WORKSPACE_CLIENT_SECRET"
+    ],
+    "hosts": [
+      "gmail.googleapis.com",
+      "oauth2.googleapis.com",
+      "www.googleapis.com"
+    ],
+    "scopes": [
+      "calendar.events",
+      "gmail.readonly",
+      "gmail.send"
+    ],
+    "version": "gmail-v1-calendar-v3",
+    "encoding": "json",
+    "signIn": {
+      "kind": "person",
+      "authorize": "https://accounts.google.com/o/oauth2/v2/auth",
+      "token": "https://oauth2.googleapis.com/token",
+      "revoke": "https://oauth2.googleapis.com/revoke",
+      "revokeMethod": "POST",
+      "scopes": [
+        "https://www.googleapis.com/auth/gmail.readonly",
+        "https://www.googleapis.com/auth/gmail.send",
+        "https://www.googleapis.com/auth/calendar.events"
+      ],
+      "endUser": true
+    },
+    "tools": {
+      "search-messages": {
+        "operation": "searchMessages",
+        "access": "read",
+        "scopes": [
+          "gmail.readonly"
+        ],
+        "compose": {
+          "param": "q",
+          "first": "in:inbox",
+          "terms": {
+            "from": "from:",
+            "subject": "subject:",
+            "after": "after:",
+            "before": "before:"
+          }
+        },
+        "fields": {
+          "after": "internal",
+          "before": "internal",
+          "from": "personal",
+          "id": "internal",
+          "maxResults": "internal",
+          "messages": "personal",
+          "nextPageToken": "internal",
+          "pageToken": "internal",
+          "resultSizeEstimate": "internal",
+          "subject": "personal",
+          "threadId": "internal"
+        }
+      },
+      "read-message": {
+        "operation": "readMessage",
+        "access": "read",
+        "scopes": [
+          "gmail.readonly"
+        ],
+        "message": {
+          "kind": "read",
+          "field": "raw"
+        },
+        "fields": {
+          "cc": "personal",
+          "date": "internal",
+          "format": "internal",
+          "from": "personal",
+          "headers": "personal",
+          "id": "internal",
+          "subject": "personal",
+          "text": "personal",
+          "threadId": "internal",
+          "to": "personal",
+          "truncated": "internal"
+        }
+      },
+      "send-message": {
+        "operation": "sendMessage",
+        "access": "write",
+        "scopes": [
+          "gmail.send",
+          "gmail.readonly"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "message": {
+          "kind": "compose",
+          "field": "raw",
+          "sender": {
+            "operation": "getProfile",
+            "field": "emailAddress"
+          }
+        },
+        "fields": {
+          "body": "personal",
+          "cc": "personal",
+          "id": "internal",
+          "labelIds": "internal",
+          "subject": "personal",
+          "threadId": "internal",
+          "to": "personal"
+        }
+      },
+      "list-events": {
+        "operation": "listEvents",
+        "access": "read",
+        "scopes": [
+          "calendar.events"
+        ],
+        "fields": {
+          "attendees": "personal",
+          "date": "internal",
+          "dateTime": "internal",
+          "description": "personal",
+          "email": "personal",
+          "end": "internal",
+          "htmlLink": "personal",
+          "id": "internal",
+          "items": "personal",
+          "maxResults": "internal",
+          "nextPageToken": "internal",
+          "orderBy": "internal",
+          "pageToken": "internal",
+          "responseStatus": "internal",
+          "singleEvents": "internal",
+          "start": "internal",
+          "status": "internal",
+          "summary": "personal",
+          "timeMax": "internal",
+          "timeMin": "internal",
+          "timeZone": "internal"
+        }
+      },
+      "create-event": {
+        "operation": "createEvent",
+        "access": "write",
+        "scopes": [
+          "calendar.events"
+        ],
+        "idempotency": {
+          "accepted": true,
+          "field": "id",
+          "alphabet": "base32hex",
+          "duplicate": 409
+        },
+        "fields": {
+          "attendees": "personal",
+          "date": "internal",
+          "dateTime": "internal",
+          "description": "personal",
+          "email": "personal",
+          "end": "internal",
+          "htmlLink": "personal",
+          "id": "internal",
+          "responseStatus": "internal",
+          "sendUpdates": "internal",
+          "start": "internal",
+          "status": "internal",
+          "summary": "personal",
+          "timeZone": "internal"
+        }
+      }
+    }
+  }
+}

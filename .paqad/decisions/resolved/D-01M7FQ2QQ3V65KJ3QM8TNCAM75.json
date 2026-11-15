@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7FQ2QQ3V65KJ3QM8TNCAM75",
+  "category": "intake.requirement",
+  "title": "Google Calendar create-event: do guests get an invitation email",
+  "context": "Creating a calendar event can email every guest, including people outside the company; Google warns that turning invitations off can make the event go missing for some guests. This decides whether one approval can email outside people and what the approval screen must say. No expert recommended a default the approval text could state.",
+  "options": [
+    {
+      "option_key": "all-guests",
+      "label": "Send invitations to all guests and say so on the approval screen",
+      "one_line_preview": "Send invitations to all guests and say so on the approval screen",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "internal-only",
+      "label": "Send invitations only to guests inside the company",
+      "one_line_preview": "Send invitations only to guests inside the company",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "none",
+      "label": "Send no invitations",
+      "one_line_preview": "Send no invitations",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "all-guests",
+  "created_at": "2026-11-15T13:41:51.459Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "No earlier answer covers calendar invitations or a write that emails people outside the company."
+  },
+  "chosen": "all-guests",
+  "rationale": "Owner: all guests, the approval says so.",
+  "resolved_at": "2026-11-15T13:58:55.295Z",
+  "decision_id": "D-01M7FQ2QQ3V65KJ3QM8TNCAM75",
+  "fingerprint": "sha256:a05085d41ac3e6f616e6e1523499864ef7903bd11fb71968c4b284bb801c4688",
+  "question": "Google Calendar create-event: do guests get an invitation email",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:41:51.459Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "all-guests",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:55.295Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: all guests, the approval says so."
+  }
+}
