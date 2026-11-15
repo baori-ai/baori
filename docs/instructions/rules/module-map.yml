@@ -191,6 +191,7 @@ modules:
       - packages/connector-hubspot
       - packages/connector-google-workspace
       - packages/connector-github
+      - packages/connector-email
     evidence: {}
     features:
       - name: Zendesk tickets
@@ -221,3 +222,10 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-github
+      - name: Email
+        slug: email
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-email
