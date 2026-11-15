@@ -23,7 +23,8 @@ import type { Technical } from './story/use-technical.js'
 import { useTold } from './story/use-told.js'
 import type { Reel, StoryModel } from './use-story.js'
 
-const api = guardApi()
+/** The one guard API of the page. */
+export const api = guardApi()
 
 export interface AppModel {
   readonly state: ViewState

@@ -1,15 +1,17 @@
 import type { ReactElement } from 'react'
 
 import { realClock } from '../data/clock.js'
-import { useApp } from '../hooks/use-app.js'
+import { api, useApp } from '../hooks/use-app.js'
 import { KeyForm } from './key/KeyForm.js'
 import { Rail } from './Rail.js'
+import { useRunSearch } from './rail/use-run-search.js'
 import { SidePanel } from './panel/SidePanel.js'
 import { Workspace } from './Workspace.js'
 
 export const App = (): ReactElement => {
   const model = useApp()
   const { state, dispatch, actions, plan, rows, presenter } = model
+  const search = useRunSearch(api)
   return (
     <div
       className={presenter.on ? 'app is-presenting' : 'app'}
@@ -19,6 +21,7 @@ export const App = (): ReactElement => {
       <Rail
         agents={state.agents}
         rows={rows}
+        search={search}
         onAgent={(agent) => {
           dispatch({ type: 'chooseAgent', agent })
         }}
