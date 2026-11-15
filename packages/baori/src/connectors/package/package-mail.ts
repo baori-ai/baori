@@ -25,16 +25,13 @@ const CLEAR_PORTS = new Set([25, 110, 143, 587])
 /** SMTP relay, never a submission port, so a mail connection never sends to it. */
 const RELAY_PORT = 25
 
-const example = (server: string): string =>
-  server === 'smtp'
-    ? "{ host: 'smtp.example.com', port: 465, tls: 'implicit' } or port 587 with tls: 'starttls'"
-    : "{ host: 'imap.example.com', port: 993, tls: 'implicit' } or port 143 with tls: 'starttls'"
+const EXAMPLES: Readonly<Record<'smtp' | 'imap', string>> = {
+  smtp: "{ host: 'smtp.example.com', port: 465, tls: 'implicit' } or port 587 with tls: 'starttls'",
+  imap: "{ host: 'imap.example.com', port: 993, tls: 'implicit' } or port 143 with tls: 'starttls'",
+}
 
 const isPort = (port: unknown): port is number =>
   typeof port === 'number' && Number.isInteger(port) && port >= 1 && port <= 65535
-
-const isClear = (port: number, tls: string): boolean =>
-  port === RELAY_PORT || (tls === 'implicit' && CLEAR_PORTS.has(port))
 
 function problemOf(server: string, given: Record<string, unknown>): string | undefined {
   const { host, port, tls } = given
@@ -42,7 +39,7 @@ function problemOf(server: string, given: Record<string, unknown>): string | und
   if (!isPort(port)) return `names no ${server} port`
   if (typeof tls !== 'string' || !MODES.has(tls))
     return `gives ${server} the tls setting ${String(tls)}, and only implicit or starttls is accepted`
-  if (isClear(port, tls))
+  if (port === RELAY_PORT || (tls === 'implicit' && CLEAR_PORTS.has(port)))
     return `gives ${server} the plaintext port ${String(port)} with tls ${tls}`
   return undefined
 }
@@ -55,7 +52,7 @@ function endpointOf(name: string, server: 'smtp' | 'imap', value: unknown): Endp
     throw badSetting(
       FILE,
       name,
-      `${problem}. Give ${server} as ${example(server)}; plaintext is never used`,
+      `${problem}. Give ${server} as ${EXAMPLES[server]}; plaintext is never used`,
     )
   return given as unknown as Endpoint
 }
