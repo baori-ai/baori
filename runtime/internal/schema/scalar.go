@@ -215,6 +215,21 @@ func buildMinItems(_ *compiler, _ source, value any) (check, error) {
 	}), nil
 }
 
+func buildMaxItems(_ *compiler, _ source, value any) (check, error) {
+	limit, err := whole(value)
+	if err != nil {
+		return nil, err
+	}
+	return listCheck(func(list []any, at string) []Problem {
+		if len(list) > limit {
+			return []Problem{{
+				Pointer: at, Message: fmt.Sprintf("has %d items, more than the %d it may hold", len(list), limit),
+			}}
+		}
+		return nil
+	}), nil
+}
+
 func listCheck(inner func(list []any, at string) []Problem) check {
 	return func(value any, at string) []Problem {
 		list, ok := value.([]any)

@@ -8,8 +8,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
-// Defaults fills each field a tool's input schema gives a default and the input leaves out, inside every object the
-// input gives, so an add-comment with no public flag is sent as an internal note.
+// Defaults fills each field a tool's input schema gives a default and the input leaves out, inside every object and
+// list the input gives, so an add-comment with no public flag is sent as an internal note.
 func Defaults(input json.RawMessage, given map[string]any) map[string]any {
 	var described map[string]any
 	_ = json.Unmarshal(input, &described)
@@ -27,6 +27,22 @@ func defaulted(schema, given map[string]any) map[string]any {
 		}
 		if inner, ok := value.(map[string]any); ok && present {
 			filled[name] = defaulted(property, inner)
+		}
+		if list, ok := value.([]any); ok && present {
+			filled[name] = defaultedItems(property, list)
+		}
+	}
+	return filled
+}
+
+// defaultedItems fills the defaults of each object in a list, as a search's one filter gets its fixed property name
+// and operator.
+func defaultedItems(schema map[string]any, list []any) []any {
+	item, _ := schema["items"].(map[string]any)
+	filled := slices.Clone(list)
+	for at, value := range filled {
+		if inner, ok := value.(map[string]any); ok {
+			filled[at] = defaulted(item, inner)
 		}
 	}
 	return filled

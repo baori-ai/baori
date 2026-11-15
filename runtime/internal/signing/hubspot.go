@@ -14,15 +14,12 @@ const (
 	HubSpotTimestampHeader = "X-HubSpot-Request-Timestamp"
 )
 
-// hubSpotEscapes are the only escapes HubSpot decodes in the address before it signs it.
-var hubSpotEscapes = strings.NewReplacer(
-	"%3A", ":", "%2F", "/", "%3F", "?", "%40", "@", "%21", "!", "%24", "$",
-	"%27", "'", "%28", "(", "%29", ")", "%2A", "*", "%2C", ",", "%3B", ";",
-)
-
 // HubSpotAddress is the address as HubSpot signs it: the twelve escapes it lists decoded, every other one kept.
 func HubSpotAddress(address string) string {
-	return hubSpotEscapes.Replace(address)
+	return strings.NewReplacer(
+		"%3A", ":", "%2F", "/", "%3F", "?", "%40", "@", "%21", "!", "%24", "$",
+		"%27", "'", "%28", "(", "%29", ")", "%2A", "*", "%2C", ",", "%3B", ";",
+	).Replace(address)
 }
 
 // verifyHubSpot reads X-HubSpot-Signature-v3 as the base64 HMAC of method, address, raw body and the millisecond
