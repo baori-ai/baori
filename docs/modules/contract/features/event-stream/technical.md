@@ -8,6 +8,8 @@ JSON Lines: one event per line. Required on every event: `type`, `timestamp` (ep
 
 `trace` is W3C trace context: `traceId` (32 hex), `spanId` (16 hex), optional `parentSpanId` (16 hex).
 
+`RUN_STARTED` carries the run `input` only when the agent sets `data.captureContent: true`, compiled into the plan as `captureContent`. With it off, the default, the run input is not kept in the event; the run itself still holds it. This closes the gap where the schema said the input was omitted with captureContent off while the guard still wrote it. The same rule decides what content leaves in trace spans ([Traces](../../../../instructions/telemetry/README.md)).
+
 ## Types
 
 AG-UI, names and fields unchanged: `RUN_STARTED`, `RUN_FINISHED`, `RUN_ERROR`, `STEP_STARTED`, `STEP_FINISHED`, `TOOL_CALL_START`, `TOOL_CALL_ARGS`, `TOOL_CALL_END`, `TOOL_CALL_RESULT`, `TEXT_MESSAGE_START`, `TEXT_MESSAGE_CONTENT`, `TEXT_MESSAGE_END`, `STATE_SNAPSHOT`, `CUSTOM`.
