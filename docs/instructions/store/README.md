@@ -25,6 +25,15 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
 
 The store records its schema version in itself. A store behind this guard is migrated forward on start, before any request is accepted; the embedded driver first copies the file to `storage/baori.db.v<version>.bak`, so going back to an older guard loses nothing. A store ahead of this guard, a corrupt file or a file held by a second guard stops the guard with one sentence naming the store and the next action; the file is never rewritten or started empty.
 
+## Run search (version 6)
+
+Version 6 adds the columns run search reads to the runs table: `agent`, `error_code`, `finished`, `cost_amount`, `currency`, `tokens`, whether the run called a model and whether a cost is unknown, and `filled`. Each filter has one index ending in the sort key: `(agent, created, ord)`, `(status, created, ord)`, `(error_code, created, ord)` and `(created, ord)`.
+
+- The columns are written in the same transaction that appends `RUN_STARTED`, `RUN_FINISHED`, `RUN_ERROR` and each `model.attempt`, so a run's cost is the sum of its stored usage events and nothing else. A cost is unknown when a model call reported no usage (`estimate` on its `model.attempt`); it is zero only for a run that called no model.
+- `GET /api/runs?agent=&status=&code=&from=&to=&cursor=` gives 100 runs per page, newest first, with an opaque cursor on `(created, ord)`, never an offset. Every filter is a bound parameter; a bad filter or a forged cursor is refused with 400. `GET /api/runs/codes` lists the error codes seen with their run counts. Both serve only the runs of agents the caller may see.
+- Runs stored before version 6 are filled at start: the first batch before the guard serves, the rest in the background, 200 at a time, each run in its own short transaction. A filled run is marked, so the fill resumes after a restart. Until it ends, older runs may be missing from a filtered search.
+- Version 6 has a way down: `StepDown` drops its indexes and columns, so a guard that knows version 5 opens the store again.
+
 ## Durability
 
 An approval answer, a write step, a spent claim, an idempotency key, a memory write and an erase are on disk before they are acknowledged. Other run progress is committed in batches and reaches the disk with the next of those. If the store cannot write while an answer is saved, the answer is refused with a sentence and the approval stays pending. If the store does not answer when a call needs its repeat key or rate limit checked, the guard answers `503` with a plain reason, starts nothing and sends nothing, and the caller may retry.

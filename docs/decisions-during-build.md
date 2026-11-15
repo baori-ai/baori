@@ -1341,3 +1341,19 @@ Decided by nearest precedent:
 - **Span ids** of model, tool and approval spans are the first 8 bytes of a SHA-256 of the run id and the event's sequence, so a re-export gives the same trace. Step and run spans reuse the ids the events already carry.
 - **The schema url pins GenAI conventions 1.37.0.**
 - **Edits to earlier suites (logged under NFR-4).** The three captured refund streams in `runtime/internal/engine/testdata/refund-streams` lose the run input on `RUN_STARTED`, by the ruling; `TestAc20MemoryGuard8NoEventOrLogLineOfAFakesRunCarriesTheSubjectId` accepts a `RUN_STARTED` with no input (the digest rule is proven with capture on by `TestAC16RunStartedKeepsTheInputOnlyWhenTheAgentCapturesContent`); `packages/baori/test/connector-drivers.test.ts` lists `otlp` among the built-in drivers.
+
+## 2026-11-15: Run search and cost per run (part 3 of the five runtime features)
+
+Status: accepted. The owner's rulings applied: an unknown cost shows as a dash with its reason, zero only for a run that called no model (D-01M7G90SZ31M6NZQ2N74R52QM6); the error-code picker lists codes with run counts and the filters live in the page address (D-01M7G90TCT831MHM7XHQ9RFY6S); `eval.scored` is a contract event shown on the receipt with no producer (D-01M7G90TTGFF3SZSQPKCWW69S1); older runs are filled in the background in resumable batches (D-01M7G90V83RK6PXATGJK4RRBMD).
+
+Decided by nearest precedent:
+
+- **The agent column is written on `RUN_STARTED`, not at create.** A store opened at an older version by tests (and an older guard's rows) must still accept `CreateRun`, so the insert is unchanged and the agent arrives with the run's first event, which carries it. A run that never started is filled by the background fill.
+- **The error code is the last code a run's events carried, cleared when the run completes.** A step failure a fallback recovered leaves no code on a completed run.
+- **The unfiltered run list keeps its shape** and adds `errorCode` and `cost` to each row, read with the store's own summary function; any filter or cursor goes to the store's search. The earlier run list tests stay unchanged.
+- **Caller scoping passes the caller's agents into the query** (`agent IN (...)`), taken from the entries routes the caller may start, so a page never holds a run the caller may not see and the cursor cannot reach past them.
+- **A run the fill cannot read is marked filled with what is known**, so one broken run never stops the fill.
+- **The first fill batch runs before the guard serves**, the rest in the background; a store with nothing to fill starts no goroutine.
+- **Postgres indexes are built in the migration transaction**, as every earlier version did; `CREATE INDEX CONCURRENTLY` cannot run inside it. The runs table is small at this stage; filed as debt.
+- **The picker shows the code and its run count.** The guard holds no catalog descriptions, so the description named in the ruling is filed as debt rather than duplicated into the view.
+- **Edits to earlier suites (logged under NFR-4).** The store test harnesses that list five empty schema steps list six; the down-migration tests step down once more; `packages/contract/test/check.test.ts` counts 33 custom names; `test/worker-acceptance.test.ts` compares the captured refund streams with the run input taken out of `RUN_STARTED`; `packages/baori/test/connections-api.test.ts` lists `otlp` among the built-in drivers.
