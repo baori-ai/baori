@@ -95,6 +95,9 @@ func (s *Service) tokens(ctx context.Context, connection string, form url.Values
 		return tokenAnswer{}, nil
 	}
 	declared, _ := s.signIn(connection)
+	if declared.TokenScope {
+		form.Set("scope", strings.Join(declared.Scopes, " "))
+	}
 	form.Set("client_id", s.clientID(connection))
 	form.Set("client_secret", s.clientSecret(connection))
 	body, err := s.post(ctx, connection, declared.Token, form)

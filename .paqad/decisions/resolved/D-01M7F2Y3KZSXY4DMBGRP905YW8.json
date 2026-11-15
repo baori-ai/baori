@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7F2Y3KZSXY4DMBGRP905YW8",
+  "category": "spec.contradiction",
+  "title": "Which example uses the Zendesk connector package in PR 1, given earlier acceptance suites must stay unchanged",
+  "context": "Done for the Zendesk PR says baori doctor lists the connection with its dot in whichever example uses it, and also that earlier acceptance suites stay unchanged. Acme Shop already has a connection named zendesk on the plain webhook driver (ZENDESK_WEBHOOK_SECRET), which the refund entry is signed with, and test/doctor-acceptance.test.ts (AC-11) asserts Acme Shop's doctor rows exactly, including 'zendesk (webhook, granted)'. Any Zendesk package connection in Acme Shop changes those asserted rows. The support triage example (L3) is not in this batch; lead-follow-up (PR 2) uses HubSpot. The package's webhook block (hmac-sha256, the scheme the guard already verifies with Zendesk's headers as defaults) lets entry.webhook(...).signedWith(<zendesk package connection>) take real Zendesk events either way.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Leave Acme Shop unchanged. Prove doctor's row and dot for a Zendesk package connection in a fixture project test, and show in the package README how the refund and triage entries sign with it. No earlier suite changes",
+      "one_line_preview": "Leave Acme Shop unchanged. Prove doctor's row and dot for a Zendesk package connection in a fixture project test, and show in the package README how the refund and triage entries sign with it. No earlier suite changes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Switch Acme Shop's zendesk connection to the package (driver zendesk, site, client id and secret through env, webhook secret unchanged) and add a signed triage webhook entry. Doctor AC-11's expected zendesk rows are rewritten, so one earlier acceptance suite changes",
+      "one_line_preview": "Switch Acme Shop's zendesk connection to the package (driver zendesk, site, client id and secret through env, webhook secret unchanged) and add a signed triage webhook entry. Doctor AC-11's expected zendesk rows are rewritten, so one earlier acceptance suite changes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Keep the webhook connection and add a second Acme Shop connection on the package, granted read to triage. Doctor AC-11 gains rows, so one earlier acceptance suite changes",
+      "one_line_preview": "Keep the webhook connection and add a second Acme Shop connection on the package, granted read to triage. Doctor AC-11 gains rows, so one earlier acceptance suite changes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-15T07:49:48.287Z",
+  "status": "resolved",
+  "change": "01M7F2MX57BXZVBKGG84DFED7V",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 37,
+    "none_reason": "No earlier packet asks which example carries a new connector package against an unchanged doctor suite. D-01M73GRVYFC42K611TA4HTJRMH (INV-10, refund plays as today) and D-01M6TKMT1CJBRR9NRAJNCEX8TJ touch Acme Shop scope but not this trade-off, so the owner should answer it fresh."
+  },
+  "chosen": "C",
+  "rationale": "Owner chose to keep Acme Shop's webhook connection and add a second connection on the package, granted read to triage; AC-11 gains rows, logged as a change to an earlier suite",
+  "resolved_at": "2026-11-15T07:52:24.603Z",
+  "decision_id": "D-01M7F2Y3KZSXY4DMBGRP905YW8",
+  "fingerprint": "sha256:94ae8d50c5a2f776fa1346ca54109a0c4a36b660d75bb225215ff52b93f6af55",
+  "question": "Which example uses the Zendesk connector package in PR 1, given earlier acceptance suites must stay unchanged",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7F2MX57BXZVBKGG84DFED7V",
+  "ttl_until": "2026-11-22T07:49:48.287Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "C",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T07:52:24.603Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to keep Acme Shop's webhook connection and add a second connection on the package, granted read to triage; AC-11 gains rows, logged as a change to an earlier suite"
+  }
+}

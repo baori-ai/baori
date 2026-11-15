@@ -1,0 +1,8 @@
+{
+  "name": "connector-zendesk-play",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@baori/connector-zendesk": "*"
+  }
+}

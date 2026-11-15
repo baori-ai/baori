@@ -263,6 +263,16 @@
           "type": "string",
           "pattern": "^https://"
         },
+        "revokeMethod": {
+          "type": "string",
+          "enum": ["POST", "DELETE"]
+        },
+        "tokenScope": {
+          "type": "boolean"
+        },
+        "rotatesRefresh": {
+          "type": "boolean"
+        },
         "query": {
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"

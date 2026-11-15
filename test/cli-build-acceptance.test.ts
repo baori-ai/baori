@@ -26,7 +26,7 @@ const planIn = (root: string, agent: string): string =>
 function installDriverPackages(root: string): void {
   const file = join(root, 'package.json')
   const manifest = JSON.parse(readFileSync(file, 'utf8')) as { dependencies?: object }
-  for (const folder of ['model-anthropic', 'connector-slack']) {
+  for (const folder of ['model-anthropic', 'connector-slack', 'connector-zendesk']) {
     const name = `@baori/${folder}`
     cpSync(join(repo, 'packages', folder), join(root, 'node_modules', name), { recursive: true })
     manifest.dependencies = { ...manifest.dependencies, [name]: '*' }

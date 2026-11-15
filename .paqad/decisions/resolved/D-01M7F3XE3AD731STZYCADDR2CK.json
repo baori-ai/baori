@@ -1,0 +1,48 @@
+{
+  "id": "D-01M7F3XE3AD731STZYCADDR2CK",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on Zendesk webhook signature check",
+  "context": "Chief architect: Both claims agree; this is a pick only because a must-level security-auditor finding is involved. The security-auditor wording is the superset (it also rejects a missing header). The existing hmac-sha256 scheme in runtime/internal/signing/schemes.go (verifyHMAC, Zendesk header defaults, base64) already does all of this, and runtime/internal/signing/signing.go applies signing.Tolerance = 5 minutes either way when a route states none, so the replay age is already settled at 5 minutes and the package reuses that scheme without a new window (EX-application-architect-2).\n\nTarget: Zendesk webhook signature check\n- integration-architect: Verify base64 HMAC-SHA256 over timestamp plus the raw request bytes (not re-serialised JSON), compare in constant time, and refuse a timestamp outside a fixed window so a replayed event is rejected.\n- security-auditor: The check computes base64 HMAC-SHA256 over timestamp plus the raw unparsed body, compares in constant time, rejects a missing header, and rejects a timestamp outside a fixed freshness window so a captured event cannot be replayed into the refund or triage entries.\n\n[expert-conflict-fork:cc6124002a5158f0]",
+  "options": [
+    {
+      "option_key": "verify-base64-hmac-sha256-over-timestamp",
+      "label": "Verify base64 HMAC-SHA256 over timestamp plus the raw request bytes (not re-serialised JSON), compare in constant time, and refuse a timestamp outside a fixed window so a replayed event is rejected. — integration-architect",
+      "one_line_preview": "Verify base64 HMAC-SHA256 over timestamp plus the raw request bytes (not re-serialised JSON), compare in constant time, and refuse a timestamp outside a fixed window so a replayed event is rejected. — integration-architect",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "the-check-computes-base64-hmac-sha256-ov",
+      "label": "The check computes base64 HMAC-SHA256 over timestamp plus the raw unparsed body, compares in constant time, rejects a missing header, and rejects a timestamp outside a fixed freshness window so a captured event cannot be replayed into the refund or triage entries. — security-auditor",
+      "one_line_preview": "The check computes base64 HMAC-SHA256 over timestamp plus the raw unparsed body, compares in constant time, rejects a missing header, and rejects a timestamp outside a fixed freshness window so a captured event cannot be replayed into the refund or triage entries. — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "the-check-computes-base64-hmac-sha256-ov",
+  "created_at": "2026-11-15T08:06:54.826Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M7F2MX57BXZVBKGG84DFED7V",
+  "chosen": "the-check-computes-base64-hmac-sha256-ov",
+  "rationale": "Owner chose the strict check: missing header refused, existing hmac-sha256 scheme and 5-minute window reused",
+  "resolved_at": "2026-11-15T08:16:16.945Z",
+  "decision_id": "D-01M7F3XE3AD731STZYCADDR2CK",
+  "fingerprint": "sha256:76c0036aaf76663943f691564954472af0f1b7a3a607c5ad488d71454769fb4d",
+  "question": "Experts disagree on Zendesk webhook signature check",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M7F2MX57BXZVBKGG84DFED7V",
+  "ttl_until": "2026-12-15T08:06:54.826Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "the-check-computes-base64-hmac-sha256-ov",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T08:16:16.945Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the strict check: missing header refused, existing hmac-sha256 scheme and 5-minute window reused"
+  }
+}

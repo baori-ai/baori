@@ -14,17 +14,17 @@ AG-UI, names and fields unchanged: `RUN_STARTED`, `RUN_FINISHED`, `RUN_ERROR`, `
 
 A `CUSTOM` event requires `name` and `value` (an object). `name` is one of 26 values:
 
-| Area | Names |
-| --- | --- |
-| Approvals | `approval.requested`, `approval.reminded`, `approval.escalated`, `approval.answered`, `approval.skipped`, `approval.bound`, `approval.refused`, `approval.expired`, `approval.answer_refused` (an answer from a channel refused before it was recorded, with the reason and the channel's user id, never a token; `notify.sent` of an approval card carries `approvalId`, `card`, `thread` and, when it failed, `reason`) |
-| Live only | `model.text`, never in the event log |
-| Flow | `gate.stopped`, `wait.started`, `wait.ended`, `fallback.used`, `agent.started`, `agent.finished`, `run.parked` |
-| Writes | `write.sent`, `write.reconciled` |
-| Money | `cost.updated`, `budget.stopped`, `budget.raised` |
-| Models | `model.attempt` |
-| Connectors | `connector.called`, one per connector tool the guard ran, refused or tried without a usable answer |
-| Data and guard | `data.flow`, `guard.blocked` |
-| Channels | `notify.sent` |
+| Area           | Names                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Approvals      | `approval.requested`, `approval.reminded`, `approval.escalated`, `approval.answered`, `approval.skipped`, `approval.bound`, `approval.refused`, `approval.expired`, `approval.answer_refused` (an answer from a channel refused before it was recorded, with the reason and the channel's user id, never a token; `notify.sent` of an approval card carries `approvalId`, `card`, `thread` and, when it failed, `reason`) |
+| Live only      | `model.text`, never in the event log                                                                                                                                                                                                                                                                                                                                                                                      |
+| Flow           | `gate.stopped`, `wait.started`, `wait.ended`, `fallback.used`, `agent.started`, `agent.finished`, `run.parked`                                                                                                                                                                                                                                                                                                            |
+| Writes         | `write.sent`, `write.reconciled`                                                                                                                                                                                                                                                                                                                                                                                          |
+| Money          | `cost.updated`, `budget.stopped`, `budget.raised`                                                                                                                                                                                                                                                                                                                                                                         |
+| Models         | `model.attempt`                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Connectors     | `connector.called`, one per connector tool the guard ran, refused or tried without a usable answer                                                                                                                                                                                                                                                                                                                        |
+| Data and guard | `data.flow`, `guard.blocked`                                                                                                                                                                                                                                                                                                                                                                                              |
+| Channels       | `notify.sent`                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 `write.sent` means dispatched, not delivered: the guard records it before the request leaves. On a write the sealed process denied, the stream holds that one `write.sent`, nothing left the process, and no further `write.sent` follows.
 
@@ -36,7 +36,7 @@ The schema is closed: root `unevaluatedProperties: false`, so a field outside it
 
 `approval.expired` says the time to answer ran out, so the run stopped with nothing sent. Exactly one is written per approval, before its `STEP_FINISHED`. `answeredBy` and `waitingFor` say who answered and who did not on a four-eyes approval. `expiresAt` on it and on `approval.requested` is epoch milliseconds; on the approval in `GET /api/approvals` it is an RFC 3339 string.
 
-`baori.` is a reserved key prefix in the `shows` of `approval.requested`: `baori.failedSteps` is a list of `{path, error}`, and `baori.falseNotTrusted` is one sentence saying why the guard did not rely on the worker's false. Neither is in the digest, `Proposed` or what the worker sees.
+`baori.` is a reserved key prefix in the `shows` of `approval.requested`: `baori.failedSteps` is a list of `{path, error}`, and `baori.falseNotTrusted` is one sentence saying why the guard did not rely on the worker's false. A bound package write whose input schema names a value with a `oneOf` of a `const` and a `title` adds that title under `baori.` and the field's dotted path, so a Zendesk comment shows `baori.ticket.comment.public` as `internal note` or `public reply to the customer`. Neither is in the digest, `Proposed` or what the worker sees.
 
 ## Generated names
 

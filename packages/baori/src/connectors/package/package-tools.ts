@@ -12,6 +12,7 @@ import { isObject } from '../openapi/schema.js'
 import { serverRefusal } from '../openapi/servers.js'
 import { digestOf } from '../tool-hash.js'
 import { grantName } from '../tool-name.js'
+import { composed, optionInput } from './package-options.js'
 import { packageRequest } from './package-request.js'
 import type { ConnectorPackage } from './registry.js'
 
@@ -55,6 +56,7 @@ export function narrowed(input: unknown, required: readonly string[] = []): unkn
 interface Source {
   readonly pack: ConnectorPackage
   readonly connection: string
+  readonly settings: Readonly<Record<string, unknown>>
   readonly operations: readonly Operation[]
   readonly refused: string | undefined
 }
@@ -71,7 +73,7 @@ function operationOf(
 }
 
 function packageTool(
-  { pack, connection, operations, refused }: Source,
+  { pack, connection, settings, operations, refused }: Source,
   [name, declared]: readonly [string, Declared],
 ): ConnectorTool {
   const operation = operationOf({ pack, operations }, name, declared)
@@ -95,11 +97,11 @@ function packageTool(
     source: 'package',
     access: declared.access,
     ...described,
+    input: optionInput({ block: pack.block, connection, tool: name }, settings, input),
     hash: digestOf({ name, ...described }),
-    request: packageRequest(
-      refused === undefined ? made.request : { refused },
-      pack.block,
-      declared,
+    request: composed(
+      packageRequest(refused === undefined ? made.request : { refused }, pack.block, declared),
+      declared.compose,
     ),
   } as ConnectorTool
 }
@@ -109,9 +111,14 @@ function packageTool(
  * from its operation in the package's description, read as data, with the access and the data
  * classes the block declares. A tool declared read on an operation that writes stops the build.
  */
-export function toolsOfPackage(connection: string, pack: ConnectorPackage): ToolEntries {
+export function toolsOfPackage(
+  connection: string,
+  pack: ConnectorPackage,
+  settings: Readonly<Record<string, unknown>> = {},
+): ToolEntries {
   const spec = readSpec(pack.folder, connection, pack.block.description)
-  const source = { pack, connection, operations: operationsOf(spec), refused: serverRefusal(spec) }
+  const refused = serverRefusal(spec, pack.block.siteHost)
+  const source = { pack, connection, settings, operations: operationsOf(spec), refused }
   return Object.entries(pack.block.tools)
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map((entry): readonly [string, ConnectorTool] => [
@@ -129,7 +136,13 @@ export function packageTools(
   return Object.keys(connections.connections)
     .sort()
     .flatMap((name) => {
-      const pack = byDriver.get(connections.connections[name]?.driver ?? '')
-      return pack === undefined ? [] : toolsOfPackage(name, pack)
+      const connection = connections.connections[name]
+      const pack = byDriver.get(connection?.driver ?? '')
+      if (pack === undefined || connection === undefined) return []
+      const fromEnv = connection.env.map(({ setting }): [string, null] => [
+        setting.split('.')[0] ?? '',
+        null,
+      ])
+      return toolsOfPackage(name, pack, { ...Object.fromEntries(fromEnv), ...connection.settings })
     })
 }

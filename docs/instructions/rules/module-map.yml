@@ -1,7 +1,7 @@
 # Baori module map. The sole authority for module and feature names in docs/modules/.
 # Names reviewed and confirmed by the owner on 2026-11-03, so they are locked (auto_update_*_name: false).
 version: 1
-last_updated_at: 2026-11-03T10:30:00Z
+last_updated_at: 2026-11-15T10:00:00Z
 domain_glossary:
   preferred_terms: [step, agent, agent.yaml, plan, guard, worker, living view, contract, data class, untrusted, operation, fakes mode]
   synonyms:
@@ -139,9 +139,8 @@ modules:
         derivation: user
         confidence: medium
         source_paths:
-          - packages/connector-google-drive
-          - packages/connector-notion
-          - packages/connector-sharepoint
+          - packages/baori/src/knowledge/sources.ts
+          - runtime/internal/knowledge/connection_source.go
       - name: Searching a set
         slug: search
         auto_update_feature_name: false
@@ -168,3 +167,24 @@ modules:
       - examples/acme-shop
     evidence: {}
     features: []
+  - name: Connectors
+    slug: connectors
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - packages/connector-stripe
+      - packages/connector-slack
+      - packages/connector-google-drive
+      - packages/connector-notion
+      - packages/connector-sharepoint
+      - packages/connector-zendesk
+    evidence: {}
+    features:
+      - name: Zendesk tickets
+        slug: zendesk
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-zendesk

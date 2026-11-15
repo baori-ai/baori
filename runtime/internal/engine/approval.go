@@ -193,7 +193,7 @@ func (r *runner) proposedInput(
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		object, ok := answer.Input.(map[string]any)
+		object, ok := r.e.options.Tools.Filled(r.stepAt(req.Path), answer.Input).(map[string]any)
 		if !ok {
 			return store.StepResult{}, fmt.Errorf("step %s binds a write whose input is not an object", a.path)
 		}
@@ -227,11 +227,9 @@ func (r *runner) requestedValue(a at, approval store.Approval, failed []store.Fa
 		keyApproval: approval.ID, keyStep: ref(a), "approvers": approval.Approvers, "count": approval.Count,
 		"via": a.step.Via, "policyVersion": r.top.Agent + "@" + r.top.Version,
 	}
-	if approval.Shows != nil {
-		value["shows"] = approval.Shows
-	}
-	if len(failed) > 0 || approval.FalseNotTrusted != "" {
-		value["shows"] = showsWithReasons(approval, failed)
+	labelled := r.e.options.Tools.Labelled(r.stepAt(approval.Binds), showsWithReasons(approval, failed), approval.Proposed)
+	if approval.Shows != nil || len(labelled) > 0 {
+		value["shows"] = labelled
 	}
 	if len(approval.CanChange) > 0 {
 		value["canChange"] = approval.CanChange

@@ -33,6 +33,10 @@ type OAuthScript struct {
 	Rotate bool
 	// Unauthorized answers the next calls of the API 401, whatever the token.
 	Unauthorized int
+	// RequireScope refuses a token request that carries no scope field, as Zendesk's token address does.
+	RequireScope bool
+	// InvalidScope answers every token request 400 invalid_scope.
+	InvalidScope bool
 }
 
 // OAuth is a fixture vendor with an authorize, token and revoke address and an API that answers only a token it gave.
@@ -57,6 +61,7 @@ type OAuth struct {
 	refreshes int
 	revoked   []string
 	calls     []string
+	scopes    []string
 }
 
 type grant struct {
@@ -77,6 +82,7 @@ func NewOAuth(hosts ...string) *OAuth {
 	mux.HandleFunc("GET /authorize", o.authorize)
 	mux.HandleFunc("POST /token", o.token)
 	mux.HandleFunc("POST /revoke", o.revoke)
+	mux.HandleFunc("DELETE /api/v2/oauth/tokens/current", o.revokeCurrent)
 	mux.HandleFunc("/", o.api)
 	o.server = &http.Server{
 		Handler: mux, ReadHeaderTimeout: time.Minute,

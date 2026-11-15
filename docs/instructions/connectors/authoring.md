@@ -134,8 +134,9 @@ It registers one `node:test` check per rule. It reads the package as data and ru
 | --- | --- |
 | [`@baori/connector-stripe`](../../../packages/connector-stripe/README.md) | `retrieve-customer`, `retrieve-charge`, `retrieve-payment-intent` (read), `create-refund` (write) |
 | [`@baori/connector-slack`](../../../packages/connector-slack/README.md) | `lookup-user`, `lookup-channel` (read), `post-message`, `reply-to-message` (write) |
+| [`@baori/connector-zendesk`](../../../packages/connector-zendesk/README.md) | `get-ticket`, `list-ticket-comments`, `search-tickets` (read), `add-comment`, `update-status` (write) |
 
-Both are private to this repository for now and play on fakes only. Each runs the suite with `npm test --workspace packages/connector-<name>`.
+Each is private to this repository for now and play on fakes only. Each runs the suite with `npm test --workspace packages/connector-<name>`.
 
 ## Not built yet
 

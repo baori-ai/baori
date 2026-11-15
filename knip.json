@@ -40,6 +40,10 @@
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-zendesk": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/view": {
       "entry": ["test/*.test.ts"],
       "project": ["src/**/*.{ts,tsx}", "test/**/*.ts"],
@@ -56,7 +60,11 @@
       ],
       "project": ["**/*.ts"],
       "ignore": ["tests/support/fixtures/calendar/config/connections.ts"],
-      "ignoreDependencies": ["@baori/connector-slack", "@baori/model-anthropic"]
+      "ignoreDependencies": [
+        "@baori/connector-slack",
+        "@baori/connector-zendesk",
+        "@baori/model-anthropic"
+      ]
     }
   },
   "ignore": ["packages/contract/src/types.ts"],
