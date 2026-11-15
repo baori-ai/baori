@@ -102,6 +102,9 @@
         },
         "mail": {
           "$ref": "#/$defs/connectionMail"
+        },
+        "postgres": {
+          "$ref": "#/$defs/connectionPostgres"
         }
       }
     },
@@ -504,6 +507,23 @@
         "tls": {
           "type": "string",
           "enum": ["implicit", "starttls"]
+        }
+      }
+    },
+    "connectionPostgres": {
+      "type": "object",
+      "required": ["host", "port"],
+      "additionalProperties": false,
+      "description": "The one database a postgres connection with statements reaches: the host and the port its url must name. The fence dials only this host and port, at any address it answers, public, private or this machine. The url, with its password, is read through env() only.",
+      "properties": {
+        "host": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.:-]*$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
         }
       }
     }

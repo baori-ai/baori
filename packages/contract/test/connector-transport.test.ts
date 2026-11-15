@@ -48,3 +48,26 @@ void test('FR-29: a compiled mail connection names implicit TLS or STARTTLS, and
   assert.equal(checkConnections(mailConnection(endpoint(25, 'none'))).ok, false)
   assert.equal(checkConnections(mailConnection({ host: 'mail.example.com', port: 465 })).ok, false)
 })
+
+const example = (folder: string, name: string): Record<string, unknown> =>
+  JSON.parse(
+    readFileSync(new URL(`../examples/${folder}/${name}`, import.meta.url), 'utf8'),
+  ) as Record<string, unknown>
+
+void test('AC-40: a postgres package declares statements with no tools of its own, and only a postgres package may', () => {
+  const postgres = example('connectors', 'connector-postgres.json')
+  assert.equal(checkConnector(postgres).ok, true)
+  assert.equal(checkConnector({ ...postgres, statements: undefined }).ok, false)
+  assert.equal(checkConnector({ ...postgres, hosts: ['db.example.com'] }).ok, false)
+  assert.equal(checkConnector({ ...postgres, tools: https.tools }).ok, false)
+  assert.equal(checkConnector({ ...https, statements: true }).ok, false)
+  assert.equal(checkConnector({ ...https, tools: {} }).ok, false)
+})
+
+void test('AC-49: a compiled postgres connection names the one host and port it reaches', () => {
+  const connections = example('connections', 'connections-postgres.json')
+  assert.equal(checkConnections(connections).ok, true)
+  const orders = (connections.connections as Record<string, Record<string, unknown>>).orders
+  const moved = { ...orders, postgres: { host: 'db.internal.example', port: 70000 } }
+  assert.equal(checkConnections({ ...connections, connections: { orders: moved } }).ok, false)
+})

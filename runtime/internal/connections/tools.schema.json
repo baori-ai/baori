@@ -83,6 +83,9 @@
         },
         "request": {
           "$ref": "#/$defs/request"
+        },
+        "statement": {
+          "$ref": "#/$defs/statement"
         }
       }
     },
@@ -108,13 +111,22 @@
             "fields": {
               "type": "array",
               "minItems": 2,
-              "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+              }
             },
-            "separator": { "type": "string", "enum": ["/"] },
+            "separator": {
+              "type": "string",
+              "enum": ["/"]
+            },
             "values": {
               "type": "array",
               "minItems": 1,
-              "items": { "type": "string", "maxLength": 200 }
+              "items": {
+                "type": "string",
+                "maxLength": 200
+              }
             }
           }
         },
@@ -256,6 +268,72 @@
           "description": "The one reason the guard cannot call the tool live, such as a header parameter. A live run refuses it with this sentence."
         }
       }
+    },
+    "statement": {
+      "type": "object",
+      "required": ["sql", "params", "maxRows", "maxBytes", "timeout", "columns"],
+      "additionalProperties": false,
+      "description": "For a tool of a postgres connection, the one statement it runs: its fixed SQL, its parameters bound in order as $1, $2 and on, its limits and the type of each column it returns. A read runs in a READ ONLY transaction that is always rolled back.",
+      "properties": {
+        "sql": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65536
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "type"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][A-Za-z0-9]*$"
+              },
+              "type": {
+                "$ref": "#/$defs/sqlType"
+              }
+            }
+          }
+        },
+        "maxRows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300000,
+          "description": "The time limit of one call in milliseconds, set with SET LOCAL so it never carries over."
+        },
+        "columns": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/sqlType"
+          }
+        }
+      }
+    },
+    "sqlType": {
+      "type": "string",
+      "enum": [
+        "text",
+        "integer",
+        "bigint",
+        "numeric",
+        "boolean",
+        "date",
+        "timestamptz",
+        "uuid",
+        "jsonb"
+      ],
+      "description": "The Postgres type of a statement parameter or column."
     }
   }
 }

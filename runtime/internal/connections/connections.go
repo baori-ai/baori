@@ -34,6 +34,14 @@ type Connection struct {
 	Server   string            `json:"server,omitempty"`
 	Live     *Live             `json:"live,omitempty"`
 	Mail     *Mail             `json:"mail,omitempty"`
+	Postgres *Postgres         `json:"postgres,omitempty"`
+}
+
+// Postgres is the one database a postgres connection with statements reaches: the host and port its url must name.
+// The url, with its password, is read through env() only.
+type Postgres struct {
+	Host string `json:"host"`
+	Port int    `json:"port"`
 }
 
 // Mail is a mail package connection's endpoints: the SMTP server it sends through, the IMAP server it reads and the

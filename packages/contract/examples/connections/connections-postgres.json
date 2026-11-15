@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "connections": {
+    "orders": {
+      "driver": "postgres",
+      "settings": {
+        "host": "db.internal.example",
+        "port": 5432,
+        "statements": {
+          "find-orders": {
+            "access": "read",
+            "columns": {
+              "created": { "dataClass": "internal", "type": "timestamptz" },
+              "customer": { "dataClass": "personal", "type": "uuid" },
+              "details": { "dataClass": "internal", "type": "jsonb" },
+              "due": { "dataClass": "internal", "type": "date" },
+              "id": { "dataClass": "public", "type": "bigint" },
+              "lines": { "dataClass": "public", "type": "integer" },
+              "paid": { "dataClass": "internal", "type": "boolean" },
+              "status": { "dataClass": "public", "type": "text" },
+              "total": { "dataClass": "internal", "type": "numeric" }
+            },
+            "maxBytes": 65536,
+            "maxRows": 50,
+            "params": [{ "name": "status", "type": "text" }],
+            "sql": "SELECT id, status, customer, created, due, lines, paid, total, details FROM orders WHERE status = $1",
+            "timeout": "5s"
+          }
+        }
+      },
+      "env": [{ "setting": "url", "key": "ORDERS_DATABASE_URL", "fallback": false }],
+      "hosts": ["db.internal.example"],
+      "postgres": { "host": "db.internal.example", "port": 5432 }
+    }
+  }
+}
