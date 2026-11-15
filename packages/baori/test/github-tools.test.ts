@@ -77,6 +77,7 @@ void test('AC-21 AC-26: the signing names github, its delivery id header and the
         field: 'repository.full_name',
         values: ['octo-example/gadgets', 'octo-example/widgets'],
       },
+      events: github?.signing?.events,
     })
     assert.equal(github.signIn?.grantedScope, 'comma')
     assert.equal(github.signIn.revokeAuth, 'client-basic')
