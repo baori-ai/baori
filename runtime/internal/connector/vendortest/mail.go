@@ -17,7 +17,8 @@ const (
 )
 
 // MailScript is how the mail fixture behaves: the TLS of each server, whether STARTTLS is offered and completes, and
-// whether the answer to a sent message is lost.
+// whether the answer to a sent message is lost. DataReply, when set, is the answer to a sent message instead of 250,
+// and SearchAnswer, when set, is the ids a UID SEARCH answers instead of the stored ones.
 type MailScript struct {
 	SMTP         string
 	IMAP         string
@@ -25,6 +26,8 @@ type MailScript struct {
 	FailStartTLS bool
 	LoseData     bool
 	RefuseSignIn bool
+	DataReply    string
+	SearchAnswer string
 }
 
 // Auth is one sign-in the fixture received, and whether TLS was complete when it came.

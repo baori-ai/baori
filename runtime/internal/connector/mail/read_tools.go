@@ -15,7 +15,7 @@ import (
 // searchKeys are the search fields, each a plain value the guard writes as one IMAP search key. No raw search
 // syntax is taken.
 func searchKeys() [][2]string {
-	return [][2]string{{fieldFrom, "FROM"}, {"subject", "SUBJECT"}}
+	return [][2]string{{fieldFrom, "FROM"}, {fieldSubject, "SUBJECT"}}
 }
 
 var uidText = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
@@ -60,11 +60,19 @@ func limitOf(input map[string]any) int {
 	return min(int(limit), largestLimit)
 }
 
-func found(responses []response, limit int) []string {
+// found is the newest message ids a search answered. Only plain decimal UIDs are taken into a FETCH, so an answer
+// carrying a range, a star or any other text is refused and nothing is fetched.
+func found(responses []response, limit int) ([]string, error) {
 	uids := []string{}
 	for _, got := range responses {
 		if rest, ok := strings.CutPrefix(got.text, "* SEARCH"); ok {
 			uids = append(uids, strings.Fields(rest)...)
+		}
+	}
+	for _, uid := range uids {
+		if !uidText.MatchString(uid) {
+			return nil, fmt.Errorf("%w: the search answered %q, which is not a message id, so nothing was fetched",
+				errProtocol, uid)
 		}
 	}
 	slices.SortFunc(uids, func(a, b string) int {
@@ -72,7 +80,7 @@ func found(responses []response, limit int) []string {
 		right, _ := strconv.Atoi(b)
 		return right - left
 	})
-	return uids[:min(limit, len(uids))]
+	return uids[:min(limit, len(uids))], nil
 }
 
 func summary(id string, raw []byte, limit int) map[string]any {
@@ -81,7 +89,7 @@ func summary(id string, raw []byte, limit int) map[string]any {
 		return map[string]any{"id": id}
 	}
 	return map[string]any{
-		"id": id, fieldFrom: read.Headers[fieldFrom], "subject": read.Headers["subject"], "date": read.Headers["date"],
+		"id": id, fieldFrom: read.Headers[fieldFrom], fieldSubject: read.Headers[fieldSubject], "date": read.Headers["date"],
 	}
 }
 
@@ -96,7 +104,10 @@ func searchMail(ctx context.Context, s *session, input map[string]any) (any, err
 		if err != nil {
 			return nil, err
 		}
-		uids := found(responses, limitOf(input))
+		uids, err := found(responses, limitOf(input))
+		if err != nil {
+			return nil, err
+		}
 		messages, err := fetch(w, uids)
 		if err != nil {
 			return nil, err

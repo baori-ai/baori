@@ -120,5 +120,9 @@ func (s *smtpSession) data(string) {
 		s.stopped = true
 		return
 	}
+	if s.script.DataReply != "" {
+		s.reply(s.script.DataReply)
+		return
+	}
 	s.reply("250 2.0.0 queued")
 }
