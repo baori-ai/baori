@@ -2,7 +2,7 @@
 id: "TD-01M7HC2N4Q6S8V0X2Z4B6D8F0H"
 title: "A HubSpot delivery of several events starts one run that follows the first event"
 kind: "gap"
-severity: "low"
+severity: "medium"
 status: "open"
 files:
   - "runtime/internal/door/webhook.go"
@@ -21,6 +21,6 @@ closed_reason: null
 
 ## What
 
-HubSpot batches up to 100 events in one signed delivery. The door joins their unique event ids into one delivery id and starts one run with `{ events }`; the lead follow-up agent follows the first event and the rest start nothing. A redelivery of the same batch is still one run. Pinned by `test/lead-follow-up-play.test.ts` (AC-22: a signed delivery of two contact events starts one run, which follows the first event only) and TestAC22AVerifiedArrayStartsOneRunPerIDAndARepeatedIDCountsOnce.
+HubSpot batches up to 100 events in one signed delivery. The door joins their unique event ids into one delivery id and starts one run with `{ events }`; the lead follow-up agent follows the first event and the rest start nothing. So when several leads arrive in one burst, HubSpot sends them in one delivery and every lead after the first is dropped: no follow-up is drafted for it and nothing says so. Raised to medium in review for that reason. A redelivery of the same batch is still one run. Pinned by `test/lead-follow-up-play.test.ts` (AC-22: a signed delivery of two contact events starts one run, which follows the first event only) and TestAC22AVerifiedArrayStartsOneRunPerIDAndARepeatedIDCountsOnce.
 
 Fix: start one run per event id, each with its own delivery id, once connector event triggers are a general feature.
