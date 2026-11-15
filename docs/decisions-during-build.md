@@ -1357,3 +1357,12 @@ Decided by nearest precedent:
 - **Postgres indexes are built in the migration transaction**, as every earlier version did; `CREATE INDEX CONCURRENTLY` cannot run inside it. The runs table is small at this stage; filed as debt.
 - **The picker shows the code and its run count.** The guard holds no catalog descriptions, so the description named in the ruling is filed as debt rather than duplicated into the view.
 - **Edits to earlier suites (logged under NFR-4).** The store test harnesses that list five empty schema steps list six; the down-migration tests step down once more; `packages/contract/test/check.test.ts` counts 33 custom names; `test/worker-acceptance.test.ts` compares the captured refund streams with the run input taken out of `RUN_STARTED`; `packages/baori/test/connections-api.test.ts` lists `otlp` among the built-in drivers; the AC-11 doctor line in `test/doctor-acceptance.test.ts` reads `schema 0 of 6`.
+
+## 2026-11-15: Run search closed in full (part 3 of the five runtime features)
+
+Status: accepted. Supersedes the entry above on the picker, which showed the code and its run count only.
+
+- **The picker's descriptions are the guard's run error codes.** A run ends with a code the guard sets (`output_invalid`, `worker_unreachable`, `store_failed`, `guard_stopped`, `interrupted`), not a build code of the framework catalog, so the descriptions live in a "Run error codes" table of `docs/modules/guard/error-catalog.md`, beside its "Run output" section that already names `output_invalid`. The guard serves them from one map in `runtime/internal/store/codes.go`, and a Go test reads the table and fails when the two disagree. A code the table does not hold is served with `No catalog description for this code.`
+- **The picker is an always-open list of buttons, not a dropdown.** FR-46 keeps it visible without opening a menu, so click 1 is the code and click 2 is the run. Pressing the picked code again clears it.
+- **A search page says `filling` while any run is still unfilled**, read as one indexed row from `runs (filled, ord)`. A run created before its first event is unfilled for that moment, so the note can show briefly on a busy store; it never hides a run.
+- **The two-click proof is a page test on the fake guard**, as the run page link test is (owner answer Q2 of change 01M6SA4J054A0YTSTVKN5Q7YD9), with web assertions and locators only.
