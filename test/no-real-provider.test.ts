@@ -43,6 +43,7 @@ const connectorFolders = [
   'packages/connector-github',
   'packages/connector-google-workspace',
   'packages/connector-email',
+  'packages/connector-postgres',
 ]
 const REACHES = /\bfetch\s*\(|XMLHttpRequest|WebSocket|process\.env|\bimport\s*\(/
 const ALLOWED = /^(node:(assert\/strict|fs|path|test)|baori\/connector|\.{1,2}\/[\w./-]+)$/

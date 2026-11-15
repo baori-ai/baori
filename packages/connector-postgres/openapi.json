@@ -1,0 +1,9 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Baori Postgres connector",
+    "version": "postgresql-18",
+    "description": "A postgres connection's tools are the statements it declares in config/*.ts, so this description holds no server, no path and no operation. The guard runs each statement over the Postgres wire protocol at the host and port the connection names."
+  },
+  "paths": {}
+}
