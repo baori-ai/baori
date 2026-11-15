@@ -122,7 +122,7 @@ func (e *Executor) Run(ctx context.Context, tool connections.Tool, input any) (a
 	given, _ := input.(map[string]any)
 	given = withFixed(tool.Input, given)
 	if tool.Source == connections.SourcePackage {
-		given = withDefaults(tool.Input, given)
+		given = connections.Defaults(tool.Input, given)
 	}
 	compiled, err := schema.Compile("", tool.Input)
 	if err != nil || len(compiled.Validate(given)) > 0 {

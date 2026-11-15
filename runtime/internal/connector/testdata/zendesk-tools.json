@@ -36,6 +36,16 @@
                     "type": "boolean",
                     "default": false,
                     "description": "false: an internal note only agents see. true: a public reply the requester receives.",
+                    "oneOf": [
+                      {
+                        "const": false,
+                        "title": "internal note"
+                      },
+                      {
+                        "const": true,
+                        "title": "public reply to the customer"
+                      }
+                    ],
                     "dataClass": "internal"
                   }
                 },
@@ -87,7 +97,7 @@
       },
       "method": "PUT",
       "path": "/tickets/{ticket_id}",
-      "hash": "sha256:6e31ebb25de69f3477081e7ceb1b6657c9a9812246745159e892caaeb632a2e3",
+      "hash": "sha256:f96dbd642387d1bdd63e9f01255fbcac5ae79cd4771b86317876d76bfc34c856",
       "request": {
         "body": "flat",
         "encoding": "json",
