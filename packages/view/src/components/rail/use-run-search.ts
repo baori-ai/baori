@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import type { Api, RunPage } from '../../data/api.js'
 import {
+  addressWith,
   filtersOf,
   queryOf,
   searching,
@@ -20,12 +21,9 @@ export interface RunSearchState {
 }
 
 const keepInAddress = (filters: RunFilters): void => {
-  const query = queryOf(filters)
-  window.history.replaceState(
-    null,
-    '',
-    `${window.location.pathname}${query === '' ? '' : `?${query}`}`,
-  )
+  const { pathname, search, hash } = window.location
+  const address = `${pathname}${addressWith(search, filters)}${hash}`
+  if (address !== `${pathname}${search}${hash}`) window.history.replaceState(null, '', address)
 }
 
 /** The run search of the rail: its filters kept in the page address, its pages and the codes seen. */
