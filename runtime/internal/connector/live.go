@@ -14,6 +14,15 @@ import (
 type Live struct {
 	MCP  *Callers
 	HTTP *Executor
+	Mail Mailer
+}
+
+// Mailer calls the tools of a mail package connection over SMTP and IMAP instead of https: the connector driver
+// seam the mail transport plugs into.
+type Mailer interface {
+	Handles(tool connections.Tool) bool
+	Expresses(tool connections.Tool) error
+	Run(ctx context.Context, tool connections.Tool, input any) (any, error)
 }
 
 // Call runs one tool by its source. A tool nothing here calls is refused with its sentence.
@@ -25,6 +34,9 @@ func (l *Live) Call(ctx context.Context, tool connections.Tool, input any) (any,
 		}
 		return l.MCP.Call(ctx, tool, input)
 	}
+	if l.Mail != nil && l.Mail.Handles(tool) {
+		return l.Mail.Run(ctx, tool, input)
+	}
 	if l.HTTP == nil {
 		return nil, stated(fmt.Errorf("%w: connection %s has no executor in this guard", ErrNotExpressed,
 			tool.Connection))
@@ -34,6 +46,9 @@ func (l *Live) Call(ctx context.Context, tool connections.Tool, input any) (any,
 
 // Expresses says whether an API description or package tool is called live here, or gives its refusal sentence.
 func (l *Live) Expresses(tool connections.Tool) error {
+	if l.Mail != nil && l.Mail.Handles(tool) {
+		return l.Mail.Expresses(tool)
+	}
 	if l.HTTP == nil {
 		return fmt.Errorf("%w: connection %s has no executor in this guard", ErrNotExpressed, tool.Connection)
 	}
@@ -60,7 +75,7 @@ func Callable(table *connections.Table, tools *connections.Tools) []Callability 
 			continue
 		}
 		line := Callability{Tool: name, Live: true}
-		if err := executor.Expresses(tool); err != nil {
+		if err := expresses(executor, tool); err != nil {
 			line = Callability{Tool: name, Refused: err.Error()}
 		} else if table != nil {
 			line.Hosts = slices.Clone(table.Connections[tool.Connection].Hosts)
@@ -68,4 +83,13 @@ func Callable(table *connections.Table, tools *connections.Tools) []Callability 
 		found = append(found, line)
 	}
 	return found
+}
+
+// expresses is the executor's answer for an https tool, and for a mail connection's tool that it is called over
+// SMTP or IMAP by the mail executor.
+func expresses(executor *Executor, tool connections.Tool) error {
+	if executor.Source.Table != nil && executor.Source.Table.Connections[tool.Connection].Mail != nil {
+		return nil
+	}
+	return executor.Expresses(tool)
 }
