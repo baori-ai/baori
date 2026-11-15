@@ -78,7 +78,7 @@ function toolOf(connection: string, checked: Checked): ConnectorTool {
 }
 
 /** The statements a postgres connection declares, each checked, sorted by name. */
-export function statementsOf(name: string, connection: Connection): Checked[] {
+function statementsOf(name: string, connection: Connection): Checked[] {
   const { statements } = connection.settings
   if (!isObject(statements) || Object.keys(statements).length === 0)
     throw badSetting(FILE, name, 'has statements that name no statement')

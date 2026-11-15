@@ -233,7 +233,8 @@
           },
           "tools": {
             "type": "object",
-            "maxProperties": 0
+            "maxProperties": 0,
+            "additionalProperties": false
           }
         }
       },
@@ -241,7 +242,10 @@
         "properties": {
           "tools": {
             "type": "object",
-            "minProperties": 1
+            "minProperties": 1,
+            "additionalProperties": {
+              "$ref": "#/$defs/packageTool"
+            }
           },
           "transport": {
             "not": {
