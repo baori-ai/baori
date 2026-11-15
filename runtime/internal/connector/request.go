@@ -33,30 +33,6 @@ func withFixed(input json.RawMessage, given map[string]any) map[string]any {
 	return filled
 }
 
-// withDefaults fills each field a package tool's schema gives a default and the input leaves out, inside every object
-// the input gives, so an add-comment with no public flag is sent as an internal note.
-func withDefaults(input json.RawMessage, given map[string]any) map[string]any {
-	var described map[string]any
-	_ = json.Unmarshal(input, &described)
-	return defaulted(described, given)
-}
-
-func defaulted(schema, given map[string]any) map[string]any {
-	properties, _ := schema["properties"].(map[string]any)
-	filled := maps.Clone(given)
-	for name, raw := range properties {
-		property, _ := raw.(map[string]any)
-		value, present := filled[name]
-		if fallback, ok := property["default"]; ok && !present {
-			filled[name] = fallback
-		}
-		if inner, ok := value.(map[string]any); ok && present {
-			filled[name] = defaulted(property, inner)
-		}
-	}
-	return filled
-}
-
 // composed assembles a query parameter from plain fields: the fixed first term, then each given field after its
 // prefix, in the order of the field names. The fields leave the plain query.
 func composed(compose *connections.Compose, query map[string]any) map[string]any {

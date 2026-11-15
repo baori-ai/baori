@@ -153,7 +153,7 @@ func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
 		answer, err := r.worker().Map(ctx, wire.MapRequest{
 			Agent: r.top.Agent, Path: a.path, Context: a.frame.scope.Snapshot(),
 		})
-		a.input = answer.Input
+		a.input = r.e.options.Tools.Filled(a.step, answer.Input)
 		a.reads = answer.Reads
 		a.readsPartial = answer.ReadsPartial
 		return store.StepResult{Status: events.StatusDone}, err
