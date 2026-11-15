@@ -74,6 +74,26 @@ func VerifyTeams(t TeamsToken) (TeamsClaims, error) {
 	return claims, nil
 }
 
+// verifyTeams checks a Teams answer: its token for this bot, and the activity's reply address equal to the one the
+// token names, so a body cannot point the reply elsewhere.
+func verifyTeams(r Request) error {
+	claims, err := VerifyTeams(TeamsToken{Header: r.Header, AppID: r.Secret, Now: r.Now, Keys: r.Keys})
+	if err != nil {
+		return err
+	}
+	var activity struct {
+		ServiceURL string `json:"serviceUrl"`
+	}
+	if json.Unmarshal(r.Body, &activity) != nil || !sameAddress(activity.ServiceURL, claims.ServiceURL) {
+		return ErrRefused
+	}
+	return nil
+}
+
+func sameAddress(left, right string) bool {
+	return left != "" && strings.EqualFold(strings.TrimRight(left, "/"), strings.TrimRight(right, "/"))
+}
+
 func readToken(t TeamsToken) (string, tokenHead, TeamsClaims, []byte, bool) {
 	var head tokenHead
 	var claims TeamsClaims

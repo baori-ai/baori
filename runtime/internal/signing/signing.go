@@ -34,7 +34,8 @@ var ErrRefused = errors.New("the delivery could not be verified")
 
 // Request is what a delivery is verified from. Headers name the hmac-sha256 scheme's headers and encoding; an empty
 // one takes the Zendesk default. Method and URL are the request line the hubspot-v3 scheme signs, the URL built from
-// the guard's configured public address.
+// the guard's configured public address. Keys are Microsoft's published keys the teams scheme checks a token against,
+// and the teams scheme's Secret is the bot's app id the token must be meant for.
 type Request struct {
 	Scheme    string
 	Method    string
@@ -45,6 +46,7 @@ type Request struct {
 	Now       time.Time
 	Tolerance time.Duration
 	Headers   Headers
+	Keys      TeamsKeys
 }
 
 // Headers are where the hmac-sha256 scheme reads its signature and timestamp, and how the signature is written.
@@ -71,6 +73,8 @@ func Verify(r Request) error {
 		return verifyHubSpot(r)
 	case SchemeGitHub:
 		return verifyGitHub(r)
+	case SchemeTeams:
+		return verifyTeams(r)
 	default:
 		return ErrRefused
 	}
