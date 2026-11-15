@@ -66,6 +66,11 @@ void test(
 )
 
 void test(
+  'AC-54: a Stripe, HubSpot v3 or Zendesk event delivery signed more than 5 minutes ago is refused',
+  goProof(door('TestAC54AStripeHubSpotOrZendeskEventDeliverySignedOverFiveMinutesAgoIsRefused')),
+)
+
+void test(
   'AC-55: a GitHub event run receives its event and payload, and types are read as each package declares',
   goProof(door('TestAC55AGitHubEventRunGetsItsEventAndPayloadAndTypesAreReadAsDeclared')),
 )
