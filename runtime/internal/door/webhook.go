@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -18,16 +19,22 @@ const (
 		"Send it with the delivery id its sender sets."
 	NotJSON      = "This delivery's body is not JSON, so it cannot start a run. Send the event as JSON."
 	TooManyCalls = "Too many deliveries from this sender. Try again in %d seconds."
+	OtherAccount = "This delivery comes from another account than its connection's, so it cannot start a run. " +
+		"Check the account set on the connection in config/connections.ts."
+	NoEvents = "This delivery carries no event, or an event with no id, so it cannot start a run. " +
+		"Send each event with the id its sender sets."
 )
 
-// Delivery is what the webhook door is shown: the route, the raw body read once, its headers, the time, and how to
-// read a signing secret from the guard's environment by its key name.
+// Delivery is what the webhook door is shown: the route, the raw body read once, its headers, the time, how to
+// read a signing secret from the guard's environment by its key name, and the request, whose method and address a
+// scheme may sign.
 type Delivery struct {
-	Route  entries.Route
-	Header http.Header
-	Body   []byte
-	Now    time.Time
-	Env    func(string) string
+	Route   entries.Route
+	Header  http.Header
+	Body    []byte
+	Now     time.Time
+	Env     func(string) string
+	Request *http.Request
 }
 
 // Received is the door's answer to a delivery. A status of 0 lets it start a run, or answer Slack's challenge.
@@ -84,8 +91,10 @@ func (d *Door) Verify(delivery Delivery) Received {
 	if secret == "" {
 		return turnedAway(http.StatusServiceUnavailable, Unset(signed.Secret), "signing secret not set")
 	}
+	method, address := d.requestLine(delivery.Request)
 	err := signing.Verify(signing.Request{
 		Scheme: signed.Scheme, Secret: secret, Header: delivery.Header, Body: delivery.Body, Now: delivery.Now,
+		Method: method, URL: address,
 		Tolerance: time.Duration(signed.Tolerance) * time.Second,
 		Headers: signing.Headers{
 			Signature: signed.SignatureHeader, Timestamp: signed.TimestampHeader, Encoding: signed.Encoding,
@@ -100,13 +109,28 @@ func (d *Door) Verify(delivery Delivery) Received {
 	return Received{}
 }
 
+// requestLine is the method and the address a delivery was sent to, the address built from the guard's configured
+// public address and never from the delivery's Host or forwarding headers.
+func (d *Door) requestLine(r *http.Request) (string, string) {
+	if r == nil {
+		return "", ""
+	}
+	return r.Method, strings.TrimSuffix(d.Public, "/") + r.URL.RequestURI()
+}
+
 func verified(delivery Delivery) Received {
 	var input any
 	if err := json.Unmarshal(delivery.Body, &input); err != nil {
 		return turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON")
 	}
+	if list, isList := input.([]any); isList {
+		return batch(delivery.Route.Signing, list)
+	}
 	fields, _ := input.(map[string]any)
 	signed := delivery.Route.Signing
+	if !fromAccount(signed, fields) {
+		return turnedAway(http.StatusForbidden, OtherAccount, "another account")
+	}
 	if signed.Scheme == signing.SchemeSlack && fields["type"] == "url_verification" {
 		challenge, _ := fields["challenge"].(string)
 		return Received{Challenge: challenge}
@@ -119,6 +143,38 @@ func verified(delivery Delivery) Received {
 		return turnedAway(http.StatusBadRequest, NoDeliveryID, "no delivery id")
 	}
 	return Received{DeliveryID: id, Input: input}
+}
+
+// batch reads a JSON array of events, as HubSpot posts them: each event carries its id and its account, a repeated id
+// counts once, and the delivery's id is the ids joined. The run gets the events, each once.
+func batch(signed *entries.Signing, list []any) Received {
+	seen, ids, events := map[string]bool{}, []string{}, []any{}
+	for _, item := range list {
+		event, _ := item.(map[string]any)
+		id := idOf(event[signed.DeliveryID.Field])
+		if id == "" {
+			return turnedAway(http.StatusBadRequest, NoEvents, "an event with no id")
+		}
+		if !fromAccount(signed, event) {
+			return turnedAway(http.StatusForbidden, OtherAccount, "another account")
+		}
+		if !seen[id] {
+			seen[id], ids, events = true, append(ids, id), append(events, event)
+		}
+	}
+	if len(ids) == 0 {
+		return turnedAway(http.StatusBadRequest, NoEvents, "no event")
+	}
+	return Received{DeliveryID: strings.Join(ids, ","), Input: map[string]any{"events": events}}
+}
+
+// fromAccount says whether an event names its connection's account. A hubspot-v3 route holding no account refuses
+// every event, as one client secret signs the events of every account that installs the app.
+func fromAccount(signed *entries.Signing, event map[string]any) bool {
+	if signed.Account == nil {
+		return signed.Scheme != signing.SchemeHubSpot
+	}
+	return idOf(event[signed.Account.Field]) == signed.Account.ID
 }
 
 func idOf(value any) string {

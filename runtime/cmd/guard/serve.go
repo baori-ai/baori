@@ -196,8 +196,8 @@ func storeOf(s serving) store.Store {
 }
 
 func doorOf(s serving, held store.Store) *door.Door {
-	live := s.options.mode == engine.ModeLive
-	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: door.NewStoredLimiter(held), Live: live}
+	live, public, limiter := s.options.mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
+	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public}
 }
 
 // refuseOpenRemote refuses --allow-remote while an open route is held, since a proxy makes outside callers look local.
