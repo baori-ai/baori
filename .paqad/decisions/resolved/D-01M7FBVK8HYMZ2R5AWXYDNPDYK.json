@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7FBVK8HYMZ2R5AWXYDNPDYK",
+  "category": "intake.requirement",
+  "title": "One approval or one per write when the follow-up is sent and saved",
+  "context": "Only applies if the follow-up is sent as well as saved as a note. It decides how many times the person is asked per lead and what each approval shows. Today an approval is bound to one write's exact input.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "One approval covers both, and it shows the message and the note together",
+      "one_line_preview": "One approval covers both, and it shows the message and the note together",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Each needs its own approval: first the send, then the note",
+      "one_line_preview": "Each needs its own approval: first the send, then the note",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "b",
+  "created_at": "2026-11-15T10:25:43.186Z",
+  "status": "resolved",
+  "change": "01M7FB69RZFS5C15TF5A2AVE03",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 49,
+    "none_reason": "Earlier Zendesk rulings bind one approval to one write's filled input; none decides whether one approval may cover two writes in one run."
+  },
+  "chosen": "b",
+  "rationale": "Owner: one approval per write, first the send, then the note; no engine change.",
+  "resolved_at": "2026-11-15T10:38:25.031Z",
+  "decision_id": "D-01M7FBVK8HYMZ2R5AWXYDNPDYK",
+  "fingerprint": "sha256:3226b2b3caee78caaae0330b0e54b58e7b20eafb5e023c0059e908c32435e3f9",
+  "question": "One approval or one per write when the follow-up is sent and saved",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FB69RZFS5C15TF5A2AVE03",
+  "ttl_until": "2026-11-29T10:25:43.186Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "b",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T10:38:25.031Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: one approval per write, first the send, then the note; no engine change."
+  }
+}
