@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import type { Connections, ConnectorTool } from '@baori/contract'
+import type { Connections, ConnectorMetadata, ConnectorTool } from '@baori/contract'
 
 import { signingFindings } from '../src/connector/checks-signing.js'
 import { runConfig } from '../src/compile/config/run-config.js'
-import { packageTools } from '../src/connectors/package/package-tools.js'
+import { packageTools, toolsOfPackage } from '../src/connectors/package/package-tools.js'
 import { connectorPackages } from '../src/connectors/package/registry.js'
 import { connectionsFile, within } from './config-support.js'
 
@@ -102,4 +102,14 @@ void test('FR-31: with no account the signing holds none, so the guard refuses e
 
 void test('AC-35: the connector rule accepts the hubspot-v3 scheme the package names', () => {
   assert.deepEqual(signingFindings(folder), [])
+})
+
+void test('AC-9: the Go live proofs run the nine tools exactly as the build makes them', () => {
+  const proofs = join(folder, '..', '..', 'runtime', 'internal', 'connector', 'testdata')
+  const held = JSON.parse(readFileSync(join(proofs, 'hubspot-tools.json'), 'utf8')) as {
+    tools: Record<string, ConnectorTool>
+  }
+  const block = (JSON.parse(own('package.json')) as { baori: ConnectorMetadata }).baori
+  const built = toolsOfPackage('hubspot', { name: NAME, folder, block })
+  assert.deepEqual(held.tools, Object.fromEntries(built))
 })

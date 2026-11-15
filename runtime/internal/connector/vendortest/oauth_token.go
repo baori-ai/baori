@@ -38,6 +38,7 @@ func (o *OAuth) token(w http.ResponseWriter, r *http.Request) {
 	script := o.script
 	refreshing := r.PostForm.Get("grant_type") == "refresh_token"
 	_, scoped := r.PostForm["scope"]
+	o.reached = append(o.reached, r.Method+" "+r.URL.Path+" "+r.Header.Get("Content-Type"))
 	o.scopes = append(o.scopes, r.PostForm.Get("scope"))
 	if refreshing {
 		o.refreshes++
@@ -138,6 +139,7 @@ func (o *OAuth) revoke(w http.ResponseWriter, r *http.Request) {
 	o.mu.Lock()
 	down := o.script.Down
 	o.revoked = append(o.revoked, r.PostForm.Get("token"))
+	o.reached = append(o.reached, r.Method+" "+r.URL.Path+" "+r.Header.Get("Content-Type"))
 	o.mu.Unlock()
 	if down {
 		http.Error(w, "down", http.StatusServiceUnavailable)
