@@ -7,10 +7,10 @@ import { devHeaders, eventsUntil, keyed, repo, startDev, type Dev } from '../cli
 import { finished, type StreamEvent } from '../worker-harness.js'
 
 /** The lead follow-up example, played as its own project. */
-export const leads = join(repo, 'examples/lead-follow-up')
+const leads = join(repo, 'examples/lead-follow-up')
 
 /** A synthetic client secret the signed deliveries are keyed with; it is no real account's. */
-export const fakeSecret = 'fake-hubspot-client-secret-lead-example'
+const fakeSecret = 'fake-hubspot-client-secret-lead-example'
 
 /** The account the example's connection declares, which a signed event must name. */
 export const account = 12345678
@@ -31,7 +31,7 @@ export function leadsCopy(): { root: string; drop: () => void } {
 }
 
 /** The environment with no HubSpot key but the synthetic client secret the webhook is checked with. */
-export const playEnv = (): NodeJS.ProcessEnv => ({
+const playEnv = (): NodeJS.ProcessEnv => ({
   ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('HUBSPOT_'))),
   HUBSPOT_CLIENT_SECRET: fakeSecret,
 })
