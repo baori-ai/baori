@@ -96,7 +96,8 @@ func summed(t suite.T, s store.Store) {
 		t.Errorf("costs %+v, want %+v", costs, want)
 	}
 	codes, err := s.RunCodes(nil)
-	if err != nil || len(codes) != 1 || codes[0] != (store.CodeCount{Code: "budget-exceeded", Runs: 1}) {
+	seen := store.CodeCount{Code: "budget-exceeded", Runs: 1, Description: store.NoDescription}
+	if err != nil || len(codes) != 1 || codes[0] != seen {
 		t.Errorf("codes %v (%v)", codes, err)
 	}
 }

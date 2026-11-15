@@ -34,12 +34,21 @@ void test(
   goProof(
     store('sqlstore/TestAC22RunsStoredBeforeVersionSixAreFilledInBatchesAndThenFound'),
     'cmd/guard/TestAC22TheGuardFillsOlderRunsInTheBackgroundAndStopsWhenDone',
+    store('sqlstore/TestAC27SearchMarksOlderRunsAsStillBeingFilledUntilTheFillEnds'),
+  ),
+)
+
+void test(
+  'AC-29: each error code is served with its run count and the catalog description',
+  goProof(
+    store('TestAC29EveryRunErrorCodeIsDescribedAsTheCatalogSays'),
+    store('TestAC29ACodeTheCatalogDoesNotHoldSaysSo'),
   ),
 )
 
 void test(
   'AC-28: a failed run is found by its error code through the guard, with its cost',
-  goProof(server('TestAC28AFailedRunIsFoundByItsErrorCodeWithItsCost')),
+  goProof(server('TestAC28AFailedRunIsFoundByItsErrorCodeWithItsCostAndTheCodeItsDescription')),
 )
 
 void test(
