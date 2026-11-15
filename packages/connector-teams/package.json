@@ -1,0 +1,93 @@
+{
+  "name": "@baori/connector-teams",
+  "version": "0.1.0",
+  "description": "The Microsoft Teams connector for Baori: its approval channel, its tool, its hosts and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "teams",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "teams",
+      "secret": "TEAMS_APP_ID"
+    },
+    "approvals": {
+      "channel": "teams",
+      "scopes": [
+        "channelmessage.send.group"
+      ]
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "TEAMS_TENANT_ID",
+      "TEAMS_APP_ID",
+      "TEAMS_APP_PASSWORD"
+    ],
+    "hosts": [
+      "login.botframework.com",
+      "login.microsoftonline.com",
+      "smba.trafficmanager.net"
+    ],
+    "scopes": [
+      "channelmessage.send.group"
+    ],
+    "version": "v3",
+    "encoding": "json",
+    "signIn": {
+      "kind": "client-credentials",
+      "token": "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token",
+      "scope": "https://api.botframework.com/.default"
+    },
+    "tools": {
+      "reply-in-thread": {
+        "operation": "replyInThread",
+        "access": "write",
+        "scopes": [
+          "channelmessage.send.group"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "conversationId": "internal",
+          "id": "internal",
+          "text": "personal",
+          "type": "internal"
+        }
+      }
+    }
+  }
+}

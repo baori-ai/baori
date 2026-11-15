@@ -21,6 +21,7 @@
     "packages/connector-sharepoint",
     "packages/connector-slack",
     "packages/connector-stripe",
+    "packages/connector-teams",
     "packages/connector-zendesk",
     "packages/memory-postgres",
     "packages/knowledge-postgres",
