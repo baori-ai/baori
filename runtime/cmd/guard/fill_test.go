@@ -28,23 +28,13 @@ func TestAC22TheGuardFillsOlderRunsInTheBackgroundAndStopsWhenDone(t *testing.T)
 	}
 	fillRuns(t.Context(), slog.New(slog.DiscardHandler), opened)
 	fillRuns(t.Context(), slog.New(slog.DiscardHandler), memory.New())
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if page, _ := opened.SearchRuns(store.RunQuery{Agent: refundAgent}); len(page.Runs) == 1 {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
 	if page, _ := opened.SearchRuns(store.RunQuery{Agent: refundAgent}); len(page.Runs) != 1 {
 		t.Fatal("the older run was not filled")
 	}
 	_ = opened.Close()
 	var logs bytes.Buffer
-	stopped, cancel := context.WithCancel(context.Background())
-	fillRuns(stopped, slog.New(slog.NewTextHandler(&logs, nil)), opened)
-	cancel()
-	time.Sleep(50 * time.Millisecond)
-	if logs.Len() > 0 && !strings.Contains(logs.String(), "fill stopped") {
-		t.Fatalf("logs %s", logs.String())
+	fillRuns(context.Background(), slog.New(slog.NewTextHandler(&logs, nil)), opened)
+	if !strings.Contains(logs.String(), "fill stopped") {
+		t.Fatalf("a fill on a closed store must say it stopped, logs %s", logs.String())
 	}
 }
