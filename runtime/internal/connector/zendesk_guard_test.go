@@ -79,12 +79,8 @@ func TestAC9AC31ARefreshRotatesAndNoTokenSecretCodeOrStateReachesALogAnEventOrAn
 	if !strings.Contains(string(recorded), "refresh-refused") || z.code == "" || z.state == "" {
 		t.Fatalf("the run recorded %s with code %q and state %q", recorded, z.code, z.state)
 	}
-	said := err.Error() + z.logs.String() + string(recorded)
-	for _, secret := range append(append(before, after...), zendeskSecret, z.code, z.state, "canary") {
-		if strings.Contains(said, secret) {
-			t.Fatalf("a token, secret, code or state reached a log, an event or an error: %s", said)
-		}
-	}
+	noneIn(t, err.Error()+z.logs.String()+string(recorded),
+		append(append(before, after...), zendeskSecret, z.code, z.state, "canary"))
 }
 
 func TestAC35ALapsedSignInNamesTheSignInAddressAndNoRawVendorError(t *testing.T) {
@@ -112,5 +108,14 @@ func TestAC11AC12WithdrawingCallsZendesksRevokeAndTheNextCallAsksForASignIn(t *t
 	_, err = z.call("get-ticket", map[string]any{ticketIDField: float64(1)})
 	if err == nil || !strings.Contains(err.Error(), zendeskGuard+"/sign-in") || len(z.api.Seen()) != 0 {
 		t.Fatalf("a call after the withdrawal gave %v", err)
+	}
+}
+
+func noneIn(t *testing.T, said string, secrets []string) {
+	t.Helper()
+	for _, secret := range secrets {
+		if strings.Contains(said, secret) {
+			t.Fatalf("a token, secret, code or state reached a log, an event or an error: %s", said)
+		}
 	}
 }
