@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7G902TBRB3KR1CN0FN6DVJT",
+  "category": "architecture-path",
+  "title": "Private networks: may a company's own model server and a trace collector be reached there",
+  "context": "Parts 1 and 2. Design 7.3 promises a company's own model server on another machine in its own network, and the five-minute Langfuse or Grafana page usually runs a collector on the same machine or company network. Today only Postgres may reach private or same-machine addresses (D-01M7FQ248C345J75P45NASSZ2Q, Postgres only); every other connection refuses them and no setting opens them (decisions log, L1 batch closing). The local driver keeps the same machine for itself. Planning Q2 and Q5, security on https.",
+  "options": [
+    {
+      "option_key": "declared-exact",
+      "label": "Model server: a private address only at the exact declared host and port, over https, never the same machine. Collector: a private or same-machine address only at the exact declared host and port",
+      "one_line_preview": "Model server: a private address only at the exact declared host and port, over https, never the same machine. Collector: a private or same-machine address only at the exact declared host and port",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "model-only",
+      "label": "Allow the model server rule above; the collector must be on a public address",
+      "one_line_preview": "Allow the model server rule above; the collector must be on a public address",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "neither",
+      "label": "Keep today's rule: both must be on public addresses",
+      "one_line_preview": "Keep today's rule: both must be on public addresses",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "declared-exact",
+  "created_at": "2026-11-15T18:54:58.891Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "D-01M7FQ248C345J75P45NASSZ2Q is scoped to Postgres only and D-01M7D1VMN5C6DEMHJ8CWRFZGXE refuses the same machine for every other live connection; neither covers a model server or a trace collector, so opening either is a new owner choice."
+  },
+  "chosen": "declared-exact",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:04.292Z",
+  "decision_id": "D-01M7G902TBRB3KR1CN0FN6DVJT",
+  "fingerprint": "sha256:70ce916facc05a905637d55fb5b14ed1f03f42766cf7cfa4d89c020d7914f5cd",
+  "question": "Private networks: may a company's own model server and a trace collector be reached there",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2027-02-13T18:54:58.891Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "declared-exact",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:04.292Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}
