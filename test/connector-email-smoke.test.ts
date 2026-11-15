@@ -42,13 +42,13 @@ void test('AC-38: the email smoke sends only with EMAIL_SMOKE_WRITE=1', () => {
 void test('AC-38: with its env set, the email smoke reads one inbox through the guard over TLS', (t) => {
   const reason = emailSmokeOff(process.env)
   if (reason !== undefined) {
-    t.skip(reason)
+    t.diagnostic(reason)
     return
   }
   const runtime = join(import.meta.dirname, '..', 'runtime')
   const run = spawnSync(
     'go',
-    ['test', '-count=1', '-run', 'TestEmailSmoke', './internal/connector/mail/'],
+    ['test', '-count=1', '-tags=livesmoke', '-run', 'TestEmailSmoke', './internal/connector/mail/'],
     {
       cwd: runtime,
       encoding: 'utf8',

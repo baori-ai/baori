@@ -25,8 +25,8 @@
     },
     "transport": {
       "type": "string",
-      "enum": ["https", "mail", "postgres"],
-      "description": "How the guard reaches the far side: https calls to the declared hosts, the default; mail, SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres. A mail package declares no hosts and no server."
+      "enum": ["https", "mail"],
+      "description": "How the guard reaches the far side: https calls to the declared hosts, the default, or mail: SMTP and IMAP over TLS to the hosts and ports each connection names. A mail package declares no hosts and no server."
     },
     "kind": {
       "const": "connector"
@@ -144,63 +144,6 @@
   "allOf": [
     {
       "if": {
-        "not": {
-          "anyOf": [
-            {
-              "required": ["siteHost"]
-            },
-            {
-              "required": ["transport"],
-              "properties": {
-                "transport": {
-                  "enum": ["mail", "postgres"]
-                }
-              }
-            }
-          ]
-        }
-      },
-      "then": {
-        "properties": {
-          "hosts": {
-            "type": "array",
-            "minItems": 1
-          },
-          "signIn": {
-            "allOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "authorize": {
-                    "type": "string",
-                    "not": {
-                      "type": "string",
-                      "pattern": "\\{site\\}"
-                    }
-                  },
-                  "token": {
-                    "type": "string",
-                    "not": {
-                      "type": "string",
-                      "pattern": "\\{site\\}"
-                    }
-                  },
-                  "revoke": {
-                    "type": "string",
-                    "not": {
-                      "type": "string",
-                      "pattern": "\\{site\\}"
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        }
-      }
-    },
-    {
-      "if": {
         "required": ["transport"],
         "properties": {
           "transport": {
@@ -227,6 +170,51 @@
               "required": ["webhook"]
             }
           ]
+        }
+      },
+      "else": {
+        "if": {
+          "not": {
+            "required": ["siteHost"]
+          }
+        },
+        "then": {
+          "properties": {
+            "hosts": {
+              "type": "array",
+              "minItems": 1
+            },
+            "signIn": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "authorize": {
+                      "type": "string",
+                      "not": {
+                        "type": "string",
+                        "pattern": "\\{site\\}"
+                      }
+                    },
+                    "token": {
+                      "type": "string",
+                      "not": {
+                        "type": "string",
+                        "pattern": "\\{site\\}"
+                      }
+                    },
+                    "revoke": {
+                      "type": "string",
+                      "not": {
+                        "type": "string",
+                        "pattern": "\\{site\\}"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
         }
       }
     }

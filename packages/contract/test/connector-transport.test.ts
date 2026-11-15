@@ -34,7 +34,8 @@ const mailConnection = (smtp: unknown) => ({
 
 void test('FR-28: a mail package declares the mail transport with no hosts, and an https package is unchanged', () => {
   assert.equal(checkConnector(https).ok, true)
-  assert.equal(checkConnector({ ...https, transport: 'https' }).ok, true)
+  const named = new URL('../examples/connectors/connector-transport.json', import.meta.url)
+  assert.equal(checkConnector(JSON.parse(readFileSync(named, 'utf8'))).ok, true)
   assert.equal(checkConnector(mailPackage).ok, true)
   assert.equal(checkConnector({ ...mailPackage, hosts: ['smtp.example.com'] }).ok, false)
   assert.equal(checkConnector({ ...https, hosts: [] }).ok, false)
