@@ -1,0 +1,59 @@
+{
+  "id": "D-01M7F3ZE8K3FVRE8HCGTXPM3WC",
+  "category": "intake.requirement",
+  "title": "Zendesk add-comment: internal note or public reply by default",
+  "context": "x",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "a",
+      "one_line_preview": "a",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "b",
+      "one_line_preview": "b",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Duplicate created by mistake; the question is D-01M7F3Z8VTR1H0V2DCVVB4ZYV8, answered A",
+      "one_line_preview": "Duplicate created by mistake; the question is D-01M7F3Z8VTR1H0V2DCVVB4ZYV8, answered A",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-15T08:08:00.532Z",
+  "status": "resolved",
+  "change": "01M7F2MX57BXZVBKGG84DFED7V",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 39,
+    "none_reason": "No earlier answer covers this Zendesk question. The closest ones (partial scope grants refused at sign-in, Drive's drive.file scope, where sign-ins are withdrawn) settle other questions."
+  },
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-15T08:16:20.222Z",
+  "decision_id": "D-01M7F3ZE8K3FVRE8HCGTXPM3WC",
+  "fingerprint": "sha256:581099e66df91c3c7a0114146a41c2db8a9dda25beb10b856dcbb0fbc788afd3",
+  "question": "Zendesk add-comment: internal note or public reply by default",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7F2MX57BXZVBKGG84DFED7V",
+  "ttl_until": "2026-11-29T08:08:00.532Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T08:16:20.222Z",
+    "responded_by": "human",
+    "carry_over_scope": "task"
+  }
+}

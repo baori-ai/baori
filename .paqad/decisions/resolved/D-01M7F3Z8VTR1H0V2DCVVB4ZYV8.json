@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7F3Z8VTR1H0V2DCVVB4ZYV8",
+  "category": "intake.requirement",
+  "title": "Zendesk add-comment: internal note or public reply by default",
+  "context": "Zendesk emails a public comment to the customer at once, and it cannot be taken back. Its words may come from untrusted ticket text. add-comment is an approval-gated write either way. A: an internal note by default; a public reply must be asked for explicitly (public: true), and the approver sees that it is public. B: a public reply by default, shown clearly to the approver. C: internal notes only in this change; public replies come later. Recommended: A. It is safe by default and still supports replies, and the approval shows which kind of comment it is.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Internal note by default; a public reply must be asked for and the approver sees that",
+      "one_line_preview": "Internal note by default; a public reply must be asked for and the approver sees that",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Public reply by default, shown clearly to the approver",
+      "one_line_preview": "Public reply by default, shown clearly to the approver",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Internal notes only in this change; public replies come later",
+      "one_line_preview": "Internal notes only in this change; public replies come later",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-15T08:07:55.002Z",
+  "status": "resolved",
+  "change": "01M7F2MX57BXZVBKGG84DFED7V",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 39,
+    "none_reason": "No earlier answer covers this Zendesk question. The closest ones (partial scope grants refused at sign-in, Drive's drive.file scope, where sign-ins are withdrawn) settle other questions."
+  },
+  "chosen": "A",
+  "rationale": "Owner chose internal note by default; public reply asked for explicitly and shown to the approver",
+  "resolved_at": "2026-11-15T08:16:18.266Z",
+  "decision_id": "D-01M7F3Z8VTR1H0V2DCVVB4ZYV8",
+  "fingerprint": "sha256:b7e59aeb90f099276fcd573f3fbfb7c2f82ded4534b639ac61301955d7c45ad7",
+  "question": "Zendesk add-comment: internal note or public reply by default",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7F2MX57BXZVBKGG84DFED7V",
+  "ttl_until": "2026-11-29T08:07:55.002Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T08:16:18.266Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose internal note by default; public reply asked for explicitly and shown to the approver"
+  }
+}

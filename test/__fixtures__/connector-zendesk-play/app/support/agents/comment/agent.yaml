@@ -1,0 +1,18 @@
+name: comment
+version: 1.0.0
+description: Reads a Zendesk ticket and adds a note to it once a person approves.
+job: Read the ticket, then add the note after the approval.
+risk: low
+entry: [http]
+connections: [zendesk-tickets:read, zendesk-tickets:write]
+
+tools:
+  zendesk-tickets/get-ticket: read
+  zendesk-tickets/add-comment:
+    access: write
+    approval: postComment
+
+approvals:
+  postComment:
+    approvers: [support-lead]
+    email: true

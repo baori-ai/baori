@@ -4,12 +4,12 @@ The public event-stream surface of `@baori/contract`. Every name here is exporte
 
 ## Exports
 
-| Export | Kind | Shape | Source in `schema/events.json` |
-| --- | --- | --- | --- |
-| `eventTypes` | value | the 14 AG-UI event types, as a readonly list | the `type` enum |
-| `customEventNames` | value | the 23 Baori `CUSTOM` names, as a readonly list | the `CUSTOM` `name` enum |
-| `CustomEventName` | type | the union of the 23 names in `customEventNames` | the `CUSTOM` `name` enum |
-| `checkEvent` | function | `(value: unknown) => Checked<Event>` | the whole schema |
+| Export             | Kind     | Shape                                           | Source in `schema/events.json` |
+| ------------------ | -------- | ----------------------------------------------- | ------------------------------ |
+| `eventTypes`       | value    | the 14 AG-UI event types, as a readonly list    | the `type` enum                |
+| `customEventNames` | value    | the 23 Baori `CUSTOM` names, as a readonly list | the `CUSTOM` `name` enum       |
+| `CustomEventName`  | type     | the union of the 23 names in `customEventNames` | the `CUSTOM` `name` enum       |
+| `checkEvent`       | function | `(value: unknown) => Checked<Event>`            | the whole schema               |
 
 ## How they relate to the schema
 
@@ -23,6 +23,7 @@ The public event-stream surface of `@baori/contract`. Every name here is exporte
 - `connector.called` carries `step`, `connection`, `tool` (the grant name, `<connection>/<tool>`), `access` (`read` or `write`) and `outcome` (`executed`, `refused` or `failed`). It may carry `hash` (the tool's hash as the build compiled it, left out when the build compiled no such tool), `source` (`recorded`, `example`, `fake` or `live`: where the answer came from) and `reason` (why the guard refused), and nothing else. It never carries an input or an answer. `failed` means the call was tried and gave no usable answer, so a failed write may have reached the far side. A failed call names `live` as its source when the guard called it live, and no source on fakes. See [connectors](../../../../instructions/connectors/README.md).
 - `model.attempt` carries `step`, `model`, `modelId`, `connection`, `attempt`, `outcome`, `cost`, and may carry `estimate`, `requestId` and `reason`; see [models](../../../../instructions/models/README.md).
 - `approval.expired` carries `approvalId`, `step`, `expiresAt`, `reason`, `answeredBy` and `waitingFor`. `approval.requested` may carry `expiresAt`. Both are epoch milliseconds, where `GET /api/approvals` gives the same deadline as RFC 3339.
+- `shows` on `approval.requested` may hold a plain label of a bound package write's value, such as `baori.ticket.comment.public` with `internal note` or `public reply to the customer`. It is not in the digest or the approval's saved `shows`.
 - `shows` on `approval.requested` may hold the reserved key `baori.falseNotTrusted`, a sentence saying why the guard asked though the worker answered false. It is not in the digest or the approval's saved `shows`.
 
 ## Example
@@ -33,7 +34,35 @@ This event is the first `approval.requested` line of `examples/refund/events.jso
 import { checkEvent, customEventNames, type CustomEventName } from '@baori/contract'
 
 const name: CustomEventName = 'approval.requested'
-const event = {"type":"CUSTOM","timestamp":1793714400237,"runId":"run_01JX3K0","seq":33,"trace":{"traceId":"4bf92f3577b34da6a3ce929d0e0e4736","spanId":"a1b2c3d4e5f6000a"},"name":"approval.requested","value":{"approvalId":"apr_01JX3K1","step":{"id":"largeRefund","path":"largeRefund","kind":"approval","title":"When order total is over 100, support lead approves within 2 days"},"approvers":["support-lead"],"count":1,"via":{"email":true,"console":true},"shows":{"orderId":"1042","amount":140,"customer":"Nadia Verhoeven"},"canChange":["amount"],"within":172800000,"expiresAt":1793887200236,"binds":{"id":"refund","path":"refund","kind":"tool"},"operationId":"op_01JX3K2","digest":"sha256:3f1c9a7e","policyVersion":"refund@1.0.0","proposed":{"orderId":"1042","amount":140}}}
+const event = {
+  type: 'CUSTOM',
+  timestamp: 1793714400237,
+  runId: 'run_01JX3K0',
+  seq: 33,
+  trace: { traceId: '4bf92f3577b34da6a3ce929d0e0e4736', spanId: 'a1b2c3d4e5f6000a' },
+  name: 'approval.requested',
+  value: {
+    approvalId: 'apr_01JX3K1',
+    step: {
+      id: 'largeRefund',
+      path: 'largeRefund',
+      kind: 'approval',
+      title: 'When order total is over 100, support lead approves within 2 days',
+    },
+    approvers: ['support-lead'],
+    count: 1,
+    via: { email: true, console: true },
+    shows: { orderId: '1042', amount: 140, customer: 'Nadia Verhoeven' },
+    canChange: ['amount'],
+    within: 172800000,
+    expiresAt: 1793887200236,
+    binds: { id: 'refund', path: 'refund', kind: 'tool' },
+    operationId: 'op_01JX3K2',
+    digest: 'sha256:3f1c9a7e',
+    policyVersion: 'refund@1.0.0',
+    proposed: { orderId: '1042', amount: 140 },
+  },
+}
 const result = checkEvent(event)
 if (!result.ok) console.error(result.problems)
 console.log(customEventNames.includes(name))

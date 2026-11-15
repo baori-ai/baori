@@ -14,6 +14,12 @@ calendar: {
 },
 ```
 
+A package whose vendor gives each account its own host, as Zendesk does, declares `siteHost` (such as `.zendesk.com`), leaves `hosts` empty and writes its server and sign-in addresses with `{site}`, such as `https://{site}/oauth/tokens`. The connection names the account's host as `site`: one DNS label of lowercase letters, digits and hyphens followed by the `siteHost` ending. `baori build` refuses any other site, fills `{site}` into the server and the authorize, token and revoke addresses, and declares that one host, so the compiled connection holds plain https addresses and the guard never sees `{site}`.
+
+A token request carries the declared scopes only for a package that opts in with `signIn.tokenScope: true`: the guard then sends them, space-joined, as the `scope` field of the code exchange and of each refresh. Zendesk sets it; Google Drive, Notion and the calendar fixture do not, and send what they sent before. A vendor with no RFC 7009 revoke address may declare `revokeMethod: "DELETE"`, and the guard sends the current access token to the revoke address by DELETE instead of posting the refresh token.
+
+A vendor that replaces the refresh token on every renewal declares `signIn.rotatesRefresh: true`. When a renewal of such a sign-in runs out of time, its answer may have spent the old refresh token, so the guard marks the sign-in as needing sign-in again and the call names the sign-in address. Zendesk sets it. For any other sign-in, a renewal that runs out of time refuses the call with a try-again sentence and keeps the sign-in.
+
 A `refreshToken` setting is refused with a sentence that names `baori connect <connection>`. No refresh token is ever read from `.env`.
 
 A package may mark its sign-in as belonging to the end user (`endUser: true`). Then each person who runs the agent signs in once, and a call uses the token of the run's own actor. Without the mark there is one sign-in for the whole installation.

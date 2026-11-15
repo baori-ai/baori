@@ -35,7 +35,11 @@ void test('AC-1: each driver test reaches its model through a stub or a loopback
   }
 })
 
-const connectorFolders = ['packages/connector-stripe', 'packages/connector-slack']
+const connectorFolders = [
+  'packages/connector-stripe',
+  'packages/connector-slack',
+  'packages/connector-zendesk',
+]
 const REACHES = /\bfetch\s*\(|XMLHttpRequest|WebSocket|process\.env|\bimport\s*\(/
 const ALLOWED = /^(node:(assert\/strict|fs|path|test)|baori\/connector|\.{1,2}\/[\w./-]+)$/
 

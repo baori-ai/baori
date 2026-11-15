@@ -75,6 +75,15 @@ type Request struct {
 	Idempotency *Idempotency      `json:"idempotency,omitempty"`
 	Failed      *Failed           `json:"failed,omitempty"`
 	Refused     string            `json:"refused,omitempty"`
+	Compose     *Compose          `json:"compose,omitempty"`
+}
+
+// Compose is a query parameter the guard assembles from plain input fields: the fixed first term, then each given
+// field after its prefix, as its own term.
+type Compose struct {
+	Param string            `json:"param"`
+	First string            `json:"first"`
+	Terms map[string]string `json:"terms"`
 }
 
 // Idempotency names where a write sends the operation id as the vendor's idempotency key.

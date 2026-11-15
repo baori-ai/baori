@@ -1425,6 +1425,9 @@ export interface ConnectionSignIn {
   scope?: string
   picker?: boolean
   revoke?: string
+  revokeMethod?: 'POST' | 'DELETE'
+  tokenScope?: boolean
+  rotatesRefresh?: boolean
   query?: string
   expires?: number
 }
@@ -1641,6 +1644,16 @@ export interface Request {
     [k: string]: 'path' | 'query'
   }
   /**
+   * A query parameter the guard assembles from plain input fields: the fixed first term, then each given field after its prefix, as its own term.
+   */
+  compose?: {
+    param: string
+    first: string
+    terms: {
+      [k: string]: string
+    }
+  }
+  /**
    * How the body is held: its fields flat in the input, the whole body under the field body, or no body.
    */
   body?: 'flat' | 'whole' | 'none'
@@ -1767,81 +1780,11 @@ export interface RecordedCall {
 }
 
 /**
- * One token scope, in the far side's own words.
- */
-export type Scope = string
-/**
- * The name of one field of an output.
- */
-export type FieldName = string
-/**
- * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
- */
-export type SignIn =
-  | {
-      kind: 'key'
-      /**
-       * The header the key is sent in. Left out, Authorization.
-       */
-      header?: string
-      /**
-       * The word before the key in the header, such as Bearer. Left out, Bearer for Authorization and none for another header.
-       */
-      prefix?: string
-    }
-  | {
-      kind: 'person'
-      /**
-       * The address the person signs in at.
-       */
-      authorize: string
-      /**
-       * The address the guard renews the access token at from the refresh token.
-       */
-      token: string
-      /**
-       * The scopes the sign-in asks for, and no other.
-       *
-       * @minItems 1
-       */
-      scopes: [string, ...string[]]
-      /**
-       * True when the person picks the files the connection may read, as a file-only scope needs.
-       */
-      picker?: boolean
-      /**
-       * The address the guard revokes a withdrawn sign-in at. Left out, the vendor offers no revoke.
-       */
-      revoke?: string
-      /**
-       * The query parameter the access token is sent in. Left out, the token is sent in the Authorization header after Bearer.
-       */
-      query?: string
-      /**
-       * The seconds an access token lives when the token answer gives no expires_in. Left out, 3600.
-       */
-      expires?: number
-      /**
-       * True when each end user signs in with their own account, so a call uses the token of the run's person only.
-       */
-      endUser?: boolean
-    }
-  | {
-      kind: 'client-credentials'
-      /**
-       * The token address, naming {tenant} where the connection's tenant goes.
-       */
-      token: string
-      /**
-       * The one scope the token is asked for.
-       */
-      scope: string
-    }
-
-/**
  * The baori block in the package.json of a connector package, @baori/connector-<name>. The build reads it as data and never runs the package to find it. It declares names only: the env keys the connection reads, never a value.
  */
-export interface ConnectorMetadata {
+export type ConnectorMetadata = {
+  [k: string]: unknown
+} & {
   /**
    * The driver id, the last part of the package name: @baori/connector-stripe is stripe.
    */
@@ -1852,11 +1795,9 @@ export interface ConnectorMetadata {
    */
   env: string[]
   /**
-   * The only hosts the connector may reach.
-   *
-   * @minItems 1
+   * The only hosts the connector may reach. Empty only for a package that declares siteHost, whose one host each connection names.
    */
-  hosts: [string, ...string[]]
+  hosts: string[]
   /**
    * Every token scope the connector needs, the union of what its tools need.
    */
@@ -1905,7 +1846,97 @@ export interface ConnectorMetadata {
   tools: {
     [k: string]: PackageTool
   }
+  /**
+   * The plain settings a connection may give to narrow one tool's input, each by its setting name, such as the statuses an agent may set.
+   */
+  options?: {
+    [k: string]: Option
+  }
 }
+/**
+ * One token scope, in the far side's own words.
+ */
+export type Scope = string
+/**
+ * The name of one field of an output.
+ */
+export type FieldName = string
+/**
+ * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
+ */
+export type SignIn =
+  | {
+      kind: 'key'
+      /**
+       * The header the key is sent in. Left out, Authorization.
+       */
+      header?: string
+      /**
+       * The word before the key in the header, such as Bearer. Left out, Bearer for Authorization and none for another header.
+       */
+      prefix?: string
+    }
+  | {
+      kind: 'person'
+      /**
+       * The address the person signs in at.
+       */
+      authorize: string
+      /**
+       * The address the guard renews the access token at from the refresh token. https://{site} names the host the connection's site setting gives.
+       */
+      token: string
+      /**
+       * The scopes the sign-in asks for, and no other.
+       *
+       * @minItems 1
+       */
+      scopes: [string, ...string[]]
+      /**
+       * True when the person picks the files the connection may read, as a file-only scope needs.
+       */
+      picker?: boolean
+      /**
+       * The address the guard revokes a withdrawn sign-in at. Left out, the vendor offers no revoke.
+       */
+      revoke?: string
+      /**
+       * How the revoke address is called. POST, the default, sends the refresh token as a form, as RFC 7009 says. DELETE revokes the access token the call carries, as a vendor without RFC 7009 offers.
+       */
+      revokeMethod?: 'POST' | 'DELETE'
+      /**
+       * True when the vendor's token address needs the scopes again: the code exchange and every renewal then send the declared scopes as one space-joined scope field. Left out, they send none.
+       */
+      tokenScope?: boolean
+      /**
+       * True when the vendor replaces the refresh token on every renewal, so a renewal whose answer is lost may have spent it: the guard then marks the sign-in as needing sign-in again. Left out, a lost renewal refuses the call with a try-again sentence and keeps the sign-in.
+       */
+      rotatesRefresh?: boolean
+      /**
+       * The query parameter the access token is sent in. Left out, the token is sent in the Authorization header after Bearer.
+       */
+      query?: string
+      /**
+       * The seconds an access token lives when the token answer gives no expires_in. Left out, 3600.
+       */
+      expires?: number
+      /**
+       * True when each end user signs in with their own account, so a call uses the token of the run's person only.
+       */
+      endUser?: boolean
+    }
+  | {
+      kind: 'client-credentials'
+      /**
+       * The token address, naming {tenant} where the connection's tenant goes.
+       */
+      token: string
+      /**
+       * The one scope the token is asked for.
+       */
+      scope: string
+    }
+
 /**
  * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
  */
@@ -2063,6 +2094,7 @@ export interface PackageTool {
    * True for a read tool whose operation is a POST that only queries, such as a database query, so the build lets it read.
    */
   query?: boolean
+  compose?: Compose
 }
 /**
  * Whether the far side accepts an idempotency key for this write, and under which header or body field. Every write states it.
@@ -2079,6 +2111,31 @@ export interface Failed {
   field: FieldName
   equals: boolean | string
   reason: FieldName
+}
+/**
+ * A query parameter the guard assembles from plain typed input fields: the fixed first term, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.
+ */
+export interface Compose {
+  param: FieldName
+  first: string
+  terms: {
+    [k: string]: string
+  }
+}
+/**
+ * A setting that narrows the values one input field of one tool accepts: the values the far side knows, and those a connection that gives no setting gets. The build refuses an empty list or a value outside values.
+ */
+export interface Option {
+  tool: string
+  field: FieldName
+  /**
+   * @minItems 1
+   */
+  values: [string, ...string[]]
+  /**
+   * @minItems 1
+   */
+  default: [string, ...string[]]
 }
 
 /**

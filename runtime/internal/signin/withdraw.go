@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -68,9 +69,33 @@ func (s *Service) revoke(ctx context.Context, row rowKey, found store.SignIn) st
 	if err != nil {
 		return RevokeUnopened
 	}
+	if declared.RevokeMethod == connections.RevokeDelete {
+		return s.revokeCurrent(ctx, row.connection, declared.Revoke, tokens.Access)
+	}
 	form := url.Values{"token": {tokens.Refresh}, "client_id": {s.clientID(row.connection)}}
 	form.Set("client_secret", s.clientSecret(row.connection))
 	if _, err := s.post(ctx, row.connection, declared.Revoke, form); err != nil {
+		return RevokeUnreachable
+	}
+	return RevokeDone
+}
+
+// revokeCurrent asks a vendor with no RFC 7009 address to revoke the access token the DELETE carries, once, through
+// the fence. Any answer but a success is reported as not reached, and the row is deleted all the same.
+func (s *Service) revokeCurrent(ctx context.Context, connection, address, access string) string {
+	ctx, cancel := context.WithTimeout(ctx, s.timeout(connection))
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodDelete, address, http.NoBody)
+	if err != nil {
+		return RevokeUnreachable
+	}
+	request.Header.Set("Authorization", "Bearer "+access)
+	response, err := s.cfg.Network(connection).RoundTrip(request)
+	if err != nil {
+		return RevokeUnreachable
+	}
+	_ = response.Body.Close()
+	if response.StatusCode < 200 || response.StatusCode > 299 {
 		return RevokeUnreachable
 	}
 	return RevokeDone

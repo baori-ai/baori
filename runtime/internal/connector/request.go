@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -30,6 +31,27 @@ func withFixed(input json.RawMessage, given map[string]any) map[string]any {
 		filled[name] = value
 	}
 	return filled
+}
+
+// composed assembles a query parameter from plain fields: the fixed first term, then each given field after its
+// prefix, in the order of the field names. The fields leave the plain query.
+func composed(compose *connections.Compose, query map[string]any) map[string]any {
+	if compose == nil {
+		return query
+	}
+	terms, rest := []string{compose.First}, map[string]any{}
+	for name, value := range query {
+		if _, ok := compose.Terms[name]; !ok {
+			rest[name] = value
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(compose.Terms)) {
+		if value, ok := query[name]; ok {
+			terms = append(terms, compose.Terms[name]+fmt.Sprint(value))
+		}
+	}
+	rest[compose.Param] = strings.Join(terms, " ")
+	return rest
 }
 
 // requestOf fills the path's {fields} from the input and sends the rest as the query of a GET or the JSON body of a
@@ -200,6 +222,7 @@ func outboundOf(server string, tool connections.Tool, key string, input map[stri
 ) {
 	request := tool.Request
 	path, query, rest := split(request, input)
+	query = composed(request.Compose, query)
 	made := outbound{method: tool.Method, headers: map[string]string{}}
 	if operation != "" && request.Idempotency != nil && request.Idempotency.Field != "" &&
 		request.Body != connections.BodyNone {

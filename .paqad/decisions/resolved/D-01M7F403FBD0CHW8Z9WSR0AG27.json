@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7F403FBD0CHW8Z9WSR0AG27",
+  "category": "architecture-path",
+  "title": "Where first-party connector documentation lives (no connector module in the module list)",
+  "context": "docs/instructions/rules/module-map.yml gives no module to any connector package (Stripe, Slack, and now Zendesk). Without a home, no module page names a connector's tools, permissions and sign-in, and the next five connectors in this batch repeat the gap. A: add a Connectors module that holds every first-party connector, with module docs. This is a structure change across all packages, and it grows this PR. B: leave connectors outside the module list. Each package README records its tools, scopes, sign-in and vendor facts with sources, and the connectors README lists every package. Recommended: B for this PR, matching Stripe and Slack. A Connectors module can follow as its own change if wanted.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Add a new Connectors module that holds all first-party connectors",
+      "one_line_preview": "Add a new Connectors module that holds all first-party connectors",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Leave connectors outside the module list and document each in its own README",
+      "one_line_preview": "Leave connectors outside the module list and document each in its own README",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "B",
+  "created_at": "2026-11-15T08:08:22.251Z",
+  "status": "resolved",
+  "change": "01M7F2MX57BXZVBKGG84DFED7V",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 39,
+    "none_reason": "No earlier answer covers this Zendesk question. The closest ones (partial scope grants refused at sign-in, Drive's drive.file scope, where sign-ins are withdrawn) settle other questions."
+  },
+  "chosen": "A",
+  "rationale": "Owner chose a new Connectors module that holds every first-party connector, in this PR",
+  "resolved_at": "2026-11-15T08:16:19.587Z",
+  "decision_id": "D-01M7F403FBD0CHW8Z9WSR0AG27",
+  "fingerprint": "sha256:928bd38c62333e0845fa9e8ff12d3801e69d2258700c190b179300a980a0c7ae",
+  "question": "Where first-party connector documentation lives (no connector module in the module list)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7F2MX57BXZVBKGG84DFED7V",
+  "ttl_until": "2027-02-13T08:08:22.251Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T08:16:19.587Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose a new Connectors module that holds every first-party connector, in this PR"
+  }
+}

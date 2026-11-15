@@ -37,6 +37,8 @@ func (o *OAuth) token(w http.ResponseWriter, r *http.Request) {
 	o.mu.Lock()
 	script := o.script
 	refreshing := r.PostForm.Get("grant_type") == "refresh_token"
+	_, scoped := r.PostForm["scope"]
+	o.scopes = append(o.scopes, r.PostForm.Get("scope"))
 	if refreshing {
 		o.refreshes++
 	} else {
@@ -55,6 +57,10 @@ func (o *OAuth) token(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"temporarily_unavailable"}`, http.StatusServiceUnavailable)
 	case r.PostForm.Get("client_secret") != o.Secret:
 		refuse(w, "invalid_client", r.PostForm.Get("client_secret"))
+	case script.RequireScope && !scoped:
+		refuse(w, "invalid_request", "")
+	case script.InvalidScope:
+		refuse(w, "invalid_scope", r.PostForm.Get("scope"))
 	case refreshing:
 		o.renew(w, r.PostForm.Get("refresh_token"), script)
 	default:
@@ -138,6 +144,33 @@ func (o *OAuth) revoke(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusOK)
+}
+
+// revokeCurrent revokes the access token the DELETE carries, as Zendesk's DELETE /api/v2/oauth/tokens/current does,
+// and records it.
+func (o *OAuth) revokeCurrent(w http.ResponseWriter, r *http.Request) {
+	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	o.mu.Lock()
+	down := o.script.Down
+	o.revoked = append(o.revoked, token)
+	_, known := o.access[token]
+	delete(o.access, token)
+	o.mu.Unlock()
+	switch {
+	case down:
+		http.Error(w, "down", http.StatusServiceUnavailable)
+	case !known:
+		http.Error(w, `{"error":"invalid_token"}`, http.StatusUnauthorized)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// TokenScopes lists the scope field each token request carried, in order, empty for a request with none.
+func (o *OAuth) TokenScopes() []string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return append([]string(nil), o.scopes...)
 }
 
 func (o *OAuth) api(w http.ResponseWriter, r *http.Request) {

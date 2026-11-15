@@ -65,7 +65,18 @@ type SignIn struct {
 	Revoke    string   `json:"revoke,omitempty"`
 	Query     string   `json:"query,omitempty"`
 	Expires   int      `json:"expires,omitempty"`
+	// RevokeMethod is DELETE when the revoke address revokes the access token the call carries; otherwise the
+	// refresh token is posted as a form.
+	RevokeMethod string `json:"revokeMethod,omitempty"`
+	// TokenScope sends the declared scopes on the code exchange and every renewal, for a vendor that needs them.
+	TokenScope bool `json:"tokenScope,omitempty"`
+	// RotatesRefresh marks a vendor that replaces the refresh token on every renewal, so a renewal whose answer is
+	// lost may have spent it.
+	RotatesRefresh bool `json:"rotatesRefresh,omitempty"`
 }
+
+// RevokeDelete is the revoke method of a vendor that revokes the access token a DELETE carries.
+const RevokeDelete = "DELETE"
 
 // Source is the source ability of a connection's package: the read tool listing changes since a resume marker and
 // the read tool reading one document, with the fields each uses.

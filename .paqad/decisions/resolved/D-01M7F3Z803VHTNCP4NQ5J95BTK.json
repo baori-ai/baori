@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7F3Z803VHTNCP4NQ5J95BTK",
+  "category": "architecture-path",
+  "title": "Zendesk sign-in: send scope on every sign-in's token requests, or only where a package opts in",
+  "context": "Zendesk's token address refuses a code exchange or refresh that carries no scope. RFC 6749 allows scope on both requests. Option A sends the declared scopes on the code exchange and the refresh of every person sign-in, so Google Drive, Notion and the calendar fixture would start sending it too. Their suites and fakes must still pass, but their live token requests change without notice. Option B adds an opt-in field to the sign-in contract (for example signIn.tokenScope: true). Only Zendesk sets it, so every earlier sign-in sends byte-for-byte what it sends today, at the cost of one schema field and its tests. Recommended: B. It keeps earlier sign-ins unchanged, as the batch acceptance asks, and a later package such as Microsoft opts in explicitly.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Send the declared scopes on every sign-in's code exchange and refresh",
+      "one_line_preview": "Send the declared scopes on every sign-in's code exchange and refresh",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Add an opt-in sign-in field; only packages that set it (Zendesk) send scope",
+      "one_line_preview": "Add an opt-in sign-in field; only packages that set it (Zendesk) send scope",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "B",
+  "created_at": "2026-11-15T08:07:54.115Z",
+  "status": "resolved",
+  "change": "01M7F2MX57BXZVBKGG84DFED7V",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 39,
+    "none_reason": "No earlier answer covers this Zendesk question. The closest ones (partial scope grants refused at sign-in, Drive's drive.file scope, where sign-ins are withdrawn) settle other questions."
+  },
+  "chosen": "B",
+  "rationale": "Owner chose opt-in; Drive, Notion and calendar sign-ins unchanged",
+  "resolved_at": "2026-11-15T08:16:17.389Z",
+  "decision_id": "D-01M7F3Z803VHTNCP4NQ5J95BTK",
+  "fingerprint": "sha256:5b960ba353003e0c56d4148c98f4698bbdf45343f20df42515ce6e4f3b5005e8",
+  "question": "Zendesk sign-in: send scope on every sign-in's token requests, or only where a package opts in",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7F2MX57BXZVBKGG84DFED7V",
+  "ttl_until": "2027-02-13T08:07:54.115Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "B",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T08:16:17.389Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose opt-in; Drive, Notion and calendar sign-ins unchanged"
+  }
+}

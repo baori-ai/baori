@@ -91,7 +91,8 @@ func (s *Service) wait(ctx context.Context) error {
 }
 
 // refresh asks the vendor for a new token. A refusal marks the row as needing sign-in in one write and refuses the
-// call with the address; a vendor that is down refuses the call with a try-again sentence and leaves the row signed in.
+// call with the address, as a lost answer does for a vendor that rotates its refresh token; a vendor that is down
+// refuses the call with a try-again sentence and leaves the row signed in.
 // A rotated refresh token replaces the old one in the same sealed write as the new access token. Both writes land only
 // on the row read: when the person withdrew and signed in again meanwhile, the answer is dropped and the new row used.
 func (s *Service) refresh(ctx context.Context, row rowKey, found store.SignIn, tokens held) (string, error) {
@@ -101,11 +102,11 @@ func (s *Service) refresh(ctx context.Context, row rowKey, found store.SignIn, t
 	var refused *refusal
 	if errors.As(err, &refused) {
 		s.record("refresh-refused", row, "guard", refused.code)
-		if err := s.cfg.Store.MarkNeedsSignIn(row.connection, row.tenant, row.actor, found.Sealed); errors.Is(err,
-			store.ErrNotFound) {
-			return s.replaced(row)
-		}
-		return "", s.refuse(row, true)
+		return s.lapse(row, found)
+	}
+	if errors.Is(err, context.DeadlineExceeded) && s.rotates(row.connection) {
+		s.record("refresh-lost", row, "guard", "lost")
+		return s.lapse(row, found)
 	}
 	if err != nil {
 		s.record("refresh-failed", row, "guard", "unreachable")
@@ -128,6 +129,22 @@ func (s *Service) refresh(ctx context.Context, row rowKey, found store.SignIn, t
 		return "", err
 	}
 	return renewed.Access, nil
+}
+
+// rotates says whether the connection's vendor replaces the refresh token on every renewal.
+func (s *Service) rotates(connection string) bool {
+	declared, _ := s.signIn(connection)
+	return declared.RotatesRefresh
+}
+
+// lapse marks the row read as needing sign-in, as a refused renewal or one whose answer was lost does, since the
+// refresh token it sent may be spent; a row signed in again meanwhile is left as it is.
+func (s *Service) lapse(row rowKey, found store.SignIn) (string, error) {
+	if err := s.cfg.Store.MarkNeedsSignIn(row.connection, row.tenant, row.actor, found.Sealed); errors.Is(err,
+		store.ErrNotFound) {
+		return s.replaced(row)
+	}
+	return "", s.refuse(row, true)
 }
 
 // replaced gives the token of the row as it is now, after a refresh found the row it read withdrawn or signed in

@@ -19,6 +19,7 @@ const workspaces = [
   'packages/connector-sharepoint',
   'packages/connector-slack',
   'packages/connector-stripe',
+  'packages/connector-zendesk',
   'packages/memory-postgres',
   'packages/knowledge-postgres',
   'packages/model-anthropic',
@@ -289,8 +290,7 @@ void test('AC-1: every workspace with source has build and test scripts the root
     const { scripts } = manifest(`${workspace}/package.json`)
     assert.ok(scripts.build !== undefined && scripts.test !== undefined, workspace)
   }
-  assert.match(manifest().scripts.test ?? '', /--workspaces/)
-  assert.match(manifest().scripts.test ?? '', /test:go/)
+  assert.match(manifest().scripts.test ?? '', /^npm run test --workspaces .*test:go/)
 })
 
 void test('AC-1: npm test runs the tests of both connector packages, which need no key and no network', () => {
