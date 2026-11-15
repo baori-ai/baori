@@ -12,6 +12,7 @@ import { isObject } from '../openapi/schema.js'
 import { serverRefusal } from '../openapi/servers.js'
 import { digestOf } from '../tool-hash.js'
 import { grantName } from '../tool-name.js'
+import { allowedValues, allowTool } from './package-allow.js'
 import { composed, optionInput } from './package-options.js'
 import { packageRequest } from './package-request.js'
 import { withServer } from './package-server.js'
@@ -124,11 +125,12 @@ export function toolsOfPackage(
   const spec = readSpec(pack.folder, connection, pack.block.description)
   const refused = serverRefusal(spec, pack.block.siteHost)
   const source = { pack, connection, settings, operations: operationsOf(spec), refused }
+  const values = allowedValues(pack.block, connection, settings)
   return Object.entries(pack.block.tools)
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map((entry): readonly [string, ConnectorTool] => [
       grantName(connection, entry[0]),
-      packageTool(source, entry),
+      allowTool(pack.block, values, packageTool(source, entry)),
     ])
 }
 

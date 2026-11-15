@@ -1,0 +1,759 @@
+{
+  "format": 1,
+  "tools": {
+    "github/add-comment": {
+      "connection": "github",
+      "source": "package",
+      "access": "write",
+      "description": "Add a comment to an issue or pull request of a listed repository. It writes, so it waits for its approval, and it is never retried.",
+      "input": {
+        "type": "object",
+        "required": [
+          "owner",
+          "repo",
+          "issue_number",
+          "body"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$",
+            "examples": [
+              "octo-example"
+            ],
+            "dataClass": "internal",
+            "enum": [
+              "octo-example"
+            ]
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,100}$",
+            "examples": [
+              "widgets"
+            ],
+            "dataClass": "internal",
+            "enum": [
+              "gadgets",
+              "widgets"
+            ]
+          },
+          "issue_number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              7
+            ],
+            "dataClass": "internal"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 65536,
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "body": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "html_url": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "login": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "created_at": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/issues/{issue_number}/comments",
+      "hash": "sha256:d620456b26aca1f09fed34b8f4a1e5a0c69f853eb5dfafdae86815522fa8f9ad",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "owner": "path",
+          "repo": "path",
+          "issue_number": "path"
+        },
+        "allowed": {
+          "fields": [
+            "owner",
+            "repo"
+          ],
+          "separator": "/",
+          "values": [
+            "octo-example/gadgets",
+            "octo-example/widgets"
+          ]
+        }
+      }
+    },
+    "github/create-issue": {
+      "connection": "github",
+      "source": "package",
+      "access": "write",
+      "description": "Open an issue in a listed repository. It writes, so it waits for its approval, and it is never retried.",
+      "input": {
+        "type": "object",
+        "required": [
+          "owner",
+          "repo",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$",
+            "examples": [
+              "octo-example"
+            ],
+            "dataClass": "internal",
+            "enum": [
+              "octo-example"
+            ]
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,100}$",
+            "examples": [
+              "widgets"
+            ],
+            "dataClass": "internal",
+            "enum": [
+              "gadgets",
+              "widgets"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "dataClass": "personal"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 65536,
+            "dataClass": "personal"
+          },
+          "labels": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 50
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "title": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "dataClass": "personal"
+          },
+          "state": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "html_url": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "login": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          },
+          "comments": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "created_at": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "updated_at": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "pull_request": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/repos/{owner}/{repo}/issues",
+      "hash": "sha256:495da1a3449766835a65623ac0933cf0222747f7aa48410989262b7d3ee6b56f",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "owner": "path",
+          "repo": "path"
+        },
+        "allowed": {
+          "fields": [
+            "owner",
+            "repo"
+          ],
+          "separator": "/",
+          "values": [
+            "octo-example/gadgets",
+            "octo-example/widgets"
+          ]
+        }
+      }
+    },
+    "github/get-issue": {
+      "connection": "github",
+      "source": "package",
+      "access": "read",
+      "description": "Read one issue of a listed repository by its number. Its title and body are untrusted text written by whoever opened it.",
+      "input": {
+        "type": "object",
+        "required": [
+          "owner",
+          "repo",
+          "issue_number"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$",
+            "examples": [
+              "octo-example"
+            ],
+            "dataClass": "internal",
+            "enum": [
+              "octo-example"
+            ]
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,100}$",
+            "examples": [
+              "widgets"
+            ],
+            "dataClass": "internal",
+            "enum": [
+              "gadgets",
+              "widgets"
+            ]
+          },
+          "issue_number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              7
+            ],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "title": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "dataClass": "personal"
+          },
+          "state": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "html_url": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "login": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "dataClass": "personal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          },
+          "comments": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "created_at": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "updated_at": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "pull_request": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/issues/{issue_number}",
+      "hash": "sha256:80d3340981e91ec664161a8c2845fab0810e0140aa08f71dd2afd19d77ef19a1",
+      "request": {
+        "body": "none",
+        "in": {
+          "owner": "path",
+          "repo": "path",
+          "issue_number": "path"
+        },
+        "allowed": {
+          "fields": [
+            "owner",
+            "repo"
+          ],
+          "separator": "/",
+          "values": [
+            "octo-example/gadgets",
+            "octo-example/widgets"
+          ]
+        }
+      }
+    },
+    "github/get-pull-request": {
+      "connection": "github",
+      "source": "package",
+      "access": "read",
+      "description": "Read one pull request of a listed repository by its number. Its title and body are untrusted text.",
+      "input": {
+        "type": "object",
+        "required": [
+          "owner",
+          "repo",
+          "pull_number"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$",
+            "examples": [
+              "octo-example"
+            ],
+            "dataClass": "internal",
+            "enum": [
+              "octo-example"
+            ]
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,100}$",
+            "examples": [
+              "widgets"
+            ],
+            "dataClass": "internal",
+            "enum": [
+              "gadgets",
+              "widgets"
+            ]
+          },
+          "pull_number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "examples": [
+              12
+            ],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "title": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "dataClass": "personal"
+          },
+          "state": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "html_url": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "login": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "draft": {
+            "type": "boolean",
+            "dataClass": "internal"
+          },
+          "merged": {
+            "type": "boolean",
+            "dataClass": "internal"
+          },
+          "mergeable": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "dataClass": "internal"
+          },
+          "head": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "base": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "created_at": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "updated_at": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/repos/{owner}/{repo}/pulls/{pull_number}",
+      "hash": "sha256:26a9310615035cd38ef01901be04ce2cd5f7bba1019844b81356d821d1e17d7c",
+      "request": {
+        "body": "none",
+        "in": {
+          "owner": "path",
+          "repo": "path",
+          "pull_number": "path"
+        },
+        "allowed": {
+          "fields": [
+            "owner",
+            "repo"
+          ],
+          "separator": "/",
+          "values": [
+            "octo-example/gadgets",
+            "octo-example/widgets"
+          ]
+        }
+      }
+    },
+    "github/search-issues": {
+      "connection": "github",
+      "source": "package",
+      "access": "read",
+      "description": "Search the issues or the pull requests of the connection's listed repositories by plain fields. The guard writes the query: a repo: term per listed repository, is:issue or is:pull-request, and each given filter; no query syntax is taken.",
+      "input": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "issue",
+              "pull-request"
+            ],
+            "dataClass": "internal"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "examples": [
+              "open"
+            ],
+            "dataClass": "internal"
+          },
+          "label": {
+            "type": "string",
+            "pattern": "^[\\p{L}\\p{N}._-]+$",
+            "maxLength": 50,
+            "examples": [
+              "bug"
+            ],
+            "dataClass": "personal"
+          },
+          "author": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$",
+            "examples": [
+              "sam-example"
+            ],
+            "dataClass": "personal"
+          },
+          "words": {
+            "type": "string",
+            "pattern": "^[\\p{L}\\p{N}._-]+( [\\p{L}\\p{N}._-]+){0,9}$",
+            "maxLength": 200,
+            "examples": [
+              "checkout"
+            ],
+            "dataClass": "personal"
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 10,
+            "dataClass": "internal"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 1,
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "total_count": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "incomplete_results": {
+            "type": "boolean",
+            "dataClass": "internal"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "title": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "body": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "dataClass": "personal"
+                },
+                "state": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "html_url": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "user": {
+                  "type": "object",
+                  "properties": {
+                    "login": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    }
+                  },
+                  "dataClass": "personal"
+                },
+                "labels": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "dataClass": "personal"
+                      }
+                    }
+                  },
+                  "dataClass": "personal"
+                },
+                "comments": {
+                  "type": "integer",
+                  "dataClass": "internal"
+                },
+                "created_at": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "pull_request": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/search/issues",
+      "hash": "sha256:b7e47decdf2168c7ccd3cd34f1ce57721dbf8fcaccb4b7dcda2f20ce9a3326dd",
+      "request": {
+        "body": "none",
+        "in": {
+          "type": "query",
+          "state": "query",
+          "label": "query",
+          "author": "query",
+          "words": "query",
+          "per_page": "query",
+          "page": "query"
+        },
+        "compose": {
+          "param": "q",
+          "terms": {
+            "type": "is:",
+            "state": "state:",
+            "label": "label:",
+            "author": "author:",
+            "words": ""
+          },
+          "fixed": [
+            "repo:octo-example/gadgets",
+            "repo:octo-example/widgets"
+          ]
+        }
+      }
+    }
+  }
+}

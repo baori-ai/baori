@@ -1667,6 +1667,20 @@ export interface Request {
     [k: string]: 'path' | 'query'
   }
   /**
+   * The only values the named input fields, joined by the separator, may hold, checked before any request: a connection's allow list.
+   */
+  allowed?: {
+    /**
+     * @minItems 2
+     */
+    fields: [string, string, ...string[]]
+    separator: '/'
+    /**
+     * @minItems 1
+     */
+    values: [string, ...string[]]
+  }
+  /**
    * A query parameter the guard assembles from plain input fields: the fixed terms, the fixed first term when one is named, then each given field after its prefix, as its own term.
    */
   compose?: {

@@ -5,6 +5,7 @@ type SignIn = NonNullable<ConnectorMetadata['signIn']>
 import { badSetting } from '../../errors/config/connections.js'
 import type { Driver } from '../../connections/drivers.js'
 import { readSpec } from '../openapi/read-spec.js'
+import { allowSetting, requireListed } from './package-allow.js'
 import { serverOf } from '../openapi/servers.js'
 import type { ConnectorPackage } from './registry.js'
 
@@ -34,6 +35,7 @@ export function packageSettings(block: ConnectorMetadata): PackageDriverSpec {
     ...(block.siteHost === undefined ? [] : [siteSetting]),
     ...(block.webhook?.account === undefined ? [] : [accountSetting]),
     ...Object.keys(block.options ?? {}),
+    ...allowSetting(block),
   ]
   return { driver: block.driver, accepts: [...accepts, ...plain], plain }
 }
@@ -104,6 +106,7 @@ function packageConnection(
   pack: ConnectorPackage,
 ): Connection {
   const { block } = pack
+  requireListed(block, name, connection.settings)
   const site =
     block.siteHost === undefined ? undefined : siteHostOf(name, connection, block.siteHost)
   const server = serverOf(readSpec(pack.folder, name, block.description), site)

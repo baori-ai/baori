@@ -7,6 +7,7 @@
     { "path": "packages/baori" },
     { "path": "packages/baori/test" },
     { "path": "packages/connector-google-drive" },
+    { "path": "packages/connector-github" },
     { "path": "packages/connector-google-workspace" },
     { "path": "packages/connector-hubspot" },
     { "path": "packages/connector-notion" },

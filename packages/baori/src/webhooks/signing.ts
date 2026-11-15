@@ -2,6 +2,7 @@ import type { Connection, ConnectionSigning, Connections, Entries } from '@baori
 
 import type { KeyOwners } from '../compile/config/child-main.js'
 import type { Driver } from '../connections/drivers.js'
+import { allowListed } from '../connectors/package/package-allow.js'
 import type { ConnectorPackage } from '../connectors/package/registry.js'
 import { badSetting } from '../errors/config/connections.js'
 
@@ -76,7 +77,14 @@ function packageSigning(
   const { signing: scheme, secret, deliveryId, account: field } = declared
   const id = connection.settings.account
   const account = field !== undefined && typeof id === 'string' ? { account: { field, id } } : {}
-  return { scheme, secret, deliveryId: deliveryId ?? { header: 'X-Request-Id' }, ...account }
+  const listed = allowListed(pack.block, connection.settings)
+  return {
+    scheme,
+    secret,
+    deliveryId: deliveryId ?? { header: 'X-Request-Id' },
+    ...account,
+    ...listed,
+  }
 }
 
 /**

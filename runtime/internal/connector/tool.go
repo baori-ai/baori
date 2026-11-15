@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector/vendorwire"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/schema"
@@ -128,6 +129,9 @@ func (e *Executor) Run(ctx context.Context, tool connections.Tool, input any) (a
 	if err != nil || len(compiled.Validate(given)) > 0 {
 		return nil, stated(fmt.Errorf("connection %s: tool %s was given an input its schema refuses", tool.Connection,
 			grant))
+	}
+	if err := vendorwire.Allowed(tool.Request.Allowed, given); err != nil {
+		return nil, stated(fmt.Errorf("connection %s: tool %s: %w", tool.Connection, grant, err))
 	}
 	c, err := e.prepare(ctx, tool, grant, given)
 	if err != nil {

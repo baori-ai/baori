@@ -35,6 +35,7 @@ type outcome struct {
 	unknown bool
 	replay  bool
 	wait    time.Duration
+	hold    time.Duration
 }
 
 // attempts sends a call as its policy allows. A read retries a transient failure inside the step's time. A write
@@ -56,7 +57,7 @@ func (e *Executor) attempts(ctx context.Context, c *call) (any, int, error) {
 		if !again(c, got, &reasked) {
 			return nil, got.status, final(c, got.err, unknown)
 		}
-		wait := backoff(c.attempts, got.wait)
+		wait := waitFor(c.attempts, got)
 		if deadline, set := ctx.Deadline(); set && deadline.Sub(e.now()) <= wait {
 			return nil, got.status, final(c, e.timeLimit(c, got.err), unknown)
 		}
@@ -106,6 +107,14 @@ func backoff(attempt int, stated time.Duration) time.Duration {
 	}
 	wait := min(firstBackoff<<(attempt-1), lastBackoff)
 	return wait/2 + rand.N(wait/2+1) //nolint:gosec // jitter, not a secret
+}
+
+// waitFor is the wait before the next attempt: the wait a vendor states exactly, else the backoff.
+func waitFor(attempt int, got outcome) time.Duration {
+	if got.hold > 0 {
+		return got.hold
+	}
+	return backoff(attempt, got.wait)
 }
 
 func (e *Executor) attempt(ctx context.Context, c *call) outcome {
@@ -188,7 +197,7 @@ func (e *Executor) toolAnswer(c *call, response *http.Response) outcome {
 		}
 		return outcome{status: status, err: stated(err)}
 	}
-	if shaped, ok := vendorStatus(c, status, data); ok {
+	if shaped, ok := e.vendorStatus(c, response, data); ok {
 		return shaped
 	}
 	if refused, ok := e.refusedStatus(c, response, data); ok {

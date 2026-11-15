@@ -1,0 +1,242 @@
+{
+  "name": "@baori/connector-github",
+  "version": "0.1.0",
+  "description": "The GitHub connector for Baori: its issue, pull request, comment and search tools, its sign-in, its scope, its webhook signing and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "github",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "github",
+      "secret": "GITHUB_WEBHOOK_SECRET",
+      "deliveryId": {
+        "header": "X-GitHub-Delivery"
+      }
+    },
+    "allowList": {
+      "setting": "repositories",
+      "fields": [
+        "owner",
+        "repo"
+      ],
+      "separator": "/",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$",
+      "term": "repo:",
+      "event": "repository.full_name"
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "GITHUB_CLIENT_ID",
+      "GITHUB_CLIENT_SECRET",
+      "GITHUB_WEBHOOK_SECRET"
+    ],
+    "hosts": [
+      "api.github.com",
+      "github.com"
+    ],
+    "scopes": [
+      "repo"
+    ],
+    "version": "2026-03-10",
+    "encoding": "json",
+    "headers": {
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2026-03-10",
+      "User-Agent": "baori-guard"
+    },
+    "signIn": {
+      "kind": "person",
+      "authorize": "https://github.com/login/oauth/authorize",
+      "token": "https://github.com/login/oauth/access_token",
+      "revoke": "https://api.github.com/applications/{client_id}/grant",
+      "revokeMethod": "DELETE",
+      "revokeAuth": "client-basic",
+      "grantedScope": "comma",
+      "rotatesRefresh": true,
+      "expires": 28800,
+      "scopes": [
+        "repo"
+      ]
+    },
+    "tools": {
+      "get-issue": {
+        "operation": "getIssue",
+        "access": "read",
+        "scopes": [
+          "repo"
+        ],
+        "fields": {
+          "body": "personal",
+          "comments": "internal",
+          "created_at": "internal",
+          "html_url": "internal",
+          "issue_number": "internal",
+          "labels": "personal",
+          "login": "personal",
+          "name": "personal",
+          "number": "internal",
+          "owner": "internal",
+          "pull_request": "internal",
+          "repo": "internal",
+          "state": "internal",
+          "title": "personal",
+          "updated_at": "internal",
+          "url": "internal",
+          "user": "personal"
+        }
+      },
+      "get-pull-request": {
+        "operation": "getPullRequest",
+        "access": "read",
+        "scopes": [
+          "repo"
+        ],
+        "fields": {
+          "base": "internal",
+          "body": "personal",
+          "created_at": "internal",
+          "draft": "internal",
+          "head": "internal",
+          "html_url": "internal",
+          "login": "personal",
+          "mergeable": "internal",
+          "merged": "internal",
+          "number": "internal",
+          "owner": "internal",
+          "pull_number": "internal",
+          "ref": "internal",
+          "repo": "internal",
+          "state": "internal",
+          "title": "personal",
+          "updated_at": "internal",
+          "user": "personal"
+        }
+      },
+      "search-issues": {
+        "operation": "searchIssues",
+        "access": "read",
+        "scopes": [
+          "repo"
+        ],
+        "compose": {
+          "param": "q",
+          "terms": {
+            "type": "is:",
+            "state": "state:",
+            "label": "label:",
+            "author": "author:",
+            "words": ""
+          }
+        },
+        "fields": {
+          "author": "personal",
+          "body": "personal",
+          "comments": "internal",
+          "created_at": "internal",
+          "html_url": "internal",
+          "incomplete_results": "internal",
+          "items": "personal",
+          "label": "personal",
+          "labels": "personal",
+          "login": "personal",
+          "name": "personal",
+          "number": "internal",
+          "page": "internal",
+          "per_page": "internal",
+          "pull_request": "internal",
+          "state": "internal",
+          "title": "personal",
+          "total_count": "internal",
+          "type": "internal",
+          "updated_at": "internal",
+          "url": "internal",
+          "user": "personal",
+          "words": "personal"
+        }
+      },
+      "add-comment": {
+        "operation": "addComment",
+        "access": "write",
+        "scopes": [
+          "repo"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "body": "personal",
+          "created_at": "internal",
+          "html_url": "internal",
+          "id": "internal",
+          "issue_number": "internal",
+          "login": "personal",
+          "owner": "internal",
+          "repo": "internal",
+          "user": "personal"
+        }
+      },
+      "create-issue": {
+        "operation": "createIssue",
+        "access": "write",
+        "scopes": [
+          "repo"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "body": "personal",
+          "comments": "internal",
+          "created_at": "internal",
+          "html_url": "internal",
+          "labels": "personal",
+          "login": "personal",
+          "name": "personal",
+          "number": "internal",
+          "owner": "internal",
+          "pull_request": "internal",
+          "repo": "internal",
+          "state": "internal",
+          "title": "personal",
+          "updated_at": "internal",
+          "url": "internal",
+          "user": "personal"
+        }
+      }
+    }
+  }
+}
