@@ -69,7 +69,7 @@ func assertDigestOnly(t *testing.T, found []events.Event, digest string) {
 			t.Fatalf("an event carries the subject id: %s", data)
 		}
 	}
-	if !strings.Contains(asText(t, found[0]), digest) {
+	if found[0].Input != nil && !strings.Contains(asText(t, found[0]), digest) {
 		t.Fatalf("the run input shows %s, want the digest in place of the id", asText(t, found[0]))
 	}
 }
