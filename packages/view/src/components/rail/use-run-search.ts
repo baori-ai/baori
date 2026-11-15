@@ -13,7 +13,7 @@ import {
 } from '../../state/search/run-search.js'
 
 /** What a search holds: the runs found so far, the next page's cursor, and how its last call went. */
-export interface SearchHeld {
+interface SearchHeld {
   readonly found?: readonly FoundRun[] | undefined
   readonly next: string
   readonly filling: boolean
