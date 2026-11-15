@@ -7,6 +7,7 @@ import type { Driver } from '../../connections/drivers.js'
 import { readSpec } from '../openapi/read-spec.js'
 import { allowSetting, requireListed } from './package-allow.js'
 import { isMail, mailConnection, mailSettings } from './package-mail.js'
+import { hasStatements, postgresConnection } from '../statements/statement-tools.js'
 import { serverOf } from '../openapi/servers.js'
 import type { ConnectorPackage } from './registry.js'
 
@@ -123,6 +124,19 @@ function packageConnection(
   }
 }
 
+function statementConnection(
+  name: string,
+  connection: Connection,
+  pack: ConnectorPackage | undefined,
+): Connection {
+  if (pack?.block.statements === true) return postgresConnection(name, connection)
+  throw badSetting(
+    'config/connections.ts',
+    name,
+    'declares statements, which need the package @baori/connector-postgres. Install it, or drop statements to keep this a store connection',
+  )
+}
+
 /** The connections with each connector package connection filled in from its package. */
 export function withPackageConnections(
   connections: Connections,
@@ -132,7 +146,8 @@ export function withPackageConnections(
   const filled = Object.entries(connections.connections).map(
     ([name, connection]): [string, Connection] => {
       const pack = blocks.get(connection.driver)
-      if (pack === undefined) return [name, connection]
+      if (hasStatements(connection)) return [name, statementConnection(name, connection, pack)]
+      if (pack === undefined || pack.block.statements === true) return [name, connection]
       if (isMail(pack.block)) return [name, mailConnection(name, connection)]
       return [name, packageConnection(name, connection, pack)]
     },
