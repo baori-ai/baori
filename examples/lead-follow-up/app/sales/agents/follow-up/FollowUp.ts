@@ -10,17 +10,16 @@ interface Contact {
   readonly properties: { readonly email?: string; readonly firstname?: string }
 }
 
-/** The contact a lead names: its id, the first contact event's id, or its email. */
+/** The contact a lead names: its id, its contact event's id, or its email. */
 function lookup(lead: Lead): { contactId: string; idProperty?: 'email' } | undefined {
-  const id = lead.contactId ?? lead.events?.[0]?.objectId.toString()
+  const id = lead.contactId ?? lead.event?.objectId.toString()
   if (id !== undefined) return { contactId: id }
   return lead.email === undefined ? undefined : { contactId: lead.email, idProperty: 'email' }
 }
 
-/** When the lead came in: its received time, the event's time, or when this run sent the mail. */
+/** When the lead came in: its received time, when its event happened, or when this run sent the mail. */
 function receivedAt(lead: Lead, sentAt: string): string {
-  const occurred = lead.events?.[0]?.occurredAt
-  return lead.receivedAt ?? (occurred === undefined ? sentAt : new Date(occurred).toISOString())
+  return lead.receivedAt ?? lead.occurredAt ?? sentAt
 }
 
 /** The email of the contact found, or nothing when the contact has none. */
