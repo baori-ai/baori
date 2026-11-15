@@ -9,9 +9,11 @@ export const SearchNote = ({ search }: { readonly search: RunSearchState }): Rea
   const none = found?.length === 0 && !search.busy
   return (
     <div className="search-note">
-      <p className="search-said" role="status" aria-live="polite">
-        {found === undefined || search.busy ? '' : foundWords(found.length, search.next !== '')}
-      </p>
+      {found === undefined && !search.busy ? null : (
+        <p className="search-said" role="status" aria-live="polite">
+          {found === undefined || search.busy ? '' : foundWords(found.length, search.next !== '')}
+        </p>
+      )}
       {none ? (
         <p className="search-none">
           No runs match {filterWords(search.filters)}.{' '}
