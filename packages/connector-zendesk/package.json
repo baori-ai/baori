@@ -1,0 +1,229 @@
+{
+  "name": "@baori/connector-zendesk",
+  "version": "0.1.0",
+  "description": "The Zendesk connector for Baori: its ticket tools, its sign-in, its scopes and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "zendesk",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "hmac-sha256",
+      "secret": "ZENDESK_WEBHOOK_SECRET",
+      "deliveryId": {
+        "header": "X-Zendesk-Webhook-Invocation-Id"
+      }
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "ZENDESK_CLIENT_ID",
+      "ZENDESK_CLIENT_SECRET",
+      "ZENDESK_WEBHOOK_SECRET"
+    ],
+    "hosts": [],
+    "siteHost": ".zendesk.com",
+    "scopes": [
+      "read",
+      "tickets:read",
+      "tickets:write"
+    ],
+    "version": "v2",
+    "encoding": "json",
+    "signIn": {
+      "kind": "person",
+      "authorize": "https://{site}/oauth/authorizations/new",
+      "token": "https://{site}/oauth/tokens",
+      "revoke": "https://{site}/api/v2/oauth/tokens/current",
+      "revokeMethod": "DELETE",
+      "tokenScope": true,
+      "scopes": [
+        "read",
+        "tickets:read",
+        "tickets:write"
+      ]
+    },
+    "options": {
+      "statuses": {
+        "tool": "update-status",
+        "field": "status",
+        "values": [
+          "new",
+          "open",
+          "pending",
+          "hold",
+          "solved",
+          "closed"
+        ],
+        "default": [
+          "new",
+          "open",
+          "pending",
+          "hold",
+          "solved"
+        ]
+      }
+    },
+    "tools": {
+      "add-comment": {
+        "operation": "addComment",
+        "access": "write",
+        "scopes": [
+          "tickets:write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "ticket_id": "internal",
+          "ticket": "personal",
+          "comment": "personal",
+          "body": "personal",
+          "public": "internal",
+          "id": "internal",
+          "subject": "personal",
+          "description": "personal",
+          "status": "internal",
+          "requester_id": "internal",
+          "created_at": "internal",
+          "updated_at": "internal"
+        }
+      },
+      "get-ticket": {
+        "operation": "getTicket",
+        "access": "read",
+        "scopes": [
+          "tickets:read"
+        ],
+        "fields": {
+          "ticket": "personal",
+          "id": "internal",
+          "subject": "personal",
+          "description": "personal",
+          "status": "internal",
+          "requester_id": "internal",
+          "created_at": "internal",
+          "updated_at": "internal",
+          "ticket_id": "internal",
+          "include": "public",
+          "users": "personal",
+          "name": "personal",
+          "email": "personal"
+        }
+      },
+      "list-ticket-comments": {
+        "operation": "listTicketComments",
+        "access": "read",
+        "scopes": [
+          "tickets:read"
+        ],
+        "fields": {
+          "ticket_id": "internal",
+          "page[size]": "public",
+          "page[after]": "internal",
+          "comments": "personal",
+          "id": "internal",
+          "type": "internal",
+          "body": "personal",
+          "public": "internal",
+          "author_id": "internal",
+          "created_at": "internal",
+          "meta": "internal",
+          "has_more": "public",
+          "after_cursor": "internal"
+        }
+      },
+      "search-tickets": {
+        "operation": "searchTickets",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "compose": {
+          "param": "query",
+          "first": "type:ticket",
+          "terms": {
+            "status": "status:",
+            "requester": "requester:",
+            "text": "",
+            "created_since": "created>",
+            "updated_since": "updated>"
+          }
+        },
+        "fields": {
+          "id": "internal",
+          "subject": "personal",
+          "description": "personal",
+          "status": "internal",
+          "requester_id": "internal",
+          "created_at": "internal",
+          "updated_at": "internal",
+          "requester": "personal",
+          "text": "personal",
+          "created_since": "internal",
+          "updated_since": "internal",
+          "page": "public",
+          "sort_by": "public",
+          "sort_order": "public",
+          "results": "personal",
+          "count": "public",
+          "next_page": "internal",
+          "previous_page": "internal"
+        }
+      },
+      "update-status": {
+        "operation": "updateStatus",
+        "access": "write",
+        "scopes": [
+          "tickets:write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "ticket": "personal",
+          "id": "internal",
+          "subject": "personal",
+          "description": "personal",
+          "status": "internal",
+          "requester_id": "internal",
+          "created_at": "internal",
+          "updated_at": "internal",
+          "ticket_id": "internal"
+        }
+      }
+    }
+  }
+}
