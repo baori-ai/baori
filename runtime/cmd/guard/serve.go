@@ -129,7 +129,7 @@ func runServe(ctx context.Context, args []string) error {
 		return fmt.Errorf("guard serve: listening on %s: %w", options.addr, err)
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	return serve(ctx, listener, serving{options: options, logger: logger})
+	return serve(ctx, listener, serving{options: bound(options, listener), logger: logger})
 }
 
 // serving is what serve needs besides its context and listener.

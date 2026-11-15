@@ -89,6 +89,13 @@ func consoleOf(options serveOptions) string {
 	return "http://" + net.JoinHostPort(host, port)
 }
 
+// bound is the options with the address the listener holds, so a free port asked for as :0 reads as the port it got
+// and a signed webhook address or a sign-in back address names a port that answers.
+func bound(options serveOptions, listener net.Listener) serveOptions {
+	options.addr = listener.Addr().String()
+	return options
+}
+
 func freshSecret() string {
 	buffer := make([]byte, fakeSecretSize)
 	_, _ = rand.Read(buffer)
