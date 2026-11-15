@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 
 import type { Event, Plan } from '@baori/contract'
 
-import { send, sendFile, type Scripted } from './fake-guard-files.js'
+import { answerOf, send, sendFile, type Scripted } from './fake-guard-files.js'
 
 export type { Scripted } from './fake-guard-files.js'
 
@@ -15,6 +15,8 @@ export interface FakeOptions {
   readonly approvals?: readonly object[]
   readonly parked?: readonly object[]
   readonly events?: readonly Event[]
+  readonly codes?: readonly object[]
+  readonly search?: (query: URLSearchParams) => object
   readonly onStart?: () => Scripted
   readonly onAnswer?: (body: object) => Scripted
   readonly onSettle?: (body: object) => Scripted
@@ -79,36 +81,13 @@ const stream = (held: Held, url: URL, response: ServerResponse): void => {
   response.once('close', () => held.open.delete(response))
 }
 
-const answerOf = ({ options, lists }: Held, pathname: string): object => {
-  const { plan } = options
-  const answers: Readonly<Record<string, object>> = {
-    '/api/agents': {
-      agents: [{ agent: plan.agent, digest: 'd1', title: plan.title }],
-      mode: options.mode ?? 'fakes',
-      allowRemote: options.allowRemote ?? false,
-    },
-    [`/api/agents/${plan.agent}`]: {
-      agent: plan.agent,
-      digest: 'd1',
-      plan,
-      samples: lists.samples,
-    },
-    '/api/runs': { runs: lists.runs },
-    '/api/approvals': { approvals: lists.approvals },
-    '/api/parked': { parked: lists.parked },
-  }
-  return (
-    answers[pathname] ?? { run: { id: 'run_fake', status: 'running', agent: plan.agent }, plan }
-  )
-}
-
 const route = (held: Held, request: IncomingMessage, response: ServerResponse): void => {
   const url = new URL(request.url ?? '/', 'http://x')
   if (request.method === 'POST') void receive(held, request, response)
   else if (url.pathname === '/' || url.pathname.startsWith('/assets/'))
     sendFile(url.pathname, response)
   else if (url.pathname.endsWith('/events')) stream(held, url, response)
-  else send(response, { status: 200, body: answerOf(held, url.pathname) })
+  else send(response, { status: 200, body: answerOf(held.options, held.lists, url) })
 }
 
 const controlsOf = (held: Held): Omit<FakeGuard, 'url' | 'close'> => ({
