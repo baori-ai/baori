@@ -24,6 +24,9 @@ function receivedAt(lead: Lead): string {
   return lead.receivedAt ?? new Date(occurred ?? 0).toISOString()
 }
 
+/** Whether the contact lookup found one: a lookup that failed leaves no value, sent as null. */
+const known = (contact: unknown): boolean => contact !== undefined && contact !== null
+
 export default class FollowUp extends Agent {
   readonly title = 'Follow up a new lead, with a person approving the mail and the note'
   readonly input = Lead
@@ -39,7 +42,7 @@ export default class FollowUp extends Agent {
       .orStop(
         'This lead has no email and no contact id, so there is nobody to follow up. Nothing was drafted.',
       )
-      .stopUnless('the lead is a HubSpot contact', (c) => c.contact !== undefined)
+      .stopUnless('the lead is a HubSpot contact', (c) => known(c.contact))
       .orStop(
         'No HubSpot contact matches this lead, so no follow-up was drafted and no approval asked.',
       )
