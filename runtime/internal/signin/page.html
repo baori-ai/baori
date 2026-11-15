@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{{.Title}}</title>
+<style>
+body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 36rem; padding: 1.5rem; }
+h1 { font-size: 1.4rem; }
+form { display: inline-block; margin: 0.5rem 0.5rem 0 0; }
+button { font: inherit; padding: 0.6rem 1rem; border: 2px solid #1d4ed8; border-radius: 6px; background: #fff; }
+button.main { background: #1d4ed8; color: #fff; }
+button:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+@media (max-width: 30rem) { body { padding: 1rem; } form, button { display: block; width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+<h1>{{.Title}}</h1>
+{{range .Lines}}<p>{{.}}</p>
+{{end}}{{if .Scopes}}<p>Baori will be able to:</p>
+<ul>{{range .Scopes}}<li>{{.}}</li>{{end}}</ul>
+{{end}}{{if .Missing}}<p>These permissions were not given:</p>
+<ul>{{range .Missing}}<li>{{.}}</li>{{end}}</ul>
+{{end}}{{if .Picker}}<p><a href="/sign-in/picker?ticket={{.Picker}}" tabindex="1">Choose the files Baori may read</a></p>
+{{end}}{{if .Link}}<form method="post" action="/sign-in/start"><input type="hidden" name="link" value="{{.Link}}"><button class="main" type="submit" tabindex="1">Sign in to {{.Connection}}</button></form>
+<form method="post" action="/sign-in/withdraw"><input type="hidden" name="link" value="{{.Link}}"><button type="submit" tabindex="2">Withdraw my sign-in</button></form>
+{{end}}</main>
+</body>
+</html>

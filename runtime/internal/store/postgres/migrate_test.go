@@ -33,6 +33,9 @@ func TestAC4AC22APostgresSchemaBehindMigratesForward(t *testing.T) {
 	}
 	exec(t, in, `DROP TABLE memory_records`)
 	exec(t, in, `DROP TABLE buckets`)
+	for _, table := range []string{"signin_locks", "sign_ins", "signin_pending"} {
+		exec(t, in, `DROP TABLE `+table)
+	}
 	exec(t, in, `UPDATE baori_schema SET version = 1`)
 	found, current, err := postgres.Version(context.Background(), connection, in)
 	if err != nil || found != current || current != s.Current() {
@@ -75,8 +78,10 @@ func TestAC22AnUnreachableServerIsASentenceThatNamesOnlyTheConnection(t *testing
 func TestTD01M75WA8Y1Ac31APostgresStoreStepsDownToVersionThreeWithoutItsBuckets(t *testing.T) {
 	in := schemaIn(t, server(t))
 	s := open(t, in)
-	if err := s.StepDown(context.Background()); err != nil {
-		t.Fatalf("stepping down: %v", err)
+	for range 2 {
+		if err := s.StepDown(context.Background()); err != nil {
+			t.Fatalf("stepping down: %v", err)
+		}
 	}
 	_ = s.Close()
 	db, err := sql.Open("pgx", in)

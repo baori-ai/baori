@@ -35,6 +35,16 @@ export function packageReadWrites(name: string, tool: string, method: string): B
   )
 }
 
+/** A per-person fake asked by a run with no signed-in person: on fakes, the person is the run's trusted actor. */
+export function fakeSignIn(connection: string): BuildError {
+  return new BuildError(
+    'connector-fake-sign-in',
+    `connection ${connection} needs a person to sign in before it can be used: on fakes the person is the one ` +
+      `who runs the agent, so run it as a signed-in person, or run baori connect ${connection} --as <person>, ` +
+      'then run it again.',
+  )
+}
+
 export function fakeMissing(name: string, tool: string): BuildError {
   return new BuildError(
     'connector-fake-missing',

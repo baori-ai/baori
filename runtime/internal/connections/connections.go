@@ -28,6 +28,7 @@ type Connection struct {
 	Hosts    []string          `json:"hosts,omitempty"`
 	Signing  *Signing          `json:"signing,omitempty"`
 	SignIn   *SignIn           `json:"signIn,omitempty"`
+	EndUser  bool              `json:"endUser,omitempty"`
 	Source   *Source           `json:"source,omitempty"`
 	Headers  map[string]string `json:"headers,omitempty"`
 	Server   string            `json:"server,omitempty"`
@@ -61,6 +62,9 @@ type SignIn struct {
 	Scopes    []string `json:"scopes,omitempty"`
 	Scope     string   `json:"scope,omitempty"`
 	Picker    bool     `json:"picker,omitempty"`
+	Revoke    string   `json:"revoke,omitempty"`
+	Query     string   `json:"query,omitempty"`
+	Expires   int      `json:"expires,omitempty"`
 }
 
 // Source is the source ability of a connection's package: the read tool listing changes since a resume marker and

@@ -16,7 +16,7 @@ export interface PackageDriverSpec {
 
 const settingsBySignIn: Readonly<Record<SignIn['kind'], readonly string[]>> = {
   key: ['key'],
-  person: ['clientId', 'clientSecret', 'refreshToken'],
+  person: ['clientId', 'clientSecret'],
   'client-credentials': ['tenant', 'clientId', 'clientSecret'],
 }
 
@@ -64,6 +64,13 @@ function siteHostOf(name: string, connection: Connection, ending: string): strin
   )
 }
 
+function signInOf(signIn: SignIn | undefined): Pick<Connection, 'signIn' | 'endUser'> {
+  if (signIn === undefined) return {}
+  if (signIn.kind !== 'person' || signIn.endUser === undefined) return { signIn: { ...signIn } }
+  const { endUser, ...rest } = signIn
+  return endUser ? { signIn: rest, endUser } : { signIn: rest }
+}
+
 /**
  * One package connection as the guard needs it: the hosts its package declares and no other, the
  * site host it names when its package serves each customer from their own host, how the guard
@@ -81,7 +88,7 @@ function packageConnection(
   return {
     ...connection,
     hosts: [...new Set(hosts)].sort(),
-    ...(block.signIn !== undefined && { signIn: { ...block.signIn } }),
+    ...signInOf(block.signIn),
     ...(block.headers !== undefined && { headers: { ...block.headers } }),
     ...(block.source !== undefined && { source: structuredClone(block.source) }),
     ...(server !== undefined && { server }),

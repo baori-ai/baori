@@ -36,9 +36,21 @@ func (e *Executor) send(
 	ctx context.Context, signIn *SignIn, tool connections.Tool, connection connections.Connection, address string,
 	body []byte,
 ) (any, error) {
+	renewed := false
 	for attempt := 0; ; attempt++ {
 		e.count(func(t *Tally) { t.Calls++ })
 		answer, retryAfter, err := e.once(ctx, signIn, tool, connection, address, body)
+		var refused *unauthorized
+		if errors.As(err, &refused) {
+			if renewed {
+				return nil, signIn.Refuse(refused.request)
+			}
+			renewed = true
+			if err := signIn.Renew(ctx, refused.request); err != nil {
+				return nil, err
+			}
+			continue
+		}
 		if retryAfter < 0 || attempt >= e.retries() {
 			return answer, err
 		}
@@ -60,10 +72,6 @@ func (e *Executor) once(
 	}
 	bounded, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	header, value, err := signIn.Header(bounded)
-	if err != nil {
-		return nil, -1, err
-	}
 	request, err := http.NewRequestWithContext(bounded, tool.Method, address, bytes.NewReader(body))
 	if err != nil {
 		return nil, -1, fmt.Errorf("connection %s: the request cannot be made", tool.Connection)
@@ -71,7 +79,9 @@ func (e *Executor) once(
 	for name, fixed := range connection.Headers {
 		request.Header.Set(name, fixed)
 	}
-	request.Header.Set(header, value)
+	if err := signIn.Sign(request); err != nil {
+		return nil, -1, err
+	}
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}
@@ -80,14 +90,30 @@ func (e *Executor) once(
 		return nil, -1, fmt.Errorf("connection %s: %w", tool.Connection, err)
 	}
 	if err != nil {
-		if bounded.Err() != nil && ctx.Err() == nil {
-			e.count(func(t *Tally) { t.Timeouts++ })
-			return nil, time.Second, fmt.Errorf("connection %s: the call took longer than %s", tool.Connection, timeout)
-		}
-		return nil, time.Second, fmt.Errorf("connection %s: the call did not answer: %w", tool.Connection, err)
+		return nil, time.Second, e.unanswered(ctx, bounded, tool.Connection, timeout, err)
 	}
 	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode == http.StatusUnauthorized && signIn.person() {
+		return nil, -1, &unauthorized{request: request}
+	}
 	return e.answerOf(tool, response)
+}
+
+func (e *Executor) unanswered(ctx, bounded context.Context, connection string, timeout time.Duration, err error) error {
+	if bounded.Err() != nil && ctx.Err() == nil {
+		e.count(func(t *Tally) { t.Timeouts++ })
+		return fmt.Errorf("connection %s: the call took longer than %s", connection, timeout)
+	}
+	return fmt.Errorf("connection %s: the call did not answer: %w", connection, err)
+}
+
+// unauthorized is a 401 to a person's read, which is renewed once and sent again.
+type unauthorized struct {
+	request *http.Request
+}
+
+func (u *unauthorized) Error() string {
+	return "the far side refused the sign-in (401)"
 }
 
 // follow sends a request and follows a redirect to another of the connection's hosts as a plain GET with no

@@ -75,7 +75,7 @@ func TestFR18ARedirectToADeclaredHostIsFollowedWithoutTheCredential(t *testing.T
 	if got[connector.FieldContent] != "# Returns\n" || got[connector.FieldMediaType] != "text/markdown" {
 		t.Fatalf("want the text and its media type, got %v", got)
 	}
-	if doer.sent[1].URL.Path != "/files/a b" || doer.sent[2].Header.Get("Authorization") != "" {
+	if doer.sent[0].URL.Path != "/files/a b" || doer.sent[1].Header.Get("Authorization") != "" {
 		t.Fatalf("want the path filled and the download sent with no credential")
 	}
 }

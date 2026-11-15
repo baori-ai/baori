@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
+	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
 // Name is the driver name the Postgres store's memory records declare.
@@ -22,6 +23,7 @@ const Name = "postgres"
 // Store is the Postgres store, known by its connection name.
 type Store struct {
 	*sqlstore.Store
+	*tokens.SQL
 	connection string
 }
 
@@ -60,7 +62,7 @@ func openWith(ctx context.Context, connection, address string, dial func(pgx.Con
 		_ = db.Close()
 		return nil, err
 	}
-	return &Store{Store: opened, connection: connection}, nil
+	return &Store{Store: opened, SQL: tokens.New(db, true), connection: connection}, nil
 }
 
 // Connection is the connection name the store was opened under.

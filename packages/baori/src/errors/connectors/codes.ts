@@ -49,6 +49,7 @@ export const connectorCodes = [
   'connector-package-operation',
   'connector-package-read',
   'connector-fake-missing',
+  'connector-fake-sign-in',
   'connector-far-side-failed',
   'connector-make-bad-name',
   'connector-make-exists',

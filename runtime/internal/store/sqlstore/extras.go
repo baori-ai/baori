@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
 // sweepBatch bounds how many expired repeat records one read forgets, by the expiry index.
@@ -170,10 +171,13 @@ func BucketSteps(nanos string) []string {
 
 // downOf undoes a schema version, by the version it takes the store back from.
 func downOf(version int) ([]string, bool) {
-	if version != 4 {
-		return nil, false
+	switch version {
+	case 4:
+		return []string{`DROP TABLE IF EXISTS buckets`}, true
+	case 5:
+		return tokens.Down(), true
 	}
-	return []string{`DROP TABLE IF EXISTS buckets`}, true
+	return nil, false
 }
 
 // StepDown takes the schema back one version, in one transaction, so a guard that knows only the version before can

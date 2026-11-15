@@ -1,0 +1,34 @@
+{
+  "driver": "calendar",
+  "kind": "connector",
+  "env": ["CALENDAR_CLIENT_ID", "CALENDAR_CLIENT_SECRET"],
+  "hosts": ["accounts.example.com", "calendar.example.com"],
+  "scopes": ["calendar:read"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "version": "3",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "tools": {
+    "list-events": {
+      "operation": "listEvents",
+      "access": "read",
+      "scopes": ["calendar:read"],
+      "fields": {
+        "maxResults": "public",
+        "items": "internal",
+        "summary": "personal"
+      }
+    }
+  },
+  "signIn": {
+    "kind": "person",
+    "authorize": "https://accounts.example.com/oauth/authorize",
+    "token": "https://accounts.example.com/oauth/token",
+    "revoke": "https://accounts.example.com/oauth/revoke",
+    "scopes": ["https://calendar.example.com/read"],
+    "query": "access_token",
+    "expires": 3600,
+    "endUser": true
+  }
+}

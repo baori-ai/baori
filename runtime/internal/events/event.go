@@ -4,6 +4,7 @@ package events
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -78,6 +79,31 @@ func (a Actor) OrNone() Actor {
 		return Actor{Kind: ActorNone}
 	}
 	return a
+}
+
+// Person gives the name of an actor that is a person, a caller with a named key, and nothing for any other kind.
+func (a Actor) Person() string {
+	if a.Kind != ActorKey {
+		return ""
+	}
+	return a.Name
+}
+
+// Subject gives the key a person's own records are kept under, the kind and the name, so actors of two kinds with
+// one name never share one; nothing for an actor that is not a person.
+func (a Actor) Subject() string {
+	if a.Person() == "" {
+		return ""
+	}
+	return a.Kind + ":" + a.Name
+}
+
+// SubjectName gives the name a subject was made from, as the person is shown; any other text as it is.
+func SubjectName(subject string) string {
+	if name, ok := strings.CutPrefix(subject, ActorKey+":"); ok {
+		return name
+	}
+	return subject
 }
 
 // Trace is the W3C trace context of an event.

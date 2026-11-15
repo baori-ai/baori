@@ -28,7 +28,11 @@ export function useAnswers(project: string): void {
  * its output schema accepts. A tool of a connector package answers from the fake of its package,
  * which is why that answer comes later.
  */
-export function connectorAnswer(name: string, input: unknown): FakeAnswer | Promise<FakeAnswer> {
+export function connectorAnswer(
+  name: string,
+  input: unknown,
+  person?: string,
+): FakeAnswer | Promise<FakeAnswer> {
   const tool = connectorTool(name)
   const part = name.slice(tool.connection.length + 1)
   const asked = { tool: part, hash: tool.hash, input }
@@ -36,7 +40,13 @@ export function connectorAnswer(name: string, input: unknown): FakeAnswer | Prom
   if (recorded !== undefined) return { output: recorded.answer, source: 'recorded' }
   if (tool.source === 'mcp') throw unrecorded(tool.connection, part)
   if (tool.source === 'package') {
-    return packageAnswer(root, { name, part, tool, input }).then((output) => ({
+    return packageAnswer(root, {
+      name,
+      part,
+      tool,
+      input,
+      ...(person !== undefined && person !== '' && { person }),
+    }).then((output) => ({
       output,
       source: 'fake' as const,
     }))

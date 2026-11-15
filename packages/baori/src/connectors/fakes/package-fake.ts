@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url'
 
 import type { ConnectorTool } from '@baori/contract'
 
-import { fakeMissing, farSideFailed } from '../../errors/connectors/packages.js'
+import { fakeMissing, fakeSignIn, farSideFailed } from '../../errors/connectors/packages.js'
 import { isObject } from '../openapi/schema.js'
 import { toolsOfPackage } from '../package/package-tools.js'
 import { connectorPackages, type ConnectorPackage } from '../package/registry.js'
@@ -14,6 +14,8 @@ export interface Called {
   readonly part: string
   readonly tool: ConnectorTool
   readonly input: unknown
+  /** The run's signed-in person, from the guard's trusted run context, never a token. */
+  readonly person?: string
 }
 
 function packageOf(root: string, { name, tool }: Called): ConnectorPackage | undefined {
@@ -34,8 +36,9 @@ function refused(pack: ConnectorPackage, called: Called, output: unknown): void 
 /**
  * Answers a tool of a connector package on fakes, from the fake module the package names. The
  * package is found by the tool's name and hash among the packages the project depends on, since
- * this process may not read the compiled connections. The fake is given the input and nothing
- * else: no key value is in this process. An answer the tool declares as a failure of the far side
+ * this process may not read the compiled connections. The fake is given the input and, when it takes
+ * a second argument as a per-person fake does, the run's signed-in person; a run with none is
+ * refused. No key or token is in this process. An answer the tool declares as a failure of the far side
  * is a stated failure and never an output.
  */
 export async function packageAnswer(root: string, called: Called): Promise<unknown> {
@@ -45,7 +48,12 @@ export async function packageAnswer(root: string, called: Called): Promise<unkno
   const loaded = (await import(file)) as { default?: unknown }
   const answer = isObject(loaded.default) ? loaded.default[called.part] : undefined
   if (typeof answer !== 'function') throw fakeMissing(pack.name, called.part)
-  const output: unknown = await (answer as (input: unknown) => unknown)(called.input)
+  const perPerson = (answer as (...args: unknown[]) => unknown).length > 1
+  if (perPerson && (called.person ?? '') === '') throw fakeSignIn(called.tool.connection)
+  const asked = answer as (input: unknown, signedIn?: object) => unknown
+  const output: unknown = await (perPerson
+    ? asked(called.input, { person: called.person })
+    : asked(called.input))
   refused(pack, called, output)
   return output
 }

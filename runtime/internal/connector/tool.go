@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/schema"
 )
 
@@ -22,6 +24,23 @@ type operationKey struct{}
 // WithOperation carries the operation id of a write to the executor, which sends it as the vendor's idempotency key.
 func WithOperation(ctx context.Context, operation string) context.Context {
 	return context.WithValue(ctx, operationKey{}, operation)
+}
+
+type actorKey struct{}
+
+// WithActor puts the run's trusted actor on a call's context, in the installation's one tenant, as its subject, so the
+// token a call uses is chosen by the run and never by a step's input, and a run with no person carries none.
+func WithActor(ctx context.Context, actor events.Actor) context.Context {
+	return context.WithValue(ctx, actorKey{}, [2]string{memory.DefaultTenant, actor.Subject()})
+}
+
+// ActorOf gives the tenant and actor a call's context carries, the default tenant and no actor when it carries none.
+func ActorOf(ctx context.Context) (string, string) {
+	held, ok := ctx.Value(actorKey{}).([2]string)
+	if !ok {
+		return memory.DefaultTenant, ""
+	}
+	return held[0], held[1]
 }
 
 // OperationOf gives the operation id a context carries, or nothing.
@@ -40,6 +59,8 @@ type call struct {
 	out       outbound
 	reaskable bool
 	attempts  int
+	signed    *http.Request
+	renewed   bool
 }
 
 func (c *call) write() bool {

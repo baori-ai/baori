@@ -55,6 +55,7 @@
         "tests/*/fixtures/*.ts"
       ],
       "project": ["**/*.ts"],
+      "ignore": ["tests/support/fixtures/calendar/config/connections.ts"],
       "ignoreDependencies": ["@baori/connector-slack", "@baori/model-anthropic"]
     }
   },

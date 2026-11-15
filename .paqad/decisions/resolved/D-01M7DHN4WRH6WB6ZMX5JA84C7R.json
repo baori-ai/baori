@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7DHN4WRH6WB6ZMX5JA84C7R",
+  "category": "intake.requirement",
+  "title": "Where a person and the owner withdraw a sign-in",
+  "context": "The request lets a person withdraw their own sign-in and the owner withdraw anyone's, but names no place for it, and an end user has no command line. It also leaves open what happens to sign-ins when a connection is removed or a tenant is erased, and what the confirmation says when the tool cannot be reached to cancel.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "A person withdraws on the same page their sign-in link opens; the owner withdraws anyone from the command line; removing a connection or erasing a tenant withdraws every sign-in for it; the confirmation says when the tool could not be reached to cancel there too",
+      "one_line_preview": "A person withdraws on the same page their sign-in link opens; the owner withdraws anyone from the command line; removing a connection or erasing a tenant withdraws every sign-in for it; the confirmation says when the tool could not be reached to cancel there too",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Only the owner withdraws, from the command line, at a person's request",
+      "one_line_preview": "Only the owner withdraws, from the command line, at a person's request",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Both withdraw on pages Baori serves, the owner with an owner key",
+      "one_line_preview": "Both withdraw on pages Baori serves, the owner with an owner key",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-14T17:28:34.457Z",
+  "status": "resolved",
+  "change": "01M7DFD65ZN3WQZERR15QBG80R",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 35,
+    "none_reason": "No earlier answer covers where a person or the owner withdraws a tool sign-in."
+  },
+  "chosen": "a",
+  "rationale": "Owner: person on link page, owner from CLI, cascade on connection removal and tenant erase",
+  "resolved_at": "2026-11-14T18:28:23.112Z",
+  "decision_id": "D-01M7DHN4WRH6WB6ZMX5JA84C7R",
+  "fingerprint": "sha256:be49fc68ae0a879fa108a6b806409d61b0279c9970d67e7745970f174b813809",
+  "question": "Where a person and the owner withdraw a sign-in",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7DFD65ZN3WQZERR15QBG80R",
+  "ttl_until": "2026-11-28T17:28:34.457Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T18:28:23.112Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: person on link page, owner from CLI, cascade on connection removal and tenant erase"
+  }
+}
