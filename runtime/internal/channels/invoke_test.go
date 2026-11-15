@@ -15,7 +15,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
-const ownTenant = "11111111-2222-3333-4444-555555555555"
+const (
+	ownTenant   = "11111111-2222-3333-4444-555555555555"
+	lockedField = "email"
+)
 
 var errOutsideHost = errors.New("the host is outside")
 
@@ -68,7 +71,7 @@ func TestAC39AWaitingChannelGetsEveryReplyInItsInvokeAndNoCallOfItsOwn(t *testin
 		{press(channels.PressChange, saraUser), `"id":"note"`},
 		{channels.Press{
 			Kind: channels.PressSubmit, User: saraUser, Approval: firstApproval, Revision: 1,
-			Change: map[string]string{"email": "x"},
+			Change: map[string]string{lockedField: "x"},
 		}, "This field cannot be changed here."},
 	}
 	for _, c := range cases {
@@ -83,16 +86,25 @@ func TestAC39AWaitingChannelGetsEveryReplyInItsInvokeAndNoCallOfItsOwn(t *testin
 	}
 }
 
-func TestAC37APressFromAnotherTenantIsRefusedBeforeTheEngineAnswers(t *testing.T) {
+func TestAC37APressFromAnotherTenantIsRefusedAsOtherTenantBeforeAnyOtherCheck(t *testing.T) {
 	d := newInvokeDesk(t, refundNote())
-	for _, kind := range []string{channels.PressApprove, channels.PressChange} {
-		w := d.answer(press(kind, saraUser), "99999999-2222-3333-4444-555555555555", teams.FakeService)
+	badSubmit := press(channels.PressSubmit, saraUser)
+	badSubmit.Change = map[string]string{lockedField: "x"}
+	for _, p := range []channels.Press{
+		press(channels.PressApprove, saraUser), press(channels.PressChange, saraUser), badSubmit,
+	} {
+		w := d.answer(p, "99999999-2222-3333-4444-555555555555", teams.FakeService)
 		if !strings.Contains(w.Body.String(), "another organisation's Teams") {
-			t.Errorf("%s: got %s, want the reason named to the presser", kind, w.Body.String())
+			t.Errorf("%s: got %s, want the reason named to the presser", p.Kind, w.Body.String())
 		}
 	}
-	if len(d.engine.answers) != 0 || len(d.engine.refusals) != 2 || d.engine.refusals[0].Reason != "other-tenant" {
-		t.Errorf("got %d answers and %+v, want two refusals recorded", len(d.engine.answers), d.engine.refusals)
+	if len(d.engine.answers) != 0 || len(d.engine.refusals) != 3 {
+		t.Fatalf("got %d answers and %+v, want three refusals recorded", len(d.engine.answers), d.engine.refusals)
+	}
+	for _, r := range d.engine.refusals {
+		if r.Reason != "other-tenant" {
+			t.Errorf("a refusal was recorded as %q, want other-tenant", r.Reason)
+		}
 	}
 }
 
