@@ -58,4 +58,4 @@ Checked on Zendesk's own pages on 15 November 2026.
 
 Run `npm test`. It runs the Baori connector suite on this folder and the package's own tests.
 
-More: [the Zendesk page of the Connectors module](../../docs/modules/connectors/zendesk.md).
+More: [the Zendesk page of the Connectors module](../../docs/modules/connectors/features/zendesk/technical.md).
