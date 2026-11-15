@@ -33,7 +33,7 @@ const pulls = [
   {
     number: 12,
     title: 'Fix the checkout button',
-    body: 'Fixes #7.',
+    body: 'Makes the checkout button work again.',
     state: 'open',
     html_url: `https://github.com/${home}/pull/12`,
     user: person('robin-example'),
