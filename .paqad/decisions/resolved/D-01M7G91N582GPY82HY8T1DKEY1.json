@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7G91N582GPY82HY8T1DKEY1",
+  "category": "spec.change",
+  "title": "A delivery where some events cannot start a run",
+  "context": "Part 5. Planning Q20 and the seats. A resent delivery is safe because each event is deduped by its own id, and a repeat already answers the first 202 with the same run ids (D-01M75SRDNQHGPR1B6975JSB092). Open: what the vendor is told when one event in a batch is malformed or cannot be recorded.",
+  "options": [
+    {
+      "option_key": "accept-log-retry-transient",
+      "label": "Start the valid events and answer 202 with their run ids; log malformed or unsubscribed events and start nothing for them; if recording fails for a passing reason answer 503 so the vendor resends and only the missing events start; a delivery no route subscribes to gets 200",
+      "one_line_preview": "Start the valid events and answer 202 with their run ids; log malformed or unsubscribed events and start nothing for them; if recording fails for a passing reason answer 503 so the vendor resends and only the missing events start; a delivery no route subscribes to gets 200",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "accept-log-only",
+      "label": "Always answer 202 with the runs that started and log everything else; never ask for a resend",
+      "one_line_preview": "Always answer 202 with the runs that started and log everything else; never ask for a resend",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "resend-any",
+      "label": "Answer an error asking for a resend whenever any event cannot start",
+      "one_line_preview": "Answer an error asking for a resend whenever any event cannot start",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "accept-log-retry-transient",
+  "created_at": "2026-11-15T18:55:50.440Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "D-01M75SRDNQHGPR1B6975JSB092 answers a repeat; no earlier packet covers a partly failing batch."
+  },
+  "chosen": "accept-log-retry-transient",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:08.313Z",
+  "decision_id": "D-01M7G91N582GPY82HY8T1DKEY1",
+  "fingerprint": "sha256:44cd1efa19a823b0bc3c9b51d1e554f1dfb5fca4835c7508bea05d3a07756a08",
+  "question": "A delivery where some events cannot start a run",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2026-12-15T18:55:50.440Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "accept-log-retry-transient",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:08.313Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}
