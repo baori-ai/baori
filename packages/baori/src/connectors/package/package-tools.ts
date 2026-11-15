@@ -14,6 +14,7 @@ import { digestOf } from '../tool-hash.js'
 import { grantName } from '../tool-name.js'
 import { allowedValues, allowTool } from './package-allow.js'
 import { senderInput } from './package-mail.js'
+import { hasStatements, statementTools } from '../statements/statement-tools.js'
 import { composed } from './package-options.js'
 import { packageRequest } from './package-request.js'
 import { withServer } from './package-server.js'
@@ -147,6 +148,8 @@ export function packageTools(
       const connection = connections.connections[name]
       const pack = byDriver.get(connection?.driver ?? '')
       if (pack === undefined || connection === undefined) return []
+      if (pack.block.statements === true)
+        return hasStatements(connection) ? statementTools(name, connection) : []
       const fromEnv = connection.env.map(({ setting }): [string, null] => [
         setting.split('.')[0] ?? '',
         null,

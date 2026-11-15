@@ -19,6 +19,8 @@ export interface Called {
 }
 
 function packageOf(root: string, { name, tool }: Called): ConnectorPackage | undefined {
+  if (tool.statement !== undefined)
+    return connectorPackages(root).find(({ block }) => block.statements === true)
   return connectorPackages(root).find((pack) =>
     toolsOfPackage(tool.connection, pack).some(
       ([grant, made]) => grant === name && made.hash === tool.hash,
@@ -31,6 +33,13 @@ function refused(pack: ConnectorPackage, called: Called, output: unknown): void 
   if (failed === undefined || !isObject(output)) return
   if (output[failed.field] !== failed.equals) return
   throw farSideFailed(called.name, output[failed.reason])
+}
+
+/** A statement's answer on fakes, from the one statement answer of its package's fake, given the statement's output schema. */
+function statementAnswer(fake: unknown, called: Called): unknown {
+  const answer = isObject(fake) ? fake.statement : undefined
+  if (typeof answer !== 'function') throw fakeMissing(called.tool.connection, called.part)
+  return (answer as (output: unknown, input: unknown) => unknown)(called.tool.output, called.input)
 }
 
 /**
@@ -46,6 +55,7 @@ export async function packageAnswer(root: string, called: Called): Promise<unkno
   if (pack === undefined) throw fakeMissing(called.tool.connection, called.part)
   const file = pathToFileURL(join(pack.folder, pack.block.fake)).href
   const loaded = (await import(file)) as { default?: unknown }
+  if (called.tool.statement !== undefined) return statementAnswer(loaded.default, called)
   const answer = isObject(loaded.default) ? loaded.default[called.part] : undefined
   if (typeof answer !== 'function') throw fakeMissing(pack.name, called.part)
   const perPerson = (answer as (...args: unknown[]) => unknown).length > 1

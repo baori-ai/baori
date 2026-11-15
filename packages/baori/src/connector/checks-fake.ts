@@ -7,6 +7,8 @@ import { checkValue, explain, type ConnectorTool } from '@baori/contract'
 import { setInEnvironment } from '../config.js'
 import { exampleOf } from '../connectors/openapi/example.js'
 import { toolsOfPackage } from '../connectors/package/package-tools.js'
+import { sampleStatementTools } from '../connectors/statements/statement-sample.js'
+import type { ToolEntries } from '../connectors/compile-tools.js'
 import { finding, rules, type Checked, type Finding } from './checks-shape.js'
 import { sourceAnswers } from './checks-source-fake.js'
 import { called, type Call, type Fake } from './fake-call.js'
@@ -90,6 +92,21 @@ function leaks(about: { name: string; tool: string }, text: string, markers: Mar
 
 let runs = 0
 
+function fakeOf(
+  pack: Checked,
+  fake: Record<string, unknown> | undefined,
+  [tool, made]: readonly [string, ConnectorTool],
+): unknown {
+  if (pack.block.statements !== true) return fake?.[tool]
+  const answer = fake?.statement
+  if (typeof answer !== 'function') return undefined
+  return (input: unknown) =>
+    (answer as (output: unknown, given: unknown) => unknown)(made.output, input)
+}
+
+const toolsOf = (pack: Checked): ToolEntries =>
+  pack.block.statements === true ? sampleStatementTools() : toolsOfPackage(pack.block.driver, pack)
+
 /**
  * The checks that run the fake: with a marker set for every env key the package declares, each
  * tool is called with an input its schema accepts, which must give an answer its output schema
@@ -103,10 +120,11 @@ export async function fakeFindings(pack: Checked): Promise<Finding[]> {
     const file = `${pathToFileURL(join(pack.folder, pack.block.fake)).href}?suite=${String(runs)}`
     const loaded = (await import(file)) as { default?: Record<string, unknown> }
     const found: Finding[] = []
-    for (const [grant, made] of toolsOfPackage(pack.block.driver, pack)) {
-      const tool = grant.slice(pack.block.driver.length + 1)
+    for (const [grant, made] of toolsOf(pack)) {
+      const tool = grant.slice(made.connection.length + 1)
       const about = { name: pack.name, tool }
-      const { findings, text } = await toolFindings(about, made, loaded.default?.[tool])
+      const fake = fakeOf(pack, loaded.default, [tool, made])
+      const { findings, text } = await toolFindings(about, made, fake)
       found.push(...findings, ...leaks(about, text, markers))
     }
     return [...found, ...(await sourceAnswers(pack, loaded.default))]
