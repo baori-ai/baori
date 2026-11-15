@@ -46,6 +46,7 @@ type Store struct {
 	vectors    *Vectors
 	meaningOff string
 	sealer     InputSealer
+	fillHook   func(id string)
 }
 
 // ErrWrite marks a write the store could not make. Nothing of it was kept.

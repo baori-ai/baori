@@ -246,27 +246,3 @@ func (s *Store) SearchRuns(q store.RunQuery) (store.RunPage, error) {
 func (s *Store) RunCodes(agents []string) ([]store.CodeCount, error) {
 	return s.searchDB().CodeCounts(s.ctx(), agents)
 }
-
-// FillRuns fills the search columns of up to batch runs stored before version 6, each in its own short transaction,
-// from the run and its stored events, and says how many it filled. Zero means none is left. A run that cannot be read
-// is marked filled with what is known, so one broken run never stops the fill.
-func (s *Store) FillRuns(ctx context.Context, batch int) (int, error) {
-	ids, err := s.searchDB().Unfilled(ctx, batch)
-	if err != nil {
-		return 0, err
-	}
-	for _, id := range ids {
-		run, _, _ := s.LoadRun(id)
-		stored, _ := s.Events(id, 0)
-		row := store.Summarise(run, stored)
-		row.ID = id
-		fill := runsearch.Fill(row)
-		if err := s.tx(ctx, false, func(tx *sql.Tx) error {
-			_, err := tx.ExecContext(ctx, s.q(fill.SQL), fill.Args...)
-			return writeErr(err)
-		}); err != nil {
-			return 0, err
-		}
-	}
-	return len(ids), nil
-}
