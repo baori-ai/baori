@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7F4031FJA7A8C9FWNZWXH68",
+  "category": "intake.requirement",
+  "title": "Zendesk: who learns of a lapsed sign-in, and where",
+  "context": "Zendesk refresh tokens last 30 days by default, and each refresh rotates them. If the sign-in lapses or is withdrawn, triage stops reading real Zendesk tickets until someone signs in again. A: only baori doctor shows it; the operator checks there. B: doctor shows it, and every failed triage call names the lapsed sign-in and how to sign in again; nothing new is built. C: also warn the operator a few days before it lapses; this needs a new scheduled notice, which is outside this change. Recommended: B. It reuses doctor and the existing sign-in error, so the way back reaches whoever runs the project without new machinery.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Only baori doctor shows it; the operator checks there",
+      "one_line_preview": "Only baori doctor shows it; the operator checks there",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Doctor shows it and every failed triage run names it",
+      "one_line_preview": "Doctor shows it and every failed triage run names it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Also warn the operator a few days before it lapses (new scheduled notice)",
+      "one_line_preview": "Also warn the operator a few days before it lapses (new scheduled notice)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "B",
+  "created_at": "2026-11-15T08:08:21.808Z",
+  "status": "resolved",
+  "change": "01M7F2MX57BXZVBKGG84DFED7V",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 39,
+    "none_reason": "No earlier answer covers this Zendesk question. The closest ones (partial scope grants refused at sign-in, Drive's drive.file scope, where sign-ins are withdrawn) settle other questions."
+  },
+  "chosen": "B",
+  "rationale": "Owner chose doctor plus every failed run naming the lapsed sign-in with its address",
+  "resolved_at": "2026-11-15T08:16:19.152Z",
+  "decision_id": "D-01M7F4031FJA7A8C9FWNZWXH68",
+  "fingerprint": "sha256:c8dabdcdc58bd6885bd0f0d290f1b4a739a85de6b876d592508f91fa84cdbae9",
+  "question": "Zendesk: who learns of a lapsed sign-in, and where",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7F2MX57BXZVBKGG84DFED7V",
+  "ttl_until": "2026-11-29T08:08:21.808Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "B",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T08:16:19.152Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose doctor plus every failed run naming the lapsed sign-in with its address"
+  }
+}

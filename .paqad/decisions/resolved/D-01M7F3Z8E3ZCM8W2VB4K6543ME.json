@@ -1,0 +1,66 @@
+{
+  "id": "D-01M7F3Z8E3ZCM8W2VB4K6543ME",
+  "category": "intake.requirement",
+  "title": "Zendesk search-tickets needs the broad read scope: ship it, drop it, or opt in",
+  "context": "Zendesk names no ticket-only scope for its search address. A search tool therefore means the sign-in asks for read, which also lets the connection read users, organizations and settings, beside tickets:read and tickets:write. The owner's request lists search, and the batch rule 'no tool widened beyond its declared scopes' is met when read is declared honestly. A: ship search-tickets, declaring read, and state it on the connection and in the README. B: leave search out, so the connection asks only for tickets:read and tickets:write. C: offer search only on connections that opt in to the wider read access; this needs per-connection scope selection, which does not exist yet, so the change grows. Recommended: A. The owner asked for search, and the wider access is declared and recorded, not hidden.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Ship search-tickets with the read scope, stated clearly on the connection and in the README",
+      "one_line_preview": "Ship search-tickets with the read scope, stated clearly on the connection and in the README",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "Leave search out so the connection asks for ticket access only",
+      "one_line_preview": "Leave search out so the connection asks for ticket access only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Offer search only on connections that opt in to the wider read access (new per-connection scope choice)",
+      "one_line_preview": "Offer search only on connections that opt in to the wider read access (new per-connection scope choice)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Ship search-tickets the best possible way for the user: declare the read scope honestly, force type:ticket into the query, make it easy to use (plain filters such as status, requester, text and recent first rather than raw query syntax), and state the wider access on the connection and in the README",
+      "one_line_preview": "Ship search-tickets the best possible way for the user: declare the read scope honestly, force type:ticket into the query, make it easy to use (plain filters such as status, requester, text and recent first rather than raw query syntax), and state the wider access on the connection and in the README",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-11-15T08:07:54.564Z",
+  "status": "resolved",
+  "change": "01M7F2MX57BXZVBKGG84DFED7V",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 39,
+    "none_reason": "No earlier answer covers this Zendesk question. The closest ones (partial scope grants refused at sign-in, Drive's drive.file scope, where sign-ins are withdrawn) settle other questions."
+  },
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-15T08:16:17.829Z",
+  "decision_id": "D-01M7F3Z8E3ZCM8W2VB4K6543ME",
+  "fingerprint": "sha256:19cb3bccd389a049b0e156511ed6edb68511d9ee9deff5222cbb435917b745e3",
+  "question": "Zendesk search-tickets needs the broad read scope: ship it, drop it, or opt in",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7F2MX57BXZVBKGG84DFED7V",
+  "ttl_until": "2026-11-29T08:07:54.564Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T08:16:17.829Z",
+    "responded_by": "human",
+    "carry_over_scope": "task"
+  }
+}
