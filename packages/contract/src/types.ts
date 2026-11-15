@@ -1406,6 +1406,7 @@ export interface Connection {
   server?: string
   live?: LivePolicy
   mail?: ConnectionMail
+  postgres?: ConnectionPostgres
 }
 /**
  * One setting read from the environment: where it sits, the key name and whether env() gave a fallback. The fallback value itself is never written.
@@ -1515,6 +1516,13 @@ export interface MailEndpoint {
   port: number
   tls: 'implicit' | 'starttls'
 }
+/**
+ * The one database a postgres connection with statements reaches: the host and the port its url must name. The fence dials only this host and port, at any address it answers, public, private or this machine. The url, with its password, is read through env() only.
+ */
+export interface ConnectionPostgres {
+  host: string
+  port: number
+}
 
 /**
  * The project's models, compiled from config/models.ts by the build. Each model name agent.yaml uses maps to an ordered list of pinned provider models, tried in that order, with the connection each is called through and its price. It also holds the prompt text of each AI step. It never holds a key or a value read through env().
@@ -1617,6 +1625,10 @@ export interface Embedding {
  * The sha256 of the canonical JSON of the tool's name, description and schemas.
  */
 export type Hash = string
+/**
+ * The Postgres type of a statement parameter or column.
+ */
+export type SqlType = 'text' | 'integer' | 'bigint' | 'numeric' | 'boolean' | 'date' | 'timestamptz' | 'uuid' | 'jsonb'
 
 /**
  * Every connector tool of the project, compiled by the build from the pinned tool lists of mcp connections, the API descriptions of openapi connections and the connector packages. The compiler, the worker, baori doctor and the guard read this document. It never holds a key, a token or a value read through env().
@@ -1669,6 +1681,7 @@ export interface ConnectorTool {
    */
   path?: string
   request?: Request
+  statement?: Statement
 }
 /**
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
@@ -1761,6 +1774,25 @@ export interface Request {
    * The one reason the guard cannot call the tool live, such as a header parameter. A live run refuses it with this sentence.
    */
   refused?: string
+}
+/**
+ * For a tool of a postgres connection, the one statement it runs: its fixed SQL, its parameters bound in order as $1, $2 and on, its limits and the type of each column it returns. A read runs in a READ ONLY transaction that is always rolled back.
+ */
+export interface Statement {
+  sql: string
+  params: {
+    name: string
+    type: SqlType
+  }[]
+  maxRows: number
+  maxBytes: number
+  /**
+   * The time limit of one call in milliseconds, set with SET LOCAL so it never carries over.
+   */
+  timeout: number
+  columns: {
+    [k: string]: SqlType
+  }
 }
 
 /**
@@ -1868,9 +1900,9 @@ export type ConnectorMetadata = {
    */
   driver: string
   /**
-   * How the guard reaches the far side: https calls to the declared hosts, the default, or mail: SMTP and IMAP over TLS to the hosts and ports each connection names. A mail package declares no hosts and no server.
+   * How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres: the statements each connection declares, run over the Postgres wire protocol at the host and port the connection names. A mail or postgres package declares no hosts and no server.
    */
-  transport?: 'https' | 'mail'
+  transport?: 'https' | 'mail' | 'postgres'
   kind: 'connector'
   /**
    * The names of the env keys the connection reads.
@@ -1923,7 +1955,7 @@ export type ConnectorMetadata = {
    */
   baori: string
   /**
-   * Each tool by name, granted as <connection>/<tool>.
+   * Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements.
    */
   tools: {
     [k: string]: PackageTool
@@ -1935,6 +1967,10 @@ export type ConnectorMetadata = {
     [k: string]: Option
   }
   allowList?: AllowList
+  /**
+   * True for a postgres package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own.
+   */
+  statements?: true
 }
 /**
  * One token scope, in the far side's own words.

@@ -25,8 +25,8 @@
     },
     "transport": {
       "type": "string",
-      "enum": ["https", "mail"],
-      "description": "How the guard reaches the far side: https calls to the declared hosts, the default, or mail: SMTP and IMAP over TLS to the hosts and ports each connection names. A mail package declares no hosts and no server."
+      "enum": ["https", "mail", "postgres"],
+      "description": "How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres: the statements each connection declares, run over the Postgres wire protocol at the host and port the connection names. A mail or postgres package declares no hosts and no server."
     },
     "kind": {
       "const": "connector"
@@ -116,8 +116,7 @@
     },
     "tools": {
       "type": "object",
-      "description": "Each tool by name, granted as <connection>/<tool>.",
-      "minProperties": 1,
+      "description": "Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements.",
       "propertyNames": {
         "pattern": "^[a-z][a-z0-9-]*$",
         "maxLength": 64
@@ -139,6 +138,10 @@
     },
     "allowList": {
       "$ref": "#/$defs/allowList"
+    },
+    "statements": {
+      "const": true,
+      "description": "True for a postgres package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own."
     }
   },
   "allOf": [
@@ -147,7 +150,7 @@
         "required": ["transport"],
         "properties": {
           "transport": {
-            "const": "mail"
+            "enum": ["mail", "postgres"]
           }
         }
       },
@@ -213,6 +216,36 @@
                   }
                 }
               ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["statements"]
+      },
+      "then": {
+        "required": ["transport"],
+        "properties": {
+          "transport": {
+            "const": "postgres"
+          },
+          "tools": {
+            "type": "object",
+            "maxProperties": 0
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "tools": {
+            "type": "object",
+            "minProperties": 1
+          },
+          "transport": {
+            "not": {
+              "const": "postgres"
             }
           }
         }
