@@ -7,18 +7,25 @@ import { after, before, test } from 'node:test'
 import { bin, shopCopy } from './cli-harness.js'
 import { builtText, doctorOf } from './connectors/zendesk-shop.js'
 
-/** Values planted for the env keys of the GitHub package, which no output may name. */
+/** Values planted for the env keys of the four packages, which no output may name. */
 const planted = {
   GITHUB_CLIENT_ID: 'planted-github-client-id-5e2c',
   GITHUB_CLIENT_SECRET: 'planted-github-client-secret-8a1f',
   GITHUB_WEBHOOK_SECRET: 'planted-github-webhook-secret-3d7b',
   MAIL_USERNAME: 'planted-mail-username-4f6d',
   MAIL_PASSWORD: 'planted-mail-password-2c9e',
+  GOOGLE_WORKSPACE_CLIENT_ID: 'planted-workspace-client-id-1a8e',
+  GOOGLE_WORKSPACE_CLIENT_SECRET: 'planted-workspace-client-secret-7c3d',
   ORDERS_DATABASE_URL:
     'postgres://ann:planted-postgres-password-6b1e@db.internal.example:5432/shop',
 }
 
-const github = `  github: {
+const github = `  workspace: {
+    driver: 'google-workspace',
+    clientId: env('GOOGLE_WORKSPACE_CLIENT_ID'),
+    clientSecret: env('GOOGLE_WORKSPACE_CLIENT_SECRET'),
+  },
+  github: {
     driver: 'github',
     clientId: env('GITHUB_CLIENT_ID'),
     clientSecret: env('GITHUB_CLIENT_SECRET'),
@@ -59,6 +66,7 @@ before(() => {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
     dependencies: Record<string, string>
   }
+  manifest.dependencies['@baori/connector-google-workspace'] = '*'
   manifest.dependencies['@baori/connector-github'] = '*'
   manifest.dependencies['@baori/connector-email'] = '*'
   manifest.dependencies['@baori/connector-postgres'] = '*'
@@ -110,5 +118,21 @@ void test('AC-52: no planted Postgres url or password appears in compiled output
   for (const value of [planted.ORDERS_DATABASE_URL, 'planted-postgres-password-6b1e']) {
     assert.ok(!text.includes(value), 'a planted Postgres value reached the compiled output')
     assert.ok(!doctor.text.includes(value), 'a planted Postgres value reached the doctor output')
+  }
+})
+
+void test('AC-12: no planted Workspace client id or client secret appears in compiled output, .baori files or doctor output', () => {
+  const text = builtText(root) + printed
+  assert.match(text, /"key": ?"GOOGLE_WORKSPACE_CLIENT_SECRET"/u)
+  assert.ok(text.includes('gmail.googleapis.com'))
+  const env = Object.entries(planted).map(([key, value]) => `${key}=${value}\n`)
+  const doctor = doctorOf(root, env.join(''))
+  assert.match(doctor.text, /workspace \(google-workspace/u)
+  for (const value of [
+    planted.GOOGLE_WORKSPACE_CLIENT_ID,
+    planted.GOOGLE_WORKSPACE_CLIENT_SECRET,
+  ]) {
+    assert.ok(!text.includes(value), 'a planted Workspace value reached the compiled output')
+    assert.ok(!doctor.text.includes(value), 'a planted Workspace value reached the doctor output')
   }
 })
