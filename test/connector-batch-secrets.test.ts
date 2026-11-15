@@ -14,6 +14,8 @@ const planted = {
   GITHUB_WEBHOOK_SECRET: 'planted-github-webhook-secret-3d7b',
   MAIL_USERNAME: 'planted-mail-username-4f6d',
   MAIL_PASSWORD: 'planted-mail-password-2c9e',
+  ORDERS_DATABASE_URL:
+    'postgres://ann:planted-postgres-password-6b1e@db.internal.example:5432/shop',
 }
 
 const github = `  github: {
@@ -30,6 +32,23 @@ const github = `  github: {
     password: env('MAIL_PASSWORD'),
     from: 'desk@example.com',
   },
+  orders: {
+    driver: 'postgres',
+    url: env('ORDERS_DATABASE_URL'),
+    host: 'db.internal.example',
+    port: 5432,
+    statements: {
+      'find-orders': {
+        access: 'read',
+        sql: 'SELECT id FROM orders WHERE status = $1',
+        params: [{ name: 'status', type: 'text' }],
+        maxRows: 10,
+        maxBytes: 4096,
+        timeout: '5s',
+        columns: { id: { type: 'bigint', dataClass: 'public' } },
+      },
+    },
+  },
 `
 
 let root = ''
@@ -42,6 +61,7 @@ before(() => {
   }
   manifest.dependencies['@baori/connector-github'] = '*'
   manifest.dependencies['@baori/connector-email'] = '*'
+  manifest.dependencies['@baori/connector-postgres'] = '*'
   writeFileSync(join(root, 'package.json'), JSON.stringify(manifest, null, 2))
   const connections = join(root, 'config', 'connections.ts')
   const text = readFileSync(connections, 'utf8')
@@ -77,5 +97,18 @@ void test('AC-36: no planted mail username or password appears in compiled outpu
   for (const value of [planted.MAIL_USERNAME, planted.MAIL_PASSWORD]) {
     assert.ok(!text.includes(value), 'a planted mail value reached the compiled output')
     assert.ok(!doctor.text.includes(value), 'a planted mail value reached the doctor output')
+  }
+})
+
+void test('AC-52: no planted Postgres url or password appears in compiled output, .baori files or doctor output', () => {
+  const text = builtText(root) + printed
+  assert.match(text, /"key": ?"ORDERS_DATABASE_URL"/u)
+  assert.match(text, /SELECT id FROM orders WHERE status = \$1/u)
+  const env = Object.entries(planted).map(([key, value]) => `${key}=${value}\n`)
+  const doctor = doctorOf(root, env.join(''))
+  assert.match(doctor.text, /orders \(postgres/u)
+  for (const value of [planted.ORDERS_DATABASE_URL, 'planted-postgres-password-6b1e']) {
+    assert.ok(!text.includes(value), 'a planted Postgres value reached the compiled output')
+    assert.ok(!doctor.text.includes(value), 'a planted Postgres value reached the doctor output')
   }
 })
