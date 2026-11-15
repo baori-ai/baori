@@ -1,0 +1,57 @@
+package sqlstore_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
+)
+
+const filledAgent = "refund"
+
+func TestAC22RunsStoredBeforeVersionSixAreFilledInBatchesAndThenFound(t *testing.T) {
+	s := open(t)
+	defer func() { _ = s.Close() }()
+	unfilled(t, s)
+	if page, _ := s.SearchRuns(store.RunQuery{Agent: filledAgent}); len(page.Runs) != 0 {
+		t.Fatalf("an unfilled run was found by its agent: %v", page.Runs)
+	}
+	for _, want := range []int{2, 1, 0} {
+		if filled, err := s.FillRuns(context.Background(), 2); err != nil || filled != want {
+			t.Fatalf("filled %d (%v), want %d", filled, err, want)
+		}
+	}
+	page, err := s.SearchRuns(store.RunQuery{Agent: filledAgent, Code: "model-refused"})
+	if err != nil || len(page.Runs) != 3 || page.Runs[0].Cost.Amount != 0.5 || page.Runs[0].Finished.IsZero() {
+		t.Fatalf("found %+v (%v)", page.Runs, err)
+	}
+}
+
+func unfilled(t *testing.T, s store.Store) {
+	t.Helper()
+	at := events.Stamp{Time: time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC)}
+	for _, id := range []string{"old1", "old2", "old3"} {
+		if err := s.CreateRun(store.Run{ID: id, Agent: filledAgent, Status: store.RunFailed, Created: at.Time}); err != nil {
+			t.Fatal(err)
+		}
+		for _, event := range []store.Event{
+			{Type: events.TypeCustom, Name: events.NameModelAttempt, Timestamp: at, Value: map[string]any{
+				"cost": &events.Cost{Money: &plan.Money{Amount: 0.5, Currency: "EUR"}, TokensIn: 3},
+			}},
+			{Type: events.TypeRunError, Code: "model-refused", Timestamp: at},
+		} {
+			if _, err := s.AppendEvent(id, event); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
+
+func TestFR32AFillOnAClosedStoreFailsAndFillsNothing(t *testing.T) {
+	if filled, err := closed(t).FillRuns(context.Background(), 5); err == nil || filled != 0 {
+		t.Fatalf("filled %d (%v)", filled, err)
+	}
+}

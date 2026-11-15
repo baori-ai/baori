@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7G90V83RK6PXATGJK4RRBMD",
+  "category": "architecture-path",
+  "title": "Existing runs: how they become searchable by error code and cost",
+  "context": "Part 3 adds agent, error code and cost columns on both stores. Runs already stored need them filled from their stored events. The seats require the fill to be resumable and never to hold a long lock that blocks new runs. Planning Q10.",
+  "options": [
+    {
+      "option_key": "background",
+      "label": "Fill existing runs in the background in batches after the new version starts, resumable after a restart; search marks them as still filling until done",
+      "one_line_preview": "Fill existing runs in the background in batches after the new version starts, resumable after a restart; search marks them as still filling until done",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "at-start",
+      "label": "Fill them all in the version 6 step before the guard serves, however long it takes",
+      "one_line_preview": "Fill them all in the version 6 step before the guard serves, however long it takes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "new-only",
+      "label": "Only runs that end after the upgrade are searchable by code and cost",
+      "one_line_preview": "Only runs that end after the upgrade are searchable by code and cost",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "background",
+  "created_at": "2026-11-15T18:55:23.907Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "No earlier packet in the listed titles asks this question for traces, run cost, run search, evals or filling stored runs; the store and memory rulings answer other questions."
+  },
+  "chosen": "background",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:06.528Z",
+  "decision_id": "D-01M7G90V83RK6PXATGJK4RRBMD",
+  "fingerprint": "sha256:9dbce693164e301a14075d24825bbceac6e031ae96feadb483ab26f523c162f3",
+  "question": "Existing runs: how they become searchable by error code and cost",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2027-02-13T18:55:23.907Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "background",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:06.528Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}

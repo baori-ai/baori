@@ -18,7 +18,7 @@ func TestTD01M75WA8Y1Ac31TheDownMigrationRemovesTheBucketsSoAnOlderGuardOpensThe
 	if taken, err := s.TakeToken(take); !taken.OK || err != nil {
 		t.Fatalf("a take at version 4 gave %+v and %v", taken, err)
 	}
-	for range 2 {
+	for range 3 {
 		if err := s.StepDown(ctx); err != nil {
 			t.Fatalf("stepping down: %v", err)
 		}
@@ -59,8 +59,10 @@ func TestAC62TheDownMigrationFromFiveRemovesTheSignInsSoAnOlderGuardOpensTheStor
 	if err := s.SaveSignIn(store.SignIn{Connection: "c", Tenant: "t", Actor: "a", Sealed: "x"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.StepDown(ctx); err != nil {
-		t.Fatalf("stepping down: %v", err)
+	for range 2 {
+		if err := s.StepDown(ctx); err != nil {
+			t.Fatalf("stepping down: %v", err)
+		}
 	}
 	if _, err := s.ReadSignIn("c", "t", "a"); err == nil {
 		t.Error("the sign-ins outlived the step down")
