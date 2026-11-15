@@ -1,0 +1,8 @@
+{
+  "type": "CUSTOM",
+  "timestamp": 1793714400000,
+  "runId": "run_1",
+  "seq": 12,
+  "name": "eval.scored",
+  "value": { "name": "reply-tone", "score": 0.92, "threshold": 0.8 }
+}

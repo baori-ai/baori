@@ -988,6 +988,7 @@ export type Custom = {
     | 'memory.forgotten'
     | 'knowledge.searched'
     | 'knowledge.synced'
+    | 'eval.scored'
   value: {
     [k: string]: unknown
   }
@@ -3087,6 +3088,7 @@ export const customEventNames = [
   'memory.forgotten',
   'knowledge.searched',
   'knowledge.synced',
+  'eval.scored',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]
