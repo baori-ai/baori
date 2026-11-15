@@ -15,9 +15,10 @@ import (
 
 // The schemes a connection may name.
 const (
-	SchemeStripe = "stripe"
-	SchemeSlack  = "slack"
-	SchemeHMAC   = "hmac-sha256"
+	SchemeStripe  = "stripe"
+	SchemeSlack   = "slack"
+	SchemeHMAC    = "hmac-sha256"
+	SchemeHubSpot = "hubspot-v3"
 )
 
 // Tolerance is how far a delivery's timestamp may be from now, either way, when a route states none.
@@ -31,9 +32,12 @@ const Refused = "This delivery could not be verified. Check that the sender sign
 var ErrRefused = errors.New("the delivery could not be verified")
 
 // Request is what a delivery is verified from. Headers name the hmac-sha256 scheme's headers and encoding; an empty
-// one takes the Zendesk default.
+// one takes the Zendesk default. Method and URL are the request line the hubspot-v3 scheme signs, the URL built from
+// the guard's configured public address.
 type Request struct {
 	Scheme    string
+	Method    string
+	URL       string
 	Secret    string
 	Header    http.Header
 	Body      []byte
@@ -62,6 +66,8 @@ func Verify(r Request) error {
 		return verifySlack(r)
 	case SchemeHMAC:
 		return verifyHMAC(r)
+	case SchemeHubSpot:
+		return verifyHubSpot(r)
 	default:
 		return ErrRefused
 	}
@@ -78,15 +84,7 @@ func sign(secret string, parts ...[]byte) []byte {
 // fresh says whether a timestamp, unix seconds or RFC 3339, is within the window around now, both edges included.
 func fresh(stamp string, r Request) bool {
 	at, ok := parseStamp(stamp)
-	if !ok {
-		return false
-	}
-	window := r.Tolerance
-	if window <= 0 {
-		window = Tolerance
-	}
-	gap := r.Now.Sub(at)
-	return gap <= window && gap >= -window
+	return ok && within(at, r)
 }
 
 func parseStamp(stamp string) (time.Time, bool) {
