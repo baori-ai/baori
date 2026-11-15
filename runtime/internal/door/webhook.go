@@ -26,8 +26,8 @@ const (
 )
 
 // Delivery is what the webhook door is shown: the route, the raw body read once, its headers, the time, how to
-// read a signing secret from the guard's environment by its key name, and the request, whose method and address a
-// scheme may sign.
+// read a signing secret from the guard's environment by its key name, the request, whose method and address a
+// scheme may sign, and the published keys the teams scheme checks a token against.
 type Delivery struct {
 	Route   entries.Route
 	Header  http.Header
@@ -35,6 +35,7 @@ type Delivery struct {
 	Now     time.Time
 	Env     func(string) string
 	Request *http.Request
+	Keys    signing.TeamsKeys
 }
 
 // Received is the door's answer to a delivery. A status of 0 lets it start a run, answer Slack's challenge, or answer
@@ -96,7 +97,7 @@ func (d *Door) Verify(delivery Delivery) Received {
 	method, address := d.requestLine(delivery.Request)
 	err := signing.Verify(signing.Request{
 		Scheme: signed.Scheme, Secret: secret, Header: delivery.Header, Body: delivery.Body, Now: delivery.Now,
-		Method: method, URL: address,
+		Method: method, URL: address, Keys: delivery.Keys,
 		Tolerance: time.Duration(signed.Tolerance) * time.Second,
 		Headers: signing.Headers{
 			Signature: signed.SignatureHeader, Timestamp: signed.TimestampHeader, Encoding: signed.Encoding,

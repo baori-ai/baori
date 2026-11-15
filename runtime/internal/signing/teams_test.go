@@ -130,3 +130,29 @@ func TestAC37MicrosoftsPublishedKeysAreReadByIDWithTheirEndorsements(t *testing.
 		t.Fatalf("a broken key set: %v", err)
 	}
 }
+
+func TestAC42ATeamsAnswerIsTakenOnlyWhenItsReplyAddressIsTheTokens(t *testing.T) {
+	key, now := teamsKey(t), time.Unix(1793714400, 0)
+	header := bearer(t, key, claimsAt(now))
+	request := func(body string) signing.Request {
+		return signing.Request{
+			Scheme: signing.SchemeTeams, Secret: botApp, Header: header, Body: []byte(body), Now: now,
+			Keys: keysOf(key, "msteams"),
+		}
+	}
+	if err := signing.Verify(request(`{"serviceUrl":"https://SMBA.trafficmanager.net/emea"}`)); err != nil {
+		t.Fatalf("got %v, want the token's own address taken", err)
+	}
+	for name, body := range map[string]string{
+		"another address": `{"serviceUrl":"https://evil.example/emea/"}`, "no address": `{}`, "not json": `x`,
+	} {
+		if err := signing.Verify(request(body)); !errors.Is(err, signing.ErrRefused) {
+			t.Errorf("%s: got %v, want refused", name, err)
+		}
+	}
+	forged := request(`{"serviceUrl":"` + serviceURL + `"}`)
+	forged.Keys = keysOf(teamsKey(t), "msteams")
+	if err := signing.Verify(forged); !errors.Is(err, signing.ErrRefused) {
+		t.Errorf("got %v, want a token under another key refused", err)
+	}
+}
