@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"os"
 	"slices"
 	"testing"
 
@@ -104,5 +105,24 @@ func TestAC50AnyOtherConnectionNamingLoopbackIsStillRefused(t *testing.T) {
 	}
 	if !errors.Is(err, connections.ErrFenced) || len(dialer.dialed) != 0 {
 		t.Fatalf("an http connection naming loopback stays refused, got %v and %v", err, dialer.dialed)
+	}
+}
+
+func TestAC49TheGuardLoadsAStorePostgresConnectionBesideOneWithStatements(t *testing.T) {
+	file := t.TempDir() + "/connections.json"
+	held := `{"format":1,"connections":{` +
+		`"store":{"driver":"postgres","settings":{},"env":[{"setting":"url","key":"STORE_URL","fallback":false}]},` +
+		`"orders":{"driver":"postgres","settings":{"host":"10.0.0.5","port":6432},` +
+		`"env":[{"setting":"url","key":"ORDERS_URL","fallback":false}],"hosts":["10.0.0.5"],` +
+		`"postgres":{"host":"10.0.0.5","port":6432}}}}`
+	if err := os.WriteFile(file, []byte(held), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	table, err := connections.Load(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if table.Connections["store"].Postgres != nil || table.Connections[dbConn].Postgres.Port != 6432 {
+		t.Fatalf("the store connection stays a store and the statements one names its database, got %+v", table)
 	}
 }
