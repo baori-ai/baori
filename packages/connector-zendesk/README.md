@@ -4,7 +4,13 @@ The Zendesk connector for Baori. It is data: the baori block of package.json dec
 
 ## Install
 
-It is a workspace of this repository. In a project, add it to `dependencies` and name a connection of driver `zendesk`:
+It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it:
+
+```sh
+npm install
+```
+
+Then name a connection of driver `zendesk`:
 
 ```ts
 import { defineConnections, env } from 'baori'
