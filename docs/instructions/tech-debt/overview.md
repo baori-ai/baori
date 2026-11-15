@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7HC2N4Q6S8V0X2Z4B6D8F0H](TD-01M7HC2N4Q6S8V0X2Z4B6D8F0H.md) (gap, low): A HubSpot delivery of several events starts one run that follows the first event
 - [TD-01M7GQ4K8Y1C4E7G9J2M5Q8T0W](TD-01M7GQ4K8Y1C4E7G9J2M5Q8T0W.md) (gap, low): A live connector call is reported as a guard log record, not a run event
 - [TD-01M7GQ4JRX3D9F6H0K2M5P8S1V](TD-01M7GQ4JRX3D9F6H0K2M5P8S1V.md) (gap, low): The build's MCP pin call does not cross the fence
 - [TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA](TD-01M7GQ4J2T8B5M0R7C3Y6N1PZA.md) (follow-up, medium): The live vendor smoke tests have not been run against the vendors
