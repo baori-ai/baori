@@ -1,6 +1,7 @@
 import type { Plan } from '@baori/contract'
 
 import type { ParkedRow, PendingRow, RunRow } from '../state/run-rows.js'
+import type { CodeCount, FoundRun } from '../state/search/run-search.js'
 import type { AgentRow, Reach } from '../state/view-state.js'
 import { bearer } from './key.js'
 import { KeyHold, keyHold } from './key-hold.js'
@@ -71,6 +72,14 @@ export interface Api {
   readonly answer: (id: string, answer: Answer) => Promise<void>
   readonly settle: (runId: string, settlement: Settlement) => Promise<void>
   readonly budget: (runId: string, word: BudgetWord) => Promise<void>
+  readonly search: (query: string) => Promise<RunPage>
+  readonly codes: () => Promise<readonly CodeCount[]>
+}
+
+/** One page of a run search, with the cursor of the next when there is one. */
+export interface RunPage {
+  readonly runs: readonly FoundRun[]
+  readonly next?: string
 }
 
 const refusalOf = async (response: Response): Promise<string> => {
@@ -108,6 +117,8 @@ export function createApi(transport: Transport, hold: KeyHold = new KeyHold()): 
     agents: () => call<AgentsAnswer>('/api/agents'),
     agent: (name) => call<AgentAnswer>(`/api/agents/${encodeURIComponent(name)}`),
     runs: async () => (await call<{ runs: readonly RunRow[] }>('/api/runs')).runs,
+    search: (query) => call<RunPage>(`/api/runs?${query}`),
+    codes: async () => (await call<{ codes: readonly CodeCount[] }>('/api/runs/codes')).codes,
     run: (id) => call<RunAnswer>(`/api/runs/${encodeURIComponent(id)}`),
     approvals: async () =>
       (await call<{ approvals: readonly PendingRow[] }>('/api/approvals')).approvals,
