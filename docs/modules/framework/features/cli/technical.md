@@ -30,6 +30,8 @@ Building a project runs its code in the calling process with the person's whole 
 
 `dev.liveTools` in `baori.config.ts` is the setting that lets `baori dev --live` call connector tools live: `liveStart` in `src/cli/dev/live.ts` then passes `--mode live`, requires every granted connection green and prints the guard's answer for each granted tool. Without it `dev --live` keeps the tools on fakes.
 
+Acme Shop's `zendesk-tickets` connection is a connector package connection of driver `zendesk`: `site` `acme-shop.zendesk.com` and `clientId` and `clientSecret` through `env('ZENDESK_CLIENT_ID')` and `env('ZENDESK_CLIENT_SECRET')`, so `.env.example` gains those two keys and `baori doctor` shows them grey until set. A package option such as Zendesk's `statuses` is a plain setting on the connection, never read through `env()`: `src/connectors/package/package-options.ts` narrows the named tool field's enum to the listed values, or to the option's default, and an empty list or an unknown value stops the build with `connection-bad-setting` naming the connection and the value. See [Zendesk tickets](../../../connectors/features/zendesk/api.md).
+
 `baori doctor` prints `Tools, as the guard calls them in a live run:` and one line per granted tool, `● live-callable <tool> (reaches <hosts>)` or `○ not live-callable <tool>: <reason>`, read from `guard tools` (`src/cli/doctor/doctor-tools.ts`), and a connector connection's note reads `ready, and baori doctor lists which of its tools a live run calls`. The user guide is [Running connectors live](../../../../instructions/connectors/live.md).
 
 ## Dev

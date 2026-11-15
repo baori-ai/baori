@@ -139,7 +139,7 @@ On fakes a tool answers with example values its output schema accepts, the same 
 
 ## Layer three: a connector package
 
-A connector package is data. Its `package.json` declares its hosts, its env key names, its scopes and each tool with read or write and a data class per field. It holds no call code and never reads a key. Two are built: [Stripe](../../../packages/connector-stripe/README.md) and [Slack](../../../packages/connector-slack/README.md).
+A connector package is data. Its `package.json` declares its hosts, its env key names, its scopes and each tool with read or write and a data class per field. It holds no call code and never reads a key. Two are built: [Stripe](../../../packages/connector-stripe/README.md) and [Slack](../../../packages/connector-slack/README.md). Every first-party package, the source packages and [Zendesk](../../modules/connectors/features/zendesk/technical.md) included, is listed in the [Connectors module](../../modules/connectors/index/summary.md).
 
 ```ts
 stripe: { driver: 'stripe', key: env('STRIPE_API_KEY') },
