@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7HQ1A2B3C4D5E6F7G8H9J0S](TD-01M7HQ1A2B3C4D5E6F7G8H9J0S.md) (gap, low): A Postgres write statement with no parameters goes over the simple protocol
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0R](TD-01M7HQ1A2B3C4D5E6F7G8H9J0R.md) (gap, low): IMAP search values and credentials outside ASCII are refused
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0Q](TD-01M7HQ1A2B3C4D5E6F7G8H9J0Q.md) (follow-up, medium): XOAUTH2 sign-in for the email connector
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0P](TD-01M7HQ1A2B3C4D5E6F7G8H9J0P.md) (gap, low): A GitHub OAuth app without expiring tokens lapses the sign-in after 8 hours
@@ -108,13 +109,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 105 open, 83 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 106 open, 83 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | --- | --- |
 | high | 0 |
 | medium | 20 |
-| low | 85 |
+| low | 86 |
 
 ## Re-rated as features
 

@@ -1,0 +1,66 @@
+{
+  "id": "D-01M7FQ248C345J75P45NASSZ2Q",
+  "category": "intake.requirement",
+  "title": "Postgres: how a connection may reach a database on a private network",
+  "context": "Customer databases usually sit on a private company network, which the connection safety fence refuses today. Without a rule the Postgres connection cannot reach most real databases; loosening the fence for every connection would let an attacker reach internal systems. The same machine (loopback) stays refused in live runs under D-01M7D1VMN5C6DEMHJ8CWRFZGXE whatever is chosen here. Raised by the chief architect and the security auditor.",
+  "options": [
+    {
+      "option_key": "declared-exact",
+      "label": "Allow a private address only when the developer declares that exact host and port on the Postgres connection; the same machine stays blocked",
+      "one_line_preview": "Allow a private address only when the developer declares that exact host and port on the Postgres connection; the same machine stays blocked",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "all-private",
+      "label": "Allow private addresses for every Postgres connection",
+      "one_line_preview": "Allow private addresses for every Postgres connection",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "public-only",
+      "label": "Keep blocking private addresses; the database must be on a public address",
+      "one_line_preview": "Keep blocking private addresses; the database must be on a public address",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Any address, public, private or the same machine (localhost): the host can sit anywhere. Owner confirmed localhost too, narrowing D-01M7D1VMN5C6DEMHJ8CWRFZGXE for Postgres connections only; the declared host and port still bind the dial.",
+      "one_line_preview": "Any address, public, private or the same machine (localhost): the host can sit anywhere. Owner confirmed localhost too, narrowing D-01M7D1VMN5C6DEMHJ8CWRFZGXE for Postgres connections only; the declared host and port still bind the dial.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "declared-exact",
+  "created_at": "2026-11-15T13:41:31.532Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "D-01M7D1VMN5C6DEMHJ8CWRFZGXE settles only the same machine (loopback); no earlier answer covers other private addresses for a database connection."
+  },
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-11-15T13:59:04.666Z",
+  "decision_id": "D-01M7FQ248C345J75P45NASSZ2Q",
+  "fingerprint": "sha256:2f8eb3b9657581afab790225ad4fce4bc5d43d1ef8bb8998661af251b94ed896",
+  "question": "Postgres: how a connection may reach a database on a private network",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:41:31.532Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:59:04.666Z",
+    "responded_by": "human",
+    "carry_over_scope": "task"
+  }
+}
