@@ -6,6 +6,7 @@ import { accessOf } from '../../entries/group.js'
 import { parseRepeatWindow } from '../../entries/rate-limit.js'
 import { checkSchedule, scheduleWords } from '../../entries/Schedule.js'
 import type { Project } from '../../project/load-project.js'
+import { routeEvents } from './route-events.js'
 import type { FoundRoute } from './run-entries.js'
 
 /** How a route is named in a sentence: its kind, its agent and its file. */
@@ -33,7 +34,10 @@ function scheduleOf(route: FoundRoute): Pick<Route, 'schedule'> {
 const TOLERANCE = 300 as const
 
 /** A webhook's signing, copied from its connection: names only, never the secret's value. */
-function signingOf(project: Project, route: FoundRoute): Pick<Route, 'source' | 'signing'> {
+function signingOf(
+  project: Project,
+  route: FoundRoute,
+): Pick<Route, 'source' | 'signing' | 'events'> {
   if (route.kind !== 'webhook') return {}
   const where = routeWhere(route)
   const connection = route.signedWith
@@ -45,12 +49,13 @@ function signingOf(project: Project, route: FoundRoute): Pick<Route, 'source' | 
   if (compiled.signing === undefined) {
     throw webhookConnection(where, connection, `whose driver ${compiled.driver} does not sign`)
   }
-  const { scheme, secret, deliveryId, ...headers } = compiled.signing
+  const { scheme, secret, deliveryId, events, ...headers } = compiled.signing
   if (scheme === 'teams') {
     throw webhookConnection(where, connection, 'whose Teams token signs approval answers only')
   }
   const signing = { scheme, connection, secret, tolerance: TOLERANCE, deliveryId, ...headers }
-  return { source: route.source ?? '', signing }
+  const subscribed = routeEvents({ where, connection, declared: events, route })
+  return { source: route.source ?? '', signing, ...subscribed }
 }
 
 function repeatOf(route: FoundRoute): Pick<Route, 'repeatWindow'> {
@@ -64,7 +69,7 @@ export function routeOf(project: Project, route: FoundRoute): Route {
   const module = project.moduleOf(route.agent)
   const prefix = route.kind === 'webhook' ? undefined : route.group?.prefix
   const schedule = scheduleOf(route)
-  const { source, signing } = signingOf(project, route)
+  const { source, signing, events } = signingOf(project, route)
   return {
     kind: route.kind as Route['kind'],
     ...(source === undefined ? {} : { source }),
@@ -77,6 +82,7 @@ export function routeOf(project: Project, route: FoundRoute): Route {
     ...accessOf(route, routeWhere(route)),
     ...schedule,
     ...(signing === undefined ? {} : { signing }),
+    ...(events === undefined ? {} : { events }),
     ...repeatOf(route),
   }
 }

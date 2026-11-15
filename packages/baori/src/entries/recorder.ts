@@ -38,6 +38,8 @@ export interface Recorded {
   readonly schedule?: ScheduleDraft
   readonly source?: string
   signedWith?: string
+  /** For a webhook: the events it subscribes to with .on, each starting its own run. */
+  on?: string[]
   repeatWindow?: string
   open: boolean
 }
