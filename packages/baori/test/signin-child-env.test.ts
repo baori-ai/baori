@@ -17,16 +17,22 @@ const zendesk = {
   ZENDESK_ACCESS_TOKEN: 'canary-zendesk-access-token-6c4a',
   ZENDESK_REFRESH_TOKEN: 'canary-zendesk-refresh-token-0f9e',
 }
+const hubspot = {
+  HUBSPOT_CLIENT_ID: 'canary-hubspot-client-id-2f8a',
+  HUBSPOT_CLIENT_SECRET: 'canary-hubspot-client-secret-7b3c',
+  HUBSPOT_ACCESS_TOKEN: 'canary-hubspot-access-token-4e9d',
+  HUBSPOT_REFRESH_TOKEN: 'canary-hubspot-refresh-token-1a6f',
+}
 let worker: RunningWorker
 
 before(async () => {
-  Object.assign(process.env, canaries, zendesk)
+  Object.assign(process.env, canaries, zendesk, hubspot)
   worker = await startShop()
 })
 
 after(async () => {
   await worker.stop()
-  for (const key of Object.keys({ ...canaries, ...zendesk }))
+  for (const key of Object.keys({ ...canaries, ...zendesk, ...hubspot }))
     Reflect.deleteProperty(process.env, key)
 })
 
@@ -44,4 +50,12 @@ void test('AC-31: the sealed child sees none of the planted Zendesk client secre
   assert.deepEqual(Object.keys(output.env), ['TMPDIR'])
   const told = JSON.stringify(raw.json)
   for (const value of Object.values(zendesk)) assert.equal(told.includes(value), false, value)
+})
+
+void test('AC-19: the sealed child sees none of the planted HubSpot client secret or tokens', async () => {
+  const raw = await post(worker, '/execute', { path: 'reports', input: {}, context })
+  const output = raw.json.output as { env: Record<string, unknown> }
+  assert.deepEqual(Object.keys(output.env), ['TMPDIR'])
+  const told = JSON.stringify(raw.json)
+  for (const value of Object.values(hubspot)) assert.equal(told.includes(value), false, value)
 })

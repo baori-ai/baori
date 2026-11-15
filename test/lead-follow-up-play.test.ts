@@ -142,3 +142,19 @@ void test('AC-25: a signed contact event starts one run for its contact, and a t
   const wrong = signedDelivery(base, events, 'not-the-client-secret')
   assert.equal((await fetch(wrong.url, wrong.init)).status, 401)
 })
+
+void test('AC-22: a signed delivery of two contact events starts one run, which follows the first event only', async () => {
+  const events = [
+    { eventId: 7101, portalId: account, objectId: 502, occurredAt: 1767693600000 },
+    { eventId: 7102, portalId: account, objectId: 501, occurredAt: 1767693660000 },
+  ]
+  const signed = signedDelivery(base, events)
+  const answered = await fetch(signed.url, signed.init)
+  assert.equal(answered.status, 202)
+  const { runId } = (await answered.json()) as { runId: string }
+  const first = await lead.until(`${base}/api/runs/${runId}/events`, 1)
+  assert.deepEqual(calls(first), [['hubspot/get-contact', 'executed']])
+  assert.equal((outputOf(first, 'contact') as { id: string }).id, '502')
+  const other = signedDelivery(base, [{ ...events[0], portalId: account + 1 }])
+  assert.equal((await fetch(other.url, other.init)).status, 403)
+})
