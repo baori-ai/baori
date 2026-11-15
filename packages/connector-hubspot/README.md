@@ -6,6 +6,19 @@ The HubSpot connector for Baori. It is data: the `baori` block of package.json d
 
 `npm install @baori/connector-hubspot`, then name a connection with `driver: 'hubspot'` in config/connections.ts, reading `clientId` and `clientSecret` with `env('HUBSPOT_CLIENT_ID')` and `env('HUBSPOT_CLIENT_SECRET')`, and its `account` set to the id of your HubSpot account (its portal id).
 
+```ts
+import { defineConnections, env } from 'baori'
+
+export const connections = defineConnections({
+  hubspot: {
+    driver: 'hubspot',
+    account: '12345678',
+    clientId: env('HUBSPOT_CLIENT_ID'),
+    clientSecret: env('HUBSPOT_CLIENT_SECRET'),
+  },
+})
+```
+
 ## Tools
 
 | Tool              | Access | Scope                      | What it does                                                                                                                                  |
