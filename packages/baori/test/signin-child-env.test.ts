@@ -10,16 +10,24 @@ const canaries = {
   CALENDAR_ACCESS_TOKEN: 'canary-access-token-9f3a',
   CALENDAR_REFRESH_TOKEN: 'canary-refresh-token-41d0',
 }
+const zendesk = {
+  ZENDESK_CLIENT_ID: 'canary-zendesk-client-id-5a2c',
+  ZENDESK_CLIENT_SECRET: 'canary-zendesk-client-secret-8e1f',
+  ZENDESK_WEBHOOK_SECRET: 'canary-zendesk-webhook-secret-3d7b',
+  ZENDESK_ACCESS_TOKEN: 'canary-zendesk-access-token-6c4a',
+  ZENDESK_REFRESH_TOKEN: 'canary-zendesk-refresh-token-0f9e',
+}
 let worker: RunningWorker
 
 before(async () => {
-  Object.assign(process.env, canaries)
+  Object.assign(process.env, canaries, zendesk)
   worker = await startShop()
 })
 
 after(async () => {
   await worker.stop()
-  for (const key of Object.keys(canaries)) Reflect.deleteProperty(process.env, key)
+  for (const key of Object.keys({ ...canaries, ...zendesk }))
+    Reflect.deleteProperty(process.env, key)
 })
 
 void test('AC-12: a step in the sealed child sees no token and no guard key, whatever the parent holds', async () => {
@@ -28,4 +36,12 @@ void test('AC-12: a step in the sealed child sees no token and no guard key, wha
   assert.deepEqual(output.env, { TMPDIR: output.tmpdir })
   const told = JSON.stringify(raw.json)
   for (const value of Object.values(canaries)) assert.equal(told.includes(value), false)
+})
+
+void test('AC-31: the sealed child sees none of the planted Zendesk client secret, tokens or webhook secret', async () => {
+  const raw = await post(worker, '/execute', { path: 'reports', input: {}, context })
+  const output = raw.json.output as { env: Record<string, unknown> }
+  assert.deepEqual(Object.keys(output.env), ['TMPDIR'])
+  const told = JSON.stringify(raw.json)
+  for (const value of Object.values(zendesk)) assert.equal(told.includes(value), false, value)
 })

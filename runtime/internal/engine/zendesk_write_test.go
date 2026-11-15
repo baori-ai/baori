@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"encoding/json"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -19,6 +20,7 @@ const (
 	zendeskName = "zendesk-tickets"
 	deskHost    = "acme.zendesk.test"
 	deskKeyName = "ZENDESK_TEST_KEY"
+	deskKey     = "fake-zendesk-key-planted-31"
 	deskGrants  = `["zendesk-tickets:read","zendesk-tickets:write"]`
 	deskStep    = `"connection":"zendesk-tickets","hosts":["acme.zendesk.test"]`
 	ticketRead  = `{"id":"ticket","kind":"tool","tool":"zendesk-tickets/get-ticket","access":"read",` + deskStep +
@@ -94,7 +96,7 @@ func onZendeskEngine(b *bench) *vendorLive {
 		Env: func(key string) string {
 			if key == deskKeyName {
 				reads.Add(1)
-				return "fake-key"
+				return deskKey
 			}
 			return ""
 		},
@@ -143,6 +145,7 @@ func TestAC19AC20AC22ACommentWithNoFlagIsBoundAndSentAsAnInternalNoteOnceAfterTh
 		expect(t, "status", b.status(runID), store.RunCompleted)
 		expect(t, "write executions", v.vendor.Executed(), 1)
 		expect(t, "sent", asText(t, sentBody(t, v)), `{"ticket":{"comment":{"body":"We are on it","public":false}}}`)
+		expect(t, "AC-31 key in the run's events", strings.Contains(asText(t, b.events(runID)), deskKey), false)
 	})
 }
 

@@ -47,6 +47,9 @@ type zendesk struct {
 	logs     *bytes.Buffer
 	waits    []time.Duration
 	access   string
+	code     string
+	state    string
+	events   []signin.Event
 }
 
 func zendeskTable() *connections.Table {
@@ -86,7 +89,7 @@ func newZendesk(t *testing.T) *zendesk {
 	}
 	z.tokens, err = signin.New(signin.Config{
 		Table: table, Store: storememory.NewSignIns(), Key: memory.Derive(bytes.Repeat([]byte{5}, 32)).SignIn,
-		Env: env, Public: zendeskGuard + "/",
+		Env: env, Public: zendeskGuard + "/", Record: func(event signin.Event) { z.events = append(z.events, event) },
 		Network: func(name string) http.RoundTripper { return table.Network(name, signInFence, 1<<20) },
 	})
 	if err != nil {
@@ -128,6 +131,7 @@ func (z *zendesk) signIn() {
 	}
 	_ = response.Body.Close()
 	back, _ := url.Parse(response.Header.Get("Location"))
+	z.code, z.state = back.Query().Get("code"), back.Query().Get("state")
 	if got := z.tokens.Back(context.Background(), back.Query()); got.Kind != "signed-in" {
 		z.t.Fatalf("the sign-in gave %+v", got)
 	}
