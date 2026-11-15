@@ -25,7 +25,7 @@ Checked on HubSpot's own pages on 15 November 2026.
 
 ## Open points
 
-Each is package data, and `test/connector-hubspot-smoke.test.ts` reports what HubSpot answers on the owner's test account.
+Each is package data, and `test/connector-hubspot-smoke.test.ts` reports what HubSpot answers on the owner's test account. With the four `HUBSPOT_SMOKE_` keys set it renews and reads only; it writes a note, which settles the second point, only with `HUBSPOT_SMOKE_WRITE=1` as well, and it never revokes the sign-in, which the revoke test on the fixture server proves (AC-8).
 
 1. The token path family, 2026-09 or 2026-03.
 2. The notes path `POST /crm/objects/2026-09/notes` is inferred from the contacts and deals pattern, and notes are reached through the contacts and deals scopes; if they need a further scope, that is a new owner decision.

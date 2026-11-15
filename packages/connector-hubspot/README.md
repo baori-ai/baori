@@ -61,7 +61,7 @@ HubSpot signs its events with the app's client secret under the `hubspot-v3` sch
 2. The notes path `POST /crm/objects/2026-09/notes` is inferred from the contacts and deals pattern, and HubSpot lists no notes scope, so notes are reached through the contacts and deals scopes. If notes need more, that is a new owner decision.
 3. Whether the refresh token rotates: it is treated as not rotating, and a refresh token a renewal returns is stored over the old one.
 
-Run `test/connector-hubspot-smoke.test.ts` from the repository with the `HUBSPOT_SMOKE_` env set to settle all three.
+Run `test/connector-hubspot-smoke.test.ts` from the repository with `HUBSPOT_SMOKE_CLIENT_ID`, `HUBSPOT_SMOKE_CLIENT_SECRET`, `HUBSPOT_SMOKE_REFRESH_TOKEN` and `HUBSPOT_SMOKE_CONTACT` set. It renews the sign-in and reads the test contact, and settles the first and third. It writes nothing unless `HUBSPOT_SMOKE_WRITE=1` is set as well; only then does it write a note on the test contact and read it back, which settles the second. It never revokes the sign-in. If it reports that the refresh token rotated, sign in again for a new one.
 
 ## Check it
 

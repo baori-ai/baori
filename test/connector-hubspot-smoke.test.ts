@@ -19,6 +19,16 @@ export function hubspotSmokeOff(env: Env): string | undefined {
   return missing.length > 0 ? `the HubSpot smoke did not run: set ${missing.join(', ')}` : undefined
 }
 
+/** Whether the smoke may write a note on the real account: only with HUBSPOT_SMOKE_WRITE=1. */
+export const smokeWrites = (env: Env): boolean => env.HUBSPOT_SMOKE_WRITE === '1'
+
+void test('AC-33: the HubSpot smoke reads only unless HUBSPOT_SMOKE_WRITE=1 is set as well', () => {
+  const all = Object.fromEntries(needs.map((name) => [name, 'x']))
+  assert.equal(smokeWrites(all), false)
+  assert.equal(smokeWrites({ ...all, HUBSPOT_SMOKE_WRITE: 'yes' }), false)
+  assert.equal(smokeWrites({ ...all, HUBSPOT_SMOKE_WRITE: '1' }), true)
+})
+
 void test('AC-33: the HubSpot smoke skips with no HUBSPOT_SMOKE_ env, and says what to set', (t) => {
   assert.match(hubspotSmokeOff({}) ?? '', /is off: set HUBSPOT_SMOKE_CLIENT_ID, /u)
   const one = { HUBSPOT_SMOKE_CLIENT_ID: 'x' }
@@ -84,7 +94,7 @@ async function noteRoundTrip(tokens: Tokens, contact: string): Promise<string> {
 }
 
 if (hubspotSmokeOff(process.env) === undefined)
-  void test('AC-39: the HubSpot smoke renews, reads a contact, writes and reads a note, revokes, and reports what HubSpot answered', async (t) => {
+  void test('AC-39: the HubSpot smoke renews, reads a contact, writes a note only when asked, and reports what HubSpot answered', async (t) => {
     const env = process.env
     const { family, tokens } = await renew(env)
     t.diagnostic(`token path family that answered: ${family}`)
@@ -94,12 +104,8 @@ if (hubspotSmokeOff(process.env) === undefined)
     const contact = env.HUBSPOT_SMOKE_CONTACT ?? ''
     const read = await fetch(`${api}/crm/objects/2026-09/contacts/${contact}`, bearer(tokens))
     assert.ok(read.ok, `the contact read answered ${String(read.status)}`)
-    t.diagnostic(`notes needed a further scope: ${await noteRoundTrip(tokens, contact)}`)
-    const revoke = form({
-      token: tokens.refresh_token ?? env.HUBSPOT_SMOKE_REFRESH_TOKEN ?? '',
-      client_id: env.HUBSPOT_SMOKE_CLIENT_ID ?? '',
-      client_secret: env.HUBSPOT_SMOKE_CLIENT_SECRET ?? '',
-    })
-    const revoked = await fetch(`${api}/oauth/2026-03/token/revoke`, revoke)
-    t.diagnostic(`the revoke answered ${String(revoked.status)}`)
+    const notes = smokeWrites(env)
+      ? await noteRoundTrip(tokens, contact)
+      : 'not checked: set HUBSPOT_SMOKE_WRITE=1 to write a note on the test contact'
+    t.diagnostic(`notes needed a further scope: ${notes}`)
   })
