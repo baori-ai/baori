@@ -30,6 +30,14 @@ const draft =
   'Hi Robin, thanks for your message. We would be glad to help; shall we set up a short call this week?'
 
 const sent = (seen: readonly StreamEvent[]): number => named(seen, 'write.sent').length
+const subject = 'Thanks for getting in touch'
+
+/** What the send-mail step was given: the subject and body that left, beside the recipient. */
+const sentInput = (seen: readonly StreamEvent[]): { subject?: string; body?: string } | undefined =>
+  (
+    seen.find((event) => event.type === 'STEP_STARTED' && event.stepName === 'sent') as
+      { input?: { subject?: string; body?: string } } | undefined
+  )?.input
 const stopped = (seen: readonly StreamEvent[]): string =>
   JSON.stringify(named(seen, 'gate.stopped').map(({ value }) => value?.action))
 
@@ -62,7 +70,7 @@ void test('AC-24, AC-28: with no key a lead is looked up, drafted, sent once aft
   const [send] = named(first, 'approval.requested')
   assert.deepEqual(send?.value?.shows, {
     recipient: robin.email,
-    subject: 'Thanks for getting in touch',
+    subject,
     draft,
   })
   assert.equal(sent(first), 0)
@@ -70,8 +78,12 @@ void test('AC-24, AC-28: with no key a lead is looked up, drafted, sent once aft
   const second = await lead.until(url, 2)
   assert.equal(sent(second), 1)
   const mail = outputOf(second, 'sent') as Record<string, unknown>
-  assert.deepEqual([mail.from, mail.to], ['sales@example.com', [robin.email]])
+  assert.deepEqual(
+    [mail.from, mail.to, mail.subject],
+    ['sales@example.com', [robin.email], subject],
+  )
   assert.match(String(mail.id), /^<fake-\d+@example\.com>$/u)
+  assert.deepEqual([sentInput(second)?.subject, sentInput(second)?.body], [subject, draft])
   const note = named(second, 'approval.requested')[1]
   assert.deepEqual(note?.value?.shows, { contact: '501', note: `Follow-up sent: ${draft}` })
   assert.equal(calls(second).length, 2)
@@ -193,5 +205,9 @@ void test("AC-37: the approved follow-up is sent once through @baori/connector-e
   ])
   assert.equal(sent(whole), 2)
   const mail = outputOf(whole, 'sent') as { from: string; to: string[]; subject: string }
-  assert.deepEqual([mail.from, mail.to], ['sales@example.com', [robin.email]])
+  assert.deepEqual(
+    [mail.from, mail.to, mail.subject],
+    ['sales@example.com', [robin.email], subject],
+  )
+  assert.deepEqual([sentInput(whole)?.subject, sentInput(whole)?.body], [subject, draft])
 })
