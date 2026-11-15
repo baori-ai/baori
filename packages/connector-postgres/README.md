@@ -2,6 +2,12 @@
 
 The Postgres connector for Baori. A postgres connection that declares statements in `config/*.ts` is a connector connection: each statement becomes the tool `<connection>/<statement>`, and the guard runs it over pgx at the one host and port the connection names. A postgres connection with no statements stays the store's connection, so one project may hold both.
 
+```sh
+npm install @baori/connector-postgres
+```
+
+The statement keys, the limits and how the guard runs them are on the [Postgres connector pages](../../docs/modules/connectors/features/postgres/api.md).
+
 ## Declare statements
 
 ```ts
