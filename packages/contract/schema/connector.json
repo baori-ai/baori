@@ -147,30 +147,34 @@
             "minItems": 1
           },
           "signIn": {
-            "type": "object",
-            "properties": {
-              "authorize": {
-                "type": "string",
-                "not": {
-                  "type": "string",
-                  "pattern": "\\{site\\}"
-                }
-              },
-              "token": {
-                "type": "string",
-                "not": {
-                  "type": "string",
-                  "pattern": "\\{site\\}"
-                }
-              },
-              "revoke": {
-                "type": "string",
-                "not": {
-                  "type": "string",
-                  "pattern": "\\{site\\}"
+            "allOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "authorize": {
+                    "type": "string",
+                    "not": {
+                      "type": "string",
+                      "pattern": "\\{site\\}"
+                    }
+                  },
+                  "token": {
+                    "type": "string",
+                    "not": {
+                      "type": "string",
+                      "pattern": "\\{site\\}"
+                    }
+                  },
+                  "revoke": {
+                    "type": "string",
+                    "not": {
+                      "type": "string",
+                      "pattern": "\\{site\\}"
+                    }
+                  }
                 }
               }
-            }
+            ]
           }
         }
       }

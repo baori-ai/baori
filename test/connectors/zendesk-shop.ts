@@ -54,7 +54,7 @@ export function doctorOf(root: string, dotenv: string): { status: number | null;
 }
 
 /** One call of each Zendesk tool of the built shop, as Play answers it with no key. */
-export const playCalls: readonly (readonly [string, object])[] = [
+const playCalls: readonly (readonly [string, object])[] = [
   ['get-ticket', { ticket_id: 1 }],
   ['list-ticket-comments', { ticket_id: 1 }],
   ['search-tickets', { status: 'open' }],
