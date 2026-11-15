@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7FQ2Q98SW34ADPC5SG7RKMS",
+  "category": "intake.requirement",
+  "title": "Google Workspace: ship Gmail reading before Google's restricted-scope review",
+  "context": "Reading and searching Gmail needs gmail.readonly, a restricted Google scope that requires a paid outside security assessment before outside users can sign in. Until it passes, the Google app works only for named test users whose sign-in lapses every 7 days (Google OAuth docs, vendor-facts.md). D-01M7F3Z8E3ZCM8W2VB4K6543ME already rules the scope is declared honestly; this asks whether reading ships at all in this batch.",
+  "options": [
+    {
+      "option_key": "ship-test-users",
+      "label": "Ship mail reading, proven against the fixture server and marked in docs/launch-scope.md as test users only until the review passes",
+      "one_line_preview": "Ship mail reading, proven against the fixture server and marked in docs/launch-scope.md as test users only until the review passes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "send-and-calendar",
+      "label": "Ship sending mail and calendar only; add reading after the review",
+      "one_line_preview": "Ship sending mail and calendar only; add reading after the review",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "hold-package",
+      "label": "Hold the Google Workspace package until the review passes",
+      "one_line_preview": "Hold the Google Workspace package until the review passes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "ship-test-users",
+  "created_at": "2026-11-15T13:41:51.016Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "D-01M7F3Z8E3ZCM8W2VB4K6543ME rules a broad scope is declared honestly, but Zendesk's scope did not limit who can sign in; Gmail's restricted review limits real users, which no earlier answer decides."
+  },
+  "chosen": "ship-test-users",
+  "rationale": "Owner: ship, test users only.",
+  "resolved_at": "2026-11-15T13:58:54.863Z",
+  "decision_id": "D-01M7FQ2Q98SW34ADPC5SG7RKMS",
+  "fingerprint": "sha256:ac5bd3e337a3f5f005d2f60319f4a881ed59d447d2d51022182e465880d8919c",
+  "question": "Google Workspace: ship Gmail reading before Google's restricted-scope review",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:41:51.016Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "ship-test-users",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:54.863Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: ship, test users only."
+  }
+}

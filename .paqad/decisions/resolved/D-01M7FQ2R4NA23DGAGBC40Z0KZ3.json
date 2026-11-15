@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7FQ2R4NA23DGAGBC40Z0KZ3",
+  "category": "intake.requirement",
+  "title": "Google Workspace: its own OAuth client keys or the Drive connector's",
+  "context": "The Google Workspace package needs a Google OAuth client. The Drive package names GOOGLE_DRIVE_CLIENT_ID and GOOGLE_DRIVE_CLIENT_SECRET; every other package (HubSpot, Zendesk) names its own keys. Google limits 100 refresh tokens per account per client, and the restricted Gmail scope review applies to the whole client, so sharing Drive's client would put Drive under the Gmail review too. With its own key names a developer can still set the same values in both.",
+  "options": [
+    {
+      "option_key": "own-keys",
+      "label": "Name its own keys GOOGLE_WORKSPACE_CLIENT_ID and GOOGLE_WORKSPACE_CLIENT_SECRET",
+      "one_line_preview": "Name its own keys GOOGLE_WORKSPACE_CLIENT_ID and GOOGLE_WORKSPACE_CLIENT_SECRET",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "share-drive",
+      "label": "Reuse the Drive keys GOOGLE_DRIVE_CLIENT_ID and GOOGLE_DRIVE_CLIENT_SECRET",
+      "one_line_preview": "Reuse the Drive keys GOOGLE_DRIVE_CLIENT_ID and GOOGLE_DRIVE_CLIENT_SECRET",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "own-keys",
+  "created_at": "2026-11-15T13:41:51.894Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "D-01M7AF174WEBT420S7DEZNQR6N settled Drive's scope, not whether another Google package shares its OAuth client."
+  },
+  "chosen": "own-keys",
+  "rationale": "Owner: own keys.",
+  "resolved_at": "2026-11-15T13:58:55.720Z",
+  "decision_id": "D-01M7FQ2R4NA23DGAGBC40Z0KZ3",
+  "fingerprint": "sha256:6a07209968c43bdf6007919bfc91f7aee00c5accb170fa66003be188802f320d",
+  "question": "Google Workspace: its own OAuth client keys or the Drive connector's",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:41:51.894Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "own-keys",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:55.720Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: own keys."
+  }
+}

@@ -40,6 +40,7 @@ const connectorFolders = [
   'packages/connector-slack',
   'packages/connector-zendesk',
   'packages/connector-hubspot',
+  'packages/connector-google-workspace',
 ]
 const REACHES = /\bfetch\s*\(|XMLHttpRequest|WebSocket|process\.env|\bimport\s*\(/
 const ALLOWED = /^(node:(assert\/strict|fs|path|test)|baori\/connector|\.{1,2}\/[\w./-]+)$/
