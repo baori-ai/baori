@@ -43,6 +43,12 @@ func Parse(data []byte) (*Table, error) {
 	if err := signedWebhooks(table); err != nil {
 		return nil, err
 	}
+	if err := oneSigner(table); err != nil {
+		return nil, err
+	}
+	if err := compileShapes(&table); err != nil {
+		return nil, err
+	}
 	return &table, nil
 }
 
