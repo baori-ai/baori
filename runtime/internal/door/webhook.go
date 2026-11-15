@@ -123,7 +123,7 @@ func verified(delivery Delivery) Received {
 	if err := json.Unmarshal(delivery.Body, &input); err != nil {
 		return turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON")
 	}
-	if list, isList := input.([]any); isList {
+	if list, isList := input.([]any); isList && delivery.Route.Signing.Scheme == signing.SchemeHubSpot {
 		return batch(delivery.Route.Signing, list)
 	}
 	fields, _ := input.(map[string]any)
@@ -145,8 +145,9 @@ func verified(delivery Delivery) Received {
 	return Received{DeliveryID: id, Input: input}
 }
 
-// batch reads a JSON array of events, as HubSpot posts them: each event carries its id and its account, a repeated id
-// counts once, and the delivery's id is the ids joined. The run gets the events, each once.
+// batch reads a JSON array of events on a hubspot-v3 route, as HubSpot posts them: each event carries its id and its
+// account, a repeated id counts once, and the delivery's id is the ids joined. The run gets the events, each once. Any
+// other route reads an array body as before.
 func batch(signed *entries.Signing, list []any) Received {
 	seen, ids, events := map[string]bool{}, []string{}, []any{}
 	for _, item := range list {
