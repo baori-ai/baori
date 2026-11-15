@@ -24,6 +24,7 @@ const workspaces = [
   'packages/model-openai',
   'packages/view',
   'examples/acme-shop',
+  'examples/lead-follow-up',
 ]
 
 interface Manifest {
