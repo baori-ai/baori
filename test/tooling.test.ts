@@ -19,6 +19,7 @@ const workspaces = [
   'packages/connector-sharepoint',
   'packages/connector-slack',
   'packages/connector-stripe',
+  'packages/connector-zendesk',
   'packages/memory-postgres',
   'packages/knowledge-postgres',
   'packages/model-anthropic',
