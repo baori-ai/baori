@@ -83,7 +83,24 @@ A far side that sends events declares how it signs them, once, as data in a `web
 "webhook": { "signing": "stripe", "secret": "STRIPE_WEBHOOK_SECRET", "deliveryId": { "field": "id" } }
 ```
 
-The build copies it onto each connection of the package as names only. A project then routes events in with `entry.webhook('<source>', Agent).signedWith('<connection>')`; see [Webhooks](../webhooks/README.md). The block covers checking what arrives; subscribing to the far side's events is not built yet. The suite is version 3: a package that passes it records `"suite": 3`.
+The build copies it onto each connection of the package as names only. A project then routes events in with `entry.webhook('<source>', Agent).signedWith('<connection>')`; see [Webhooks](../webhooks/README.md). The suite is version 3: a package that passes it records `"suite": 3`.
+
+### The events it sends
+
+The `webhook` block may also declare the events the vendor sends, under `events`: where an event names its type (a top-level `field` or a `header`, an `action` field joined with a dot, and a `prefix` taken off), where it carries its own `id`, when it happened (`occurredAt`, a field in `ms`, `s` or `iso`), and each event it `emits` by name with its shape, a JSON Schema object of the fields it must carry. A shape never closes the object, so a field the vendor adds later still passes:
+
+```json
+"events": {
+  "type": { "field": "type" },
+  "id": { "field": "id" },
+  "occurredAt": { "field": "created", "unit": "s" },
+  "emits": {
+    "invoice.paid": { "type": "object", "required": ["id", "type", "data"], "properties": { "id": { "type": "string" }, "type": { "type": "string" }, "data": { "type": "object" } } }
+  }
+}
+```
+
+The fake exports a sample of each event under `events`, by name, and the suite checks that each declared event has one and that its shape accepts it. A project subscribes an agent with `.on('<event>')` and gets one run per event; see [Webhooks](../webhooks/README.md#one-run-per-event). A package with no `events` stays valid, and its routes start one run per delivery. HubSpot, Zendesk, GitHub and Stripe declare their first events. Registering the webhook with the vendor stays a manual step each package's README describes.
 
 A package that carries an approval channel declares `"approvals": { "channel": "slack", "scopes": ["chat:write"] }`. The suite's approval channel rule checks that it also declares a webhook block, since every answer arrives signed, and that each scope the channel needs is in `scopes`. See [Approval channels](../approval-channels/README.md).
 
@@ -122,6 +139,7 @@ It registers one `node:test` check per rule. It reads the package as data and ru
 | fake does not answer | A tool has no fake, or its answer fails the output schema |
 | secret in output | A key's marker shows up in an answer, an error or a printed line |
 | events with no signing method | A `webhook` block names no scheme, a scheme the guard does not verify, or a secret key its `env` does not list |
+| event sample does not fit its shape | An event the `webhook` block declares has no sample under the fake's `events` export, or its shape refuses the sample |
 
 - The checks that read data run first. The checks that run the fake run only once the data is sound, so one defect gives one rule.
 - For the fake checks, the suite sets a marker for every env key the package declares. It calls each tool with an input its schema accepts, and then with inputs the tool may refuse.
@@ -145,7 +163,6 @@ Each is private to this repository for now. Each plays on its fake with no key a
 
 ## Not built yet
 
-- Subscribing to the far side's events (connector event triggers).
-
+- Registering the webhook with the vendor from the package: it stays a manual step, filed as TD-01M7GM4D6T41KXPF1BPPAGWH0D.
 - Real calls. The guard will make them, and a package will still hold no call code.
 - Publishing a package and the verified listing (L7).
