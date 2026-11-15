@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7HQ1A2B3C4D5E6F7G8H9J0P](TD-01M7HQ1A2B3C4D5E6F7G8H9J0P.md) (gap, low): A GitHub OAuth app without expiring tokens lapses the sign-in after 8 hours
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0N](TD-01M7HQ1A2B3C4D5E6F7G8H9J0N.md) (gap, low): create-event retries a 429 with its event id although writes are not retried
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0M](TD-01M7HQ1A2B3C4D5E6F7G8H9J0M.md) (debt, low): A leftover examples/tmp-calendar directory sits in the working tree
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0K](TD-01M7HQ1A2B3C4D5E6F7G8H9J0K.md) (gap, low): Gmail push and Calendar watch triggers are not shipped
