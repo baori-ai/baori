@@ -377,7 +377,7 @@
       "properties": {
         "signing": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256"]
+          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3"]
         },
         "secret": {
           "type": "string",
@@ -386,6 +386,11 @@
         },
         "deliveryId": {
           "$ref": "#/$defs/deliveryId"
+        },
+        "account": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "The top-level field of each event that names the vendor account it comes from. A connection of the package names its own account with the account setting, and an event from another account starts nothing."
         }
       }
     },

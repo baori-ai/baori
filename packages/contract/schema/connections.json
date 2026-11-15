@@ -136,7 +136,7 @@
       "properties": {
         "scheme": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256"]
+          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3"]
         },
         "secret": {
           "type": "string",
@@ -145,6 +145,9 @@
         },
         "deliveryId": {
           "$ref": "#/$defs/deliveryId"
+        },
+        "account": {
+          "$ref": "#/$defs/signingAccount"
         },
         "signatureHeader": {
           "type": "string",
@@ -157,6 +160,22 @@
         "encoding": {
           "type": "string",
           "enum": ["hex", "base64"]
+        }
+      }
+    },
+    "signingAccount": {
+      "type": "object",
+      "required": ["field", "id"],
+      "additionalProperties": false,
+      "description": "The vendor account a signed delivery must come from: the top-level field of each event that names it, and the connection's own account id.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
         }
       }
     },

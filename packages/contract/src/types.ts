@@ -1269,7 +1269,7 @@ export interface Schedule {
  * How the guard verifies a webhook delivery, copied from its connection. It names the env key of the signing secret, never its value.
  */
 export interface RouteSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256'
+  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3'
   connection: string
   /**
    * The env key the guard reads the signing secret from.
@@ -1280,6 +1280,7 @@ export interface RouteSigning {
    */
   tolerance: 300
   deliveryId: DeliveryId
+  account?: SigningAccount
   signatureHeader?: string
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
@@ -1290,6 +1291,13 @@ export interface RouteSigning {
 export interface DeliveryId {
   header?: string
   field?: string
+}
+/**
+ * The vendor account a signed delivery must come from: the top-level field of each event that names it, and the connection's own account id.
+ */
+export interface SigningAccount {
+  field: string
+  id: string
 }
 
 /**
@@ -1402,12 +1410,13 @@ export interface EnvKey {
  * How a webhook signed for this connection is verified. It holds names only: the env key of the signing secret, never its value.
  */
 export interface ConnectionSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256'
+  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3'
   /**
    * The env key the guard reads the signing secret from.
    */
   secret: string
   deliveryId: DeliveryId
+  account?: SigningAccount
   signatureHeader?: string
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
@@ -1941,12 +1950,16 @@ export type SignIn =
  * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
  */
 export interface Webhook {
-  signing: 'stripe' | 'slack' | 'hmac-sha256'
+  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3'
   /**
    * The env key of the signing secret; it is listed under env too.
    */
   secret: string
   deliveryId?: DeliveryId
+  /**
+   * The top-level field of each event that names the vendor account it comes from. A connection of the package names its own account with the account setting, and an event from another account starts nothing.
+   */
+  account?: string
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
