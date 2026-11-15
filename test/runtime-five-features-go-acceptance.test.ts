@@ -1,5 +1,6 @@
-import { goProof } from './go-proofs/runner.js'
 import { test } from 'node:test'
+
+import { goProof } from './go-proofs/runner.js'
 
 const guard = (name: string): string => `cmd/guard/${name}`
 const fence = (name: string): string => `internal/connections/${name}`
