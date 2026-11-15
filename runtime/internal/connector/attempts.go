@@ -188,6 +188,9 @@ func (e *Executor) toolAnswer(c *call, response *http.Response) outcome {
 		}
 		return outcome{status: status, err: stated(err)}
 	}
+	if shaped, ok := vendorStatus(c, status, data); ok {
+		return shaped
+	}
 	if refused, ok := e.refusedStatus(c, response, data); ok {
 		return refused
 	}
@@ -266,6 +269,8 @@ func (e *Executor) success(c *call, response *http.Response, data []byte) outcom
 	} else if err := json.Unmarshal(data, &output); err != nil {
 		return outcome{status: status, unknown: true, err: fmt.Errorf("connection %s: %w: it cannot be read", name,
 			ErrAnswer)}
+	} else if output, err = readOf(c, output); err != nil {
+		return outcome{status: status, err: stated(fmt.Errorf("connection %s: %w", name, err))}
 	}
 	if failed := c.tool.Request.Failed; failed != nil {
 		if reason, ok := failedBy(failed, output); ok {

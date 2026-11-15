@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector/vendorwire"
 )
 
 // withFixed adds each input field whose schema holds one const value, such as alt=media on a download, so a package
@@ -226,7 +227,7 @@ func outboundOf(server string, tool connections.Tool, key string, input map[stri
 	made := outbound{method: tool.Method, headers: map[string]string{}}
 	if operation != "" && request.Idempotency != nil && request.Idempotency.Field != "" &&
 		request.Body != connections.BodyNone {
-		rest[request.Idempotency.Field] = operation
+		rest[request.Idempotency.Field] = vendorwire.KeyOf(request.Idempotency, operation)
 	}
 	address, err := addressOf(server, tool.Path, path, query)
 	if err != nil {

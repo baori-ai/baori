@@ -5,10 +5,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector/vendorwire"
 )
 
 func (e *Executor) retries() int {
@@ -139,4 +141,77 @@ func (e *Executor) follow(ctx context.Context, connection string, request *http.
 		}
 	}
 	return nil, fmt.Errorf("%w: it redirected too many times", errRedirect)
+}
+
+// serverFor is the server a tool is called at: the one its operation names for itself, else the connection's.
+func serverFor(connection string, tool connections.Tool) string {
+	if tool.Request != nil && tool.Request.Server != "" {
+		return tool.Request.Server
+	}
+	return connection
+}
+
+// composeMessage writes a compose tool's message from its bound fields, from the address the signed-in account's own
+// sender answer names, and makes it the body. Any other tool is left as it is.
+func (e *Executor) composeMessage(ctx context.Context, c *call, input map[string]any) error {
+	message := c.tool.Request.Message
+	if message == nil || message.Kind != connections.MessageCompose || message.Sender == nil {
+		return nil
+	}
+	from, err := e.senderOf(ctx, c, message.Sender)
+	if err != nil {
+		return stated(fmt.Errorf("connection %s: tool %s: %w", c.tool.Connection, c.grant,
+			errors.New(c.signIn.Secrets().Text(err.Error()))))
+	}
+	body, err := vendorwire.Composed(message, input, from, c.operation, e.now())
+	if err != nil {
+		return stated(fmt.Errorf("connection %s: tool %s: %w", c.tool.Connection, c.grant, err))
+	}
+	c.out.body, c.out.media = body, mediaJSON
+	return nil
+}
+
+// senderOf asks the sender address, signed in as the run's person, for the account's own address.
+func (e *Executor) senderOf(ctx context.Context, c *call, sender *connections.Sender) (string, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, sender.Address, nil)
+	if err != nil {
+		return "", err
+	}
+	if err := c.signIn.Sign(request); err != nil {
+		return "", err
+	}
+	response, err := e.toolDoer(c.tool.Connection, c.policy.MaxAnswer).Do(request)
+	if err != nil {
+		return "", fmt.Errorf("the sender address did not answer: %w", err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	data, _ := io.ReadAll(io.LimitReader(response.Body, maxAnswer))
+	if response.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("the sender address answered %d, so nothing was sent", response.StatusCode)
+	}
+	return vendorwire.SenderOf(data, sender.Field)
+}
+
+// readOf decodes a read tool's message into its headers and plain text. Any other answer is given as it is.
+func readOf(c *call, output any) (any, error) {
+	message := c.tool.Request.Message
+	if message == nil || message.Kind != connections.MessageRead {
+		return output, nil
+	}
+	return vendorwire.Decoded(message, output)
+}
+
+// vendorStatus reads the answers a vendor shapes its own way: Google's rate limit answered 403, retried for a read
+// only, and the status a write's idempotency names for a key used already, read as the write made.
+func vendorStatus(c *call, status int, data []byte) (outcome, bool) {
+	idempotency := c.tool.Request.Idempotency
+	switch {
+	case status == http.StatusForbidden && vendorwire.RateLimited(data):
+		return outcome{status: status, retry: !c.write(), err: stated(fmt.Errorf(
+			"connection %s: the far side answered %d, rate limited", c.tool.Connection, status))}, true
+	case c.write() && idempotency != nil && idempotency.Duplicate == status && idempotency.Field != "":
+		made := map[string]any{idempotency.Field: vendorwire.KeyOf(idempotency, c.operation)}
+		return outcome{status: status, output: made}, true
+	}
+	return outcome{}, false
 }
