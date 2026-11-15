@@ -3,7 +3,7 @@ import { dependencyNames, installed } from '../connectors/package/package-reader
 import type { ModelPrice } from './define-models.js'
 
 /** A model the driver package declares: its most output tokens and default price. */
-export interface DeclaredModel {
+interface DeclaredModel {
   readonly maxTokens: number
   readonly price: ModelPrice
 }
