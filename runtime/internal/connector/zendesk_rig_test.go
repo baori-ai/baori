@@ -60,7 +60,8 @@ func zendeskTable() *connections.Table {
 		SignIn: &connections.SignIn{
 			Kind: connections.SignInPerson, Authorize: at + "/authorize", Token: at + "/token",
 			Revoke: at + "/api/v2/oauth/tokens/current", RevokeMethod: connections.RevokeDelete, TokenScope: true,
-			Scopes: []string{readScope, "tickets:read", "tickets:write"},
+			RotatesRefresh: true,
+			Scopes:         []string{readScope, "tickets:read", "tickets:write"},
 		},
 	}}}
 }

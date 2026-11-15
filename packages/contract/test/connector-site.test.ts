@@ -12,6 +12,16 @@ const read = (name: string): Doc =>
   JSON.parse(readFileSync(join(here, '..', 'examples', 'connectors', name), 'utf8')) as Doc
 const site = (): Doc => read('connector-site.json')
 const signIn = (): Doc => site().signIn as Doc
+const compiled = {
+  kind: 'person',
+  authorize: 'https://acme.helpdesk.example/oauth/authorizations/new',
+  token: 'https://acme.helpdesk.example/oauth/tokens',
+  revoke: 'https://acme.helpdesk.example/api/v2/oauth/tokens/current',
+  revokeMethod: 'DELETE',
+  tokenScope: true,
+  rotatesRefresh: true,
+  scopes: ['read'],
+}
 const withoutSite = (change: Doc): Doc => {
   const rest = site()
   Reflect.deleteProperty(rest, 'siteHost')
@@ -65,6 +75,16 @@ void test('FR-5: tokenScope is a yes or no, and revokeMethod is POST or DELETE',
   )
 })
 
+void test('FR-7: rotatesRefresh is a yes or no on a sign-in and on its compiled connection', () => {
+  assert.equal(
+    checkConnector({ ...site(), signIn: { ...signIn(), rotatesRefresh: 'yes' } }).ok,
+    false,
+  )
+  const connection = { driver: 'helpdesk', env: [], signIn: { ...compiled, rotatesRefresh: 'yes' } }
+  const result = checkConnections({ format: 1, connections: { desk: connection } })
+  assert.equal(result.ok, false)
+})
+
 void test('FR-13: an option names a tool, a field, the far side values and a default, none empty', () => {
   const { statuses: option } = site().options as { statuses: Doc }
   for (const change of [{ values: [] }, { default: [] }, { tool: undefined }, { extra: 1 }]) {
@@ -89,7 +109,7 @@ void test('FR-11: a composed query names its parameter, a fixed first term and a
   }
 })
 
-void test('FR-8: a compiled connection carries tokenScope and the DELETE revoke method', () => {
+void test('FR-8: a compiled connection carries tokenScope, rotatesRefresh and the DELETE revoke method', () => {
   const connections = {
     format: 1,
     connections: {
@@ -97,15 +117,7 @@ void test('FR-8: a compiled connection carries tokenScope and the DELETE revoke 
         driver: 'helpdesk',
         settings: { site: 'acme.helpdesk.example' },
         env: [],
-        signIn: {
-          kind: 'person',
-          authorize: 'https://acme.helpdesk.example/oauth/authorizations/new',
-          token: 'https://acme.helpdesk.example/oauth/tokens',
-          revoke: 'https://acme.helpdesk.example/api/v2/oauth/tokens/current',
-          revokeMethod: 'DELETE',
-          tokenScope: true,
-          scopes: ['read'],
-        },
+        signIn: compiled,
       },
     },
   }

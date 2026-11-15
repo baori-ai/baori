@@ -600,6 +600,10 @@
               "type": "boolean",
               "description": "True when the vendor's token address needs the scopes again: the code exchange and every renewal then send the declared scopes as one space-joined scope field. Left out, they send none."
             },
+            "rotatesRefresh": {
+              "type": "boolean",
+              "description": "True when the vendor replaces the refresh token on every renewal, so a renewal whose answer is lost may have spent it: the guard then marks the sign-in as needing sign-in again. Left out, a lost renewal refuses the call with a try-again sentence and keeps the sign-in."
+            },
             "query": {
               "type": "string",
               "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",

@@ -43,7 +43,7 @@ Both writes say Zendesk takes no idempotency key, so a write whose answer is los
 
 ## Sign-in
 
-A person signs in once with their own Zendesk account through the guard's hosted sign-in: authorization code with an S256 PKCE challenge and a state. The token requests carry the declared scopes (`tokenScope`), since Zendesk's token address asks for them. A renewal rotates both tokens. Disconnecting calls Zendesk's own revoke, `DELETE https://<site>/api/v2/oauth/tokens/current`, and removes the guard's copy whatever Zendesk answers.
+A person signs in once with their own Zendesk account through the guard's hosted sign-in: authorization code with an S256 PKCE challenge and a state. The token requests carry the declared scopes (`tokenScope`), since Zendesk's token address asks for them. A renewal rotates both tokens (`rotatesRefresh`), so a renewal whose answer is lost asks the person to sign in again. Disconnecting calls Zendesk's own revoke, `DELETE https://<site>/api/v2/oauth/tokens/current`, and removes the guard's copy whatever Zendesk answers.
 
 ## Webhooks
 

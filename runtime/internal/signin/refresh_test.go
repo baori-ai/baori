@@ -3,6 +3,7 @@ package signin
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -103,6 +104,24 @@ func TestAC27AVendorDownDuringARefreshRefusesAtOnceAndStaysSignedIn(t *testing.T
 	if row, _ := r.row(calendar, ann); row.NeedsSignIn {
 		t.Fatal("a vendor down must leave the connection signed in")
 	}
+}
+
+func TestAC10ATimedOutRenewalOfASignInThatDoesNotRotateStaysSignedInAndSaysTryAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig(t)
+		r.signedIn(calendar, ann)
+		r.o.Set(func(s *vendortest.OAuthScript) { s.Delay = defaultTimeout + time.Second })
+		r.clock.add(time.Hour)
+		_, err := r.s.Token(context.Background(), calendar, tenant, ann)
+		if !errors.Is(err, ErrTryAgain) || !strings.Contains(err.Error(), "try again in a moment") {
+			t.Fatalf("a timed-out renewal gave %v", err)
+		}
+		if row, _ := r.row(calendar, ann); row.NeedsSignIn {
+			t.Fatal("a timed-out renewal of a sign-in that does not rotate must leave it signed in")
+		}
+		r.o.Close()
+		synctest.Wait()
+	})
 }
 
 func TestAC28ARotatedRefreshTokenReplacesTheOldOneInTheSameWrite(t *testing.T) {

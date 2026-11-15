@@ -70,6 +70,9 @@ type SignIn struct {
 	RevokeMethod string `json:"revokeMethod,omitempty"`
 	// TokenScope sends the declared scopes on the code exchange and every renewal, for a vendor that needs them.
 	TokenScope bool `json:"tokenScope,omitempty"`
+	// RotatesRefresh marks a vendor that replaces the refresh token on every renewal, so a renewal whose answer is
+	// lost may have spent it.
+	RotatesRefresh bool `json:"rotatesRefresh,omitempty"`
 }
 
 // RevokeDelete is the revoke method of a vendor that revokes the access token a DELETE carries.

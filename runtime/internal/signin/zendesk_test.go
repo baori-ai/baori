@@ -20,7 +20,7 @@ const (
 )
 
 // zendeskRig is a rig whose table also holds a connection signed in as the Zendesk package declares it: scopes on
-// every token request, and Zendesk's own revoke of the access token by DELETE.
+// every token request, a refresh token that rotates, and Zendesk's own revoke of the access token by DELETE.
 func zendeskRig(t *testing.T) *rig {
 	t.Helper()
 	r := newRig(t)
@@ -32,7 +32,7 @@ func zendeskTable(revokeHost string) *connections.Table {
 	tab := table()
 	declared := personSignIn()
 	declared.Scopes = []string{"read", "tickets:read", "tickets:write"}
-	declared.TokenScope = true
+	declared.TokenScope, declared.RotatesRefresh = true, true
 	declared.Revoke = "https://" + revokeHost + "/api/v2/oauth/tokens/current"
 	declared.RevokeMethod = connections.RevokeDelete
 	held := tab.Connections[drive]
