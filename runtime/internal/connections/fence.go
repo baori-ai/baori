@@ -143,6 +143,9 @@ func (d Door) admits(address *url.URL) bool {
 // policy declares, 443 when it declares none.
 func (t *Table) DoorOf(name string) Door {
 	connection := t.Connections[name]
+	if connection.Mail != nil {
+		return mailDoor(connection.Mail)
+	}
 	address, ok := connection.Settings["url"].(string)
 	if parsed, err := url.Parse(address); ok && err == nil && connection.Driver == DriverMCP {
 		return mcpDoor(parsed)
