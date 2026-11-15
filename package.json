@@ -12,6 +12,7 @@
     "packages/contract",
     "packages/baori",
     "packages/connector-google-drive",
+    "packages/connector-hubspot",
     "packages/connector-notion",
     "packages/connector-sharepoint",
     "packages/connector-slack",
