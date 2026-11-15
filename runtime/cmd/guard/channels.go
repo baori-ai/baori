@@ -10,9 +10,11 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/channels/slack"
+	"github.com/baori-ai/baori/runtime/internal/channels/teams"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -23,9 +25,15 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
-// The channel drivers this guard holds, by the driver of a connection, and the size of the fake signing secret.
+// The channel drivers this guard holds, by the driver of a connection, the settings a Teams connection reads its
+// tenant and client secret through, the tenant its fake plays when none is set, and the size of the fake signing
+// secret.
 const (
 	driverSlack    = "slack"
+	driverTeams    = "teams"
+	tenantSetting  = "tenant"
+	secretSetting  = "clientSecret"
+	fakeTenant     = "00000000-0000-0000-0000-000000000000"
 	fakeSecretSize = 32
 )
 
@@ -33,26 +41,48 @@ const (
 // signing to verify its answers by. On fakes each is the channel's fake, and presses are signed with a secret made for
 // this process; live, each is the client that reaches the connection's own hosts with its own key.
 func channelsOf(s serving, table *connections.Table, st store.Store) *channels.Service {
+	clock := s.clock
+	if clock == nil {
+		clock = guardClock()
+	}
 	drivers, signings := map[string]channels.Driver{}, map[string]channels.Signing{}
 	for name, connection := range heldTable(table).Connections {
-		if connection.Driver != driverSlack || connection.Signing == nil {
+		if connection.Signing == nil {
 			continue
 		}
-		drivers[name] = slackDriver(s, table, name)
-		signings[name] = channels.Signing{Scheme: connection.Signing.Scheme, Secret: connection.Signing.Secret}
+		driver, keys, err := channelDriver(s, table, name, clock.Now)
+		if err != nil {
+			s.logger.Error("an approval channel could not start", slog.String("connection", name), slog.Any("error", err))
+		}
+		if driver == nil {
+			continue
+		}
+		drivers[name] = driver
+		signings[name] = channels.Signing{Scheme: connection.Signing.Scheme, Secret: connection.Signing.Secret, Keys: keys}
 	}
 	fakeSecret := ""
 	if s.options.mode == engine.ModeFakes {
 		fakeSecret = freshSecret()
 	}
-	clock := s.clock
-	if clock == nil {
-		clock = guardClock()
-	}
 	return channels.New(channels.Options{
 		Store: st, Drivers: drivers, Console: consoleOf(s.options), Clock: clock, Logger: s.logger,
 		Signings: signings, Env: s.env, FakeSecret: fakeSecret,
 	})
+}
+
+// channelDriver is the driver of a connection's approval channel and, for Teams, the published keys its answers are
+// checked against; none for a connection on any other driver.
+func channelDriver(s serving, table *connections.Table, name string, now func() time.Time) (
+	channels.Driver, signing.TeamsKeys, error,
+) {
+	switch table.Connections[name].Driver {
+	case driverSlack:
+		return slackDriver(s, table, name), nil, nil
+	case driverTeams:
+		return teamsDriver(s, table, name, now)
+	default:
+		return nil, nil, nil
+	}
 }
 
 func slackDriver(s serving, table *connections.Table, name string) channels.Driver {
@@ -63,6 +93,43 @@ func slackDriver(s serving, table *connections.Table, name string) channels.Driv
 	return slack.NewClient(slack.ClientOptions{
 		Transport: table.Transport(name, http.DefaultTransport), Token: func() string { return s.env(key) },
 	})
+}
+
+// teamsDriver is the Teams client of a connection, whose calls, key fetches and reply addresses all pass its fence,
+// or on fakes the Teams fake, whose presses are signed under a key made for this process.
+func teamsDriver(s serving, table *connections.Table, name string, now func() time.Time) (
+	channels.Driver, signing.TeamsKeys, error,
+) {
+	connection := table.Connections[name]
+	tenant := s.env(envKeyOf(connection, tenantSetting))
+	reach := func(host string) error { return table.Reach(name, host) }
+	if s.options.mode != engine.ModeLive {
+		if tenant == "" {
+			tenant = fakeTenant
+		}
+		fake, err := teams.NewFake(teams.FakeOptions{Tenant: tenant, Reach: reach})
+		if err != nil {
+			return nil, nil, err
+		}
+		return fake, fake.Keys, nil
+	}
+	fenced := table.Transport(name, http.DefaultTransport)
+	appKey, passwordKey := connection.Signing.Secret, envKeyOf(connection, secretSetting)
+	client := teams.NewClient(teams.ClientOptions{
+		Transport: fenced, AppID: func() string { return s.env(appKey) },
+		Password: func() string { return s.env(passwordKey) }, Tenant: tenant, Reach: reach, Now: now,
+	})
+	return client, teams.NewKeySet(fenced, "", now).Key, nil
+}
+
+// envKeyOf is the env key a connection's setting reads, empty when it reads none.
+func envKeyOf(connection connections.Connection, setting string) string {
+	for _, read := range connection.Env {
+		if read.Setting == setting {
+			return read.Key
+		}
+	}
+	return ""
 }
 
 // tokenKey is the env key of a connection's bot token: the one its key or token setting reads.
