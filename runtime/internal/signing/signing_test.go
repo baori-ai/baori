@@ -162,3 +162,23 @@ func TestARefusalNeverNamesThePartThatFailedOrTheSecret(t *testing.T) {
 		t.Error("the refusal echoes a secret or a signature")
 	}
 }
+
+func TestAC29AZendeskDeliveryWithNoTimestampOrAReserialisedBodyIsRefused(t *testing.T) {
+	noStamp := load(t, zendeskFixture).request(t)
+	noStamp.Header.Del(signing.DefaultTimestampHeader)
+	refused(t, noStamp, "zendesk with no timestamp")
+	again := load(t, zendeskFixture).request(t)
+	var parsed any
+	if err := json.Unmarshal(again.Body, &parsed); err != nil {
+		t.Fatal(err)
+	}
+	body, err := json.MarshalIndent(parsed, "", " ")
+	if err != nil || string(body) == string(again.Body) {
+		t.Fatalf("the body did not change when it was written again: %v", err)
+	}
+	again.Body = body
+	refused(t, again, "zendesk with its JSON body written again")
+	if err := signing.Verify(load(t, zendeskFixture).request(t)); err != nil {
+		t.Fatalf("the raw body as Zendesk signed it was refused: %v", err)
+	}
+}
