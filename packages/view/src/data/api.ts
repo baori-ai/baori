@@ -80,6 +80,7 @@ export interface Api {
 export interface RunPage {
   readonly runs: readonly FoundRun[]
   readonly next?: string
+  readonly filling?: boolean
 }
 
 const refusalOf = async (response: Response): Promise<string> => {

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import { codeLabel } from '../../state/search/run-search.js'
+import { ErrorCodes } from './ErrorCodes.js'
 import { Picker } from './Picker.js'
 import { Time } from './Time.js'
 import type { RunSearchState } from './use-run-search.js'
@@ -35,13 +35,7 @@ export const RunSearch = ({ agents, search }: RunSearchProps): ReactElement => (
         </option>
       ))}
     </Picker>
-    <Picker id="code" label="Error code" search={search}>
-      {search.codes.map((code) => (
-        <option key={code.code} value={code.code}>
-          {codeLabel(code)}
-        </option>
-      ))}
-    </Picker>
+    <ErrorCodes search={search} />
     <Time id="from" label="From" search={search} />
     <Time id="to" label="To" search={search} />
   </form>

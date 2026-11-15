@@ -4,11 +4,13 @@ import { test } from 'node:test'
 import { createApi } from '../src/data/api.js'
 import {
   addressWith,
-  codeLabel,
   costText,
+  filterWords,
   filtersOf,
+  foundWords,
   NO_FILTERS,
   queryOf,
+  runsWord,
   searching,
   withFilter,
 } from '../src/state/search/run-search.js'
@@ -48,9 +50,9 @@ void test('AC-35: an unknown cost is a dash with its reason, a run with no model
   )
 })
 
-void test('AC-29: the picker lists each code with its run count', async () => {
-  assert.equal(codeLabel({ code: 'budget-exceeded', runs: 3 }), 'budget-exceeded (3 runs)')
-  assert.equal(codeLabel({ code: 'model-refused', runs: 1 }), 'model-refused (1 run)')
+void test('AC-29: the picker counts the runs of each code and reads the codes list', async () => {
+  assert.equal(runsWord(3), '3 runs')
+  assert.equal(runsWord(1), '1 run')
   const urls: string[] = []
   const api = createApi((url) => {
     urls.push(url)
@@ -61,4 +63,14 @@ void test('AC-29: the picker lists each code with its run count', async () => {
   assert.deepEqual(await api.codes(), [{ code: 'x', runs: 2 }])
   assert.deepEqual((await api.search('code=x')).runs, [])
   assert.deepEqual(urls, ['/api/runs/codes', '/api/runs?code=x'])
+})
+
+void test('FR-42: a search that found nothing names its active filters in the bar order', () => {
+  const filters = { ...NO_FILTERS, code: 'output_invalid', agent: 'refund', to: 'z' }
+  assert.equal(filterWords(filters), 'agent refund, error code output_invalid, to z')
+})
+
+void test('FR-45: the live region says how many runs a page shows and whether more follow', () => {
+  assert.equal(foundWords(1, false), '1 run found')
+  assert.equal(foundWords(100, true), '100 runs found, more on the next page')
 })

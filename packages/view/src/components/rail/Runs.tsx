@@ -6,6 +6,7 @@ import type { RailProps } from '../Rail.js'
 import { RunRow } from '../RunRow.js'
 import { FoundRows } from './FoundRows.js'
 import { RunSearch } from './RunSearch.js'
+import { SearchNote } from './SearchNote.js'
 
 const railRowOf = (row: FoundRun): RailRow => ({
   id: row.id,
@@ -26,6 +27,7 @@ export const Runs = ({ agents, rows, runId, onRun, search }: RunsProps): ReactEl
     {search === undefined ? null : (
       <RunSearch agents={agents.map(({ agent: name }) => name)} search={search} />
     )}
+    {search === undefined ? null : <SearchNote search={search} />}
     {search?.found === undefined ? (
       <ul className="rail-list" data-rail="runs">
         {rows.map((row) => (
@@ -36,6 +38,7 @@ export const Runs = ({ agents, rows, runId, onRun, search }: RunsProps): ReactEl
       <FoundRows
         found={search.found}
         next={search.next}
+        busy={search.busy}
         runId={runId}
         onRun={(id) => {
           const found = search.found?.find((row) => row.id === id)

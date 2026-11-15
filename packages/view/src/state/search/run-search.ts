@@ -30,9 +30,11 @@ export interface RunCost {
   readonly unknown?: boolean
 }
 
+/** One error code seen on runs, how many runs ended with it and its catalog description. */
 export interface CodeCount {
   readonly code: string
   readonly runs: number
+  readonly description?: string
 }
 
 /** The filters a page address holds, so a search is a link. */
@@ -84,6 +86,23 @@ export const costText = (cost: RunCost): { readonly text: string; readonly reaso
   return { text: cost.currency === undefined ? amount : `${amount} ${cost.currency}` }
 }
 
-/** A picker line for an error code: the code and how many runs ended with it. */
-export const codeLabel = ({ code, runs }: CodeCount): string =>
-  `${code} (${String(runs)} ${runs === 1 ? 'run' : 'runs'})`
+/** A count of runs in words: 1 run, 3 runs. */
+export const runsWord = (runs: number): string => `${String(runs)} ${runs === 1 ? 'run' : 'runs'}`
+
+const FILTER_NAMES: Readonly<Record<keyof RunFilters, string>> = {
+  agent: 'agent',
+  status: 'status',
+  code: 'error code',
+  from: 'from',
+  to: 'to',
+}
+
+/** The active filters in words, in the order the bar shows them, for a search that found nothing. */
+export const filterWords = (filters: RunFilters): string =>
+  FILTER_KEYS.filter((key) => filters[key] !== '')
+    .map((key) => `${FILTER_NAMES[key]} ${filters[key]}`)
+    .join(', ')
+
+/** What the live region says once a search answers: how many runs it shows, and whether there are more. */
+export const foundWords = (found: number, more: boolean): string =>
+  `${runsWord(found)} found${more ? ', more on the next page' : ''}`

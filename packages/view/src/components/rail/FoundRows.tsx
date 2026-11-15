@@ -5,14 +5,22 @@ import { costText, type FoundRun } from '../../state/search/run-search.js'
 export interface FoundRowsProps {
   readonly found: readonly FoundRun[]
   readonly next: string
+  readonly busy: boolean
   readonly runId?: string | undefined
   readonly onRun: (id: string) => void
   readonly onMore: () => void
 }
 
 /** The runs a search found, each opening its run, with the next page on request. */
-export const FoundRows = ({ found, next, runId, onRun, onMore }: FoundRowsProps): ReactElement => (
-  <ul className="rail-list" data-rail="found">
+export const FoundRows = ({
+  found,
+  next,
+  busy,
+  runId,
+  onRun,
+  onMore,
+}: FoundRowsProps): ReactElement => (
+  <ul className="rail-list" data-rail="found" aria-busy={busy}>
     {found.map((run) => {
       const cost = costText(run.cost)
       return (
@@ -20,6 +28,8 @@ export const FoundRows = ({ found, next, runId, onRun, onMore }: FoundRowsProps)
           <button
             type="button"
             className={`rail-item ${run.id === runId ? 'is-selected' : ''}`}
+            data-run={run.id}
+            aria-current={run.id === runId ? 'true' : undefined}
             onClick={() => {
               onRun(run.id)
             }}
@@ -35,7 +45,7 @@ export const FoundRows = ({ found, next, runId, onRun, onMore }: FoundRowsProps)
     })}
     {next === '' ? null : (
       <li>
-        <button type="button" className="rail-item" onClick={onMore}>
+        <button type="button" className="rail-item" disabled={busy} onClick={onMore}>
           More runs
         </button>
       </li>
