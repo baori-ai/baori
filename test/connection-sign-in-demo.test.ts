@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
@@ -26,8 +26,6 @@ function project(): void {
     recursive: true,
     filter: (from) => !/\/(\.baori|node_modules)(\/|$)/u.test(from),
   })
-  mkdirSync(join(root, 'node_modules/@acme-shop'), { recursive: true })
-  symlinkSync('../../connector', join(root, 'node_modules/@acme-shop/baori-connector-calendar'))
   const built = spawnSync(process.execPath, [bin, 'build'], { cwd: root, encoding: 'utf8' })
   assert.equal(built.status, 0, built.stderr)
   const keys = Object.entries(people).map(([name, value]) => ({
