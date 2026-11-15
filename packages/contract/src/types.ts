@@ -1405,6 +1405,7 @@ export interface Connection {
    */
   server?: string
   live?: LivePolicy
+  mail?: ConnectionMail
 }
 /**
  * One setting read from the environment: where it sits, the key name and whether env() gave a fallback. The fallback value itself is never written.
@@ -1500,6 +1501,19 @@ export interface LivePolicy {
    */
   ports?: [number, ...number[]]
   idempotencyHeader?: string
+}
+/**
+ * The mail endpoints of a mail package connection: the SMTP server it sends through and the IMAP server it reads, each a host, a port and a TLS mode, implicit TLS or a STARTTLS upgrade that must complete, and the one fixed From address. The username and password are read through env() only.
+ */
+export interface ConnectionMail {
+  smtp: MailEndpoint
+  imap: MailEndpoint
+  from: string
+}
+export interface MailEndpoint {
+  host: string
+  port: number
+  tls: 'implicit' | 'starttls'
 }
 
 /**
@@ -1853,6 +1867,10 @@ export type ConnectorMetadata = {
    * The driver id, the last part of the package name: @baori/connector-stripe is stripe.
    */
   driver: string
+  /**
+   * How the guard reaches the far side: https calls to the declared hosts, the default; mail, SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres. A mail package declares no hosts and no server.
+   */
+  transport?: 'https' | 'mail' | 'postgres'
   kind: 'connector'
   /**
    * The names of the env keys the connection reads.

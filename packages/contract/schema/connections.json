@@ -30,11 +30,19 @@
       "description": "One named, configured instance of a driver.",
       "if": {
         "required": ["endUser"],
-        "properties": { "endUser": { "const": true } }
+        "properties": {
+          "endUser": {
+            "const": true
+          }
+        }
       },
       "then": {
         "required": ["signIn"],
-        "properties": { "signIn": { "$ref": "#/$defs/personSignIn" } }
+        "properties": {
+          "signIn": {
+            "$ref": "#/$defs/personSignIn"
+          }
+        }
       },
       "properties": {
         "driver": {
@@ -91,6 +99,9 @@
         },
         "live": {
           "$ref": "#/$defs/livePolicy"
+        },
+        "mail": {
+          "$ref": "#/$defs/connectionMail"
         }
       }
     },
@@ -318,7 +329,11 @@
       "description": "A sign-in a person gives, the only kind a connection that belongs to the end user may have.",
       "$ref": "#/$defs/connectionSignIn",
       "type": "object",
-      "properties": { "kind": { "const": "person" } },
+      "properties": {
+        "kind": {
+          "const": "person"
+        }
+      },
       "additionalProperties": {}
     },
     "connectionSource": {
@@ -450,6 +465,45 @@
             "type": "string",
             "maxLength": 200
           }
+        }
+      }
+    },
+    "connectionMail": {
+      "type": "object",
+      "required": ["smtp", "imap", "from"],
+      "additionalProperties": false,
+      "description": "The mail endpoints of a mail package connection: the SMTP server it sends through and the IMAP server it reads, each a host, a port and a TLS mode, implicit TLS or a STARTTLS upgrade that must complete, and the one fixed From address. The username and password are read through env() only.",
+      "properties": {
+        "smtp": {
+          "$ref": "#/$defs/mailEndpoint"
+        },
+        "imap": {
+          "$ref": "#/$defs/mailEndpoint"
+        },
+        "from": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        }
+      }
+    },
+    "mailEndpoint": {
+      "type": "object",
+      "required": ["host", "port", "tls"],
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "tls": {
+          "type": "string",
+          "enum": ["implicit", "starttls"]
         }
       }
     }

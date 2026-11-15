@@ -23,6 +23,11 @@
       "pattern": "^[a-z][a-z0-9-]*$",
       "description": "The driver id, the last part of the package name: @baori/connector-stripe is stripe."
     },
+    "transport": {
+      "type": "string",
+      "enum": ["https", "mail", "postgres"],
+      "description": "How the guard reaches the far side: https calls to the declared hosts, the default; mail, SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres. A mail package declares no hosts and no server."
+    },
     "kind": {
       "const": "connector"
     },
@@ -140,7 +145,19 @@
     {
       "if": {
         "not": {
-          "required": ["siteHost"]
+          "anyOf": [
+            {
+              "required": ["siteHost"]
+            },
+            {
+              "required": ["transport"],
+              "properties": {
+                "transport": {
+                  "enum": ["mail", "postgres"]
+                }
+              }
+            }
+          ]
         }
       },
       "then": {
@@ -179,6 +196,37 @@
               }
             ]
           }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["transport"],
+        "properties": {
+          "transport": {
+            "const": "mail"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "hosts": {
+            "type": "array",
+            "maxItems": 0
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": ["signIn"]
+            },
+            {
+              "required": ["siteHost"]
+            },
+            {
+              "required": ["webhook"]
+            }
+          ]
         }
       }
     }
