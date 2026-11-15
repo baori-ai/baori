@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -188,5 +189,50 @@ func TestADeliveryOnAnEventPathIsRefusedAsAPlainOneIs(t *testing.T) {
 	}
 	if none := hubSpotDoor(t).ReceiveEvents(crmDelivery(t, crmBatch(1)), crmRoutes(t)[2:]); len(none.Runs) != 1 {
 		t.Errorf("a path with only a plain route gave %+v", none)
+	}
+}
+
+func helpdeskDelivery(t *testing.T, body string, signedAt time.Time) door.Delivery {
+	t.Helper()
+	data, err := os.ReadFile("../../../packages/contract/examples/entries/events.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	table, err := entries.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stamp := signedAt.Format(time.RFC3339)
+	mac := hmac.New(sha256.New, []byte(crmValue))
+	mac.Write([]byte(stamp + body))
+	header := http.Header{}
+	header.Set(signing.DefaultSignatureHeader, base64.StdEncoding.EncodeToString(mac.Sum(nil)))
+	header.Set(signing.DefaultTimestampHeader, stamp)
+	return door.Delivery{
+		Route: table.Webhooks("/webhooks/helpdesk")[0], Header: header, Body: []byte(body), Now: moment(),
+		Env: func(string) string { return crmValue },
+	}
+}
+
+func TestAC54AStripeHubSpotOrZendeskEventDeliverySignedOverFiveMinutesAgoIsRefused(t *testing.T) {
+	late := moment().Add(5*time.Minute + time.Second)
+	stripe := stripeDelivery(`{"id":"evt_1","type":"invoice.paid"}`)
+	stripe.Now = late
+	hubspot := crmDelivery(t, crmBatch(1))
+	hubspot.Now = late
+	ticket := `{"id":"z1","type":"zen:event-type:ticket.created","time":"2026-11-07T06:00:00Z","detail":{}}`
+	zendesk := helpdeskDelivery(t, ticket, moment().Add(-5*time.Minute-time.Second))
+	for name, got := range map[string]door.Received{
+		"Stripe":     hubSpotDoor(t).Receive(stripe),
+		"HubSpot v3": hubSpotDoor(t).ReceiveEvents(hubspot, crmRoutes(t)).Received,
+		"Zendesk":    hubSpotDoor(t).ReceiveEvents(zendesk, []entries.Route{zendesk.Route}).Received,
+	} {
+		if got.Status != http.StatusUnauthorized {
+			t.Errorf("%s: a delivery signed over 5 minutes ago got %+v", name, got)
+		}
+	}
+	fresh := helpdeskDelivery(t, ticket, moment())
+	if plan := hubSpotDoor(t).ReceiveEvents(fresh, []entries.Route{fresh.Route}); len(plan.Runs) != 1 {
+		t.Errorf("a fresh Zendesk event planned %+v", plan)
 	}
 }
