@@ -1325,3 +1325,19 @@ Decided by nearest precedent:
 - **The smoke test calls Mistral with fetch.** As the connector smokes do, `test/model-mistral-smoke.test.ts` sends one forced tool call with the driver's body shape, only with `BAORI_LIVE_SMOKE=1` and `MISTRAL_API_KEY`.
 - **Prices are as recorded.** The Mistral prices in the package were recorded on 15 November 2026 from the pricing page as the build knew it; they are dated and named so a person can re-check them before launch.
 - **Edits to earlier suites (logged under NFR-4).** `test/tooling.test.ts` lists the new workspace; `test/no-real-provider.test.ts` adds `compatible` to the driver folders it checks. Their titles are unchanged.
+
+## 2026-11-15: The OpenTelemetry export (part 2 of the five runtime features)
+
+Status: accepted. The owner's rulings applied: `captureContent` is compiled from the agent, off by default, and with it off spans carry no content and `RUN_STARTED` drops the run input (D-01M7G90SHC2QJKFCTT3TSNEGVH); a collector may sit on a private address or this machine only at its exact declared host and port (D-01M7G902TBRB3KR1CN0FN6DVJT).
+
+Decided by nearest precedent:
+
+- **A store decorator, not a hub subscriber.** FR-12 names the event hub; the plan's step names a store decorator. The decorator sees `RUN_FINISHED` and `RUN_ERROR` as they are appended and reads the run back, so a run that ends after a restart is exported without a replay, and the engine (12 files) is untouched. It is the same seam: no instrumentation inside the engine.
+- **`captureContent` is written only when on.** Absent means off, so the golden refund plan and every earlier compiled plan stay byte-identical. The plan's key order puts it after `manifest`.
+- **One driver, `otlp`, built in.** Its url is a plain setting whose host joins the hosts, like the mcp driver's; its auth headers are `headers.*` read through `env()`, refused as plain values like the http driver's credentials. The guard adds `/v1/traces`.
+- **The collector network is `Table.Exact` with this machine allowed**, the part 1 seam: the declared host and port only, a redirect refused.
+- **Retries:** up to 4 after the first send on 429, 502, 503 or 504, each waiting its `Retry-After` (at most 30 seconds) or a doubling backoff from one second, the card post's precedent (FR-27). Any other status is final. A 200 with `partialSuccess.rejectedSpans` logs one partial drop and is not resent.
+- **The stop flush is two seconds**, then the waiting traces are dropped with one log line counting them; an in-flight send is cut short and counted with them.
+- **Span ids** of model, tool and approval spans are the first 8 bytes of a SHA-256 of the run id and the event's sequence, so a re-export gives the same trace. Step and run spans reuse the ids the events already carry.
+- **The schema url pins GenAI conventions 1.37.0.**
+- **Edits to earlier suites (logged under NFR-4).** The three captured refund streams in `runtime/internal/engine/testdata/refund-streams` lose the run input on `RUN_STARTED`, by the ruling; `TestAc20MemoryGuard8NoEventOrLogLineOfAFakesRunCarriesTheSubjectId` accepts a `RUN_STARTED` with no input (the digest rule is proven with capture on by `TestAC16RunStartedKeepsTheInputOnlyWhenTheAgentCapturesContent`); `packages/baori/test/connector-drivers.test.ts` lists `otlp` among the built-in drivers.
