@@ -61,7 +61,7 @@ func Blocks(card channels.Card) []any {
 		blocks = append(blocks, section(values))
 	}
 	blocks = append(blocks, section(facts(card)))
-	if progress := progressLine(card); progress != "" {
+	if progress := card.Progress(); progress != "" {
 		blocks = append(blocks, contextBlock(progress))
 	}
 	blocks = append(blocks, outcome(card)...)
@@ -90,21 +90,6 @@ func facts(card channels.Card) string {
 			card.Deadline.UTC().Format("2 January 2006 15:04 UTC")))
 	}
 	return strings.Join(lines, "\n")
-}
-
-func progressLine(card channels.Card) string {
-	if card.Count < 2 || card.State != store.CardOpen {
-		return ""
-	}
-	names := make([]string, 0, len(card.Answers))
-	for _, answer := range card.Answers {
-		names = append(names, answer.By)
-	}
-	line := fmt.Sprintf("%d of %d approved", len(card.Answers), card.Count)
-	if len(names) > 0 {
-		line += ", by " + strings.Join(names, ", ")
-	}
-	return line
 }
 
 func outcome(card channels.Card) []any {

@@ -64,7 +64,7 @@ func Card(card channels.Card) map[string]any {
 		body = append(body, line(values))
 	}
 	body = append(body, line(facts(card)))
-	if progress := progressLine(card); progress != "" {
+	if progress := card.Progress(); progress != "" {
 		body = append(body, line(progress))
 	}
 	said, actions := outcome(card)
@@ -101,21 +101,6 @@ func facts(card channels.Card) string {
 func when(at time.Time) string {
 	stamp := at.UTC().Format("2006-01-02T15:04:05Z")
 	return fmt.Sprintf("{{DATE(%s, SHORT)}} at {{TIME(%s)}}", stamp, stamp)
-}
-
-func progressLine(card channels.Card) string {
-	if card.Count < 2 || card.State != store.CardOpen {
-		return ""
-	}
-	names := make([]string, 0, len(card.Answers))
-	for _, answer := range card.Answers {
-		names = append(names, answer.By)
-	}
-	words := fmt.Sprintf("%d of %d approved", len(card.Answers), card.Count)
-	if len(names) > 0 {
-		words += ", by " + strings.Join(names, ", ")
-	}
-	return words
 }
 
 func outcome(card channels.Card) (string, []any) {
