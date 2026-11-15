@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7FQ3A989M7159G8STP8VFRQ",
+  "category": "intake.requirement",
+  "title": "Email: who the mail is from",
+  "context": "Mail text read from any system is untrusted, so the model must not be able to choose who a message appears to come from. For Gmail the sender is the signed-in account. The email connection needs a rule for the From address.",
+  "options": [
+    {
+      "option_key": "fixed-connection",
+      "label": "From is one address fixed on the connection; the model cannot set it and the approval shows it",
+      "one_line_preview": "From is one address fixed on the connection; the model cannot set it and the approval shows it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "declared-list",
+      "label": "The model picks From from a short list declared on the connection",
+      "one_line_preview": "The model picks From from a short list declared on the connection",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "tool-field",
+      "label": "From is a tool field the model fills, shown on the approval",
+      "one_line_preview": "From is a tool field the model fills, shown on the approval",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fixed-connection",
+  "created_at": "2026-11-15T13:42:10.473Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "D-01M7FBVJV4GQ91BRXZ5Z350RM9 covers what is approved in the lead follow-up, not the From address of an email connection."
+  },
+  "chosen": "fixed-connection",
+  "rationale": "Owner: fixed per connection.",
+  "resolved_at": "2026-11-15T13:58:58.305Z",
+  "decision_id": "D-01M7FQ3A989M7159G8STP8VFRQ",
+  "fingerprint": "sha256:16c3bf5a1447e9a2b449d23c3ee5d1340f6ba31ebc5c24df86ec6714e88142c3",
+  "question": "Email: who the mail is from",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:42:10.473Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fixed-connection",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:58.305Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: fixed per connection."
+  }
+}

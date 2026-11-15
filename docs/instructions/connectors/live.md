@@ -25,6 +25,7 @@ Every live request goes through one fence in the guard:
 - A redirect is never followed, and the second host gets nothing. A read answered with a redirect fails. A write answered with one, such as a 303 after a create, may have executed, so its outcome is `unknown` and the run parks.
 - An answer larger than the connection allows is refused, whether it says its size or streams: `connection <name> answered more than <n> bytes`.
 - No connection setting, config key or `connections.json` key can open loopback. Only the offline test fixtures can.
+- A mail connection (transport `mail`, the email package) crosses the same fence over TLS on TCP: only its two declared server hosts, only its declared SMTP and IMAP ports, one checked lookup dialled by address, private and loopback refused, and the TLS handshake complete, implicit or after a STARTTLS upgrade that must be offered and must succeed, with the certificate checked against the declared host before any credential or message is sent. Plaintext is never used.
 
 The key is read from the guard's own environment after the step is authorized and any approval is bound. It never appears in an event, a log line, a refusal sentence, doctor output or the badge.
 

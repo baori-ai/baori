@@ -1,0 +1,48 @@
+{
+  "id": "D-01M7FPVZTDGYS6YK7MDGCJRZJG",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on Transport fence",
+  "context": "Chief architect: The claims agree; the solution-architect claim (TLS dial goes through the existing fence, not a side path in mailtext) is a means to this. A must-level security finding makes it a pick. How Postgres on a private network passes the fence is the owner question below; loopback stays refused in live runs per D-01M7D1VMN5C6DEMHJ8CWRFZGXE.\n\nTarget: Transport fence\n- security-auditor: SMTP, IMAP and Postgres connections go through the fence with declared host and port; a resolved address outside the declared set, including after DNS change, is refused.\n- solution-architect: The new TLS dial for SMTP and IMAP goes through the existing Transport fence and its declared-hosts check, not a side path in the new mailtext package, so the fence stays the one place that refuses an undeclared host or a plaintext connection.\n\n[expert-conflict-fork:dbd6a0dcab39f15b]",
+  "options": [
+    {
+      "option_key": "smtp-imap-and-postgres-connections-go-th",
+      "label": "SMTP, IMAP and Postgres connections go through the fence with declared host and port; a resolved address outside the declared set, including after DNS change, is refused. — security-auditor",
+      "one_line_preview": "SMTP, IMAP and Postgres connections go through the fence with declared host and port; a resolved address outside the declared set, including after DNS change, is refused. — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "the-new-tls-dial-for-smtp-and-imap-goes-",
+      "label": "The new TLS dial for SMTP and IMAP goes through the existing Transport fence and its declared-hosts check, not a side path in the new mailtext package, so the fence stays the one place that refuses an undeclared host or a plaintext connection. — solution-architect",
+      "one_line_preview": "The new TLS dial for SMTP and IMAP goes through the existing Transport fence and its declared-hosts check, not a side path in the new mailtext package, so the fence stays the one place that refuses an undeclared host or a plaintext connection. — solution-architect",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "smtp-imap-and-postgres-connections-go-th",
+  "created_at": "2026-11-15T13:38:10.381Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "chosen": "smtp-imap-and-postgres-connections-go-th",
+  "rationale": "Owner picked: SMTP, IMAP and Postgres all through the fence.",
+  "resolved_at": "2026-11-15T13:58:54.244Z",
+  "decision_id": "D-01M7FPVZTDGYS6YK7MDGCJRZJG",
+  "fingerprint": "sha256:33581123524bb73d3aeec55dc60b07f9f3a092f0ff3563a6129d4f3a039150b2",
+  "question": "Experts disagree on Transport fence",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-12-15T13:38:10.381Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "smtp-imap-and-postgres-connections-go-th",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:54.244Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked: SMTP, IMAP and Postgres all through the fence."
+  }
+}
