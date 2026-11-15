@@ -5,6 +5,7 @@ const guards = ['optional', 'condition', 'after'] as const
 export const keyOrders: Readonly<Record<string, readonly string[]>> = {
   root: [
     ...['plan', 'agent', 'namespace', 'module', 'version', 'title', 'risk', 'manifest'],
+    'captureContent',
     ...['connections', 'memory', 'knowledge', 'input', 'output', 'outputReads', 'budget'],
     ...['steps', 'onFailed'],
   ],
