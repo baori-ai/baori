@@ -225,3 +225,21 @@ type doerFunc func(*http.Request) (*http.Response, error)
 func (f doerFunc) Do(request *http.Request) (*http.Response, error) {
 	return f(request)
 }
+
+func TestAReadRateLimitedWithNoRetryAfterIsRetriedAsBeforeForAConnectorThatOptsOutOfNothing(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l := newLive(t, nil)
+		busy := vendortest.Answer{Status: http.StatusTooManyRequests, Body: `{"error":{"type":"rate_limit_error"}}`}
+		l.server.Script(busy, busy, vendortest.Answer{Body: answerA})
+		if _, err := l.run(context.Background(), t, thingGet, map[string]any{"id": "a"}); err != nil ||
+			len(l.server.Seen()) != 3 {
+			t.Errorf("the read must succeed on its third request, got %v after %d", err, len(l.server.Seen()))
+		}
+		l.server.Script(busy, busy, busy)
+		_, err := l.run(context.Background(), t, thingGet, map[string]any{"id": "a"})
+		if !isStated(err) || !strings.Contains(err.Error(), "rate limited") || strings.Contains(err.Error(), "Try") ||
+			len(l.server.Seen()) != 6 {
+			t.Errorf("the retries must run out as before, got %v after %d", err, len(l.server.Seen()))
+		}
+	})
+}

@@ -188,20 +188,23 @@ func (e *Executor) toolAnswer(c *call, response *http.Response) outcome {
 		}
 		return outcome{status: status, err: stated(err)}
 	}
-	if refused, ok := e.refusedStatus(c, response); ok {
+	if refused, ok := e.refusedStatus(c, response, data); ok {
 		return refused
 	}
 	return e.success(c, response, data)
 }
 
 // refusedStatus reads an answer that is not a success: a redirect, a refusal, a rate limit or a server failure.
-func (e *Executor) refusedStatus(c *call, response *http.Response) (outcome, bool) {
+func (e *Executor) refusedStatus(c *call, response *http.Response, data []byte) (outcome, bool) {
 	name, status := c.tool.Connection, response.StatusCode
 	switch {
 	case status == http.StatusTooManyRequests:
-		told, wait := toldWait(response, e.now())
-		return outcome{status: status, retry: told, wait: wait, err: stated(fmt.Errorf(
-			"connection %s: the far side answered %d, rate limited. Try again in %s", name, status, wait))}, true
+		if wait, once := limitedOnce(response, data); once {
+			return outcome{status: status, wait: wait, err: stated(fmt.Errorf(
+				"connection %s: the far side answered %d, rate limited. Try again in %s", name, status, wait))}, true
+		}
+		return outcome{status: status, retry: true, wait: waitOf(response, e.now()), err: stated(fmt.Errorf(
+			"connection %s: the far side answered %d, rate limited", name, status))}, true
 	case status == http.StatusUnauthorized && c.signIn.person():
 		return e.renewed(c), true
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
