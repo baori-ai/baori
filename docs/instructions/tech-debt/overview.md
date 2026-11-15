@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7HQ1A2B3C4D5E6F7G8H9J0T](TD-01M7HQ1A2B3C4D5E6F7G8H9J0T.md) (debt, low): The connectors page still lists live HTTP calls and per-person sign-in as not in this change
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0S](TD-01M7HQ1A2B3C4D5E6F7G8H9J0S.md) (gap, low): A Postgres write statement with no parameters goes over the simple protocol
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0R](TD-01M7HQ1A2B3C4D5E6F7G8H9J0R.md) (gap, low): IMAP search values and credentials outside ASCII are refused
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0Q](TD-01M7HQ1A2B3C4D5E6F7G8H9J0Q.md) (follow-up, medium): XOAUTH2 sign-in for the email connector

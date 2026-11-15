@@ -10,6 +10,8 @@ A connector tool is a tool with no class in `app/`. Its name, its description an
 
 Connections themselves, `env()` and `baori doctor` are on the [connections page](../connections/README.md). Writing a package is on the [authoring page](authoring.md). A package whose tool needs a person to sign in is on the [sign-in page](sign-in.md).
 
+The first-party packages of the first set are Stripe, Slack, Zendesk, HubSpot, Google Workspace, GitHub, email and Postgres, listed with their tools on the [authoring page](authoring.md#the-first-party-packages); Google Drive, Notion and SharePoint feed knowledge.
+
 ## Naming, granting and using a connector tool
 
 A connector tool is always named `<connection>/<tool>`. The agent grants the connection and the tool in `agent.yaml`:
@@ -200,6 +202,5 @@ Every refusal is a sentence of the [framework error catalog](../../modules/frame
 ## Not in this change
 
 - Live HTTP calls for API descriptions and connector packages.
-- The other connectors of the first set: email, a Postgres database, GitHub and Google Workspace. The helpdesk and the CRM wait for the owner's pick.
 - Community publishing and the verified listing (L7).
 - Sign-in for tools per end user (L10).
