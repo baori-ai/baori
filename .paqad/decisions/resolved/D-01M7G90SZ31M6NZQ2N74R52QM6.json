@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7G90SZ31M6NZQ2N74R52QM6",
+  "category": "spec.change",
+  "title": "Cost per run when a hosted model reports no usage or has no dated price",
+  "context": "Part 3. One seat said a run with no usage shows cost 0; two said a model call with no usage or no price shows as unknown. Showing zero would make a paid run look free in the run list and in cost search.",
+  "options": [
+    {
+      "option_key": "unknown",
+      "label": "Unknown with its reason (the view shows a dash); zero only for a run that called no model",
+      "one_line_preview": "Unknown with its reason (the view shows a dash); zero only for a run that called no model",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "zero",
+      "label": "Show zero",
+      "one_line_preview": "Show zero",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "unknown",
+  "created_at": "2026-11-15T18:55:22.595Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "No earlier packet in the listed titles asks this question for traces, run cost, run search, evals or filling stored runs; the store and memory rulings answer other questions."
+  },
+  "chosen": "unknown",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:05.185Z",
+  "decision_id": "D-01M7G90SZ31M6NZQ2N74R52QM6",
+  "fingerprint": "sha256:16ac1387fe5199edb83048410370806932faa86c204daabafa464cb034369900",
+  "question": "Cost per run when a hosted model reports no usage or has no dated price",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2026-12-15T18:55:22.595Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "unknown",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:05.185Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 )
 
 // AppendEvent gives an event the next seq of its run and records it. The run's row is held while the seq is taken, so
@@ -27,6 +28,11 @@ func (s *Store) AppendEvent(runID string, e store.Event) (int, error) {
 			return err
 		}
 		_, err = tx.ExecContext(s.ctx(), s.q(`INSERT INTO events (run_id, seq, doc) VALUES (?, ?, ?)`), runID, seq, doc)
+		for _, change := range runsearch.Changes(runID, e) {
+			if err == nil {
+				_, err = tx.ExecContext(s.ctx(), s.q(change.SQL), change.Args...)
+			}
+		}
 		return writeErr(err)
 	})
 	if err != nil {

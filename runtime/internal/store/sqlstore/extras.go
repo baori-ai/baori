@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
@@ -176,6 +177,8 @@ func downOf(version int) ([]string, bool) {
 		return []string{`DROP TABLE IF EXISTS buckets`}, true
 	case 5:
 		return tokens.Down(), true
+	case 6:
+		return runsearch.Down(), true
 	}
 	return nil, false
 }

@@ -1,0 +1,167 @@
+package store
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/events"
+)
+
+// PageSize is the most runs one search page holds.
+const PageSize = 100
+
+// MostCodes is the most error codes the codes list holds.
+const MostCodes = 200
+
+// ErrBadCursor marks a cursor that is not one a search gave.
+var ErrBadCursor = errors.New("the cursor is not one a search gave")
+
+// RunQuery is one run search: each filter optional, Agents the agents the caller may see (none means all), a cursor
+// from the page before, and the page size, PageSize when zero.
+type RunQuery struct {
+	Agent  string
+	Status string
+	Code   string
+	From   time.Time
+	To     time.Time
+	Agents []string
+	Cursor string
+	Limit  int
+}
+
+// RunCost is what a run's model calls cost, summed from its model.attempt events only. Unknown is true when a call
+// reported no usage; Called is false for a run that called no model, whose cost is zero.
+type RunCost struct {
+	Amount   float64 `json:"amount"`
+	Currency string  `json:"currency,omitempty"`
+	Tokens   int     `json:"tokens"`
+	Called   bool    `json:"called"`
+	Unknown  bool    `json:"unknown,omitempty"`
+}
+
+// RunRow is one run as the run list shows it.
+type RunRow struct {
+	ID        string    `json:"id"`
+	Agent     string    `json:"agent"`
+	Status    string    `json:"status"`
+	ErrorCode string    `json:"errorCode,omitempty"`
+	Created   time.Time `json:"created"`
+	Finished  time.Time `json:"finished,omitzero"`
+	Cost      RunCost   `json:"cost"`
+	Mode      string    `json:"mode,omitempty"`
+	Entry     string    `json:"entry,omitempty"`
+	Order     int64     `json:"-"`
+}
+
+// RunPage is one page of a search, the cursor of the next page empty on the last.
+type RunPage struct {
+	Runs []RunRow `json:"runs"`
+	Next string   `json:"next,omitempty"`
+}
+
+// CodeCount is one error code seen on runs and how many runs ended with it.
+type CodeCount struct {
+	Code string `json:"code"`
+	Runs int    `json:"runs"`
+}
+
+// Size is the query's page size.
+func (q RunQuery) Size() int {
+	if q.Limit <= 0 || q.Limit > PageSize {
+		return PageSize
+	}
+	return q.Limit
+}
+
+// Matches says whether a row passes the query's filters, the cursor aside. From and To are both included.
+func (q RunQuery) Matches(row RunRow) bool {
+	return q.fields(row) && (q.From.IsZero() || !row.Created.Before(q.From)) &&
+		(q.To.IsZero() || !row.Created.After(q.To)) && (len(q.Agents) == 0 || slices.Contains(q.Agents, row.Agent))
+}
+
+func (q RunQuery) fields(row RunRow) bool {
+	return (q.Agent == "" || row.Agent == q.Agent) && (q.Status == "" || row.Status == q.Status) &&
+		(q.Code == "" || row.ErrorCode == q.Code)
+}
+
+// CursorOf is the opaque cursor after a row: its created time and its order.
+func CursorOf(row RunRow) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(strconv.FormatInt(row.Created.UnixNano(), 10) + "." +
+		strconv.FormatInt(row.Order, 10)))
+}
+
+// ReadCursor reads a cursor back as the created time in nanoseconds and the order it stands after.
+func ReadCursor(cursor string) (int64, int64, error) {
+	data, err := base64.RawURLEncoding.DecodeString(cursor)
+	created, order, found := strings.Cut(string(data), ".")
+	at, atErr := strconv.ParseInt(created, 10, 64)
+	ord, ordErr := strconv.ParseInt(order, 10, 64)
+	if err != nil || !found || atErr != nil || ordErr != nil {
+		return 0, 0, ErrBadCursor
+	}
+	return at, ord, nil
+}
+
+// Summarise reads a run's row from the run and its stored events: its error code, when it finished and its cost.
+func Summarise(run Run, stored []Event) RunRow {
+	row := RunRow{
+		ID: run.ID, Agent: run.Agent, Status: run.Status, Created: run.Created, Mode: run.Mode, Entry: run.Entry,
+	}
+	for _, event := range stored {
+		row.Read(event)
+	}
+	return row
+}
+
+// Read folds one event into the row: a code is kept until the run completes, the end time and each model cost.
+func (row *RunRow) Read(event Event) {
+	switch {
+	case event.Code != "":
+		row.ErrorCode = event.Code
+	case event.Type == events.TypeRunFinished && event.Outcome != events.OutcomeFailed:
+		row.ErrorCode = ""
+	}
+	if event.Type == events.TypeRunFinished || event.Type == events.TypeRunError {
+		row.Finished = event.Timestamp.Time
+	}
+	if event.Type == events.TypeCustom && event.Name == events.NameModelAttempt {
+		row.Cost.Add(event.Value)
+	}
+}
+
+// Add counts one model.attempt's cost.
+func (c *RunCost) Add(value map[string]any) {
+	var cost events.Cost
+	if data, err := json.Marshal(value["cost"]); err == nil {
+		_ = json.Unmarshal(data, &cost)
+	}
+	c.Called = true
+	c.Tokens += cost.TokensIn + cost.TokensOut + cost.CacheReadTokens + cost.CacheWriteTokens
+	if estimate, _ := value["estimate"].(bool); estimate {
+		c.Unknown = true
+	}
+	if cost.Money != nil {
+		c.Amount += cost.Money.Amount
+		c.Currency = cost.Money.Currency
+	}
+}
+
+// SortCodes orders code counts most runs first, then by code, at most MostCodes of them.
+func SortCodes(counts map[string]int) []CodeCount {
+	codes := make([]CodeCount, 0, len(counts))
+	for code, runs := range counts {
+		codes = append(codes, CodeCount{Code: code, Runs: runs})
+	}
+	slices.SortFunc(codes, func(a, b CodeCount) int {
+		if a.Runs != b.Runs {
+			return b.Runs - a.Runs
+		}
+		return strings.Compare(a.Code, b.Code)
+	})
+	return codes[:min(len(codes), MostCodes)]
+}

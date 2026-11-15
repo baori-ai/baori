@@ -6,6 +6,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
+
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 )
@@ -35,7 +37,7 @@ func eraseSchema() [][]string {
 		`CREATE TABLE steps (ord INTEGER PRIMARY KEY, run_id TEXT NOT NULL, path TEXT NOT NULL, doc TEXT NOT NULL,
 		UNIQUE (run_id, path))`,
 		`CREATE TABLE events (run_id TEXT NOT NULL, seq INTEGER NOT NULL, doc TEXT NOT NULL, PRIMARY KEY (run_id, seq))`,
-	}}
+	}, {}, {}, {}, {}, runsearch.Steps("INTEGER", "REAL")}
 }
 
 func TestAnEraseWhoseCompactionFailsIsNotReportedDone(t *testing.T) {
