@@ -29,10 +29,12 @@ npm workspaces, one lockfile: `package-lock.json` at the root. Workspaces, in th
 | `packages/connector-stripe` | `@baori/connector-stripe` | Built: the Stripe connector as data, four tools, its fake and the connector suite in its test. On fakes only. See [connectors](../connectors/README.md)                                                                            |
 | `packages/connector-slack`  | `@baori/connector-slack`  | Built: the Slack connector as data, four tools, its fake and the connector suite in its test. On fakes only. See [connectors](../connectors/README.md)                                                                             |
 | `packages/connector-zendesk` | `@baori/connector-zendesk` | Built: the Zendesk connector as data, on the hosted OAuth sign-in with one site per connection, its fake and the connector suite in its test. On fakes only. See [connectors](../connectors/README.md) |
+| `packages/connector-hubspot` | `@baori/connector-hubspot` | Built: the HubSpot CRM connector as data, nine tools on a person sign-in, the `hubspot-v3` webhook scheme with `portalId` as its account, its fake and the connector suite in its test. On fakes only. See [connectors](../connectors/README.md) |
 | `packages/view`             | `@baori/view`             | Built: the Vite and React view, its tests, `src/tokens.css`, `public/brand.html` and the bundled fonts                                                                                                                             |
 | `examples/acme-shop`        | `acme-shop`               | Source: the refund and fraud-check agents, tests                                                                                                                                                                                   |
+| `examples/lead-follow-up` | `lead-follow-up` | Source: the lead follow-up agent on HubSpot, with approvals before a note is saved or a mail is sent, on fakes |
 
-All seven are `private: true`; nothing is published.
+All of them are `private: true`; nothing is published.
 
 ## Dependencies
 
