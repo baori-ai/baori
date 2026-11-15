@@ -13,7 +13,8 @@ import { serverRefusal } from '../openapi/servers.js'
 import { digestOf } from '../tool-hash.js'
 import { grantName } from '../tool-name.js'
 import { allowedValues, allowTool } from './package-allow.js'
-import { composed, optionInput } from './package-options.js'
+import { senderInput } from './package-mail.js'
+import { composed } from './package-options.js'
 import { packageRequest } from './package-request.js'
 import { withServer } from './package-server.js'
 import type { ConnectorPackage } from './registry.js'
@@ -99,7 +100,7 @@ function packageTool(
     source: 'package',
     access: declared.access,
     ...described,
-    input: optionInput({ block: pack.block, connection, tool: name }, settings, input),
+    input: senderInput({ block: pack.block, connection, tool: name }, settings, input),
     hash: digestOf({ name, ...described }),
     request: withServer(
       { pack, operations },

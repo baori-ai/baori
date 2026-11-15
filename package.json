@@ -11,6 +11,7 @@
   "workspaces": [
     "packages/contract",
     "packages/baori",
+    "packages/connector-email",
     "packages/connector-github",
     "packages/connector-google-drive",
     "packages/connector-google-workspace",

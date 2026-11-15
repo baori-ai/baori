@@ -14,17 +14,9 @@ const tools = ['eslint', '@eslint/js', 'typescript-eslint', 'prettier', 'knip', 
 const workspaces = [
   'packages/contract',
   'packages/baori',
-  ...[
-    'github',
-    'google-drive',
-    'google-workspace',
-    'hubspot',
-    'notion',
-    'sharepoint',
-    'slack',
-    'stripe',
-    'zendesk',
-  ].map((name) => `packages/connector-${name}`),
+  ...'email github google-drive google-workspace hubspot notion sharepoint slack stripe zendesk'
+    .split(' ')
+    .map((name) => `packages/connector-${name}`),
   'packages/memory-postgres',
   'packages/knowledge-postgres',
   'packages/model-anthropic',
