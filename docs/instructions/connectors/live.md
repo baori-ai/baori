@@ -44,7 +44,7 @@ A value outside its bounds stops the build with a sentence naming the connection
 
 ## Retries and writes
 
-- A read is retried on a dropped connection, a timeout, a 429 or a 5xx, within the step's deadline. When retries or time run out, the step fails with one sentence naming the time limit and the last failure, with the key taken out.
+- A read is retried on a dropped connection, a timeout, a 429 or a 5xx, within the step's deadline. A 429 is retried only when the far side says how long to wait; otherwise, and for every connector when retries run out, the step fails with `rate limited. Try again in <wait>`. When retries or time run out, the step fails with one sentence naming the time limit and the last failure, with the key taken out.
 - A write is retried only when its tool declares an idempotency mechanism. Stripe's `create-refund` sends the operation id as `Idempotency-Key`; when its answer is lost after it executed, the guard asks once more with the same key and body and takes the replayed result.
 - Once any attempt of a write has an unknown outcome, the run parks with the write `unknown` unless a later answer succeeds and passes the output schema. A 409 for a key still in progress, a 5xx past the retries or the step's deadline never turns it into a stated failure, so a fallback never runs for a write that may have executed.
 - A write with no mechanism, such as Slack's `post-message`, is never retried. When its answer is lost the run parks with the write `unknown`.
