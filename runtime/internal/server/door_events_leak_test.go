@@ -2,11 +2,14 @@ package server_test
 
 import (
 	"encoding/json"
+	"errors"
+	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 func TestAC61NoSigningSecretReachesAnAnswerALogOrARunEventOnTheEventPaths(t *testing.T) {
@@ -57,4 +60,30 @@ func manyEvents() []int {
 		ids[i] = 100 + i
 	}
 	return ids
+}
+
+// unkept keeps no repeat record, as a store that fails after the run started.
+type unkept struct {
+	store.Store
+}
+
+func (unkept) SaveRepeat(store.Repeat) error {
+	return errors.New("the store did not answer")
+}
+
+func TestARunWhoseRepeatRecordIsNotKeptIsAnsweredAndLoggedByItsIDOnly(t *testing.T) {
+	e := newEventSite(t, func(options *server.Options) {
+		options.Door.Repeats = door.NewRepeats(unkept{options.Store})
+	})
+	got := e.deliver(contactEvents("contact.creation", 1))
+	if got.status != http.StatusAccepted || len(runIDs(t, got.body)) != 3 {
+		t.Fatalf("got %d %s, want the runs answered", got.status, got.body)
+	}
+	if !strings.Contains(e.log.String(), "its repeat record was not kept") {
+		t.Errorf("the log does not name the unkept record: %s", e.log.String())
+	}
+	big := e.post(crmPath, "["+strings.Repeat(" ", 1<<20)+"]", nil)
+	if big.status != http.StatusBadRequest || e.runCount() != 3 {
+		t.Errorf("a body over 1 MiB got %d with %d runs", big.status, e.runCount())
+	}
 }
