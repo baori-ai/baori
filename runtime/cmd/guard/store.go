@@ -216,6 +216,7 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 		_ = opened.Close()
 		return kept{}, err
 	}
+	fillRuns(ctx, s.logger, opened.Store)
 	opened.Store = exporting(*s, table, opened.Store, connections.Fence{})
 	s.kept = &opened
 	s.logger.Info("the guard keeps its runs in a store", slog.String("store", opened.kind), slog.String("at", opened.name))
@@ -255,4 +256,34 @@ func exporting(s serving, table *connections.Table, held store.Store, fence conn
 		}, s.logger)
 	}
 	return held
+}
+
+// fillBatch is how many runs stored before version 6 one fill transaction reads.
+const fillBatch = 200
+
+// fillRuns fills, in the background and batch by batch, the search columns of runs stored before version 6. It
+// resumes after a restart, since a filled run is marked, and holds no lock longer than one run's write.
+func fillRuns(ctx context.Context, logger *slog.Logger, held store.Store) {
+	filler, ok := held.(interface {
+		FillRuns(ctx context.Context, batch int) (int, error)
+	})
+	if !ok {
+		return
+	}
+	fill := func() bool {
+		filled, err := filler.FillRuns(ctx, fillBatch)
+		if err != nil {
+			logger.Warn("the run search fill stopped, and starts again with the guard", slog.String("error", err.Error()))
+		}
+		return err == nil && filled > 0
+	}
+	if !fill() {
+		return
+	}
+	go func() {
+		more := true
+		for more && ctx.Err() == nil {
+			more = fill()
+		}
+	}()
 }
