@@ -43,6 +43,12 @@ func toolInputs() map[string]string {
 	}
 }
 
+func sendOutput() json.RawMessage {
+	return json.RawMessage(`{"type":"object","required":["id","from","to","subject","sentAt"],"properties":{` +
+		`"id":{"type":"string"},"from":{"type":"string"},"to":{"type":"array","items":{"type":"string"}},` +
+		`"subject":{"type":"string"},"sentAt":{"type":"string","format":"date-time"}}}`)
+}
+
 type rig struct {
 	t       *testing.T
 	fixture *vendortest.Mail
@@ -72,13 +78,13 @@ func newRig(t *testing.T, declared connections.Mail, script vendortest.MailScrip
 	}}
 	tools := &connections.Tools{Tools: map[string]connections.Tool{}}
 	for name, input := range toolInputs() {
-		access := "read"
+		access, output := "read", json.RawMessage(`{}`)
 		if name == "send-mail" {
-			access = "write"
+			access, output = "write", sendOutput()
 		}
 		tools.Tools[connection+"/"+name] = connections.Tool{
 			Connection: connection, Source: connections.SourcePackage, Access: access, Hash: "sha256:" + name,
-			Input: json.RawMessage(input), Output: json.RawMessage(`{}`),
+			Input: json.RawMessage(input), Output: output,
 		}
 	}
 	env := map[string]string{userKey: plantedUser, passwordKey: plantedPass}

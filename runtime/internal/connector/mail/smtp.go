@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"net/smtp"
+	"net/textproto"
 	"strings"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
@@ -31,11 +33,12 @@ func textOf(input map[string]any, field string) string {
 }
 
 // sendMail sends one message composed from the bound fields, from the connection's fixed address. It is never
-// retried: once DATA was accepted and no answer to the message came, its outcome is unknown and the step parks.
+// retried: once DATA was accepted and no answer to the message came, its outcome is unknown and the step parks. A
+// definite permanent refusal of the message, a 5xx answer after it, is a stated failure, since nothing was accepted.
 func sendMail(ctx context.Context, s *session, input map[string]any) (any, error) {
 	operation := connector.OperationOf(ctx)
 	message := mailtext.Message{
-		From: s.mail.From, To: listOf(input["to"]), Cc: listOf(input["cc"]), Subject: textOf(input, "subject"),
+		From: s.mail.From, To: listOf(input["to"]), Cc: listOf(input["cc"]), Subject: textOf(input, fieldSubject),
 		Body: textOf(input, "body"), ID: operation, Date: s.e.now().UTC(),
 	}
 	text, err := mailtext.Compose(message)
@@ -59,11 +62,25 @@ func sendMail(ctx context.Context, s *session, input map[string]any) (any, error
 		return nil, s.unknown(err)
 	}
 	if err := writer.Close(); err != nil {
-		return nil, s.unknown(err)
+		return nil, s.afterData(err)
 	}
 	_ = client.Quit()
 	_, domain, _ := strings.Cut(s.mail.From, "@")
-	return map[string]any{"id": "<" + operation + "@" + domain + ">", fieldFrom: s.mail.From}, nil
+	return map[string]any{
+		"id": "<" + operation + "@" + domain + ">", fieldFrom: s.mail.From, "to": message.To,
+		fieldSubject: message.Subject, "sentAt": message.Date.Format(time.RFC3339),
+	}, nil
+}
+
+// afterData reads the answer to a sent message: a definite permanent refusal is a stated failure, and anything else,
+// a lost answer or a transient refusal, leaves the outcome unknown.
+func (s *session) afterData(err error) error {
+	var answer *textproto.Error
+	if errors.As(err, &answer) && answer.Code >= 500 {
+		return stated(fmt.Errorf("connection %s: tool %s: the SMTP server refused the message, so it was not sent: "+
+			"%w", s.connection, s.grant, err))
+	}
+	return s.unknown(err)
 }
 
 func (s *session) unknown(err error) error {

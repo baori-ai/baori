@@ -36,8 +36,11 @@ type Executor struct {
 
 type handler func(ctx context.Context, s *session, input map[string]any) (any, error)
 
-// fieldFrom is the sender field of a mail tool's input and answers.
-const fieldFrom = "from"
+// fieldFrom and fieldSubject are the sender and subject fields of a mail tool's input and answers.
+const (
+	fieldFrom    = "from"
+	fieldSubject = "subject"
+)
 
 func handlers() map[string]handler {
 	return map[string]handler{"send-mail": sendMail, "search-mail": searchMail, "read-mail": readMail}

@@ -121,6 +121,9 @@ func (s *imapSession) uid(tag, rest string) {
 		for _, message := range stored {
 			uids = append(uids, message[0])
 		}
+		if s.script.SearchAnswer != "" {
+			uids = []string{s.script.SearchAnswer}
+		}
 		s.write(strings.TrimSpace("* SEARCH "+strings.Join(uids, " ")), tag+" OK searched")
 		return
 	}
