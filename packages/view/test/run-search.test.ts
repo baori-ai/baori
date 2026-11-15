@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { createApi } from '../src/data/api.js'
 import {
+  addressWith,
   codeLabel,
   costText,
   filtersOf,
@@ -22,6 +23,16 @@ void test('AC-32: the filters live in the page address, and the next page keeps 
   })
   assert.equal(queryOf(filters), 'agent=refund&code=budget-exceeded&from=2026-11-01T00%3A00%3A00Z')
   assert.equal(queryOf(filters, 'abc'), `${queryOf(filters)}&cursor=abc`)
+  assert.equal(
+    addressWith('?run=r1&code=x', { ...NO_FILTERS, agent: 'refund' }),
+    '?run=r1&agent=refund',
+  )
+  assert.equal(addressWith('', NO_FILTERS), '')
+  assert.equal(
+    addressWith('?run=r1&code=x', { ...NO_FILTERS, agent: 'refund' }),
+    '?run=r1&agent=refund',
+  )
+  assert.equal(addressWith('', NO_FILTERS), '')
   assert.equal(searching(NO_FILTERS), false)
   assert.equal(searching(withFilter(NO_FILTERS, 'status', 'failed')), true)
 })

@@ -51,6 +51,16 @@ export const queryOf = (filters: RunFilters, cursor = ''): string => {
   return query.toString()
 }
 
+/** A page address with the filters set in it and every other part of it kept. */
+export const addressWith = (search: string, filters: RunFilters): string => {
+  const kept = new URLSearchParams(search)
+  for (const key of FILTER_KEYS)
+    if (filters[key] === '') kept.delete(key)
+    else kept.set(key, filters[key])
+  const query = kept.toString()
+  return query === '' ? '' : `?${query}`
+}
+
 export const searching = (filters: RunFilters): boolean =>
   FILTER_KEYS.some((key) => filters[key] !== '')
 
