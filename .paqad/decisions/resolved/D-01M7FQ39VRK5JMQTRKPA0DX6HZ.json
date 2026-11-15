@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7FQ39VRK5JMQTRKPA0DX6HZ",
+  "category": "intake.requirement",
+  "title": "Email: how the connection signs in to the mail server",
+  "context": "The email connector is vendor-neutral. The simplest form is a username and a password read with env() and sent with AUTH PLAIN only over TLS, as other packages read secrets from the environment. Gmail and Microsoft 365 increasingly want OAuth (XOAUTH2) instead of passwords, which needs a per-vendor sign-in and grows the batch.",
+  "options": [
+    {
+      "option_key": "password-env",
+      "label": "Username and password from env(), AUTH PLAIN over TLS only; XOAUTH2 filed as later work",
+      "one_line_preview": "Username and password from env(), AUTH PLAIN over TLS only; XOAUTH2 filed as later work",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "password-and-xoauth2",
+      "label": "Support both passwords and XOAUTH2 in this batch",
+      "one_line_preview": "Support both passwords and XOAUTH2 in this batch",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "xoauth2-only",
+      "label": "XOAUTH2 only",
+      "one_line_preview": "XOAUTH2 only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "password-env",
+  "created_at": "2026-11-15T13:42:10.040Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "No earlier answer covers mail server sign-in."
+  },
+  "chosen": "password-env",
+  "rationale": "Owner: password via env, XOAUTH2 later.",
+  "resolved_at": "2026-11-15T13:58:57.876Z",
+  "decision_id": "D-01M7FQ39VRK5JMQTRKPA0DX6HZ",
+  "fingerprint": "sha256:44455eff2ba129a93ca3641c2bd757bc5cec5710ab25846a28683bfd3fcd85c3",
+  "question": "Email: how the connection signs in to the mail server",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:42:10.040Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "password-env",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:57.876Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: password via env, XOAUTH2 later."
+  }
+}

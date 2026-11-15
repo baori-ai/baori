@@ -23,6 +23,11 @@
       "pattern": "^[a-z][a-z0-9-]*$",
       "description": "The driver id, the last part of the package name: @baori/connector-stripe is stripe."
     },
+    "transport": {
+      "type": "string",
+      "enum": ["https", "mail", "postgres"],
+      "description": "How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres: the statements each connection declares, run over the Postgres wire protocol at the host and port the connection names. A mail or postgres package declares no hosts and no server."
+    },
     "kind": {
       "const": "connector"
     },
@@ -111,8 +116,7 @@
     },
     "tools": {
       "type": "object",
-      "description": "Each tool by name, granted as <connection>/<tool>.",
-      "minProperties": 1,
+      "description": "Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements.",
       "propertyNames": {
         "pattern": "^[a-z][a-z0-9-]*$",
         "maxLength": 64
@@ -131,50 +135,122 @@
       "additionalProperties": {
         "$ref": "#/$defs/option"
       }
+    },
+    "allowList": {
+      "$ref": "#/$defs/allowList"
+    },
+    "statements": {
+      "const": true,
+      "description": "True for a postgres package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own."
     }
   },
   "allOf": [
     {
       "if": {
-        "not": {
-          "required": ["siteHost"]
+        "required": ["transport"],
+        "properties": {
+          "transport": {
+            "enum": ["mail", "postgres"]
+          }
         }
       },
       "then": {
         "properties": {
           "hosts": {
             "type": "array",
-            "minItems": 1
-          },
-          "signIn": {
-            "allOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "authorize": {
-                    "type": "string",
-                    "not": {
+            "maxItems": 0
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": ["signIn"]
+            },
+            {
+              "required": ["siteHost"]
+            },
+            {
+              "required": ["webhook"]
+            }
+          ]
+        }
+      },
+      "else": {
+        "if": {
+          "not": {
+            "required": ["siteHost"]
+          }
+        },
+        "then": {
+          "properties": {
+            "hosts": {
+              "type": "array",
+              "minItems": 1
+            },
+            "signIn": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "authorize": {
                       "type": "string",
-                      "pattern": "\\{site\\}"
-                    }
-                  },
-                  "token": {
-                    "type": "string",
-                    "not": {
+                      "not": {
+                        "type": "string",
+                        "pattern": "\\{site\\}"
+                      }
+                    },
+                    "token": {
                       "type": "string",
-                      "pattern": "\\{site\\}"
-                    }
-                  },
-                  "revoke": {
-                    "type": "string",
-                    "not": {
+                      "not": {
+                        "type": "string",
+                        "pattern": "\\{site\\}"
+                      }
+                    },
+                    "revoke": {
                       "type": "string",
-                      "pattern": "\\{site\\}"
+                      "not": {
+                        "type": "string",
+                        "pattern": "\\{site\\}"
+                      }
                     }
                   }
                 }
-              }
-            ]
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["statements"]
+      },
+      "then": {
+        "required": ["transport"],
+        "properties": {
+          "transport": {
+            "const": "postgres"
+          },
+          "tools": {
+            "type": "object",
+            "maxProperties": 0,
+            "additionalProperties": false
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "tools": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "$ref": "#/$defs/packageTool"
+            }
+          },
+          "transport": {
+            "not": {
+              "const": "postgres"
+            }
           }
         }
       }
@@ -216,9 +292,9 @@
     },
     "compose": {
       "type": "object",
-      "required": ["param", "first", "terms"],
+      "required": ["param", "terms"],
       "additionalProperties": false,
-      "description": "A query parameter the guard assembles from plain typed input fields: the fixed first term, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.",
+      "description": "A query parameter the guard assembles from plain typed input fields: the fixed first term when one is named, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.",
       "properties": {
         "param": {
           "$ref": "#/$defs/fieldName"
@@ -303,6 +379,9 @@
         },
         "compose": {
           "$ref": "#/$defs/compose"
+        },
+        "message": {
+          "$ref": "#/$defs/message"
         }
       }
     },
@@ -344,6 +423,46 @@
         "field": {
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "alphabet": {
+          "const": "base32hex",
+          "description": "The far side takes only lowercase a to v and digits in the key field, so the guard keeps only those characters of the operation id."
+        },
+        "duplicate": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 499,
+          "description": "The status the far side answers when the key was used already, read as the write already made."
+        }
+      }
+    },
+    "message": {
+      "type": "object",
+      "required": ["kind", "field"],
+      "additionalProperties": false,
+      "description": "A mail tool whose message the guard writes or reads: compose writes a plain text message from the tool's structured fields and sends it base64url in field; read decodes the base64url message in field into its headers and its plain text. No tool takes raw message text.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["compose", "read"]
+        },
+        "field": {
+          "$ref": "#/$defs/fieldName"
+        },
+        "sender": {
+          "type": "object",
+          "required": ["operation", "field"],
+          "additionalProperties": false,
+          "description": "The read operation of the description that answers the signed-in account's own address in field, which a composed message is from.",
+          "properties": {
+            "operation": {
+              "type": "string",
+              "minLength": 1
+            },
+            "field": {
+              "$ref": "#/$defs/fieldName"
+            }
+          }
         }
       }
     },
@@ -377,7 +496,7 @@
       "properties": {
         "signing": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3"]
+          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github"]
         },
         "secret": {
           "type": "string",
@@ -601,9 +720,19 @@
               "enum": ["POST", "DELETE"],
               "description": "How the revoke address is called. POST, the default, sends the refresh token as a form, as RFC 7009 says. DELETE revokes the access token the call carries, as a vendor without RFC 7009 offers."
             },
+            "revokeAuth": {
+              "type": "string",
+              "enum": ["client-basic"],
+              "description": "How a DELETE revoke is authorised. client-basic sends the client id and secret as basic auth and the access token in a JSON body, and {client_id} in the revoke address is the client id, as GitHub's grant revoke takes it. Left out, the access token is sent after Bearer."
+            },
             "tokenScope": {
               "type": "boolean",
               "description": "True when the vendor's token address needs the scopes again: the code exchange and every renewal then send the declared scopes as one space-joined scope field. Left out, they send none."
+            },
+            "grantedScope": {
+              "type": "string",
+              "enum": ["space", "comma"],
+              "description": "How the token answer's scope field lists the granted scopes: space-separated, the default, or comma-separated, as GitHub writes it."
             },
             "rotatesRefresh": {
               "type": "boolean",
@@ -649,6 +778,47 @@
           }
         }
       ]
+    },
+    "allowList": {
+      "type": "object",
+      "required": ["setting", "fields", "separator", "pattern", "term", "event"],
+      "additionalProperties": false,
+      "description": "A plain list setting every connection of the package must give, such as the repositories it may reach: each value is the named input fields joined by the separator. A tool whose input holds all the fields takes only a listed value, a composed query gets one term per listed value, and a webhook event whose named field is not listed starts nothing.",
+      "properties": {
+        "setting": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$",
+          "maxLength": 32
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/fieldName"
+          }
+        },
+        "separator": {
+          "type": "string",
+          "enum": ["/"]
+        },
+        "pattern": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "The pattern each listed value matches."
+        },
+        "term": {
+          "type": "string",
+          "pattern": "^[a-z_]+:$",
+          "description": "The prefix of the term each listed value adds to a composed query."
+        },
+        "event": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$",
+          "description": "The field of a webhook event that names its value, one dot for a nested field."
+        }
+      }
     }
   }
 }

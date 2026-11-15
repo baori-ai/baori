@@ -8,13 +8,13 @@ A new lead is looked up in HubSpot, a short follow-up is drafted, and a person a
 
 ## What it holds
 
-| Item        | Value                                                                                                                                                           |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scripts     | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test tests/*/*.test.ts`)                                                                           |
-| Connections | `hubspot` with its `account`, `mail` on fakes, a stand-in for the coming email connector, and `anthropic`; `baori doctor` lists each with its dot               |
-| Agent       | `follow-up` in `app/sales/agents/follow-up/`: a contact lookup, three gates, a draft, then each write behind its own approval, `sendFollowUp` and `saveNote`    |
-| Ways in     | `entries/agents.ts`: http at `/leads`, and the webhook `hubspot-leads` signed with `hubspot-v3`                                                                 |
-| Story       | The README tells it one step per acceptance, proved by `tests/sales/story.test.ts`; `test/lead-follow-up-play.test.ts` at the root plays it on a guard on fakes |
+| Item        | Value                                                                                                                                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scripts     | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test tests/*/*.test.ts`)                                                                                                                                       |
+| Connections | `hubspot` with its `account`, `mail` on the [email connector](../../connectors/features/email/business.md) with its username and password keys, played on its fake, and `anthropic`; `baori doctor` lists each with its dot |
+| Agent       | `follow-up` in `app/sales/agents/follow-up/`: a contact lookup, three gates, a draft, then each write behind its own approval, `sendFollowUp` and `saveNote`                                                                |
+| Ways in     | `entries/agents.ts`: http at `/leads`, and the webhook `hubspot-leads` signed with `hubspot-v3`                                                                                                                             |
+| Story       | The README tells it one step per acceptance, proved by `tests/sales/story.test.ts`; `test/lead-follow-up-play.test.ts` at the root plays it on a guard on fakes                                                             |
 
 ## Typecheck
 

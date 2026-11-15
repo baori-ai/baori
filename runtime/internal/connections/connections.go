@@ -33,7 +33,37 @@ type Connection struct {
 	Headers  map[string]string `json:"headers,omitempty"`
 	Server   string            `json:"server,omitempty"`
 	Live     *Live             `json:"live,omitempty"`
+	Mail     *Mail             `json:"mail,omitempty"`
+	Postgres *Postgres         `json:"postgres,omitempty"`
 }
+
+// Postgres is the one database a postgres connection with statements reaches: the host and port its url must name.
+// The url, with its password, is read through env() only.
+type Postgres struct {
+	Host string `json:"host"`
+	Port int    `json:"port"`
+}
+
+// Mail is a mail package connection's endpoints: the SMTP server it sends through, the IMAP server it reads and the
+// one fixed From address. The username and password are read through env() only.
+type Mail struct {
+	SMTP Endpoint `json:"smtp"`
+	IMAP Endpoint `json:"imap"`
+	From string   `json:"from"`
+}
+
+// Endpoint is one mail server: its host, its port and how TLS starts on it.
+type Endpoint struct {
+	Host string `json:"host"`
+	Port int    `json:"port"`
+	TLS  string `json:"tls"`
+}
+
+// The ways TLS starts on a mail endpoint: at once, or by a STARTTLS upgrade that must complete.
+const (
+	TLSImplicit = "implicit"
+	TLSStartTLS = "starttls"
+)
 
 // Live is a connection's declared live call policy, every key optional.
 type Live struct {
@@ -73,10 +103,21 @@ type SignIn struct {
 	// RotatesRefresh marks a vendor that replaces the refresh token on every renewal, so a renewal whose answer is
 	// lost may have spent it.
 	RotatesRefresh bool `json:"rotatesRefresh,omitempty"`
+	// RevokeAuth is client-basic when a DELETE revoke carries the client id and secret as basic auth and the access
+	// token in a JSON body, with {client_id} in the address the client id.
+	RevokeAuth string `json:"revokeAuth,omitempty"`
+	// GrantedScope is comma when the token answer lists the granted scopes comma-separated.
+	GrantedScope string `json:"grantedScope,omitempty"`
 }
 
 // RevokeDelete is the revoke method of a vendor that revokes the access token a DELETE carries.
 const RevokeDelete = "DELETE"
+
+// RevokeClientBasic is the revoke auth of a vendor whose DELETE revoke takes the client's basic auth.
+const RevokeClientBasic = "client-basic"
+
+// ScopeComma is the granted scope reading of a vendor that lists the granted scopes comma-separated.
+const ScopeComma = "comma"
 
 // Source is the source ability of a connection's package: the read tool listing changes since a resume marker and
 // the read tool reading one document, with the fields each uses.

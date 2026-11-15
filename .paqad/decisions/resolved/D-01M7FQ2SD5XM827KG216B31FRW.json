@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7FQ2SD5XM827KG216B31FRW",
+  "category": "intake.requirement",
+  "title": "GitHub webhooks: which deliveries a connection accepts",
+  "context": "With an OAuth app (chief's settled sign-in) webhooks are set on a repository or organisation, and there is no installation to check. HubSpot only starts a run when the event's portalId equals the connection's account. D-01M7F3Z99HV632GTQN5WN99D0K gives the GitHub connection a repository allow list.",
+  "options": [
+    {
+      "option_key": "repo-list",
+      "label": "Start a run only when the delivery's repository is in the connection's repository list; others are answered and dropped",
+      "one_line_preview": "Start a run only when the delivery's repository is in the connection's repository list; others are answered and dropped",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "signature-only",
+      "label": "Any delivery with a valid signature starts a run",
+      "one_line_preview": "Any delivery with a valid signature starts a run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "hook-target",
+      "label": "Check X-GitHub-Hook-Installation-Target-ID equals an id declared on the connection",
+      "one_line_preview": "Check X-GitHub-Hook-Installation-Target-ID equals an id declared on the connection",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "repo-list",
+  "created_at": "2026-11-15T13:41:53.189Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "D-01M7F3Z99HV632GTQN5WN99D0K gives a repository allow list for tools, not whether webhook deliveries are checked against it."
+  },
+  "chosen": "repo-list",
+  "rationale": "Owner: repo list.",
+  "resolved_at": "2026-11-15T13:58:57.016Z",
+  "decision_id": "D-01M7FQ2SD5XM827KG216B31FRW",
+  "fingerprint": "sha256:bc0891a635cd21a31d192f4520c06112d3868f7cb02b48e18ae9c09f66daffec",
+  "question": "GitHub webhooks: which deliveries a connection accepts",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:41:53.189Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "repo-list",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:57.016Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: repo list."
+  }
+}

@@ -83,6 +83,12 @@ func verified(address string) string {
 	return parsed.String()
 }
 
+// Verified is a url with the store's TLS rule applied: a verified certificate asked for unless the url names its own
+// TLS mode. The statements of a postgres connection open their url with the same rule.
+func Verified(address string) string {
+	return verified(address)
+}
+
 // Version reads the schema version the server records, for doctor.
 func Version(ctx context.Context, connection, address string) (int, int, error) {
 	look, err := Look(ctx, connection, address)

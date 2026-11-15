@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "connections": {
+    "repos": {
+      "driver": "repos",
+      "settings": { "repositories": ["octo-example/widgets"] },
+      "env": [
+        {
+          "setting": "clientId",
+          "key": "REPOS_CLIENT_ID",
+          "fallback": false
+        },
+        {
+          "setting": "clientSecret",
+          "key": "REPOS_CLIENT_SECRET",
+          "fallback": false
+        }
+      ],
+      "hosts": ["api.repos.example", "repos.example"],
+      "signIn": {
+        "kind": "person",
+        "authorize": "https://repos.example/login/oauth/authorize",
+        "token": "https://repos.example/login/oauth/access_token",
+        "revoke": "https://api.repos.example/applications/{client_id}/grant",
+        "revokeMethod": "DELETE",
+        "revokeAuth": "client-basic",
+        "grantedScope": "comma",
+        "scopes": ["repo"]
+      },
+      "signing": {
+        "scheme": "github",
+        "secret": "REPOS_WEBHOOK_SECRET",
+        "deliveryId": { "header": "X-Repos-Delivery" },
+        "listed": { "field": "repository.full_name", "values": ["octo-example/widgets"] }
+      }
+    },
+    "tracker": {
+      "driver": "tracker",
+      "settings": {},
+      "env": [
+        {
+          "setting": "clientId",
+          "key": "TRACKER_CLIENT_ID",
+          "fallback": false
+        },
+        {
+          "setting": "clientSecret",
+          "key": "TRACKER_CLIENT_SECRET",
+          "fallback": false
+        }
+      ],
+      "hosts": ["tracker.example.com"],
+      "signIn": {
+        "kind": "person",
+        "authorize": "https://tracker.example.com/oauth/authorize",
+        "token": "https://tracker.example.com/oauth/token",
+        "grantedScope": "space",
+        "scopes": ["issues.read"]
+      }
+    }
+  }
+}

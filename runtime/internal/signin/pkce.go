@@ -5,6 +5,8 @@ import (
 	"encoding/base64"
 	"net/url"
 	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/connections"
 )
 
 // challenge is the S256 challenge of a verifier. The plain method is never sent.
@@ -62,4 +64,13 @@ func missing(declared []string, granted string, given bool) []string {
 		}
 	}
 	return lacking
+}
+
+// grantedOf reads the token answer's scope field as the package declares it is written: comma-separated where it says
+// so, else space-separated.
+func grantedOf(declared connections.SignIn, granted string) string {
+	if declared.GrantedScope != connections.ScopeComma {
+		return granted
+	}
+	return strings.ReplaceAll(granted, ",", " ")
 }

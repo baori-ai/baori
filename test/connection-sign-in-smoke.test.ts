@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -11,9 +11,12 @@ import { bin, repo } from './cli-harness.js'
 type Env = Readonly<Record<string, string | undefined>>
 
 const demo = join(repo, 'examples/acme-shop/tests/support/fixtures/calendar')
-const scope = join(demo, 'node_modules/@acme-shop')
 const runtime = join(repo, 'runtime')
-const needs = ['CALENDAR_CLIENT_ID', 'CALENDAR_CLIENT_SECRET', 'CALENDAR_REFRESH_TOKEN']
+const needs = [
+  'GOOGLE_WORKSPACE_CLIENT_ID',
+  'GOOGLE_WORKSPACE_CLIENT_SECRET',
+  'GOOGLE_WORKSPACE_REFRESH_TOKEN',
+]
 
 /** Why the calendar smoke does not run, or nothing when it runs. It never names a value. */
 function calendarSmokeOff(env: Env): string | undefined {
@@ -26,7 +29,10 @@ function calendarSmokeOff(env: Env): string | undefined {
 
 void test('AC-56: the real calendar smoke is skipped with its env absent, and says what to set', (t) => {
   assert.match(calendarSmokeOff({}) ?? '', /set BAORI_LIVE_SMOKE=1$/u)
-  assert.match(calendarSmokeOff({ BAORI_LIVE_SMOKE: '1' }) ?? '', /set CALENDAR_CLIENT_ID, /u)
+  assert.match(
+    calendarSmokeOff({ BAORI_LIVE_SMOKE: '1' }) ?? '',
+    /set GOOGLE_WORKSPACE_CLIENT_ID, /u,
+  )
   const all = Object.fromEntries(needs.map((name) => [name, 'x']))
   assert.equal(calendarSmokeOff({ BAORI_LIVE_SMOKE: '1', ...all }), undefined)
   const reason = calendarSmokeOff(process.env)
@@ -36,8 +42,6 @@ void test('AC-56: the real calendar smoke is skipped with its env absent, and sa
 if (calendarSmokeOff(process.env) === undefined)
   void test('AC-8: the calendar demo reads a real calendar once, as one signed-in end user', () => {
     rmSync(join(demo, 'node_modules'), { recursive: true, force: true })
-    mkdirSync(scope, { recursive: true })
-    symlinkSync('../../connector', join(scope, 'baori-connector-calendar'))
     const built = spawnSync(process.execPath, [bin, 'build'], { cwd: demo, encoding: 'utf8' })
     assert.equal(built.status, 0, built.stderr)
     const build = join(demo, '.baori')
@@ -56,7 +60,7 @@ if (calendarSmokeOff(process.env) === undefined)
       '--actor',
       'ann',
       '--token-env',
-      'CALENDAR_REFRESH_TOKEN',
+      'GOOGLE_WORKSPACE_REFRESH_TOKEN',
     ]
     execFileSync(
       'go',

@@ -77,7 +77,7 @@ A tool declared read on an operation that writes stops a project's build. The bl
 
 ## Signing the events it sends
 
-A far side that sends events declares how it signs them, once, as data in a `webhook` block. It names a scheme the guard verifies (`stripe`, `slack`, `hmac-sha256` or `hubspot-v3`), the env key of the signing secret, also listed under `env`, and where a delivery carries its id. A vendor that posts events from many accounts to one address also names `account`, the top-level event field that names the account, such as `portalId`; a connection of the package then sets its own `account`, and an event from another account starts nothing:
+A far side that sends events declares how it signs them, once, as data in a `webhook` block. It names a scheme the guard verifies (`stripe`, `slack`, `hmac-sha256`, `hubspot-v3` or `github`), the env key of the signing secret, also listed under `env`, and where a delivery carries its id. A vendor that posts events from many accounts to one address also names `account`, the top-level event field that names the account, such as `portalId`; a connection of the package then sets its own `account`, and an event from another account starts nothing:
 
 ```json
 "webhook": { "signing": "stripe", "secret": "STRIPE_WEBHOOK_SECRET", "deliveryId": { "field": "id" } }
@@ -128,15 +128,20 @@ It registers one `node:test` check per rule. It reads the package as data and ru
 - A finding is one sentence that names the package, the rule, the tool when one is at fault, and what to do.
 - `connectorFindings(folder)` gives the same checks as values, for a tool that wants them. The exports are in [the API page](../../../packages/baori/api.md).
 
-## The two packages that prove the rail
+## The first-party packages
 
 | Package | Tools |
 | --- | --- |
 | [`@baori/connector-stripe`](../../../packages/connector-stripe/README.md) | `retrieve-customer`, `retrieve-charge`, `retrieve-payment-intent` (read), `create-refund` (write) |
 | [`@baori/connector-slack`](../../../packages/connector-slack/README.md) | `lookup-user`, `lookup-channel` (read), `post-message`, `reply-to-message` (write) |
 | [`@baori/connector-zendesk`](../../../packages/connector-zendesk/README.md) | `get-ticket`, `list-ticket-comments`, `search-tickets` (read), `add-comment`, `update-status` (write) |
+| [`@baori/connector-hubspot`](../../../packages/connector-hubspot/README.md) | `get-contact`, `search-contacts`, `get-deal`, `search-deals`, `search-notes` (read), `create-contact`, `update-contact`, `update-deal`, `create-note` (write) |
+| [`@baori/connector-google-workspace`](../../../packages/connector-google-workspace/README.md) | `search-messages`, `read-message`, `list-events` (read), `send-message`, `create-event` (write) |
+| [`@baori/connector-github`](../../../packages/connector-github/README.md) | `get-issue`, `get-pull-request`, `search-issues` (read), `add-comment`, `create-issue` (write) |
+| [`@baori/connector-email`](../../../packages/connector-email/README.md) | `search-mail`, `read-mail` (read), `send-mail` (write) |
+| [`@baori/connector-postgres`](../../../packages/connector-postgres/README.md) | none of its own: each statement a `postgres` connection declares becomes a read or write tool |
 
-Each is private to this repository for now and play on fakes only. Each runs the suite with `npm test --workspace packages/connector-<name>`.
+Each is private to this repository for now. Each plays on its fake with no key and runs live through the guard, as [Running connectors live](live.md) says. Each runs the suite with `npm test --workspace packages/connector-<name>`.
 
 ## Not built yet
 

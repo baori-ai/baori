@@ -60,6 +60,14 @@ type Signing struct {
 	SignatureHeader string     `json:"signatureHeader,omitempty"`
 	TimestampHeader string     `json:"timestampHeader,omitempty"`
 	Encoding        string     `json:"encoding,omitempty"`
+	Listed          *Listed    `json:"listed,omitempty"`
+}
+
+// Listed is the values a signed delivery's event must name in its field, one dot for a nested field, or it is
+// answered and starts nothing.
+type Listed struct {
+	Field  string   `json:"field"`
+	Values []string `json:"values"`
 }
 
 // Schedule is when the clock starts an agent.

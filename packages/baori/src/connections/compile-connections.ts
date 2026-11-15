@@ -79,6 +79,7 @@ function compileOne(declared: Declared): Connection {
   const compiled = compileSettings({ ...declared, spec: spec as ConnectionSpec })
   const callable =
     compiled.driver === 'openapi' ||
+    (compiled.driver === 'postgres' && 'statements' in declared.spec) ||
     driverOf(declared.file, declared.connection, compiled.driver).connector === true
   const live = livePolicy(declared, declared.spec.live, callable)
   return live === undefined ? compiled : { ...compiled, live }

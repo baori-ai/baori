@@ -1,10 +1,13 @@
 package signin
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -70,7 +73,7 @@ func (s *Service) revoke(ctx context.Context, row rowKey, found store.SignIn) st
 		return RevokeUnopened
 	}
 	if declared.RevokeMethod == connections.RevokeDelete {
-		return s.revokeCurrent(ctx, row.connection, declared.Revoke, tokens.Access)
+		return s.revokeCurrent(ctx, row.connection, declared, tokens.Access)
 	}
 	form := url.Values{"token": {tokens.Refresh}, "client_id": {s.clientID(row.connection)}}
 	form.Set("client_secret", s.clientSecret(row.connection))
@@ -80,16 +83,16 @@ func (s *Service) revoke(ctx context.Context, row rowKey, found store.SignIn) st
 	return RevokeDone
 }
 
-// revokeCurrent asks a vendor with no RFC 7009 address to revoke the access token the DELETE carries, once, through
-// the fence. Any answer but a success is reported as not reached, and the row is deleted all the same.
-func (s *Service) revokeCurrent(ctx context.Context, connection, address, access string) string {
+// revokeCurrent asks a vendor with no RFC 7009 address to revoke the access token, once, through the fence. Any
+// answer but a success is reported as not reached, and the row is deleted all the same.
+func (s *Service) revokeCurrent(ctx context.Context, connection string, declared connections.SignIn, access string,
+) string {
 	ctx, cancel := context.WithTimeout(ctx, s.timeout(connection))
 	defer cancel()
-	request, err := http.NewRequestWithContext(ctx, http.MethodDelete, address, http.NoBody)
+	request, err := s.deleteRequest(ctx, connection, declared, access)
 	if err != nil {
 		return RevokeUnreachable
 	}
-	request.Header.Set("Authorization", "Bearer "+access)
 	response, err := s.cfg.Network(connection).RoundTrip(request)
 	if err != nil {
 		return RevokeUnreachable
@@ -169,4 +172,34 @@ func (s *Service) withdrawPost(w http.ResponseWriter, r *http.Request) {
 		lines = append(lines, line)
 	}
 	render(w, http.StatusOK, page{Title: "Signed out", Lines: lines}, "")
+}
+
+// deleteRequest is the DELETE a vendor revokes at: the access token after Bearer, or, for client-basic, the client's
+// basic auth with the access token in a JSON body, the client id in the address and the connection's fixed headers.
+func (s *Service) deleteRequest(ctx context.Context, connection string, declared connections.SignIn, access string) (
+	*http.Request, error,
+) {
+	if declared.RevokeAuth != connections.RevokeClientBasic {
+		request, err := http.NewRequestWithContext(ctx, http.MethodDelete, declared.Revoke, http.NoBody)
+		if err == nil {
+			request.Header.Set("Authorization", "Bearer "+access)
+		}
+		return request, err
+	}
+	id := s.clientID(connection)
+	body, err := json.Marshal(map[string]string{"access_token": access})
+	if err != nil {
+		return nil, err
+	}
+	address := strings.ReplaceAll(declared.Revoke, "{client_id}", url.PathEscape(id))
+	request, err := http.NewRequestWithContext(ctx, http.MethodDelete, address, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	for name, fixed := range s.cfg.Table.Connections[connection].Headers {
+		request.Header.Set(name, fixed)
+	}
+	request.SetBasicAuth(id, s.clientSecret(connection))
+	request.Header.Set("Content-Type", "application/json")
+	return request, nil
 }

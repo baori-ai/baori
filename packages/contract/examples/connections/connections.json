@@ -69,6 +69,38 @@
         "encoding": "hex"
       }
     },
+    "mail": {
+      "driver": "email",
+      "settings": {
+        "from": "sales@example.com"
+      },
+      "env": [
+        {
+          "setting": "password",
+          "key": "MAIL_PASSWORD",
+          "fallback": false
+        },
+        {
+          "setting": "username",
+          "key": "MAIL_USERNAME",
+          "fallback": false
+        }
+      ],
+      "hosts": ["imap.example.com", "smtp.example.com"],
+      "mail": {
+        "smtp": {
+          "host": "smtp.example.com",
+          "port": 465,
+          "tls": "implicit"
+        },
+        "imap": {
+          "host": "imap.example.com",
+          "port": 143,
+          "tls": "starttls"
+        },
+        "from": "sales@example.com"
+      }
+    },
     "payments": {
       "driver": "fakes",
       "settings": {},
@@ -78,6 +110,53 @@
       "driver": "fakes",
       "settings": {},
       "env": []
+    },
+    "sites": {
+      "driver": "sites",
+      "settings": {
+        "site": "acme.sites.example.com"
+      },
+      "env": [
+        {
+          "setting": "clientId",
+          "key": "SITES_CLIENT_ID",
+          "fallback": false
+        },
+        {
+          "setting": "clientSecret",
+          "key": "SITES_CLIENT_SECRET",
+          "fallback": false
+        },
+        {
+          "setting": "tenant",
+          "key": "SITES_TENANT",
+          "fallback": false
+        }
+      ],
+      "hosts": ["acme.sites.example.com", "graph.example.com", "login.example.com"],
+      "signIn": {
+        "kind": "client-credentials",
+        "token": "https://login.example.com/{tenant}/oauth2/v2.0/token",
+        "scope": "https://graph.example.com/.default"
+      },
+      "source": {
+        "changes": {
+          "tool": "list-changes",
+          "marker": "cursor",
+          "next": "nextCursor",
+          "items": "changes",
+          "id": "fileId",
+          "deleted": "removed",
+          "done": "deltaLink"
+        },
+        "read": {
+          "tool": "read-file",
+          "id": "fileId",
+          "body": "content",
+          "media": "mediaType"
+        },
+        "server": "https://graph.example.com"
+      }
     },
     "stripe": {
       "driver": "stripe",
@@ -131,53 +210,6 @@
         }
       ],
       "hosts": ["mcp.tracker.example"]
-    },
-    "sites": {
-      "driver": "sites",
-      "settings": {
-        "site": "acme.sites.example.com"
-      },
-      "env": [
-        {
-          "setting": "clientId",
-          "key": "SITES_CLIENT_ID",
-          "fallback": false
-        },
-        {
-          "setting": "clientSecret",
-          "key": "SITES_CLIENT_SECRET",
-          "fallback": false
-        },
-        {
-          "setting": "tenant",
-          "key": "SITES_TENANT",
-          "fallback": false
-        }
-      ],
-      "hosts": ["acme.sites.example.com", "graph.example.com", "login.example.com"],
-      "signIn": {
-        "kind": "client-credentials",
-        "token": "https://login.example.com/{tenant}/oauth2/v2.0/token",
-        "scope": "https://graph.example.com/.default"
-      },
-      "source": {
-        "changes": {
-          "tool": "list-changes",
-          "marker": "cursor",
-          "next": "nextCursor",
-          "items": "changes",
-          "id": "fileId",
-          "deleted": "removed",
-          "done": "deltaLink"
-        },
-        "read": {
-          "tool": "read-file",
-          "id": "fileId",
-          "body": "content",
-          "media": "mediaType"
-        },
-        "server": "https://graph.example.com"
-      }
     }
   }
 }

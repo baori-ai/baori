@@ -124,7 +124,9 @@ func (o *OAuth) answer(w http.ResponseWriter, account, keep string, scopes []str
 	o.access[access], o.refresh[refresh] = account, account
 	o.mu.Unlock()
 	body := map[string]any{"access_token": access, "token_type": "Bearer", "refresh_token": refresh}
-	if scopes != nil {
+	if scopes != nil && script.CommaScope {
+		body["scope"] = strings.Join(scopes, ",")
+	} else if scopes != nil {
 		body["scope"] = strings.Join(scopes, " ")
 	}
 	if script.ExpiresIn > 0 {

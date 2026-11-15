@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@acme-shop/baori-connector-calendar": "*",
+    "@baori/connector-google-workspace": "*",
     "baori": "*"
   }
 }

@@ -59,7 +59,7 @@ const builtIn: readonly Driver[] = [
   webhookDriver,
   {
     name: 'postgres',
-    accepts: ['url'],
+    accepts: ['url', 'host', 'port', 'statements'],
     needs: ['url'],
     hosts: false,
     secret: (setting) => setting === 'url',
@@ -74,9 +74,14 @@ const known = new Map(builtIn.map((d) => [d.name, d]))
 /** The drivers the build knows, by name. A driver package registers here, by name only. */
 export const drivers: ReadonlyMap<string, Driver> = known
 
-/** Makes the drivers of installed driver packages known, read from their metadata. */
+/**
+ * Makes the drivers of installed driver packages known, read from their metadata. A package
+ * driver never replaces a built-in one of the same name: the postgres package's connections are
+ * the built-in postgres connections that declare statements.
+ */
 export function registerDrivers(added: readonly Driver[]): void {
-  for (const driver of added) known.set(driver.name, driver)
+  for (const driver of added)
+    if (!builtInNames.includes(driver.name)) known.set(driver.name, driver)
 }
 
 /** The built-in drivers in one phrase, such as "fakes, http, mcp and openapi", for the sentences. */

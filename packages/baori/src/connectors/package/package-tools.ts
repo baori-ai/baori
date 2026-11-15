@@ -12,8 +12,12 @@ import { isObject } from '../openapi/schema.js'
 import { serverRefusal } from '../openapi/servers.js'
 import { digestOf } from '../tool-hash.js'
 import { grantName } from '../tool-name.js'
-import { composed, optionInput } from './package-options.js'
+import { allowedValues, allowTool } from './package-allow.js'
+import { senderInput } from './package-mail.js'
+import { hasStatements, statementTools } from '../statements/statement-tools.js'
+import { composed } from './package-options.js'
 import { packageRequest } from './package-request.js'
+import { withServer } from './package-server.js'
 import type { ConnectorPackage } from './registry.js'
 
 type Declared = ConnectorMetadata['tools'][string]
@@ -97,11 +101,15 @@ function packageTool(
     source: 'package',
     access: declared.access,
     ...described,
-    input: optionInput({ block: pack.block, connection, tool: name }, settings, input),
+    input: senderInput({ block: pack.block, connection, tool: name }, settings, input),
     hash: digestOf({ name, ...described }),
-    request: composed(
-      packageRequest(refused === undefined ? made.request : { refused }, pack.block, declared),
-      declared.compose,
+    request: withServer(
+      { pack, operations },
+      composed(
+        packageRequest(refused === undefined ? made.request : { refused }, pack.block, declared),
+        declared.compose,
+      ),
+      [name, declared],
     ),
   } as ConnectorTool
 }
@@ -119,11 +127,12 @@ export function toolsOfPackage(
   const spec = readSpec(pack.folder, connection, pack.block.description)
   const refused = serverRefusal(spec, pack.block.siteHost)
   const source = { pack, connection, settings, operations: operationsOf(spec), refused }
+  const values = allowedValues(pack.block, connection, settings)
   return Object.entries(pack.block.tools)
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map((entry): readonly [string, ConnectorTool] => [
       grantName(connection, entry[0]),
-      packageTool(source, entry),
+      allowTool(pack.block, values, packageTool(source, entry)),
     ])
 }
 
@@ -139,6 +148,8 @@ export function packageTools(
       const connection = connections.connections[name]
       const pack = byDriver.get(connection?.driver ?? '')
       if (pack === undefined || connection === undefined) return []
+      if (pack.block.statements === true)
+        return hasStatements(connection) ? statementTools(name, connection) : []
       const fromEnv = connection.env.map(({ setting }): [string, null] => [
         setting.split('.')[0] ?? '',
         null,

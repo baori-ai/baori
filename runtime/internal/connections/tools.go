@@ -47,6 +47,24 @@ type Tool struct {
 	Method      string          `json:"method,omitempty"`
 	Path        string          `json:"path,omitempty"`
 	Request     *Request        `json:"request,omitempty"`
+	Statement   *Statement      `json:"statement,omitempty"`
+}
+
+// Statement is the one statement a tool of a postgres connection runs: its fixed SQL, its parameters bound in order as
+// $1, $2 and on, its row, byte and time limits, the time in milliseconds, and the type of each column it returns.
+type Statement struct {
+	SQL      string            `json:"sql"`
+	Params   []Param           `json:"params"`
+	MaxRows  int               `json:"maxRows"`
+	MaxBytes int64             `json:"maxBytes"`
+	Timeout  int64             `json:"timeout"`
+	Columns  map[string]string `json:"columns"`
+}
+
+// Param is one statement parameter: the input field it is read from and its Postgres type.
+type Param struct {
+	Name string `json:"name"`
+	Type string `json:"type"`
 }
 
 // The places of an input field that is not in the body.
@@ -76,20 +94,54 @@ type Request struct {
 	Failed      *Failed           `json:"failed,omitempty"`
 	Refused     string            `json:"refused,omitempty"`
 	Compose     *Compose          `json:"compose,omitempty"`
+	Server      string            `json:"server,omitempty"`
+	Message     *Message          `json:"message,omitempty"`
+	Allowed     *Allowed          `json:"allowed,omitempty"`
 }
 
-// Compose is a query parameter the guard assembles from plain input fields: the fixed first term, then each given
-// field after its prefix, as its own term.
+// Allowed is a connection's allow list: the only values the named input fields, joined by the separator, may hold.
+type Allowed struct {
+	Fields    []string `json:"fields"`
+	Separator string   `json:"separator"`
+	Values    []string `json:"values"`
+}
+
+// The kinds of a mail tool's message.
+const (
+	MessageCompose = "compose"
+	MessageRead    = "read"
+)
+
+// Message is a mail tool whose message the guard writes from the structured input and sends base64url in Field, or
+// reads from Field into its headers and plain text. Sender answers the signed-in account's own address.
+type Message struct {
+	Kind   string  `json:"kind"`
+	Field  string  `json:"field"`
+	Sender *Sender `json:"sender,omitempty"`
+}
+
+// Sender is the address that answers the signed-in account's own address in its field.
+type Sender struct {
+	Address string `json:"address"`
+	Field   string `json:"field"`
+}
+
+// Compose is a query parameter the guard assembles from plain input fields: the fixed terms, the fixed first term
+// when one is named, then each given field after its prefix, as its own term.
 type Compose struct {
 	Param string            `json:"param"`
-	First string            `json:"first"`
+	Fixed []string          `json:"fixed,omitempty"`
+	First string            `json:"first,omitempty"`
 	Terms map[string]string `json:"terms"`
 }
 
-// Idempotency names where a write sends the operation id as the vendor's idempotency key.
+// Idempotency names where a write sends the operation id as the vendor's idempotency key, the only characters the
+// field takes, and the status the vendor answers for a key used already.
 type Idempotency struct {
-	Header string `json:"header,omitempty"`
-	Field  string `json:"field,omitempty"`
+	Header    string `json:"header,omitempty"`
+	Field     string `json:"field,omitempty"`
+	Alphabet  string `json:"alphabet,omitempty"`
+	Duplicate int    `json:"duplicate,omitempty"`
 }
 
 // Failed names the answer that is a stated failure: its top-level field equal to a value, its reason in another.

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector/vendorwire"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/schema"
@@ -129,6 +130,9 @@ func (e *Executor) Run(ctx context.Context, tool connections.Tool, input any) (a
 		return nil, stated(fmt.Errorf("connection %s: tool %s was given an input its schema refuses", tool.Connection,
 			grant))
 	}
+	if err := vendorwire.Allowed(tool.Request.Allowed, given); err != nil {
+		return nil, stated(fmt.Errorf("connection %s: tool %s: %w", tool.Connection, grant, err))
+	}
 	c, err := e.prepare(ctx, tool, grant, given)
 	if err != nil {
 		return nil, err
@@ -161,7 +165,7 @@ func (e *Executor) prepare(ctx context.Context, tool connections.Tool, grant str
 		}
 	}
 	operation := OperationOf(ctx)
-	out, err := outboundOf(e.server(connection), tool, key, input, operation)
+	out, err := outboundOf(serverFor(e.server(connection), tool), tool, key, input, operation)
 	if err != nil {
 		return nil, stated(fmt.Errorf("connection %s: tool %s: %w", tool.Connection, grant, err))
 	}
@@ -170,9 +174,10 @@ func (e *Executor) prepare(ctx context.Context, tool connections.Tool, grant str
 		return nil, stated(err)
 	}
 	reaskable := operation != "" && (key != "" || tool.Request.Idempotency != nil)
-	return &call{
+	made := &call{
 		tool: tool, grant: grant, operation: operation, policy: policy, signIn: signIn, out: out, reaskable: reaskable,
-	}, nil
+	}
+	return made, e.composeMessage(ctx, made, input)
 }
 
 // report leaves one record of a live call: the connection, the tool, the operation id, the method, the host, the

@@ -1269,7 +1269,7 @@ export interface Schedule {
  * How the guard verifies a webhook delivery, copied from its connection. It names the env key of the signing secret, never its value.
  */
 export interface RouteSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3'
+  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
   connection: string
   /**
    * The env key the guard reads the signing secret from.
@@ -1284,6 +1284,7 @@ export interface RouteSigning {
   signatureHeader?: string
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
+  listed?: SigningListed
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
@@ -1298,6 +1299,16 @@ export interface DeliveryId {
 export interface SigningAccount {
   field: string
   id: string
+}
+/**
+ * The values a signed delivery's event must name in its field, or it is answered and starts nothing.
+ */
+export interface SigningListed {
+  field: string
+  /**
+   * @minItems 1
+   */
+  values: [string, ...string[]]
 }
 
 /**
@@ -1394,6 +1405,8 @@ export interface Connection {
    */
   server?: string
   live?: LivePolicy
+  mail?: ConnectionMail
+  postgres?: ConnectionPostgres
 }
 /**
  * One setting read from the environment: where it sits, the key name and whether env() gave a fallback. The fallback value itself is never written.
@@ -1410,7 +1423,7 @@ export interface EnvKey {
  * How a webhook signed for this connection is verified. It holds names only: the env key of the signing secret, never its value.
  */
 export interface ConnectionSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3'
+  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
   /**
    * The env key the guard reads the signing secret from.
    */
@@ -1420,6 +1433,7 @@ export interface ConnectionSigning {
   signatureHeader?: string
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
+  listed?: SigningListed
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
@@ -1435,7 +1449,9 @@ export interface ConnectionSignIn {
   picker?: boolean
   revoke?: string
   revokeMethod?: 'POST' | 'DELETE'
+  revokeAuth?: 'client-basic'
   tokenScope?: boolean
+  grantedScope?: 'space' | 'comma'
   rotatesRefresh?: boolean
   query?: string
   expires?: number
@@ -1486,6 +1502,26 @@ export interface LivePolicy {
    */
   ports?: [number, ...number[]]
   idempotencyHeader?: string
+}
+/**
+ * The mail endpoints of a mail package connection: the SMTP server it sends through and the IMAP server it reads, each a host, a port and a TLS mode, implicit TLS or a STARTTLS upgrade that must complete, and the one fixed From address. The username and password are read through env() only.
+ */
+export interface ConnectionMail {
+  smtp: MailEndpoint
+  imap: MailEndpoint
+  from: string
+}
+export interface MailEndpoint {
+  host: string
+  port: number
+  tls: 'implicit' | 'starttls'
+}
+/**
+ * The one database a postgres connection with statements reaches: the host and the port its url must name. The fence dials only this host and port, at any address it answers, public, private or this machine. The url, with its password, is read through env() only.
+ */
+export interface ConnectionPostgres {
+  host: string
+  port: number
 }
 
 /**
@@ -1589,6 +1625,10 @@ export interface Embedding {
  * The sha256 of the canonical JSON of the tool's name, description and schemas.
  */
 export type Hash = string
+/**
+ * The Postgres type of a statement parameter or column.
+ */
+export type SqlType = 'text' | 'integer' | 'bigint' | 'numeric' | 'boolean' | 'date' | 'timestamptz' | 'uuid' | 'jsonb'
 
 /**
  * Every connector tool of the project, compiled by the build from the pinned tool lists of mcp connections, the API descriptions of openapi connections and the connector packages. The compiler, the worker, baori doctor and the guard read this document. It never holds a key, a token or a value read through env().
@@ -1641,6 +1681,7 @@ export interface ConnectorTool {
    */
   path?: string
   request?: Request
+  statement?: Statement
 }
 /**
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
@@ -1653,14 +1694,32 @@ export interface Request {
     [k: string]: 'path' | 'query'
   }
   /**
-   * A query parameter the guard assembles from plain input fields: the fixed first term, then each given field after its prefix, as its own term.
+   * The only values the named input fields, joined by the separator, may hold, checked before any request: a connection's allow list.
+   */
+  allowed?: {
+    /**
+     * @minItems 2
+     */
+    fields: [string, string, ...string[]]
+    separator: '/'
+    /**
+     * @minItems 1
+     */
+    values: [string, ...string[]]
+  }
+  /**
+   * A query parameter the guard assembles from plain input fields: the fixed terms, the fixed first term when one is named, then each given field after its prefix, as its own term.
    */
   compose?: {
     param: string
-    first: string
+    first?: string
     terms: {
       [k: string]: string
     }
+    /**
+     * @maxItems 100
+     */
+    fixed?: string[]
   }
   /**
    * How the body is held: its fields flat in the input, the whole body under the field body, or no body.
@@ -1676,6 +1735,14 @@ export interface Request {
   idempotency?: {
     header?: string
     field?: string
+    /**
+     * Only lowercase a to v and digits of the operation id are sent in the field.
+     */
+    alphabet?: 'base32hex'
+    /**
+     * The status the far side answers for a key used already: the write was made already.
+     */
+    duplicate?: number
   }
   /**
    * An answer whose top-level field equals this value is a stated failure, its reason read from the reason field.
@@ -1689,9 +1756,43 @@ export interface Request {
     reason?: string
   }
   /**
+   * The server the operation names for itself, used instead of the connection's server. Its host is one the package declares.
+   */
+  server?: string
+  /**
+   * A mail tool whose message the guard writes from the structured input and sends base64url in field, or reads from field into headers and plain text. sender is the address that answers the signed-in account's own address in its field.
+   */
+  message?: {
+    kind: 'compose' | 'read'
+    field: string
+    sender?: {
+      address: string
+      field: string
+    }
+  }
+  /**
    * The one reason the guard cannot call the tool live, such as a header parameter. A live run refuses it with this sentence.
    */
   refused?: string
+}
+/**
+ * For a tool of a postgres connection, the one statement it runs: its fixed SQL, its parameters bound in order as $1, $2 and on, its limits and the type of each column it returns. A read runs in a READ ONLY transaction that is always rolled back.
+ */
+export interface Statement {
+  sql: string
+  params: {
+    name: string
+    type: SqlType
+  }[]
+  maxRows: number
+  maxBytes: number
+  /**
+   * The time limit of one call in milliseconds, set with SET LOCAL so it never carries over.
+   */
+  timeout: number
+  columns: {
+    [k: string]: SqlType
+  }
 }
 
 /**
@@ -1798,6 +1899,10 @@ export type ConnectorMetadata = {
    * The driver id, the last part of the package name: @baori/connector-stripe is stripe.
    */
   driver: string
+  /**
+   * How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres: the statements each connection declares, run over the Postgres wire protocol at the host and port the connection names. A mail or postgres package declares no hosts and no server.
+   */
+  transport?: 'https' | 'mail' | 'postgres'
   kind: 'connector'
   /**
    * The names of the env keys the connection reads.
@@ -1850,7 +1955,7 @@ export type ConnectorMetadata = {
    */
   baori: string
   /**
-   * Each tool by name, granted as <connection>/<tool>.
+   * Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements.
    */
   tools: {
     [k: string]: PackageTool
@@ -1861,6 +1966,11 @@ export type ConnectorMetadata = {
   options?: {
     [k: string]: Option
   }
+  allowList?: AllowList
+  /**
+   * True for a postgres package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own.
+   */
+  statements?: true
 }
 /**
  * One token scope, in the far side's own words.
@@ -1914,9 +2024,17 @@ export type SignIn =
        */
       revokeMethod?: 'POST' | 'DELETE'
       /**
+       * How a DELETE revoke is authorised. client-basic sends the client id and secret as basic auth and the access token in a JSON body, and {client_id} in the revoke address is the client id, as GitHub's grant revoke takes it. Left out, the access token is sent after Bearer.
+       */
+      revokeAuth?: 'client-basic'
+      /**
        * True when the vendor's token address needs the scopes again: the code exchange and every renewal then send the declared scopes as one space-joined scope field. Left out, they send none.
        */
       tokenScope?: boolean
+      /**
+       * How the token answer's scope field lists the granted scopes: space-separated, the default, or comma-separated, as GitHub writes it.
+       */
+      grantedScope?: 'space' | 'comma'
       /**
        * True when the vendor replaces the refresh token on every renewal, so a renewal whose answer is lost may have spent it: the guard then marks the sign-in as needing sign-in again. Left out, a lost renewal refuses the call with a try-again sentence and keeps the sign-in.
        */
@@ -1950,7 +2068,7 @@ export type SignIn =
  * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
  */
 export interface Webhook {
-  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3'
+  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
   /**
    * The env key of the signing secret; it is listed under env too.
    */
@@ -2108,6 +2226,7 @@ export interface PackageTool {
    */
   query?: boolean
   compose?: Compose
+  message?: Message
 }
 /**
  * Whether the far side accepts an idempotency key for this write, and under which header or body field. Every write states it.
@@ -2116,6 +2235,14 @@ export interface Idempotency {
   accepted: boolean
   header?: string
   field?: string
+  /**
+   * The far side takes only lowercase a to v and digits in the key field, so the guard keeps only those characters of the operation id.
+   */
+  alphabet?: 'base32hex'
+  /**
+   * The status the far side answers when the key was used already, read as the write already made.
+   */
+  duplicate?: number
 }
 /**
  * How the far side reports a failure inside a successful answer: the output field that holds the given value, and the output field that holds its word for why. Such an answer is a stated failure, never an output.
@@ -2126,13 +2253,27 @@ export interface Failed {
   reason: FieldName
 }
 /**
- * A query parameter the guard assembles from plain typed input fields: the fixed first term, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.
+ * A query parameter the guard assembles from plain typed input fields: the fixed first term when one is named, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.
  */
 export interface Compose {
   param: FieldName
-  first: string
+  first?: string
   terms: {
     [k: string]: string
+  }
+}
+/**
+ * A mail tool whose message the guard writes or reads: compose writes a plain text message from the tool's structured fields and sends it base64url in field; read decodes the base64url message in field into its headers and its plain text. No tool takes raw message text.
+ */
+export interface Message {
+  kind: 'compose' | 'read'
+  field: FieldName
+  /**
+   * The read operation of the description that answers the signed-in account's own address in field, which a composed message is from.
+   */
+  sender?: {
+    operation: string
+    field: FieldName
   }
 }
 /**
@@ -2149,6 +2290,30 @@ export interface Option {
    * @minItems 1
    */
   default: [string, ...string[]]
+}
+/**
+ * A plain list setting every connection of the package must give, such as the repositories it may reach: each value is the named input fields joined by the separator. A tool whose input holds all the fields takes only a listed value, a composed query gets one term per listed value, and a webhook event whose named field is not listed starts nothing.
+ */
+export interface AllowList {
+  setting: string
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  fields: [FieldName, FieldName]
+  separator: '/'
+  /**
+   * The pattern each listed value matches.
+   */
+  pattern: string
+  /**
+   * The prefix of the term each listed value adds to a composed query.
+   */
+  term: string
+  /**
+   * The field of a webhook event that names its value, one dot for a nested field.
+   */
+  event: string
 }
 
 /**
