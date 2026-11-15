@@ -8,15 +8,18 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/channels/slack"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/signin"
+	"github.com/baori-ai/baori/runtime/internal/signing"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -89,11 +92,36 @@ func consoleOf(options serveOptions) string {
 	return "http://" + net.JoinHostPort(host, port)
 }
 
-// bound is the options with the address the listener holds, so a free port asked for as :0 reads as the port it got
-// and a signed webhook address or a sign-in back address names a port that answers.
+// bound is the options with the port the listener holds, so a free port asked for as :0 reads as the port it got
+// and a signed webhook address or a sign-in back address names a port that answers. The host stays as given.
 func bound(options serveOptions, listener net.Listener) serveOptions {
-	options.addr = listener.Addr().String()
+	host, _, err := net.SplitHostPort(strings.TrimPrefix(options.addr, "http://"))
+	_, port, got := net.SplitHostPort(listener.Addr().String())
+	if err != nil || got != nil {
+		return options
+	}
+	options.addr = net.JoinHostPort(host, port)
 	return options
+}
+
+// setEntries routes from a table, and on a live guard with no --console says once which hubspot-v3 routes are
+// signed over the listening address, which a delivery sent to a public address never matches.
+func setEntries(routes *entries.Source, table *entries.Table, s serving) {
+	routes.Set(table)
+	if s.options.mode != engine.ModeLive || s.options.console != "" {
+		return
+	}
+	var named []string
+	for _, route := range table.Routes {
+		hubSpot := route.Signing != nil && route.Signing.Scheme == signing.SchemeHubSpot
+		if hubSpot && !slices.Contains(named, route.Address) {
+			named = append(named, route.Address)
+		}
+	}
+	if len(named) > 0 {
+		s.logger.Warn("a hubspot-v3 route is signed over the listening address, as no --console is set: set --console "+
+			"to the public address the deliveries are sent to", slog.String("routes", strings.Join(named, ", ")))
+	}
 }
 
 func freshSecret() string {

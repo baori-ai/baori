@@ -238,7 +238,7 @@ func loadEntries(routes *entries.Source, s serving) {
 		s.logger.Warn("nothing is routed, as the entries file cannot be read: run baori build", slog.Any("error", err))
 		return
 	}
-	routes.Set(table)
+	setEntries(routes, table, s)
 }
 
 // viewOf gives the bundle folder, or no view at all with no flag: GET / then says how to build it.
