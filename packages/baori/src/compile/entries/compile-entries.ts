@@ -46,6 +46,9 @@ function signingOf(project: Project, route: FoundRoute): Pick<Route, 'source' | 
     throw webhookConnection(where, connection, `whose driver ${compiled.driver} does not sign`)
   }
   const { scheme, secret, deliveryId, ...headers } = compiled.signing
+  if (scheme === 'teams') {
+    throw webhookConnection(where, connection, 'whose Teams token signs approval answers only')
+  }
   const signing = { scheme, connection, secret, tolerance: TOLERANCE, deliveryId, ...headers }
   return { source: route.source ?? '', signing }
 }

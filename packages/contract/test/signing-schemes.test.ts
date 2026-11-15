@@ -13,6 +13,7 @@ const read = (name: string): Doc =>
 const account = (): Doc => read('connector-account.json')
 const webhook = (): Doc => account().webhook as Doc
 const SCHEMES = ['stripe', 'slack', 'hmac-sha256', 'hubspot-v3']
+const CHANNEL_SCHEMES = ['teams']
 const signed = (signing: Doc): Doc => ({
   format: 1,
   connections: {
@@ -60,6 +61,15 @@ void test('AC-35: every existing scheme value is accepted as before, and an unkn
     const route = signing(scheme, { connection: 'crm', tolerance: 300 })
     const entries = checkEntries(routed(route))
     assert.ok(entries.ok, entries.ok ? '' : explain(entries.problems))
+  }
+  for (const scheme of CHANNEL_SCHEMES) {
+    const result = checkConnector({ ...account(), webhook: { ...webhook(), signing: scheme } })
+    assert.ok(result.ok, result.ok ? scheme : explain(result.problems))
+    assert.ok(checkConnections(signed(signing(scheme))).ok, scheme)
+    assert.equal(
+      checkEntries(routed(signing(scheme, { connection: 'crm', tolerance: 300 }))).ok,
+      false,
+    )
   }
   const unknown = { ...account(), webhook: { ...webhook(), signing: 'hubspot-v2' } }
   assert.equal(checkConnector(unknown).ok, false)

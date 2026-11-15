@@ -1432,7 +1432,7 @@ export interface EnvKey {
  * How a webhook signed for this connection is verified. It holds names only: the env key of the signing secret, never its value.
  */
 export interface ConnectionSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
+  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams'
   /**
    * The env key the guard reads the signing secret from.
    */
@@ -2077,7 +2077,7 @@ export type SignIn =
  * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
  */
 export interface Webhook {
-  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
+  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams'
   /**
    * The env key of the signing secret; it is listed under env too.
    */
@@ -2354,7 +2354,7 @@ export interface Person {
    */
   roles: Identity[]
   /**
-   * Per connection name, the person's user id in that channel: for Slack, U or W then capitals and digits.
+   * Per connection name, the person's user id in that channel: for Slack, U or W then capitals and digits; for Teams, the Microsoft directory object id, a lowercase GUID.
    */
   channels: {
     [k: string]: string
