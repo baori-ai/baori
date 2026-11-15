@@ -101,6 +101,7 @@ export function readPackage(folder: string): Checked | Finding {
 }
 
 function hostFindings({ name, block, spec, operations }: Checked): Finding[] {
+  if (block.transport === 'mail') return []
   return [...new Set([...serverHosts(spec).hosts, ...operationHosts(operations)])]
     .filter((host) => !block.hosts.includes(host))
     .map((host) =>

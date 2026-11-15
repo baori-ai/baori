@@ -6,6 +6,7 @@
     { "path": "packages/contract/scripts" },
     { "path": "packages/baori" },
     { "path": "packages/baori/test" },
+    { "path": "packages/connector-email" },
     { "path": "packages/connector-github" },
     { "path": "packages/connector-google-drive" },
     { "path": "packages/connector-google-workspace" },

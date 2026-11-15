@@ -6,6 +6,7 @@ import { badSetting } from '../../errors/config/connections.js'
 import type { Driver } from '../../connections/drivers.js'
 import { readSpec } from '../openapi/read-spec.js'
 import { allowSetting, requireListed } from './package-allow.js'
+import { isMail, mailConnection, mailSettings } from './package-mail.js'
 import { serverOf } from '../openapi/servers.js'
 import type { ConnectorPackage } from './registry.js'
 
@@ -30,6 +31,7 @@ const accountSetting = 'account'
 
 /** The settings a connection of a package accepts: those its sign-in reads, and site when it serves each customer from a host of their own. */
 export function packageSettings(block: ConnectorMetadata): PackageDriverSpec {
+  if (isMail(block)) return { driver: block.driver, ...mailSettings }
   const accepts: string[] = [...settingsBySignIn[block.signIn?.kind ?? 'key']]
   const plain = [
     ...(block.siteHost === undefined ? [] : [siteSetting]),
@@ -130,7 +132,9 @@ export function withPackageConnections(
   const filled = Object.entries(connections.connections).map(
     ([name, connection]): [string, Connection] => {
       const pack = blocks.get(connection.driver)
-      return [name, pack === undefined ? connection : packageConnection(name, connection, pack)]
+      if (pack === undefined) return [name, connection]
+      if (isMail(pack.block)) return [name, mailConnection(name, connection)]
+      return [name, packageConnection(name, connection, pack)]
     },
   )
   return { ...connections, connections: Object.fromEntries(filled) }
