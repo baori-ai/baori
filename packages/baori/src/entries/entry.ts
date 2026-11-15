@@ -20,9 +20,13 @@ export interface EntryHandle {
   repeatWindow(text: string): EntryHandle
 }
 
-/** What entry.webhook gives back: .signedWith(connection) names whose secret signs it. */
+/**
+ * What entry.webhook gives back: .signedWith(connection) names whose secret signs it, and
+ * .on('contact.creation') subscribes the agent to events its connection's package declares, one run each.
+ */
 export interface WebhookHandle {
   signedWith(connection: string): WebhookHandle
+  on(...events: string[]): WebhookHandle
   repeatWindow(text: string): WebhookHandle
 }
 
@@ -69,6 +73,10 @@ function webhook(source: string, agent: AgentClass): WebhookHandle {
       route.signedWith = connection
       return signed
     },
+    on(...events) {
+      route.on = [...(route.on ?? []), ...events]
+      return signed
+    },
     repeatWindow(text) {
       windowed([route], text)
       return signed
@@ -103,7 +111,7 @@ function group(options: GroupOptions, body: () => void): EntryHandle {
 /**
  * Registers ways into an agent from a file in entries/: entry(['http:/refunds', 'mcp'], Refund),
  * entry.http('/refunds', Refund), entry.mcp(Refund),
- * entry.webhook('zendesk', Refund).signedWith('zendesk') or
+ * entry.webhook('zendesk', Refund).signedWith('zendesk'), with .on('ticket.created') for one run per event, or
  * entry.schedule(NightlyReport).daily().at(6).in('Europe/Amsterdam'), the same verbs syncing a knowledge
  * set as entry.schedule(Policies).daily().at(3); entry.group({ prefix, by,
  * rateLimit, burst }, () => { ... }) shares its settings with every way its body registers.
