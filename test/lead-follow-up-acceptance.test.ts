@@ -68,7 +68,7 @@ void test("AC-31: doctor lists every connection with its dot on an empty and a f
   for (const row of [
     '○ grey  anthropic (anthropic, granted): ANTHROPIC_API_KEY not set',
     '○ grey  hubspot (hubspot, granted): HUBSPOT_CLIENT_ID not set, HUBSPOT_CLIENT_SECRET not set',
-    '● green  mail (fakes, granted): ready',
+    '○ grey  mail (email, granted): MAIL_PASSWORD not set, MAIL_USERNAME not set',
   ])
     assert.ok(grey.text.includes(row), row)
   const filled = Object.entries(plantedLeads).map(([key, value]) => `${key}=${value}\n`)
@@ -77,7 +77,7 @@ void test("AC-31: doctor lists every connection with its dot on an empty and a f
   for (const row of [
     '● green  anthropic (anthropic, granted): ready',
     '● green  hubspot (hubspot, granted): ready',
-    '● green  mail (fakes, granted): ready',
+    '● green  mail (email, granted): ready',
   ])
     assert.ok(green.text.includes(row), row)
 })

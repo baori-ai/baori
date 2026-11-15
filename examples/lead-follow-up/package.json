@@ -14,6 +14,7 @@
     "test": "tsx --test tests/*/*.test.ts"
   },
   "dependencies": {
+    "@baori/connector-email": "*",
     "@baori/connector-hubspot": "*",
     "@baori/model-anthropic": "*",
     "baori": "*",

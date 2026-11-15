@@ -70,13 +70,14 @@ void test('AC-24, AC-28: with no key a lead is looked up, drafted, sent once aft
   const second = await lead.until(url, 2)
   assert.equal(sent(second), 1)
   const mail = outputOf(second, 'sent') as Record<string, unknown>
-  assert.deepEqual([mail.id, mail.to, mail.text], ['mail-1', robin.email, draft])
+  assert.deepEqual([mail.from, mail.to], ['sales@example.com', [robin.email]])
+  assert.match(String(mail.id), /^<fake-\d+@example\.com>$/u)
   const note = named(second, 'approval.requested')[1]
   assert.deepEqual(note?.value?.shows, { contact: '501', note: `Follow-up sent: ${draft}` })
-  assert.equal(calls(second).length, 1)
+  assert.equal(calls(second).length, 2)
   await lead.answer(url, 'approved')
   const whole = await lead.whole(url)
-  assert.deepEqual(calls(whole).slice(1), [['hubspot/create-note', 'executed']])
+  assert.deepEqual(calls(whole).slice(2), [['hubspot/create-note', 'executed']])
   assert.equal(sent(whole), 2)
   const written = outputOf(whole, 'note') as { properties: { hs_note_body: string } }
   assert.equal(written.properties.hs_note_body, `Follow-up sent: ${draft}`)
@@ -133,7 +134,10 @@ void test('AC-27: a declined note after the send leaves the send recorded once, 
   const whole = await lead.whole(url)
   assert.equal(sent(whole), 1)
   assert.notEqual(outputOf(whole, 'sent'), undefined)
-  assert.deepEqual(calls(whole), [['hubspot/get-contact', 'executed']])
+  assert.deepEqual(calls(whole), [
+    ['hubspot/get-contact', 'executed'],
+    ['mail/send-mail', 'executed'],
+  ])
   assert.equal(whole.at(-1)?.outcome, 'stopped')
   assert.deepEqual(whole.at(-1)?.stoppedBy, stopper('saveNote'))
   assert.equal(whole.at(-2)?.error, 'declined by jo')
@@ -173,4 +177,21 @@ void test('AC-22: a signed delivery of two contact events starts one run, which 
   assert.equal((outputOf(first, 'contact') as { id: string }).id, '502')
   const other = signedDelivery(base, [{ ...events[0], portalId: account + 1 }])
   assert.equal((await fetch(other.url, other.init)).status, 403)
+})
+
+void test("AC-37: the approved follow-up is sent once through @baori/connector-email's fake, and the note is saved after it", async () => {
+  const url = await lead.start(robin)
+  await lead.until(url, 1)
+  await lead.answer(url, 'approved')
+  await lead.until(url, 2)
+  await lead.answer(url, 'approved')
+  const whole = await lead.whole(url)
+  assert.deepEqual(calls(whole), [
+    ['hubspot/get-contact', 'executed'],
+    ['mail/send-mail', 'executed'],
+    ['hubspot/create-note', 'executed'],
+  ])
+  assert.equal(sent(whole), 2)
+  const mail = outputOf(whole, 'sent') as { from: string; to: string[]; subject: string }
+  assert.deepEqual([mail.from, mail.to], ['sales@example.com', [robin.email]])
 })

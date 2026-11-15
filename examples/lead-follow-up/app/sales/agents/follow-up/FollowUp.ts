@@ -4,7 +4,6 @@ import { SaveNote } from '../../approvals/SaveNote.js'
 import { SendFollowUp } from '../../approvals/SendFollowUp.js'
 import { FollowUpResult, Lead } from '../../schemas/Lead.js'
 import { DraftFollowUp } from '../../steps/DraftFollowUp.js'
-import { SendFollowUpMail } from '../../tools/SendFollowUp.js'
 
 interface Contact {
   readonly id: string
@@ -61,15 +60,16 @@ export default class FollowUp extends Agent {
         message: c.input.message ?? 'a question about our work',
       }))
       .approval(SendFollowUp)
-      .step(SendFollowUpMail)
-      .with((c) => ({ to: emailOf(c.contact), text: c.draft.text }))
+      .step(tool('mail/send-mail'))
+      .as('sent')
+      .with((c) => ({ to: [emailOf(c.contact)], subject: c.draft.subject, body: c.draft.text }))
       .approval(SaveNote)
       .step(tool('hubspot/create-note'))
       .as('note')
       .with((c) => ({
         properties: {
           hs_note_body: `Follow-up sent: ${c.draft.text}`,
-          hs_timestamp: receivedAt(c.input, c.sent.sentAt),
+          hs_timestamp: receivedAt(c.input, (c.sent as { sentAt: string }).sentAt),
         },
         associations: [{ to: { id: (c.contact as Contact).id } }],
       }))
