@@ -147,7 +147,7 @@
       "properties": {
         "scheme": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3"]
+          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github"]
         },
         "connection": {
           "type": "string",
@@ -180,6 +180,9 @@
         "encoding": {
           "type": "string",
           "enum": ["hex", "base64"]
+        },
+        "listed": {
+          "$ref": "#/$defs/signingListed"
         }
       }
     },
@@ -257,6 +260,27 @@
           "type": "string",
           "minLength": 1,
           "description": "An IANA time zone; UTC when the schedule names none."
+        }
+      }
+    },
+    "signingListed": {
+      "type": "object",
+      "required": ["field", "values"],
+      "additionalProperties": false,
+      "description": "The values a signed delivery's event must name in its field, or it is answered and starts nothing.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$"
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
         }
       }
     }

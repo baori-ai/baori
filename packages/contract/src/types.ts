@@ -1269,7 +1269,7 @@ export interface Schedule {
  * How the guard verifies a webhook delivery, copied from its connection. It names the env key of the signing secret, never its value.
  */
 export interface RouteSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3'
+  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
   connection: string
   /**
    * The env key the guard reads the signing secret from.
@@ -1284,6 +1284,7 @@ export interface RouteSigning {
   signatureHeader?: string
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
+  listed?: SigningListed
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
@@ -1298,6 +1299,16 @@ export interface DeliveryId {
 export interface SigningAccount {
   field: string
   id: string
+}
+/**
+ * The values a signed delivery's event must name in its field, or it is answered and starts nothing.
+ */
+export interface SigningListed {
+  field: string
+  /**
+   * @minItems 1
+   */
+  values: [string, ...string[]]
 }
 
 /**
@@ -1410,7 +1421,7 @@ export interface EnvKey {
  * How a webhook signed for this connection is verified. It holds names only: the env key of the signing secret, never its value.
  */
 export interface ConnectionSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3'
+  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
   /**
    * The env key the guard reads the signing secret from.
    */
@@ -1420,6 +1431,7 @@ export interface ConnectionSigning {
   signatureHeader?: string
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
+  listed?: SigningListed
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
@@ -1435,7 +1447,9 @@ export interface ConnectionSignIn {
   picker?: boolean
   revoke?: string
   revokeMethod?: 'POST' | 'DELETE'
+  revokeAuth?: 'client-basic'
   tokenScope?: boolean
+  grantedScope?: 'space' | 'comma'
   rotatesRefresh?: boolean
   query?: string
   expires?: number
@@ -1653,14 +1667,18 @@ export interface Request {
     [k: string]: 'path' | 'query'
   }
   /**
-   * A query parameter the guard assembles from plain input fields: the fixed first term, then each given field after its prefix, as its own term.
+   * A query parameter the guard assembles from plain input fields: the fixed terms, the fixed first term when one is named, then each given field after its prefix, as its own term.
    */
   compose?: {
     param: string
-    first: string
+    first?: string
     terms: {
       [k: string]: string
     }
+    /**
+     * @maxItems 100
+     */
+    fixed?: string[]
   }
   /**
    * How the body is held: its fields flat in the input, the whole body under the field body, or no body.
@@ -1884,6 +1902,7 @@ export type ConnectorMetadata = {
   options?: {
     [k: string]: Option
   }
+  allowList?: AllowList
 }
 /**
  * One token scope, in the far side's own words.
@@ -1937,9 +1956,17 @@ export type SignIn =
        */
       revokeMethod?: 'POST' | 'DELETE'
       /**
+       * How a DELETE revoke is authorised. client-basic sends the client id and secret as basic auth and the access token in a JSON body, and {client_id} in the revoke address is the client id, as GitHub's grant revoke takes it. Left out, the access token is sent after Bearer.
+       */
+      revokeAuth?: 'client-basic'
+      /**
        * True when the vendor's token address needs the scopes again: the code exchange and every renewal then send the declared scopes as one space-joined scope field. Left out, they send none.
        */
       tokenScope?: boolean
+      /**
+       * How the token answer's scope field lists the granted scopes: space-separated, the default, or comma-separated, as GitHub writes it.
+       */
+      grantedScope?: 'space' | 'comma'
       /**
        * True when the vendor replaces the refresh token on every renewal, so a renewal whose answer is lost may have spent it: the guard then marks the sign-in as needing sign-in again. Left out, a lost renewal refuses the call with a try-again sentence and keeps the sign-in.
        */
@@ -1973,7 +2000,7 @@ export type SignIn =
  * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
  */
 export interface Webhook {
-  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3'
+  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
   /**
    * The env key of the signing secret; it is listed under env too.
    */
@@ -2158,11 +2185,11 @@ export interface Failed {
   reason: FieldName
 }
 /**
- * A query parameter the guard assembles from plain typed input fields: the fixed first term, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.
+ * A query parameter the guard assembles from plain typed input fields: the fixed first term when one is named, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.
  */
 export interface Compose {
   param: FieldName
-  first: string
+  first?: string
   terms: {
     [k: string]: string
   }
@@ -2195,6 +2222,30 @@ export interface Option {
    * @minItems 1
    */
   default: [string, ...string[]]
+}
+/**
+ * A plain list setting every connection of the package must give, such as the repositories it may reach: each value is the named input fields joined by the separator. A tool whose input holds all the fields takes only a listed value, a composed query gets one term per listed value, and a webhook event whose named field is not listed starts nothing.
+ */
+export interface AllowList {
+  setting: string
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  fields: [FieldName, FieldName]
+  separator: '/'
+  /**
+   * The pattern each listed value matches.
+   */
+  pattern: string
+  /**
+   * The prefix of the term each listed value adds to a composed query.
+   */
+  term: string
+  /**
+   * The field of a webhook event that names its value, one dot for a nested field.
+   */
+  event: string
 }
 
 /**

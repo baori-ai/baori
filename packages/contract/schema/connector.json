@@ -131,6 +131,9 @@
       "additionalProperties": {
         "$ref": "#/$defs/option"
       }
+    },
+    "allowList": {
+      "$ref": "#/$defs/allowList"
     }
   },
   "allOf": [
@@ -216,9 +219,9 @@
     },
     "compose": {
       "type": "object",
-      "required": ["param", "first", "terms"],
+      "required": ["param", "terms"],
       "additionalProperties": false,
-      "description": "A query parameter the guard assembles from plain typed input fields: the fixed first term, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.",
+      "description": "A query parameter the guard assembles from plain typed input fields: the fixed first term when one is named, then each given field as its own term after its prefix. An empty prefix sends the field's words as they are.",
       "properties": {
         "param": {
           "$ref": "#/$defs/fieldName"
@@ -420,7 +423,7 @@
       "properties": {
         "signing": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3"]
+          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github"]
         },
         "secret": {
           "type": "string",
@@ -644,9 +647,19 @@
               "enum": ["POST", "DELETE"],
               "description": "How the revoke address is called. POST, the default, sends the refresh token as a form, as RFC 7009 says. DELETE revokes the access token the call carries, as a vendor without RFC 7009 offers."
             },
+            "revokeAuth": {
+              "type": "string",
+              "enum": ["client-basic"],
+              "description": "How a DELETE revoke is authorised. client-basic sends the client id and secret as basic auth and the access token in a JSON body, and {client_id} in the revoke address is the client id, as GitHub's grant revoke takes it. Left out, the access token is sent after Bearer."
+            },
             "tokenScope": {
               "type": "boolean",
               "description": "True when the vendor's token address needs the scopes again: the code exchange and every renewal then send the declared scopes as one space-joined scope field. Left out, they send none."
+            },
+            "grantedScope": {
+              "type": "string",
+              "enum": ["space", "comma"],
+              "description": "How the token answer's scope field lists the granted scopes: space-separated, the default, or comma-separated, as GitHub writes it."
             },
             "rotatesRefresh": {
               "type": "boolean",
@@ -692,6 +705,47 @@
           }
         }
       ]
+    },
+    "allowList": {
+      "type": "object",
+      "required": ["setting", "fields", "separator", "pattern", "term", "event"],
+      "additionalProperties": false,
+      "description": "A plain list setting every connection of the package must give, such as the repositories it may reach: each value is the named input fields joined by the separator. A tool whose input holds all the fields takes only a listed value, a composed query gets one term per listed value, and a webhook event whose named field is not listed starts nothing.",
+      "properties": {
+        "setting": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$",
+          "maxLength": 32
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/fieldName"
+          }
+        },
+        "separator": {
+          "type": "string",
+          "enum": ["/"]
+        },
+        "pattern": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "The pattern each listed value matches."
+        },
+        "term": {
+          "type": "string",
+          "pattern": "^[a-z_]+:$",
+          "description": "The prefix of the term each listed value adds to a composed query."
+        },
+        "event": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$",
+          "description": "The field of a webhook event that names its value, one dot for a nested field."
+        }
+      }
     }
   }
 }
