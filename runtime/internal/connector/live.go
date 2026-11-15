@@ -2,6 +2,7 @@ package connector
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -36,13 +37,29 @@ func (l *Live) Call(ctx context.Context, tool connections.Tool, input any) (any,
 		return l.MCP.Call(ctx, tool, input)
 	}
 	if seam := l.seamOf(tool); seam != nil {
-		return seam.Run(ctx, tool, input)
+		output, err := seam.Run(ctx, tool, input)
+		if err != nil {
+			return nil, err
+		}
+		return declared(tool, output)
 	}
 	if l.HTTP == nil {
 		return nil, stated(fmt.Errorf("%w: connection %s has no executor in this guard", ErrNotExpressed,
 			tool.Connection))
 	}
 	return l.HTTP.Run(ctx, tool, input)
+}
+
+// declared checks a mail or statement answer against the tool's declared output schema, as JSON holds it, the same
+// check the https executor makes. An answer that does not match is refused with an unknown outcome, so a write parks.
+func declared(tool connections.Tool, output any) (any, error) {
+	raw, _ := json.Marshal(output)
+	var held any
+	_ = json.Unmarshal(raw, &held)
+	if err := checkOutput(tool, held); err != nil {
+		return nil, fmt.Errorf("connection %s: %w", tool.Connection, err)
+	}
+	return output, nil
 }
 
 // Expresses says whether an API description or package tool is called live here, or gives its refusal sentence.

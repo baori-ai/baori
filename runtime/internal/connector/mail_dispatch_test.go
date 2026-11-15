@@ -2,6 +2,7 @@ package connector_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -13,6 +14,10 @@ const (
 	mailConnName   = "mail"
 	mailDriverName = "email"
 )
+
+const ordersConn = "orders"
+
+func anyObject() json.RawMessage { return json.RawMessage(`{"type":"object"}`) }
 
 type mailer struct{ ran int }
 
@@ -28,7 +33,9 @@ func (m *mailer) Run(context.Context, connections.Tool, any) (any, error) {
 func TestAMailConnectionsToolIsCalledByTheMailExecutorAndListedLiveWithItsHosts(t *testing.T) {
 	held := &mailer{}
 	live := &connector.Live{Mail: held}
-	tool := connections.Tool{Connection: mailConnName, Source: connections.SourcePackage, Hash: "sha256:send"}
+	tool := connections.Tool{
+		Connection: mailConnName, Source: connections.SourcePackage, Hash: "sha256:send", Output: anyObject(),
+	}
 	if _, err := live.Call(context.Background(), tool, map[string]any{}); err != nil || held.ran != 1 {
 		t.Fatalf("the mail executor ran the call, got %v", err)
 	}
@@ -55,19 +62,39 @@ func TestAC49AStatementOfAPostgresConnectionIsCalledByTheStatementsSeamAndListed
 	held := &statementSeam{}
 	live := &connector.Live{Mail: &mailer{}, Statements: held}
 	tool := connections.Tool{
-		Connection: "orders", Source: connections.SourcePackage, Hash: "sha256:find",
-		Statement: &connections.Statement{SQL: "SELECT 1"},
+		Connection: ordersConn, Source: connections.SourcePackage, Hash: "sha256:find",
+		Statement: &connections.Statement{SQL: "SELECT 1"}, Output: anyObject(),
 	}
 	if _, err := live.Call(context.Background(), tool, map[string]any{}); err != nil || held.ran != 1 {
 		t.Fatalf("the statements seam ran the call, got %v", err)
 	}
 	table := &connections.Table{Connections: map[string]connections.Connection{
-		"orders": {Driver: "postgres", Hosts: []string{dbAddress}, Postgres: &connections.Postgres{Host: dbAddress}},
-		"store":  {Driver: "postgres"},
+		ordersConn: {Driver: "postgres", Hosts: []string{dbAddress}, Postgres: &connections.Postgres{Host: dbAddress}},
+		"store":    {Driver: "postgres"},
 	}}
 	tools := &connections.Tools{Tools: map[string]connections.Tool{"orders/find": tool}}
 	lines := connector.Callable(table, tools)
 	if len(lines) != 1 || !lines[0].Live || lines[0].Hosts[0] != dbAddress {
 		t.Fatalf("doctor lists the statement live with its host, got %+v", lines)
+	}
+}
+
+func TestAC32AMailOrStatementAnswerThatDoesNotMatchItsDeclaredOutputIsRefusedAsUnknown(t *testing.T) {
+	declared := json.RawMessage(`{"type":"object","required":["id","sentAt"]}`)
+	tools := []connections.Tool{
+		{Connection: mailConnName, Source: connections.SourcePackage, Hash: "sha256:send", Output: declared},
+		{
+			Connection: ordersConn, Source: connections.SourcePackage, Hash: "sha256:find", Output: declared,
+			Statement: &connections.Statement{SQL: "SELECT 1"},
+		},
+	}
+	live := &connector.Live{Mail: &mailer{}, Statements: &statementSeam{}}
+	for _, tool := range tools {
+		output, err := live.Call(context.Background(), tool, map[string]any{})
+		var failure *connector.Failure
+		if !errors.Is(err, connector.ErrAnswer) || errors.As(err, &failure) || output != nil {
+			t.Fatalf("connection %s: a non-conforming answer is refused with an unknown outcome, got %v and %v",
+				tool.Connection, output, err)
+		}
 	}
 }
