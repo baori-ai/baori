@@ -85,14 +85,14 @@ func orNull(text string) any {
 	return text
 }
 
-// Fill is the statement that writes a run's columns from its summary, marking it filled.
+// Fill is the statement that writes a run's columns from its summary, marking it filled, unless it is filled already.
 func Fill(row store.RunRow) Change {
 	var finished any
 	if !row.Finished.IsZero() {
 		finished = row.Finished.UnixNano()
 	}
 	return Change{`UPDATE runs SET agent = ?, error_code = ?, finished = ?, cost_amount = ?, currency = ?, tokens = ?,
-		cost_called = ?, cost_unknown = ?, filled = 1 WHERE id = ?`, []any{
+		cost_called = ?, cost_unknown = ?, filled = 1 WHERE id = ? AND filled = 0`, []any{
 		row.Agent, orNull(row.ErrorCode), finished, row.Cost.Amount, orNull(row.Cost.Currency), row.Cost.Tokens,
 		flag(row.Cost.Called), flag(row.Cost.Unknown), row.ID,
 	}}
