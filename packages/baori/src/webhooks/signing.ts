@@ -67,11 +67,16 @@ export function webhookSigning(where: Where, compiled: Connection): ConnectionSi
   }
 }
 
-function packageSigning(pack: ConnectorPackage): ConnectionSigning | undefined {
+function packageSigning(
+  pack: ConnectorPackage,
+  connection: Connection,
+): ConnectionSigning | undefined {
   const declared = pack.block.webhook
   if (declared === undefined) return undefined
-  const { signing: scheme, secret, deliveryId } = declared
-  return { scheme, secret, deliveryId: deliveryId ?? { header: 'X-Request-Id' } }
+  const { signing: scheme, secret, deliveryId, account: field } = declared
+  const id = connection.settings.account
+  const account = field !== undefined && typeof id === 'string' ? { account: { field, id } } : {}
+  return { scheme, secret, deliveryId: deliveryId ?? { header: 'X-Request-Id' }, ...account }
 }
 
 /**
@@ -83,11 +88,12 @@ export function withPackageSigning(
   keys: readonly KeyOwners[],
   packages: readonly ConnectorPackage[],
 ): { connections: Connections; keys: KeyOwners[] } {
-  const signings = new Map(packages.map((pack) => [pack.block.driver, packageSigning(pack)]))
+  const packs = new Map(packages.map((pack) => [pack.block.driver, pack]))
   const owners = new Map(keys.map(({ key, owners: names }) => [key, [...names]]))
   const filled = Object.entries(connections.connections).map(
     ([name, connection]): [string, Connection] => {
-      const signing = signings.get(connection.driver)
+      const pack = packs.get(connection.driver)
+      const signing = pack === undefined ? undefined : packageSigning(pack, connection)
       if (signing === undefined) return [name, connection]
       owners.set(signing.secret, [...new Set([...(owners.get(signing.secret) ?? []), name])].sort())
       return [name, { ...connection, signing }]
