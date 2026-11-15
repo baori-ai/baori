@@ -115,6 +115,7 @@ void test('FR-14: the README records the inferred notes path, the sources dated 
     secret: 'HUBSPOT_CLIENT_SECRET',
     deliveryId: { field: 'eventId' },
     account: 'portalId',
+    events: connector.webhook.events,
   })
 })
 

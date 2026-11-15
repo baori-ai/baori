@@ -23,6 +23,7 @@
     "index.d.ts",
     "openapi.json",
     "fake.js",
+    "events.js",
     "README.md"
   ],
   "scripts": {
@@ -45,7 +46,149 @@
       "deliveryId": {
         "field": "eventId"
       },
-      "account": "portalId"
+      "account": "portalId",
+      "events": {
+        "type": {
+          "field": "subscriptionType"
+        },
+        "id": {
+          "field": "eventId"
+        },
+        "occurredAt": {
+          "field": "occurredAt",
+          "unit": "ms"
+        },
+        "emits": {
+          "contact.creation": {
+            "type": "object",
+            "description": "A contact was created.",
+            "required": [
+              "eventId",
+              "subscriptionType",
+              "portalId",
+              "objectId",
+              "occurredAt"
+            ],
+            "properties": {
+              "eventId": {
+                "type": "integer"
+              },
+              "subscriptionType": {
+                "type": "string"
+              },
+              "portalId": {
+                "type": "integer"
+              },
+              "objectId": {
+                "type": "integer"
+              },
+              "occurredAt": {
+                "type": "integer"
+              }
+            }
+          },
+          "contact.propertyChange": {
+            "type": "object",
+            "description": "A property of a contact changed.",
+            "required": [
+              "eventId",
+              "subscriptionType",
+              "portalId",
+              "objectId",
+              "occurredAt",
+              "propertyName",
+              "propertyValue"
+            ],
+            "properties": {
+              "eventId": {
+                "type": "integer"
+              },
+              "subscriptionType": {
+                "type": "string"
+              },
+              "portalId": {
+                "type": "integer"
+              },
+              "objectId": {
+                "type": "integer"
+              },
+              "occurredAt": {
+                "type": "integer"
+              },
+              "propertyName": {
+                "type": "string"
+              },
+              "propertyValue": {
+                "type": "string"
+              }
+            }
+          },
+          "deal.creation": {
+            "type": "object",
+            "description": "A deal was created.",
+            "required": [
+              "eventId",
+              "subscriptionType",
+              "portalId",
+              "objectId",
+              "occurredAt"
+            ],
+            "properties": {
+              "eventId": {
+                "type": "integer"
+              },
+              "subscriptionType": {
+                "type": "string"
+              },
+              "portalId": {
+                "type": "integer"
+              },
+              "objectId": {
+                "type": "integer"
+              },
+              "occurredAt": {
+                "type": "integer"
+              }
+            }
+          },
+          "deal.propertyChange": {
+            "type": "object",
+            "description": "A property of a deal changed.",
+            "required": [
+              "eventId",
+              "subscriptionType",
+              "portalId",
+              "objectId",
+              "occurredAt",
+              "propertyName",
+              "propertyValue"
+            ],
+            "properties": {
+              "eventId": {
+                "type": "integer"
+              },
+              "subscriptionType": {
+                "type": "string"
+              },
+              "portalId": {
+                "type": "integer"
+              },
+              "objectId": {
+                "type": "integer"
+              },
+              "occurredAt": {
+                "type": "integer"
+              },
+              "propertyName": {
+                "type": "string"
+              },
+              "propertyValue": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
     },
     "suite": 3,
     "baori": ">=0.1.0",

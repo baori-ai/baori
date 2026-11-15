@@ -49,6 +49,22 @@ A person signs in once with their own Zendesk account through the guard's hosted
 
 The package names the guard's `hmac-sha256` scheme with the secret `ZENDESK_WEBHOOK_SECRET`: base64 HMAC-SHA256 over the `X-Zendesk-Webhook-Signature-Timestamp` value followed by the raw body, sent in `X-Zendesk-Webhook-Signature`. A delivery's id is read from `X-Zendesk-Webhook-Invocation-Id`.
 
+## Events
+
+The package declares the events Zendesk sends, so an agent subscribes to one by name and gets one run per event:
+
+```ts
+entry.webhook('zendesk', Triage).signedWith('zendesk').on('ticket.created')
+```
+
+| Event | What happened |
+| --- | --- |
+| `ticket.created` | A ticket was created. |
+| `ticket.status_changed` | The status of a ticket changed. |
+| `ticket.comment_added` | A comment was added to a ticket. |
+
+The type is read from `type` with its `zen:event-type:` prefix taken off, the event's own id from `id` and when it happened from `time`. Each event starts a run with `{ event, occurredAt }`, and a resent event starts none. The fake exports a sample of each event under `events`. Creating the webhook in Zendesk Admin Center and subscribing it to these events is a manual step.
+
 ## Vendor facts
 
 Checked on Zendesk's own pages on 15 November 2026.
