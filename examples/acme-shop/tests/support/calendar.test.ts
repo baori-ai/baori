@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, rmSync, symlinkSync } from 'node:fs'
+import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -12,16 +12,15 @@ import { startWorker, type RunningWorker } from 'baori/worker'
 import Calendar from './fixtures/calendar/app/agents/calendar/Calendar.js'
 
 const demo = fileURLToPath(new URL('fixtures/calendar', import.meta.url))
-const scope = join(demo, 'node_modules/@acme-shop')
 const bin = fileURLToPath(import.meta.resolve('baori').replace(/\/dist\/.*$/u, '/bin/baori.js'))
 let worker: RunningWorker
 
-connectorSuite(join(demo, 'connector'))
+connectorSuite(
+  fileURLToPath(new URL('../../../../packages/connector-google-workspace', import.meta.url)),
+)
 
 before(async () => {
   rmSync(join(demo, 'node_modules'), { recursive: true, force: true })
-  mkdirSync(scope, { recursive: true })
-  symlinkSync('../../connector', join(scope, 'baori-connector-calendar'))
   const built = spawnSync(process.execPath, [bin, 'build'], { cwd: demo, encoding: 'utf8' })
   assert.equal(built.status, 0, built.stderr)
   const plan = await compileAgent({ root: demo, agent: 'calendar' })
