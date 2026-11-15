@@ -41,17 +41,27 @@ export function serverHosts(spec: ApiSpec): ServerHosts {
   return { hosts: [...new Set(hosts)].sort(), unusable }
 }
 
-/** The address the guard calls a description's operations at: its first usable https server. */
-export function serverOf(spec: ApiSpec): string | undefined {
-  const address = addressesOf(spec).find((one) => whyNot(one) === undefined)
+/**
+ * The address the guard calls a description's operations at: its first usable https server, with
+ * {site} filled from the connection's site when its package serves each customer from their own host.
+ */
+export function serverOf(spec: ApiSpec, site?: string): string | undefined {
+  const sited = addressesOf(spec).map((one) =>
+    site === undefined ? one : one.replaceAll('{site}', site),
+  )
+  const address = sited.find((one) => whyNot(one) === undefined)
   if (address === undefined) return undefined
   const { origin, pathname } = new URL(address)
   return `${origin.toLowerCase()}${pathname.replace(/\/+$/u, '')}`
 }
 
-/** Why a description gives the guard no address to call, in words, when it gives none. */
-export function serverRefusal(spec: ApiSpec): string | undefined {
-  if (serverOf(spec) !== undefined) return undefined
+/**
+ * Why a description gives the guard no address to call, in words, when it gives none. A package
+ * that declares a site host may name its server's host {site}, which the build fills per connection.
+ */
+export function serverRefusal(spec: ApiSpec, siteHost?: string): string | undefined {
+  const site = siteHost === undefined ? undefined : `site${siteHost}`
+  if (serverOf(spec, site) !== undefined) return undefined
   const varied = addressesOf(spec).some((one) => one.includes('{'))
   return varied
     ? 'its description names its server with a variable, which the guard does not fill live'
