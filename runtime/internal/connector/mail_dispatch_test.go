@@ -44,3 +44,30 @@ func TestAMailConnectionsToolIsCalledByTheMailExecutorAndListedLiveWithItsHosts(
 		t.Fatalf("doctor lists the mail tool live with its hosts, got %+v", lines)
 	}
 }
+
+const dbAddress = "10.0.0.5"
+
+type statementSeam struct{ mailer }
+
+func (s *statementSeam) Handles(tool connections.Tool) bool { return tool.Statement != nil }
+
+func TestAC49AStatementOfAPostgresConnectionIsCalledByTheStatementsSeamAndListedLive(t *testing.T) {
+	held := &statementSeam{}
+	live := &connector.Live{Mail: &mailer{}, Statements: held}
+	tool := connections.Tool{
+		Connection: "orders", Source: connections.SourcePackage, Hash: "sha256:find",
+		Statement: &connections.Statement{SQL: "SELECT 1"},
+	}
+	if _, err := live.Call(context.Background(), tool, map[string]any{}); err != nil || held.ran != 1 {
+		t.Fatalf("the statements seam ran the call, got %v", err)
+	}
+	table := &connections.Table{Connections: map[string]connections.Connection{
+		"orders": {Driver: "postgres", Hosts: []string{dbAddress}, Postgres: &connections.Postgres{Host: dbAddress}},
+		"store":  {Driver: "postgres"},
+	}}
+	tools := &connections.Tools{Tools: map[string]connections.Tool{"orders/find": tool}}
+	lines := connector.Callable(table, tools)
+	if len(lines) != 1 || !lines[0].Live || lines[0].Hosts[0] != dbAddress {
+		t.Fatalf("doctor lists the statement live with its host, got %+v", lines)
+	}
+}

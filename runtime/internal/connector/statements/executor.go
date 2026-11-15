@@ -1,0 +1,169 @@
+// Package statements runs the statements of a postgres connection live: each tool is one statement the project
+// declared, sent over pgx to the one host and port the connection names through the fence. A read runs in a READ ONLY
+// transaction that is always rolled back; a write runs only after its bound approval, in its own transaction, and is
+// never retried. Parameters are only ever bound, and the url, with its password, is in no answer, error or log line.
+package statements
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector"
+	"github.com/baori-ai/baori/runtime/internal/store/postgres"
+)
+
+// settingURL is the setting a postgres connection reads its url from, through env() only.
+const settingURL = "url"
+
+// ErrMislabelled marks a statement marked read that writes: the database refused it inside the READ ONLY
+// transaction with SQLSTATE 25006.
+var ErrMislabelled = errors.New("a statement marked read writes")
+
+// Executor runs the statements of postgres connections. Open makes the database handle over a parsed url; nil is pgx,
+// and tests hold a server in memory behind the database/sql driver boundary instead.
+type Executor struct {
+	Source connector.Source
+	Tools  *connections.Tools
+	Open   func(config pgx.ConnConfig) *sql.DB
+}
+
+// nameOf is the statement's own name, found by the tool's hash among the compiled tools.
+func (e *Executor) nameOf(tool connections.Tool) string {
+	if e.Tools != nil {
+		for grant, held := range e.Tools.Tools {
+			if held.Hash == tool.Hash && held.Connection == tool.Connection {
+				return strings.TrimPrefix(grant, tool.Connection+"/")
+			}
+		}
+	}
+	return tool.Name
+}
+
+// Handles says whether a tool is a statement of a postgres connection, which this executor calls.
+func (e *Executor) Handles(tool connections.Tool) bool {
+	return tool.Statement != nil && e.Source.Table != nil &&
+		e.Source.Table.Connections[tool.Connection].Postgres != nil
+}
+
+// Expresses says whether a statement is called live here, or gives its refusal sentence.
+func (e *Executor) Expresses(tool connections.Tool) error {
+	if !e.Handles(tool) {
+		return fmt.Errorf("%w: connection %s has no statement %s", connector.ErrNotExpressed, tool.Connection,
+			e.nameOf(tool))
+	}
+	return nil
+}
+
+func stated(err error) error {
+	return &connector.Failure{Message: err.Error(), Cause: err}
+}
+
+// Run calls one statement for a step the engine has authorized and whose approval is bound. The input is checked
+// against the declared parameter types before anything is sent. A *connector.Failure is a stated failure, nothing
+// written; any other error leaves a write's outcome unknown, so it parks. The url and its password are taken out of
+// every answer and error.
+func (e *Executor) Run(ctx context.Context, tool connections.Tool, input any) (any, error) {
+	if err := e.Expresses(tool); err != nil {
+		return nil, stated(err)
+	}
+	given, _ := input.(map[string]any)
+	args, err := bind(tool, given)
+	if err != nil {
+		return nil, stated(err)
+	}
+	c, err := e.open(tool)
+	if err != nil {
+		return nil, stated(err)
+	}
+	defer func() { _ = c.db.Close() }()
+	output, err := c.run(ctx, args)
+	c.report(err)
+	if err != nil {
+		return nil, c.clean(err)
+	}
+	return output, nil
+}
+
+func (e *Executor) open(tool connections.Tool) (*call, error) {
+	source := e.Source
+	if source.Env == nil {
+		source.Env = func(string) string { return "" }
+	}
+	connection := source.Table.Connections[tool.Connection]
+	c := &call{
+		tool: tool, name: e.nameOf(tool), statement: *tool.Statement, logger: source.Logger,
+		secrets: connector.SecretsOf(source, tool.Connection),
+	}
+	address, key := "", ""
+	for _, read := range connection.Env {
+		if read.Setting == settingURL {
+			address, key = source.Env(read.Key), read.Key
+		}
+	}
+	if address == "" {
+		return nil, fmt.Errorf("%w: connection %s needs its url in the guard's environment, read through env() in "+
+			"config/connections.ts", connector.ErrNoKey, tool.Connection)
+	}
+	config, err := pgx.ParseConfig(postgres.Verified(address))
+	if err != nil {
+		return nil, fmt.Errorf("connection %s has a url this guard cannot read; check it in the environment",
+			tool.Connection)
+	}
+	if config.Password != "" {
+		c.secrets[key+" password"] = config.Password
+	}
+	fenced(config, source, tool.Connection)
+	opener := e.Open
+	if opener == nil {
+		opener = func(config pgx.ConnConfig) *sql.DB { return stdlib.OpenDB(config) }
+	}
+	c.db = opener(*config)
+	c.db.SetMaxOpenConns(1)
+	return c, nil
+}
+
+// fenced makes every connection the driver opens go through the fence to the declared host and port: no lookup of
+// its own, no fallback address and the fence's certificate roots when the url asks for TLS.
+func fenced(config *pgx.ConnConfig, source connector.Source, connection string) {
+	config.Fallbacks = nil
+	config.LookupFunc = func(_ context.Context, host string) ([]string, error) { return []string{host}, nil }
+	config.DialFunc = func(ctx context.Context, _, address string) (net.Conn, error) {
+		return source.Table.DialDatabase(ctx, source.Fence, connection, address)
+	}
+	if config.TLSConfig != nil && source.Fence.Roots != nil {
+		config.TLSConfig.RootCAs = source.Fence.Roots
+	}
+}
+
+func (c *call) report(err error) {
+	if c.logger == nil {
+		return
+	}
+	outcome := "done"
+	if err != nil {
+		outcome = "failed"
+	}
+	c.logger.Info("live connector call", slog.String("connection", c.tool.Connection),
+		slog.String("tool", c.tool.Connection+"/"+c.name), slog.String("transport", "postgres"),
+		slog.String("outcome", outcome))
+}
+
+func (c *call) clean(err error) error {
+	var failure *connector.Failure
+	if errors.As(err, &failure) {
+		return &connector.Failure{
+			Message: c.secrets.Text(failure.Message), Untrusted: failure.Untrusted,
+			Cause: failure.Cause,
+		}
+	}
+	return errors.New(c.secrets.Text(err.Error()))
+}

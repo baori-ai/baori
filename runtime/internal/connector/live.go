@@ -12,13 +12,14 @@ import (
 // Live calls every connector tool a live guard runs: an mcp tool through its connection's client, and an API
 // description or package tool through the executor. Each call is made by the guard, never the worker.
 type Live struct {
-	MCP  *Callers
-	HTTP *Executor
-	Mail Mailer
+	MCP        *Callers
+	HTTP       *Executor
+	Mail       Mailer
+	Statements Mailer
 }
 
-// Mailer calls the tools of a mail package connection over SMTP and IMAP instead of https: the connector driver
-// seam the mail transport plugs into.
+// Mailer calls the tools of a connection whose transport is not https: the connector driver seam the mail transport,
+// SMTP and IMAP, and the postgres transport, a connection's declared statements, plug into.
 type Mailer interface {
 	Handles(tool connections.Tool) bool
 	Expresses(tool connections.Tool) error
@@ -34,8 +35,8 @@ func (l *Live) Call(ctx context.Context, tool connections.Tool, input any) (any,
 		}
 		return l.MCP.Call(ctx, tool, input)
 	}
-	if l.Mail != nil && l.Mail.Handles(tool) {
-		return l.Mail.Run(ctx, tool, input)
+	if seam := l.seamOf(tool); seam != nil {
+		return seam.Run(ctx, tool, input)
 	}
 	if l.HTTP == nil {
 		return nil, stated(fmt.Errorf("%w: connection %s has no executor in this guard", ErrNotExpressed,
@@ -46,13 +47,23 @@ func (l *Live) Call(ctx context.Context, tool connections.Tool, input any) (any,
 
 // Expresses says whether an API description or package tool is called live here, or gives its refusal sentence.
 func (l *Live) Expresses(tool connections.Tool) error {
-	if l.Mail != nil && l.Mail.Handles(tool) {
-		return l.Mail.Expresses(tool)
+	if seam := l.seamOf(tool); seam != nil {
+		return seam.Expresses(tool)
 	}
 	if l.HTTP == nil {
 		return fmt.Errorf("%w: connection %s has no executor in this guard", ErrNotExpressed, tool.Connection)
 	}
 	return l.HTTP.Expresses(tool)
+}
+
+// seamOf is the transport seam that calls a tool instead of the https executor, or nil.
+func (l *Live) seamOf(tool connections.Tool) Mailer {
+	for _, seam := range []Mailer{l.Mail, l.Statements} {
+		if seam != nil && seam.Handles(tool) {
+			return seam
+		}
+	}
+	return nil
 }
 
 // Callability is what the guard says of one API description or package tool: whether a live run calls it, the
@@ -88,7 +99,11 @@ func Callable(table *connections.Table, tools *connections.Tools) []Callability 
 // expresses is the executor's answer for an https tool, and for a mail connection's tool that it is called over
 // SMTP or IMAP by the mail executor.
 func expresses(executor *Executor, tool connections.Tool) error {
-	if executor.Source.Table != nil && executor.Source.Table.Connections[tool.Connection].Mail != nil {
+	if executor.Source.Table == nil {
+		return executor.Expresses(tool)
+	}
+	if held := executor.Source.Table.Connections[tool.Connection]; held.Mail != nil ||
+		(held.Postgres != nil && tool.Statement != nil) {
 		return nil
 	}
 	return executor.Expresses(tool)

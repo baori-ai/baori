@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/connector/mail"
+	"github.com/baori-ai/baori/runtime/internal/connector/statements"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/mcp/client"
 	"github.com/baori-ai/baori/runtime/internal/server"
@@ -156,7 +157,7 @@ func connectorOf(ctx context.Context, s serving, table *connections.Table, tools
 	}
 	return &connector.Live{
 		MCP: connector.Pinned(ctx, source, tools), HTTP: &connector.Executor{Source: source, Tools: tools},
-		Mail: &mail.Executor{Source: source, Tools: tools},
+		Mail: &mail.Executor{Source: source, Tools: tools}, Statements: &statements.Executor{Source: source, Tools: tools},
 	}
 }
 
