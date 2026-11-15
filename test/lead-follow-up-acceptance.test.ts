@@ -16,6 +16,7 @@ import { baseWithheld, executor, proven, type TsProof } from './sign-in/proofs.j
 
 /** The commit this change started from, which the earlier suites are compared with. */
 const base = 'e1ba5266'
+const sinceBase = { skip: baseWithheld(base) }
 
 const example = (file: string, title: string): TsProof => ({
   file: `examples/lead-follow-up/tests/sales/${file}`,
@@ -83,7 +84,7 @@ void test("AC-31: doctor lists every connection with its dot on an empty and a f
 
 void test(
   "AC-31: Acme Shop's doctor suite is unchanged since the commit this change started from",
-  { skip: baseWithheld(base) },
+  sinceBase,
   () => {
     const changed = execFileSync(
       'git',

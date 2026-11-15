@@ -10,6 +10,7 @@ import { baseWithheld, proven } from './sign-in/proofs.js'
 
 /** The commit this change started from, which the earlier suites are compared with. */
 const base = 'e1ba5266'
+const sinceBase = { skip: baseWithheld(base) }
 
 const read = (path: string): string => readFileSync(join(repo, path), 'utf8')
 const pages = 'docs/modules/connectors/features/hubspot'
@@ -66,7 +67,7 @@ void test('AC-37: any edit to an earlier suite is logged under NFR-4', () => {
 
 void test(
   'AC-37: the earlier suites run as they were since the commit this change started from',
-  { skip: baseWithheld(base) },
+  sinceBase,
   () => {
     const logged = entry()
     for (const file of earlier) {
