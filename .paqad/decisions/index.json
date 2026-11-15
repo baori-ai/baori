@@ -1,6 +1,7 @@
 {
   "fingerprints": {
-    "sha256:347584f7389089ab005f2778040df1106884ce9999921882c296b0728a895f02": "D-01M77MJR16E0NDK3NFWR5B3KH8"
+    "sha256:347584f7389089ab005f2778040df1106884ce9999921882c296b0728a895f02": "D-01M77MJR16E0NDK3NFWR5B3KH8",
+    "sha256:56bc201e7cea20ccec11527f3fcbd302420b3339d2467dbb0f9a1fe4383aa93d": "D-01M7GJGMNK1JHSA4MT3ZGB9AHD"
   },
   "decisions": {
     "D-01M77MJR16E0NDK3NFWR5B3KH8": {
@@ -13,6 +14,18 @@
       "option_keys": [
         "not_now",
         "sign_off"
+      ]
+    },
+    "D-01M7GJGMNK1JHSA4MT3ZGB9AHD": {
+      "decision_id": "D-01M7GJGMNK1JHSA4MT3ZGB9AHD",
+      "fingerprint": "sha256:56bc201e7cea20ccec11527f3fcbd302420b3339d2467dbb0f9a1fe4383aa93d",
+      "category": "create-vs-reuse",
+      "chosen_option_key": "make-new",
+      "responded_at": "2026-11-15T21:51:39.212Z",
+      "status": "resolved",
+      "option_keys": [
+        "make-new",
+        "reuse-existing"
       ]
     }
   }
