@@ -153,8 +153,11 @@ func verified(delivery Delivery) Received {
 
 // batch reads a JSON array of events on a hubspot-v3 route, as HubSpot posts them: each event carries its id and its
 // account, a repeated id counts once, and the delivery's id is the ids joined. The run gets the events, each once. Any
-// other route reads an array body as before.
+// other route reads an array body as before. More than MaxEvents is refused whole.
 func batch(signed *entries.Signing, list []any) Received {
+	if len(list) > MaxEvents {
+		return turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
+	}
 	seen, ids, events := map[string]bool{}, []string{}, []any{}
 	for _, item := range list {
 		event, _ := item.(map[string]any)

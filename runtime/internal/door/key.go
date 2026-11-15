@@ -35,6 +35,16 @@ func DeliveryRepeat(route entries.Route, call Repeatable) RepeatKey {
 	}
 }
 
+// EventRepeat is the repeat key of one event of a delivery to one route: the source, the connection and the agent,
+// and the event's own id. A vendor's event id names one event, so the digest is of its type and id: a resent event
+// whose delivery count or other bookkeeping changed is still the same event.
+func EventRepeat(route entries.Route, event Event, now time.Time) RepeatKey {
+	return RepeatKey{
+		Scope: "webhook:" + route.Source + "\x00" + route.Signing.Connection + "\x00" + route.Agent, Key: event.ID,
+		Digest: Digest([]byte(event.Type + "\x00" + event.ID)), Window: windowOf(route), Now: now,
+	}
+}
+
 // OtherBody is the 422 sentence for a repeat key sent again with another body: a delivery id on a webhook path, an
 // Idempotency-Key on any other.
 func OtherBody(path string) string {
