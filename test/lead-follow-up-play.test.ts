@@ -197,6 +197,7 @@ void test('AC-22, AC-47: one delivery of three new leads starts three runs, each
   const contacts = await Promise.all(
     runIds.map(async (runId) => {
       const seen = await lead.until(`${base}/api/runs/${runId}/events`, 1)
+      assert.deepEqual(calls(seen), [['hubspot/get-contact', 'executed']])
       return (outputOf(seen, 'contact') as { id: string }).id
     }),
   )
