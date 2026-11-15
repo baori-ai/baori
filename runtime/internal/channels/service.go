@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/signing"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -38,10 +39,12 @@ type Options struct {
 	FakeSecret string
 }
 
-// Signing is how a connection's answers are verified, by name only: the scheme and the env key of the secret.
+// Signing is how a connection's answers are verified, by name only: the scheme and the env key of the secret, and for
+// the teams scheme the published keys a token is checked against.
 type Signing struct {
 	Scheme string
 	Secret string
+	Keys   signing.TeamsKeys
 }
 
 // Service is the engine's Channels seam: it posts, updates and voids cards and posts nudges in their threads, through

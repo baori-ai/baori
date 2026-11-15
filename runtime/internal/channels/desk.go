@@ -2,6 +2,7 @@ package channels
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -22,6 +23,7 @@ const (
 	ReasonReplaced   = answering.Replaced
 	ReasonHighRisk   = answering.HighRisk
 	ReasonChange     = answering.Change
+	ReasonTenant     = answering.Tenant
 )
 
 // replyFor is the polite sentence each refusal shows the person who pressed, and only them. None says who may answer
@@ -42,6 +44,8 @@ func replyFor(reason string) string {
 		return "A high-risk approval is answered on the run page in the console, not here."
 	case ReasonChange:
 		return "That change cannot be made: only the listed fields, each within what was proposed."
+	case ReasonTenant:
+		return "This card belongs to another organisation's Teams, so your answer was not recorded."
 	default:
 		return "This approval already has its answer, so yours was not recorded."
 	}
@@ -70,9 +74,9 @@ func (s *Service) Desk(e Engine, people People) *Desk {
 	return &Desk{service: s, engine: e, people: people}
 }
 
-// Answer reads a verified body and acknowledges it at once, inside the channel's deadline. A change press opens the
-// modal first, before any engine call; a submitted change is checked against exactly the fields a person may change.
-// The engine's answer and the card's update follow the acknowledgement.
+// Answer reads a verified body and answers it inside the channel's deadline. A press whose reply address is outside
+// its connection's hosts is refused with no call. A channel that waits on the press for its answer gets it at once;
+// any other is acknowledged first, with the engine's answer and the card's update following it.
 func (d *Desk) Answer(w http.ResponseWriter, connection string, body []byte) {
 	driver, known := d.service.options.Drivers[connection]
 	if !known {
@@ -80,10 +84,28 @@ func (d *Desk) Answer(w http.ResponseWriter, connection string, body []byte) {
 		return
 	}
 	press, err := driver.Pressed(body)
+	if errors.Is(err, ErrOutside) {
+		d.service.options.Logger.Warn("a press naming a reply address outside its connection's hosts was refused",
+			slog.String("connection", connection), slog.Time("at", d.service.options.Clock.Now()))
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
 	if err != nil || press.Kind == PressClosed {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
+	if invoker, waits := driver.(Invoker); waits {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(d.invoked(invoker, driver, press, connection))
+		return
+	}
+	d.answerLater(w, driver, press, connection)
+}
+
+// answerLater acknowledges a press at once. A change press opens the modal first, before any engine call; a submitted
+// change is checked against exactly the fields a person may change.
+func (d *Desk) answerLater(w http.ResponseWriter, driver Driver, press Press, connection string) {
 	if press.Kind == PressChange {
 		d.openChange(driver, press)
 		w.WriteHeader(http.StatusOK)
@@ -97,7 +119,7 @@ func (d *Desk) Answer(w http.ResponseWriter, connection string, body []byte) {
 		d.service.owner.Go(func() {
 			shown := press
 			shown.Ref = d.refOf(press.Approval, connection)
-			d.refuse(driver, shown, refused{reason: ReasonChange}, connection)
+			d.service.tell(driver, shown, d.refuse(shown, refused{reason: ReasonChange}, connection))
 		})
 		return
 	}
@@ -127,12 +149,23 @@ type refused struct {
 	identity string
 }
 
-// settle answers through the engine as the mapped identity, or refuses: an unmapped user, and every refusal the engine
-// gives. A second press by the person who already answered is a repeat, so it records nothing.
+// settle answers a press and shows the presser the reply of a refusal, if any.
 func (d *Desk) settle(driver Driver, given Press, change map[string]any, connection string) {
 	press := given
 	if press.Ref == "" {
 		press.Ref = d.refOf(press.Approval, connection)
+	}
+	if said := d.decide(press, change, connection); said != "" {
+		d.service.tell(driver, press, said)
+	}
+}
+
+// decide answers through the engine as the mapped identity, or refuses: a press from another organisation, an
+// unmapped user, and every refusal the engine gives. It gives the reply the presser sees, none for a taken answer. A
+// second press by the person who already answered is a repeat, so it records nothing.
+func (d *Desk) decide(press Press, change map[string]any, connection string) string {
+	if press.Foreign {
+		return d.refuse(press, refused{reason: ReasonTenant}, connection)
 	}
 	who, found, err := d.people.Lookup(connection, press.User)
 	if err != nil {
@@ -140,20 +173,18 @@ func (d *Desk) settle(driver Driver, given Press, change map[string]any, connect
 			slog.Any("error", err))
 	}
 	if !found {
-		d.refuse(driver, press, refused{reason: ReasonUnmapped}, connection)
-		return
+		return d.refuse(press, refused{reason: ReasonUnmapped}, connection)
 	}
 	answer := store.Answer{Decision: decisionOf(press), Revision: press.Revision, Via: connection, Change: change}
 	_, err = d.engine.AnswerVerified(press.Approval, engine.Verified{Answer: answer, Identity: who})
 	if err == nil {
-		return
+		return ""
 	}
 	reason := engine.ReasonOf(err)
 	if reason == ReasonAnswered && d.answeredBy(press.Approval, who.Name) {
-		d.service.tell(driver, press, replyFor(ReasonAnswered))
-		return
+		return replyFor(ReasonAnswered)
 	}
-	d.refuse(driver, press, refused{reason: reason, identity: who.Name}, connection)
+	return d.refuse(press, refused{reason: reason, identity: who.Name}, connection)
 }
 
 func (d *Desk) answeredBy(approvalID, name string) bool {
@@ -161,7 +192,8 @@ func (d *Desk) answeredBy(approvalID, name string) bool {
 	return err == nil && slices.ContainsFunc(approval.Answers, func(a store.Answer) bool { return a.By == name })
 }
 
-func (d *Desk) refuse(driver Driver, press Press, why refused, connection string) {
+// refuse records a refused press and gives the reply that names why.
+func (d *Desk) refuse(press Press, why refused, connection string) string {
 	err := d.engine.RefuseAnswer(press.Approval, engine.Refusal{
 		Via: connection, Reason: why.reason, User: press.User, Identity: why.identity,
 	})
@@ -169,7 +201,7 @@ func (d *Desk) refuse(driver Driver, press Press, why refused, connection string
 		d.service.options.Logger.Error("a refused answer could not be recorded", slog.String("approvalId", press.Approval),
 			slog.String("reason", why.reason), slog.Any("error", err))
 	}
-	d.service.tell(driver, press, replyFor(why.reason))
+	return replyFor(why.reason)
 }
 
 func decisionOf(press Press) string {
