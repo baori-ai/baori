@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 )
@@ -28,7 +29,11 @@ func (s *Store) AppendEvent(runID string, e store.Event) (int, error) {
 			return err
 		}
 		_, err = tx.ExecContext(s.ctx(), s.q(`INSERT INTO events (run_id, seq, doc) VALUES (?, ?, ?)`), runID, seq, doc)
-		for _, change := range runsearch.Changes(runID, e) {
+		changes := runsearch.Changes(runID, e)
+		if err == nil && store.IsUsage(e) {
+			changes, err = s.unlessCounted(tx, runID, e, changes)
+		}
+		for _, change := range changes {
 			if err == nil {
 				_, err = tx.ExecContext(s.ctx(), s.q(change.SQL), change.Args...)
 			}
@@ -71,4 +76,30 @@ func (s *Store) exists(runID string) (string, string, error) {
 		return "", "", notFound("run", runID, err)
 	}
 	return doc, plan, nil
+}
+
+// unlessCounted drops the cost change of a usage the run already holds, so a usage written twice is counted once.
+func (s *Store) unlessCounted(tx *sql.Tx, runID string, e store.Event, changes []runsearch.Change) (
+	[]runsearch.Change, error,
+) {
+	rows, err := tx.QueryContext(s.ctx(), s.q(`SELECT doc FROM events WHERE run_id = ? AND doc LIKE ?`), runID,
+		`%"`+events.NameModelAttempt+`"%`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	key, held := store.UsageKey(e), 0
+	for rows.Next() {
+		var stored store.Event
+		if err := scanDoc(rows, &stored); err != nil {
+			return nil, err
+		}
+		if store.IsUsage(stored) && store.UsageKey(stored) == key {
+			held++
+		}
+	}
+	if held > 1 {
+		return nil, rows.Err()
+	}
+	return changes, rows.Err()
 }
