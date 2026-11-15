@@ -9,14 +9,18 @@ import (
 const recorded = "Your answer was recorded. The card shows it in a moment."
 
 // invoked answers a press of a channel that waits for its answer, through the same checks as every other channel: a
-// change press gets the change form while the approval waits, a submitted change is checked against exactly the fields
-// a person may change, and any other press is answered by the engine. The presser alone sees what it gives.
+// press from another tenant is refused first, whatever it holds; a change press gets the change form while the
+// approval waits, a submitted change is checked against exactly the fields a person may change, and any other press
+// is answered by the engine. The presser alone sees what it gives.
 func (d *Desk) invoked(invoker Invoker, driver Driver, given Press, connection string) []byte {
 	press := given
 	if press.Ref == "" {
 		press.Ref = d.refOf(press.Approval, connection)
 	}
-	if press.Kind == PressChange && !press.Foreign {
+	if press.Foreign {
+		return invoker.Said(press, d.refuse(press, refused{reason: ReasonTenant}, connection))
+	}
+	if press.Kind == PressChange {
 		return d.formOf(invoker, press)
 	}
 	change, problems := d.checkSubmit(press)
