@@ -1,0 +1,21 @@
+# Lead follow-up (the example)
+
+**State:** built. **Package:** `lead-follow-up` (private), in `examples/lead-follow-up`, a project of its own beside [Acme Shop](../../acme-shop/index/summary.md).
+
+## What it is for
+
+A new lead is looked up in HubSpot, a short follow-up is drafted, and a person approves the mail before it goes and the note before it is saved on the contact. It plays on fakes with no key and no account, through the [HubSpot connector](../../connectors/features/hubspot/business.md) and its fake.
+
+## What it holds
+
+| Item        | Value                                                                                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scripts     | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test tests/*/*.test.ts`)                                                                           |
+| Connections | `hubspot` with its `account`, `mail` on fakes, a stand-in for the coming email connector, and `anthropic`; `baori doctor` lists each with its dot               |
+| Agent       | `follow-up` in `app/sales/agents/follow-up/`: a contact lookup, two gates, a draft, then each write behind its own approval, `sendFollowUp` and `saveNote`      |
+| Ways in     | `entries/agents.ts`: http at `/leads`, and the webhook `hubspot-leads` signed with `hubspot-v3`                                                                 |
+| Story       | The README tells it one step per acceptance, proved by `tests/sales/story.test.ts`; `test/lead-follow-up-play.test.ts` at the root plays it on a guard on fakes |
+
+## Typecheck
+
+Has a `tsconfig.json` in the root project references, so `npm run typecheck` covers it.
