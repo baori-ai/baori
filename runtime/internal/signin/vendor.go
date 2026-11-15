@@ -108,6 +108,10 @@ func (s *Service) tokens(ctx context.Context, connection string, form url.Values
 	if json.Unmarshal(body, &answer) != nil || answer.AccessToken == "" {
 		return tokenAnswer{}, &refusal{code: "no_token"}
 	}
+	if answer.Scope != nil {
+		granted := grantedOf(declared, *answer.Scope)
+		answer.Scope = &granted
+	}
 	return answer, nil
 }
 
