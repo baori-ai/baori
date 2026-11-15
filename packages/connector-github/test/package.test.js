@@ -124,6 +124,7 @@ void test('AC-15 AC-19: the webhook block names signing github, its secret and t
     signing: 'github',
     secret: 'GITHUB_WEBHOOK_SECRET',
     deliveryId: { header: 'X-GitHub-Delivery' },
+    events: connector.webhook.events,
   })
   assert.deepEqual(connector.headers, {
     Accept: 'application/vnd.github+json',

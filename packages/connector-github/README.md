@@ -49,6 +49,23 @@ Withdrawing the connection calls GitHub's own revoke, `DELETE https://api.github
 
 GitHub signs each delivery with `X-Hub-Signature-256: sha256=` and the hex HMAC-SHA256 of the raw body under the webhook secret, `GITHUB_WEBHOOK_SECRET`. The guard reads only that header, compared in constant time; a delivery with only the SHA-1 `X-Hub-Signature`, no signature, a missing prefix or another encoding is refused. GitHub signs no timestamp, so repeats are stopped by `X-GitHub-Delivery`: a redelivery keeps its id, and an id seen within 3 days, the span GitHub lets a delivery be redelivered, starts no second run. A delivery with no id is refused. A `ping` is answered and starts nothing. Every other event starts a run with `{event, payload}`, the event name from `X-GitHub-Event`, but only when `repository.full_name` is one of the connection's repositories; any other delivery is answered and dropped.
 
+## Events
+
+The package declares the events GitHub sends, so an agent subscribes to one by name and gets one run per event:
+
+```ts
+entry.webhook('github', Triage).signedWith('github').on('issues.opened')
+```
+
+| Event | What happened |
+| --- | --- |
+| `issues.opened` | An issue was opened. |
+| `issue_comment.created` | A comment was added to an issue or pull request. |
+| `pull_request.opened` | A pull request was opened. |
+| `push` | Commits were pushed to a branch or tag. |
+
+The type is `X-GitHub-Event` joined to the payload's `action` with a dot, and the event's id is `X-GitHub-Delivery`. A run gets `{ event, payload, occurredAt }`, the time the delivery came, as GitHub's payloads name no single time. The fake exports a sample of each event under `events`. Choosing these events on the repository's or the app's webhook in GitHub is a manual step.
+
 ## Vendor facts and sources, checked on 15 November 2026
 
 - Base URL, `Accept: application/vnd.github+json`, User-Agent required: https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api
