@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { executor, proven, signin, type TsProof } from './sign-in/proofs.js'
 
 const engine = (name: string): string => `internal/engine/${name}`
+const labels = (name: string): string => `internal/connections/${name}`
 
 const pack = (file: string, title: string): TsProof => ({
   file: `packages/connector-zendesk/test/${file}`,
@@ -22,11 +23,11 @@ const tools = (title: string): TsProof => ({
 })
 
 const writeWaits = engine(
-  'TestAC20AC22AWriteAfterReadingATicketWaitsForTheBoundApprovalAndRunsOnceWhenAnsweredTwice',
+  'TestAC19AC20AC22ACommentWithNoFlagIsBoundAndSentAsAnInternalNoteOnceAfterTheApproval',
 )
 const withdrawn = executor('TestAC11AC12WithdrawingCallsZendesksRevokeAndTheNextCallAsksForASignIn')
 const rotates = executor(
-  'TestAC9AC31ARefreshRotatesThroughTheLivePathAndNoTokenOrSecretReachesALogOrError',
+  'TestAC9AC31ARefreshRotatesAndNoTokenSecretCodeOrStateReachesALogAnEventOrAnError',
 )
 
 void test(
@@ -116,7 +117,13 @@ void test(
 
 void test(
   'AC-10: a renewal whose answer is lost marks the connection as needing sign-in and the dead refresh token is not sent again',
-  proven([signin('TestAC10ARenewalWhoseAnswerIsLostNeedsSignInAndTheDeadTokenIsNotSentAgain')]),
+  proven(
+    [
+      signin('TestAC10ARenewalWhoseAnswerIsLostNeedsSignInAndTheDeadTokenIsNotSentAgain'),
+      signin('TestAC10ATimedOutRenewalOfASignInThatDoesNotRotateStaysSignedInAndSaysTryAgain'),
+    ],
+    [contract('FR-7: rotatesRefresh is a yes or no on a sign-in and on its compiled connection')],
+  ),
 )
 
 void test(
@@ -182,7 +189,13 @@ void test(
 void test(
   'AC-19: add-comment with no public flag sends public false as an internal note, and public true sends a public reply',
   proven(
-    [executor('TestAC19ACommentWithNoPublicFlagIsAnInternalNoteAndPublicTrueIsAReply')],
+    [
+      executor('TestAC19ACommentWithNoPublicFlagIsAnInternalNoteAndPublicTrueIsAReply'),
+      writeWaits,
+      engine('TestAC19APublicReplySaysSoOnTheApprovalAndIsSentPublic'),
+      labels('TestAC19APackageWriteGetsItsSchemaDefaultsFilledBeforeItIsBound'),
+      labels('TestAC19TheShownValuesGainThePlainLabelOfTheCommentKind'),
+    ],
     [
       pack(
         'conformance.test.js',
@@ -194,12 +207,16 @@ void test(
 
 void test(
   'AC-20: after a read, a write waits for its bound approval, a declined one sends nothing, and it runs once when approved twice',
-  proven([writeWaits, engine('TestAC20ADeclinedApprovalAfterReadingATicketSendsNoWrite')]),
+  proven([
+    writeWaits,
+    engine('TestAC20ADeclinedCommentSendsNothingAndReadsNoKeyAfterTheDenial'),
+    engine('TestAC20ACommentThatNamesAnApprovalThePlanNeverAskedSendsNothing'),
+  ]),
 )
 
 void test(
   'AC-21: an approved write changed after its approval does not execute',
-  proven([engine('TestAC21AWriteWhoseCommentChangedAfterTheApprovalSendsNothing')]),
+  proven([engine('TestAC21AZendeskWriteChangedAfterItsApprovalDoesNotExecute')]),
 )
 
 void test(
