@@ -37,6 +37,8 @@ type Source struct {
 	Logger  *slog.Logger
 	Fence   connections.Fence
 	Pinning bool
+	// Tokens is the guard's custody of person sign-ins. Nil refuses a person connection's call with a sentence.
+	Tokens Tokens
 }
 
 // network is the fenced network of one connection, its answers capped at the limit, none when it is zero.

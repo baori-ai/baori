@@ -28,6 +28,14 @@
       "required": ["driver", "settings", "env"],
       "additionalProperties": false,
       "description": "One named, configured instance of a driver.",
+      "if": {
+        "required": ["endUser"],
+        "properties": { "endUser": { "const": true } }
+      },
+      "then": {
+        "required": ["signIn"],
+        "properties": { "signIn": { "$ref": "#/$defs/personSignIn" } }
+      },
       "properties": {
         "driver": {
           "type": "string",
@@ -61,6 +69,10 @@
         },
         "signIn": {
           "$ref": "#/$defs/connectionSignIn"
+        },
+        "endUser": {
+          "type": "boolean",
+          "description": "True when the connection belongs to the end user: its person sign-in is kept per tenant and actor, and a call uses the run's actor's token only."
         },
         "source": {
           "$ref": "#/$defs/connectionSource"
@@ -246,8 +258,28 @@
         },
         "picker": {
           "type": "boolean"
+        },
+        "revoke": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "query": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "expires": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 86400
         }
       }
+    },
+    "personSignIn": {
+      "description": "A sign-in a person gives, the only kind a connection that belongs to the end user may have.",
+      "$ref": "#/$defs/connectionSignIn",
+      "type": "object",
+      "properties": { "kind": { "const": "person" } },
+      "additionalProperties": {}
     },
     "connectionSource": {
       "type": "object",

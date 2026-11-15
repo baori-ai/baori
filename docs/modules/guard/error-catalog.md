@@ -120,3 +120,21 @@ A stated failure fails the step, and a write that got one is known to have sent 
 | No usable answer | `no usable answer: connection <name>: the server's answer is refused: it does not match the pinned output schema: <where> <how>` | The answer fails the pinned output schema. The sentence never echoes the answer | Build again; if the server changed its output, accept the change |
 | No usable answer | `no usable answer: connection <name>: the server's answer is over the size limit` | An answer over 1 MiB | Ask for less in the call |
 | No usable answer | `no usable answer: connection <name>: <any other sentence of the table above>` | A protocol error, a dropped connection or a redirect after the call left | Check the server |
+
+## Connection sign-in
+
+A call of a connection with a `person` sign-in uses the token the guard holds for the run's tenant and actor, or the installation's when the connection does not belong to the end user. Each refusal comes before anything is sent and holds no vendor value, OAuth state or secret. The same sentence shows in run output, `baori doctor` and `baori connect`. See [the sign-in page](../../instructions/connectors/sign-in.md).
+
+| Sentence | Cause | Fix |
+| --- | --- | --- |
+| `connection <connection> needs <person> to sign in before it can be used: open <address>, then run it again` | The person, or `this guard` for an installation sign-in, has not signed in, or withdrew | Open the address and sign in |
+| `connection <connection> needs <person> to sign in again, because the tool refused to renew the sign-in: open <address>, then run it again` | The vendor refused the renewal or answered 401 again after it | Open the address and sign in again |
+| `connection <connection> needs a sign-in, and no sign-in link could be made: <why>` | The store could not keep a new link | Check the store, then run again |
+| `the vendor could not renew the sign-in: connection <connection> could not renew its sign-in because the tool did not answer; try again in a moment` | The token address was down, slow or answered 5xx during a renewal; the sign-in stays | Run again later |
+| `the vendor could not renew the sign-in: another run was renewing the sign-in and this call stopped waiting` | Another run held the renewal lock past the call's own deadline | Run again |
+| `the connection needs a sign-in: connection <connection> uses the sign-in of the person who runs the agent, and this run has no person; start it with a person's key` | A run with no key, a system run or a dev run called a connection that belongs to the end user, or the owner asked for a link or a state on it without naming a person. No link is minted | Start the run with a person's key, or name the person with `--as` or `--actor` |
+| `connection <connection> has no person sign-in, so there is nothing to sign in to` | The owner asked for a link or a state on a connection that does not sign in by a person | Name a connection with a `person` sign-in |
+| `the owner's sign-in commands need the dev key in fakes mode or a key holding operator` | A key without operator called `POST /api/sign-in/{verb}` | Use an operator key, or the dev key on fakes |
+| `guard store sign-in <verb>: a running guard holds the store and does not answer at <address>; give its address with --url` | The store is held by a running guard, and nothing answers at the address `guard store sign-in` tried | Give the running guard's address with `--url` |
+| `guard store sign-in keep: a running guard holds the store; stop it, then keep the token` | `keep` was asked while a guard holds the store; a token is never sent to a guard over HTTP | Stop the guard, keep the token, start it again |
+| `this sign-in link has expired or was already used; ask for a new one` | A link used twice or after about ten minutes | Run `baori connect <connection>` for a new one |

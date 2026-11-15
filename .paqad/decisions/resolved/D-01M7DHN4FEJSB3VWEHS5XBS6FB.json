@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7DHN4FEJSB3VWEHS5XBS6FB",
+  "category": "intake.requirement",
+  "title": "How the guard knows who opens a per-person sign-in page",
+  "context": "When a person opens their own sign-in page for a tool, how does Baori know who they are, given that people signing in to Baori itself (TD-01M6TWBPZV) comes later? It decides whose mailbox or calendar an agent reads; a weak answer lets one person connect their account under someone else's name, and the two-person demo proves nothing.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Baori makes each person a personal sign-in link that works once and expires after about 10 minutes; the person gets it from a refused call or from the owner ahead of time",
+      "one_line_preview": "Baori makes each person a personal sign-in link that works once and expires after about 10 minutes; the person gets it from a refused call or from the owner ahead of time",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Only the owner can start a sign-in for a named person",
+      "one_line_preview": "Only the owner can start a sign-in for a named person",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Hold back the per-person half until people can sign in to Baori itself",
+      "one_line_preview": "Hold back the per-person half until people can sign in to Baori itself",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-14T17:28:34.030Z",
+  "status": "resolved",
+  "change": "01M7DFD65ZN3WQZERR15QBG80R",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 35,
+    "none_reason": "F1 settled a typed approver name checked against approvers.json; choosing whose tool token a call uses needs a trusted identity under memory ruling B, so a typed name does not carry over."
+  },
+  "chosen": "a",
+  "rationale": "Owner: single-use personal link bound to the trusted actor, about 10 minutes",
+  "resolved_at": "2026-11-14T18:28:22.676Z",
+  "decision_id": "D-01M7DHN4FEJSB3VWEHS5XBS6FB",
+  "fingerprint": "sha256:510ad1bbdf650db4f2a28dae2cdd93d105aa2c19674bb2aa2eb309ad80202902",
+  "question": "How the guard knows who opens a per-person sign-in page",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7DFD65ZN3WQZERR15QBG80R",
+  "ttl_until": "2026-11-28T17:28:34.030Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T18:28:22.676Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: single-use personal link bound to the trusted actor, about 10 minutes"
+  }
+}

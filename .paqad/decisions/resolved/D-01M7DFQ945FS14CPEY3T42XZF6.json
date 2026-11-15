@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7DFQ945FS14CPEY3T42XZF6",
+  "category": "spec.contradiction",
+  "title": "Drive's refresh token leaves the environment, but two earlier opt-in live tests set it there",
+  "context": "TD-01M7ASCMH3 and the request say the Drive refresh token must no longer come from the environment. Two earlier opt-in live tests still set it there: AC-18 in test/memory-knowledge-live-acceptance.test.ts writes refreshToken: env('GOOGLE_DRIVE_REFRESH_TOKEN') into a project config, and the google-drive smoke in test/connector-live-smoke.test.ts (AC-45) lists that key. The request also says earlier acceptance suites stay unchanged. Both tests are skipped unless their env is set, so the default offline npm test stays green either way. The choice is which rule gives way.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Drop the setting. Rewrite the two opt-in live tests to sign in through the store (the smoke stores a test refresh token before it calls), and log the change in decisions-during-build",
+      "one_line_preview": "Drop the setting. Rewrite the two opt-in live tests to sign in through the store (the smoke stores a test refresh token before it calls), and log the change in decisions-during-build",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Keep refreshToken as a one-time import. When set, the guard copies it into the store sealed and uses the store from then on, doctor asks the owner to remove it, the suites stay unchanged, and the import is filed as a TD with a test that pins it",
+      "one_line_preview": "Keep refreshToken as a one-time import. When set, the guard copies it into the store sealed and uses the store from then on, doctor asks the owner to remove it, the suites stay unchanged, and the import is filed as a TD with a test that pins it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Drop the setting and leave the two opt-in live tests as they are. They fail when someone opts in, until a later change fixes them, filed as a TD",
+      "one_line_preview": "Drop the setting and leave the two opt-in live tests as they are. They fail when someone opts in, until a later change fixes them, filed as a TD",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-14T16:54:47.174Z",
+  "status": "resolved",
+  "change": "01M7DFD65ZN3WQZERR15QBG80R",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 33,
+    "none_reason": "The earlier live-check ruling governs what the live checks print, not where the Drive refresh token comes from; the Drive scope ruling settles drive.file with the Picker, not the env setting. Neither answers whether the opt-in live tests may change."
+  },
+  "chosen": "a",
+  "rationale": "Owner: rewrite both opt-in tests to store a test refresh token, log the departure",
+  "resolved_at": "2026-11-14T17:16:13.421Z",
+  "decision_id": "D-01M7DFQ945FS14CPEY3T42XZF6",
+  "fingerprint": "sha256:4313d6c9551c99d0e5c8bc79006de6a9fb19c81b53fbcf549f8d2a69de7661b6",
+  "question": "Drive's refresh token leaves the environment, but two earlier opt-in live tests set it there",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7DFD65ZN3WQZERR15QBG80R",
+  "ttl_until": "2026-11-21T16:54:47.174Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T17:16:13.421Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: rewrite both opt-in tests to store a test refresh token, log the departure"
+  }
+}

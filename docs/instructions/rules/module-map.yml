@@ -97,6 +97,14 @@ modules:
         confidence: medium
         source_paths:
           - runtime/cmd/guard
+      - name: Connection sign-in
+        slug: connection-sign-in
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - runtime/internal/signin
+          - runtime/internal/store/tokens
   - name: Knowledge
     slug: knowledge
     auto_update_module_name: false

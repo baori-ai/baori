@@ -17,6 +17,7 @@ import (
 	knowledgewire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
+	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
@@ -38,6 +39,7 @@ type kept struct {
 	knowledge knowledgewire.Driver
 	kind      string
 	name      string
+	signIns   *signin.Service
 }
 
 // storeConfig is the compiled config/store.ts: the Postgres connection the store lives on.

@@ -41,3 +41,40 @@ Request bodies are at most 1 MiB, and unknown fields are refused with 400. Keys 
 | `POST /api/runs/{id}/budget` | `{id}` is a run parked at its budget; requires `by` and either `raise` (the new limit) or `stop: true` | 200 `{runId, stopped}`; 400 for neither or both, or a raise not above the spend so far or above `park.most`; 404; 409 when the run already moved on |
 | `POST /api/events` | `name`, optional `source`, `runId`, `payload`; delivers an outside event | 200 `{delivered}`; 403 unless the connection is from loopback |
 | `GET /api/outbox` | The local outbox | 200 |
+
+## Sign-in pages
+
+A guard that keeps sign-ins (live with `BAORI_MEMORY_KEY` and a durable store, or on fakes) serves its sign-in pages outside the front door, each `no-store`, refusing framing and rate limited per tenant and source. The redirect address is `<console>/sign-in/back`, from `--console` alone. See [the sign-in page](../../../../instructions/connectors/sign-in.md).
+
+| Route | Answer |
+| --- | --- |
+| `GET /sign-in/start?link=<link>` | The start page: the connection, the tool, what Baori may read, a sign-in button and a withdraw button; 410 for a used or expired link |
+| `POST /sign-in/start` | Takes the link once and sends the browser to the vendor, or on fakes straight back |
+| `GET /sign-in/back` | Finishes the sign-in and names the outcome in plain words |
+| `POST /sign-in/withdraw` | Withdraws the sign-in of the link's own person |
+| `GET /sign-in/picker` | The Drive Picker page, once, for the person who signed in a moment before |
+
+### The owner's sign-in routes
+
+The owner's sign-in commands are also served under `/api/`, behind the same key check as every `/api/` route and the loopback rules of the guard, so the CLI can reach a guard that holds the store. Each is `POST /api/sign-in/{verb}` with a JSON body of `connection`, `actor`, `after` and `limit` as the verb needs. Only the dev key in fakes mode or a key holding operator passes; any other key gets 403 with the sentence in the [error catalog](../../error-catalog.md). `actor` and `after` take the name of the person's key, kept as `api-key:<name>`, and answers show the plain name. No answer carries a token.
+
+| Route | Answer |
+| --- | --- |
+| `POST /api/sign-in/link` | `{address, redirect}`: a personal sign-in link for `actor` on a connection that belongs to the end user, or for the installation; 400 with no `actor` on an end-user connection or on a connection with no `person` sign-in |
+| `POST /api/sign-in/state` | One sign-in's state, with no new link; 400 as for `link` |
+| `POST /api/sign-in/states` | `{redirect, connections}`, every connection that signs in by a person, as `baori doctor` shows them |
+| `POST /api/sign-in/list` | `{people, next}`, a page of who is signed in on `connection`, by name and state, after `after`, at most `limit` (50 by default, 500 at most) |
+| `POST /api/sign-in/counts` | `{counts}`, the people signed in per connection of the guard's tenant |
+| `POST /api/sign-in/withdraw` | `{withdrawn, actor, revoke}` for one person, or `{withdrawn}` with the count when no `actor` is named, every sign-in on the connection. `revoke` is `revoked`, `unreachable`, `none` or `unopened`. The guard records the caller's key as who withdrew |
+
+An unknown verb is 404.
+
+### `guard store sign-in`
+
+`guard store sign-in <link|state|states|list|counts|withdraw|keep>` prints one JSON line for the CLI: a sign-in link, the state of one or every connection, a page of who is signed in, the count of people per connection, a withdrawal, or a test refresh token kept sealed for the ruled opt-in live tests.
+
+- `link` and `state` need `--actor` on a connection that belongs to the end user, and are refused without one; an installation sign-in needs none.
+- `--actor` and `--after` take the name of the person's key; the sign-in is kept as `api-key:<name>`, the subject a run with that key carries. `list` and `withdraw` show the plain name.
+- `withdraw` can report `revoke` as `unopened` when the guard could not read its copy to revoke it at the tool; the row is deleted either way.
+- `counts` is per tenant: the people signed in on each connection of the guard's one tenant.
+- When a running guard holds the embedded store, every verb but `keep` goes to that guard's `/api/sign-in/{verb}` instead, at `--url`, or `http://<--addr>` by default, with the key the environment variable named by `--key-env` holds, or the dev key when none is named. `keep` is refused while a guard holds the store. With a Postgres store the command reads the store itself, as nothing holds it.

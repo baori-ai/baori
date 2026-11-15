@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7DHN5A3Y47A41YSD00WA69K",
+  "category": "intake.requirement",
+  "title": "When the tool grants fewer permissions than the connection asked for",
+  "context": "When a person signs in but the tool grants fewer permissions than the connection asked for, what should happen? Accepting a partial grant silently means later calls fail with a confusing tool error instead of a clear sentence at sign-in.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Refuse the sign-in and ask the person to approve every permission",
+      "one_line_preview": "Refuse the sign-in and ask the person to approve every permission",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Accept the sign-in and refuse only the calls that need the missing permission, with a sentence",
+      "one_line_preview": "Accept the sign-in and refuse only the calls that need the missing permission, with a sentence",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "a",
+  "created_at": "2026-11-14T17:28:34.884Z",
+  "status": "resolved",
+  "change": "01M7DFD65ZN3WQZERR15QBG80R",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 35,
+    "none_reason": "The Drive scope ruling chose which scope to request, not what happens when the vendor grants fewer scopes than requested."
+  },
+  "chosen": "a",
+  "rationale": "Owner: refuse the sign-in when fewer scopes are granted",
+  "resolved_at": "2026-11-14T18:28:23.537Z",
+  "decision_id": "D-01M7DHN5A3Y47A41YSD00WA69K",
+  "fingerprint": "sha256:3cee9cbe0f3e17ab611097083b1b55a804fa9d6b43001f2462664f9cf6fee2ea",
+  "question": "When the tool grants fewer permissions than the connection asked for",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7DFD65ZN3WQZERR15QBG80R",
+  "ttl_until": "2026-11-28T17:28:34.884Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "a",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-14T18:28:23.537Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: refuse the sign-in when fewer scopes are granted"
+  }
+}

@@ -67,6 +67,8 @@ type Options struct {
 	Syncs *syncs.Service
 	// Reach is the connector tools a live run calls and the hosts each reaches, listed with the agents in live mode.
 	Reach []Reach
+	// SignIns serves the connection sign-in pages and the owner's sign-in routes. Nil serves neither.
+	SignIns SignIns
 }
 
 // Server holds what the handlers need.
@@ -118,17 +120,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /webhooks/{source}", s.webhook)
 	mux.HandleFunc("POST /webhooks/{connection}/answers", s.answers)
 	mux.HandleFunc("POST /api/channels/{connection}/press", s.press)
-	if s.options.Subjects != nil {
-		mux.Handle("POST /api/subjects/{action}",
-			subjects.Handler(s.options.Subjects, func(r *http.Request) (string, bool) {
-				found := callerOf(r)
-				return found.who(), found.full()
-			}))
-	}
-	if s.options.Syncs != nil {
-		mux.Handle("POST /api/knowledge/sync/{step}",
-			syncs.Handler(s.options.Syncs, func(r *http.Request) bool { return callerOf(r).full() }))
-	}
+	s.mounts(mux)
 	mux.HandleFunc("/", s.front)
 	return s.protect(refuseLeaving(s.locked(mux)))
 }

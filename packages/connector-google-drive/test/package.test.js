@@ -64,12 +64,8 @@ void test('AC-53: a sign-in address with no client, redirect or state is refused
   }
 })
 
-void test('AC-53: the package names the client and refresh token keys only, and reaches only Google hosts', () => {
-  assert.deepEqual(connector.env, [
-    'GOOGLE_DRIVE_CLIENT_ID',
-    'GOOGLE_DRIVE_CLIENT_SECRET',
-    'GOOGLE_DRIVE_REFRESH_TOKEN',
-  ])
+void test('AC-53, AC-69: the package names the client keys only, no refresh token, and reaches only Google hosts', () => {
+  assert.deepEqual(connector.env, ['GOOGLE_DRIVE_CLIENT_ID', 'GOOGLE_DRIVE_CLIENT_SECRET'])
   assert.deepEqual(connector.hosts, ['oauth2.googleapis.com', 'www.googleapis.com'])
   assert.deepEqual(spec.servers, [{ url: connector.source.server }])
   for (const tool of Object.values(connector.tools)) assert.deepEqual(tool.scopes, ['drive.file'])
@@ -93,9 +89,13 @@ void test('AC-39: the source lists the picked files whole, downloads text and ex
   assert.match(fixed.fields, /files\(id,name,mimeType,trashed/u)
 })
 
-void test('TD-01M7ASCMH38J6HFE4977KAP93T: no Picker page or redirect is shipped, so the refresh token comes from the environment', async () => {
+void test('AC-9: Drive signs in through the hosted flow of the guard with its Picker, and no refresh token is read from the environment', async () => {
   assert.deepEqual(Object.keys(await import('../index.js')).sort(), ['connector', 'signInAddress'])
-  assert.ok(connector.env.includes('GOOGLE_DRIVE_REFRESH_TOKEN'))
+  assert.equal(connector.signIn.kind, 'person')
+  assert.equal(connector.signIn.picker, true)
+  const text = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+  assert.doesNotMatch(JSON.stringify(connector) + text, /REFRESH_TOKEN|refreshToken/u)
+  assert.match(text, /baori connect drive/u)
 })
 
 void test('every field of every tool has a data class, and no class names a field that is not there', () => {

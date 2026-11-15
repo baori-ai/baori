@@ -29,3 +29,18 @@ func TestMemoryDerivesASealKeyAndADigestKeyThatDifferFromEachOtherAndTheRoot(t *
 		t.Fatal("a digest under the derived key equals one under the root")
 	}
 }
+
+func TestAc10TheSignInKeyHasItsOwnLabelAndNeverEqualsAnotherKey(t *testing.T) {
+	root := bytes.Repeat([]byte{9}, 32)
+	keys := Derive(root)
+	mac := hmac.New(sha256.New, root)
+	mac.Write([]byte("baori connection sign-in seal key v1"))
+	if !bytes.Equal(keys.SignIn, mac.Sum(nil)) {
+		t.Fatal("the sign-in key is not the HMAC-SHA256 of its own label")
+	}
+	for _, other := range [][]byte{keys.Seal, keys.Digest, keys.Input, root} {
+		if bytes.Equal(keys.SignIn, other) {
+			t.Fatal("the sign-in key repeats another key")
+		}
+	}
+}

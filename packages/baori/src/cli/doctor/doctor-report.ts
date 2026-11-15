@@ -14,6 +14,7 @@ import { doctorBadFile, doctorNoBuild } from '../../errors/config/doctor.js'
 import { connectionsFile } from '../build/config-files.js'
 import { entriesFile, plansFolder } from '../build/plans-folder.js'
 import { signedConnections } from '../../webhooks/signing.js'
+import type { SignInsLine } from './doctor-signins.js'
 import type { StoreLine } from './doctor-store.js'
 import { grantedTools, type ToolsAnswer } from './doctor-tools.js'
 
@@ -33,6 +34,8 @@ export interface DoctorReport {
   readonly store?: StoreLine
   /** The guard's answer for each granted tool a live run calls or refuses, when doctor asked it. */
   readonly tools?: ToolsAnswer
+  /** Each person sign-in's state and the redirect address to register, when doctor asked the guard. */
+  readonly signIns?: SignInsLine
 }
 
 /** Where and how to judge: the project, the mode and the environment it reads keys from. */
@@ -42,6 +45,7 @@ export interface DoctorAsk {
   readonly environment: Environment
   readonly store?: StoreLine
   readonly tools?: ToolsAnswer
+  readonly signIns?: SignInsLine
 }
 
 function parsed(root: string, file: string): unknown {
@@ -102,5 +106,6 @@ export function doctorReport(ask: DoctorAsk): DoctorReport {
     connections: rows,
     ...(store && { store }),
     ...(tools && { tools }),
+    ...(ask.signIns && { signIns: ask.signIns }),
   }
 }

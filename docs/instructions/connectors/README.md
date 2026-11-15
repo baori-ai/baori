@@ -8,7 +8,7 @@ A connector tool is a tool with no class in `app/`. Its name, its description an
 | An API description | `openapi` | The operations of an OpenAPI file checked in to the project |
 | A connector package | the package's name, such as `stripe` | The `baori` block of an installed `@baori/connector-<name>` package |
 
-Connections themselves, `env()` and `baori doctor` are on the [connections page](../connections/README.md). Writing a package is on the [authoring page](authoring.md).
+Connections themselves, `env()` and `baori doctor` are on the [connections page](../connections/README.md). Writing a package is on the [authoring page](authoring.md). A package whose tool needs a person to sign in is on the [sign-in page](sign-in.md).
 
 ## Naming, granting and using a connector tool
 

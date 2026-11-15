@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -26,9 +27,17 @@ const (
 	settingKey          = "key"
 	settingClientID     = "clientId"
 	settingClientSecret = "clientSecret"
-	settingRefresh      = "refreshToken"
 	settingTenant       = "tenant"
 )
+
+// Tokens is the guard's custody of person sign-ins: the token of a connection for a tenant and actor, renewed when
+// due, and every token it holds for a caller that scrubs them.
+type Tokens interface {
+	Token(ctx context.Context, connection, tenant, actor string) (string, error)
+	Renew(ctx context.Context, connection, tenant, actor, used string) (string, error)
+	Refuse(connection, tenant, actor string) error
+	Secrets(connection, tenant, actor string) []string
+}
 
 // Doer sends one request. The guard's own client reaches only a connection's hosts; a test records what is sent.
 type Doer interface {
@@ -40,6 +49,7 @@ type Doer interface {
 type SignIn struct {
 	connection string
 	declared   connections.SignIn
+	tokens     Tokens
 	settings   map[string]string
 	doer       Doer
 	now        func() time.Time
@@ -77,7 +87,7 @@ func NewSignIn(source Source, name string, doer Doer, now func() time.Time) (*Si
 	}
 	return &SignIn{
 		connection: name, declared: declared, settings: settings, doer: doer, now: now,
-		secrets: secrets,
+		secrets: secrets, tokens: source.Tokens,
 	}, nil
 }
 
@@ -93,6 +103,79 @@ func (s *SignIn) Secrets() Secrets {
 		held[s.connection+" access token"] = s.token
 	}
 	return held
+}
+
+// Sign puts a call's credential where the connection declares it: the key or a minted token in its header, or a
+// person's token, chosen by the run's tenant and actor on the context, in its header or its query parameter.
+func (s *SignIn) Sign(request *http.Request) error {
+	if s.declared.Kind != connections.SignInPerson {
+		header, value, err := s.Header(request.Context())
+		request.Header.Set(header, value)
+		return err
+	}
+	if s.tokens == nil {
+		return fmt.Errorf("%w: connection %s signs in by a person and this guard holds no sign-ins; set %s and "+
+			"run it live with a durable store", ErrSignIn, s.connection, "BAORI_MEMORY_KEY")
+	}
+	tenant, actor := ActorOf(request.Context())
+	token, err := s.tokens.Token(request.Context(), s.connection, tenant, actor)
+	if err != nil {
+		return err
+	}
+	s.keep(token)
+	if s.declared.Query != "" {
+		query := request.URL.Query()
+		query.Set(s.declared.Query, token)
+		request.URL.RawQuery = query.Encode()
+		return nil
+	}
+	request.Header.Set("Authorization", "Bearer "+token)
+	return nil
+}
+
+func (s *SignIn) keep(token string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.secrets[s.connection+" token "+strconv.Itoa(len(s.secrets))] = token
+}
+
+func (s *SignIn) person() bool {
+	return s.declared.Kind == connections.SignInPerson && s.tokens != nil
+}
+
+// Renew asks custody once for a new token after the far side refused the one a person's call carried, under the
+// context of the call, not that of the attempt that was refused.
+func (s *SignIn) Renew(ctx context.Context, request *http.Request) error {
+	used := strings.TrimPrefix(request.Header.Get("Authorization"), "Bearer ")
+	if s.declared.Query != "" {
+		used = request.URL.Query().Get(s.declared.Query)
+	}
+	tenant, actor := ActorOf(ctx)
+	token, err := s.tokens.Renew(ctx, s.connection, tenant, actor, used)
+	if err != nil {
+		return err
+	}
+	s.keep(token)
+	return nil
+}
+
+// Refuse gives the sign-in sentence for a person's call the far side refused again after its one renewal.
+func (s *SignIn) Refuse(request *http.Request) error {
+	tenant, actor := ActorOf(request.Context())
+	return &refusal{err: s.tokens.Refuse(s.connection, tenant, actor)}
+}
+
+// refusal keeps custody's sentence as it is and is also a refused sign-in, so a source stops on it.
+type refusal struct {
+	err error
+}
+
+func (r *refusal) Error() string {
+	return r.err.Error()
+}
+
+func (r *refusal) Unwrap() []error {
+	return []error{r.err, ErrSignIn}
 }
 
 // Header gives the header name and value that sign one call in.
@@ -124,9 +207,6 @@ func (s *SignIn) fresh(ctx context.Context) (string, error) {
 	form := url.Values{"client_id": {s.settings[settingClientID]}, "client_secret": {s.settings[settingClientSecret]}}
 	address := s.declared.Token
 	switch s.declared.Kind {
-	case connections.SignInPerson:
-		form.Set("grant_type", "refresh_token")
-		form.Set("refresh_token", s.settings[settingRefresh])
 	case connections.SignInClientCredentials:
 		form.Set("grant_type", "client_credentials")
 		form.Set("scope", s.declared.Scope)

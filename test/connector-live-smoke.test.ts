@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -11,6 +14,8 @@ interface Smoke {
   readonly tool: string
   readonly keys: readonly string[]
   readonly testMode?: (env: Env) => boolean
+  /** The key of a test refresh token the smoke stores sealed through guard store before it calls. */
+  readonly signIn?: string
 }
 
 /** One read per first-party connector, each in the vendor's test mode or a test workspace of synthetic content. */
@@ -26,6 +31,7 @@ const SMOKES: readonly Smoke[] = [
     driver: 'google-drive',
     tool: 'google-drive/list-files',
     keys: ['GOOGLE_DRIVE_CLIENT_ID', 'GOOGLE_DRIVE_CLIENT_SECRET', 'GOOGLE_DRIVE_REFRESH_TOKEN'],
+    signIn: 'GOOGLE_DRIVE_REFRESH_TOKEN',
   },
   { driver: 'notion', tool: 'notion/read-blocks', keys: ['NOTION_TOKEN'] },
   {
@@ -68,12 +74,37 @@ void test('AC-45: every vendor smoke is off by default and says what to set', (t
   assert.equal(smokeOff(first, { ...stripe, STRIPE_API_KEY: 'sk_test_x' }), undefined)
 })
 
+/** Stores the test refresh token sealed in a store of its own through guard store, and names that store. */
+function keepToken(smoke: Smoke, env: NodeJS.ProcessEnv): string {
+  const store = join(mkdtempSync(join(tmpdir(), 'baori-smoke-')), 'storage', 'baori.db')
+  const build = env.BAORI_SMOKE_BUILD ?? ''
+  execFileSync(
+    'go',
+    [
+      ...['run', './cmd/guard', 'store', 'sign-in', 'keep', '--store', store],
+      ...[
+        '--store-config',
+        join(build, 'none.json'),
+        '--connections',
+        join(build, 'connections.json'),
+      ],
+      ...['--connection', smoke.driver, '--token-env', smoke.signIn ?? ''],
+    ],
+    { cwd: runtime, env, stdio: 'ignore' },
+  )
+  return store
+}
+
 for (const smoke of SMOKES.filter((one) => smokeOff(one, process.env) === undefined)) {
   void test(`AC-45: the ${smoke.driver} smoke makes its one read live through the fence`, () => {
-    const env = {
+    const env: NodeJS.ProcessEnv = {
       ...process.env,
       BAORI_SMOKE_TOOL: smoke.tool,
       BAORI_SMOKE_INPUT: process.env[inputKey(smoke)],
+    }
+    if (smoke.signIn !== undefined) {
+      env.BAORI_MEMORY_KEY ??= randomBytes(32).toString('hex')
+      env.BAORI_SMOKE_STORE = keepToken(smoke, env)
     }
     const args = ['test', '-count=1', '-tags', 'livesmoke', '-run', '^TestLiveSmoke']
     execFileSync('go', [...args, './internal/connector/'], { cwd: runtime, env, stdio: 'inherit' })

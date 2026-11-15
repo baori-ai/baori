@@ -66,7 +66,7 @@ func TestFR18AFixedInputFieldIsSentAsItsOneValue(t *testing.T) {
 	if _, err := calls.Call(context.Background(), "drive/read-file", map[string]any{fileField: "f"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := doer.sent[1].URL.RawQuery; got != "alt=media" {
+	if got := doer.sent[0].URL.RawQuery; got != "alt=media" {
 		t.Fatalf("want the fixed query sent, got %q", got)
 	}
 }

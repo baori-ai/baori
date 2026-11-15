@@ -9,12 +9,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/schema"
+	"github.com/baori-ai/baori/runtime/internal/store/tokens"
 )
 
 // Dialect is what differs between the two engines.
@@ -131,17 +130,7 @@ func (s *Store) q(query string) string {
 	if !s.d.Numbered {
 		return query
 	}
-	var b strings.Builder
-	n := 0
-	for _, r := range query {
-		if r != '?' {
-			b.WriteRune(r)
-			continue
-		}
-		n++
-		b.WriteString("$" + strconv.Itoa(n))
-	}
-	return b.String()
+	return tokens.Numbered(query)
 }
 
 // tx runs one transaction. A durable one is on disk before tx returns; the others are committed and reach the disk

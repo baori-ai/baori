@@ -55,7 +55,8 @@ async function run(tool: Tool, input: unknown, attempt: Fields): Promise<Ran> {
     const output = await answerOf(fake, input)
     return connector === undefined ? { output } : { output, source: 'fake' }
   }
-  if (connector !== undefined) return connectorAnswer(connector, input)
+  const person = typeof attempt.person === 'string' ? attempt.person : undefined
+  if (connector !== undefined) return connectorAnswer(connector, input, person)
   if (tool.run === undefined) throw new Stated(`${tool.constructor.name} has no run method.`, false)
   const output = await tool.run(input as never, {
     operationId: typeof attempt.operationId === 'string' ? attempt.operationId : undefined,
