@@ -83,6 +83,7 @@ void test('AC-4: the compiled server and sign-in addresses are plain https on th
     assert.equal(desk.signIn.revoke, `${at}/api/v2/oauth/tokens/current`)
     assert.equal(desk.signIn.revokeMethod, 'DELETE')
     assert.equal(desk.signIn.tokenScope, true)
+    assert.equal(desk.signIn.rotatesRefresh, true)
     assert.equal(JSON.stringify(desk).includes('{site}'), false)
   }))
 

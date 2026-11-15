@@ -91,7 +91,8 @@ func (s *Service) wait(ctx context.Context) error {
 }
 
 // refresh asks the vendor for a new token. A refusal marks the row as needing sign-in in one write and refuses the
-// call with the address; a vendor that is down refuses the call with a try-again sentence and leaves the row signed in.
+// call with the address, as a lost answer does for a vendor that rotates its refresh token; a vendor that is down
+// refuses the call with a try-again sentence and leaves the row signed in.
 // A rotated refresh token replaces the old one in the same sealed write as the new access token. Both writes land only
 // on the row read: when the person withdrew and signed in again meanwhile, the answer is dropped and the new row used.
 func (s *Service) refresh(ctx context.Context, row rowKey, found store.SignIn, tokens held) (string, error) {
@@ -103,7 +104,7 @@ func (s *Service) refresh(ctx context.Context, row rowKey, found store.SignIn, t
 		s.record("refresh-refused", row, "guard", refused.code)
 		return s.lapse(row, found)
 	}
-	if errors.Is(err, context.DeadlineExceeded) {
+	if errors.Is(err, context.DeadlineExceeded) && s.rotates(row.connection) {
 		s.record("refresh-lost", row, "guard", "lost")
 		return s.lapse(row, found)
 	}
@@ -128,6 +129,12 @@ func (s *Service) refresh(ctx context.Context, row rowKey, found store.SignIn, t
 		return "", err
 	}
 	return renewed.Access, nil
+}
+
+// rotates says whether the connection's vendor replaces the refresh token on every renewal.
+func (s *Service) rotates(connection string) bool {
+	declared, _ := s.signIn(connection)
+	return declared.RotatesRefresh
 }
 
 // lapse marks the row read as needing sign-in, as a refused renewal or one whose answer was lost does, since the

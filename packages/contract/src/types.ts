@@ -1427,6 +1427,7 @@ export interface ConnectionSignIn {
   revoke?: string
   revokeMethod?: 'POST' | 'DELETE'
   tokenScope?: boolean
+  rotatesRefresh?: boolean
   query?: string
   expires?: number
 }
@@ -1907,6 +1908,10 @@ export type SignIn =
        * True when the vendor's token address needs the scopes again: the code exchange and every renewal then send the declared scopes as one space-joined scope field. Left out, they send none.
        */
       tokenScope?: boolean
+      /**
+       * True when the vendor replaces the refresh token on every renewal, so a renewal whose answer is lost may have spent it: the guard then marks the sign-in as needing sign-in again. Left out, a lost renewal refuses the call with a try-again sentence and keeps the sign-in.
+       */
+      rotatesRefresh?: boolean
       /**
        * The query parameter the access token is sent in. Left out, the token is sent in the Authorization header after Bearer.
        */

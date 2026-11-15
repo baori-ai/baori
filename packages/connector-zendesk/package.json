@@ -69,6 +69,7 @@
       "revoke": "https://{site}/api/v2/oauth/tokens/current",
       "revokeMethod": "DELETE",
       "tokenScope": true,
+      "rotatesRefresh": true,
       "scopes": [
         "read",
         "tickets:read",

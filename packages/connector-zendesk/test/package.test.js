@@ -44,6 +44,7 @@ void test('AC-2: the block has no API token key and signs a person in at the {si
     revoke: 'https://{site}/api/v2/oauth/tokens/current',
     revokeMethod: 'DELETE',
     tokenScope: true,
+    rotatesRefresh: true,
     scopes: ['read', 'tickets:read', 'tickets:write'],
   })
   assert.deepEqual(connector.hosts, [])
