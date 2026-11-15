@@ -99,6 +99,25 @@
             "enum": ["path", "query"]
           }
         },
+        "allowed": {
+          "type": "object",
+          "required": ["fields", "separator", "values"],
+          "additionalProperties": false,
+          "description": "The only values the named input fields, joined by the separator, may hold, checked before any request: a connection's allow list.",
+          "properties": {
+            "fields": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" }
+            },
+            "separator": { "type": "string", "enum": ["/"] },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "maxLength": 200 }
+            }
+          }
+        },
         "compose": {
           "type": "object",
           "required": ["param", "terms"],

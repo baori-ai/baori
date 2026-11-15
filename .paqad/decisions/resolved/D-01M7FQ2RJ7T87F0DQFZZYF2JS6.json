@@ -1,0 +1,65 @@
+{
+  "id": "D-01M7FQ2RJ7T87F0DQFZZYF2JS6",
+  "category": "intake.requirement",
+  "title": "GitHub webhooks: replay protection without a signed timestamp",
+  "context": "GitHub signs the body but no timestamp, and a redelivery keeps the same X-GitHub-Delivery id for up to 3 days (GitHub docs). So the only replay protection is refusing a delivery id already seen. D-01M75SRBZ5RGWJJQENSX9879NA set a 3-day default window that each way in may override. A captured signed delivery replayed after the window would start a run again.",
+  "options": [
+    {
+      "option_key": "3d-window",
+      "label": "Accept it: signature plus a seen-delivery-id window of 3 days (GitHub's redelivery window), stated in the docs as the limit",
+      "one_line_preview": "Accept it: signature plus a seen-delivery-id window of 3 days (GitHub's redelivery window), stated in the docs as the limit",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "30d-window",
+      "label": "Keep GitHub delivery ids for 30 days to narrow the replay gap",
+      "one_line_preview": "Keep GitHub delivery ids for 30 days to narrow the replay gap",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "payload-age",
+      "label": "Also refuse deliveries whose payload time is older than the window",
+      "one_line_preview": "Also refuse deliveries whose payload time is older than the window",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "3d-window",
+  "created_at": "2026-11-15T13:41:52.328Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53
+  },
+  "suggestion": {
+    "earlier_id": "D-01M75SRBZ5RGWJJQENSX9879NA",
+    "option_key": "3d-window",
+    "reason": "The earlier reason, that the remembered delivery window must outlast the longest vendor retry, holds: GitHub redelivers only within 3 days, so the 3-day default covers it; D-01M75SREX0WG5RPCMVJ612CP0Q already accepts the in-memory window as TD.",
+    "at": "2026-11-15T13:42:54.821Z"
+  },
+  "chosen": "3d-window",
+  "rationale": "Owner: 3 days.",
+  "resolved_at": "2026-11-15T13:58:56.149Z",
+  "decision_id": "D-01M7FQ2RJ7T87F0DQFZZYF2JS6",
+  "fingerprint": "sha256:761f705ec7316e007e78d55dc01ba313170f01f0f8215ddd8f0e98db43509c0e",
+  "question": "GitHub webhooks: replay protection without a signed timestamp",
+  "recommendation_reason": "The earlier reason, that the remembered delivery window must outlast the longest vendor retry, holds: GitHub redelivers only within 3 days, so the 3-day default covers it; D-01M75SREX0WG5RPCMVJ612CP0Q already accepts the in-memory window as TD.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:41:52.328Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "3d-window",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:56.149Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: 3 days."
+  }
+}

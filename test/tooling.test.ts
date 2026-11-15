@@ -15,6 +15,7 @@ const workspaces = [
   'packages/contract',
   'packages/baori',
   ...[
+    'github',
     'google-drive',
     'google-workspace',
     'hubspot',

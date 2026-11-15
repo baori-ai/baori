@@ -201,10 +201,16 @@ func readOf(c *call, output any) (any, error) {
 	return vendorwire.Decoded(message, output)
 }
 
-// vendorStatus reads the answers a vendor shapes its own way: Google's rate limit answered 403, retried for a read
-// only, and the status a write's idempotency names for a key used already, read as the write made.
-func vendorStatus(c *call, status int, data []byte) (outcome, bool) {
-	idempotency := c.tool.Request.Idempotency
+// vendorStatus reads the answers a vendor shapes its own way: Google's rate limit answered 403 and GitHub's answered
+// 403 or 429, retried for a read only, GitHub's after the wait it states, and the status a write's idempotency names
+// for a key used already, read as the write made.
+func (e *Executor) vendorStatus(c *call, response *http.Response, data []byte) (outcome, bool) {
+	idempotency, status := c.tool.Request.Idempotency, response.StatusCode
+	if wait, limited := vendorwire.GitHubWait(status, response.Header, data, e.now()); limited {
+		return outcome{status: status, retry: !c.write(), hold: wait, err: stated(fmt.Errorf(
+			"connection %s: the far side answered %d, rate limited. Try again in %s", c.tool.Connection, status,
+			wait))}, true
+	}
 	switch {
 	case status == http.StatusForbidden && vendorwire.RateLimited(data):
 		return outcome{status: status, retry: !c.write(), err: stated(fmt.Errorf(

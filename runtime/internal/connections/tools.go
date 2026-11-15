@@ -78,6 +78,14 @@ type Request struct {
 	Compose     *Compose          `json:"compose,omitempty"`
 	Server      string            `json:"server,omitempty"`
 	Message     *Message          `json:"message,omitempty"`
+	Allowed     *Allowed          `json:"allowed,omitempty"`
+}
+
+// Allowed is a connection's allow list: the only values the named input fields, joined by the separator, may hold.
+type Allowed struct {
+	Fields    []string `json:"fields"`
+	Separator string   `json:"separator"`
+	Values    []string `json:"values"`
 }
 
 // The kinds of a mail tool's message.

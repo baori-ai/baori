@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7FQ2RZNNS3B2FTMPWHCBRZA",
+  "category": "intake.requirement",
+  "title": "GitHub webhooks: what a run receives and which events start one",
+  "context": "A signed ping is answered and starts no run, applied by the Slack url_verification precedent D-01M75SRFA2MKDNHQBYV8TZZKBV. GitHub names the event only in the X-GitHub-Event header, not the body, so the run needs it passed in. HubSpot runs receive {events}.",
+  "options": [
+    {
+      "option_key": "event-payload",
+      "label": "The run gets {event, payload}; every signed non-ping event starts a run",
+      "one_line_preview": "The run gets {event, payload}; every signed non-ping event starts a run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "declared-events",
+      "label": "The run gets {event, payload}; only events the entry lists start a run, others are answered and dropped",
+      "one_line_preview": "The run gets {event, payload}; only events the entry lists start a run, others are answered and dropped",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "payload-only",
+      "label": "The run gets the payload only",
+      "one_line_preview": "The run gets the payload only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "event-payload",
+  "created_at": "2026-11-15T13:41:52.757Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "D-01M75SRFA2MKDNHQBYV8TZZKBV settles the ping (answered, no run) but not what a run receives or which events start one."
+  },
+  "chosen": "event-payload",
+  "rationale": "Owner: {event, payload}.",
+  "resolved_at": "2026-11-15T13:58:56.588Z",
+  "decision_id": "D-01M7FQ2RZNNS3B2FTMPWHCBRZA",
+  "fingerprint": "sha256:ecc91e46d9a700bb157e7005dd4cfaad54b8c6134fff1167621effaff392d19b",
+  "question": "GitHub webhooks: what a run receives and which events start one",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:41:52.757Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "event-payload",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:56.588Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: {event, payload}."
+  }
+}
