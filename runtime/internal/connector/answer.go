@@ -88,17 +88,23 @@ func (e *Executor) now() time.Time {
 // rateInterval is the header in which HubSpot names, in milliseconds, the window its rate limit counts over.
 const rateInterval = "X-HubSpot-RateLimit-Interval-Milliseconds"
 
-// toldWait reads how long a rate-limited caller waits. Retry-After is a wait the guard keeps to and retries after;
-// with none, the call is not retried, and the wait it names is the rate limit's window, or one second.
-func toldWait(response *http.Response, now time.Time) (bool, time.Duration) {
+// limitedOnce reports a 429 the far side asks not to be retried in a loop: it names no Retry-After and carries
+// HubSpot's rate limit window or its RATE_LIMIT error type. The wait is that window, or one second. Any other 429 is
+// retried a bounded number of times as before.
+func limitedOnce(response *http.Response, data []byte) (time.Duration, bool) {
 	if strings.TrimSpace(response.Header.Get("Retry-After")) != "" {
-		return true, waitOf(response, now)
+		return 0, false
 	}
-	millis, err := strconv.Atoi(strings.TrimSpace(response.Header.Get(rateInterval)))
-	if err != nil || millis <= 0 {
-		return false, time.Second
+	if millis, err := strconv.Atoi(strings.TrimSpace(response.Header.Get(rateInterval))); err == nil && millis > 0 {
+		return min(time.Duration(millis)*time.Millisecond, longestWait), true
 	}
-	return false, min(time.Duration(millis)*time.Millisecond, longestWait)
+	var answer struct {
+		ErrorType string `json:"errorType"`
+	}
+	if json.Unmarshal(data, &answer) == nil && answer.ErrorType == "RATE_LIMIT" {
+		return time.Second, true
+	}
+	return 0, false
 }
 
 // retryAfter reads a Retry-After of seconds or a date, never longer than a minute, and a second when it says nothing.
