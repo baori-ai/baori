@@ -1,5 +1,6 @@
 <!-- paqad:tech-debt:start -->
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0T](TD-01M7HQ1A2B3C4D5E6F7G8H9J0T.md) (debt, low): The connectors page still lists live HTTP calls and per-person sign-in as not in this change
+- [TD-01M7GM4D6T41KXPF1BPPAGWH0D](TD-01M7GM4D6T41KXPF1BPPAGWH0D.md) (follow-up, medium): Registering a webhook and its events with the vendor is a manual step
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0S](TD-01M7HQ1A2B3C4D5E6F7G8H9J0S.md) (gap, low): A Postgres write statement with no parameters goes over the simple protocol
 - [TD-01M7GD696R09DGAPC0SNTG4BJ6](TD-01M7GD696R09DGAPC0SNTG4BJ6.md) (follow-up, medium): Mistral prices and the tracing page's image versions need a check against the live pages
 - [TD-01M7GD6859F4TSKQ6BDZC1DS5D](TD-01M7GD6859F4TSKQ6BDZC1DS5D.md) (debt, low): Postgres version 6 indexes are built inside the migration transaction
@@ -9,7 +10,6 @@
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0N](TD-01M7HQ1A2B3C4D5E6F7G8H9J0N.md) (gap, low): create-event retries a 429 with its event id although writes are not retried
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0M](TD-01M7HQ1A2B3C4D5E6F7G8H9J0M.md) (debt, low): A leftover examples/tmp-calendar directory sits in the working tree
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0K](TD-01M7HQ1A2B3C4D5E6F7G8H9J0K.md) (gap, low): Gmail push and Calendar watch triggers are not shipped
-- [TD-01M7HC2N4Q6S8V0X2Z4B6D8F0H](TD-01M7HC2N4Q6S8V0X2Z4B6D8F0H.md) (gap, medium): A HubSpot delivery of several events starts one run that follows the first event
 - [TD-01M7FHR8K8ECBZFC7QJSDTN2BS](TD-01M7FHR8K8ECBZFC7QJSDTN2BS.md) (debt, low): RL-fc32 lets a reasoned conditional skip through only when held in a named const
 - [TD-01M7DZP3HRADJM4SF7K0J8E3SW](TD-01M7DZP3HRADJM4SF7K0J8E3SW.md) (gap, low): Doctor shows no sign-in rows while a live guard runs
 - [TD-01M7DT9GQFVQ4HXAY0FJPSEJ68](TD-01M7DT9GQFVQ4HXAY0FJPSEJ68.md) (gap, low): On fakes a per-person fake answers without the guard checking the sign-in
@@ -40,7 +40,6 @@
 - [TD-01M77TS1T0DBYY7BHRZEXFDQ0K](TD-01M77TS1T0DBYY7BHRZEXFDQ0K.md) (follow-up, low): Three Playwright rule scripts held for their own change
 - [TD-01M77TS1A72KHP6NPM2FX9KXPA](TD-01M77TS1A72KHP6NPM2FX9KXPA.md) (follow-up, medium): RL-d85d held: axe cannot judge contrast in the diagram SVG
 - [TD-01M77BT3GQEHGDQKMHFVDBCZNC](TD-01M77BT3GQEHGDQKMHFVDBCZNC.md) (follow-up, medium): High-risk approvals need identity re-confirmation after sign-in
-- [TD-01M75WAAN0CK93VPY07MDTYH2X](TD-01M75WAAN0CK93VPY07MDTYH2X.md) (follow-up, medium): Connector event triggers
 - [TD-01M75WA9GXY3DEDHNY4TN1RQQT](TD-01M75WA9GXY3DEDHNY4TN1RQQT.md) (gap, medium): One signing secret per connection, no rotation overlap
 - [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) (follow-up, medium): Returning a run's output on the way in
 - [TD-01M75N55C4ZXMNY80EYXS3C2S3](TD-01M75N55C4ZXMNY80EYXS3C2S3.md) (gap, low): MCP servers over stdio are not supported

@@ -36,6 +36,10 @@ At start, a missing or broken `.baori/entries.json` routes nothing and logs one 
 | 400 | `This delivery carries no delivery id, so a retry of it could start a second run. Send it with the delivery id its sender sets.` | A verified delivery with no id in its header or field | Send the id |
 | 422 | `This delivery id was already used for a different delivery. Send a new delivery id for a new delivery.` | A delivery id seen within the repeat window with another body | Send a new id |
 | 200 | `{"challenge": ...}` | A signed Slack `url_verification`; no run starts | Nothing |
+| 413 | `This delivery carries more than 100 events, so it was refused whole and starts no run. Send at most 100 events in one delivery.` | A verified delivery of more than 100 events, on a route with or without `.on` | Send smaller batches |
+| 503 | `Not every event of this delivery could start its run, so send the delivery again. The events that already started answer with their runs and start nothing new.` | On a path with `.on` routes, a run that could not be started or recorded for a passing reason, such as a store that did not answer; the other events' runs started | The sender resends; only the missing runs start |
+| 202 | `{"runIds": [...]}` | On a path with `.on` routes, the runs the delivery started or, with `Idempotent-Replayed: true`, the runs a resent delivery started first | Nothing |
+| 200 | `{"runIds": []}` | On a path with `.on` routes, a delivery none of whose events starts a run: no route subscribes to them, or each is malformed or refused by the agent's input; each is logged by source, type and id | Nothing |
 
 ## Run output
 
