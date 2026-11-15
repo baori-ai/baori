@@ -33,7 +33,29 @@ type Connection struct {
 	Headers  map[string]string `json:"headers,omitempty"`
 	Server   string            `json:"server,omitempty"`
 	Live     *Live             `json:"live,omitempty"`
+	Mail     *Mail             `json:"mail,omitempty"`
 }
+
+// Mail is a mail package connection's endpoints: the SMTP server it sends through, the IMAP server it reads and the
+// one fixed From address. The username and password are read through env() only.
+type Mail struct {
+	SMTP Endpoint `json:"smtp"`
+	IMAP Endpoint `json:"imap"`
+	From string   `json:"from"`
+}
+
+// Endpoint is one mail server: its host, its port and how TLS starts on it.
+type Endpoint struct {
+	Host string `json:"host"`
+	Port int    `json:"port"`
+	TLS  string `json:"tls"`
+}
+
+// The ways TLS starts on a mail endpoint: at once, or by a STARTTLS upgrade that must complete.
+const (
+	TLSImplicit = "implicit"
+	TLSStartTLS = "starttls"
+)
 
 // Live is a connection's declared live call policy, every key optional.
 type Live struct {
