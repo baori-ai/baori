@@ -30,6 +30,24 @@ void test(
 )
 
 void test(
+  'AC-25: a usage written twice after a restart is counted once on every store',
+  goProof(
+    store('TestAC25AUsageWrittenTwiceIsCountedOnceAndASecondCallIsNot'),
+    store('memory/TestStoreConformanceOnTheMemoryStore'),
+    store('embedded/TestAC1StoreConformanceOnTheEmbeddedStore'),
+  ),
+)
+
+void test(
+  'AC-26: no model call costs zero, several are summed, a missing usage is unknown, a filled run agrees',
+  goProof(
+    store('TestAC22ARunRowIsSummedFromItsOwnEventsOnly'),
+    store('TestAC25AUsageWrittenTwiceIsCountedOnceAndASecondCallIsNot'),
+    store('sqlstore/TestAC22RunsStoredBeforeVersionSixAreFilledInBatchesAndThenFound'),
+  ),
+)
+
+void test(
   'AC-27: older runs are filled in batches, resumably, while new runs start',
   goProof(
     store('sqlstore/TestAC22RunsStoredBeforeVersionSixAreFilledInBatchesAndThenFound'),

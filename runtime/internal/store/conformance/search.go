@@ -19,6 +19,8 @@ func search(t suite.T, h Harness) {
 	})
 	t.Run("41 AC-23 the time bounds are included, an unknown code finds none and paging gives each run once",
 		func(t suite.T) { pagedRuns(t, fresh(t, h)) })
+	t.Run("42 AC-25 AC-26 a usage written twice is counted once, and a run with no model costs zero",
+		func(t suite.T) { countedOnce(t, fresh(t, h)) })
 }
 
 func attempt(amount float64, tokens int, estimate bool) store.Event {
@@ -150,4 +152,17 @@ func everyPage(s store.Store) (map[string]int, error) {
 		page, err = s.SearchRuns(store.RunQuery{Cursor: page.Next})
 	}
 	return seen, err
+}
+
+func countedOnce(t suite.T, s store.Store) {
+	t.Helper()
+	first, again := attempt(0.25, 10, false), attempt(0.5, 20, false)
+	first.Value["attempt"], again.Value["attempt"] = 1, 2
+	ended(t, s, runOf("twice", noon()), "", first, again, first, again)
+	ended(t, s, runOf("none", noon().Add(time.Second)), "")
+	page, err := s.SearchRuns(store.RunQuery{})
+	want := []any{store.RunCost{}, store.RunCost{Amount: 0.75, Currency: euro, Tokens: 32, Called: true}}
+	if err != nil || len(page.Runs) != 2 || fmt.Sprint(page.Runs[0].Cost, page.Runs[1].Cost) != fmt.Sprint(want...) {
+		t.Errorf("costs %+v (%v), want %+v", page.Runs, err, want)
+	}
 }

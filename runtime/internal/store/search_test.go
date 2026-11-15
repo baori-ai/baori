@@ -79,3 +79,19 @@ func TestFR30TheCodesListIsMostRunsFirstAndBounded(t *testing.T) {
 		t.Fatalf("codes %v", codes[:3])
 	}
 }
+
+func TestAC25AUsageWrittenTwiceIsCountedOnceAndASecondCallIsNot(t *testing.T) {
+	at := events.Stamp{Time: time.Unix(60, 0)}
+	usage := func(attempt int) store.Event {
+		return store.Event{Type: events.TypeCustom, Name: events.NameModelAttempt, Timestamp: at, Value: map[string]any{
+			"attempt": attempt, "cost": map[string]any{"money": map[string]any{amountKey: 0.5, "currency": "EUR"}},
+		}}
+	}
+	row := store.Summarise(store.Run{ID: "r"}, []store.Event{usage(1), usage(1), usage(2)})
+	if row.Cost.Amount != 1 || !row.Cost.Called {
+		t.Fatalf("cost %+v", row.Cost)
+	}
+	if none := store.Summarise(store.Run{ID: "r"}, nil); none.Cost != (store.RunCost{}) {
+		t.Fatalf("a run with no model call costs %+v", none.Cost)
+	}
+}

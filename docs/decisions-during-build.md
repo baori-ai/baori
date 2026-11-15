@@ -1366,3 +1366,9 @@ Status: accepted. Supersedes the entry above on the picker, which showed the cod
 - **The picker is an always-open list of buttons, not a dropdown.** FR-46 keeps it visible without opening a menu, so click 1 is the code and click 2 is the run. Pressing the picked code again clears it.
 - **A search page says `filling` while any run is still unfilled**, read as one indexed row from `runs (filled, ord)`. A run created before its first event is unfilled for that moment, so the note can show briefly on a busy store; it never hides a run.
 - **The two-click proof is a page test on the fake guard**, as the run page link test is (owner answer Q2 of change 01M6SA4J054A0YTSTVKN5Q7YD9), with web assertions and locators only.
+
+## 2026-11-15: A usage written twice counts once (part 3 of the five runtime features)
+
+Status: accepted.
+
+- **A usage is the same usage when all it says and its time are the same.** A `model.attempt` carries its step, attempt number, request id and cost; written twice, as a resumed run or a retried store write can do, it holds the same values and the same millisecond. Cost per run counts one of them on every store: the summary skips a repeat, and the durable stores leave the cost columns alone when the run already holds that usage. A second real call has another attempt number or time, so it is counted.

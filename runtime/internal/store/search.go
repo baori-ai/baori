@@ -115,10 +115,33 @@ func Summarise(run Run, stored []Event) RunRow {
 	row := RunRow{
 		ID: run.ID, Agent: run.Agent, Status: run.Status, Created: run.Created, Mode: run.Mode, Entry: run.Entry,
 	}
+	seen := map[string]bool{}
 	for _, event := range stored {
+		if IsUsage(event) {
+			key := UsageKey(event)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+		}
 		row.Read(event)
 	}
 	return row
+}
+
+// IsUsage says whether an event is a model call's usage, the one source of a run's cost.
+func IsUsage(event Event) bool {
+	return event.Type == events.TypeCustom && event.Name == events.NameModelAttempt
+}
+
+// UsageKey names one usage by all it says (its step, attempt, request and cost) and its time, read the same before and
+// after storing, so a usage written twice, as after a restart, is counted once.
+func UsageKey(event Event) string {
+	data, _ := json.Marshal([]any{event.Value, event.Timestamp})
+	var plain any
+	_ = json.Unmarshal(data, &plain)
+	key, _ := json.Marshal(plain)
+	return string(key)
 }
 
 // Read folds one event into the row: a code is kept until the run completes, the end time and each model cost.
@@ -132,7 +155,7 @@ func (row *RunRow) Read(event Event) {
 	if event.Type == events.TypeRunFinished || event.Type == events.TypeRunError {
 		row.Finished = event.Timestamp.Time
 	}
-	if event.Type == events.TypeCustom && event.Name == events.NameModelAttempt {
+	if IsUsage(event) {
 		row.Cost.Add(event.Value)
 	}
 }
