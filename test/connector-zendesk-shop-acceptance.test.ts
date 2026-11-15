@@ -23,16 +23,26 @@ const build = (title: string): TsProof => ({
   title,
 })
 const writeWaits = engine(
-  'TestAC20AC22AWriteAfterReadingATicketWaitsForTheBoundApprovalAndRunsOnceWhenAnsweredTwice',
+  'TestAC19AC20AC22ACommentWithNoFlagIsBoundAndSentAsAnInternalNoteOnceAfterTheApproval',
 )
 const rotates = executor(
-  'TestAC9AC31ARefreshRotatesThroughTheLivePathAndNoTokenOrSecretReachesALogOrError',
+  'TestAC9AC31ARefreshRotatesAndNoTokenSecretCodeOrStateReachesALogAnEventOrAnError',
 )
 
-const leakProofs = proven([
-  rotates,
-  signin('TestAC8AnInvalidScopeLeavesItNotSignedInWithARetryAndTheEarlierSignInUntouched'),
-])
+const leakProofs = proven(
+  [
+    rotates,
+    writeWaits,
+    signin('TestAC8AnInvalidScopeLeavesItNotSignedInWithARetryAndTheEarlierSignInUntouched'),
+  ],
+  [
+    {
+      file: 'packages/baori/test/signin-child-env.test.ts',
+      title:
+        'AC-31: the sealed child sees none of the planted Zendesk client secret, tokens or webhook secret',
+    },
+  ],
+)
 const approvalProof = proven([writeWaits])
 
 let shop: BuiltShop
