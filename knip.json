@@ -44,6 +44,10 @@
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-hubspot": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/view": {
       "entry": ["test/*.test.ts"],
       "project": ["src/**/*.{ts,tsx}", "test/**/*.ts"],
@@ -65,6 +69,18 @@
         "@baori/connector-zendesk",
         "@baori/model-anthropic"
       ]
+    },
+    "examples/lead-follow-up": {
+      "entry": [
+        "app/*/agents/*/*.ts",
+        "app/fakes/*.ts",
+        "baori.config.ts",
+        "config/**/*.ts",
+        "entries/*.ts",
+        "tests/*/*.test.ts"
+      ],
+      "project": ["**/*.ts"],
+      "ignoreDependencies": ["@baori/connector-hubspot", "@baori/model-anthropic"]
     }
   },
   "ignore": ["packages/contract/src/types.ts"],

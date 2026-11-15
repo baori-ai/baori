@@ -39,6 +39,7 @@ const connectorFolders = [
   'packages/connector-stripe',
   'packages/connector-slack',
   'packages/connector-zendesk',
+  'packages/connector-hubspot',
 ]
 const REACHES = /\bfetch\s*\(|XMLHttpRequest|WebSocket|process\.env|\bimport\s*\(/
 const ALLOWED = /^(node:(assert\/strict|fs|path|test)|baori\/connector|\.{1,2}\/[\w./-]+)$/

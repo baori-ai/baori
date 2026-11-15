@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7FBVJV4GQ91BRXZ5Z350RM9",
+  "category": "intake.requirement",
+  "title": "What the person approves in the lead follow-up example",
+  "context": "HubSpot here covers contacts, deals and notes, and the email connector lands in a later PR of this batch. It decides the example's last steps and what its story may promise before the email connector exists. The plan assumed a fake send until then.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "The approved follow-up is saved as a note on the contact, and the story says delivery to the lead comes later",
+      "one_line_preview": "The approved follow-up is saved as a note on the contact, and the story says delivery to the lead comes later",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "The approved follow-up is posted to the team through the existing Slack channel for a person to send, then the note is saved",
+      "one_line_preview": "The approved follow-up is posted to the team through the existing Slack channel for a person to send, then the note is saved",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "The follow-up is delivered by a fake send only until the email connector lands, then the note is saved",
+      "one_line_preview": "The follow-up is delivered by a fake send only until the email connector lands, then the note is saved",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "c",
+  "created_at": "2026-11-15T10:25:42.756Z",
+  "status": "resolved",
+  "change": "01M7FB69RZFS5C15TF5A2AVE03",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 49,
+    "none_reason": "The Zendesk comment ruling picks a safe default kind of comment inside one vendor; this asks whether the example sends to the lead at all before the email connector exists, which no earlier answer covers."
+  },
+  "chosen": "c",
+  "rationale": "Owner: a fake mail send until the email connector lands, then the note is saved.",
+  "resolved_at": "2026-11-15T10:38:24.597Z",
+  "decision_id": "D-01M7FBVJV4GQ91BRXZ5Z350RM9",
+  "fingerprint": "sha256:b9a8a57c07bfafb08291d275c8220b584849875964963323dff5ba8b40cfcf71",
+  "question": "What the person approves in the lead follow-up example",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FB69RZFS5C15TF5A2AVE03",
+  "ttl_until": "2026-11-29T10:25:42.756Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "c",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T10:38:24.597Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: a fake mail send until the email connector lands, then the note is saved."
+  }
+}

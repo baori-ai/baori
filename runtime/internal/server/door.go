@@ -132,7 +132,7 @@ func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	got := s.options.Door.Receive(door.Delivery{
-		Route: route, Header: r.Header, Body: body, Now: s.now(), Env: s.options.Env,
+		Route: route, Header: r.Header, Body: body, Now: s.now(), Env: s.options.Env, Request: r,
 	})
 	if !got.Passed() {
 		s.refuseDelivery(w, route, got)

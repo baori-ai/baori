@@ -1,0 +1,1104 @@
+{
+  "format": 1,
+  "tools": {
+    "hubspot/create-contact": {
+      "connection": "hubspot",
+      "source": "package",
+      "access": "write",
+      "description": "Create one contact.",
+      "input": {
+        "type": "object",
+        "required": ["properties"],
+        "additionalProperties": false,
+        "properties": {
+          "properties": {
+            "type": "object",
+            "required": ["email"],
+            "additionalProperties": false,
+            "properties": {
+              "email": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                "maxLength": 254,
+                "dataClass": "personal"
+              },
+              "firstname": {
+                "type": "string",
+                "maxLength": 200,
+                "dataClass": "personal"
+              },
+              "lastname": {
+                "type": "string",
+                "maxLength": 200,
+                "dataClass": "personal"
+              },
+              "phone": {
+                "type": "string",
+                "pattern": "^[0-9 +().-]{3,40}$",
+                "dataClass": "personal"
+              },
+              "company": {
+                "type": "string",
+                "maxLength": 200,
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "firstname": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "lastname": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "phone": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "company": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "createdAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "updatedAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "archived": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/crm/objects/2026-09/contacts",
+      "hash": "sha256:2f46e5acc02db5b3516e7aa102921a2e9e533e5a5c6b656364c54e2146d827f8",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    },
+    "hubspot/create-note": {
+      "connection": "hubspot",
+      "source": "package",
+      "access": "write",
+      "description": "Create one note on a contact or a deal.",
+      "input": {
+        "type": "object",
+        "required": ["properties", "associations"],
+        "additionalProperties": false,
+        "properties": {
+          "properties": {
+            "type": "object",
+            "required": ["hs_note_body", "hs_timestamp"],
+            "additionalProperties": false,
+            "properties": {
+              "hs_note_body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536,
+                "dataClass": "personal"
+              },
+              "hs_timestamp": {
+                "type": "string",
+                "format": "date-time",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "associations": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["to", "types"],
+              "additionalProperties": false,
+              "properties": {
+                "to": {
+                  "type": "object",
+                  "required": ["id"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9]{1,20}$",
+                      "examples": ["501"],
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                },
+                "types": {
+                  "default": [
+                    {
+                      "associationCategory": "HUBSPOT_DEFINED",
+                      "associationTypeId": 202
+                    }
+                  ],
+                  "description": "Fixed by the tool: the note to a contact unless the deal association is chosen. Filled before the approval binds it.",
+                  "oneOf": [
+                    {
+                      "const": [
+                        {
+                          "associationCategory": "HUBSPOT_DEFINED",
+                          "associationTypeId": 202
+                        }
+                      ],
+                      "title": "note on the contact"
+                    },
+                    {
+                      "const": [
+                        {
+                          "associationCategory": "HUBSPOT_DEFINED",
+                          "associationTypeId": 214
+                        }
+                      ],
+                      "title": "note on the deal"
+                    }
+                  ],
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "object",
+            "properties": {
+              "hs_note_body": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "hs_timestamp": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "createdAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "updatedAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "archived": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/crm/objects/2026-09/notes",
+      "hash": "sha256:39e7ce2aa147764e2dc48ec78dadd7042381e5a8059a65abd67f4d0244df03cb",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    },
+    "hubspot/get-contact": {
+      "connection": "hubspot",
+      "source": "package",
+      "access": "read",
+      "description": "Read one contact by its id, or by its email with idProperty email; an unknown one is not found.",
+      "input": {
+        "type": "object",
+        "required": ["contactId"],
+        "additionalProperties": false,
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "pattern": "^([0-9]{1,20}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})$",
+            "maxLength": 254,
+            "examples": ["501"],
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "string",
+            "const": "company,email,firstname,lastname,phone",
+            "dataClass": "personal"
+          },
+          "idProperty": {
+            "type": "string",
+            "enum": ["email"],
+            "description": "email reads the contact by its email; left out, contactId is the numeric id.",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "firstname": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "lastname": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "phone": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "company": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "createdAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "updatedAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "archived": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/crm/objects/2026-09/contacts/{contactId}",
+      "hash": "sha256:340d2fc28b3b459fccca4a9575e4eed637a78e7fa947da169d50783fa57f3853",
+      "request": {
+        "body": "none",
+        "in": {
+          "contactId": "path",
+          "properties": "query",
+          "idProperty": "query"
+        }
+      }
+    },
+    "hubspot/get-deal": {
+      "connection": "hubspot",
+      "source": "package",
+      "access": "read",
+      "description": "Read one deal by its id.",
+      "input": {
+        "type": "object",
+        "required": ["dealId"],
+        "additionalProperties": false,
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "examples": ["801"],
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "string",
+            "const": "amount,closedate,dealname,dealstage,pipeline",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "object",
+            "properties": {
+              "dealname": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "amount": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "pipeline": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "dealstage": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "closedate": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "createdAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "updatedAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "archived": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/crm/objects/2026-09/deals/{dealId}",
+      "hash": "sha256:bee016fe3e773fb72b3a04a953c489e5f5c8499a89ae1dd977af1883d0f337a1",
+      "request": {
+        "body": "none",
+        "in": {
+          "dealId": "path",
+          "properties": "query"
+        }
+      }
+    },
+    "hubspot/search-contacts": {
+      "connection": "hubspot",
+      "source": "package",
+      "access": "read",
+      "description": "Find contacts by email, 10 a page unless a limit up to 200 is given.",
+      "input": {
+        "type": "object",
+        "required": ["filterGroups"],
+        "additionalProperties": false,
+        "properties": {
+          "filterGroups": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["filters"],
+              "additionalProperties": false,
+              "properties": {
+                "filters": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": ["propertyName", "operator", "value"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "propertyName": {
+                        "type": "string",
+                        "const": "email",
+                        "default": "email",
+                        "dataClass": "internal"
+                      },
+                      "operator": {
+                        "type": "string",
+                        "const": "EQ",
+                        "default": "EQ",
+                        "dataClass": "internal"
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                        "maxLength": 254,
+                        "dataClass": "personal"
+                      }
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "array",
+            "const": ["company", "email", "firstname", "lastname", "phone"],
+            "default": ["company", "email", "firstname", "lastname", "phone"],
+            "items": {
+              "type": "string"
+            },
+            "dataClass": "personal"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 10,
+            "dataClass": "internal"
+          },
+          "after": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "examples": ["501"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "properties": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    },
+                    "firstname": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    },
+                    "lastname": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    },
+                    "phone": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    },
+                    "company": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    }
+                  },
+                  "dataClass": "personal"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "archived": {
+                  "type": "boolean",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          },
+          "paging": {
+            "type": "object",
+            "properties": {
+              "next": {
+                "type": "object",
+                "properties": {
+                  "after": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/crm/objects/2026-09/contacts/search",
+      "hash": "sha256:243e7f16950c7b1c5088565ff26e674d865ad4609e07033971645eaaf35524f6",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    },
+    "hubspot/search-deals": {
+      "connection": "hubspot",
+      "source": "package",
+      "access": "read",
+      "description": "Find deals whose name holds the given words, 10 a page unless a limit up to 200 is given.",
+      "input": {
+        "type": "object",
+        "required": ["filterGroups"],
+        "additionalProperties": false,
+        "properties": {
+          "filterGroups": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["filters"],
+              "additionalProperties": false,
+              "properties": {
+                "filters": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": ["propertyName", "operator", "value"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "propertyName": {
+                        "type": "string",
+                        "const": "dealname",
+                        "default": "dealname",
+                        "dataClass": "internal"
+                      },
+                      "operator": {
+                        "type": "string",
+                        "const": "CONTAINS_TOKEN",
+                        "default": "CONTAINS_TOKEN",
+                        "dataClass": "internal"
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N}]+( [\\p{L}\\p{N}]+)*$",
+                        "maxLength": 200,
+                        "dataClass": "internal"
+                      }
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "array",
+            "const": ["amount", "closedate", "dealname", "dealstage", "pipeline"],
+            "default": ["amount", "closedate", "dealname", "dealstage", "pipeline"],
+            "items": {
+              "type": "string"
+            },
+            "dataClass": "internal"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 10,
+            "dataClass": "internal"
+          },
+          "after": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "examples": ["501"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "properties": {
+                  "type": "object",
+                  "properties": {
+                    "dealname": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "amount": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "pipeline": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "dealstage": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "closedate": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "archived": {
+                  "type": "boolean",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          },
+          "paging": {
+            "type": "object",
+            "properties": {
+              "next": {
+                "type": "object",
+                "properties": {
+                  "after": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/crm/objects/2026-09/deals/search",
+      "hash": "sha256:a3ad29a2f1a6210afcb45410f53e27daf0a2c8dd448a6240d3bcb96ba068d1cb",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    },
+    "hubspot/search-notes": {
+      "connection": "hubspot",
+      "source": "package",
+      "access": "read",
+      "description": "Find the notes on one contact, 10 a page unless a limit up to 200 is given.",
+      "input": {
+        "type": "object",
+        "required": ["filterGroups"],
+        "additionalProperties": false,
+        "properties": {
+          "filterGroups": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["filters"],
+              "additionalProperties": false,
+              "properties": {
+                "filters": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": ["propertyName", "operator", "value"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "propertyName": {
+                        "type": "string",
+                        "const": "associations.contact",
+                        "default": "associations.contact",
+                        "dataClass": "internal"
+                      },
+                      "operator": {
+                        "type": "string",
+                        "const": "EQ",
+                        "default": "EQ",
+                        "dataClass": "internal"
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^[0-9]{1,20}$",
+                        "examples": ["501"],
+                        "dataClass": "personal"
+                      }
+                    }
+                  },
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "array",
+            "const": ["hs_note_body", "hs_timestamp"],
+            "default": ["hs_note_body", "hs_timestamp"],
+            "items": {
+              "type": "string"
+            },
+            "dataClass": "personal"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 10,
+            "dataClass": "internal"
+          },
+          "after": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "examples": ["501"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "properties": {
+                  "type": "object",
+                  "properties": {
+                    "hs_note_body": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    },
+                    "hs_timestamp": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "personal"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "archived": {
+                  "type": "boolean",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          },
+          "paging": {
+            "type": "object",
+            "properties": {
+              "next": {
+                "type": "object",
+                "properties": {
+                  "after": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/crm/objects/2026-09/notes/search",
+      "hash": "sha256:b8e0c865b5808e95530c65b30899a9961db08878c2dea9e71066d77293051dae",
+      "request": {
+        "body": "flat",
+        "encoding": "json"
+      }
+    },
+    "hubspot/update-contact": {
+      "connection": "hubspot",
+      "source": "package",
+      "access": "write",
+      "description": "Change some properties of one contact.",
+      "input": {
+        "type": "object",
+        "required": ["contactId", "properties"],
+        "additionalProperties": false,
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "examples": ["501"],
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "email": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                "maxLength": 254,
+                "dataClass": "personal"
+              },
+              "firstname": {
+                "type": "string",
+                "maxLength": 200,
+                "dataClass": "personal"
+              },
+              "lastname": {
+                "type": "string",
+                "maxLength": 200,
+                "dataClass": "personal"
+              },
+              "phone": {
+                "type": "string",
+                "pattern": "^[0-9 +().-]{3,40}$",
+                "dataClass": "personal"
+              },
+              "company": {
+                "type": "string",
+                "maxLength": 200,
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "firstname": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "lastname": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "phone": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "company": {
+                "type": "string",
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          },
+          "createdAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "updatedAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "archived": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "PATCH",
+      "path": "/crm/objects/2026-09/contacts/{contactId}",
+      "hash": "sha256:80afdbf19aed5c6ba3f2b422754b9d4f4eb7a33cebc567cb18872195e326a642",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "contactId": "path"
+        }
+      }
+    },
+    "hubspot/update-deal": {
+      "connection": "hubspot",
+      "source": "package",
+      "access": "write",
+      "description": "Change some properties of one deal; pipeline and dealstage are internal ids.",
+      "input": {
+        "type": "object",
+        "required": ["dealId", "properties"],
+        "additionalProperties": false,
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$",
+            "examples": ["801"],
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "dealname": {
+                "type": "string",
+                "maxLength": 200,
+                "dataClass": "internal"
+              },
+              "amount": {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+                "dataClass": "internal"
+              },
+              "pipeline": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,64}$",
+                "examples": ["default"],
+                "description": "HubSpot's internal id, as a read returns it or the developer declares it, never its label.",
+                "dataClass": "internal"
+              },
+              "dealstage": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{1,64}$",
+                "examples": ["qualifiedtobuy"],
+                "description": "HubSpot's internal id, as a read returns it or the developer declares it, never its label.",
+                "dataClass": "internal"
+              },
+              "closedate": {
+                "type": "string",
+                "format": "date-time",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "properties": {
+            "type": "object",
+            "properties": {
+              "dealname": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "amount": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "pipeline": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "dealstage": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "closedate": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "createdAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "updatedAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "archived": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "PATCH",
+      "path": "/crm/objects/2026-09/deals/{dealId}",
+      "hash": "sha256:18e87e9f155d5ea9fa08733948857dc1bc64b9b309a8b2f3103e2af8162fed7d",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "dealId": "path"
+        }
+      }
+    }
+  }
+}

@@ -129,7 +129,7 @@ func runServe(ctx context.Context, args []string) error {
 		return fmt.Errorf("guard serve: listening on %s: %w", options.addr, err)
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	return serve(ctx, listener, serving{options: options, logger: logger})
+	return serve(ctx, listener, serving{options: bound(options, listener), logger: logger})
 }
 
 // serving is what serve needs besides its context and listener.
@@ -196,8 +196,8 @@ func storeOf(s serving) store.Store {
 }
 
 func doorOf(s serving, held store.Store) *door.Door {
-	live := s.options.mode == engine.ModeLive
-	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: door.NewStoredLimiter(held), Live: live}
+	live, public, limiter := s.options.mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
+	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public}
 }
 
 // refuseOpenRemote refuses --allow-remote while an open route is held, since a proxy makes outside callers look local.
@@ -238,7 +238,7 @@ func loadEntries(routes *entries.Source, s serving) {
 		s.logger.Warn("nothing is routed, as the entries file cannot be read: run baori build", slog.Any("error", err))
 		return
 	}
-	routes.Set(table)
+	setEntries(routes, table, s)
 }
 
 // viewOf gives the bundle folder, or no view at all with no flag: GET / then says how to build it.

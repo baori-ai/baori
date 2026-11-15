@@ -1,0 +1,306 @@
+{
+  "name": "@baori/connector-hubspot",
+  "version": "0.1.0",
+  "description": "The HubSpot connector for Baori: its contact, deal and note tools, its sign-in, its scopes and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "hubspot",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "hubspot-v3",
+      "secret": "HUBSPOT_CLIENT_SECRET",
+      "deliveryId": {
+        "field": "eventId"
+      },
+      "account": "portalId"
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "HUBSPOT_CLIENT_ID",
+      "HUBSPOT_CLIENT_SECRET"
+    ],
+    "hosts": [
+      "api.hubapi.com"
+    ],
+    "scopes": [
+      "crm.objects.contacts.read",
+      "crm.objects.contacts.write",
+      "crm.objects.deals.read",
+      "crm.objects.deals.write",
+      "oauth"
+    ],
+    "version": "2026-09",
+    "encoding": "json",
+    "signIn": {
+      "kind": "person",
+      "authorize": "https://app.hubspot.com/oauth/authorize",
+      "token": "https://api.hubapi.com/oauth/2026-09/token",
+      "revoke": "https://api.hubapi.com/oauth/2026-03/token/revoke",
+      "revokeMethod": "POST",
+      "scopes": [
+        "oauth",
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write",
+        "crm.objects.deals.read",
+        "crm.objects.deals.write"
+      ]
+    },
+    "tools": {
+      "get-contact": {
+        "operation": "getContact",
+        "access": "read",
+        "scopes": [
+          "crm.objects.contacts.read"
+        ],
+        "fields": {
+          "archived": "internal",
+          "company": "personal",
+          "contactId": "internal",
+          "createdAt": "internal",
+          "email": "personal",
+          "firstname": "personal",
+          "id": "internal",
+          "idProperty": "internal",
+          "lastname": "personal",
+          "phone": "personal",
+          "properties": "personal",
+          "updatedAt": "internal"
+        }
+      },
+      "search-contacts": {
+        "operation": "searchContacts",
+        "access": "read",
+        "query": true,
+        "scopes": [
+          "crm.objects.contacts.read"
+        ],
+        "fields": {
+          "after": "internal",
+          "archived": "internal",
+          "company": "personal",
+          "createdAt": "internal",
+          "email": "personal",
+          "filterGroups": "internal",
+          "filters": "internal",
+          "firstname": "personal",
+          "id": "internal",
+          "lastname": "personal",
+          "limit": "internal",
+          "next": "internal",
+          "operator": "internal",
+          "paging": "internal",
+          "phone": "personal",
+          "properties": "personal",
+          "propertyName": "internal",
+          "results": "personal",
+          "total": "internal",
+          "updatedAt": "internal",
+          "value": "personal"
+        }
+      },
+      "create-contact": {
+        "operation": "createContact",
+        "access": "write",
+        "scopes": [
+          "crm.objects.contacts.write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "archived": "internal",
+          "company": "personal",
+          "createdAt": "internal",
+          "email": "personal",
+          "firstname": "personal",
+          "id": "internal",
+          "lastname": "personal",
+          "phone": "personal",
+          "properties": "personal",
+          "updatedAt": "internal"
+        }
+      },
+      "update-contact": {
+        "operation": "updateContact",
+        "access": "write",
+        "scopes": [
+          "crm.objects.contacts.write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "archived": "internal",
+          "company": "personal",
+          "contactId": "internal",
+          "createdAt": "internal",
+          "email": "personal",
+          "firstname": "personal",
+          "id": "internal",
+          "lastname": "personal",
+          "phone": "personal",
+          "properties": "personal",
+          "updatedAt": "internal"
+        }
+      },
+      "get-deal": {
+        "operation": "getDeal",
+        "access": "read",
+        "scopes": [
+          "crm.objects.deals.read"
+        ],
+        "fields": {
+          "amount": "internal",
+          "archived": "internal",
+          "closedate": "internal",
+          "createdAt": "internal",
+          "dealId": "internal",
+          "dealname": "internal",
+          "dealstage": "internal",
+          "id": "internal",
+          "pipeline": "internal",
+          "properties": "internal",
+          "updatedAt": "internal"
+        }
+      },
+      "search-deals": {
+        "operation": "searchDeals",
+        "access": "read",
+        "query": true,
+        "scopes": [
+          "crm.objects.deals.read"
+        ],
+        "fields": {
+          "after": "internal",
+          "amount": "internal",
+          "archived": "internal",
+          "closedate": "internal",
+          "createdAt": "internal",
+          "dealname": "internal",
+          "dealstage": "internal",
+          "filterGroups": "internal",
+          "filters": "internal",
+          "id": "internal",
+          "limit": "internal",
+          "next": "internal",
+          "operator": "internal",
+          "paging": "internal",
+          "pipeline": "internal",
+          "properties": "internal",
+          "propertyName": "internal",
+          "results": "internal",
+          "total": "internal",
+          "updatedAt": "internal",
+          "value": "internal"
+        }
+      },
+      "update-deal": {
+        "operation": "updateDeal",
+        "access": "write",
+        "scopes": [
+          "crm.objects.deals.write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "amount": "internal",
+          "archived": "internal",
+          "closedate": "internal",
+          "createdAt": "internal",
+          "dealId": "internal",
+          "dealname": "internal",
+          "dealstage": "internal",
+          "id": "internal",
+          "pipeline": "internal",
+          "properties": "internal",
+          "updatedAt": "internal"
+        }
+      },
+      "create-note": {
+        "operation": "createNote",
+        "access": "write",
+        "scopes": [
+          "crm.objects.contacts.write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "archived": "internal",
+          "associations": "internal",
+          "createdAt": "internal",
+          "hs_note_body": "personal",
+          "hs_timestamp": "internal",
+          "id": "internal",
+          "properties": "personal",
+          "to": "internal",
+          "types": "internal",
+          "updatedAt": "internal"
+        }
+      },
+      "search-notes": {
+        "operation": "searchNotes",
+        "access": "read",
+        "query": true,
+        "scopes": [
+          "crm.objects.contacts.read"
+        ],
+        "fields": {
+          "after": "internal",
+          "archived": "internal",
+          "createdAt": "internal",
+          "filterGroups": "internal",
+          "filters": "internal",
+          "hs_note_body": "personal",
+          "hs_timestamp": "internal",
+          "id": "internal",
+          "limit": "internal",
+          "next": "internal",
+          "operator": "internal",
+          "paging": "internal",
+          "properties": "personal",
+          "propertyName": "internal",
+          "results": "personal",
+          "total": "internal",
+          "updatedAt": "internal",
+          "value": "personal"
+        }
+      }
+    }
+  }
+}

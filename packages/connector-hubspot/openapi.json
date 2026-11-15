@@ -1,0 +1,1035 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HubSpot CRM contacts, deals and notes",
+    "version": "2026-09",
+    "description": "The CRM operations the Baori HubSpot connector calls, on HubSpot's date-versioned paths, from https://developers.hubspot.com/docs/api-reference/latest/crm/objects/ ."
+  },
+  "servers": [
+    {
+      "url": "https://api.hubapi.com"
+    }
+  ],
+  "paths": {
+    "/crm/objects/2026-09/contacts/{contactId}": {
+      "get": {
+        "operationId": "getContact",
+        "summary": "Read one contact by its id, or by its email with idProperty email; an unknown one is not found.",
+        "parameters": [
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^([0-9]{1,20}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})$",
+              "maxLength": 254,
+              "examples": ["501"]
+            }
+          },
+          {
+            "name": "properties",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "const": "company,email,firstname,lastname,phone"
+            }
+          },
+          {
+            "name": "idProperty",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["email"],
+              "description": "email reads the contact by its email; left out, contactId is the numeric id."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "properties": {
+                      "type": "object",
+                      "properties": {
+                        "email": {
+                          "type": "string"
+                        },
+                        "firstname": {
+                          "type": "string"
+                        },
+                        "lastname": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "company": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "archived": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateContact",
+        "summary": "Change some properties of one contact.",
+        "parameters": [
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,20}$",
+              "examples": ["501"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["properties"],
+                "additionalProperties": false,
+                "properties": {
+                  "properties": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": false,
+                    "properties": {
+                      "email": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                        "maxLength": 254
+                      },
+                      "firstname": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "lastname": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "phone": {
+                        "type": "string",
+                        "pattern": "^[0-9 +().-]{3,40}$"
+                      },
+                      "company": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "properties": {
+                      "type": "object",
+                      "properties": {
+                        "email": {
+                          "type": "string"
+                        },
+                        "firstname": {
+                          "type": "string"
+                        },
+                        "lastname": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "company": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "archived": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/crm/objects/2026-09/contacts": {
+      "post": {
+        "operationId": "createContact",
+        "summary": "Create one contact.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["properties"],
+                "additionalProperties": false,
+                "properties": {
+                  "properties": {
+                    "type": "object",
+                    "required": ["email"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "email": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                        "maxLength": 254
+                      },
+                      "firstname": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "lastname": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "phone": {
+                        "type": "string",
+                        "pattern": "^[0-9 +().-]{3,40}$"
+                      },
+                      "company": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "properties": {
+                      "type": "object",
+                      "properties": {
+                        "email": {
+                          "type": "string"
+                        },
+                        "firstname": {
+                          "type": "string"
+                        },
+                        "lastname": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "company": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "archived": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/crm/objects/2026-09/contacts/search": {
+      "post": {
+        "operationId": "searchContacts",
+        "summary": "Find contacts by email, 10 a page unless a limit up to 200 is given.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["filterGroups"],
+                "additionalProperties": false,
+                "properties": {
+                  "filterGroups": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["filters"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "filters": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 1,
+                          "items": {
+                            "type": "object",
+                            "required": ["propertyName", "operator", "value"],
+                            "additionalProperties": false,
+                            "properties": {
+                              "propertyName": {
+                                "type": "string",
+                                "const": "email",
+                                "default": "email"
+                              },
+                              "operator": {
+                                "type": "string",
+                                "const": "EQ",
+                                "default": "EQ"
+                              },
+                              "value": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                                "maxLength": 254
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "properties": {
+                    "type": "array",
+                    "const": ["company", "email", "firstname", "lastname", "phone"],
+                    "default": ["company", "email", "firstname", "lastname", "phone"],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 10
+                  },
+                  "after": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,20}$",
+                    "examples": ["501"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "properties": {
+                            "type": "object",
+                            "properties": {
+                              "email": {
+                                "type": "string"
+                              },
+                              "firstname": {
+                                "type": "string"
+                              },
+                              "lastname": {
+                                "type": "string"
+                              },
+                              "phone": {
+                                "type": "string"
+                              },
+                              "company": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "archived": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "paging": {
+                      "type": "object",
+                      "properties": {
+                        "next": {
+                          "type": "object",
+                          "properties": {
+                            "after": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/crm/objects/2026-09/deals/{dealId}": {
+      "get": {
+        "operationId": "getDeal",
+        "summary": "Read one deal by its id.",
+        "parameters": [
+          {
+            "name": "dealId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,20}$",
+              "examples": ["801"]
+            }
+          },
+          {
+            "name": "properties",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "const": "amount,closedate,dealname,dealstage,pipeline"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "properties": {
+                      "type": "object",
+                      "properties": {
+                        "dealname": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "string"
+                        },
+                        "pipeline": {
+                          "type": "string"
+                        },
+                        "dealstage": {
+                          "type": "string"
+                        },
+                        "closedate": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "archived": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateDeal",
+        "summary": "Change some properties of one deal; pipeline and dealstage are internal ids.",
+        "parameters": [
+          {
+            "name": "dealId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,20}$",
+              "examples": ["801"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["properties"],
+                "additionalProperties": false,
+                "properties": {
+                  "properties": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": false,
+                    "properties": {
+                      "dealname": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "amount": {
+                        "type": "string",
+                        "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+                      },
+                      "pipeline": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9_]{1,64}$",
+                        "examples": ["default"],
+                        "description": "HubSpot's internal id, as a read returns it or the developer declares it, never its label."
+                      },
+                      "dealstage": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9_]{1,64}$",
+                        "examples": ["qualifiedtobuy"],
+                        "description": "HubSpot's internal id, as a read returns it or the developer declares it, never its label."
+                      },
+                      "closedate": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "properties": {
+                      "type": "object",
+                      "properties": {
+                        "dealname": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "string"
+                        },
+                        "pipeline": {
+                          "type": "string"
+                        },
+                        "dealstage": {
+                          "type": "string"
+                        },
+                        "closedate": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "archived": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/crm/objects/2026-09/deals/search": {
+      "post": {
+        "operationId": "searchDeals",
+        "summary": "Find deals whose name holds the given words, 10 a page unless a limit up to 200 is given.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["filterGroups"],
+                "additionalProperties": false,
+                "properties": {
+                  "filterGroups": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["filters"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "filters": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 1,
+                          "items": {
+                            "type": "object",
+                            "required": ["propertyName", "operator", "value"],
+                            "additionalProperties": false,
+                            "properties": {
+                              "propertyName": {
+                                "type": "string",
+                                "const": "dealname",
+                                "default": "dealname"
+                              },
+                              "operator": {
+                                "type": "string",
+                                "const": "CONTAINS_TOKEN",
+                                "default": "CONTAINS_TOKEN"
+                              },
+                              "value": {
+                                "type": "string",
+                                "pattern": "^[\\p{L}\\p{N}]+( [\\p{L}\\p{N}]+)*$",
+                                "maxLength": 200
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "properties": {
+                    "type": "array",
+                    "const": ["amount", "closedate", "dealname", "dealstage", "pipeline"],
+                    "default": ["amount", "closedate", "dealname", "dealstage", "pipeline"],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 10
+                  },
+                  "after": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,20}$",
+                    "examples": ["501"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "properties": {
+                            "type": "object",
+                            "properties": {
+                              "dealname": {
+                                "type": "string"
+                              },
+                              "amount": {
+                                "type": "string"
+                              },
+                              "pipeline": {
+                                "type": "string"
+                              },
+                              "dealstage": {
+                                "type": "string"
+                              },
+                              "closedate": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "archived": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "paging": {
+                      "type": "object",
+                      "properties": {
+                        "next": {
+                          "type": "object",
+                          "properties": {
+                            "after": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/crm/objects/2026-09/notes": {
+      "post": {
+        "operationId": "createNote",
+        "summary": "Create one note on a contact or a deal.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["properties", "associations"],
+                "additionalProperties": false,
+                "properties": {
+                  "properties": {
+                    "type": "object",
+                    "required": ["hs_note_body", "hs_timestamp"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "hs_note_body": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 65536
+                      },
+                      "hs_timestamp": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  },
+                  "associations": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["to", "types"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "to": {
+                          "type": "object",
+                          "required": ["id"],
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[0-9]{1,20}$",
+                              "examples": ["501"]
+                            }
+                          }
+                        },
+                        "types": {
+                          "default": [
+                            {
+                              "associationCategory": "HUBSPOT_DEFINED",
+                              "associationTypeId": 202
+                            }
+                          ],
+                          "description": "Fixed by the tool: the note to a contact unless the deal association is chosen. Filled before the approval binds it.",
+                          "oneOf": [
+                            {
+                              "const": [
+                                {
+                                  "associationCategory": "HUBSPOT_DEFINED",
+                                  "associationTypeId": 202
+                                }
+                              ],
+                              "title": "note on the contact"
+                            },
+                            {
+                              "const": [
+                                {
+                                  "associationCategory": "HUBSPOT_DEFINED",
+                                  "associationTypeId": 214
+                                }
+                              ],
+                              "title": "note on the deal"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "properties": {
+                      "type": "object",
+                      "properties": {
+                        "hs_note_body": {
+                          "type": "string"
+                        },
+                        "hs_timestamp": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "archived": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/crm/objects/2026-09/notes/search": {
+      "post": {
+        "operationId": "searchNotes",
+        "summary": "Find the notes on one contact, 10 a page unless a limit up to 200 is given.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["filterGroups"],
+                "additionalProperties": false,
+                "properties": {
+                  "filterGroups": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["filters"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "filters": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 1,
+                          "items": {
+                            "type": "object",
+                            "required": ["propertyName", "operator", "value"],
+                            "additionalProperties": false,
+                            "properties": {
+                              "propertyName": {
+                                "type": "string",
+                                "const": "associations.contact",
+                                "default": "associations.contact"
+                              },
+                              "operator": {
+                                "type": "string",
+                                "const": "EQ",
+                                "default": "EQ"
+                              },
+                              "value": {
+                                "type": "string",
+                                "pattern": "^[0-9]{1,20}$",
+                                "examples": ["501"]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "properties": {
+                    "type": "array",
+                    "const": ["hs_note_body", "hs_timestamp"],
+                    "default": ["hs_note_body", "hs_timestamp"],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 10
+                  },
+                  "after": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,20}$",
+                    "examples": ["501"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "properties": {
+                            "type": "object",
+                            "properties": {
+                              "hs_note_body": {
+                                "type": "string"
+                              },
+                              "hs_timestamp": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "archived": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "paging": {
+                      "type": "object",
+                      "properties": {
+                        "next": {
+                          "type": "object",
+                          "properties": {
+                            "after": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
