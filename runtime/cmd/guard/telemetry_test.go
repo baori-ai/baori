@@ -38,7 +38,7 @@ func tracesServing(t *testing.T) serving {
 
 func endRun(t *testing.T, held store.Store) {
 	t.Helper()
-	run := store.Run{ID: "run_1", Agent: "refund", TraceID: strings.Repeat("a", 32), RootSpan: strings.Repeat("b", 16)}
+	run := store.Run{ID: "run_1", Agent: refundAgent, TraceID: strings.Repeat("a", 32), RootSpan: strings.Repeat("b", 16)}
 	if err := held.CreateRun(run); err != nil {
 		t.Fatal(err)
 	}
