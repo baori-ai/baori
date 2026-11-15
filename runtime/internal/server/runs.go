@@ -42,9 +42,27 @@ func (s *Server) readRun(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, r, err)
 		return
 	}
+	stream, err := s.options.Store.Events(run.ID, 0)
+	if err != nil {
+		s.writeError(w, r, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, struct {
 		Run   store.Run          `json:"run"`
 		Steps []store.StepResult `json:"steps"`
 		Plan  json.RawMessage    `json:"plan,omitempty"`
-	}{run, steps, run.Plan})
+		Cost  store.RunCost      `json:"cost"`
+		Evals []map[string]any   `json:"evals"`
+	}{run, steps, run.Plan, store.Summarise(run, stream).Cost, evalsOf(stream)})
+}
+
+// evalsOf lists the eval.scored values of a run, in the order they were scored.
+func evalsOf(stream []events.Event) []map[string]any {
+	evals := []map[string]any{}
+	for _, event := range stream {
+		if event.Type == events.TypeCustom && event.Name == events.NameEvalScored {
+			evals = append(evals, event.Value)
+		}
+	}
+	return evals
 }
