@@ -45,13 +45,13 @@
         },
         "channels": {
           "type": "object",
-          "description": "Per connection name, the person's user id in that channel: for Slack, U or W then capitals and digits.",
+          "description": "Per connection name, the person's user id in that channel: for Slack, U or W then capitals and digits; for Teams, the Microsoft directory object id, a lowercase GUID.",
           "propertyNames": {
             "pattern": "^[a-z][a-z0-9-]*$"
           },
           "additionalProperties": {
             "type": "string",
-            "pattern": "^[UW][A-Z0-9]+$"
+            "pattern": "^([UW][A-Z0-9]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
           }
         }
       }

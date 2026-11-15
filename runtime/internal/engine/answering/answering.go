@@ -20,6 +20,7 @@ const (
 	Replaced   = "replaced"
 	HighRisk   = "high-risk"
 	Change     = "change-refused"
+	Tenant     = "other-tenant"
 )
 
 // ViaConsole is the channel a refused answer from POST /api/approvals/{id} is recorded under when it names none.

@@ -35,6 +35,25 @@ void test('AC-41: an approvers file keys a person by Slack user id, never a name
   assert.equal(checkApprovers(person('sara@acme.example')).ok, false)
 })
 
+void test('AC-36: an approvers file keys a person in Teams by their directory object id only', () => {
+  const teams = (id: string): unknown => ({
+    format: 1,
+    people: { sara: { roles: ['support-lead'], channels: { teams: id } } },
+  })
+  assert.equal(checkApprovers(teams('0b1c2d3e-0000-4000-8000-00000000a001')).ok, true)
+  assert.equal(checkApprovers(teams('0B1C2D3E-0000-4000-8000-00000000A001')).ok, false)
+  assert.equal(checkApprovers(teams('29:1presser')).ok, false)
+  assert.equal(checkApprovers(teams('sara@acme.example')).ok, false)
+})
+
+void test('AC-38: a press refused for another tenant is an event naming who pressed', () => {
+  const lines = read('examples', 'approvers', 'events.jsonl').trim().split('\n')
+  const foreign = lines
+    .map((line) => JSON.parse(line) as { value: { reason?: string; channelUser?: string } })
+    .find(({ value }) => value.reason === 'other-tenant')
+  assert.equal(foreign?.value.channelUser, '0b1c2d3e-0000-4000-8000-00000000a001')
+})
+
 void test('AC-37: an approvers file with an unknown field or format is refused', () => {
   assert.equal(checkApprovers({ ...example(), format: 2 }).ok, false)
   assert.equal(checkApprovers({ ...example(), workspace: 'T1' }).ok, false)

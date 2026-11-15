@@ -150,7 +150,7 @@
       "properties": {
         "scheme": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github"]
+          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github", "teams"]
         },
         "secret": {
           "type": "string",

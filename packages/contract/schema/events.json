@@ -1074,9 +1074,10 @@
             "late",
             "replaced",
             "high-risk",
-            "change-refused"
+            "change-refused",
+            "other-tenant"
           ],
-          "description": "Why: no approver mapped to the user, no open slot for the identity, the run's own starter, already answered, past the deadline, a card replaced by a later one, a high-risk approval answered outside the console, or a change outside canChange or out of range."
+          "description": "Why: no approver mapped to the user, no open slot for the identity, the run's own starter, already answered, past the deadline, a card replaced by a later one, a high-risk approval answered outside the console, a change outside canChange or out of range, or a press from another organisation than the connection's, such as another Microsoft tenant."
         },
         "channelUser": {
           "type": "string",

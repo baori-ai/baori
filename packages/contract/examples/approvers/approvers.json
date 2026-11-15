@@ -10,7 +10,8 @@
     "sara": {
       "roles": ["support-lead"],
       "channels": {
-        "slack": "U01SUPPORT1"
+        "slack": "U01SUPPORT1",
+        "teams": "0b1c2d3e-0000-4000-8000-00000000a001"
       }
     }
   }
