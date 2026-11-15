@@ -14,12 +14,9 @@ const tools = ['eslint', '@eslint/js', 'typescript-eslint', 'prettier', 'knip', 
 const workspaces = [
   'packages/contract',
   'packages/baori',
-  'packages/connector-google-drive',
-  'packages/connector-notion',
-  'packages/connector-sharepoint',
-  'packages/connector-slack',
-  'packages/connector-stripe',
-  'packages/connector-zendesk',
+  ...['google-drive', 'hubspot', 'notion', 'sharepoint', 'slack', 'stripe', 'zendesk'].map(
+    (name) => `packages/connector-${name}`,
+  ),
   'packages/memory-postgres',
   'packages/knowledge-postgres',
   'packages/model-anthropic',
@@ -27,6 +24,7 @@ const workspaces = [
   'packages/model-openai',
   'packages/view',
   'examples/acme-shop',
+  'examples/lead-follow-up',
 ]
 
 interface Manifest {

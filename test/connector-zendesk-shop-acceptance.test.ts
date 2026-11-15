@@ -13,7 +13,10 @@ import {
   playAnswers,
   type BuiltShop,
 } from './connectors/zendesk-shop.js'
-import { executor, proven, signin, type TsProof } from './sign-in/proofs.js'
+import { baseWithheld, executor, proven, signin, type TsProof } from './sign-in/proofs.js'
+
+const base = '9c93b268'
+const sinceBase = { skip: baseWithheld(base) }
 
 const engine = (name: string): string => `internal/engine/${name}`
 const signing = (name: string): string => `internal/signing/${name}`
@@ -185,20 +188,27 @@ void test(
   ),
 )
 
-void test('AC-36: triage compiles with no warning holding zendesk-tickets:read, and .env.example gains only the two client keys', () => {
+void test('AC-36: triage compiles with no warning holding zendesk-tickets:read', () => {
   assert.match(shop.printed, /triage: module support, \d+ steps, 0 warnings/u)
   const plan = readFileSync(join(shop.root, '.baori/plans/triage.json'), 'utf8')
   assert.match(plan, /"connections":\s*\[[^\]]*"zendesk-tickets:read"/u)
-  const keysOf = (text: string): string[] =>
-    text.split('\n').filter((line) => /^[A-Z_]+=/u.test(line))
-  const before = execFileSync('git', ['show', '9c93b268:examples/acme-shop/.env.example'], {
-    cwd: repo,
-    encoding: 'utf8',
-  })
-  const now = readFileSync(join(repo, 'examples/acme-shop/.env.example'), 'utf8')
-  const gained = keysOf(now).filter((key) => !keysOf(before).includes(key))
-  assert.deepEqual(gained, ['ZENDESK_CLIENT_ID=', 'ZENDESK_CLIENT_SECRET='])
 })
+
+void test(
+  'AC-36: .env.example gains only the two client keys since this change started',
+  sinceBase,
+  () => {
+    const keysOf = (text: string): string[] =>
+      text.split('\n').filter((line) => /^[A-Z_]+=/u.test(line))
+    const before = execFileSync('git', ['show', `${base}:examples/acme-shop/.env.example`], {
+      cwd: repo,
+      encoding: 'utf8',
+    })
+    const now = readFileSync(join(repo, 'examples/acme-shop/.env.example'), 'utf8')
+    const gained = keysOf(now).filter((key) => !keysOf(before).includes(key))
+    assert.deepEqual(gained, ['ZENDESK_CLIENT_ID=', 'ZENDESK_CLIENT_SECRET='])
+  },
+)
 
 void test(
   'AC-37: the Zendesk smoke is skipped offline and says what to set',
@@ -246,15 +256,19 @@ void test('AC-38: a Connectors module owns every connector package, with a summa
     assert.ok(page.includes(named), named)
 })
 
-void test('AC-39: signin/ and connector/ hold no more Go source files than before this change', () => {
-  for (const folder of ['runtime/internal/signin', 'runtime/internal/connector']) {
-    const sources = (names: string[]): string[] =>
-      names.filter((name) => name.endsWith('.go') && !name.endsWith('_test.go'))
-    const listed = execFileSync('git', ['ls-tree', '--name-only', `9c93b268:${folder}`], {
-      cwd: repo,
-      encoding: 'utf8',
-    })
-    const now = sources(readdirSync(join(repo, folder)))
-    assert.ok(now.length <= sources(listed.split('\n')).length, folder)
-  }
-})
+void test(
+  'AC-39: signin/ and connector/ hold no more Go source files than before this change',
+  sinceBase,
+  () => {
+    for (const folder of ['runtime/internal/signin', 'runtime/internal/connector']) {
+      const sources = (names: string[]): string[] =>
+        names.filter((name) => name.endsWith('.go') && !name.endsWith('_test.go'))
+      const listed = execFileSync('git', ['ls-tree', '--name-only', `${base}:${folder}`], {
+        cwd: repo,
+        encoding: 'utf8',
+      })
+      const now = sources(readdirSync(join(repo, folder)))
+      assert.ok(now.length <= sources(listed.split('\n')).length, folder)
+    }
+  },
+)

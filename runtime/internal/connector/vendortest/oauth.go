@@ -62,6 +62,7 @@ type OAuth struct {
 	revoked   []string
 	calls     []string
 	scopes    []string
+	reached   []string
 }
 
 type grant struct {
@@ -80,8 +81,11 @@ func NewOAuth(hosts ...string) *OAuth {
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /authorize", o.authorize)
+	mux.HandleFunc("GET /oauth/authorize", o.authorize)
 	mux.HandleFunc("POST /token", o.token)
 	mux.HandleFunc("POST /revoke", o.revoke)
+	mux.HandleFunc("POST /oauth/{family}/token", o.token)
+	mux.HandleFunc("POST /oauth/{family}/token/revoke", o.revoke)
 	mux.HandleFunc("DELETE /api/v2/oauth/tokens/current", o.revokeCurrent)
 	mux.HandleFunc("/", o.api)
 	o.server = &http.Server{
@@ -127,6 +131,13 @@ func (o *OAuth) Revoked() []string {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	return append([]string(nil), o.revoked...)
+}
+
+// Reached lists the method, path and content type of each token and revoke request, in order.
+func (o *OAuth) Reached() []string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return append([]string(nil), o.reached...)
 }
 
 // Calls lists the account of each API call's token in order, "unknown" for a token the fixture never gave.

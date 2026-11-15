@@ -46,12 +46,14 @@ func (v Verdict) RetrySeconds() int {
 	return max(1, int(math.Ceil(v.RetryAfter.Seconds())))
 }
 
-// Door holds the keys, the limiter, the repeat records and whether the guard runs live, where the dev key is refused.
+// Door holds the keys, the limiter, the repeat records, whether the guard runs live, where the dev key is refused,
+// and the guard's public address, which a scheme signing the address reads the delivery's address from.
 type Door struct {
 	Keys    *keys.Store
 	Limiter *Limiter
 	Repeats *Repeats
 	Live    bool
+	Public  string
 }
 
 func refused(status int, sentence string) Verdict {

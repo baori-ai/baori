@@ -24,11 +24,15 @@ const settingsBySignIn: Readonly<Record<SignIn['kind'], readonly string[]>> = {
 /** The setting a connection of a package with a siteHost names its own host in. */
 const siteSetting = 'site'
 
+/** The setting a connection of a package whose events name their account holds its own account id in. */
+const accountSetting = 'account'
+
 /** The settings a connection of a package accepts: those its sign-in reads, and site when it serves each customer from a host of their own. */
 export function packageSettings(block: ConnectorMetadata): PackageDriverSpec {
   const accepts: string[] = [...settingsBySignIn[block.signIn?.kind ?? 'key']]
   const plain = [
     ...(block.siteHost === undefined ? [] : [siteSetting]),
+    ...(block.webhook?.account === undefined ? [] : [accountSetting]),
     ...Object.keys(block.options ?? {}),
   ]
   return { driver: block.driver, accepts: [...accepts, ...plain], plain }

@@ -102,3 +102,31 @@ func TestAC19AnApprovalThatShowsNothingStillShowsTheLabel(t *testing.T) {
 		t.Errorf("an approval with no shown values shows %v", got)
 	}
 }
+
+const typeKey = "associationTypeId"
+
+func TestAC34ANoteAssociationInAListGetsItsDefaultsFilledAndAGivenValueKept(t *testing.T) {
+	schema := json.RawMessage(`{"type":"object","properties":{"associations":{"type":"array","items":{` +
+		`"type":"object","properties":{"to":{"type":"object"},"types":{"type":"array",` +
+		`"default":[{"associationTypeId":202}]}}}}}}`)
+	given := map[string]any{"associations": []any{
+		map[string]any{"to": map[string]any{"id": "501"}},
+		map[string]any{"to": map[string]any{"id": "801"}, "types": []any{map[string]any{typeKey: 214}}},
+		"not an object",
+	}}
+	filled := connections.Defaults(schema, given)["associations"].([]any)
+	first, _ := filled[0].(map[string]any)
+	second, _ := filled[1].(map[string]any)
+	if !reflect.DeepEqual(first["types"], []any{map[string]any{typeKey: float64(202)}}) {
+		t.Errorf("the left-out association type is %v", first["types"])
+	}
+	if !reflect.DeepEqual(second["types"], []any{map[string]any{typeKey: 214}}) {
+		t.Errorf("the given association type became %v", second["types"])
+	}
+	if filled[2] != "not an object" {
+		t.Errorf("a list value that is no object became %v", filled[2])
+	}
+	if _, touched := given["associations"].([]any)[0].(map[string]any)["types"]; touched {
+		t.Error("the given input was changed in place")
+	}
+}

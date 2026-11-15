@@ -12,6 +12,7 @@
     "packages/contract",
     "packages/baori",
     "packages/connector-google-drive",
+    "packages/connector-hubspot",
     "packages/connector-notion",
     "packages/connector-sharepoint",
     "packages/connector-slack",
@@ -23,7 +24,8 @@
     "packages/model-local",
     "packages/model-openai",
     "packages/view",
-    "examples/acme-shop"
+    "examples/acme-shop",
+    "examples/lead-follow-up"
   ],
   "scripts": {
     "dev": "npm run dev --workspace examples/acme-shop",

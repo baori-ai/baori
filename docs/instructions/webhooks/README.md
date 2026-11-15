@@ -36,6 +36,7 @@ The guard checks again when it reads `.baori/entries.json`: a webhook route with
 | --- | --- | --- |
 | Stripe | `driver: 'stripe'` from `@baori/connector-stripe` | `stripe`: `Stripe-Signature`, any `v1` over `<t>.<body>`, id from the `id` field |
 | Slack | `driver: 'slack'` from `@baori/connector-slack` | `slack`: `X-Slack-Signature` over `v0:<timestamp>:<body>`, id from `event_id` |
+| HubSpot | `driver: 'hubspot'` from `@baori/connector-hubspot` | `hubspot-v3`: `X-HubSpot-Signature-v3` over method, public address, body and millisecond timestamp, keyed with the client secret; each event's `portalId` must equal the connection's `account`. Set `--console` to the address HubSpot posts to |
 | Zendesk or any plain webhook | `driver: 'webhook'` | `hmac-sha256` over `<timestamp><body>`, base64 by default |
 
 The `webhook` driver takes `secret` through `env()` only; a plain secret stops the build. Its defaults are Zendesk's: `signatureHeader: 'X-Zendesk-Webhook-Signature'`, `timestampHeader: 'X-Zendesk-Webhook-Signature-Timestamp'`, `deliveryHeader: 'X-Zendesk-Webhook-Invocation-Id'` and `encoding: 'base64'` (or `'hex'`). A connector package declares its scheme as data in its `webhook` block; see [Writing a connector](../connectors/authoring.md).

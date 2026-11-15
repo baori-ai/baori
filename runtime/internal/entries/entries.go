@@ -43,6 +43,12 @@ type DeliveryID struct {
 	Field  string `json:"field,omitempty"`
 }
 
+// Account is the vendor account a signed delivery must come from: the field of each event that names it, and the id.
+type Account struct {
+	Field string `json:"field"`
+	ID    string `json:"id"`
+}
+
 // Signing is how a webhook delivery is verified, copied from its connection. Secret is the env key, never a value.
 type Signing struct {
 	Scheme          string     `json:"scheme"`
@@ -50,6 +56,7 @@ type Signing struct {
 	Secret          string     `json:"secret"`
 	Tolerance       int        `json:"tolerance"`
 	DeliveryID      DeliveryID `json:"deliveryId"`
+	Account         *Account   `json:"account,omitempty"`
 	SignatureHeader string     `json:"signatureHeader,omitempty"`
 	TimestampHeader string     `json:"timestampHeader,omitempty"`
 	Encoding        string     `json:"encoding,omitempty"`

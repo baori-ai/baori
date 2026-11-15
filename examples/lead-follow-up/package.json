@@ -1,0 +1,22 @@
+{
+  "name": "lead-follow-up",
+  "version": "0.1.0",
+  "description": "Lead follow-up: a new lead is looked up in HubSpot, a reply is drafted, and a person approves the send and the note. Plays on fakes, no key needed.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=25"
+  },
+  "scripts": {
+    "dev": "baori dev",
+    "build": "baori build",
+    "test": "tsx --test tests/*/*.test.ts"
+  },
+  "dependencies": {
+    "@baori/connector-hubspot": "*",
+    "@baori/model-anthropic": "*",
+    "baori": "*",
+    "zod": "^4.6.0"
+  }
+}

@@ -7,6 +7,7 @@
     { "path": "packages/baori" },
     { "path": "packages/baori/test" },
     { "path": "packages/connector-google-drive" },
+    { "path": "packages/connector-hubspot" },
     { "path": "packages/connector-notion" },
     { "path": "packages/connector-sharepoint" },
     { "path": "packages/connector-slack" },
@@ -21,6 +22,7 @@
     { "path": "packages/view/test" },
     { "path": "packages/view/scripts" },
     { "path": "examples/acme-shop" },
+    { "path": "examples/lead-follow-up" },
     { "path": "test" }
   ]
 }

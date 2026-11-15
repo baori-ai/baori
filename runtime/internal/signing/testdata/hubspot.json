@@ -1,0 +1,12 @@
+{
+  "scheme": "hubspot-v3",
+  "signingValue": "fake-hubspot-client-secret",
+  "now": "1767225600",
+  "method": "POST",
+  "url": "https://guard.example.com/webhooks/hubspot-leads?from=a%3Ab%2Fc%3Fd%40e%21f%24g%27h%28i%29j%2Ak%2Cl%3Bm",
+  "body": "[{\"eventId\":101,\"subscriptionId\":7,\"portalId\":12345678,\"appId\":42,\"occurredAt\":1767225600000,\"subscriptionType\":\"contact.creation\",\"attemptNumber\":0,\"objectId\":501,\"changeSource\":\"CRM\"}]",
+  "headers": {
+    "X-HubSpot-Signature-v3": "PrJI6cHIbz3G49IyB2AzLrv53c6rA8h4/OfaFsvw49Y=",
+    "X-HubSpot-Request-Timestamp": "1767225600000"
+  }
+}
