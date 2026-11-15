@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"errors"
@@ -12,7 +13,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/channels/slack"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/entries"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/signing"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
@@ -38,6 +41,45 @@ func TestAC25AGuardOnAFreePortSignsItsWebhookAddressWithThePortItGot(t *testing.
 	got := consoleOf(bound(serveOptions{addr: "127.0.0.1:0"}, listener))
 	if want := "http://" + listener.Addr().String(); got != want || strings.HasSuffix(got, ":0") {
 		t.Fatalf("got %s, want %s", got, want)
+	}
+}
+
+func TestAFreePortKeepsTheHostAsGivenAndTakesOnlyThePort(t *testing.T) {
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = listener.Close() }()
+	_, port, _ := net.SplitHostPort(listener.Addr().String())
+	for addr, want := range map[string]string{"localhost:0": "localhost:" + port, ":0": ":" + port} {
+		if got := bound(serveOptions{addr: addr}, listener).addr; got != want {
+			t.Errorf("%s: got %s, want %s", addr, got, want)
+		}
+	}
+}
+
+func TestALiveGuardWithACRMRouteAndNoConsoleWarnsOnceNamingIt(t *testing.T) {
+	route := entries.Route{
+		Kind: entries.KindWebhook, Source: "hubspot-leads", Address: "/webhooks/hubspot-leads",
+		Signing: &entries.Signing{Scheme: signing.SchemeHubSpot},
+	}
+	table := &entries.Table{Routes: []entries.Route{route, route}}
+	for _, held := range []serveOptions{
+		{mode: engine.ModeLive},
+		{mode: engine.ModeLive, console: "https://guard.example.com"},
+		{mode: engine.ModeFakes},
+	} {
+		var logged bytes.Buffer
+		routes := entries.NewSource("")
+		setEntries(routes, table, serving{options: held, logger: slog.New(slog.NewTextHandler(&logged, nil))})
+		want := 0
+		if held.mode == engine.ModeLive && held.console == "" {
+			want = 1
+		}
+		if got := strings.Count(logged.String(), "level=WARN"); got != want || routes.Table() != table ||
+			want == 1 && !strings.Contains(logged.String(), "/webhooks/hubspot-leads") {
+			t.Errorf("%+v logged %q", held, logged.String())
+		}
 	}
 }
 
