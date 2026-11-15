@@ -40,7 +40,6 @@
 - [TD-01M77TS1T0DBYY7BHRZEXFDQ0K](TD-01M77TS1T0DBYY7BHRZEXFDQ0K.md) (follow-up, low): Three Playwright rule scripts held for their own change
 - [TD-01M77TS1A72KHP6NPM2FX9KXPA](TD-01M77TS1A72KHP6NPM2FX9KXPA.md) (follow-up, medium): RL-d85d held: axe cannot judge contrast in the diagram SVG
 - [TD-01M77BT3GQEHGDQKMHFVDBCZNC](TD-01M77BT3GQEHGDQKMHFVDBCZNC.md) (follow-up, medium): High-risk approvals need identity re-confirmation after sign-in
-- [TD-01M77BT3214FWK9ABX7A34PQBY](TD-01M77BT3214FWK9ABX7A34PQBY.md) (follow-up, medium): The Teams approval channel driver on the same seam
 - [TD-01M75WAAN0CK93VPY07MDTYH2X](TD-01M75WAAN0CK93VPY07MDTYH2X.md) (follow-up, medium): Connector event triggers
 - [TD-01M75WA9GXY3DEDHNY4TN1RQQT](TD-01M75WA9GXY3DEDHNY4TN1RQQT.md) (gap, medium): One signing secret per connection, no rotation overlap
 - [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) (follow-up, medium): Returning a run's output on the way in
