@@ -35,7 +35,12 @@ export function useRunSearch(api: Api): RunSearchState {
   const [page, setPage] = useState<RunPage | undefined>()
   const [found, setFound] = useState<readonly FoundRun[] | undefined>()
   useEffect(() => {
-    void api.codes().then(setCodes, () => undefined)
+    void api.codes().then(
+      (found) => {
+        setCodes(Array.isArray(found) ? found : [])
+      },
+      () => undefined,
+    )
   }, [api])
   useEffect(() => {
     keepInAddress(filters)
