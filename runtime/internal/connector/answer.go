@@ -85,6 +85,22 @@ func (e *Executor) now() time.Time {
 	return time.Now()
 }
 
+// rateInterval is the header in which HubSpot names, in milliseconds, the window its rate limit counts over.
+const rateInterval = "X-HubSpot-RateLimit-Interval-Milliseconds"
+
+// toldWait reads how long a rate-limited caller waits. Retry-After is a wait the guard keeps to and retries after;
+// with none, the call is not retried, and the wait it names is the rate limit's window, or one second.
+func toldWait(response *http.Response, now time.Time) (bool, time.Duration) {
+	if strings.TrimSpace(response.Header.Get("Retry-After")) != "" {
+		return true, waitOf(response, now)
+	}
+	millis, err := strconv.Atoi(strings.TrimSpace(response.Header.Get(rateInterval)))
+	if err != nil || millis <= 0 {
+		return false, time.Second
+	}
+	return false, min(time.Duration(millis)*time.Millisecond, longestWait)
+}
+
 // retryAfter reads a Retry-After of seconds or a date, never longer than a minute, and a second when it says nothing.
 func retryAfter(value string, now time.Time) time.Duration {
 	wait := time.Second

@@ -1,6 +1,7 @@
 package door_test
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
@@ -62,7 +63,8 @@ func hubSpotDelivery(body, signedAt string, request *http.Request) door.Delivery
 }
 
 func posted(host string) *http.Request {
-	r := httptest.NewRequest(http.MethodPost, "http://"+host+hubSpotPath, strings.NewReader(""))
+	at := "http://" + host + hubSpotPath
+	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, at, strings.NewReader(""))
 	r.Header.Set("X-Forwarded-Host", "evil.example.com")
 	r.Header.Set("X-Forwarded-Proto", "https")
 	return r

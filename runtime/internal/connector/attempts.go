@@ -199,10 +199,9 @@ func (e *Executor) refusedStatus(c *call, response *http.Response) (outcome, boo
 	name, status := c.tool.Connection, response.StatusCode
 	switch {
 	case status == http.StatusTooManyRequests:
-		return outcome{
-			status: status, retry: true, wait: waitOf(response, e.now()),
-			err: stated(fmt.Errorf("connection %s: the far side answered %d, rate limited", name, status)),
-		}, true
+		told, wait := toldWait(response, e.now())
+		return outcome{status: status, retry: told, wait: wait, err: stated(fmt.Errorf(
+			"connection %s: the far side answered %d, rate limited. Try again in %s", name, status, wait))}, true
 	case status == http.StatusUnauthorized && c.signIn.person():
 		return e.renewed(c), true
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
