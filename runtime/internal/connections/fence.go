@@ -67,7 +67,8 @@ func (f Fence) refusal(address netip.Addr) string {
 	return ""
 }
 
-func (f Fence) resolve(ctx context.Context, connection, host string) ([]netip.Addr, error) {
+// addresses looks a host up once, or reads it as the address it is, with no address refused yet.
+func (f Fence) addresses(ctx context.Context, connection, host string) ([]netip.Addr, error) {
 	if literal, err := netip.ParseAddr(host); err == nil {
 		return []netip.Addr{literal}, nil
 	}
@@ -78,6 +79,14 @@ func (f Fence) resolve(ctx context.Context, connection, host string) ([]netip.Ad
 	found, err := resolver.LookupNetIP(ctx, "ip", host)
 	if err != nil || len(found) == 0 {
 		return nil, fmt.Errorf("%w: connection %s: the host %s does not resolve", ErrFenced, connection, host)
+	}
+	return found, nil
+}
+
+func (f Fence) resolve(ctx context.Context, connection, host string) ([]netip.Addr, error) {
+	found, err := f.addresses(ctx, connection, host)
+	if err != nil {
+		return nil, err
 	}
 	for _, address := range found {
 		if why := f.refusal(address); why != "" {
@@ -145,6 +154,9 @@ func (t *Table) DoorOf(name string) Door {
 	connection := t.Connections[name]
 	if connection.Mail != nil {
 		return mailDoor(connection.Mail)
+	}
+	if connection.Postgres != nil {
+		return postgresDoor(connection.Postgres)
 	}
 	address, ok := connection.Settings["url"].(string)
 	if parsed, err := url.Parse(address); ok && err == nil && connection.Driver == DriverMCP {
