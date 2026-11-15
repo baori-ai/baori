@@ -69,7 +69,8 @@ void test('AC-24, AC-28: with no key a lead is looked up, drafted, sent once aft
   await lead.answer(url, 'approved')
   const second = await lead.until(url, 2)
   assert.equal(sent(second), 1)
-  assert.deepEqual(outputOf(second, 'sent'), { id: 'mail-1', to: robin.email, text: draft })
+  const mail = outputOf(second, 'sent') as Record<string, unknown>
+  assert.deepEqual([mail.id, mail.to, mail.text], ['mail-1', robin.email, draft])
   const note = named(second, 'approval.requested')[1]
   assert.deepEqual(note?.value?.shows, { contact: '501', note: `Follow-up sent: ${draft}` })
   assert.equal(calls(second).length, 1)
@@ -79,15 +80,17 @@ void test('AC-24, AC-28: with no key a lead is looked up, drafted, sent once aft
   assert.equal(sent(whole), 2)
   const written = outputOf(whole, 'note') as { properties: { hs_note_body: string } }
   assert.equal(written.properties.hs_note_body, `Follow-up sent: ${draft}`)
+  assert.equal((written.properties as { hs_timestamp?: string }).hs_timestamp, robin.receivedAt)
   assert.equal(whole.at(-1)?.outcome, 'completed')
   const result = whole.at(-1)?.result as { contactId: string; sentTo: string }
   assert.deepEqual([result.contactId, result.sentTo], ['501', robin.email])
 })
 
-void test('AC-26: a lead with no email and no contact id, or no matching contact, ends with its reason and no draft or approval', async () => {
+void test('AC-26: a lead with no email and no contact id, no matching contact, or a contact with no email ends with its reason and no draft or approval', async () => {
   for (const [input, reason] of [
     [{ name: 'Nobody', message: 'Hello.' }, /no email and no contact id/u],
     [{ name: 'Lee', email: 'lee.unknown@example.com' }, /No HubSpot contact matches this lead/u],
+    [{ name: 'Kim', contactId: '503' }, /This HubSpot contact has no email/u],
   ] as const) {
     const whole = await lead.whole(await lead.start(input))
     assert.match(stopped(whole), reason)
@@ -95,6 +98,19 @@ void test('AC-26: a lead with no email and no contact id, or no matching contact
     assert.equal(named(whole, 'approval.requested').length, 0)
     assert.equal(sent(whole), 0)
   }
+})
+
+void test('AC-28: a handed-in lead with no time and no events is noted at the time of its own run', async () => {
+  const url = await lead.start({ ...robin, receivedAt: undefined })
+  await lead.until(url, 1)
+  await lead.answer(url, 'approved')
+  await lead.until(url, 2)
+  await lead.answer(url, 'approved')
+  const whole = await lead.whole(url)
+  const written = outputOf(whole, 'note') as { properties: { hs_timestamp: string } }
+  const { sentAt } = outputOf(whole, 'sent') as { sentAt: string }
+  assert.equal(written.properties.hs_timestamp, sentAt)
+  assert.ok(Date.parse(sentAt) > Date.parse('2026-01-01T00:00:00.000Z'), sentAt)
 })
 
 void test('AC-27: a declined send sends nothing and writes no note', async () => {

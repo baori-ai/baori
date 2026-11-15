@@ -45,7 +45,7 @@ void test(
 )
 
 void test('AC-30: the example builds as its own project with no warning', async () => {
-  assert.match(leads.printed, /follow-up: module sales, 8 steps, 0 warnings/u)
+  assert.match(leads.printed, /follow-up: module sales, 9 steps, 0 warnings/u)
   const plan = read('examples/lead-follow-up/package.json')
   assert.match(plan, /"build": "baori build"/u)
   await proven(
@@ -53,7 +53,7 @@ void test('AC-30: the example builds as its own project with no warning', async 
     [
       example(
         'plan.test.ts',
-        'AC-30: the follow-up compiles to a lookup, two gates, a draft, and each write behind its own approval',
+        'AC-30: the follow-up compiles to a lookup, three gates, a draft, and each write behind its own approval',
       ),
     ],
   )()

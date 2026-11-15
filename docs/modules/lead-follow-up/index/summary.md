@@ -12,7 +12,7 @@ A new lead is looked up in HubSpot, a short follow-up is drafted, and a person a
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Scripts     | `dev` (`baori dev`), `build` (`baori build`), `test` (`tsx --test tests/*/*.test.ts`)                                                                           |
 | Connections | `hubspot` with its `account`, `mail` on fakes, a stand-in for the coming email connector, and `anthropic`; `baori doctor` lists each with its dot               |
-| Agent       | `follow-up` in `app/sales/agents/follow-up/`: a contact lookup, two gates, a draft, then each write behind its own approval, `sendFollowUp` and `saveNote`      |
+| Agent       | `follow-up` in `app/sales/agents/follow-up/`: a contact lookup, three gates, a draft, then each write behind its own approval, `sendFollowUp` and `saveNote`    |
 | Ways in     | `entries/agents.ts`: http at `/leads`, and the webhook `hubspot-leads` signed with `hubspot-v3`                                                                 |
 | Story       | The README tells it one step per acceptance, proved by `tests/sales/story.test.ts`; `test/lead-follow-up-play.test.ts` at the root plays it on a guard on fakes |
 

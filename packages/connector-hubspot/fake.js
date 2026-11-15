@@ -23,6 +23,7 @@ const contacts = [
     phone: '+1 555 0101',
     company: 'Sample Studio',
   }),
+  record(503, { firstname: 'Kim', lastname: 'Example', company: 'Example Kiosk' }),
 ]
 
 const pipelines = { default: ['appointmentscheduled', 'qualifiedtobuy', 'closedwon', 'closedlost'] }

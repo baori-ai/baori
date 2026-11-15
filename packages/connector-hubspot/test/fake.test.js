@@ -13,7 +13,7 @@ void test('AC-3: each of the nine tools answers on the fake from the seeded cont
     fake['search-contacts'](search('robin.example@example.com')).results.map(({ id }) => id),
     ['501'],
   )
-  assert.equal(fake['create-contact']({ properties: { email: 'new@example.com' } }).id, '503')
+  assert.equal(fake['create-contact']({ properties: { email: 'new@example.com' } }).id, '504')
   assert.equal(
     fake['update-contact']({ contactId: '501', properties: { phone: '+1 555 0199' } }).properties
       .phone,
@@ -42,7 +42,7 @@ void test('AC-13: get-contact by an unknown email is not found and creates nothi
     /404 OBJECT_NOT_FOUND/u,
   )
   assert.equal(fake['search-contacts'](search('nobody@example.com')).total, 0)
-  assert.equal(fake['create-contact']({ properties: { email: 'x@example.com' } }).id, '503')
+  assert.equal(fake['create-contact']({ properties: { email: 'x@example.com' } }).id, '504')
 })
 
 void test('AC-18: the fake refuses a pipeline or dealstage label and an unknown target', () => {

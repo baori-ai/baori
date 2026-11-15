@@ -18,14 +18,25 @@ function lookup(lead: Lead): { contactId: string; idProperty?: 'email' } | undef
   return lead.email === undefined ? undefined : { contactId: lead.email, idProperty: 'email' }
 }
 
-/** When the lead came in: its received time, the event's time, or the start of the run's day. */
-function receivedAt(lead: Lead): string {
+/** When the lead came in: its received time, the event's time, or when this run sent the mail. */
+function receivedAt(lead: Lead, sentAt: string): string {
   const occurred = lead.events?.[0]?.occurredAt
-  return lead.receivedAt ?? new Date(occurred ?? 0).toISOString()
+  return lead.receivedAt ?? (occurred === undefined ? sentAt : new Date(occurred).toISOString())
 }
+
+/** The email of the contact found, or nothing when the contact has none. */
+const emailOf = (contact: unknown): string => (contact as Contact).properties.email ?? ''
 
 /** Whether the contact lookup found one: a lookup that failed leaves no value, sent as null. */
 const known = (contact: unknown): boolean => contact !== undefined && contact !== null
+
+/** Why a run stops before anything is drafted. */
+const noLead =
+  'This lead has no email and no contact id, so there is nobody to follow up. Nothing was drafted.'
+const noContact =
+  'No HubSpot contact matches this lead, so no follow-up was drafted and no approval asked.'
+const noEmail =
+  'This HubSpot contact has no email, so there is nowhere to send a follow-up. Nothing was drafted or sent.'
 
 export default class FollowUp extends Agent {
   readonly title = 'Follow up a new lead, with a person approving the mail and the note'
@@ -39,13 +50,11 @@ export default class FollowUp extends Agent {
       .when('the lead names an email or a contact', (c) => lookup(c.input) !== undefined)
       .optional()
       .stopUnless('the lead names an email or a contact', (c) => lookup(c.input) !== undefined)
-      .orStop(
-        'This lead has no email and no contact id, so there is nobody to follow up. Nothing was drafted.',
-      )
+      .orStop(noLead)
       .stopUnless('the lead is a HubSpot contact', (c) => known(c.contact))
-      .orStop(
-        'No HubSpot contact matches this lead, so no follow-up was drafted and no approval asked.',
-      )
+      .orStop(noContact)
+      .stopUnless('the contact has an email', (c) => emailOf(c.contact) !== '')
+      .orStop(noEmail)
       .step(DraftFollowUp)
       .with((c) => ({
         name: (c.contact as Contact).properties.firstname ?? c.input.name ?? 'there',
@@ -53,20 +62,20 @@ export default class FollowUp extends Agent {
       }))
       .approval(SendFollowUp)
       .step(SendFollowUpMail)
-      .with((c) => ({ to: (c.contact as Contact).properties.email ?? '', text: c.draft.text }))
+      .with((c) => ({ to: emailOf(c.contact), text: c.draft.text }))
       .approval(SaveNote)
       .step(tool('hubspot/create-note'))
       .as('note')
       .with((c) => ({
         properties: {
           hs_note_body: `Follow-up sent: ${c.draft.text}`,
-          hs_timestamp: receivedAt(c.input),
+          hs_timestamp: receivedAt(c.input, c.sent.sentAt),
         },
         associations: [{ to: { id: (c.contact as Contact).id } }],
       }))
       .output((c) => ({
         contactId: (c.contact as Contact).id,
-        sentTo: (c.contact as Contact).properties.email ?? '',
+        sentTo: emailOf(c.contact),
         noteId: (c.note as { id: string }).id,
       }))
   }
