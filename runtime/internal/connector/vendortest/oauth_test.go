@@ -227,3 +227,62 @@ func TestAC24TheFixtureHoldsASlowAnswerUntilTheCallerGivesUp(t *testing.T) {
 		synctest.Wait()
 	})
 }
+
+func (c oauthClient) signedIn() string {
+	c.t.Helper()
+	back := c.code(annAccount, "verifier", "")
+	form := url.Values{grantType: {byCode}, codeField: {back.Get(codeField)}, verifierField: {"verifier"}}
+	status, body := c.post(context.Background(), "/token", form)
+	if status != http.StatusOK {
+		c.t.Fatalf("the exchange gave %d %v", status, body)
+	}
+	return body[accessField].(string)
+}
+
+func (c oauthClient) deleteCurrent(token string) int {
+	c.t.Helper()
+	request, _ := http.NewRequestWithContext(context.Background(), http.MethodDelete,
+		oauthHost+"/api/v2/oauth/tokens/current", nil)
+	request.Header.Set("Authorization", "Bearer "+token)
+	response, err := c.c.Do(request)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	_ = response.Body.Close()
+	return response.StatusCode
+}
+
+func TestAC6TheFixtureRefusesATokenRequestWithoutScopeOrWithAScopeItRejectsAndListsEachScope(t *testing.T) {
+	c := newOAuth(t)
+	c.o.Set(func(s *vendortest.OAuthScript) { s.RequireScope = true })
+	form := url.Values{grantType: {byRefresh}, byRefresh: {"none"}}
+	if status, body := c.post(context.Background(), "/token", form); body["error"] != "invalid_request" {
+		t.Fatalf("a request with no scope gave %d %v", status, body)
+	}
+	c.o.Set(func(s *vendortest.OAuthScript) { s.InvalidScope = true })
+	form.Set("scope", "tickets:read")
+	if status, body := c.post(context.Background(), "/token", form); body["error"] != "invalid_scope" {
+		t.Fatalf("a rejected scope gave %d %v", status, body)
+	}
+	if got := c.o.TokenScopes(); !slices.Equal(got, []string{"", "tickets:read"}) {
+		t.Fatalf("the fixture listed %q", got)
+	}
+}
+
+func TestAC11TheFixtureRevokesTheAccessTokenADeleteCarriesOnceAndAnswersDownWhenScripted(t *testing.T) {
+	c := newOAuth(t)
+	access := c.signedIn()
+	if status := c.deleteCurrent(access); status != http.StatusNoContent {
+		t.Fatalf("the first revoke gave %d", status)
+	}
+	if status := c.deleteCurrent(access); status != http.StatusUnauthorized {
+		t.Fatalf("a revoked token gave %d", status)
+	}
+	c.o.Set(func(s *vendortest.OAuthScript) { s.Down = true })
+	if status := c.deleteCurrent(access); status != http.StatusServiceUnavailable {
+		t.Fatalf("a revoke while down gave %d", status)
+	}
+	if got := c.o.Revoked(); !slices.Equal(got, []string{access, access, access}) {
+		t.Fatalf("the fixture recorded %q", got)
+	}
+}
