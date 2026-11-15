@@ -26,24 +26,25 @@ func (s *site) endedRun(id, code string, created time.Time, more ...store.Event)
 	}
 }
 
-func TestAC28AFailedRunIsFoundByItsErrorCodeWithItsCost(t *testing.T) {
+func TestAC28AFailedRunIsFoundByItsErrorCodeWithItsCostAndTheCodeItsDescription(t *testing.T) {
 	s := newSite(t)
 	at := time.UnixMilli(1793714400000)
 	attempt := store.Event{Type: events.TypeCustom, Name: events.NameModelAttempt, Value: map[string]any{
 		"cost": &events.Cost{Money: &plan.Money{Amount: 0.25, Currency: euroCode}, TokensIn: 4},
 	}}
 	s.endedRun("run_ok", "", at)
-	s.endedRun("run_bad", "budget-exceeded", at.Add(time.Second), attempt)
-	answer := s.expectStatus(http.MethodGet, "/api/runs?code=budget-exceeded", "", http.StatusOK)
+	s.endedRun("run_bad", "output_invalid", at.Add(time.Second), attempt)
+	answer := s.expectStatus(http.MethodGet, "/api/runs?code=output_invalid", "", http.StatusOK)
 	var page store.RunPage
 	if err := json.Unmarshal([]byte(answer), &page); err != nil || len(page.Runs) != 1 || page.Runs[0].ID != "run_bad" ||
 		page.Runs[0].Cost.Amount != 0.25 {
 		t.Fatalf("search %s (%v)", answer, err)
 	}
 	codes := s.expectStatus(http.MethodGet, "/api/runs/codes", "", http.StatusOK)
-	expect(t, "the codes", codes, `{"codes":[{"code":"budget-exceeded","runs":1}]}`+"\n")
+	described := `{"code":"output_invalid","runs":1,"description":"` + store.Describe("output_invalid") + `"}`
+	expect(t, "the codes", codes, `{"codes":[`+described+`]}`+"\n")
 	list := s.expectStatus(http.MethodGet, "/api/runs", "", http.StatusOK)
-	if !strings.Contains(list, `"errorCode":"budget-exceeded"`) || !strings.Contains(list, `"called":false`) {
+	if !strings.Contains(list, `"errorCode":"output_invalid"`) || !strings.Contains(list, `"called":false`) {
 		t.Fatalf("the run list must carry the error code and cost: %s", list)
 	}
 }
@@ -73,16 +74,16 @@ func TestAC34TheRunDetailCarriesItsCostAndEvals(t *testing.T) {
 
 func TestFR36SearchAndCodesServeOnlyTheRunsACallerMaySee(t *testing.T) {
 	s, _, _ := routedSite(t)
-	s.endedRun("run_refund", "budget-exceeded", time.UnixMilli(1793714400000))
-	scoped := s.fetch(http.MethodGet, "/api/runs?code=budget-exceeded", s.keys.refundOnly, "")
-	other := s.fetch(http.MethodGet, "/api/runs?code=budget-exceeded", s.keys.other, "")
+	s.endedRun("run_refund", "output_invalid", time.UnixMilli(1793714400000))
+	scoped := s.fetch(http.MethodGet, "/api/runs?code=output_invalid", s.keys.refundOnly, "")
+	other := s.fetch(http.MethodGet, "/api/runs?code=output_invalid", s.keys.other, "")
 	codes := s.fetch(http.MethodGet, "/api/runs/codes", s.keys.other, "")
 	if !strings.Contains(scoped.body, "run_refund") || strings.Contains(other.body, "run_refund") ||
-		strings.Contains(codes.body, "budget-exceeded") {
+		strings.Contains(codes.body, "output_invalid") {
 		t.Fatalf("scoped %s, other %s, codes %s", scoped.body, other.body, codes.body)
 	}
 	full := s.fetch(http.MethodGet, "/api/runs/codes", s.keys.ops, "")
-	if !strings.Contains(full.body, "budget-exceeded") {
+	if !strings.Contains(full.body, "output_invalid") {
 		t.Fatalf("an operator sees every code, got %s", full.body)
 	}
 }

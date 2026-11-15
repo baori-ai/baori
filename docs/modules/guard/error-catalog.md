@@ -41,6 +41,18 @@ At start, a missing or broken `.baori/entries.json` routes nothing and logs one 
 
 A run whose output the agent's output schema refuses ends failed with the code `output_invalid` and the sentence `The output of <agent> does not match its output schema: <field path> <rule>. The output was held back and not stored; fix what the agent returns.` The output is not recorded in `RUN_FINISHED`, the run API, the stream or MCP. A missing or null output is checked the same way, and its field path reads `the value`; only an agent with no output schema has its output not checked.
 
+## Run error codes
+
+A run that ends with an error carries one of these codes. `GET /api/runs/codes` serves each code seen on the caller's runs with its run count and the description below, and the run list's error-code picker shows both. A code not in this table is listed with `No catalog description for this code.` The test `TestAC29EveryRunErrorCodeIsDescribedAsTheCatalogSays` in `runtime/internal/store/codes_test.go` checks this table against the guard.
+
+| Code | Description |
+| --- | --- |
+| `output_invalid` | The agent's output did not match its output schema, so it was held back and not stored. |
+| `worker_unreachable` | The guard could not reach the worker that runs the agent's code. |
+| `store_failed` | The guard could not write the run to its store. |
+| `guard_stopped` | The guard stopped while the run was still working. |
+| `interrupted` | The guard stopped while the run was running, and the run was not resumed. |
+
 ## Connection refusals at execute
 
 A tool step that names a connection runs only when its own plan grants that connection at the step's access. Read and write are separate grants, so `payments:write` does not cover a read on `payments`. A sub-agent runs on its own grants, never its parent's. The refusal comes before any call to the worker, so no tool runs; the step fails with the sentence below, which the `STEP_FINISHED` event carries, and the run fails through the usual path.

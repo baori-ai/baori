@@ -58,16 +58,19 @@ type RunRow struct {
 	Order     int64     `json:"-"`
 }
 
-// RunPage is one page of a search, the cursor of the next page empty on the last.
+// RunPage is one page of a search, the cursor of the next page empty on the last. Filling is true while runs stored
+// before version 6 are still being filled in the background, so the search may not find them yet.
 type RunPage struct {
-	Runs []RunRow `json:"runs"`
-	Next string   `json:"next,omitempty"`
+	Runs    []RunRow `json:"runs"`
+	Next    string   `json:"next,omitempty"`
+	Filling bool     `json:"filling,omitempty"`
 }
 
-// CodeCount is one error code seen on runs and how many runs ended with it.
+// CodeCount is one error code seen on runs, how many runs ended with it and its catalog description.
 type CodeCount struct {
-	Code string `json:"code"`
-	Runs int    `json:"runs"`
+	Code        string `json:"code"`
+	Runs        int    `json:"runs"`
+	Description string `json:"description"`
 }
 
 // Size is the query's page size.
@@ -155,7 +158,7 @@ func (c *RunCost) Add(value map[string]any) {
 func SortCodes(counts map[string]int) []CodeCount {
 	codes := make([]CodeCount, 0, len(counts))
 	for code, runs := range counts {
-		codes = append(codes, CodeCount{Code: code, Runs: runs})
+		codes = append(codes, CodeCount{Code: code, Runs: runs, Description: Describe(code)})
 	}
 	slices.SortFunc(codes, func(a, b CodeCount) int {
 		if a.Runs != b.Runs {
