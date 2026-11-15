@@ -1,0 +1,207 @@
+{
+  "entries": 1,
+  "routes": [
+    {
+      "kind": "webhook",
+      "source": "crm",
+      "address": "/webhooks/crm",
+      "agent": "deal-watch",
+      "file": "entries/agents.ts",
+      "auth": {
+        "kind": "signature",
+        "connection": "crm"
+      },
+      "public": false,
+      "signing": {
+        "scheme": "hubspot-v3",
+        "connection": "crm",
+        "secret": "CRM_CLIENT_SECRET",
+        "tolerance": 300,
+        "deliveryId": {
+          "field": "eventId"
+        },
+        "account": {
+          "field": "portalId",
+          "id": "4001"
+        }
+      },
+      "events": {
+        "type": {
+          "field": "subscriptionType"
+        },
+        "id": {
+          "field": "eventId"
+        },
+        "occurredAt": {
+          "field": "occurredAt",
+          "unit": "ms"
+        },
+        "on": {
+          "contact.creation": {
+            "type": "object",
+            "required": [
+              "eventId",
+              "objectId"
+            ],
+            "properties": {
+              "eventId": {
+                "type": "integer"
+              },
+              "objectId": {
+                "type": "integer"
+              }
+            }
+          },
+          "contact.propertyChange": {
+            "type": "object",
+            "required": [
+              "eventId",
+              "objectId"
+            ],
+            "properties": {
+              "eventId": {
+                "type": "integer"
+              },
+              "objectId": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "webhook",
+      "source": "crm",
+      "address": "/webhooks/crm",
+      "agent": "follow-up",
+      "file": "entries/agents.ts",
+      "auth": {
+        "kind": "signature",
+        "connection": "crm"
+      },
+      "public": false,
+      "signing": {
+        "scheme": "hubspot-v3",
+        "connection": "crm",
+        "secret": "CRM_CLIENT_SECRET",
+        "tolerance": 300,
+        "deliveryId": {
+          "field": "eventId"
+        },
+        "account": {
+          "field": "portalId",
+          "id": "4001"
+        }
+      },
+      "events": {
+        "type": {
+          "field": "subscriptionType"
+        },
+        "id": {
+          "field": "eventId"
+        },
+        "occurredAt": {
+          "field": "occurredAt",
+          "unit": "ms"
+        },
+        "on": {
+          "contact.creation": {
+            "type": "object",
+            "required": [
+              "eventId",
+              "objectId"
+            ],
+            "properties": {
+              "eventId": {
+                "type": "integer"
+              },
+              "objectId": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "webhook",
+      "source": "crm",
+      "address": "/webhooks/crm",
+      "agent": "lead-log",
+      "file": "entries/agents.ts",
+      "auth": {
+        "kind": "signature",
+        "connection": "crm"
+      },
+      "public": false,
+      "signing": {
+        "scheme": "hubspot-v3",
+        "connection": "crm",
+        "secret": "CRM_CLIENT_SECRET",
+        "tolerance": 300,
+        "deliveryId": {
+          "field": "eventId"
+        },
+        "account": {
+          "field": "portalId",
+          "id": "4001"
+        }
+      }
+    },
+    {
+      "kind": "webhook",
+      "source": "helpdesk",
+      "address": "/webhooks/helpdesk",
+      "agent": "ticket-triage",
+      "file": "entries/agents.ts",
+      "auth": {
+        "kind": "signature",
+        "connection": "helpdesk"
+      },
+      "public": false,
+      "signing": {
+        "scheme": "hmac-sha256",
+        "connection": "helpdesk",
+        "secret": "HELPDESK_WEBHOOK_SECRET",
+        "tolerance": 300,
+        "deliveryId": {
+          "header": "X-Zendesk-Webhook-Invocation-Id"
+        },
+        "signatureHeader": "X-Zendesk-Webhook-Signature",
+        "timestampHeader": "X-Zendesk-Webhook-Signature-Timestamp",
+        "encoding": "base64"
+      },
+      "events": {
+        "type": {
+          "field": "type",
+          "prefix": "zen:event-type:"
+        },
+        "id": {
+          "field": "id"
+        },
+        "occurredAt": {
+          "field": "time",
+          "unit": "iso"
+        },
+        "on": {
+          "ticket.created": {
+            "type": "object",
+            "required": [
+              "id",
+              "detail"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
