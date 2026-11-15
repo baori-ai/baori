@@ -9,6 +9,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
+const ticketKey = "ticket"
+
 const commentSchema = `{"type":"object","properties":{"ticket":{"type":"object","properties":{"comment":{` +
 	`"type":"object","properties":{"body":{"type":"string"},"public":{"type":"boolean","default":false,"oneOf":[` +
 	`{"const":false,"title":"internal note"},{"const":true,"title":"public reply to the customer"}]}}}}}}}`
@@ -28,7 +30,7 @@ func comment(public ...bool) map[string]any {
 	for _, flag := range public {
 		inner["public"] = flag
 	}
-	return map[string]any{"ticket": map[string]any{"comment": inner}}
+	return map[string]any{ticketKey: map[string]any{"comment": inner}}
 }
 
 func TestAC19APackageWriteGetsItsSchemaDefaultsFilledBeforeItIsBound(t *testing.T) {
@@ -62,10 +64,10 @@ func TestAC19AGivenFlagIsKeptAndNoOtherToolOrStepIsFilled(t *testing.T) {
 
 func TestAC19TheShownValuesGainThePlainLabelOfTheCommentKind(t *testing.T) {
 	tools := commentTools(connections.SourcePackage, "write")
-	shows := map[string]any{"ticket": 7.0}
+	shows := map[string]any{ticketKey: 7.0}
 	for flag, label := range map[bool]string{false: "internal note", true: "public reply to the customer"} {
 		got := tools.Labelled(commentStep(), shows, comment(flag))
-		want := map[string]any{"ticket": 7.0, "baori.ticket.comment.public": label}
+		want := map[string]any{ticketKey: 7.0, "baori.ticket.comment.public": label}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("public %v shows %v", flag, got)
 		}
