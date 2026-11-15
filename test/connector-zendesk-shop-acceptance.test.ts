@@ -43,7 +43,16 @@ const leakProofs = proven(
     },
   ],
 )
-const approvalProof = proven([writeWaits])
+const approvalProof = proven(
+  [writeWaits],
+  [
+    {
+      file: 'test/connector-zendesk-play.test.ts',
+      title:
+        'AC-33: in Play with no key the fake add-comment runs behind its approval and answers only after approving',
+    },
+  ],
+)
 
 let shop: BuiltShop
 
