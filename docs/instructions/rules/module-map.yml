@@ -184,6 +184,7 @@ modules:
     source_paths:
       - packages/connector-stripe
       - packages/connector-slack
+      - packages/connector-teams
       - packages/connector-google-drive
       - packages/connector-notion
       - packages/connector-sharepoint
@@ -237,3 +238,11 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-postgres
+      - name: Microsoft Teams
+        slug: teams
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-teams
+          - runtime/internal/channels/teams
