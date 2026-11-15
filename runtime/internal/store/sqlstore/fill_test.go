@@ -55,3 +55,28 @@ func TestFR32AFillOnAClosedStoreFailsAndFillsNothing(t *testing.T) {
 		t.Fatalf("filled %d (%v)", filled, err)
 	}
 }
+
+func TestAC27SearchMarksOlderRunsAsStillBeingFilledUntilTheFillEnds(t *testing.T) {
+	s := open(t)
+	defer func() { _ = s.Close() }()
+	unfilled(t, s)
+	at := time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
+	if err := s.CreateRun(store.Run{ID: "new", Agent: filledAgent, Created: at}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AppendEvent("new", store.Event{Type: events.TypeRunStarted, Agent: filledAgent}); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []struct {
+		batch   int
+		filling bool
+	}{{0, true}, {2, true}, {1, false}} {
+		if _, err := s.FillRuns(context.Background(), step.batch); err != nil {
+			t.Fatal(err)
+		}
+		page, err := s.SearchRuns(store.RunQuery{Agent: filledAgent})
+		if err != nil || page.Filling != step.filling || page.Runs[0].ID != "new" {
+			t.Fatalf("after a batch of %d: %+v (%v)", step.batch, page, err)
+		}
+	}
+}
