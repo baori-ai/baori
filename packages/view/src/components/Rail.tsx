@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 
 import type { RailRow } from '../state/run-rows.js'
 import type { AgentRow } from '../state/view-state.js'
-import { Runs } from './rail/RailRuns.js'
+import { Runs } from './rail/Runs.js'
 import type { RunSearchState } from './rail/use-run-search.js'
 
 export interface RailProps {
