@@ -11,6 +11,7 @@
     { "path": "packages/connector-sharepoint" },
     { "path": "packages/connector-slack" },
     { "path": "packages/connector-stripe" },
+    { "path": "packages/connector-zendesk" },
     { "path": "packages/memory-postgres" },
     { "path": "packages/knowledge-postgres" },
     { "path": "packages/model-anthropic" },

@@ -40,6 +40,10 @@
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-zendesk": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/view": {
       "entry": ["test/*.test.ts"],
       "project": ["src/**/*.{ts,tsx}", "test/**/*.ts"],
