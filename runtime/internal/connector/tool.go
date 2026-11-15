@@ -121,6 +121,9 @@ func (e *Executor) Run(ctx context.Context, tool connections.Tool, input any) (a
 	grant := tool.Connection + "/" + toolName(e.Tools, tool)
 	given, _ := input.(map[string]any)
 	given = withFixed(tool.Input, given)
+	if tool.Source == connections.SourcePackage {
+		given = withDefaults(tool.Input, given)
+	}
 	compiled, err := schema.Compile("", tool.Input)
 	if err != nil || len(compiled.Validate(given)) > 0 {
 		return nil, stated(fmt.Errorf("connection %s: tool %s was given an input its schema refuses", tool.Connection,
