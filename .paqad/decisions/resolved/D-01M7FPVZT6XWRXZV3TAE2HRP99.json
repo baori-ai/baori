@@ -1,0 +1,48 @@
+{
+  "id": "D-01M7FPVZT6XWRXZV3TAE2HRP99",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new @baori/connector-github webhook verification",
+  "context": "Chief architect: The claims agree; a must-level security finding makes this a pick by rule. The security claim already covers the QA cases (tampered body and wrong secret are 'a bad one') and adds GitHub's published test vector.\n\nTarget: new @baori/connector-github webhook verification\n- security-auditor: Only X-Hub-Signature-256 is accepted, compared in constant time over the raw body; a delivery with only X-Hub-Signature (SHA1), no signature, or a bad one is refused, proven with the vendor test vector and recorded fixtures.\n- qa-engineer: Against recorded fixtures: valid signature accepted; tampered body, missing signature header, wrong secret and a legacy-only signature header each refused.\n\n[expert-conflict-fork:c41ff9affdb8531a]",
+  "options": [
+    {
+      "option_key": "only-x-hub-signature-256-is-accepted-com",
+      "label": "Only X-Hub-Signature-256 is accepted, compared in constant time over the raw body; a delivery with only X-Hub-Signature (SHA1), no signature, or a bad one is refused, proven with the vendor test vector and recorded fixtures. — security-auditor",
+      "one_line_preview": "Only X-Hub-Signature-256 is accepted, compared in constant time over the raw body; a delivery with only X-Hub-Signature (SHA1), no signature, or a bad one is refused, proven with the vendor test vector and recorded fixtures. — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "against-recorded-fixtures-valid-signatur",
+      "label": "Against recorded fixtures: valid signature accepted; tampered body, missing signature header, wrong secret and a legacy-only signature header each refused. — qa-engineer",
+      "one_line_preview": "Against recorded fixtures: valid signature accepted; tampered body, missing signature header, wrong secret and a legacy-only signature header each refused. — qa-engineer",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "only-x-hub-signature-256-is-accepted-com",
+  "created_at": "2026-11-15T13:38:10.376Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "chosen": "only-x-hub-signature-256-is-accepted-com",
+  "rationale": "Owner picked the security-auditor wording; it covers QA's cases.",
+  "resolved_at": "2026-11-15T13:58:53.730Z",
+  "decision_id": "D-01M7FPVZT6XWRXZV3TAE2HRP99",
+  "fingerprint": "sha256:dba140c40308acf91730cb749474784ed67a0030aa29ab37bade7baaed63b452",
+  "question": "Experts disagree on new @baori/connector-github webhook verification",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-12-15T13:38:10.376Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "only-x-hub-signature-256-is-accepted-com",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:53.730Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked the security-auditor wording; it covers QA's cases."
+  }
+}

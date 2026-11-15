@@ -1,0 +1,44 @@
+{
+  "driver": "repos",
+  "kind": "connector",
+  "env": ["REPOS_CLIENT_ID", "REPOS_CLIENT_SECRET", "REPOS_WEBHOOK_SECRET"],
+  "hosts": ["api.repos.example", "repos.example"],
+  "scopes": ["repo"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "headers": { "Accept": "application/vnd.repos+json" },
+  "webhook": {
+    "signing": "github",
+    "secret": "REPOS_WEBHOOK_SECRET",
+    "deliveryId": { "header": "X-Repos-Delivery" }
+  },
+  "allowList": {
+    "setting": "repositories",
+    "fields": ["owner", "repo"],
+    "separator": "/",
+    "pattern": "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$",
+    "term": "repo:",
+    "event": "repository.full_name"
+  },
+  "signIn": {
+    "kind": "person",
+    "authorize": "https://repos.example/login/oauth/authorize",
+    "token": "https://repos.example/login/oauth/access_token",
+    "revoke": "https://api.repos.example/applications/{client_id}/grant",
+    "revokeMethod": "DELETE",
+    "revokeAuth": "client-basic",
+    "grantedScope": "comma",
+    "scopes": ["repo"]
+  },
+  "tools": {
+    "search-issues": {
+      "operation": "searchIssues",
+      "access": "read",
+      "scopes": ["repo"],
+      "compose": { "param": "q", "terms": { "type": "is:", "words": "" } },
+      "fields": { "type": "internal", "words": "personal", "title": "personal" }
+    }
+  }
+}

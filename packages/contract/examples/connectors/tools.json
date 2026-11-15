@@ -190,6 +190,66 @@
         "refused": "its body is multipart, which the guard does not send live"
       }
     },
+    "orders/find-orders": {
+      "connection": "orders",
+      "source": "package",
+      "access": "read",
+      "description": "Runs the read statement find-orders.",
+      "input": {
+        "type": "object",
+        "required": ["status"],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["rows"],
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "dataClass": "public"
+                },
+                "status": {
+                  "type": "string",
+                  "dataClass": "public"
+                }
+              }
+            }
+          },
+          "rowCount": {
+            "type": "integer"
+          }
+        }
+      },
+      "hash": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+      "statement": {
+        "sql": "SELECT id, status FROM orders WHERE status = $1",
+        "params": [
+          {
+            "name": "status",
+            "type": "text"
+          }
+        ],
+        "maxRows": 50,
+        "maxBytes": 65536,
+        "timeout": 5000,
+        "columns": {
+          "id": "bigint",
+          "status": "text"
+        }
+      }
+    },
     "payments/retrieve-customer": {
       "connection": "payments",
       "source": "package",

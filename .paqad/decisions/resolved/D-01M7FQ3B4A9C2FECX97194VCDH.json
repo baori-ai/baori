@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7FQ3B4A9C2FECX97194VCDH",
+  "category": "intake.requirement",
+  "title": "Postgres: what Play answers with when no database is set",
+  "context": "Every package must ship a complete fake so Play needs no key. Postgres statements are the developer's own, so the fake cannot know real rows.",
+  "options": [
+    {
+      "option_key": "examples-then-generated",
+      "label": "Answer the example rows the developer declares on a statement; when none are declared, answer rows generated from the declared column types",
+      "one_line_preview": "Answer the example rows the developer declares on a statement; when none are declared, answer rows generated from the declared column types",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "examples-required",
+      "label": "The build refuses a read statement with no example rows",
+      "one_line_preview": "The build refuses a read statement with no example rows",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "generated-only",
+      "label": "Always answer rows generated from the declared column types",
+      "one_line_preview": "Always answer rows generated from the declared column types",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "examples-then-generated",
+  "created_at": "2026-11-15T13:42:11.339Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "D-01M7B22SG7JPJJN3GMFJ4SSHSD covers where fakes run, not what a developer-declared statement's fake answers."
+  },
+  "chosen": "examples-then-generated",
+  "rationale": "Owner: examples, else generated.",
+  "resolved_at": "2026-11-15T13:58:59.176Z",
+  "decision_id": "D-01M7FQ3B4A9C2FECX97194VCDH",
+  "fingerprint": "sha256:b8dd715d1ff50106b5e3c1b77051c212e8e4ac28a88b1e69de26e653582845d3",
+  "question": "Postgres: what Play answers with when no database is set",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:42:11.339Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "examples-then-generated",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:59.176Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: examples, else generated."
+  }
+}

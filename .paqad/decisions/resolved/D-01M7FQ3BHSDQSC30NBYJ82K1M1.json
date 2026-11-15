@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7FQ3BHSDQSC30NBYJ82K1M1",
+  "category": "intake.requirement",
+  "title": "Postgres: upper bounds on a statement's declared limits",
+  "context": "The chief settled that the build refuses a statement with no row, size or time limit. The live policy already bounds answers at live.maxAnswer (1 MiB default, at most 16 MiB) and live.timeout (30s default), and the build checks those bounds. What remains is whether the declared row limit has its own ceiling.",
+  "options": [
+    {
+      "option_key": "policy-bounds",
+      "label": "No separate row ceiling: the size limit must fit live.maxAnswer (at most 16 MiB) and the time limit must fit the live timeout bound",
+      "one_line_preview": "No separate row ceiling: the size limit must fit live.maxAnswer (at most 16 MiB) and the time limit must fit the live timeout bound",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "rows-10000",
+      "label": "Also cap declared row limits at 10,000",
+      "one_line_preview": "Also cap declared row limits at 10,000",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "rows-1000",
+      "label": "Also cap declared row limits at 1,000",
+      "one_line_preview": "Also cap declared row limits at 1,000",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "policy-bounds",
+  "created_at": "2026-11-15T13:42:11.769Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "No earlier answer sets a row ceiling for declared database statements; the live policy bounds cover size and time only."
+  },
+  "chosen": "policy-bounds",
+  "rationale": "Owner: policy bounds.",
+  "resolved_at": "2026-11-15T13:58:59.610Z",
+  "decision_id": "D-01M7FQ3BHSDQSC30NBYJ82K1M1",
+  "fingerprint": "sha256:8f764d5b565ea2e5da02df04de3bf253e67ae784d6b8d6f0002e5cf92acc4478",
+  "question": "Postgres: upper bounds on a statement's declared limits",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:42:11.769Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "policy-bounds",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:59.610Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: policy bounds."
+  }
+}

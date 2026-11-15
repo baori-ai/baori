@@ -37,11 +37,13 @@ type Delivery struct {
 	Request *http.Request
 }
 
-// Received is the door's answer to a delivery. A status of 0 lets it start a run, or answer Slack's challenge.
+// Received is the door's answer to a delivery. A status of 0 lets it start a run, answer Slack's challenge, or answer
+// a delivery it drops, saying why.
 type Received struct {
 	Verdict
 	Reason     string
 	Challenge  string
+	Dropped    string
 	DeliveryID string
 	Input      any
 }
@@ -134,6 +136,9 @@ func verified(delivery Delivery) Received {
 	if signed.Scheme == signing.SchemeSlack && fields["type"] == "url_verification" {
 		challenge, _ := fields["challenge"].(string)
 		return Received{Challenge: challenge}
+	}
+	if signed.Scheme == signing.SchemeGitHub {
+		return gitHub(delivery, fields, input)
 	}
 	id := delivery.Header.Get(signed.DeliveryID.Header)
 	if signed.DeliveryID.Field != "" {

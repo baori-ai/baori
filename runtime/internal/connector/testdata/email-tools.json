@@ -1,0 +1,260 @@
+{
+  "format": 1,
+  "tools": {
+    "mail/read-mail": {
+      "connection": "mail",
+      "source": "package",
+      "access": "read",
+      "description": "Read one message's headers and decoded plain text, without marking it seen.",
+      "input": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,9}$",
+            "examples": [
+              "1"
+            ],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "truncated"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "from": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "to": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "cc": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "subject": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "date": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "text": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "truncated": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/messages/{id}",
+      "hash": "sha256:ea82e1f3cb49b90afeb6e87a0e51295807c45637ad66afc86903b72c0181404f",
+      "request": {
+        "refused": "its description names no https server for the guard to call"
+      }
+    },
+    "mail/search-mail": {
+      "connection": "mail",
+      "source": "package",
+      "access": "read",
+      "description": "List the newest messages in the inbox that match plain fields, read-only.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "maxLength": 254,
+            "description": "Messages whose From holds these words.",
+            "dataClass": "personal",
+            "const": "sales@example.com",
+            "default": "sales@example.com"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Messages whose Subject holds these words.",
+            "dataClass": "personal"
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "description": "Messages on or after this day.",
+            "dataClass": "internal"
+          },
+          "before": {
+            "type": "string",
+            "format": "date",
+            "description": "Messages before this day.",
+            "dataClass": "internal"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 10,
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The message's IMAP UID, what read-mail takes.",
+                  "dataClass": "internal"
+                },
+                "from": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "subject": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "date": {
+                  "type": "string",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/messages",
+      "hash": "sha256:cba19aa4dfa4c0a416f9b0be1b360fec775b4117b0f17effc6ac7bee1e2a4428",
+      "request": {
+        "refused": "its description names no https server for the guard to call"
+      }
+    },
+    "mail/send-mail": {
+      "connection": "mail",
+      "source": "package",
+      "access": "write",
+      "description": "Send one plain text message from the connection's fixed address.",
+      "input": {
+        "type": "object",
+        "required": [
+          "to",
+          "subject",
+          "body"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The connection's fixed sender. The build fixes it; no caller can set another.",
+            "dataClass": "personal",
+            "const": "sales@example.com",
+            "default": "sales@example.com"
+          },
+          "to": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 254
+            },
+            "dataClass": "personal"
+          },
+          "cc": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 254
+            },
+            "dataClass": "personal"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "dataClass": "personal"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 100000,
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "id",
+          "from",
+          "to",
+          "subject",
+          "sentAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Message-ID.",
+            "dataClass": "internal"
+          },
+          "from": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "dataClass": "personal"
+          },
+          "subject": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/messages",
+      "hash": "sha256:bea17f1c334597b0327d32e9102d95f9fef84f8ee52f66fe89e2890a24bd3f99",
+      "request": {
+        "refused": "its description names no https server for the guard to call"
+      }
+    }
+  }
+}

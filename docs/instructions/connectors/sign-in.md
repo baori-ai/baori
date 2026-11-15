@@ -8,15 +8,15 @@ A package declares a `person` sign-in in its `baori` block: the authorize and to
 
 ```ts
 calendar: {
-  driver: 'calendar',
-  clientId: env('CALENDAR_CLIENT_ID'),
-  clientSecret: env('CALENDAR_CLIENT_SECRET'),
+  driver: 'google-workspace',
+  clientId: env('GOOGLE_WORKSPACE_CLIENT_ID'),
+  clientSecret: env('GOOGLE_WORKSPACE_CLIENT_SECRET'),
 },
 ```
 
 A package whose vendor gives each account its own host, as Zendesk does, declares `siteHost` (such as `.zendesk.com`), leaves `hosts` empty and writes its server and sign-in addresses with `{site}`, such as `https://{site}/oauth/tokens`. The connection names the account's host as `site`: one DNS label of lowercase letters, digits and hyphens followed by the `siteHost` ending. `baori build` refuses any other site, fills `{site}` into the server and the authorize, token and revoke addresses, and declares that one host, so the compiled connection holds plain https addresses and the guard never sees `{site}`.
 
-A token request carries the declared scopes only for a package that opts in with `signIn.tokenScope: true`: the guard then sends them, space-joined, as the `scope` field of the code exchange and of each refresh. Zendesk sets it; Google Drive, Notion and the calendar fixture do not, and send what they sent before. A vendor with no RFC 7009 revoke address may declare `revokeMethod: "DELETE"`, and the guard sends the current access token to the revoke address by DELETE instead of posting the refresh token.
+A token request carries the declared scopes only for a package that opts in with `signIn.tokenScope: true`: the guard then sends them, space-joined, as the `scope` field of the code exchange and of each refresh. Zendesk sets it; Google Drive, Notion and Google Workspace do not, and send what they sent before. A vendor with no RFC 7009 revoke address may declare `revokeMethod: "DELETE"`, and the guard sends the current access token to the revoke address by DELETE instead of posting the refresh token.
 
 A vendor that replaces the refresh token on every renewal declares `signIn.rotatesRefresh: true`. When a renewal of such a sign-in runs out of time, its answer may have spent the old refresh token, so the guard marks the sign-in as needing sign-in again and the call names the sign-in address. Zendesk sets it. For any other sign-in, a renewal that runs out of time refuses the call with a try-again sentence and keeps the sign-in.
 
@@ -69,7 +69,7 @@ export default {
 }
 ```
 
-A run with no person is refused with `connector-fake-sign-in`. Live, a run with no person on a connection that belongs to the end user, such as a run with no key, a system run or a dev run, is refused with a sentence that says the run has no person, and no link is minted. The Acme Shop calendar demo in `examples/acme-shop/tests/support/fixtures/calendar` reads the calendar for two people, and each sees only their own. `test/connection-sign-in-demo.test.ts` runs it end to end: a guard on fakes with two named keys, `baori connect --as` for each person while the guard runs, a sign-in on the guard's own pages, a run with each key, and the owner's withdrawal through the running guard. On fakes the guard does not yet check the sign-in row before the fake answers ([TD-01M7DT9GQFVQ4HXAY0FJPSEJ68](../tech-debt/TD-01M7DT9GQFVQ4HXAY0FJPSEJ68.md)).
+A run with no person is refused with `connector-fake-sign-in`. Live, a run with no person on a connection that belongs to the end user, such as a run with no key, a system run or a dev run, is refused with a sentence that says the run has no person, and no link is minted. The Acme Shop calendar demo in `examples/acme-shop/tests/support/fixtures/calendar` runs on `@baori/connector-google-workspace` and reads the calendar for two people, and each sees only their own. `test/connection-sign-in-demo.test.ts` runs it end to end: a guard on fakes with two named keys, `baori connect --as` for each person while the guard runs, a sign-in on the guard's own pages, a run with each key, and the owner's withdrawal through the running guard. On fakes the guard does not yet check the sign-in row before the fake answers ([TD-01M7DT9GQFVQ4HXAY0FJPSEJ68](../tech-debt/TD-01M7DT9GQFVQ4HXAY0FJPSEJ68.md)).
 
 ## What the owner and Egret see
 

@@ -30,11 +30,19 @@
       "description": "One named, configured instance of a driver.",
       "if": {
         "required": ["endUser"],
-        "properties": { "endUser": { "const": true } }
+        "properties": {
+          "endUser": {
+            "const": true
+          }
+        }
       },
       "then": {
         "required": ["signIn"],
-        "properties": { "signIn": { "$ref": "#/$defs/personSignIn" } }
+        "properties": {
+          "signIn": {
+            "$ref": "#/$defs/personSignIn"
+          }
+        }
       },
       "properties": {
         "driver": {
@@ -91,6 +99,12 @@
         },
         "live": {
           "$ref": "#/$defs/livePolicy"
+        },
+        "mail": {
+          "$ref": "#/$defs/connectionMail"
+        },
+        "postgres": {
+          "$ref": "#/$defs/connectionPostgres"
         }
       }
     },
@@ -136,7 +150,7 @@
       "properties": {
         "scheme": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3"]
+          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github"]
         },
         "secret": {
           "type": "string",
@@ -160,6 +174,9 @@
         "encoding": {
           "type": "string",
           "enum": ["hex", "base64"]
+        },
+        "listed": {
+          "$ref": "#/$defs/signingListed"
         }
       }
     },
@@ -286,8 +303,16 @@
           "type": "string",
           "enum": ["POST", "DELETE"]
         },
+        "revokeAuth": {
+          "type": "string",
+          "enum": ["client-basic"]
+        },
         "tokenScope": {
           "type": "boolean"
+        },
+        "grantedScope": {
+          "type": "string",
+          "enum": ["space", "comma"]
         },
         "rotatesRefresh": {
           "type": "boolean"
@@ -307,7 +332,11 @@
       "description": "A sign-in a person gives, the only kind a connection that belongs to the end user may have.",
       "$ref": "#/$defs/connectionSignIn",
       "type": "object",
-      "properties": { "kind": { "const": "person" } },
+      "properties": {
+        "kind": {
+          "const": "person"
+        }
+      },
       "additionalProperties": {}
     },
     "connectionSource": {
@@ -418,6 +447,83 @@
         "server": {
           "type": "string",
           "pattern": "^https://[a-z0-9][a-z0-9.-]*$"
+        }
+      }
+    },
+    "signingListed": {
+      "type": "object",
+      "required": ["field", "values"],
+      "additionalProperties": false,
+      "description": "The values a signed delivery's event must name in its field, or it is answered and starts nothing.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$"
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "connectionMail": {
+      "type": "object",
+      "required": ["smtp", "imap", "from"],
+      "additionalProperties": false,
+      "description": "The mail endpoints of a mail package connection: the SMTP server it sends through and the IMAP server it reads, each a host, a port and a TLS mode, implicit TLS or a STARTTLS upgrade that must complete, and the one fixed From address. The username and password are read through env() only.",
+      "properties": {
+        "smtp": {
+          "$ref": "#/$defs/mailEndpoint"
+        },
+        "imap": {
+          "$ref": "#/$defs/mailEndpoint"
+        },
+        "from": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        }
+      }
+    },
+    "mailEndpoint": {
+      "type": "object",
+      "required": ["host", "port", "tls"],
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "tls": {
+          "type": "string",
+          "enum": ["implicit", "starttls"]
+        }
+      }
+    },
+    "connectionPostgres": {
+      "type": "object",
+      "required": ["host", "port"],
+      "additionalProperties": false,
+      "description": "The one database a postgres connection with statements reaches: the host and the port its url must name. The fence dials only this host and port, at any address it answers, public, private or this machine. The url, with its password, is read through env() only.",
+      "properties": {
+        "host": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.:-]*$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
         }
       }
     }

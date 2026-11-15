@@ -83,6 +83,9 @@
         },
         "request": {
           "$ref": "#/$defs/request"
+        },
+        "statement": {
+          "$ref": "#/$defs/statement"
         }
       }
     },
@@ -99,11 +102,39 @@
             "enum": ["path", "query"]
           }
         },
+        "allowed": {
+          "type": "object",
+          "required": ["fields", "separator", "values"],
+          "additionalProperties": false,
+          "description": "The only values the named input fields, joined by the separator, may hold, checked before any request: a connection's allow list.",
+          "properties": {
+            "fields": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+              }
+            },
+            "separator": {
+              "type": "string",
+              "enum": ["/"]
+            },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "maxLength": 200
+              }
+            }
+          }
+        },
         "compose": {
           "type": "object",
-          "required": ["param", "first", "terms"],
+          "required": ["param", "terms"],
           "additionalProperties": false,
-          "description": "A query parameter the guard assembles from plain input fields: the fixed first term, then each given field after its prefix, as its own term.",
+          "description": "A query parameter the guard assembles from plain input fields: the fixed terms, the fixed first term when one is named, then each given field after its prefix, as its own term.",
           "properties": {
             "param": {
               "type": "string",
@@ -118,6 +149,15 @@
               "additionalProperties": {
                 "type": "string",
                 "pattern": "^([a-z_]+[:<>])?$"
+              }
+            },
+            "fixed": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z_]+:[A-Za-z0-9._/-]+$",
+                "maxLength": 200
               }
             }
           }
@@ -145,6 +185,16 @@
             "field": {
               "type": "string",
               "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "alphabet": {
+              "const": "base32hex",
+              "description": "Only lowercase a to v and digits of the operation id are sent in the field."
+            },
+            "duplicate": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 499,
+              "description": "The status the far side answers for a key used already: the write was made already."
             }
           }
         },
@@ -176,12 +226,114 @@
             }
           }
         },
+        "server": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9][a-z0-9.-]*$",
+          "description": "The server the operation names for itself, used instead of the connection's server. Its host is one the package declares."
+        },
+        "message": {
+          "type": "object",
+          "required": ["kind", "field"],
+          "additionalProperties": false,
+          "description": "A mail tool whose message the guard writes from the structured input and sends base64url in field, or reads from field into headers and plain text. sender is the address that answers the signed-in account's own address in its field.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["compose", "read"]
+            },
+            "field": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "sender": {
+              "type": "object",
+              "required": ["address", "field"],
+              "additionalProperties": false,
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "pattern": "^https://[a-z0-9][a-z0-9.-]*/[A-Za-z0-9._~/-]*$"
+                },
+                "field": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                }
+              }
+            }
+          }
+        },
         "refused": {
           "type": "string",
           "minLength": 1,
           "description": "The one reason the guard cannot call the tool live, such as a header parameter. A live run refuses it with this sentence."
         }
       }
+    },
+    "statement": {
+      "type": "object",
+      "required": ["sql", "params", "maxRows", "maxBytes", "timeout", "columns"],
+      "additionalProperties": false,
+      "description": "For a tool of a postgres connection, the one statement it runs: its fixed SQL, its parameters bound in order as $1, $2 and on, its limits and the type of each column it returns. A read runs in a READ ONLY transaction that is always rolled back.",
+      "properties": {
+        "sql": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65536
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "type"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][A-Za-z0-9]*$"
+              },
+              "type": {
+                "$ref": "#/$defs/sqlType"
+              }
+            }
+          }
+        },
+        "maxRows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300000,
+          "description": "The time limit of one call in milliseconds, set with SET LOCAL so it never carries over."
+        },
+        "columns": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/sqlType"
+          }
+        }
+      }
+    },
+    "sqlType": {
+      "type": "string",
+      "enum": [
+        "text",
+        "integer",
+        "bigint",
+        "numeric",
+        "boolean",
+        "date",
+        "timestamptz",
+        "uuid",
+        "jsonb"
+      ],
+      "description": "The Postgres type of a statement parameter or column."
     }
   }
 }

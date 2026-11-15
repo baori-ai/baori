@@ -48,5 +48,8 @@ export function compileStore(declared: unknown, connections: Connections): Store
   if (found.driver !== 'postgres') {
     throw storeBadEntry(`names ${connection}, whose driver is ${found.driver}, not postgres`)
   }
+  if (found.settings.statements !== undefined) {
+    throw storeBadEntry(`names ${connection}, which declares statements, so it is no store`)
+  }
   return { store: storeFormat, connection }
 }

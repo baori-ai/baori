@@ -37,6 +37,8 @@ type OAuthScript struct {
 	RequireScope bool
 	// InvalidScope answers every token request 400 invalid_scope.
 	InvalidScope bool
+	// CommaScope writes the granted scopes comma-separated, as GitHub's token answer does.
+	CommaScope bool
 }
 
 // OAuth is a fixture vendor with an authorize, token and revoke address and an API that answers only a token it gave.
@@ -87,6 +89,9 @@ func NewOAuth(hosts ...string) *OAuth {
 	mux.HandleFunc("POST /oauth/{family}/token", o.token)
 	mux.HandleFunc("POST /oauth/{family}/token/revoke", o.revoke)
 	mux.HandleFunc("DELETE /api/v2/oauth/tokens/current", o.revokeCurrent)
+	mux.HandleFunc("GET /login/oauth/authorize", o.authorize)
+	mux.HandleFunc("POST /login/oauth/access_token", o.token)
+	mux.HandleFunc("DELETE /applications/{client}/grant", o.revokeGrant)
 	mux.HandleFunc("/", o.api)
 	o.server = &http.Server{
 		Handler: mux, ReadHeaderTimeout: time.Minute,

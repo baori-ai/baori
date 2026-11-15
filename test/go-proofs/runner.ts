@@ -77,8 +77,8 @@ export function goProof(...proving: readonly string[]): () => Promise<void> {
 }
 
 /**
- * Like goProof, for Postgres proofs that are opt-in: a Go test under a postgres package may report
- * itself skipped, never passed, when BAORI_STORE_POSTGRES_URL names no server. A name starting
+ * Like goProof, for Postgres proofs that are opt-in: a Go test under a postgres or statements
+ * package may report itself skipped, never passed, when BAORI_STORE_POSTGRES_URL names no server. A name starting
  * with ? may skip on a named server too: it needs the server with or without the vector
  * extension, and one server has only one of the two.
  */
@@ -92,7 +92,8 @@ export function optInProof(...proving: readonly string[]): () => Promise<void> {
     for (const name of proving) {
       const outcome = found.get(bare(name))
       const either = name.startsWith('?')
-      const skippable = name.includes('/postgres/') && (!server || either) && outcome === 'skip'
+      const optIn = /\/(postgres|statements)\//u.test(name)
+      const skippable = optIn && (!server || either) && outcome === 'skip'
       assert.ok(outcome === 'pass' || skippable, `${name} ${outcome ?? 'did not run'}`)
     }
   }

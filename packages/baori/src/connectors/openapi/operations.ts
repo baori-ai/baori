@@ -41,26 +41,39 @@ export interface Operation {
   readonly path: string
   readonly shared: unknown
   readonly body: Json
+  /** The servers the operation or its path names for itself, which a package tool may use. */
+  readonly servers: unknown
+}
+
+interface Place {
+  readonly item: Json
+  readonly path: string
+}
+
+function operationAt(spec: ApiSpec, { item, path }: Place, method: string): Operation | undefined {
+  const body = item[method]
+  if (!isObject(body)) return undefined
+  const id = typeof body.operationId === 'string' ? body.operationId : ''
+  const shown = id === '' ? `${method.toUpperCase()} ${path}` : id
+  const name = kebab(id === '' ? `${method} ${path}` : id)
+  if (!TOOL.test(name)) throw operationNoName(spec.connection, shown)
+  const servers = body.servers ?? item.servers
+  const shared = item.parameters
+  return { shown, name, method: method.toUpperCase(), path, shared, body, servers }
 }
 
 /** Every operation of a description, by path and then in the fixed order of the methods. */
 export function operationsOf(spec: ApiSpec): Operation[] {
   const paths = isObject(spec.document.paths) ? spec.document.paths : {}
-  const found: Operation[] = []
-  for (const path of Object.keys(paths).sort()) {
-    const item = spec.whole(paths[path])
-    if (!isObject(item)) continue
-    for (const method of METHODS) {
-      const body = item[method]
-      if (!isObject(body)) continue
-      const id = typeof body.operationId === 'string' ? body.operationId : ''
-      const shown = id === '' ? `${method.toUpperCase()} ${path}` : id
-      const name = kebab(id === '' ? `${method} ${path}` : id)
-      if (!TOOL.test(name)) throw operationNoName(spec.connection, shown)
-      found.push({ shown, name, method: method.toUpperCase(), path, shared: item.parameters, body })
-    }
-  }
-  return found
+  return Object.keys(paths)
+    .sort()
+    .flatMap((path) => {
+      const item = spec.whole(paths[path])
+      if (!isObject(item)) return []
+      return METHODS.map((method) => operationAt(spec, { item, path }, method)).filter(
+        (found): found is Operation => found !== undefined,
+      )
+    })
 }
 
 /** What a connection says about its operations: which to leave out and which to rename. */

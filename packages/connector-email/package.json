@@ -1,0 +1,96 @@
+{
+  "name": "@baori/connector-email",
+  "version": "0.1.0",
+  "description": "The email connector for Baori: send-mail over SMTP and search-mail and read-mail over IMAP, both over TLS, its settings and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "email",
+    "transport": "mail",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [],
+    "hosts": [],
+    "scopes": [],
+    "version": "rfc5321-rfc9051",
+    "tools": {
+      "send-mail": {
+        "operation": "sendMail",
+        "access": "write",
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "from": "personal",
+          "to": "personal",
+          "cc": "personal",
+          "subject": "personal",
+          "body": "personal",
+          "id": "internal",
+          "sentAt": "internal"
+        }
+      },
+      "search-mail": {
+        "operation": "searchMail",
+        "access": "read",
+        "fields": {
+          "from": "personal",
+          "subject": "personal",
+          "since": "internal",
+          "before": "internal",
+          "limit": "internal",
+          "messages": "personal",
+          "id": "internal",
+          "date": "internal"
+        }
+      },
+      "read-mail": {
+        "operation": "readMail",
+        "access": "read",
+        "fields": {
+          "id": "internal",
+          "from": "personal",
+          "to": "personal",
+          "cc": "personal",
+          "subject": "personal",
+          "date": "internal",
+          "text": "personal",
+          "truncated": "internal"
+        }
+      }
+    }
+  }
+}

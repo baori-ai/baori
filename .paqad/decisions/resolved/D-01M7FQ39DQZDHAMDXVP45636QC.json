@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7FQ39DQZDHAMDXVP45636QC",
+  "category": "intake.requirement",
+  "title": "Email: accept STARTTLS servers as well as implicit TLS",
+  "context": "TLS is required. RFC 8314 says clients SHOULD support both STARTTLS on port 587 and implicit TLS on 465 (and 993 for IMAP), with no significant security difference when both sides require TLS, and prefers implicit TLS over time. Many company mail servers still only offer STARTTLS. Go's net/smtp SendMail upgrades only if possible, so it is not used as-is either way. The integration architect and security auditor accept STARTTLS that refuses when the upgrade does not complete.",
+  "options": [
+    {
+      "option_key": "both-strict",
+      "label": "Accept implicit TLS and STARTTLS; refuse any server that does not complete the upgrade, with certificate checks; plaintext and opportunistic upgrade refused",
+      "one_line_preview": "Accept implicit TLS and STARTTLS; refuse any server that does not complete the upgrade, with certificate checks; plaintext and opportunistic upgrade refused",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "implicit-only",
+      "label": "Accept only implicit TLS (465 for SMTP, 993 for IMAP)",
+      "one_line_preview": "Accept only implicit TLS (465 for SMTP, 993 for IMAP)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "both-strict",
+  "created_at": "2026-11-15T13:42:09.592Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "No earlier answer covers mail transport security."
+  },
+  "chosen": "both-strict",
+  "rationale": "Owner: both, strict.",
+  "resolved_at": "2026-11-15T13:58:57.446Z",
+  "decision_id": "D-01M7FQ39DQZDHAMDXVP45636QC",
+  "fingerprint": "sha256:d6b4154948a5dd9ac09ab1bcb75ec84d703b8dfd6ea3b4cdc4b25e2105614c8d",
+  "question": "Email: accept STARTTLS servers as well as implicit TLS",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:42:09.592Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "both-strict",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:57.446Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: both, strict."
+  }
+}

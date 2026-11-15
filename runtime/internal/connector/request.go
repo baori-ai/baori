@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector/vendorwire"
 )
 
 // withFixed adds each input field whose schema holds one const value, such as alt=media on a download, so a package
@@ -33,13 +34,16 @@ func withFixed(input json.RawMessage, given map[string]any) map[string]any {
 	return filled
 }
 
-// composed assembles a query parameter from plain fields: the fixed first term, then each given field after its
-// prefix, in the order of the field names. The fields leave the plain query.
+// composed assembles a query parameter from plain fields: the fixed terms, the fixed first term when one is named,
+// then each given field after its prefix, in the order of the field names. The fields leave the plain query.
 func composed(compose *connections.Compose, query map[string]any) map[string]any {
 	if compose == nil {
 		return query
 	}
-	terms, rest := []string{compose.First}, map[string]any{}
+	terms, rest := slices.Clone(compose.Fixed), map[string]any{}
+	if compose.First != "" {
+		terms = append(terms, compose.First)
+	}
 	for name, value := range query {
 		if _, ok := compose.Terms[name]; !ok {
 			rest[name] = value
@@ -226,7 +230,7 @@ func outboundOf(server string, tool connections.Tool, key string, input map[stri
 	made := outbound{method: tool.Method, headers: map[string]string{}}
 	if operation != "" && request.Idempotency != nil && request.Idempotency.Field != "" &&
 		request.Body != connections.BodyNone {
-		rest[request.Idempotency.Field] = operation
+		rest[request.Idempotency.Field] = vendorwire.KeyOf(request.Idempotency, operation)
 	}
 	address, err := addressOf(server, tool.Path, path, query)
 	if err != nil {

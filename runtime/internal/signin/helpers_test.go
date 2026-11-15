@@ -67,7 +67,7 @@ func personSignIn() *connections.SignIn {
 func table() *connections.Table {
 	env := []connections.EnvKey{{Setting: "clientId", Key: "CAL_ID"}, {Setting: "clientSecret", Key: "CAL_SECRET"}}
 	return &connections.Table{Format: 1, Connections: map[string]connections.Connection{
-		calendar: {Driver: "calendar", Env: env, Hosts: []string{vendorHost}, SignIn: personSignIn(), EndUser: true},
+		calendar: {Driver: "google-workspace", Env: env, Hosts: []string{vendorHost}, SignIn: personSignIn(), EndUser: true},
 		drive:    {Driver: "drive", Env: env, Hosts: []string{vendorHost}, SignIn: personSignIn()},
 		"keyed":  {Driver: "keyed", Hosts: []string{vendorHost}},
 	}}

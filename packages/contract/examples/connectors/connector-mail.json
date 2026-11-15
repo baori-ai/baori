@@ -1,0 +1,25 @@
+{
+  "driver": "mail",
+  "kind": "connector",
+  "env": ["MAIL_CLIENT_ID", "MAIL_CLIENT_SECRET"],
+  "hosts": ["mail.example.com"],
+  "scopes": ["mail.send"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "tools": {
+    "send-message": {
+      "operation": "sendMessage",
+      "access": "write",
+      "scopes": ["mail.send"],
+      "idempotency": { "accepted": true, "field": "id", "alphabet": "base32hex", "duplicate": 409 },
+      "message": {
+        "kind": "compose",
+        "field": "raw",
+        "sender": { "operation": "getProfile", "field": "emailAddress" }
+      },
+      "fields": { "to": "personal", "subject": "personal", "body": "personal", "id": "internal" }
+    }
+  }
+}

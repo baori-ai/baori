@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7FQ3APTY5779XJZKKEY2SM0",
+  "category": "intake.requirement",
+  "title": "Postgres: the driver name beside the store's built-in postgres",
+  "context": "The store already has a built-in driver named postgres. A package driver also named postgres would overwrite it in any project that installs @baori/connector-postgres. The plan keeps one name and tells them apart by whether the connection declares statements; a distinct name avoids the overlap but breaks the package-name convention.",
+  "options": [
+    {
+      "option_key": "one-name",
+      "label": "Keep the name postgres: a connection that declares statements is the connector, one without stays the store; a build test proves both in one project",
+      "one_line_preview": "Keep the name postgres: a connection that declares statements is the connector, one without stays the store; a build test proves both in one project",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "distinct-name",
+      "label": "Give the connector its own driver name (postgres-statements)",
+      "one_line_preview": "Give the connector its own driver name (postgres-statements)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "one-name",
+  "created_at": "2026-11-15T13:42:10.907Z",
+  "status": "resolved",
+  "change": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 53,
+    "none_reason": "D-01M7AB4AMH9QM5VHAHWEEE9YNB settles shared databases for the store drivers, not a connector driver name clash."
+  },
+  "chosen": "one-name",
+  "rationale": "Owner: one name.",
+  "resolved_at": "2026-11-15T13:58:58.734Z",
+  "decision_id": "D-01M7FQ3APTY5779XJZKKEY2SM0",
+  "fingerprint": "sha256:9eb0a02eab707bad91f043998cffc7e6cbd2e18b5319dae677aa611a1a22b69f",
+  "question": "Postgres: the driver name beside the store's built-in postgres",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7FNVXX9PZ0JY5V5HEAVN32H",
+  "ttl_until": "2026-11-29T13:42:10.907Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "one-name",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T13:58:58.734Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: one name."
+  }
+}
