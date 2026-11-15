@@ -8,7 +8,13 @@ type Key = NonNullable<Request['idempotency']>
 function keyOf(idempotency: Declared['idempotency']): Key | undefined {
   if (idempotency?.accepted !== true) return undefined
   if (idempotency.header !== undefined) return { header: idempotency.header }
-  return idempotency.field === undefined ? undefined : { field: idempotency.field }
+  if (idempotency.field === undefined) return undefined
+  const { field, alphabet, duplicate } = idempotency
+  return {
+    field,
+    ...(alphabet !== undefined && { alphabet }),
+    ...(duplicate !== undefined && { duplicate }),
+  }
 }
 
 /**

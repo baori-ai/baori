@@ -76,6 +76,28 @@ type Request struct {
 	Failed      *Failed           `json:"failed,omitempty"`
 	Refused     string            `json:"refused,omitempty"`
 	Compose     *Compose          `json:"compose,omitempty"`
+	Server      string            `json:"server,omitempty"`
+	Message     *Message          `json:"message,omitempty"`
+}
+
+// The kinds of a mail tool's message.
+const (
+	MessageCompose = "compose"
+	MessageRead    = "read"
+)
+
+// Message is a mail tool whose message the guard writes from the structured input and sends base64url in Field, or
+// reads from Field into its headers and plain text. Sender answers the signed-in account's own address.
+type Message struct {
+	Kind   string  `json:"kind"`
+	Field  string  `json:"field"`
+	Sender *Sender `json:"sender,omitempty"`
+}
+
+// Sender is the address that answers the signed-in account's own address in its field.
+type Sender struct {
+	Address string `json:"address"`
+	Field   string `json:"field"`
 }
 
 // Compose is a query parameter the guard assembles from plain input fields: the fixed first term, then each given
@@ -86,10 +108,13 @@ type Compose struct {
 	Terms map[string]string `json:"terms"`
 }
 
-// Idempotency names where a write sends the operation id as the vendor's idempotency key.
+// Idempotency names where a write sends the operation id as the vendor's idempotency key, the only characters the
+// field takes, and the status the vendor answers for a key used already.
 type Idempotency struct {
-	Header string `json:"header,omitempty"`
-	Field  string `json:"field,omitempty"`
+	Header    string `json:"header,omitempty"`
+	Field     string `json:"field,omitempty"`
+	Alphabet  string `json:"alphabet,omitempty"`
+	Duplicate int    `json:"duplicate,omitempty"`
 }
 
 // Failed names the answer that is a stated failure: its top-level field equal to a value, its reason in another.
