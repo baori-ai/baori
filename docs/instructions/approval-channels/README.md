@@ -1,4 +1,4 @@
-# Approval channels: answering an approval in Slack
+# Approval channels: answering an approval in Slack or Teams
 
 An approval can ask its people in Slack as well as in the console. The card is posted by your guard through your own Slack app; Egret never sends or sees it. A channel is a surface, never an authority: Slack carries the question and the answer, and the guard's approval rules decide, exactly as they do for an answer in the console.
 
@@ -72,6 +72,32 @@ On fakes the Slack fake records every card, update and thread reply, and `POST /
 
 Cards are posted away from the run lock, in order for each approval, and a card's `notify.sent` event is recorded once its post finishes, so it can land after other events of the run, though never after `RUN_FINISHED`: a card that changes once its run has ended keeps that state in its own record only. Shutting the guard down stops a stalled post.
 
+## Microsoft Teams
+
+Teams is the second channel on the same driver interface, from `@baori/connector-teams`, through your own Azure bot. The card content and the change form come from the same code as Slack's, so they show the same values, risk, approvers and deadline, and the form holds exactly the `canChange` fields. Every answer goes through the same check as Slack and the console. Proven on the Teams fake; the live check waits for a tenant and a bot.
+
+```ts
+import { defineConnections, env } from 'baori'
+
+export const connections = defineConnections({
+  teams: {
+    driver: 'teams',
+    tenant: env('TEAMS_TENANT_ID'),
+    clientId: env('TEAMS_APP_ID'),
+    clientSecret: env('TEAMS_APP_PASSWORD'),
+  },
+})
+```
+
+An approval names the channel's conversation id, as `teams: '19:...@thread.tacv2'`, and `config/approvers.ts` maps each person to their Microsoft directory object id, a lowercase GUID, under the connection's name. Set the bot's messaging endpoint to `https://<your guard>/webhooks/teams/answers`.
+
+What differs from Slack, and why:
+
+- **The check.** Each answer carries a Bot Framework token, checked against Microsoft's published keys fetched through the connection's fence: the signature, a key endorsed for Teams, the issuer, the audience equal to `TEAMS_APP_ID`, the time window and the reply address the token names. A token that fails is refused with 401 and nothing else happens.
+- **The tenant.** A press from another tenant than `TEAMS_TENANT_ID` is refused and recorded as `other-tenant`, since one bot can serve many tenants.
+- **The reply address.** An activity whose reply address is outside the package's hosts is refused with 403, and no call is made.
+- **The replies.** Teams waits on each press for its answer, so the guard answers it at once: the change form opens as that answer, and a refusal is shown in it to the person who pressed only. Closing the form sends Teams nothing, so no answer is recorded and the approval stays open until its deadline. Refuse has no confirm step, as Teams' card buttons have none.
+
 ## Not built yet
 
-The Teams driver is the next one on the same interface. Re-confirming who answers a high-risk approval waits for the sign-in package, and the console's answers stay unverified names until then.
+Re-confirming who answers a high-risk approval waits for the sign-in package, and the console's answers stay unverified names until then.
