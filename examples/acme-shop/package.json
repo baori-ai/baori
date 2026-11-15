@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@baori/connector-slack": "*",
+    "@baori/connector-zendesk": "*",
     "@baori/model-anthropic": "*",
     "baori": "*",
     "zod": "^4.6.0"
