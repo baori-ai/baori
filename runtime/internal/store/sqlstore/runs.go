@@ -230,9 +230,16 @@ func (s *Store) searchDB() runsearch.DB {
 	return runsearch.DB{Query: s.db, Rewrite: s.q}
 }
 
-// SearchRuns gives one page of the matching runs from the runs columns, newest first.
+// SearchRuns gives one page of the matching runs from the runs columns, newest first, marked filling while runs
+// stored before version 6 are still waiting for the background fill.
 func (s *Store) SearchRuns(q store.RunQuery) (store.RunPage, error) {
-	return s.searchDB().Page(s.ctx(), q)
+	page, err := s.searchDB().Page(s.ctx(), q)
+	if err != nil {
+		return page, err
+	}
+	left, err := s.searchDB().Unfilled(s.ctx(), 1)
+	page.Filling = len(left) > 0
+	return page, err
 }
 
 // RunCodes lists the error codes the runs ended with, with their counts.
