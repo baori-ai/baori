@@ -1216,6 +1216,7 @@ export interface Route {
   rateLimit?: RateLimit
   schedule?: Schedule
   signing?: RouteSigning
+  events?: RouteEvents
   /**
    * How many seconds a repeated call or delivery answers the run it first started. The guard keeps 3 days when a route states none.
    */
@@ -1318,6 +1319,47 @@ export interface SigningListed {
    * @minItems 1
    */
   values: [string, ...string[]]
+}
+/**
+ * How the guard splits a verified delivery into events, and the events this route subscribes to.
+ */
+export interface RouteEvents {
+  type: EventType
+  id: DeliveryId
+  occurredAt?: EventTime
+  /**
+   * The events this route subscribes to with .on, by name, each with the shape its connector declares. Each matching event starts one run of the agent.
+   */
+  on: {
+    [k: string]: EventShape
+  }
+}
+/**
+ * Where an event names its type: a top-level field or a header, then an action field joined with a dot when one is named, with a prefix the vendor puts before every type taken off.
+ */
+export interface EventType {
+  field?: string
+  header?: string
+  action?: string
+  prefix?: string
+}
+/**
+ * The top-level field that says when the event happened, in milliseconds or seconds since 1970 or as an ISO 8601 time.
+ */
+export interface EventTime {
+  field: string
+  unit: 'ms' | 's' | 'iso'
+}
+/**
+ * The shape of one event as a JSON Schema object: the fields it must carry and what each holds. It never closes the object, so a field the vendor adds later still passes.
+ */
+export interface EventShape {
+  type: 'object'
+  description?: string
+  required: string[]
+  properties: {
+    [k: string]: {}
+  }
 }
 
 /**
@@ -1443,9 +1485,24 @@ export interface ConnectionSigning {
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
   listed?: SigningListed
+  events?: ConnectionEvents
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
+ */
+export interface ConnectionEvents {
+  type: EventType
+  id: DeliveryId
+  occurredAt?: EventTime
+  /**
+   * Every event the connection's package declares, by its name, with its shape.
+   */
+  emits: {
+    [k: string]: EventShape
+  }
+}
+/**
+ * Where an event names its type: a top-level field or a header, then an action field joined with a dot when one is named, with a prefix the vendor puts before every type taken off.
  */
 export interface ConnectionSignIn {
   kind: 'key' | 'person' | 'client-credentials'
@@ -2087,9 +2144,24 @@ export interface Webhook {
    * The top-level field of each event that names the vendor account it comes from. A connection of the package names its own account with the account setting, and an event from another account starts nothing.
    */
   account?: string
+  events?: ConnectorEvents
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
+ */
+export interface ConnectorEvents {
+  type: EventType
+  id: DeliveryId
+  occurredAt?: EventTime
+  /**
+   * Every event the package declares, by its name, with the shape its body must have. A shape refuses only a missing required field: the vendor's extra fields pass.
+   */
+  emits: {
+    [k: string]: EventShape
+  }
+}
+/**
+ * Where an event names its type: a top-level field or a header, then an action field joined with a dot when one is named, with a prefix the vendor puts before every type taken off.
  */
 export interface Approvals {
   /**

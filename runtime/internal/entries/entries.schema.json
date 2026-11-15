@@ -89,6 +89,9 @@
         "signing": {
           "$ref": "#/$defs/routeSigning"
         },
+        "events": {
+          "$ref": "#/$defs/routeEvents"
+        },
         "repeatWindow": {
           "type": "integer",
           "minimum": 60,
@@ -199,6 +202,103 @@
         "id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        }
+      }
+    },
+    "routeEvents": {
+      "type": "object",
+      "required": ["type", "id", "on"],
+      "additionalProperties": false,
+      "description": "How the guard splits a verified delivery into events, and the events this route subscribes to.",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/eventType"
+        },
+        "id": {
+          "$ref": "#/$defs/deliveryId"
+        },
+        "occurredAt": {
+          "$ref": "#/$defs/eventTime"
+        },
+        "on": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][A-Za-z0-9_]*(\\.[a-z][A-Za-z0-9_]*)*$",
+            "maxLength": 96
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/eventShape"
+          },
+          "description": "The events this route subscribes to with .on, by name, each with the shape its connector declares. Each matching event starts one run of the agent."
+        }
+      }
+    },
+    "eventType": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Where an event names its type: a top-level field or a header, then an action field joined with a dot when one is named, with a prefix the vendor puts before every type taken off.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "header": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+$"
+        },
+        "action": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "prefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "eventTime": {
+      "type": "object",
+      "required": ["field", "unit"],
+      "additionalProperties": false,
+      "description": "The top-level field that says when the event happened, in milliseconds or seconds since 1970 or as an ISO 8601 time.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["ms", "s", "iso"]
+        }
+      }
+    },
+    "eventShape": {
+      "type": "object",
+      "required": ["type", "required", "properties"],
+      "additionalProperties": false,
+      "description": "The shape of one event as a JSON Schema object: the fields it must carry and what each holds. It never closes the object, so a field the vendor adds later still passes.",
+      "properties": {
+        "type": {
+          "const": "object"
+        },
+        "description": {
+          "type": "string"
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
         }
       }
     },
