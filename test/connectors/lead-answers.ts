@@ -11,6 +11,8 @@ export const plantedLeads = {
   HUBSPOT_CLIENT_ID: 'planted-hubspot-client-id-5d2e',
   HUBSPOT_CLIENT_SECRET: 'planted-hubspot-client-secret-8a4f',
   ANTHROPIC_API_KEY: 'planted-anthropic-key-3c7b',
+  MAIL_USERNAME: 'planted-mail-username-6e1a',
+  MAIL_PASSWORD: 'planted-mail-password-9b4c',
 }
 
 /** A copy of the lead example built with the planted values in its environment, and what it printed. */

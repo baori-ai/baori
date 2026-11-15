@@ -22,7 +22,7 @@ npm run build
 5. A person approves the note. The approval shows the note body that says what was sent; a declined note leaves the mail sent once and saves no note, and the run says it stopped there.
 6. The note is saved on the contact in HubSpot, with exactly the body the person approved, dated when the lead came in, or when the mail was sent if the lead names no time.
 
-The mail send is a stand-in: `app/fakes/mail.ts` records each send in an outbox until the email connector lands, and the agent then sends through it unchanged.
+The mail send was a stand-in for the email connector; it now goes through `@baori/connector-email`, whose fake records each send in an outbox on fakes and whose live connection sends over SMTP with TLS from the one fixed address the approval shows.
 
 ## Run it
 

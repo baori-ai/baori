@@ -29,7 +29,7 @@ connections: [hubspot:read, hubspot:write, mail:write, anthropic:read]
 
 tools:
   hubspot/get-contact: read
-  send-follow-up-mail:
+  mail/send-mail:
     access: write
     approval: sendFollowUp
   hubspot/create-note:
