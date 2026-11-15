@@ -77,7 +77,7 @@ A tool declared read on an operation that writes stops a project's build. The bl
 
 ## Signing the events it sends
 
-A far side that sends events declares how it signs them, once, as data in a `webhook` block. It names a scheme the guard verifies (`stripe`, `slack`, `hmac-sha256` or `hubspot-v3`), the env key of the signing secret, also listed under `env`, and where a delivery carries its id. A vendor that posts events from many accounts to one address also names `account`, the top-level event field that names the account, such as `portalId`; a connection of the package then sets its own `account`, and an event from another account starts nothing:
+A far side that sends events declares how it signs them, once, as data in a `webhook` block. It names a scheme the guard verifies (`stripe`, `slack`, `hmac-sha256`, `hubspot-v3` or `github`), the env key of the signing secret, also listed under `env`, and where a delivery carries its id. A vendor that posts events from many accounts to one address also names `account`, the top-level event field that names the account, such as `portalId`; a connection of the package then sets its own `account`, and an event from another account starts nothing:
 
 ```json
 "webhook": { "signing": "stripe", "secret": "STRIPE_WEBHOOK_SECRET", "deliveryId": { "field": "id" } }

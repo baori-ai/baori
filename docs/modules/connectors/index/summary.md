@@ -1,6 +1,6 @@
 # Connectors
 
-**State:** built: eight first-party connector packages, each data only (a `baori` block, an API description and a fake), each passing the connector suite. **Code:** `packages/connector-stripe`, `packages/connector-slack`, `packages/connector-google-drive`, `packages/connector-notion`, `packages/connector-sharepoint`, `packages/connector-zendesk`, `packages/connector-hubspot` and `packages/connector-google-workspace`. How connector tools are named, granted, played and called live is on the [connectors instructions](../../../instructions/connectors/README.md); this module holds the packages themselves.
+**State:** built: nine first-party connector packages, each data only (a `baori` block, an API description and a fake), each passing the connector suite. **Code:** `packages/connector-stripe`, `packages/connector-slack`, `packages/connector-google-drive`, `packages/connector-notion`, `packages/connector-sharepoint`, `packages/connector-zendesk`, `packages/connector-hubspot`, `packages/connector-google-workspace` and `packages/connector-github`. How connector tools are named, granted, played and called live is on the [connectors instructions](../../../instructions/connectors/README.md); this module holds the packages themselves.
 
 ## What it is for
 
@@ -18,6 +18,7 @@ A connector package lets an agent use an outside tool without writing call code:
 | `@baori/connector-zendesk`          | Ticket reads, a typed ticket search, an internal note or public reply, and a status change, on a person's own sign-in    | [business](../features/zendesk/business.md), [technical](../features/zendesk/technical.md), [api](../features/zendesk/api.md)                            |
 | `@baori/connector-hubspot`          | Contact, deal and note reads, contact and deal updates, and a note saved on a contact or deal, on a person's own sign-in | [business](../features/hubspot/business.md), [technical](../features/hubspot/technical.md), [api](../features/hubspot/api.md)                            |
 | `@baori/connector-google-workspace` | Gmail search, read and send, and Calendar list and create, each on the end user's own sign-in                            | [business](../features/google-workspace/business.md), [technical](../features/google-workspace/technical.md), [api](../features/google-workspace/api.md) |
+| `@baori/connector-github`           | Issue and pull request reads, a composed search, a comment and a new issue, in the listed repositories                   | [business](../features/github/business.md), [technical](../features/github/technical.md), [api](../features/github/api.md)                               |
 
 ## Where it meets the other modules
 
