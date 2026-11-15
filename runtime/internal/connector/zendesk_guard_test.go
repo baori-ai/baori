@@ -2,6 +2,7 @@ package connector_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"slices"
 	"strings"
@@ -53,7 +54,7 @@ func TestAC28ARedirectOrANextPageLinkToAnotherHostIsNeverFollowed(t *testing.T) 
 	}
 }
 
-func TestAC9AC31ARefreshRotatesThroughTheLivePathAndNoTokenOrSecretReachesALogOrError(t *testing.T) {
+func TestAC9AC31ARefreshRotatesAndNoTokenSecretCodeOrStateReachesALogAnEventOrAnError(t *testing.T) {
 	z := newZendesk(t)
 	before := z.tokens.Secrets(zendeskName, memory.DefaultTenant, "ann")
 	z.api.Script(vendortest.Answer{Status: http.StatusUnauthorized, Body: `{"error":"invalid_token"}`},
@@ -74,10 +75,14 @@ func TestAC9AC31ARefreshRotatesThroughTheLivePathAndNoTokenOrSecretReachesALogOr
 	if err == nil {
 		t.Fatal("a refused renewal must fail the call")
 	}
-	said := err.Error() + z.logs.String()
-	for _, secret := range append(append(before, after...), zendeskSecret, "canary") {
+	recorded, _ := json.Marshal(z.events)
+	if !strings.Contains(string(recorded), "refresh-refused") || z.code == "" || z.state == "" {
+		t.Fatalf("the run recorded %s with code %q and state %q", recorded, z.code, z.state)
+	}
+	said := err.Error() + z.logs.String() + string(recorded)
+	for _, secret := range append(append(before, after...), zendeskSecret, z.code, z.state, "canary") {
 		if strings.Contains(said, secret) {
-			t.Fatalf("a token or secret reached a log or an error: %s", said)
+			t.Fatalf("a token, secret, code or state reached a log, an event or an error: %s", said)
 		}
 	}
 }
