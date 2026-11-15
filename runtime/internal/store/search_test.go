@@ -12,6 +12,7 @@ import (
 const (
 	stepFailed = "step-failed"
 	amountKey  = "amount"
+	euro       = "EUR"
 )
 
 func TestAC22ARunRowIsSummedFromItsOwnEventsOnly(t *testing.T) {
@@ -19,7 +20,7 @@ func TestAC22ARunRowIsSummedFromItsOwnEventsOnly(t *testing.T) {
 	attempt := func(estimate bool) store.Event {
 		return store.Event{Type: events.TypeCustom, Name: events.NameModelAttempt, Value: map[string]any{
 			"estimate": estimate, "cost": map[string]any{
-				"money": map[string]any{amountKey: 0.5, "currency": "EUR"}, "tokensIn": 3.0, "cacheReadTokens": 2.0,
+				"money": map[string]any{amountKey: 0.5, "currency": euro}, "tokensIn": 3.0, "cacheReadTokens": 2.0,
 			},
 		}}
 	}
@@ -29,7 +30,7 @@ func TestAC22ARunRowIsSummedFromItsOwnEventsOnly(t *testing.T) {
 		attempt(true),
 		{Type: events.TypeRunFinished, Outcome: events.OutcomeCompleted, Timestamp: at},
 	})
-	want := store.RunCost{Amount: 1, Currency: "EUR", Tokens: 10, Called: true, Unknown: true}
+	want := store.RunCost{Amount: 1, Currency: euro, Tokens: 10, Called: true, Unknown: true}
 	if row.ErrorCode != "" || row.Cost != want || !row.Finished.Equal(at.Time) {
 		t.Fatalf("row %+v", row)
 	}
@@ -84,7 +85,7 @@ func TestAC25AUsageWrittenTwiceIsCountedOnceAndASecondCallIsNot(t *testing.T) {
 	at := events.Stamp{Time: time.Unix(60, 0)}
 	usage := func(attempt int) store.Event {
 		return store.Event{Type: events.TypeCustom, Name: events.NameModelAttempt, Timestamp: at, Value: map[string]any{
-			"attempt": attempt, "cost": map[string]any{"money": map[string]any{amountKey: 0.5, "currency": "EUR"}},
+			"attempt": attempt, "cost": map[string]any{"money": map[string]any{amountKey: 0.5, "currency": euro}},
 		}}
 	}
 	row := store.Summarise(store.Run{ID: "r"}, []store.Event{usage(1), usage(1), usage(2)})

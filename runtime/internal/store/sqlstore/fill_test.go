@@ -80,3 +80,22 @@ func TestAC27SearchMarksOlderRunsAsStillBeingFilledUntilTheFillEnds(t *testing.T
 		}
 	}
 }
+
+func TestAC25AUsageAppendedTwiceAddsToTheRunsCostOnce(t *testing.T) {
+	s := open(t)
+	defer func() { _ = s.Close() }()
+	if err := s.CreateRun(store.Run{ID: "twice", Agent: filledAgent, Created: time.Unix(70, 0)}); err != nil {
+		t.Fatal(err)
+	}
+	usage := store.Event{Type: events.TypeCustom, Name: events.NameModelAttempt, Value: map[string]any{
+		"attempt": 1, "cost": &events.Cost{Money: &plan.Money{Amount: 0.5, Currency: "EUR"}},
+	}}
+	for _, event := range []store.Event{{Type: events.TypeRunStarted, Agent: filledAgent}, usage, usage} {
+		if _, err := s.AppendEvent("twice", event); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if page, err := s.SearchRuns(store.RunQuery{}); err != nil || page.Runs[0].Cost.Amount != 0.5 {
+		t.Fatalf("page %+v (%v)", page, err)
+	}
+}

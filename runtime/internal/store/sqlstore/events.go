@@ -91,15 +91,12 @@ func (s *Store) unlessCounted(tx *sql.Tx, runID string, e store.Event, changes [
 	key, held := store.UsageKey(e), 0
 	for rows.Next() {
 		var stored store.Event
-		if err := scanDoc(rows, &stored); err != nil {
-			return nil, err
-		}
-		if store.IsUsage(stored) && store.UsageKey(stored) == key {
+		if scanDoc(rows, &stored) == nil && store.UsageKey(stored) == key {
 			held++
 		}
 	}
 	if held > 1 {
-		return nil, rows.Err()
+		changes = nil
 	}
 	return changes, rows.Err()
 }
