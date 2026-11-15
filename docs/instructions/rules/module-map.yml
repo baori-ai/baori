@@ -167,6 +167,15 @@ modules:
       - examples/acme-shop
     evidence: {}
     features: []
+  - name: Lead follow-up (the example)
+    slug: lead-follow-up
+    auto_update_module_name: false
+    derivation: user
+    confidence: medium
+    source_paths:
+      - examples/lead-follow-up
+    evidence: {}
+    features: []
   - name: Connectors
     slug: connectors
     auto_update_module_name: false
@@ -179,6 +188,7 @@ modules:
       - packages/connector-notion
       - packages/connector-sharepoint
       - packages/connector-zendesk
+      - packages/connector-hubspot
     evidence: {}
     features:
       - name: Zendesk tickets
@@ -188,3 +198,10 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-zendesk
+      - name: HubSpot CRM
+        slug: hubspot
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-hubspot
