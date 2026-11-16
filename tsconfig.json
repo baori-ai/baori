@@ -15,6 +15,7 @@
     { "path": "packages/connector-hubspot" },
     { "path": "packages/connector-intercom" },
     { "path": "packages/connector-jira" },
+    { "path": "packages/connector-linear" },
     { "path": "packages/connector-notion" },
     { "path": "packages/connector-perspective" },
     { "path": "packages/connector-postgres" },
