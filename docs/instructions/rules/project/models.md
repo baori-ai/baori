@@ -1,0 +1,1 @@
+- Every model the platform prices is pinned with a dated price; a run with no reported usage or no dated price shows cost unknown with its reason, and zero only when it called no model. <!-- @rule RL-db9b discovered:rd-20261116-025342 -->

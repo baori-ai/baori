@@ -56,5 +56,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner chose: enter the missing fields, checked against the output shape"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Product behaviour for one recovery flow.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

@@ -56,5 +56,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: snapshot the project's loadable files at worker start and fork every call child and the fake host from it; AC-18 stops counting the per-call spare as a guard process"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Implementation choice for one change.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

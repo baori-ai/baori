@@ -56,5 +56,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: both. Play hands in a lead; live, the same entry takes a signed HubSpot event through the hubspot-v3 scheme, proving it end to end."
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Example wiring.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

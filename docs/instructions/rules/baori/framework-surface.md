@@ -18,6 +18,7 @@ What a developer, a driver author and an operator meet: the public API, defaults
 - A new runtime dependency in `baori` or `@baori/contract` needs a decision entry that names the alternative considered. <!-- @rule RL-91fc -->
 - An error sentence names the field that failed, never its value. <!-- @rule RL-cc3e discovered:rd-20261112-100935 -->
 - Keep @types/node on the same major as the lowest Node version in engines (25.x for node >=25) in every package that declares it. <!-- @rule RL-2a56 discovered:rd-20261112-100935 -->
-- Wrap every yaml parse of a project file in try/catch and report the parse error with the file name and line and column as a declaration error. <!-- @rule RL-71a0 discovered:rd-20261112-100935 -->
+- Every parseDocument/parse call site turns any throw (including RangeError or stack exhaustion, not only YAMLParseError) into a positioned refusal. <!-- @rule RL-71a0 discovered:rd-20261116-025342 -->
 - Require yaml ^2.9.1 or later in every package that depends on it. <!-- @rule RL-9a22 discovered:rd-20261112-100935 -->
 - Declare baori's zod peer dependency range as ^4.2.0 or later. <!-- @rule RL-4d1f discovered:rd-20261112-100935 -->
+- No yaml call passes version:'1.1', schema:'yaml-1.1', merge:true, prettyErrors:false or strict:false. <!-- @rule RL-0544 discovered:rd-20261116-025342 -->

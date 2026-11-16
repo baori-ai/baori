@@ -44,5 +44,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: never shown; only pass or fail per check and cost"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-6c840",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

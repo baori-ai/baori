@@ -49,5 +49,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Developer chose to seal the stored run input in this PR, in chat on 2026-11-13"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-a3fa",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

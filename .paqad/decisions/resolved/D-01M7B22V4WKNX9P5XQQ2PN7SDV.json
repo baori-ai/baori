@@ -61,5 +61,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: keep the spend file, lock across processes, cut a broken line back"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Implementation choice for the spend file.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

@@ -54,5 +54,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner, after weighing trade-offs: write offline tests until every Go package reaches 95%, Postgres package included"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-f26f",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

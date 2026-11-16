@@ -62,5 +62,11 @@
     "responded_at": "2026-11-15T08:16:17.829Z",
     "responded_by": "human",
     "carry_over_scope": "task"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Connector-specific scope choice.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }
