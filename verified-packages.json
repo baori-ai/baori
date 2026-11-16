@@ -2,6 +2,49 @@
   "format": 1,
   "packages": [
     {
+      "name": "@baori/connector-confluence",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:2c94bc9d2067ec44c822ca6d530acf318a9a69cfdbebf810f01f0a97498580f7",
+      "suite": 4,
+      "result": "pass",
+      "hosts": ["mcp.atlassian.com"],
+      "scopes": [
+        "read:confluence:agent-interface",
+        "search:confluence:agent-interface",
+        "write:confluence:agent-interface"
+      ],
+      "tools": {
+        "create-confluence-content": {
+          "access": "write",
+          "scopes": ["write:confluence:agent-interface"]
+        },
+        "get-confluence-content": {
+          "access": "read",
+          "scopes": ["read:confluence:agent-interface"]
+        },
+        "search-confluence": {
+          "access": "read",
+          "scopes": ["search:confluence:agent-interface"]
+        },
+        "update-confluence-content": {
+          "access": "write",
+          "scopes": ["write:confluence:agent-interface"]
+        }
+      },
+      "mcp": {
+        "protocol": "2025-06-18",
+        "tools": {
+          "create-confluence-content": "sha256:edbc1302b9254c98fac2c82a31127acc2919476af199a2ccc818087a5b7db595",
+          "get-confluence-content": "sha256:e52926eb8cffd2788d0c8937a2caa72e6fbd0ad77917d3038fd770243d63ae47",
+          "search-confluence": "sha256:96a9b60655a4c6ea898e7580d2a188ecf511c4c32c79518fddababd65cc69fea",
+          "update-confluence-content": "sha256:f39371fda2c73a9b6ae3409746df73997d9768bc9af303b7c5ed4f55525399cd"
+        }
+      }
+    },
+    {
       "name": "@baori/connector-email",
       "version": "0.1.0",
       "source": {

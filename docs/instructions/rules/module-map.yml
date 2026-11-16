@@ -194,6 +194,7 @@ modules:
       - packages/connector-gohighlevel
       - packages/connector-perspective
       - packages/connector-jira
+      - packages/connector-confluence
       - packages/connector-google-workspace
       - packages/connector-github
       - packages/connector-email
@@ -242,6 +243,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-jira
+      - name: Confluence
+        slug: confluence
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-confluence
       - name: Google Workspace
         slug: google-workspace
         auto_update_feature_name: false
