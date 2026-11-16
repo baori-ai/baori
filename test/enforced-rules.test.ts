@@ -81,12 +81,13 @@ void test('AC-15: packages/view is linted with the react-hooks rules and nothing
   assert.equal('react-hooks/rules-of-hooks' in sdk.rules, false)
 })
 
-void test('AC-16: knip bounds the root workspace and ignores only the generated types file', () => {
+void test('AC-16: knip bounds the root workspace and skips only the unused types of the generated types file', () => {
   const knip = JSON.parse(read('knip.json')) as {
-    ignore: string[]
+    ignoreIssues: Record<string, string[]>
     workspaces: Record<string, { project?: string[] }>
   }
-  assert.deepEqual(knip.ignore, ['packages/contract/src/types.ts'])
+  assert.equal('ignore' in knip, false)
+  assert.deepEqual(knip.ignoreIssues, { 'packages/contract/src/types.ts': ['types'] })
   assert.equal(knip.workspaces['.']?.project?.includes('!test/__fixtures__/**'), true)
 })
 

@@ -4,9 +4,6 @@ import { join } from 'node:path'
 
 import { connectorFindings } from 'baori/connector'
 
-// What the tests of the connector packages share: the package read once, the walks over the
-// operations its description declares, and the checks every package passes the same way.
-
 const broken = join(
   import.meta.dirname,
   '..',
