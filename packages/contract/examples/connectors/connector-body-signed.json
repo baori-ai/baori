@@ -1,0 +1,43 @@
+{
+  "driver": "crm",
+  "kind": "connector",
+  "env": ["CRM_CLIENT_ID", "CRM_CLIENT_SECRET"],
+  "hosts": ["api.crm.example"],
+  "scopes": ["oauth", "crm.objects.contacts.read"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "version": "2026-09",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "webhook": {
+    "signing": "hmac-sha256",
+    "secret": "CRM_CLIENT_SECRET",
+    "deliveryId": {
+      "field": "eventId"
+    },
+    "signatureHeader": "X-Hub-Signature",
+    "encoding": "hex",
+    "algorithm": "sha1",
+    "prefix": "sha1=",
+    "timestamp": false
+  },
+  "signIn": {
+    "kind": "person",
+    "authorize": "https://app.crm.example/oauth/authorize",
+    "token": "https://api.crm.example/oauth/2026-09/token",
+    "revoke": "https://api.crm.example/oauth/2026-03/token/revoke",
+    "revokeMethod": "POST",
+    "scopes": ["oauth", "crm.objects.contacts.read"]
+  },
+  "tools": {
+    "get-contact": {
+      "operation": "getContact",
+      "access": "read",
+      "scopes": ["crm.objects.contacts.read"],
+      "fields": {
+        "contactId": "internal",
+        "email": "personal"
+      }
+    }
+  }
+}
