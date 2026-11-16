@@ -2401,6 +2401,89 @@ export interface AllowList {
 }
 
 /**
+ * Where the package came from: this repository, re-checked from its workspace folder, or npm, re-checked from the tarball of that name and version with this integrity.
+ */
+export type VerifiedSource =
+  | {
+      kind: 'repository'
+    }
+  | {
+      kind: 'npm'
+      /**
+       * The npm integrity of the tarball the suite ran on.
+       */
+      integrity: string
+    }
+
+/**
+ * The verified-packages file at the root of the Baori repository: one entry per listed connector package, written by npm run listing:add only when this repository's own conformance suite passed on that exact version and content, and checked again by npm run listing:check. No entry is an opinion.
+ */
+export interface VerifiedPackages {
+  /**
+   * Verified format version.
+   */
+  format: 1
+  /**
+   * Each listed package, the newest passing version only, sorted by name.
+   */
+  packages: VerifiedEntry[]
+}
+/**
+ * One listed package and what the suite found it reads and writes.
+ */
+export interface VerifiedEntry {
+  /**
+   * The package name: @baori/connector-<driver> for this repository, @<scope>/baori-connector-<driver> for an outside author.
+   */
+  name: string
+  /**
+   * The exact version the suite passed on.
+   */
+  version: string
+  source: VerifiedSource
+  /**
+   * The sha256 over the package.json and every file the package ships, by path, as the suite read them.
+   */
+  content: string
+  /**
+   * The version of the conformance suite that passed.
+   */
+  suite: number
+  /**
+   * The suite result. Only a pass is ever listed.
+   */
+  result: 'pass'
+  /**
+   * The hosts the package may reach, sorted.
+   */
+  hosts: string[]
+  /**
+   * The token scopes the package asks for, sorted.
+   */
+  scopes: string[]
+  /**
+   * Each tool by name: read or write, and the scopes it needs.
+   */
+  tools: {
+    [k: string]: VerifiedTool
+  }
+  mcp?: VerifiedMcp
+}
+export interface VerifiedTool {
+  access: 'read' | 'write'
+  scopes: string[]
+}
+/**
+ * For a package backed by a vendor MCP server: the server version and each tool's hash, from the pin it ships.
+ */
+export interface VerifiedMcp {
+  protocol: string
+  tools: {
+    [k: string]: string
+  }
+}
+
+/**
  * The name an approval slot names, such as support-lead or sara.
  */
 export type Identity = string

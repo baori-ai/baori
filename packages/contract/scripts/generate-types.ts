@@ -74,6 +74,7 @@ const tools = await one('tools.json', 'ConnectorTools')
 const pinned = await one('pinned.json', 'PinnedTools')
 const recorded = await one('recorded.json', 'RecordedAnswers')
 const connector = await one('connector.json', 'ConnectorMetadata')
+const verified = await one('verified.json', 'VerifiedPackages')
 const approvers = await one('approvers.json', 'Approvers')
 const storeChoice = await one('store.json', 'StoreChoice')
 const memoryWire = await one('memory-driver.json', 'MemoryWire')
@@ -118,6 +119,8 @@ const text =
   dedupe(recorded) +
   '\n' +
   dedupe(connector) +
+  '\n' +
+  dedupe(verified) +
   '\n' +
   dedupe(approvers) +
   '\n' +

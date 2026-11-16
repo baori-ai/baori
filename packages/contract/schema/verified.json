@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/verified.json",
+  "title": "Baori verified packages",
+  "description": "The verified-packages file at the root of the Baori repository: one entry per listed connector package, written by npm run listing:add only when this repository's own conformance suite passed on that exact version and content, and checked again by npm run listing:check. No entry is an opinion.",
+  "type": "object",
+  "required": ["format", "packages"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "Verified format version."
+    },
+    "packages": {
+      "type": "array",
+      "description": "Each listed package, the newest passing version only, sorted by name.",
+      "items": {
+        "$ref": "#/$defs/verifiedEntry"
+      }
+    }
+  },
+  "$defs": {
+    "verifiedEntry": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "source",
+        "content",
+        "suite",
+        "result",
+        "hosts",
+        "scopes",
+        "tools"
+      ],
+      "additionalProperties": false,
+      "description": "One listed package and what the suite found it reads and writes.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^(@baori/connector-|@[a-z0-9][a-z0-9._-]*/baori-connector-)[a-z][a-z0-9-]*$",
+          "description": "The package name: @baori/connector-<driver> for this repository, @<scope>/baori-connector-<driver> for an outside author."
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$",
+          "description": "The exact version the suite passed on."
+        },
+        "source": {
+          "$ref": "#/$defs/verifiedSource"
+        },
+        "content": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "The sha256 over the package.json and every file the package ships, by path, as the suite read them."
+        },
+        "suite": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The version of the conformance suite that passed."
+        },
+        "result": {
+          "const": "pass",
+          "description": "The suite result. Only a pass is ever listed."
+        },
+        "hosts": {
+          "type": "array",
+          "description": "The hosts the package may reach, sorted.",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "scopes": {
+          "type": "array",
+          "description": "The token scopes the package asks for, sorted.",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "tools": {
+          "type": "object",
+          "description": "Each tool by name: read or write, and the scopes it needs.",
+          "additionalProperties": {
+            "$ref": "#/$defs/verifiedTool"
+          }
+        },
+        "mcp": {
+          "$ref": "#/$defs/verifiedMcp"
+        }
+      }
+    },
+    "verifiedSource": {
+      "description": "Where the package came from: this repository, re-checked from its workspace folder, or npm, re-checked from the tarball of that name and version with this integrity.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "repository"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "integrity"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "npm"
+            },
+            "integrity": {
+              "type": "string",
+              "pattern": "^sha512-[A-Za-z0-9+/]{86}==$",
+              "description": "The npm integrity of the tarball the suite ran on."
+            }
+          }
+        }
+      ]
+    },
+    "verifiedTool": {
+      "type": "object",
+      "required": ["access", "scopes"],
+      "additionalProperties": false,
+      "properties": {
+        "access": {
+          "type": "string",
+          "enum": ["read", "write"]
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "verifiedMcp": {
+      "type": "object",
+      "required": ["protocol", "tools"],
+      "additionalProperties": false,
+      "description": "For a package backed by a vendor MCP server: the server version and each tool's hash, from the pin it ships.",
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "tools": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}
