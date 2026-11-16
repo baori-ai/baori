@@ -78,7 +78,8 @@ void test('AC-20: the webhook names ed25519 with the published key, webhookId an
   assert.deepEqual(signing, {
     signing: 'ed25519',
     secret: 'GOHIGHLEVEL_WEBHOOK_PUBLIC_KEY',
-    publicKey: 'MCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg=',
+    publicKey:
+      '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg=\n-----END PUBLIC KEY-----\n',
     deliveryId: { field: 'webhookId' },
     account: 'locationId',
   })

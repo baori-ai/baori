@@ -18,7 +18,7 @@
   "webhook": {
     "signing": "ed25519",
     "secret": "CRM_WEBHOOK_PUBLIC_KEY",
-    "publicKey": "MCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg=",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg=\n-----END PUBLIC KEY-----\n",
     "deliveryId": {
       "field": "webhookId"
     },

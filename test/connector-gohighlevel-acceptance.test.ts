@@ -15,7 +15,8 @@ const planted = {
   GOHIGHLEVEL_WEBHOOK_PUBLIC_KEY: 'planted-gohighlevel-key-8a1f',
 }
 const LOCATION = 'exampleLocation01'
-const PUBLISHED = 'MCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg='
+const PUBLISHED =
+  '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg=\n-----END PUBLIC KEY-----\n'
 
 let root = ''
 let printed = ''
