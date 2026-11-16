@@ -1,0 +1,386 @@
+{
+  "name": "@baori/connector-intercom",
+  "version": "0.1.0",
+  "description": "The Intercom connector for Baori: Intercom's own MCP server wrapped with four pinned tools, its sign-in, its scopes, its webhook and its recorded answers, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "pinned.json",
+    "answers.json",
+    "events.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "intercom",
+    "kind": "connector",
+    "env": [
+      "INTERCOM_ACCESS_TOKEN",
+      "INTERCOM_CLIENT_SECRET"
+    ],
+    "hosts": [
+      "mcp.intercom.com"
+    ],
+    "scopes": [
+      "read_admins",
+      "read_conversations",
+      "read_users_companies",
+      "write_conversations"
+    ],
+    "signIn": {
+      "kind": "key"
+    },
+    "webhook": {
+      "signing": "hmac-sha256",
+      "secret": "INTERCOM_CLIENT_SECRET",
+      "deliveryId": {
+        "field": "id"
+      },
+      "signatureHeader": "X-Hub-Signature",
+      "encoding": "hex",
+      "algorithm": "sha1",
+      "prefix": "sha1=",
+      "timestamp": false,
+      "events": {
+        "type": {
+          "field": "topic"
+        },
+        "id": {
+          "field": "id"
+        },
+        "occurredAt": {
+          "field": "created_at",
+          "unit": "s"
+        },
+        "emits": {
+          "conversation.user.created": {
+            "type": "object",
+            "description": "A customer started a conversation.",
+            "required": [
+              "id",
+              "topic",
+              "created_at",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "topic": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "integer"
+              },
+              "delivery_attempts": {
+                "type": "integer"
+              },
+              "first_sent_at": {
+                "type": "integer"
+              },
+              "data": {
+                "type": "object",
+                "required": [
+                  "item"
+                ],
+                "properties": {
+                  "item": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "conversation.user.replied": {
+            "type": "object",
+            "description": "A customer replied in a conversation.",
+            "required": [
+              "id",
+              "topic",
+              "created_at",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "topic": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "integer"
+              },
+              "delivery_attempts": {
+                "type": "integer"
+              },
+              "first_sent_at": {
+                "type": "integer"
+              },
+              "data": {
+                "type": "object",
+                "required": [
+                  "item"
+                ],
+                "properties": {
+                  "item": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "conversation.admin.replied": {
+            "type": "object",
+            "description": "A teammate replied in a conversation.",
+            "required": [
+              "id",
+              "topic",
+              "created_at",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "topic": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "integer"
+              },
+              "delivery_attempts": {
+                "type": "integer"
+              },
+              "first_sent_at": {
+                "type": "integer"
+              },
+              "data": {
+                "type": "object",
+                "required": [
+                  "item"
+                ],
+                "properties": {
+                  "item": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "conversation.admin.noted": {
+            "type": "object",
+            "description": "A teammate added an internal note to a conversation.",
+            "required": [
+              "id",
+              "topic",
+              "created_at",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "topic": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "integer"
+              },
+              "delivery_attempts": {
+                "type": "integer"
+              },
+              "first_sent_at": {
+                "type": "integer"
+              },
+              "data": {
+                "type": "object",
+                "required": [
+                  "item"
+                ],
+                "properties": {
+                  "item": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "contact.user.created": {
+            "type": "object",
+            "description": "A user contact was created.",
+            "required": [
+              "id",
+              "topic",
+              "created_at",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "topic": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "integer"
+              },
+              "delivery_attempts": {
+                "type": "integer"
+              },
+              "first_sent_at": {
+                "type": "integer"
+              },
+              "data": {
+                "type": "object",
+                "required": [
+                  "item"
+                ],
+                "properties": {
+                  "item": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "suite": 4,
+    "baori": ">=0.1.0",
+    "mcp": {
+      "url": "https://mcp.intercom.com/mcp",
+      "pinned": "pinned.json",
+      "answers": "answers.json",
+      "read": [
+        "get-contact",
+        "get-conversation",
+        "search-conversations"
+      ],
+      "tools": {
+        "get-contact": {
+          "scopes": [
+            "read_users_companies"
+          ],
+          "fields": {
+            "id": "internal",
+            "text": "personal"
+          }
+        },
+        "search-conversations": {
+          "scopes": [
+            "read_conversations"
+          ],
+          "fields": {
+            "admin_assignee_id": "internal",
+            "ai_agent_last_answer_type": "internal",
+            "ai_agent_participated": "internal",
+            "ai_agent_rating": "internal",
+            "ai_agent_rating_remark": "personal",
+            "ai_agent_resolution_state": "internal",
+            "ai_agent_source_title": "internal",
+            "ai_agent_source_type": "internal",
+            "channel_initiated": "internal",
+            "contact_ids": "internal",
+            "conversation_rating_admin_id": "internal",
+            "conversation_rating_contact_id": "internal",
+            "conversation_rating_remark": "personal",
+            "conversation_rating_replied_at": "internal",
+            "conversation_rating_requested_at": "internal",
+            "conversation_rating_score": "internal",
+            "created_at": "internal",
+            "ids": "internal",
+            "open": "internal",
+            "operator": "internal",
+            "per_page": "internal",
+            "priority": "internal",
+            "read": "internal",
+            "snoozed_until": "internal",
+            "source_author_email": "personal",
+            "source_author_id": "internal",
+            "source_author_name": "personal",
+            "source_author_type": "internal",
+            "source_body": "personal",
+            "source_delivered_as": "internal",
+            "source_id": "internal",
+            "source_subject": "personal",
+            "source_type": "internal",
+            "source_url": "personal",
+            "starting_after": "internal",
+            "state": "internal",
+            "statistics_count_assignments": "internal",
+            "statistics_count_conversation_parts": "internal",
+            "statistics_count_reopens": "internal",
+            "statistics_first_admin_reply_at": "internal",
+            "statistics_first_assignment_at": "internal",
+            "statistics_first_close_at": "internal",
+            "statistics_first_contact_reply_at": "internal",
+            "statistics_last_admin_reply_at": "internal",
+            "statistics_last_assignment_admin_reply_at": "internal",
+            "statistics_last_assignment_at": "internal",
+            "statistics_last_close_at": "internal",
+            "statistics_last_closed_by_id": "internal",
+            "statistics_last_contact_reply_at": "internal",
+            "statistics_median_time_to_reply": "internal",
+            "statistics_time_to_admin_reply": "internal",
+            "statistics_time_to_assignment": "internal",
+            "statistics_time_to_first_close": "internal",
+            "statistics_time_to_last_close": "internal",
+            "tag_ids": "internal",
+            "team_assignee_id": "internal",
+            "teammate_ids": "internal",
+            "text": "personal",
+            "updated_at": "internal",
+            "value": "internal",
+            "waiting_since": "internal"
+          }
+        },
+        "get-conversation": {
+          "scopes": [
+            "read_conversations"
+          ],
+          "fields": {
+            "id": "internal",
+            "text": "personal"
+          }
+        },
+        "add-internal-note": {
+          "scopes": [
+            "read_admins",
+            "write_conversations"
+          ],
+          "fields": {
+            "body": "personal",
+            "conversation_id": "internal",
+            "text": "personal"
+          }
+        }
+      }
+    },
+    "tools": {}
+  }
+}

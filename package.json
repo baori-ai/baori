@@ -16,6 +16,7 @@
     "packages/connector-google-drive",
     "packages/connector-google-workspace",
     "packages/connector-hubspot",
+    "packages/connector-intercom",
     "packages/connector-notion",
     "packages/connector-postgres",
     "packages/connector-sharepoint",
