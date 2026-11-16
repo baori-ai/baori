@@ -11,8 +11,10 @@ export {
   outsideSchemaRefusal,
   OUTSIDE_SCHEMA_MAX_BYTES,
   OUTSIDE_SCHEMA_MAX_DEPTH,
+  withoutUnsafePatterns,
   type OutsideLimit,
   type OutsideRefusal,
+  type UnsafePatterns,
 } from './outside-schema.js'
 
 export type {

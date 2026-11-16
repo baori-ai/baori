@@ -7,17 +7,26 @@ import { describedTools } from './openapi/tools.js'
 import { packageTools } from './package/package-tools.js'
 import { connectorPackages } from './package/registry.js'
 
+const toStderr = (line: string): void => {
+  process.stderr.write(`${line}\n`)
+}
+
 /**
  * The connector tools as the committed files give them, with no server asked: the pinned tools of
  * each mcp connection that has a pin, the operations of each openapi connection's description and the tools of each connector package. A compile outside baori build works from this.
+ * warn gets each line about an outside tool left out, or kept with a pattern unenforced; standard error unless given.
  */
-export function committedTools(root: string, connections: Connections): ConnectorTools {
+export function committedTools(
+  root: string,
+  connections: Connections,
+  warn: (line: string) => void = toStderr,
+): ConnectorTools {
   const pins = mcpConnections(connections)
     .map((connection) => readPin(root, connection))
     .filter((pin): pin is PinnedTools => pin !== undefined)
   return toolsTable(
-    capped(mcpTools(connections, pins)),
-    capped(describedTools(root, connections)),
+    capped(mcpTools(connections, pins), warn),
+    capped(describedTools(root, connections), warn),
     packageTools(connections, connectorPackages(root)),
   )
 }

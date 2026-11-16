@@ -40,8 +40,17 @@ type Checked<T> = { ok: true; value: T } | { ok: false; problems: Problem[] }
 A schema the project does not write, such as an MCP tool's, an API description's or a recorded shape, is checked by `outsideSchemaRefusal` in `outside-schema.ts` before it is compiled (RL-c433). It is refused, naming the cap, when it:
 
 - takes more than 64 KiB (`OUTSIDE_SCHEMA_MAX_BYTES`, 65,536 bytes) as JSON;
-- nests objects and arrays deeper than 32 levels (`OUTSIDE_SCHEMA_MAX_DEPTH`), found by a walk without recursion, so a deep schema never exhausts the stack;
-- holds a `pattern` or a `patternProperties` key that `safe-regex2` does not accept.
+- nests objects and arrays deeper than 32 levels (`OUTSIDE_SCHEMA_MAX_DEPTH`), found by a walk without recursion, so a deep schema never exhausts the stack.
+
+A refused tool is left out of the build, and a warning names the tool, the side (input or output) and the cap; the other tools of its connection stay.
+
+A `pattern` or a `patternProperties` key that `safe-regex2` does not accept does not refuse the schema (D-01M7J7YYSCJX7DBZTGQPEZXW1P). `withoutUnsafePatterns` takes that pattern out before the schema is compiled, so the regex is never run, and the tool is kept with only that pattern unenforced: the rest of its schema (types, required fields, lengths, safe patterns) is still checked. A dropped `patternProperties` key also drops its object's `additionalProperties`, since which properties the key covered can no longer be told. `safe-regex2` judges by star height, so it also flags common linear patterns, such as an ISO date-time with an optional fraction, a decimal amount with optional cents and a space-separated word list; first-party connector packages are not checked this way, but the same patterns in a user's MCP or OpenAPI tool are left unenforced.
+
+`capped` in `packages/baori/src/connectors/compile-tools.ts` applies both checks on every path that takes outside tools, and each flagged pattern gives one warning naming the tool, the side and the pattern:
+
+- `baori build` (`cli/build/connectors.ts`) gives the warning to the build's warning output;
+- `baori connections:record` (`connectors/record/record.ts`) says it before recording;
+- a compile outside `baori build` that reads the committed pins and descriptions (`connectors/committed-tools.ts`) writes it to standard error.
 
 An OpenAPI description file is refused before it is parsed when it is over 4 MiB (`OPENAPI_SPEC_MAX_BYTES` in `packages/baori/src/connectors/openapi/read-spec.ts`, RL-42d5); the sentence names the connection, the file and its size.
 
