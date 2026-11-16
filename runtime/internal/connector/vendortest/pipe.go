@@ -18,6 +18,7 @@ type stream struct {
 	ready  chan struct{}
 	closed chan struct{}
 	once   sync.Once
+	empty  func()
 }
 
 func newStream() *stream {
@@ -25,12 +26,13 @@ func newStream() *stream {
 }
 
 func (s *stream) put(p []byte) (int, error) {
+	s.mu.Lock()
 	select {
 	case <-s.closed:
+		s.mu.Unlock()
 		return 0, net.ErrClosed
 	default:
 	}
-	s.mu.Lock()
 	s.data = append(s.data, p...)
 	s.mu.Unlock()
 	select {
@@ -52,11 +54,15 @@ func (s *stream) take(p []byte, expired, changed <-chan struct{}) (int, error) {
 			s.mu.Unlock()
 			return n, nil
 		}
-		s.mu.Unlock()
 		select {
 		case <-s.closed:
+			s.mu.Unlock()
 			return 0, io.EOF
 		default:
+		}
+		s.mu.Unlock()
+		if s.empty != nil {
+			s.empty()
 		}
 		select {
 		case <-s.ready:
