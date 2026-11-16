@@ -836,7 +836,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/005-ajv-strict-mode.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T06:24:47.858Z
+        fixtures_passed: true
   - id: RL-fed6
     source: docs/instructions/rules/baori/contract.md
     text: Validators of declarations (agent, connector and plan schemas) collect every error with allErrors in their own Ajv instance; validators of runtime data stop at the first error.
@@ -844,7 +850,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/006-ajv-all-errors.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T06:24:48.531Z
+        fixtures_passed: true
   - id: RL-63e3
     source: docs/instructions/rules/baori/contract.md
     text: Register only the formats the contract schemas use by passing an explicit format list to addFormats.
@@ -866,7 +878,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/contract/008-formats-fast-mode.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T06:24:49.054Z
+        fixtures_passed: true
   - id: RL-aa08
     source: docs/instructions/rules/baori/contract.md
     text: "Contract schemas that feed generate-types.ts must not use keywords the generator errors on or ignores: $anchor, $id inside a subschema, $dynamicRef, prefixItems, dependentRequired, dependentSchemas or unevaluatedItems."
@@ -1043,7 +1061,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/framework-surface/003-yaml-parse-try.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T06:24:49.583Z
+        fixtures_passed: true
   - id: RL-9a22
     source: docs/instructions/rules/baori/framework-surface.md
     text: Require yaml ^2.9.1 or later in every package that depends on it.
@@ -1289,7 +1313,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/go/005-race-in-go-test.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T06:24:50.185Z
+        fixtures_passed: true
   - id: RL-fd77
     source: docs/instructions/rules/baori/go.md
     text: A seam only tests need lives in a test file or behind a build tag, so the shipped binary carries none.
@@ -2146,7 +2176,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/typescript/012-knip-bounds.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T06:24:50.710Z
+        fixtures_passed: true
   - id: RL-de6b
     source: docs/instructions/rules/baori/typescript.md
     text: eslint.config.js enables typed linting with parserOptions.projectService instead of parserOptions.project.
