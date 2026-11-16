@@ -63,9 +63,16 @@ void test('AC-10: a connector tool schema converts to draft-2020-12 and refuses 
   const { jsonSchema } = input['~standard'] as unknown as {
     jsonSchema: Record<'input', (options: { target: string }) => object>
   }
-  assert.deepEqual(jsonSchema.input({ target: 'draft-2020-12' }), search.inputSchema)
-  assert.throws(() => jsonSchema.input({ target: 'openapi-3.0' }), /not to openapi-3\.0/)
-  assert.throws(() => jsonSchema.input({ target: 'draft-07' }), /not to draft-07/)
+  const convertTo = (target: string): object => {
+    try {
+      return jsonSchema.input({ target })
+    } catch (error) {
+      throw new Error(`Search.input: ${(error as Error).message}`, { cause: error })
+    }
+  }
+  assert.deepEqual(convertTo('draft-2020-12'), search.inputSchema)
+  assert.throws(() => convertTo('openapi-3.0'), /Search\.input: .*not to openapi-3\.0/)
+  assert.throws(() => convertTo('draft-07'), /Search\.input: .*not to draft-07/)
   assert.deepEqual(
     convertSchema(output, { cls: 'Search', property: 'output' }, 'output'),
     search.outputSchema,

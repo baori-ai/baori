@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import type { Plan } from '@baori/contract'
 import { z } from 'zod'
+
+import type { Plan } from '@baori/contract'
 
 import { convertSchema } from '../src/compile/convert-schema.js'
 import { compile } from './__fixtures__/compile.js'
