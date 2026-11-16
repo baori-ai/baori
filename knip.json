@@ -79,7 +79,7 @@
         "tests/*/fixtures/*.ts"
       ],
       "project": ["**/*.ts"],
-      "ignore": ["tests/support/fixtures/calendar/config/connections.ts"],
+      "ignoreFiles": ["tests/support/fixtures/calendar/config/connections.ts"],
       "ignoreDependencies": [
         "@baori/connector-slack",
         "@baori/connector-zendesk",
@@ -103,7 +103,10 @@
       ]
     }
   },
-  "ignore": ["packages/contract/src/types.ts"],
+  "ignoreIssues": {
+    "packages/contract/src/types.ts": ["types"]
+  },
+  "treatConfigHintsAsErrors": true,
   "ignoreBinaries": ["go", "golangci-lint", "osv-scanner", "ffmpeg", "paqad-ai"],
   "ignoreUnresolved": ["tap"]
 }
