@@ -1,7 +1,7 @@
 import type { CallRoute, Fields, Settled } from './messages.js'
 
 /** The most the guard reads of one answer. */
-export const answerLimit = 16 * 1024 * 1024
+export const answerLimit: number = 16 * 1024 * 1024
 
 const keysOf: Readonly<Record<CallRoute, readonly string[]>> = {
   '/map': ['input', 'reads', 'readsPartial'],

@@ -34,4 +34,4 @@ export function configuredKeepDays(config: BaoriConfig, name: string): number | 
 }
 
 /** The kind pattern a subject follows, as the plan schema states it. */
-export const kindPattern = NAME
+export const kindPattern: RegExp = NAME

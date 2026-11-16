@@ -21,7 +21,7 @@ export interface ApiSpec {
 }
 
 /** The most bytes an API description file may hold before it is parsed (RL-42d5): 4 MiB. */
-export const OPENAPI_SPEC_MAX_BYTES = 4 * 1024 * 1024
+export const OPENAPI_SPEC_MAX_BYTES: number = 4 * 1024 * 1024
 
 const VERSION = /^3\.[01](?:\.\d+)?(?:-[\w.-]+)?$/u
 

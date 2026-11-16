@@ -6,7 +6,7 @@ import { optionInput, type OptionTool } from './package-options.js'
 type Endpoint = NonNullable<Connection['mail']>['smtp']
 
 /** The settings a mail connection takes: its two servers and its sender in plain words, its sign-in through env(). */
-export const mailSettings = {
+export const mailSettings: { accepts: string[]; plain: string[] } = {
   accepts: ['username', 'password', 'smtp', 'imap', 'from'],
   plain: ['smtp', 'imap', 'from'],
 }
