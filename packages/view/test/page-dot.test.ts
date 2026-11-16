@@ -38,7 +38,7 @@ const openReplay = async (): ReturnType<typeof clocked> => {
 }
 
 const replayTo = async (page: Page, index: number): Promise<void> => {
-  await page.click('[data-run="run_done"]')
+  await page.locator('[data-run="run_done"]').click()
   await captionIs(page, story.beats[0]?.caption ?? '')
   await playStory(page)
   const beat = story.beats[index]
@@ -53,7 +53,7 @@ interface Seen {
 }
 
 const dotsOf = (page: Page): Promise<readonly Seen[]> =>
-  page.$$eval('.dot', (dots) =>
+  page.locator('.dot').evaluateAll((dots) =>
     dots.map((dot) => {
       const style = (dot as SVGGElement).style
       const [x = 'NaN', y = 'NaN'] =
@@ -72,7 +72,7 @@ void test('AC-8: once a step has been reached, one dot rests on the line just be
   const { page, done } = await openReplay()
   try {
     await replayTo(page, TYPE)
-    assert.equal(await page.getAttribute('.dot-layer', 'aria-hidden'), 'true')
+    assert.equal(await page.locator('.dot-layer').getAttribute('aria-hidden'), 'true')
     const [dot, twin] = await dotsOf(page)
     const type = nodeOf('type')
     assert.ok(dot !== undefined)
@@ -108,9 +108,9 @@ void test('AC-9: leaving the story removes the dot', async () => {
     await replayTo(page, TYPE)
     guard.script([started(), asked(2)], { runs: [finishedRow, heldRow], approvals: [pendingRow] })
     await page.clock.runFor(2000)
-    await page.waitForSelector('[data-run="run_fake"]')
-    await page.click('[data-run="run_fake"]')
-    await page.waitForSelector('[data-card="approval"]')
+    await page.locator('[data-run="run_fake"]').waitFor()
+    await page.locator('[data-run="run_fake"]').click()
+    await page.locator('[data-card="approval"]').waitFor()
     assert.equal(await page.locator('.dot').count(), 0)
   } finally {
     await done()

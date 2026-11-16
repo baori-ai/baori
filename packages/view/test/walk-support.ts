@@ -98,6 +98,14 @@ export const pressAtStage = async (page: Page, by: number): Promise<void> => {
   await page.mouse.up()
 }
 
+/** Lets the page paint a number of frames, so a moving part is read again only after it could have moved. */
+const framesPass = (page: Page, count: number): Promise<void> =>
+  page.evaluate(async (frames) => {
+    for (let frame = 0; frame < frames; frame += 1) {
+      await new Promise((done) => requestAnimationFrame(done))
+    }
+  }, count)
+
 const middleOnceStill = async (page: Page, path: string): Promise<{ x: number; y: number }> => {
   const read = async (): Promise<{ x: number; y: number }> => {
     const box = await page.locator(`[data-step="${path}"]`).boundingBox()
@@ -106,7 +114,7 @@ const middleOnceStill = async (page: Page, path: string): Promise<{ x: number; y
   }
   let seen = await read()
   for (;;) {
-    await page.waitForTimeout(100)
+    await framesPass(page, 6)
     const next = await read()
     if (next.x === seen.x && next.y === seen.y) return next
     seen = next
@@ -116,10 +124,7 @@ const middleOnceStill = async (page: Page, path: string): Promise<{ x: number; y
 /** A person's click: press at the middle of the step once it stands still, a moment, release there. */
 export const personClick = async (page: Page, path: string): Promise<void> => {
   const { x, y } = await middleOnceStill(page, path)
-  await page.mouse.move(x, y)
-  await page.mouse.down()
-  await page.waitForTimeout(90)
-  await page.mouse.up()
+  await page.mouse.click(x, y, { delay: 90 })
 }
 
 const THEMES = ['dark', 'light'] as const
@@ -142,7 +147,7 @@ export const shootFrames = async (page: Page, shots: string, name: string): Prom
       }
     }
     await page.locator(`[data-step="${path}"]`).click({ force: true })
-    await page.waitForSelector('.panel')
+    await page.locator('.panel').waitFor()
   }
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })

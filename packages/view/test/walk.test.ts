@@ -70,8 +70,8 @@ after(async () => {
 
 void test('AC-10: the diagram is drawn in under one second of navigation time', async () => {
   await page.goto(view)
-  await page.waitForSelector('.diagram')
-  await page.waitForSelector('[data-empty]')
+  await page.locator('.diagram').waitFor()
+  await page.locator('[data-empty]').waitFor()
   const spent = await page.evaluate(() => performance.now())
   assert.ok(spent < 1000, `it took ${String(spent)} ms`)
 })
@@ -82,7 +82,7 @@ void test('AC-9: the empty state passes axe in both themes', async () => {
 
 void test('AC-8: play holds at the approval on the real page, with the card and its condition', async () => {
   await play(page)
-  await page.waitForSelector('[data-card="approval"]')
+  await page.locator('[data-card="approval"]').waitFor()
   await page.waitForFunction(
     () => document.querySelector<HTMLButtonElement>('.approve')?.disabled === false,
   )
@@ -179,13 +179,13 @@ void test('AC-50: with the panel closed the whole drawing fits inside its paddin
   }
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.locator('[data-step="largeRefund"]').click({ force: true })
-  await page.waitForSelector('[data-card="approval"]')
+  await page.locator('[data-card="approval"]').waitFor()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 })
 
 void test('AC-47: the hold is shot in both themes, at both widths, panel open and closed', async () => {
   await shootFrames(page, shots, 'hold')
-  await page.waitForSelector('[data-card="approval"]')
+  await page.locator('[data-card="approval"]').waitFor()
 })
 
 void test('AC-9: under reduced motion no animation runs and the hold stays legible', async () => {
@@ -199,26 +199,26 @@ void test('AC-9: under reduced motion no animation runs and the hold stays legib
 })
 
 void test('FR-53: the real guard refusing an amount reads as the rule, with no prefix or id', async () => {
-  await page.fill('#answer-by', 'sara')
-  await page.fill('#change-amount', '99999')
+  await page.locator('#answer-by').fill('sara')
+  await page.locator('#change-amount').fill('99999')
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
-  await page.waitForSelector('[data-refused]')
-  const said = (await page.textContent('[data-refused]')) ?? ''
+  await page.locator('[data-refused]').waitFor()
+  const said = (await page.locator('[data-refused]').textContent()) ?? ''
   assert.match(said, /^a change must keep a number between zero and what was proposed/)
   assert.match(said, /not 99999/)
   assert.doesNotMatch(said, /answering|apr_/)
   assert.equal(await page.inputValue('#change-amount'), '99999')
-  await page.click('.fresh')
+  await page.locator('.fresh').click()
   await page.waitForFunction(() => document.querySelector('[data-refused]') === null)
 })
 
 void test('AC-8: approving with a changed amount finishes, with proposed and approved side by side', async () => {
-  await page.fill('#change-amount', '120')
+  await page.locator('#change-amount').fill('120')
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
   await liveWord(page, 'The run finished.')
   assert.equal(await page.locator('[data-proposed="amount"]').textContent(), '140')
   assert.equal(await page.locator('[data-approved="amount"]').textContent(), '120')
-  await page.waitForSelector('[data-rail="runs"] [data-state="completed"]')
+  await page.locator('[data-rail="runs"] [data-state="completed"]').waitFor()
 })
 
 void test('AC-9: the finish passes axe in both themes', async () => {
@@ -231,18 +231,18 @@ void test('AC-47: the finish is shot in both themes, at both widths, panel open 
 
 void test('AC-9: explain mode passes axe in both themes', async () => {
   await page.getByRole('button', { name: 'Explain', exact: true }).click()
-  await page.waitForSelector('.is-explain')
+  await page.locator('.is-explain').waitFor()
   await stage('4-explain')
   await page.getByRole('button', { name: 'Explain', exact: true }).click()
 })
 
 const playAndApprove = async (amount: string): Promise<void> => {
   await play(page)
-  await page.waitForSelector('.approve:not([disabled])')
+  await page.locator('.approve:not([disabled])').waitFor()
   assert.equal(await page.locator('[data-card="approval"]').count(), 1)
-  await page.fill('#change-amount', amount)
+  await page.locator('#change-amount').fill(amount)
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
-  await page.waitForSelector('[data-card="answered"]')
+  await page.locator('[data-card="answered"]').waitFor()
 }
 
 for (const [order, proposed, amount] of [
@@ -261,7 +261,7 @@ for (const [order, proposed, amount] of [
 void test('AC-49: when the samples run out the failure line teaches the rule and the restart', async () => {
   await playAndApprove('120')
   await liveWord(page, 'The run failed.')
-  const line = (await page.textContent('.notice')) ?? ''
+  const line = (await page.locator('.notice').textContent()) ?? ''
   assert.match(line, /already done once for order A-1001/)
   assert.match(line, /unique rule on issue-refund/)
   assert.match(line, /removing storage\/baori\.db resets it/)
@@ -283,9 +283,9 @@ void test('AC-8: the flow is done once by keyboard alone', async () => {
   await keyboard.addInitScript(technicalView)
   try {
     await keyboard.goto(second.value(/View: (\S+)/))
-    await keyboard.waitForSelector('[data-empty]')
+    await keyboard.locator('[data-empty]').waitFor()
     await keyboard.keyboard.press('Space')
-    await keyboard.waitForSelector('[data-card="approval"]')
+    await keyboard.locator('[data-card="approval"]').waitFor()
     await keyboard.waitForFunction(
       () => document.querySelector<HTMLButtonElement>('.approve')?.disabled === false,
     )
@@ -305,7 +305,10 @@ void test('AC-8: the flow is done once by keyboard alone', async () => {
     await keyboard.keyboard.press('Enter')
     await liveWord(keyboard, 'The run finished.')
     assert.equal(await keyboard.locator('[data-approved="amount"]').textContent(), '110')
-    assert.match((await keyboard.textContent('[data-card="answered"]')) ?? '', /Partial refund/)
+    assert.match(
+      (await keyboard.locator('[data-card="answered"]').textContent()) ?? '',
+      /Partial refund/,
+    )
     await keyboard.keyboard.press('Escape')
     assert.equal(await keyboard.locator('[data-card]').count(), 0)
     assert.equal(

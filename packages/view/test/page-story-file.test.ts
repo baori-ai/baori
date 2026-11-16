@@ -78,7 +78,7 @@ void test('AC-5: a saved story opens offline on its title and plays, with no Pla
   try {
     await page.goto(pathToFileURL(path).href)
     await captionIs(page, TITLE)
-    await page.waitForSelector('[data-card="title"]')
+    await page.locator('[data-card="title"]').waitFor()
     const slot = await page.evaluate(() => document.getElementById('baori-story')?.textContent)
     assert.equal(readStory(slot)?.events.length, refundEvents().length)
     assert.equal(await page.title(), 'Refund: the story of one run')
@@ -95,7 +95,7 @@ void test('AC-5: a saved story opens offline on its title and plays, with no Pla
       assert.deepEqual(await axeViolations(page), [], colorScheme)
     }
     await playButton(page).click()
-    await page.waitForSelector('[data-card="title"] .frame-button', { state: 'detached' })
+    await page.locator('[data-card="title"] .frame-button').waitFor({ state: 'detached' })
     await captionIs(page, story.beats[1]?.caption ?? '')
     assert.deepEqual(asked, [])
   } finally {
@@ -111,8 +111,8 @@ void test('AC-6: a live story and a replay off fakes have no Save the story', as
     events: [started(), asked(3)],
   })
   try {
-    await live.page.click('[data-run="run_fake"]')
-    await live.page.waitForSelector('.stage-card')
+    await live.page.locator('[data-run="run_fake"]').click()
+    await live.page.locator('.stage-card').waitFor()
     assert.equal(await saveButton(live.page).count(), 0)
   } finally {
     await live.done()

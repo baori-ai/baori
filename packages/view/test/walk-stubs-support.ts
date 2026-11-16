@@ -138,6 +138,6 @@ export const assertOffCentreClicks = async (page: Page, width: number): Promise<
       { timeout: 3000 },
     )
     await personClick(page, 'largeRefund')
-    await page.waitForSelector('[data-card="approval"]', { timeout: 3000 })
+    await page.locator('[data-card="approval"]').waitFor({ timeout: 3000 })
   }
 }

@@ -22,26 +22,26 @@ const amount = '#change-amount'
 const refused = (sentence: string) => ({ status: 400, body: { error: sentence } })
 
 const approveAndWait = async (page: Page): Promise<void> => {
-  await page.click('.approve')
-  await page.waitForSelector('.approve:not([disabled])')
+  await page.locator('.approve').click()
+  await page.locator('.approve:not([disabled])').waitFor()
 }
 
-const said = (page: Page): Promise<string | null> => page.textContent('[data-refused]')
+const said = (page: Page): Promise<string | null> => page.locator('[data-refused]').textContent()
 
 void test('AC-24: after Read the values again the same values can be answered again', async () => {
   const { page, guard, done } = await holdOpen(browser, {
     onAnswer: () => refused('not 99999'),
   })
   try {
-    await page.fill(amount, '99999')
+    await page.locator(amount).fill('99999')
     await approveAndWait(page)
-    await page.waitForSelector('[data-refused]')
+    await page.locator('[data-refused]').waitFor()
     assert.equal(answerPosts(guard), 1)
-    await page.click('.fresh')
+    await page.locator('.fresh').click()
     await page.waitForFunction(() => document.querySelector('[data-refused]') === null)
     assert.equal(await page.inputValue(amount), '99999')
     await approveAndWait(page)
-    await page.waitForSelector('[data-refused]')
+    await page.locator('[data-refused]').waitFor()
     assert.equal(answerPosts(guard), 2)
     assert.equal(await said(page), 'not 99999')
   } finally {
@@ -54,18 +54,18 @@ void test('AC-24: going back to a refused value shows that value own sentence, s
     onAnswer: () => refused(answerPosts(guard) === 1 ? 'not 99999' : 'not abc'),
   })
   try {
-    await page.fill(amount, '99999')
+    await page.locator(amount).fill('99999')
     await approveAndWait(page)
     await page.waitForFunction(
       () => document.querySelector('[data-refused]')?.textContent === 'not 99999',
     )
-    await page.fill(amount, 'abc')
+    await page.locator(amount).fill('abc')
     await approveAndWait(page)
     await page.waitForFunction(
       () => document.querySelector('[data-refused]')?.textContent === 'not abc',
     )
-    await page.fill(amount, '99999')
-    await page.click('.approve')
+    await page.locator(amount).fill('99999')
+    await page.locator('.approve').click()
     await page.waitForFunction(
       () => document.querySelector('[data-refused]')?.textContent === 'not 99999',
     )
@@ -85,12 +85,12 @@ for (const fresh of [false, true]) {
     })
     try {
       await approveAndWait(page)
-      await page.waitForSelector('[data-refused]')
-      if (fresh) await page.click('.fresh')
+      await page.locator('[data-refused]').waitFor()
+      if (fresh) await page.locator('.fresh').click()
       const landed = page.waitForResponse(
         (response) => response.url().endsWith('/apr_1') && response.ok(),
       )
-      await page.click('.approve')
+      await page.locator('.approve').click()
       await landed
       assert.equal(answerPosts(guard), 2)
     } finally {
