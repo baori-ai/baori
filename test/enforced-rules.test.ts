@@ -17,6 +17,9 @@ const enforced = [
   'baori/framework-surface/004-yaml-version',
   'baori/framework-surface/005-zod-peer-range',
   'baori/framework-surface/006-types-node-major',
+  'baori/testing/007-locator-actions',
+  'baori/testing/008-no-wait-for-selector',
+  'baori/testing/009-locator-evaluate',
   'baori/typescript/008-explicit-types',
   'baori/typescript/009-typecheck-coverage',
   'baori/typescript/010-react-hooks-view',
@@ -48,11 +51,8 @@ void test('AC-2: AC-25: each enforced script sits under rules/ with its fixtures
   }
 })
 
-void test('AC-2: AC-23 held: rules-held keeps the three Playwright scripts and the axe incomplete script, which axe cannot meet yet', () => {
+void test('AC-2: AC-23 held: rules-held keeps only the axe incomplete script, which axe cannot meet yet', () => {
   assert.deepEqual(heldScripts('.paqad/scripts/rules-held').sort(), [
-    'baori/testing/007-locator-actions.mjs',
-    'baori/testing/008-no-wait-for-selector.mjs',
-    'baori/testing/009-locator-evaluate.mjs',
     'react/accessibility/002-axe-incomplete-results.mjs',
   ])
 })

@@ -1,5 +1,5 @@
 schema_version: 1
-generated_at: 2026-11-16T11:32:15.045Z
+generated_at: 2026-11-16T12:12:11.824Z
 rule_files_hash: sha256-25c35a49215b505aa656e3875f9c9028e35f8fd9bc0e74b5158174bfbd69b2bd
 rules:
   - id: RL-95d9
@@ -2030,7 +2030,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/007-locator-actions.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T12:12:06.135Z
+        fixtures_passed: true
   - id: RL-4f20
     source: docs/instructions/rules/baori/testing.md
     text: Page tests wait with web assertions or locator.waitFor, not page.waitForSelector.
@@ -2038,7 +2044,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/008-no-wait-for-selector.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T12:12:06.702Z
+        fixtures_passed: true
   - id: RL-4803
     source: docs/instructions/rules/baori/testing.md
     text: Page tests read the DOM through locator.evaluate or locator.evaluateAll, not page.$eval or page.$$eval.
@@ -2046,7 +2058,13 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/009-locator-evaluate.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T12:12:07.259Z
+        fixtures_passed: true
   - id: RL-bb34
     source: docs/instructions/rules/baori/testing.md
     text: A new locator in packages/view/test targets the page by role and accessible name (getByRole, getByLabel) or an explicit data- attribute, never by a CSS class or id selector such as locator('.approve').
