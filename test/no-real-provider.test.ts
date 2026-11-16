@@ -44,6 +44,7 @@ const connectorFolders = [
   'packages/connector-gohighlevel',
   'packages/connector-perspective',
   'packages/connector-jira',
+  'packages/connector-linear',
   'packages/connector-confluence',
   'packages/connector-github',
   'packages/connector-google-workspace',

@@ -359,6 +359,55 @@
       }
     },
     {
+      "name": "@baori/connector-linear",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:ad8e70a2aaee89317d25fd3feaa09646e9b5497b318ca6d315b74cbf2571a95a",
+      "suite": 4,
+      "result": "pass",
+      "hosts": ["mcp.linear.app"],
+      "scopes": ["comments:create", "issues:create", "read"],
+      "tools": {
+        "create-comment": {
+          "access": "write",
+          "scopes": ["comments:create"]
+        },
+        "create-issue": {
+          "access": "write",
+          "scopes": ["issues:create"]
+        },
+        "get-issue": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "list-issues": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "list-teams": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "update-issue": {
+          "access": "write",
+          "scopes": ["issues:create"]
+        }
+      },
+      "mcp": {
+        "protocol": "2025-06-18",
+        "tools": {
+          "create-comment": "sha256:f0036616b18562ed5bd70c70e1c4700b19140deb772a1dad9874e1b2e3a6194b",
+          "create-issue": "sha256:036a4e430b85627b892ac0d9ec9cb9d7d1644701d0eda34a7d13fca858ed2d4d",
+          "get-issue": "sha256:2ca17ad0a8c8187f32ad699fb86b67d7780241da5f0b370678be1bd20a07cacc",
+          "list-issues": "sha256:175c85e8d05038abfe3718bdfd150d70964a8596c27579941c4219c99c5fa0ea",
+          "list-teams": "sha256:2c96203868e490882252cbba8a08c3e6992a50b8aa02ea0c17a9640accf172a6",
+          "update-issue": "sha256:163fe242220ef63ce47a5219778431b51d983f734c34d57d5974605978ac854f"
+        }
+      }
+    },
+    {
       "name": "@baori/connector-notion",
       "version": "0.1.0",
       "source": {
