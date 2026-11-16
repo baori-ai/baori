@@ -12,7 +12,7 @@ import { eventFindings } from './checks-events.js'
 import { finding, rules, type Checked, type Finding } from './checks-shape.js'
 import { sourceAnswers } from './checks-source-fake.js'
 import { called, type Call, type Fake } from './fake-call.js'
-import { importFreshFake } from './fresh-fake.js'
+import { importFreshFake } from '../connectors/fakes/fresh-fake.js'
 
 interface Markers {
   readonly byKey: ReadonlyMap<string, string>
