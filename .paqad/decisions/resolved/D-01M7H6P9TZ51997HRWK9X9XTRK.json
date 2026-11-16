@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7H6P9TZ51997HRWK9X9XTRK",
+  "category": "intake.requirement",
+  "title": "Q1: Does the formatting check cover the documentation pages?",
+  "context": "prettier . --check (RL-b93f) finds 293 unformatted files; 246 are Markdown and 206 of those are paqad-managed pages under docs/instructions, whose rule text carries text hashes in rule-script-map.yml and which paqad rewrites itself. Recommendation: leave the paqad-managed pages (docs/instructions, rule-script-map.yml, module-map.yml) out through .prettierignore and format every other file, Markdown included, in one mechanical commit. Trade-off: keeps rule hashes and paqad refreshes stable and the PR reviewable, but the managed pages stay unformatted under a recorded exception. Formatting everything is the strictest reading but risks rule-hash drift and churn on every paqad refresh; leaving all docs out is smallest but exempts project-owned docs too.",
+  "options": [
+    {
+      "option_key": "skip-managed",
+      "label": "Leave the paqad-managed pages out and format everything else, Markdown included",
+      "one_line_preview": "Leave the paqad-managed pages out and format everything else, Markdown included",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "format-all",
+      "label": "Format every file, docs included, in one separate commit",
+      "one_line_preview": "Format every file, docs included, in one separate commit",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "skip-all-docs",
+      "label": "Leave all Markdown out of the check with a recorded exception",
+      "one_line_preview": "Leave all Markdown out of the check with a recorded exception",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "skip-managed",
+  "created_at": "2026-11-16T03:33:55.680Z",
+  "status": "resolved",
+  "change": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 84,
+    "none_reason": "No earlier answer covers which files the Prettier check covers or paqad-managed docs."
+  },
+  "chosen": "format-all",
+  "rationale": "Owner: format every file, docs included, in one separate commit",
+  "resolved_at": "2026-11-16T06:09:52.215Z",
+  "decision_id": "D-01M7H6P9TZ51997HRWK9X9XTRK",
+  "fingerprint": "sha256:0cbfe08a954b88e1fd46565aa8c33c23e522a177039fff7ffa89426caec72063",
+  "question": "Q1: Does the formatting check cover the documentation pages?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "ttl_until": "2026-11-30T03:33:55.680Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "format-all",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T06:09:52.215Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: format every file, docs included, in one separate commit"
+  }
+}
