@@ -46,12 +46,12 @@ const answered = [
 const openHeld = (mode: string): ReturnType<typeof clocked> =>
   clocked(browser, { mode, runs: [heldRow], approvals: [pendingRow], events: held })
 
+/** The held run's events may land after a stretch of story time, so the clock moves until the card holds. */
 const toTheHold = async (page: Page): Promise<void> => {
   await page.locator('[data-run="run_fake"]').click()
   const approve = page
     .locator('[data-stage-card]')
     .getByRole('button', { name: 'Approve', exact: true, disabled: false })
-  // The events may land after a stretch of story time, so the story clock moves until the card holds.
   for (let ran = 0; (await approve.count()) === 0; ran += 500) {
     assert.ok(ran < 10_000, 'the card never held on the stage')
     await page.clock.runFor(500)
