@@ -61,6 +61,10 @@
       "entry": ["test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-jira": {
+      "entry": ["test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/connector-email": {
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
