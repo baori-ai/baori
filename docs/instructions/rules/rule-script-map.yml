@@ -4328,7 +4328,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T22:28:33.383Z
+        last_validated_at: 2026-11-16T07:10:32.920Z
         fixtures_passed: true
   - id: RL-d85d
     source: docs/instructions/rules/react/accessibility.md
@@ -5077,7 +5077,13 @@ rules:
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/accessibility/001-axe-runonly-tags.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T07:10:33.672Z
+        fixtures_passed: true
   - id: RL-a837
     source: docs/instructions/rules/react/accessibility.md
     text: "No axe.run call in packages/view/test turns a rule off with rules: { id: { enabled: false } } or narrows the context with exclude unless an owner ruling is cited beside it."
