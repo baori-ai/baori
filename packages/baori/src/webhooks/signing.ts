@@ -3,6 +3,7 @@ import type { Connection, ConnectionSigning, Connections, Entries } from '@baori
 import type { KeyOwners } from '../compile/config/child-main.js'
 import type { Driver } from '../connections/drivers.js'
 import { allowListed } from '../connectors/package/package-allow.js'
+import { mcpPackagesOf } from '../connectors/package/package-mcp.js'
 import type { ConnectorPackage } from '../connectors/package/registry.js'
 import { badSetting } from '../errors/config/connections.js'
 
@@ -99,10 +100,11 @@ export function withPackageSigning(
   packages: readonly ConnectorPackage[],
 ): { connections: Connections; keys: KeyOwners[] } {
   const packs = new Map(packages.map((pack) => [pack.block.driver, pack]))
+  const backed = mcpPackagesOf(connections, packages)
   const owners = new Map(keys.map(({ key, owners: names }) => [key, [...names]]))
   const filled = Object.entries(connections.connections).map(
     ([name, connection]): [string, Connection] => {
-      const pack = packs.get(connection.driver)
+      const pack = backed.get(name) ?? packs.get(connection.driver)
       const signing = pack === undefined ? undefined : packageSigning(pack, connection)
       if (signing === undefined) return [name, connection]
       owners.set(signing.secret, [...new Set([...(owners.get(signing.secret) ?? []), name])].sort())

@@ -43,3 +43,19 @@ void test('AC-21: a package naming no option keeps the sha256 default, with noth
   const { signing } = connections.connections.desk
   for (const name of Object.keys(options)) assert.equal(name in signing, false, name)
 })
+
+void test('AC-20: a connection of an MCP-backed package gets the signing its package declares', () => {
+  const block = {
+    driver: 'desk',
+    mcp: { url: 'https://mcp.desk.example/mcp', pinned: 'pinned.json', answers: 'answers.json' },
+    webhook: { signing: 'hmac-sha256', secret: 'DESK_SECRET', ...options },
+  }
+  const backed = { driver: 'mcp', settings: { package: '@baori/connector-desk' }, env: [] }
+  const { connections } = withPackageSigning(
+    { format: 1, connections: { desk: backed } },
+    [],
+    [{ name: '@baori/connector-desk', folder: '.', block } as never],
+  )
+  const signing = connections.connections.desk?.signing
+  assert.deepEqual([signing?.algorithm, signing?.secret], ['sha1', 'DESK_SECRET'])
+})
