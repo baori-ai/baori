@@ -47,7 +47,7 @@ func TestAC4AC22APostgresSchemaAheadIsRefusedWithASentence(t *testing.T) {
 	in := schemaIn(t, server(t))
 	_ = open(t, in).Close()
 	exec(t, in, `UPDATE baori_schema SET version = 99`)
-	_, err := postgres.Open(context.Background(), connection, in)
+	_, err := postgres.Open(context.Background(), connection, in, postgres.DefaultPool())
 	said := ""
 	if err != nil {
 		said = err.Error()
@@ -64,12 +64,12 @@ const secret = "planted-for-this-test"
 
 func TestAC22AnUnreachableServerIsASentenceThatNamesOnlyTheConnection(t *testing.T) {
 	address := "postgres://baori:" + secret + "@127.0.0.1:1/none?sslmode=disable&connect_timeout=1"
-	_, err := postgres.Open(context.Background(), connection, address)
+	_, err := postgres.Open(context.Background(), connection, address, postgres.DefaultPool())
 	if !errors.Is(err, postgres.ErrUnreachable) || strings.Contains(err.Error(), secret) ||
 		strings.Contains(err.Error(), "127.0.0.1") || !strings.Contains(err.Error(), connection) {
 		t.Fatalf("an unreachable server gave %v", err)
 	}
-	if _, err := postgres.Open(context.Background(), connection, "::not a url"); err == nil ||
+	if _, err := postgres.Open(context.Background(), connection, "::not a url", postgres.DefaultPool()); err == nil ||
 		strings.Contains(err.Error(), "not a url") {
 		t.Fatalf("a bad url gave %v", err)
 	}

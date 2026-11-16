@@ -15,6 +15,15 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
 
   `baori build` writes `.baori/store.json`; a missing connection, a connection that is not postgres, or any other field is a build error. TLS verifies the server certificate unless the url names an `sslmode`. Errors and doctor show the connection name, never the url.
 
+  A url that sets `default_query_exec_mode=simple_protocol` stops the guard at start with a sentence naming the setting, since that mode writes values into the query text; remove the setting from the url (the statements of a postgres connection refuse it the same way). The store's connection pool has fixed limits, each overridable from the guard's environment; an invalid value stops the start naming the setting:
+
+  | Setting                          | Default | Meaning                                                     |
+  | -------------------------------- | ------- | ----------------------------------------------------------- |
+  | `BAORI_STORE_MAX_OPEN_CONNS`     | `10`    | Most connections open at once, a whole number of at least 1 |
+  | `BAORI_STORE_MAX_IDLE_CONNS`     | `5`     | Most idle connections kept, a whole number of at least 1    |
+  | `BAORI_STORE_CONN_MAX_LIFETIME`  | `30m`   | Longest a connection is reused, a Go duration above zero    |
+  | `BAORI_STORE_CONN_MAX_IDLE_TIME` | `5m`    | Longest a connection waits idle, a Go duration above zero   |
+
 - **Memory.** `--store memory` keeps everything in the guard process. Go tests use it. It is no durable store: the guard prints one warning at start that its repeat keys and rate limits are neither shared with another guard nor kept across a restart, and otherwise behaves as before. The month spend file `.baori/spend.jsonl` stays a file on every store, locked across processes. `baori dev` never passes it: each root test dev run gets its own copy of the project, so it opens its own `storage/baori.db`. An empty `--store` is refused with a sentence rather than kept in memory.
 
 ## Git

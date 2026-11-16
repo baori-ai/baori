@@ -113,7 +113,11 @@ func openPostgres(ctx context.Context, s serving, table *connections.Table, name
 			"same 32 random bytes as 64 hex digits on every host, since each host would otherwise seal the stored run "+
 			"inputs under its own key file and no other host could open them", name, memoryrules.KeyEnv)
 	}
-	opened, err := postgres.Open(ctx, name, address)
+	pool, err := postgres.PoolFrom(s.env)
+	if err != nil {
+		return kept{}, fmt.Errorf("guard serve: %w", err)
+	}
+	opened, err := postgres.Open(ctx, name, address, pool)
 	if err != nil {
 		return kept{}, fmt.Errorf("guard serve: %w", err)
 	}
