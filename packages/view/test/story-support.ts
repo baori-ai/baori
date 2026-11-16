@@ -19,7 +19,7 @@ const board = (): string =>
   readFileSync(join(packageRoot, '../../docs/design/living-view-journey/storyboard.md'), 'utf8')
 
 const rowOf = (line: string): BoardRow => {
-  const cells = line.split(' | ').map((cell) => cell.replace(/^\| ?/, '').trim())
+  const cells = line.split(/ +\| +/).map((cell) => cell.replace(/^\| ?/, '').trim())
   const [, start = '', chapter = '', beat = '', , caption = '', last = ''] = cells
   const stamps = last.replace(/\|$/, '').trim()
   const [kind = '', focus = ''] = beat.split(' ')
@@ -38,7 +38,7 @@ export const boardRows = (heading: string): readonly BoardRow[] => {
   const section = board().split(`## ${heading}`)[1]?.split('\n## ')[0] ?? ''
   return section
     .split('\n')
-    .filter((line) => /^\| \d+ \|/.test(line))
+    .filter((line) => /^\| \d+ +\|/.test(line))
     .map(rowOf)
 }
 
