@@ -8,6 +8,7 @@ import type { Browser, BrowserContext, Page } from 'playwright'
 
 import { startDev, stopLeftovers, type Dev } from '../../../test/cli-harness.js'
 import { requireFreshBundle } from './bundle-support.js'
+import { spaceToPlay } from './story-page-support.js'
 import {
   axeViolations,
   technicalView,
@@ -286,12 +287,9 @@ void test('AC-8: the flow is done once by keyboard alone', async () => {
   await keyboard.addInitScript(technicalView)
   try {
     await keyboard.goto(second.value(/View: (\S+)/))
-    await keyboard.locator('[data-empty]').waitFor()
-    await keyboard.keyboard.press('Space')
+    await spaceToPlay(keyboard)
     await keyboard.locator('[data-card="approval"]').waitFor()
-    await keyboard.waitForFunction(
-      () => document.querySelector<HTMLButtonElement>('.approve')?.disabled === false,
-    )
+    await keyboard.getByRole('button', { name: 'Approve', exact: true, disabled: false }).waitFor()
     await keyboard.keyboard.press('Tab')
     assert.equal(await outlineOfFocused(keyboard), 'solid', 'AC-55: keyboard focus is hidden')
     await tabTo(keyboard, 'change-amount')

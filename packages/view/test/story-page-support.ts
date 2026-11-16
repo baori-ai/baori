@@ -111,3 +111,13 @@ export const assertWide = async (page: Page, plan: Plan): Promise<void> => {
   assert.equal(await page.locator('[data-speed]').count(), 0)
   assert.equal(await page.getByRole('region', { name: 'The ticket' }).count(), 0)
 }
+
+/** Presses Space on the empty page once an agent is chosen, which the rail marks as current. */
+export const spaceToPlay = async (page: Page): Promise<void> => {
+  await page.locator('[data-empty]').waitFor()
+  await page
+    .getByRole('navigation', { name: 'Agents and runs' })
+    .locator('[aria-current="true"]')
+    .waitFor()
+  await page.keyboard.press('Space')
+}
