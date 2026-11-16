@@ -20,8 +20,13 @@ export interface Debt {
   readonly kind: string
   readonly severity: string
   readonly status: string
+  readonly createdAt: string
+  readonly closedReason: string
   readonly feature: boolean
 }
+
+export const KINDS = ['bug', 'debt', 'gap', 'follow-up']
+export const STATUSES = ['open', 'promoted', 'closed']
 
 const field = (text: string, name: string): string => {
   const found = new RegExp(`^${name}: (["']?)(.*)\\1$`, 'm').exec(text)
@@ -40,10 +45,12 @@ export function debts(): Debt[] {
         kind: field(text, 'kind'),
         severity: field(text, 'severity'),
         status: field(text, 'status'),
+        createdAt: field(text, 'created_at'),
+        closedReason: field(text, 'closed_reason'),
         feature: text.includes('\n## Rating\n\nRe-rated as follow-up (feature)'),
       }
     })
-    .sort((a, b) => b.id.localeCompare(a.id))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
 }
 
 const SEVERITIES = ['high', 'medium', 'low']
