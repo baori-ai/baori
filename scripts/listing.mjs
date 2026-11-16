@@ -33,10 +33,16 @@ const say = (line) => process.stdout.write(`${line}\n`)
 
 function readListing() {
   if (!existsSync(file)) return { format: verifiedFormat, packages: [] }
-  const checked = checkVerified(pack.readJson(file))
-  if (!checked.ok)
-    throw new Error(`${file} is not a verified-packages file: ${explain(checked.problems)}`)
-  return checked.value
+  const raw = pack.readJson(file)
+  const checked = checkVerified(raw)
+  if (checked.ok) return checked.value
+  const packages = Array.isArray(raw.packages) ? raw.packages : []
+  for (const entry of packages) {
+    const one = checkVerified({ format: verifiedFormat, packages: [entry] })
+    if (!one.ok)
+      say(`${entry?.name}@${entry?.version}: not a valid entry: ${explain(one.problems)}`)
+  }
+  throw new Error(`${file} is not a verified-packages file: ${explain(checked.problems)}`)
 }
 
 async function writeListing(listing) {
@@ -63,23 +69,17 @@ function located(name, version, into) {
   return { folder, source: { kind: 'npm', integrity: pack.integrityOf(tarball) } }
 }
 
-function sameRelease(folder, name, version) {
-  const manifest = pack.readJson(join(folder, 'package.json'))
-  if (manifest.name === name && (version === undefined || manifest.version === version))
-    return undefined
-  return `the package is ${manifest.name}@${manifest.version}, not ${name}@${version}`
-}
-
 async function add() {
   const { name, version } = pack.splitSpec(spec ?? '')
   const listing = readListing()
+  const kind = pack.workspaceFolder(name) !== undefined && given.length === 0 ? 'repository' : 'npm'
+  const named = submissionProblem(name, { kind }, listing)
+  if (named !== undefined) return refuse(name, [named])
   const into = pack.scratch()
   try {
     const where = located(name, version, into)
     if (where.problem !== undefined) return refuse(name, [where.problem])
-    const named = submissionProblem(name, where.source, listing)
-    if (named !== undefined) return refuse(name, [named])
-    const other = sameRelease(where.folder, name, version)
+    const other = pack.sameRelease(where.folder, name, version)
     if (other !== undefined) return refuse(name, [other])
     const listed = await suiteOn(where.folder, where.source)
     if ('findings' in listed)
@@ -103,13 +103,6 @@ function refuse(name, why) {
   return 1
 }
 
-const canonical = (value) =>
-  JSON.stringify(value, (_, inner) =>
-    inner !== null && typeof inner === 'object' && !Array.isArray(inner)
-      ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => (a < b ? -1 : 1)))
-      : inner,
-  )
-
 function whereOf(entry, listing, into) {
   if (entry.source.kind !== 'repository') {
     const named = submissionProblem(entry.name, entry.source, listing)
@@ -125,11 +118,11 @@ async function entryProblems(entry, listing) {
   try {
     const where = whereOf(entry, listing, into)
     if (where.problem !== undefined) return [where.problem]
-    const other = sameRelease(where.folder, entry.name, entry.version)
+    const other = pack.sameRelease(where.folder, entry.name, entry.version)
     if (other !== undefined) return [other]
     const listed = await suiteOn(where.folder, where.source)
     if ('findings' in listed) return listed.findings.map(({ sentence }) => sentence)
-    if (canonical(listed.entry) === canonical(entry)) return []
+    if (pack.canonical(listed.entry) === pack.canonical(entry)) return []
     return ['it differs from the entry the suite gives now. Run npm run listing:add again.']
   } finally {
     pack.drop(into)
