@@ -2,7 +2,7 @@
   "threshold": 0,
   "minLines": 10,
   "minTokens": 50,
-  "format": ["typescript", "tsx", "go"],
+  "format": ["typescript", "tsx", "javascript", "go"],
   "path": ["packages", "runtime", "examples"],
   "ignore": [
     "**/node_modules/**",
