@@ -1440,3 +1440,4 @@ Status: accepted. Path: wrap Intercom's official MCP server (R-intercom), becaus
 - **Only `mcp.intercom.com` is reached.** The mcp block names one server, so EU hosted workspaces (`mcp.eu.intercom.com`) are not served by this version; AU has no MCP server.
 - **No reply tool**: the MCP server has none that reaches the customer, and a REST reply beside the MCP tools would be a second path for one vendor (FR-39).
 - **Event samples live in events.js and are checked by the package's own test**, since suite version 4 checks pins and answers, not event samples.
+- **Edits to earlier suites (logged under NFR-3).** `test/tooling.test.ts` and `test/no-real-provider.test.ts` list `packages/connector-intercom` among the workspaces and connector folders. Titles are unchanged.
