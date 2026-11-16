@@ -69,3 +69,39 @@ func TestAnEraseWhoseCompactionFailsIsNotReportedDone(t *testing.T) {
 		t.Fatalf("an erase with nothing to compact gave %v", err)
 	}
 }
+
+// TestAC1AnEraseWhoseStepReadStopsPartWayFailsAndWritesNothingBack makes the row iteration of rewrite() fail on its
+// second step: a view hands the first step over and turns the second into a malformed JSON error mid-iteration.
+func TestAC1AnEraseWhoseStepReadStopsPartWayFailsAndWritesNothingBack(t *testing.T) {
+	schema := eraseSchema()
+	schema[0][1] = `CREATE TABLE steps_base (run_id TEXT NOT NULL, path TEXT NOT NULL, doc TEXT NOT NULL)`
+	schema[0] = append(schema[0],
+		`CREATE VIEW steps AS SELECT run_id, path, CASE WHEN path = 'b' THEN json('{') ELSE doc END AS doc
+		FROM steps_base`,
+		`CREATE TRIGGER steps_write INSTEAD OF UPDATE ON steps BEGIN
+		UPDATE steps_base SET doc = NEW.doc WHERE run_id = OLD.run_id AND path = OLD.path; END`)
+	db := rawDB(t)
+	s, err := sqlstore.New(context.Background(), db, "raw", sqlstore.Dialect{Steps: schema})
+	if err != nil {
+		t.Fatalf("new: %v", err)
+	}
+	if err := s.CreateRun(store.Run{ID: "r"}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	const kept = `{"status":"done","output":{"secret":"kept"}}`
+	if _, err := db.ExecContext(context.Background(),
+		`INSERT INTO steps_base (run_id, path, doc) VALUES ('r', 'a', ?), ('r', 'b', ?)`, kept, kept); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	if err := s.EraseContent("r"); err == nil {
+		t.Fatal("an erase whose step read stopped part way reported done")
+	}
+	var doc string
+	if err := db.QueryRowContext(context.Background(),
+		`SELECT doc FROM steps_base WHERE path = 'a'`).Scan(&doc); err != nil {
+		t.Fatalf("read back: %v", err)
+	}
+	if doc != kept {
+		t.Fatalf("the first step was written back as %s", doc)
+	}
+}
