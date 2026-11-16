@@ -25,6 +25,15 @@
       "items": {
         "$ref": "#/$defs/pinnedTool"
       }
+    },
+    "read": {
+      "type": "array",
+      "description": "For the connection of an MCP-backed package: the tools its package marks read when the pin was taken, sorted. A change of marking stops the build as a changed description does.",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "uniqueItems": true
     }
   },
   "$defs": {

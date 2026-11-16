@@ -118,7 +118,7 @@ export async function fakeFindings(pack: Checked): Promise<Finding[]> {
   const markers = setMarkers(pack.block.env)
   try {
     runs += 1
-    const file = `${pathToFileURL(join(pack.folder, pack.block.fake)).href}?suite=${String(runs)}`
+    const file = `${pathToFileURL(join(pack.folder, pack.block.fake ?? 'fake.js')).href}?suite=${String(runs)}`
     const loaded = (await import(file)) as { default?: Record<string, unknown>; events?: unknown }
     const found: Finding[] = []
     for (const [grant, made] of toolsOf(pack)) {

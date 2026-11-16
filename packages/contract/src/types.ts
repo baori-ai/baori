@@ -1884,6 +1884,10 @@ export interface PinnedTools {
    * Every tool the server listed, sorted by tool.
    */
   tools: PinnedTool[]
+  /**
+   * For the connection of an MCP-backed package: the tools its package marks read when the pin was taken, sorted. A change of marking stops the build as a changed description does.
+   */
+  read?: string[]
 }
 /**
  * One pinned tool.
@@ -1988,11 +1992,11 @@ export type ConnectorMetadata = {
   /**
    * The API description file in the package, OpenAPI 3.0 or 3.1, read as data.
    */
-  description: string
+  description?: string
   /**
    * The module in the package that answers every tool on fakes.
    */
-  fake: string
+  fake?: string
   /**
    * The one version of the far side's API the schemas and the fake were written against.
    */
@@ -2024,7 +2028,7 @@ export type ConnectorMetadata = {
    */
   baori: string
   /**
-   * Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements.
+   * Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements or mcp.
    */
   tools: {
     [k: string]: PackageTool
@@ -2040,6 +2044,7 @@ export type ConnectorMetadata = {
    * True for a postgres package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own.
    */
   statements?: true
+  mcp?: Mcp
 }
 /**
  * One token scope, in the far side's own words.
@@ -2398,6 +2403,48 @@ export interface AllowList {
    * The field of a webhook event that names its value, one dot for a nested field.
    */
   event: string
+}
+/**
+ * For a package backed by a vendor MCP server: the server address, whose host joins hosts, the committed pinned tool list and recorded answers it ships, the tools marked read, every other tool a write, and per tool its scopes and the data class of each field. A project's first build writes .baori/pinned/<connection>.json from the pinned list, and the recorded answers answer on fakes.
+ */
+export interface Mcp {
+  /**
+   * The https address of the vendor's MCP server.
+   */
+  url: string
+  /**
+   * The pinned tool list in the package, in the pinned.json format.
+   */
+  pinned: string
+  /**
+   * The recorded answers in the package, in the recorded.json format: the complete fake.
+   */
+  answers: string
+  /**
+   * The pinned tools marked read, by kebab name. Every other tool is a write.
+   */
+  read?: string[]
+  /**
+   * Each pinned tool by kebab name: the scopes it needs and the data class of each field of its input and output.
+   */
+  tools?: {
+    [k: string]: McpTool
+  }
+}
+/**
+ * One pinned tool of an MCP-backed package.
+ */
+export interface McpTool {
+  /**
+   * The token scopes this tool needs.
+   */
+  scopes?: Scope[]
+  /**
+   * The data class of each field of the tool's input and output, by field name.
+   */
+  fields: {
+    [k: string]: 'public' | 'internal' | 'personal' | 'secret'
+  }
 }
 
 /**
