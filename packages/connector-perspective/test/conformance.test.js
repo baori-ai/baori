@@ -3,15 +3,19 @@ import { test } from 'node:test'
 
 import { connectorSuite } from 'baori/connector'
 
-import fake from '../fake.js'
-import { connector } from '../index.js'
 import {
   assertFakeOffline,
   assertSuiteHolds,
   connectorPackage,
 } from '../../../test/connectors/package-support.js'
+import fake from '../fake.js'
+import { connector } from '../index.js'
 
-const { folder, operationOf } = connectorPackage(import.meta.dirname)
+const contactParameter = (name) =>
+  connectorPackage(import.meta.dirname)
+    .operationOf('get-contact')
+    .parameters.find((one) => one.name === name).schema
+const { folder } = connectorPackage(import.meta.dirname)
 
 connectorSuite(folder)
 
@@ -28,9 +32,7 @@ void test('AC-40: the tool answers on the fake with fetch refusing, so Play need
 
 void test('AC-41: both ids are plain words before they enter a path, so none reaches another address', () => {
   for (const name of ['funnelId', 'contactId']) {
-    const { pattern } = operationOf('get-contact').parameters.find(
-      (one) => one.name === name,
-    ).schema
+    const { pattern } = contactParameter(name)
     const plain = new RegExp(pattern, 'u')
     for (const bad of ['../contacts', 'a/b', 'a?b=1', '', 'x'.repeat(65)]) {
       assert.equal(plain.test(bad), false, bad)

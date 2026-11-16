@@ -3,15 +3,18 @@ package door
 import (
 	"encoding/json"
 	"net/http"
-
-	"github.com/baori-ai/baori/runtime/internal/entries"
 )
 
 // hinted answers an unsigned notice on a hint route. Its sender signs nothing, so nothing in it is trusted: the run
 // gets only the id its delivery id field carries, as the one field of its input, and fetches the item itself with
 // the route's fetch tool. A notice with no id, or a null one, is refused, and a repeat counts once by that id.
-func hinted(signed *entries.Signing, fields map[string]any) Received {
-	field := signed.DeliveryID.Field
+func hinted(delivery Delivery) Received {
+	var body any
+	if err := json.Unmarshal(delivery.Body, &body); err != nil {
+		return turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON")
+	}
+	fields, _ := body.(map[string]any)
+	field := delivery.Route.Signing.DeliveryID.Field
 	id := idOf(fields[field])
 	if id == "" {
 		return turnedAway(http.StatusBadRequest, NoDeliveryID, "no delivery id")

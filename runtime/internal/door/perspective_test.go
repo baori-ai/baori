@@ -18,7 +18,7 @@ const perspectiveNotice = `{"id":"session-77","contactId":"contact-501","funnelN
 func perspectiveRoute() entries.Route {
 	return entries.Route{
 		Kind: entries.KindWebhook, Source: "perspective-leads", Address: "/webhooks/perspective-leads",
-		Agent: "follow-up", Auth: entries.Auth{Kind: entries.AuthSign, Connection: "perspective"},
+		Agent: "lead-follow-up", Auth: entries.Auth{Kind: entries.AuthSign, Connection: "perspective"},
 		Signing: &entries.Signing{
 			Scheme: signing.SchemeHint, Connection: "perspective", Tolerance: 300, Fetch: "get-contact",
 			DeliveryID: entries.DeliveryID{Field: "contactId"},

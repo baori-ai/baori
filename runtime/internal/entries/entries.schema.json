@@ -228,7 +228,13 @@
               "secret": false,
               "deliveryId": {
                 "type": "object",
-                "required": ["field"]
+                "required": ["field"],
+                "additionalProperties": false,
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  }
+                }
               }
             }
           },

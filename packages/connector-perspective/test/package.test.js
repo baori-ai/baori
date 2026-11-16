@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { connector } from '../index.js'
 import {
   assertFieldsClassed,
   assertInstallsNothing,
@@ -9,6 +8,7 @@ import {
   fieldsOf,
   inputOf,
 } from '../../../test/connectors/package-support.js'
+import { connector } from '../index.js'
 
 const { folder, spec, readme, operationOf } = connectorPackage(import.meta.dirname)
 

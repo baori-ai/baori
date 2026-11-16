@@ -75,10 +75,13 @@ func (d *Door) overLimit(route entries.Route, now time.Time, spend bool) (Receiv
 }
 
 // Receive checks a webhook delivery in order: Verify, then Slack's challenge and the delivery id. Nothing is parsed
-// before the signature verifies.
+// before the signature verifies, and a hint notice, which is never signed, is read for its id alone.
 func (d *Door) Receive(delivery Delivery) Received {
 	if checked := d.Verify(delivery); !checked.Passed() {
 		return checked
+	}
+	if delivery.Route.Signing.Scheme == signing.SchemeHint {
+		return hinted(delivery)
 	}
 	return verified(delivery)
 }
@@ -147,9 +150,6 @@ func verified(delivery Delivery) Received {
 	}
 	fields, _ := input.(map[string]any)
 	signed := delivery.Route.Signing
-	if signed.Scheme == signing.SchemeHint {
-		return hinted(signed, fields)
-	}
 	if !fromAccount(signed, fields) {
 		return turnedAway(http.StatusForbidden, OtherAccount, "another account")
 	}
