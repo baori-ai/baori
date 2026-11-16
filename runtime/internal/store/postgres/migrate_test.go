@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -23,24 +24,33 @@ func exec(t *testing.T, address, statement string) {
 	}
 }
 
+// windBackTo puts a store at an older schema version: every later version's tables, indexes and columns go, then the
+// version it records says so.
+func windBackTo(t *testing.T, address string, current, version int) {
+	t.Helper()
+	for later := current; later > version; later-- {
+		statements, known := postgres.WindBack(later)
+		if !known {
+			t.Fatalf("schema version %d has no wind back for the tests", later)
+		}
+		for _, statement := range statements {
+			exec(t, address, statement)
+		}
+	}
+	exec(t, address, `UPDATE baori_schema SET version = `+strconv.Itoa(version))
+}
+
 func TestAC4AC22APostgresSchemaBehindMigratesForward(t *testing.T) {
 	in := schemaIn(t, server(t))
 	s := open(t, in)
 	_ = s.Close()
-	exec(t, in, `DROP TABLE IF EXISTS knowledge_vectors`)
-	for _, table := range []string{"knowledge_passages", "knowledge_documents", "knowledge_sync", "knowledge_sets"} {
-		exec(t, in, `DROP TABLE `+table)
-	}
-	exec(t, in, `DROP TABLE memory_records`)
-	exec(t, in, `DROP TABLE buckets`)
-	for _, table := range []string{"signin_locks", "sign_ins", "signin_pending"} {
-		exec(t, in, `DROP TABLE `+table)
-	}
-	exec(t, in, `UPDATE baori_schema SET version = 1`)
+	windBackTo(t, in, s.Current(), 1)
 	found, current, err := postgres.Version(context.Background(), connection, in)
 	if err != nil || found != current || current != s.Current() {
 		t.Fatalf("a schema behind came back at %d of %d (%v)", found, current, err)
 	}
+	exec(t, in, `SELECT agent, filled FROM runs`)
+	exec(t, in, `SELECT 1 FROM buckets`)
 }
 
 func TestAC4AC22APostgresSchemaAheadIsRefusedWithASentence(t *testing.T) {
@@ -78,7 +88,7 @@ func TestAC22AnUnreachableServerIsASentenceThatNamesOnlyTheConnection(t *testing
 func TestTD01M75WA8Y1Ac31APostgresStoreStepsDownToVersionThreeWithoutItsBuckets(t *testing.T) {
 	in := schemaIn(t, server(t))
 	s := open(t, in)
-	for range 2 {
+	for range s.Current() - 3 {
 		if err := s.StepDown(context.Background()); err != nil {
 			t.Fatalf("stepping down: %v", err)
 		}
