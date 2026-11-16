@@ -66,7 +66,7 @@ void test('AC-4: owner.alerts is in agent.json only', () => {
   )
 })
 
-void test('AC-3: types.ts equals the generator output and carries PlanManifest on Plan', () => {
+void test('AC-3 AC-15: types.ts equals the format:false generator output and carries PlanManifest on Plan', () => {
   const work = mkdtempSync(join(contract, '.generated-'))
   try {
     for (const folder of ['scripts', 'schema']) {
