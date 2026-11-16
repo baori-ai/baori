@@ -1,6 +1,6 @@
 import type { Page } from 'playwright'
 
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice']
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 
 export const axeFindings = async (page: Page): Promise<unknown[]> =>
   page.evaluate(async (tags) => {
