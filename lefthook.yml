@@ -31,3 +31,5 @@ pre-push:
     - name: rules
       files: git ls-files
       run: npm run rules
+    - name: go-race
+      run: npm run test:go
