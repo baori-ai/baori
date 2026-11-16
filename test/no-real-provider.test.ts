@@ -40,6 +40,7 @@ const connectorFolders = [
   'packages/connector-slack',
   'packages/connector-zendesk',
   'packages/connector-hubspot',
+  'packages/connector-intercom',
   'packages/connector-github',
   'packages/connector-google-workspace',
   'packages/connector-email',
