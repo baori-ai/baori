@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { manifestAt } from '../connectors/package/package-reader.js'
 import { finding, rules, type Finding } from './checks-shape.js'
 
-const SCHEMES = ['stripe', 'slack', 'hmac-sha256', 'hubspot-v3', 'github', 'teams']
+const SCHEMES = ['stripe', 'slack', 'hmac-sha256', 'hubspot-v3', 'github', 'teams', 'ed25519']
 
 interface Declared {
   readonly name?: unknown

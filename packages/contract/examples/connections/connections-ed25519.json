@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "connections": {
+    "crm": {
+      "driver": "crm",
+      "settings": { "account": "loc-1" },
+      "env": [{ "setting": "key", "key": "CRM_TOKEN", "fallback": false }],
+      "hosts": ["api.crm.example"],
+      "signing": {
+        "scheme": "ed25519",
+        "secret": "CRM_WEBHOOK_PUBLIC_KEY",
+        "deliveryId": { "field": "webhookId" },
+        "account": { "field": "locationId", "id": "loc-1" },
+        "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg=\n-----END PUBLIC KEY-----\n"
+      }
+    }
+  }
+}

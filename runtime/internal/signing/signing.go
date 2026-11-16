@@ -21,6 +21,7 @@ const (
 	SchemeHMAC    = "hmac-sha256"
 	SchemeHubSpot = "hubspot-v3"
 	SchemeGitHub  = "github"
+	SchemeEd25519 = "ed25519"
 )
 
 // Tolerance is how far a delivery's timestamp may be from now, either way, when a route states none.
@@ -79,6 +80,8 @@ func Verify(r Request) error {
 		return verifyGitHub(r)
 	case SchemeTeams:
 		return verifyTeams(r)
+	case SchemeEd25519:
+		return verifyEd25519(r)
 	default:
 		return ErrRefused
 	}

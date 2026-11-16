@@ -1279,7 +1279,7 @@ export interface Schedule {
  * How the guard verifies a webhook delivery, copied from its connection. It names the env key of the signing secret, never its value.
  */
 export interface RouteSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
+  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'ed25519'
   connection: string
   /**
    * The env key the guard reads the signing secret from.
@@ -1302,6 +1302,10 @@ export interface RouteSigning {
    * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
    */
   prefix?: string
+  /**
+   * For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret.
+   */
+  publicKey?: string
   /**
    * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
    */
@@ -1488,7 +1492,7 @@ export interface EnvKey {
  * How a webhook signed for this connection is verified. It holds names only: the env key of the signing secret, never its value.
  */
 export interface ConnectionSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams'
+  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams' | 'ed25519'
   /**
    * The env key the guard reads the signing secret from.
    */
@@ -1506,6 +1510,10 @@ export interface ConnectionSigning {
    * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
    */
   prefix?: string
+  /**
+   * For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret.
+   */
+  publicKey?: string
   /**
    * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
    */
@@ -2166,7 +2174,7 @@ export type SignIn =
  * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
  */
 export interface Webhook {
-  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams'
+  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams' | 'ed25519'
   /**
    * The env key of the signing secret; it is listed under env too.
    */
@@ -2193,6 +2201,10 @@ export interface Webhook {
    * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
    */
   prefix?: string
+  /**
+   * For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret.
+   */
+  publicKey?: string
   /**
    * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
    */

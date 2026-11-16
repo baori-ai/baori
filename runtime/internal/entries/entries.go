@@ -62,6 +62,7 @@ type Signing struct {
 	Encoding        string     `json:"encoding,omitempty"`
 	Algorithm       string     `json:"algorithm,omitempty"`
 	Prefix          string     `json:"prefix,omitempty"`
+	PublicKey       string     `json:"publicKey,omitempty"`
 	Timestamp       *bool      `json:"timestamp,omitempty"`
 	Listed          *Listed    `json:"listed,omitempty"`
 }

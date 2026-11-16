@@ -150,7 +150,7 @@
       "properties": {
         "scheme": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github"]
+          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github", "ed25519"]
         },
         "connection": {
           "type": "string",
@@ -193,6 +193,11 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9=:_-]{1,16}$",
           "description": "The text the vendor writes before the signature in its header, such as sha1=. Left out, none."
+        },
+        "publicKey": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/= \\n-]{40,800}$",
+          "description": "For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret."
         },
         "timestamp": {
           "type": "boolean",
