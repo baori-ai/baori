@@ -48,9 +48,19 @@ export class KeyHold {
 
   /** A person gave a key: hold it for the tab and stop asking. */
   give(key: string): void {
+    this.hold(key)
+    this.settle()
+  }
+
+  /** A person gave a key to try: hold it for the tab, still asking until the guard has taken it. */
+  hold(key: string): void {
     this.key = key.trim()
     this.store?.setItem(SLOT, this.key)
-    this.tell({ asking: false })
+  }
+
+  /** The guard took the held key, or refused it while it was tried: stop asking only when it was taken. */
+  settle(): void {
+    if (this.key !== '') this.tell({ asking: false })
   }
 
   listen(hear: (state: KeyState) => void): () => void {

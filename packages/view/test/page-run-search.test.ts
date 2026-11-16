@@ -125,3 +125,33 @@ void test('AC-32: the next page keeps the filters and the scroll, and a filter c
     await closing(open)
   }
 })
+
+void test('AC-22, AC-23: Enter submits the filter bar through its action and every chosen filter stays', async () => {
+  const open = await opened()
+  const { page } = open
+  try {
+    const bar = page.getByRole('form', { name: 'Search runs' })
+    await page.locator(`[data-code="${CODE}"]`).click()
+    await bar.getByLabel('Status').selectOption('failed')
+    const from = bar.getByLabel('From')
+    await from.fill('2026-11-01T08:30')
+    let submitted = 0
+    await page.exposeFunction('countSubmit', () => {
+      submitted += 1
+    })
+    await bar.evaluate((form) => {
+      form.addEventListener('submit', () => {
+        void (window as unknown as { countSubmit: () => Promise<void> }).countSubmit()
+      })
+    })
+    await from.press('Enter')
+    await expect.poll(() => submitted).toBe(1)
+    await expect(bar.getByLabel('Status')).toHaveValue('failed')
+    await expect(from).toHaveValue('2026-11-01T08:30')
+    await expect(page.locator(`[data-code="${CODE}"]`)).toHaveAttribute('aria-pressed', 'true')
+    assert.match(page.url(), /code=output_invalid/u)
+    assert.match(page.url(), /status=failed/u)
+  } finally {
+    await closing(open)
+  }
+})
