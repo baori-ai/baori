@@ -26,8 +26,8 @@ const (
 )
 
 // Delivery is what the webhook door is shown: the route, the raw body read once, its headers, the time, how to
-// read a signing secret from the guard's environment by its key name, and the request, whose method and address a
-// scheme may sign.
+// read a signing secret from the guard's environment by its key name, the request, whose method and address a
+// scheme may sign, and the published keys the teams scheme checks a token against.
 type Delivery struct {
 	Route   entries.Route
 	Header  http.Header
@@ -35,6 +35,7 @@ type Delivery struct {
 	Now     time.Time
 	Env     func(string) string
 	Request *http.Request
+	Keys    signing.TeamsKeys
 }
 
 // Received is the door's answer to a delivery. A status of 0 lets it start a run, answer Slack's challenge, or answer
@@ -96,7 +97,7 @@ func (d *Door) Verify(delivery Delivery) Received {
 	method, address := d.requestLine(delivery.Request)
 	err := signing.Verify(signing.Request{
 		Scheme: signed.Scheme, Secret: secret, Header: delivery.Header, Body: delivery.Body, Now: delivery.Now,
-		Method: method, URL: address,
+		Method: method, URL: address, Keys: delivery.Keys,
 		Tolerance: time.Duration(signed.Tolerance) * time.Second,
 		Headers: signing.Headers{
 			Signature: signed.SignatureHeader, Timestamp: signed.TimestampHeader, Encoding: signed.Encoding,
@@ -152,8 +153,11 @@ func verified(delivery Delivery) Received {
 
 // batch reads a JSON array of events on a hubspot-v3 route, as HubSpot posts them: each event carries its id and its
 // account, a repeated id counts once, and the delivery's id is the ids joined. The run gets the events, each once. Any
-// other route reads an array body as before.
+// other route reads an array body as before. More than MaxEvents is refused whole.
 func batch(signed *entries.Signing, list []any) Received {
+	if len(list) > MaxEvents {
+		return turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
+	}
 	seen, ids, events := map[string]bool{}, []string{}, []any{}
 	for _, item := range list {
 		event, _ := item.(map[string]any)

@@ -57,6 +57,9 @@ const (
 	NameModelAttempt      = "model.attempt"
 	NameBudgetStopped     = "budget.stopped"
 	NameBudgetRaised      = "budget.raised"
+	// NameEvalScored is one eval's score of a run, with its name and threshold. The guard names it and the receipt
+	// shows it; no producer is built yet.
+	NameEvalScored = "eval.scored"
 	// NameModelText is a piece of a streamed answer, sent live over the event stream and never stored.
 	NameModelText = "model.text"
 	// NameConnectorCalled is one connector tool the guard ran, refused or tried without a usable answer, with no input

@@ -21,6 +21,7 @@ export interface ChildRoute {
   readonly schedule?: ScheduleDraft
   readonly source?: string
   readonly signedWith?: string
+  readonly on?: readonly string[]
   readonly repeatWindow?: string
   readonly open: boolean
 }

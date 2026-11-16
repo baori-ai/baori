@@ -1,0 +1,72 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Bot Connector v3, the part the Baori connector uses",
+    "version": "v3"
+  },
+  "servers": [
+    {
+      "url": "https://smba.trafficmanager.net/teams"
+    }
+  ],
+  "paths": {
+    "/v3/conversations/{conversationId}/activities": {
+      "post": {
+        "operationId": "replyInThread",
+        "summary": "Posts a message in a channel thread, named by the thread's conversation id.",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The thread's conversation id, such as 19:abc@thread.tacv2;messageid=1767225600000."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["type", "text"],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["message"],
+                    "description": "The kind of activity, always message."
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The words of the message."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The id of the message posted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id"],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

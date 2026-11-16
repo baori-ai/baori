@@ -25,6 +25,7 @@ export const rules = {
   fake: 'fake does not answer',
   secret: 'secret in output',
   signing: 'events with no signing method',
+  events: 'event sample does not fit its shape',
   approvals: 'approval channel not usable',
   source: 'source does not answer',
 } as const

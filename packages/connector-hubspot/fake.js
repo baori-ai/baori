@@ -1,3 +1,5 @@
+export { events } from './events.js'
+
 const at = '2026-01-05T09:00:00.000Z'
 
 const record = (id, properties) => ({

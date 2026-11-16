@@ -17,7 +17,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
-	"github.com/baori-ai/baori/runtime/internal/mcp"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -120,13 +119,19 @@ func (s *Server) writeStartError(w http.ResponseWriter, r *http.Request, err err
 }
 
 // webhook serves POST /webhooks/<source>: the raw body is read once, the door verifies and counts it, and a verified
-// delivery with a new id starts its run as webhook:<source>, answered 202 once the run is accepted.
+// delivery with a new id starts its run as webhook:<source>, answered 202 once the run is accepted. A path with a
+// route subscribed to events with .on starts a run per event instead.
 func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
-	route, routed := s.options.Entries.Table().Webhook(r.URL.Path)
-	if !routed || route.Signing == nil {
+	routes := s.options.Entries.Table().Webhooks(r.URL.Path)
+	if len(routes) == 0 || routes[0].Signing == nil {
 		s.noRoute(w, r)
 		return
 	}
+	if slices.ContainsFunc(routes, door.Evented) {
+		s.webhookEvents(w, r, routes)
+		return
+	}
+	route := routes[0]
 	body, read := readBody(w, r)
 	if !read {
 		return
@@ -146,6 +151,55 @@ func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
 	s.answerOnce(w, r, repeat, func() (string, error) {
 		return s.startThrough(route, door.WebhookActor(route), runRequest{Agent: route.Agent, Input: got.Input})
 	})
+}
+
+// webhookEvents starts one run per planned event, each once by its own repeat key, and answers 202 with the run ids,
+// 200 when none starts, or 503 so the sender resends when one could not start for a passing reason. An event that
+// starts nothing is logged by its type and id.
+func (s *Server) webhookEvents(w http.ResponseWriter, r *http.Request, routes []entries.Route) {
+	body, read := readBody(w, r)
+	if !read {
+		return
+	}
+	plan := s.options.Door.ReceiveEvents(door.Delivery{
+		Route: routes[0], Header: r.Header, Body: body, Now: s.now(), Env: s.options.Env, Request: r,
+	}, routes)
+	if !plan.Passed() {
+		s.refuseDelivery(w, routes[0], plan.Received)
+		return
+	}
+	started := s.options.Door.Repeats.StartAll(plan.Runs, func(run door.Planned) (string, error) {
+		runID, err := s.startThrough(run.Route, door.WebhookActor(run.Route), runRequest{
+			Agent: run.Route.Agent,
+			Input: run.Input,
+		})
+		if errors.Is(err, engine.ErrInput) {
+			return "", fmt.Errorf("%w: %w", door.ErrEventRefused, err)
+		}
+		return runID, err
+	})
+	s.logUnstarted(routes[0], append(plan.Skipped, started.Skipped...), started.Unkept)
+	if started.Retry {
+		writeSentence(w, http.StatusServiceUnavailable, door.Resend)
+		return
+	}
+	if started.Replayed {
+		w.Header().Set(door.Replayed, "true")
+	}
+	writeJSON(w, started.Status(), map[string][]string{"runIds": started.RunIDs})
+}
+
+// logUnstarted logs each event that started no run by its source, type, id and reason, and each run whose repeat
+// record was not kept, never a field of the event.
+func (s *Server) logUnstarted(route entries.Route, skipped []door.Skipped, unkept []string) {
+	for _, one := range skipped {
+		s.options.Logger.Info("a webhook event started no run", slog.String("source", route.Source),
+			slog.String("type", one.Type), slog.String("id", one.ID), slog.String("reason", one.Why),
+			slog.Time("at", s.now()))
+	}
+	for _, runID := range unkept {
+		s.options.Logger.Warn("a run started but its repeat record was not kept", slog.String("runId", runID))
+	}
 }
 
 // refuseDelivery answers a refused delivery and logs its reason and source only: never a header, signature or secret.
@@ -278,79 +332,4 @@ func (s *Server) runOfApproval(id string) (string, error) {
 		return "", fmt.Errorf("reading the approval: %w", err)
 	}
 	return approval.RunID, nil
-}
-
-// guardVersion is what the MCP server says it is.
-const guardVersion = "0.1.0"
-
-func (s *Server) mcpHandler() http.HandlerFunc {
-	return mcp.Handler(mcp.Backend{List: s.mcpTools, Start: s.mcpStart}, guardVersion)
-}
-
-// mcpCaller decides who lists or calls: a key that passes, or no key from this machine, which sees public routes.
-func (s *Server) mcpCaller(w http.ResponseWriter, r *http.Request) (door.Verdict, bool) {
-	call := s.callOf(r)
-	if call.Bearer == "" && call.Loopback {
-		return door.Verdict{}, true
-	}
-	verdict := s.options.Door.Identify(call)
-	if !verdict.Passed() {
-		s.refuse(w, r, verdict)
-		return verdict, false
-	}
-	return verdict, true
-}
-
-// mcpTools lists exactly the agents routed mcp that the caller may run.
-func (s *Server) mcpTools(w http.ResponseWriter, r *http.Request) ([]mcp.Tool, bool) {
-	verdict, ok := s.mcpCaller(w, r)
-	if !ok {
-		return nil, false
-	}
-	var tools []mcp.Tool
-	for _, route := range s.options.Entries.Table().OfKind(entries.KindMCP) {
-		p, err := s.options.Plans.Lookup(route.Agent)
-		if err != nil || !verdict.MayList(route) {
-			continue
-		}
-		schema := p.Input
-		if len(schema) == 0 {
-			schema = []byte(`{"type":"object"}`)
-		}
-		tools = append(tools, mcp.Tool{Name: route.Agent, Description: p.Title, InputSchema: schema})
-	}
-	return tools, true
-}
-
-// unknownTool answers a tool no route names as the door answers a tool the caller may not call, so a call cannot
-// learn which tools exist: no key from this machine is 401, a key is 403.
-func (s *Server) unknownTool(r *http.Request) door.Verdict {
-	if door.Bearer(r.Header.Get("Authorization")) == "" {
-		return door.Verdict{Status: http.StatusUnauthorized, Sentence: door.NoKey}
-	}
-	verdict := s.options.Door.Identify(s.callOf(r))
-	return door.Verdict{Status: http.StatusForbidden, Sentence: door.NotForKey, Key: verdict.Key}
-}
-
-// mcpStart checks a call against the key's permission on the named agent, never trusting that it was listed.
-func (s *Server) mcpStart(w http.ResponseWriter, r *http.Request, name string, input any) (string, bool) {
-	if _, ok := s.mcpCaller(w, r); !ok {
-		return "", false
-	}
-	route, routed := s.options.Entries.Table().MCP(name)
-	if !routed {
-		s.refuse(w, r, s.unknownTool(r))
-		return "", false
-	}
-	verdict := s.options.Door.Admit(route, s.callOf(r))
-	if !verdict.Passed() {
-		s.refuse(w, r, verdict)
-		return "", false
-	}
-	runID, err := s.startThrough(route, verdict.Actor, runRequest{Agent: name, Input: input})
-	if err != nil {
-		s.writeError(w, r, err)
-		return "", false
-	}
-	return runID, true
 }

@@ -278,6 +278,10 @@ export type AgentStep = Common & {
     outputReads?: Reads
     budget?: Budget
     risk?: Risk
+    /**
+     * Whether the run's content (its input, prompts, answers and outputs) may leave in trace spans and in run.started. Compiled from the agent's data.captureContent; absent means off.
+     */
+    captureContent?: boolean
     manifest?: PlanManifest
     connections?: ConnectionGrants
     memory?: MemoryGrants
@@ -457,6 +461,10 @@ export interface Plan {
   outputReads?: Reads
   budget?: Budget
   risk?: Risk
+  /**
+   * Whether the run's content (its input, prompts, answers and outputs) may leave in trace spans and in run.started. Compiled from the agent's data.captureContent; absent means off.
+   */
+  captureContent?: boolean
   manifest?: PlanManifest
   connections?: ConnectionGrants
   memory?: MemoryGrants
@@ -980,6 +988,7 @@ export type Custom = {
     | 'memory.forgotten'
     | 'knowledge.searched'
     | 'knowledge.synced'
+    | 'eval.scored'
   value: {
     [k: string]: unknown
   }
@@ -1207,6 +1216,7 @@ export interface Route {
   rateLimit?: RateLimit
   schedule?: Schedule
   signing?: RouteSigning
+  events?: RouteEvents
   /**
    * How many seconds a repeated call or delivery answers the run it first started. The guard keeps 3 days when a route states none.
    */
@@ -1310,6 +1320,49 @@ export interface SigningListed {
    */
   values: [string, ...string[]]
 }
+/**
+ * How the guard splits a verified delivery into events, and the events this route subscribes to.
+ */
+export interface RouteEvents {
+  type: EventType
+  id: DeliveryId
+  occurredAt?: EventTime
+  /**
+   * The events this route subscribes to with .on, by name, each with the shape its connector declares. Each matching event starts one run of the agent.
+   */
+  on: {
+    [k: string]: EventShape
+  }
+}
+/**
+ * Where an event names its type: a top-level field or a header, then an action field joined with a dot when one is named, with a prefix the vendor puts before every type taken off.
+ */
+export interface EventType {
+  field?: string
+  header?: string
+  action?: string
+  prefix?: string
+}
+/**
+ * The top-level field that says when the event happened, in milliseconds or seconds since 1970 or as an ISO 8601 time.
+ */
+export interface EventTime {
+  field: string
+  unit: 'ms' | 's' | 'iso'
+}
+/**
+ * The shape of one event as a JSON Schema object: the fields it must carry and what each holds. It never closes the object, so a field the vendor adds later still passes.
+ */
+export interface EventShape {
+  type: 'object'
+  description?: string
+  required: string[]
+  properties: {
+    [k: string]: {
+      [k: string]: unknown
+    }
+  }
+}
 
 /**
  * The api keys of a project, kept in .baori/keys.json by baori key:create. Only a SHA-256 hash of each key is kept; the key itself is printed once and never stored.
@@ -1370,7 +1423,7 @@ export interface Connections {
  */
 export interface Connection {
   /**
-   * The driver: a built-in one (fakes, http, mcp, openapi, webhook, postgres) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only.
+   * The driver: a built-in one (fakes, http, mcp, openapi, otlp, webhook, postgres) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only. An otlp connection is the one trace collector the guard exports to: its url is a plain setting whose host joins the hosts, and its auth headers are read through env() only.
    */
   driver: string
   /**
@@ -1423,7 +1476,7 @@ export interface EnvKey {
  * How a webhook signed for this connection is verified. It holds names only: the env key of the signing secret, never its value.
  */
 export interface ConnectionSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
+  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams'
   /**
    * The env key the guard reads the signing secret from.
    */
@@ -1434,9 +1487,24 @@ export interface ConnectionSigning {
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
   listed?: SigningListed
+  events?: ConnectionEvents
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
+ */
+export interface ConnectionEvents {
+  type: EventType
+  id: DeliveryId
+  occurredAt?: EventTime
+  /**
+   * Every event the connection's package declares, by its name, with its shape.
+   */
+  emits: {
+    [k: string]: EventShape
+  }
+}
+/**
+ * Where an event names its type: a top-level field or a header, then an action field joined with a dot when one is named, with a prefix the vendor puts before every type taken off.
  */
 export interface ConnectionSignIn {
   kind: 'key' | 'person' | 'client-credentials'
@@ -2068,7 +2136,7 @@ export type SignIn =
  * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
  */
 export interface Webhook {
-  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github'
+  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams'
   /**
    * The env key of the signing secret; it is listed under env too.
    */
@@ -2078,9 +2146,24 @@ export interface Webhook {
    * The top-level field of each event that names the vendor account it comes from. A connection of the package names its own account with the account setting, and an event from another account starts nothing.
    */
   account?: string
+  events?: ConnectorEvents
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
+ */
+export interface ConnectorEvents {
+  type: EventType
+  id: DeliveryId
+  occurredAt?: EventTime
+  /**
+   * Every event the package declares, by its name, with the shape its body must have. A shape refuses only a missing required field: the vendor's extra fields pass.
+   */
+  emits: {
+    [k: string]: EventShape
+  }
+}
+/**
+ * Where an event names its type: a top-level field or a header, then an action field joined with a dot when one is named, with a prefix the vendor puts before every type taken off.
  */
 export interface Approvals {
   /**
@@ -2345,7 +2428,7 @@ export interface Person {
    */
   roles: Identity[]
   /**
-   * Per connection name, the person's user id in that channel: for Slack, U or W then capitals and digits.
+   * Per connection name, the person's user id in that channel: for Slack, U or W then capitals and digits; for Teams, the Microsoft directory object id, a lowercase GUID.
    */
   channels: {
     [k: string]: string
@@ -3079,6 +3162,7 @@ export const customEventNames = [
   'memory.forgotten',
   'knowledge.searched',
   'knowledge.synced',
+  'eval.scored',
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]

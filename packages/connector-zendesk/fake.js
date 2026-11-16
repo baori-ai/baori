@@ -1,3 +1,5 @@
+export { events } from './events.js'
+
 const created = '2026-01-05T09:00:00Z'
 
 const people = [

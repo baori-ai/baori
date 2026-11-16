@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7G91KVX9APPJGE6Z8PMK902",
+  "category": "architecture-path",
+  "title": "Teams: how answers reach the guard and how an approver is recognised",
+  "context": "Part 4. Teams sends button presses only to a bot, so the customer registers their own Azure bot and the guard checks each request's token against Microsoft's published keys, fetched through the fence, and the reply address against declared Microsoft hosts. Slack matches a person by user id with no workspace check (D-01M7798HCQ3G5K6JYNN4S7MF42). One bot can serve many Teams tenants, so planning Q12, Q13 and security add a tenant check, a departure from Slack.",
+  "options": [
+    {
+      "option_key": "bot-tenant",
+      "label": "Customer's own Azure bot; person matched by their Microsoft directory id as Slack does, and the request's tenant must match the connection's tenant",
+      "one_line_preview": "Customer's own Azure bot; person matched by their Microsoft directory id as Slack does, and the request's tenant must match the connection's tenant",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "bot-no-tenant",
+      "label": "Customer's own Azure bot; person matched by directory id only, no tenant check, exactly as Slack",
+      "one_line_preview": "Customer's own Azure bot; person matched by directory id only, no tenant check, exactly as Slack",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "bot-tenant",
+  "created_at": "2026-11-15T18:55:49.118Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "D-01M7798HCQ3G5K6JYNN4S7MF42 settled Slack's mapping without a workspace check; the Teams tenant check is the departure being asked, so it cannot be reused."
+  },
+  "chosen": "bot-tenant",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:06.979Z",
+  "decision_id": "D-01M7G91KVX9APPJGE6Z8PMK902",
+  "fingerprint": "sha256:8e3d43061bd505a714f407cfd9d987f45cfee408e2772cc6c39fb9413f0656fc",
+  "question": "Teams: how answers reach the guard and how an approver is recognised",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2027-02-13T18:55:49.118Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "bot-tenant",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:06.979Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}

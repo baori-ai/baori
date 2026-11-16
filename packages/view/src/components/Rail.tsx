@@ -2,7 +2,8 @@ import type { ReactElement } from 'react'
 
 import type { RailRow } from '../state/run-rows.js'
 import type { AgentRow } from '../state/view-state.js'
-import { RunRow } from './RunRow.js'
+import { Runs } from './rail/Runs.js'
+import type { RunSearchState } from './rail/use-run-search.js'
 
 export interface RailProps {
   readonly agents: readonly AgentRow[]
@@ -11,9 +12,18 @@ export interface RailProps {
   readonly runId?: string | undefined
   readonly onAgent: (agent: string) => void
   readonly onRun: (row: RailRow) => void
+  readonly search?: RunSearchState | undefined
 }
 
-export const Rail = ({ agents, agent, rows, runId, onAgent, onRun }: RailProps): ReactElement => (
+export const Rail = ({
+  agents,
+  agent,
+  rows,
+  runId,
+  onAgent,
+  onRun,
+  search,
+}: RailProps): ReactElement => (
   <nav className="rail" aria-label="Agents and runs">
     <span className="brand">Baori</span>
     <section>
@@ -40,11 +50,7 @@ export const Rail = ({ agents, agent, rows, runId, onAgent, onRun }: RailProps):
     </section>
     <section>
       <h2 className="rail-title">Runs</h2>
-      <ul className="rail-list" data-rail="runs">
-        {rows.map((row) => (
-          <RunRow key={row.id} row={row} selected={row.id === runId} onSelect={onRun} />
-        ))}
-      </ul>
+      <Runs rows={rows} runId={runId} onRun={onRun} search={search} agents={agents} />
     </section>
   </nav>
 )

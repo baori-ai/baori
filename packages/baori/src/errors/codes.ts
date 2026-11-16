@@ -1,5 +1,6 @@
 import { approverCodes } from './config/approvers.js'
 import { storeCodes } from './config/store.js'
+import { webhookCodes } from './config/webhooks.js'
 import { connectorCodes } from './connectors/codes.js'
 import { keyCodes } from './keys.js'
 import { memoryCodes } from './memory/codes.js'
@@ -100,13 +101,7 @@ export const catalogCodes = [
   'entry-reserved-path',
   'entry-schedule-input',
   'entry-open-route-target',
-  'entry-webhook-string',
-  'entry-unsigned-webhook',
-  'entry-webhook-connection',
-  'entry-duplicate-source',
-  'entry-webhook-path',
-  'entry-bad-burst',
-  'entry-bad-repeat-window',
+  ...webhookCodes,
   'env-outside-config',
   'env-bad-key',
   'config-file-failed',
@@ -133,6 +128,7 @@ export const catalogCodes = [
   'model-unanswered',
   'model-unknown-driver',
   'model-undeclared-id',
+  'model-unpriced',
   'model-connection',
   'model-currency',
   'embedding-undeclared',

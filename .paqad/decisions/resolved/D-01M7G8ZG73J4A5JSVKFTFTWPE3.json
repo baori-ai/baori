@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7G8ZG73J4A5JSVKFTFTWPE3",
+  "category": "spec.change",
+  "title": "Generic model driver: package name, Mistral models and prices",
+  "context": "Part 1. Design 7.3 rules one driver for any hosted service speaking the OpenAI format, Mistral first, but leaves the name open. Planning Q1 and Q3. Like @baori/model-anthropic, the package is metadata only: connection setting, pinned model ids and dated prices with source and check date. Embeddings would reuse the existing embed code.",
+  "options": [
+    {
+      "option_key": "compatible-chat-embed",
+      "label": "Name it @baori/model-compatible; pin Mistral chat and embedding models with dated prices; any other service must state its own price",
+      "one_line_preview": "Name it @baori/model-compatible; pin Mistral chat and embedding models with dated prices; any other service must state its own price",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "compatible-chat-only",
+      "label": "Same name and price rule, Mistral chat models only, no embeddings in this change",
+      "one_line_preview": "Same name and price rule, Mistral chat models only, no embeddings in this change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other-name",
+      "label": "Use a different package name (owner names it), same contents as the first option",
+      "one_line_preview": "Use a different package name (owner names it), same contents as the first option",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "compatible-chat-embed",
+  "created_at": "2026-11-15T18:54:39.843Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "No earlier packet names a hosted OpenAI-format package; D-01M7FQ3APTY5779XJZKKEY2SM0 named the Postgres driver, a different question."
+  },
+  "chosen": "compatible-chat-embed",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:03.845Z",
+  "decision_id": "D-01M7G8ZG73J4A5JSVKFTFTWPE3",
+  "fingerprint": "sha256:c446773205908fcbcda14a6c152a871da4fee746ce9322fa123873e0701fda5b",
+  "question": "Generic model driver: package name, Mistral models and prices",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2026-12-15T18:54:39.843Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "compatible-chat-embed",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:03.845Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}

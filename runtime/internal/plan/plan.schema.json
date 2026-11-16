@@ -55,6 +55,10 @@
     "risk": {
       "$ref": "#/$defs/risk"
     },
+    "captureContent": {
+      "type": "boolean",
+      "description": "Whether the run's content (its input, prompts, answers and outputs) may leave in trace spans and in run.started. Compiled from the agent's data.captureContent; absent means off."
+    },
     "manifest": {
       "$ref": "#/$defs/manifest",
       "description": "The agent's promise, copied from agent.yaml by the compiler. Set on the top-level plan only; an inlined sub-agent plan carries none."

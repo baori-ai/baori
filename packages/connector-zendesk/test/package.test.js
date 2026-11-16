@@ -84,6 +84,7 @@ void test('AC-2: the package names the hmac-sha256 scheme with the Zendesk heade
     signing: 'hmac-sha256',
     secret: 'ZENDESK_WEBHOOK_SECRET',
     deliveryId: { header: 'X-Zendesk-Webhook-Invocation-Id' },
+    events: connector.webhook.events,
   })
 })
 

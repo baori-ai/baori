@@ -20,6 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/channels/slack"
+	"github.com/baori-ai/baori/runtime/internal/channels/teams"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -59,6 +60,7 @@ type shape struct {
 	fake      bool
 	driver    func(*slack.Fake) channels.Driver
 	keyed     bool
+	teams     *teams.Fake
 }
 
 // slackSite is the example refund plan with its large refund approval naming the Slack channel beside the console,
@@ -67,6 +69,7 @@ type slackSite struct {
 	*site
 	clock     *movedClock
 	fake      *slack.Fake
+	teams     *teams.Fake
 	cards     *channels.Service
 	approvers string
 	logs      *lockedBuffer
@@ -108,6 +111,9 @@ func slackPlan(t *testing.T, sh shape) []byte {
 			continue
 		}
 		s["via"] = map[string]any{"email": true, slackChannel: refundChannel}
+		if sh.teams != nil {
+			s["via"].(map[string]any)[teamsChannel] = teamsThread
+		}
 		if len(sh.approvers) > 0 {
 			s["approvers"], s["count"] = sh.approvers, len(sh.approvers)
 		}
@@ -126,7 +132,7 @@ func newSlackSite(t *testing.T, sh shape) *slackSite {
 			t: t, stub: workertest.New(), store: memory.New(),
 			files: fstest.MapFS{refundFile: {Data: slackPlan(t, sh)}},
 		},
-		clock: &movedClock{}, fake: slack.NewFake(), logs: &lockedBuffer{},
+		clock: &movedClock{}, fake: slack.NewFake(), teams: sh.teams, logs: &lockedBuffer{},
 		approvers: filepath.Join(t.TempDir(), "approvers.json"),
 	}
 	s.writeApprovers(approversFile)
@@ -166,8 +172,13 @@ func (s *slackSite) channelsOf(sh shape, logger *slog.Logger) *channels.Service 
 		driver = sh.driver(s.fake)
 	}
 	signings := map[string]channels.Signing{slackChannel: {Scheme: slackChannel, Secret: signingEnv}}
+	drivers := map[string]channels.Driver{slackChannel: driver}
+	if sh.teams != nil {
+		drivers[teamsChannel] = sh.teams
+		signings[teamsChannel] = channels.Signing{Scheme: teamsChannel, Secret: teamsAppEnv, Keys: sh.teams.Keys}
+	}
 	return channels.New(channels.Options{
-		Store: s.store, Drivers: map[string]channels.Driver{slackChannel: driver}, Console: "http://127.0.0.1:4317",
+		Store: s.store, Drivers: drivers, Console: "http://127.0.0.1:4317",
 		Clock: s.clock, Logger: logger, Signings: signings, Env: secretEnv, FakeSecret: fakeSecret,
 	})
 }
@@ -188,6 +199,9 @@ func secretEnv(key string) string {
 	}
 	if key == "SLACK_BOT_TOKEN" {
 		return botSentinel
+	}
+	if key == teamsAppEnv {
+		return teamsApp
 	}
 	return ""
 }

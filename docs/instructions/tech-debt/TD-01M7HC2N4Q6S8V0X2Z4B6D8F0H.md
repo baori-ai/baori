@@ -3,7 +3,7 @@ id: "TD-01M7HC2N4Q6S8V0X2Z4B6D8F0H"
 title: "A HubSpot delivery of several events starts one run that follows the first event"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/door/webhook.go"
   - "examples/lead-follow-up/app/sales/agents/follow-up/FollowUp.ts"
@@ -16,7 +16,7 @@ session: "ff3200d6-896d-4fa8-ad9c-7d4b5dbee0a5"
 created_at: "2026-11-15T13:00:00.000Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "The lead follow-up webhook subscribes to contact.creation with .on, so a HubSpot delivery of several events starts one run per event and a replay starts none; proven by AC-22, AC-47 in test/lead-follow-up-play.test.ts and TestAC46AReplayedDeliveryStartsNothingAndAnswersTheFirstRunIDsMarkedReplayed in runtime/internal/server/door_events_test.go."
 ---
 
 ## What

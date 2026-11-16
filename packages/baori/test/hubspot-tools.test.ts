@@ -91,6 +91,7 @@ void test('FR-31: the connection names its account, and its signing holds the po
       secret: 'HUBSPOT_CLIENT_SECRET',
       deliveryId: { field: 'eventId' },
       account: { field: 'portalId', id: '12345678' },
+      events: hubspot.signing?.events,
     })
     assert.equal(hubspot.settings.account, '12345678')
   }))

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7G91MQKB0ABV9S939KJ1MF3",
+  "category": "spec.change",
+  "title": "How an agent subscribes to an event, and the lead follow-up exception",
+  "context": "Part 5. Planning Q17 and Q18, the chair and three seats. Proposed form: entry.webhook(source, agent).signedWith(conn).on('contact.creation'); several routes may share a source when each names events; each subscribed route gets its own run per event. Plain HubSpot routes today get {events}. Moving the lead follow-up example to one run per event changes its input, which breaks 'earlier acceptance suites unchanged' unless named as an exception.",
+  "options": [
+    {
+      "option_key": "on-only",
+      "label": "Use .on(event); one run per event comes only from .on; plain routes keep their input; the lead follow-up example moves to .on and its suite is the one named exception",
+      "one_line_preview": "Use .on(event); one run per event comes only from .on; plain routes keep their input; the lead follow-up example moves to .on and its suite is the one named exception",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "all-hubspot",
+      "label": "Same .on form, and every plain HubSpot route also switches to one run per event",
+      "one_line_preview": "Same .on form, and every plain HubSpot route also switches to one run per event",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "new-example",
+      "label": "Same .on form; the lead follow-up example keeps its input and a new example shows one run per event",
+      "one_line_preview": "Same .on form; the lead follow-up example keeps its input and a new example shows one run per event",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "on-only",
+  "created_at": "2026-11-15T18:55:50.003Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "D-01M7FBV4Q3XZ7X1ZMNTC3DD2BY chose how a lead reaches the example (Play and a signed HubSpot event), not the subscription form or the suite exception; both still hold under every option here."
+  },
+  "chosen": "on-only",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:07.864Z",
+  "decision_id": "D-01M7G91MQKB0ABV9S939KJ1MF3",
+  "fingerprint": "sha256:5a3e4a183becfe375d740d7c1dcd530f3cd8cb5da36c06c154ca6fea8e808874",
+  "question": "How an agent subscribes to an event, and the lead follow-up exception",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2026-12-15T18:55:50.003Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "on-only",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:07.864Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}

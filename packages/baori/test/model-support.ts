@@ -22,6 +22,25 @@ export const anthropicDriver = (): ModelDriver =>
     }
   ).baori
 
+export const compatibleDriver = (): ModelDriver =>
+  (
+    JSON.parse(readFileSync(at('../../model-compatible/package.json'), 'utf8')) as {
+      baori: ModelDriver
+    }
+  ).baori
+
+export const compatibleConnections: Connections = {
+  format: 1,
+  connections: {
+    compatible: {
+      driver: 'compatible',
+      settings: { url: 'https://api.mistral.ai/v1' },
+      env: [{ setting: 'key', key: 'MISTRAL_API_KEY', fallback: false }],
+      hosts: ['api.mistral.ai'],
+    },
+  },
+}
+
 export const modelConnections: Connections = {
   format: 1,
   connections: {

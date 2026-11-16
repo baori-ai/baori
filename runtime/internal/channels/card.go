@@ -1,6 +1,7 @@
 package channels
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -149,4 +150,21 @@ func (c Card) Voided(replacedBy string) Card {
 	voided := c
 	voided.State, voided.ReplacedBy = store.CardVoided, replacedBy
 	return voided
+}
+
+// Progress is the line an open card of more than one approver shows: how many of how many approved, and by whom.
+// Any other card shows none.
+func (c Card) Progress() string {
+	if c.Count < 2 || c.State != store.CardOpen {
+		return ""
+	}
+	names := make([]string, 0, len(c.Answers))
+	for _, answer := range c.Answers {
+		names = append(names, answer.By)
+	}
+	line := fmt.Sprintf("%d of %d approved", len(c.Answers), c.Count)
+	if len(names) > 0 {
+		line += ", by " + strings.Join(names, ", ")
+	}
+	return line
 }

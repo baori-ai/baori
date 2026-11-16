@@ -3,7 +3,7 @@ import { dependencyNames, installed } from '../connectors/package/package-reader
 import type { ModelPrice } from './define-models.js'
 
 /** A model the driver package declares: its most output tokens and default price. */
-export interface DeclaredModel {
+interface DeclaredModel {
   readonly maxTokens: number
   readonly price: ModelPrice
 }
@@ -18,10 +18,18 @@ export interface ModelDriver {
   readonly env: string
   readonly version: string
   readonly models: Readonly<Record<string, DeclaredModel>>
-  /** For a driver whose model ids the owner lists in config: what any of them gets. */
-  readonly open?: DeclaredModel
+  /** For a driver whose model ids the owner lists in config: what any of them gets, a price only when it has one. */
+  readonly open?: OpenModel
+  /** True for a driver that calls a hosted service at its url, whose host joins the connection's hosts. */
+  readonly hosted?: boolean
   /** The embedding models the driver answers, by pinned id. */
   readonly embeddings?: Readonly<Record<string, DeclaredEmbedding>>
+}
+
+/** What any model id of an open driver gets: its most output tokens and, when the driver has one, its price. */
+export interface OpenModel {
+  readonly maxTokens: number
+  readonly price?: ModelPrice
 }
 
 /** An embedding model the driver package declares: the size of its vectors and its input price. */
@@ -45,15 +53,20 @@ export function modelDrivers(root: string): ModelDriver[] {
     .flatMap((name) => driverOf(root, name))
 }
 
-/** A model driver as the connections build knows it: one secret key setting and no hosts. */
+/**
+ * A model driver as the connections build knows it: one secret key setting, and for a hosted
+ * driver the host of its url joined to the connection's hosts, so the guard reaches only there.
+ */
 export function asDriver(model: ModelDriver): Driver {
   const settings = [model.url, model.key].filter((one): one is string => one !== undefined)
+  const hosted = model.hosted === true && model.url !== undefined
   return {
     name: model.driver,
-    accepts: settings,
+    accepts: hosted ? [...settings, 'hosts'] : settings,
     needs: settings.slice(0, 1),
-    hosts: false,
+    hosts: hosted,
     secret: (setting) => setting === model.key,
     fake: 'optional',
+    ...(hosted && { address: model.url }),
   }
 }

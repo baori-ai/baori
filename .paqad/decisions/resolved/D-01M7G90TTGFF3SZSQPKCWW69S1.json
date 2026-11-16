@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7G90TTGFF3SZSQPKCWW69S1",
+  "category": "spec.change",
+  "title": "Eval results on the receipt when no eval runner exists yet",
+  "context": "Part 3 says the receipt carries each eval's name, score and threshold where a run has them. No eval runner exists, so no run has them today. Planning Q9.",
+  "options": [
+    {
+      "option_key": "contract-only",
+      "label": "Add an eval.scored event to the contract and show it on the receipt when present; no producer is built in this change",
+      "one_line_preview": "Add an eval.scored event to the contract and show it on the receipt when present; no producer is built in this change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "drop",
+      "label": "Leave evals out of this PR and state it on the L8 row",
+      "one_line_preview": "Leave evals out of this PR and state it on the L8 row",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "contract-only",
+  "created_at": "2026-11-15T18:55:23.472Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "No earlier packet in the listed titles asks this question for traces, run cost, run search, evals or filling stored runs; the store and memory rulings answer other questions."
+  },
+  "chosen": "contract-only",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:06.083Z",
+  "decision_id": "D-01M7G90TTGFF3SZSQPKCWW69S1",
+  "fingerprint": "sha256:e197d77e8f872d60f68b7af7918a04630066f771dd02e9c63dee7f4f47326d3c",
+  "question": "Eval results on the receipt when no eval runner exists yet",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2026-12-15T18:55:23.472Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "contract-only",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:06.083Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}

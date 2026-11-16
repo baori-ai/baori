@@ -32,7 +32,7 @@ func gitHub(delivery Delivery, fields map[string]any, input any) Received {
 	if !listed(signed.Listed, fields) {
 		return Received{Dropped: DroppedUnlisted}
 	}
-	return Received{DeliveryID: id, Input: map[string]any{"event": event, "payload": input}}
+	return Received{DeliveryID: id, Input: map[string]any{inputEvent: event, inputPayload: input}}
 }
 
 // listed says whether an event names one of the listed values in its field, compared without case as GitHub names

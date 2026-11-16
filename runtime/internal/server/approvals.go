@@ -203,6 +203,7 @@ func (s *Server) answers(w http.ResponseWriter, r *http.Request) {
 	}}
 	got := s.options.Door.Verify(door.Delivery{
 		Route: route, Header: r.Header, Body: body, Now: s.now(), Env: func(string) string { return secret },
+		Keys: signed.Keys,
 	})
 	if !got.Passed() {
 		s.refuseDelivery(w, route, got)

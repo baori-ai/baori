@@ -6,8 +6,19 @@ import type { ConnectorPackage } from '../connectors/package/registry.js'
 import { badApprover } from '../errors/config/approvers.js'
 import type { ApproverSpec, ApproverSpecs } from './define-approvers.js'
 
-/** The user id shape of each channel driver: a Slack user id is U or W then capitals and digits. */
-const idShapes: Readonly<Record<string, RegExp>> = { slack: /^[UW][A-Z0-9]+$/u }
+/**
+ * The user id shape of each channel driver: a Slack user id is U or W then capitals and digits, and
+ * a Teams id is the person's Microsoft directory object id, a lowercase GUID.
+ */
+const idShapes: Readonly<Record<string, RegExp>> = {
+  slack: /^[UW][A-Z0-9]+$/u,
+  teams: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u,
+}
+
+/** Where a person's id is copied from, in each channel. */
+const idSources: Readonly<Record<string, string>> = {
+  teams: "Copy the person's object id from Microsoft Entra, in lowercase",
+}
 
 const NAME = /^[a-z][a-z0-9-]*$/u
 
@@ -48,7 +59,7 @@ function checkId({ identity, connection, id }: Given, channel: string): string {
   throw badApprover(
     identity,
     `gives ${connection} the value ${JSON.stringify(id)}, which is not a ${channel} user id. ` +
-      "Copy the member id from the person's profile, never a display name or an email",
+      `${idSources[channel] ?? "Copy the member id from the person's profile"}, never a display name or an email`,
   )
 }
 

@@ -3,6 +3,7 @@ import type { ServerResponse } from 'node:http'
 import { join } from 'node:path'
 
 import { packageRoot } from './bundle-support.js'
+import type { FakeOptions } from './fake-guard.js'
 
 export interface Scripted {
   readonly status: number
@@ -26,4 +27,37 @@ export const sendFile = (path: string, response: ServerResponse): void => {
 export const send = (response: ServerResponse, { status, body }: Scripted): void => {
   response.writeHead(status, { 'content-type': 'application/json' })
   response.end(JSON.stringify(body))
+}
+
+/** The guard's answer to a read: the lists it holds, a search when one is scripted, or the run. */
+export const answerOf = (
+  options: FakeOptions,
+  lists: { readonly runs: readonly object[]; readonly samples: readonly unknown[] } & Readonly<
+    Record<'approvals' | 'parked', readonly object[]>
+  >,
+  { pathname, searchParams }: URL,
+): object => {
+  const { plan } = options
+  if (pathname === '/api/runs' && searchParams.size > 0 && options.search !== undefined)
+    return options.search(searchParams)
+  const answers: Readonly<Record<string, object>> = {
+    '/api/agents': {
+      agents: [{ agent: plan.agent, digest: 'd1', title: plan.title }],
+      mode: options.mode ?? 'fakes',
+      allowRemote: options.allowRemote ?? false,
+    },
+    [`/api/agents/${plan.agent}`]: {
+      agent: plan.agent,
+      digest: 'd1',
+      plan,
+      samples: lists.samples,
+    },
+    '/api/runs': { runs: lists.runs },
+    '/api/approvals': { approvals: lists.approvals },
+    '/api/parked': { parked: lists.parked },
+    '/api/runs/codes': { codes: options.codes ?? [] },
+  }
+  return (
+    answers[pathname] ?? { run: { id: 'run_fake', status: 'running', agent: plan.agent }, plan }
+  )
 }

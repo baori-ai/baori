@@ -37,6 +37,7 @@ func storeAll(t suite.T, h Harness) {
 	reopened(t, h)
 	durability(t, h)
 	shared(t, h)
+	search(t, h)
 }
 
 const (

@@ -1310,3 +1310,91 @@ Review fixes, decided by nearest precedent:
 - **A 5xx after DATA is a stated failure.** A definite permanent refusal of the message after its final dot means nothing was accepted, so it is stated, by live.md's rule that only a definite refusal becomes a stated failure. A lost answer and a 4xx stay unknown and park, since a transient reply after a slow final dot does not prove the message was dropped. Pinned by `TestAPermanentRefusalAfterDataIsAStatedFailureAndATransientOneStaysUnknown`.
 - **Only plain decimal UIDs from a search reach FETCH.** The ids of the server's SEARCH answer must each match the UID pattern read-mail already uses; a range such as `1:*`, a star, a list or any other text refuses the whole search as a stated failure and nothing is fetched. Pinned by `TestASearchAnswerThatIsNotAPlainUIDIsRefusedAndNothingIsFetched`; the mail fixture gains `DataReply` and `SearchAnswer` script fields for these two tests.
 - **Edits to earlier suites (logged under NFR-4).** `test/lead-follow-up-play.test.ts` restores, in the AC-24 and AC-28 test and the AC-37 test, the checks that the sent subject and body match the approved draft: the send step's input holds both, and its answer holds the subject. `runtime/internal/connector/mail_dispatch_test.go` gives its two dispatch tools an output schema, since the seams' answers are now checked.
+
+## 2026-11-15: The generic OpenAI-format driver (part 1 of the five runtime features)
+
+Status: accepted. The owner's rulings applied: the package is `@baori/model-compatible` with Mistral chat and embedding models pinned at dated prices, and any other service states its own price (D-01M7G8ZG73J4A5JSVKFTFTWPE3); a company's own model server is reached on a private address only at its exact declared host and port over https, never on this machine (D-01M7G902TBRB3KR1CN0FN6DVJT).
+
+Decided by nearest precedent:
+
+- **The base address includes the version path.** The url is the part before `/chat/completions`, as OpenAI-format clients take it (`https://api.mistral.ai/v1`), so a service with another prefix needs no new setting. The local driver keeps its own rule of appending `/v1`.
+- **The url is a plain setting, the key the only secret.** Like the mcp driver's `url`, the address is written in `config/connections.ts`, so the build can add its host to the connection's hosts; only the key is read through `env()`.
+- **One exact-server network in the fence.** `connections.Table.Exact` reaches one declared host, scheme and port, allowing a private address only there, and this machine only when the caller says so (the trace collector of part 2). It reuses the fence's pinned dial and the egress host check, the precedent of `DialDatabase`, which reaches a database at its declared host and port whatever address it answers.
+- **The Mistral dialect is a field of the shared chat client.** `chat.Dialect` sends `max_tokens` and `tool_choice: any`; its zero value is OpenAI's wire, so the OpenAI and local adapters send the same bodies and their tests are unchanged.
+- **Cost unknown is the estimate flag.** A compatible answer without usage counts its most possible tokens with `estimate: true`, the local driver's precedent, so a budget still binds; part 3 shows such a cost as unknown.
+- **The smoke test calls Mistral with fetch.** As the connector smokes do, `test/model-mistral-smoke.test.ts` sends one forced tool call with the driver's body shape, only with `BAORI_LIVE_SMOKE=1` and `MISTRAL_API_KEY`.
+- **Prices are as recorded.** The Mistral prices in the package were recorded on 15 November 2026 from the pricing page as the build knew it; they are dated and named so a person can re-check them before launch.
+- **Edits to earlier suites (logged under NFR-4).** `test/tooling.test.ts` lists the new workspace; `test/no-real-provider.test.ts` adds `compatible` to the driver folders it checks. Their titles are unchanged.
+
+## 2026-11-15: The OpenTelemetry export (part 2 of the five runtime features)
+
+Status: accepted. The owner's rulings applied: `captureContent` is compiled from the agent, off by default, and with it off spans carry no content and `RUN_STARTED` drops the run input (D-01M7G90SHC2QJKFCTT3TSNEGVH); a collector may sit on a private address or this machine only at its exact declared host and port (D-01M7G902TBRB3KR1CN0FN6DVJT).
+
+Decided by nearest precedent:
+
+- **A store decorator, not a hub subscriber.** FR-12 names the event hub; the plan's step names a store decorator. The decorator sees `RUN_FINISHED` and `RUN_ERROR` as they are appended and reads the run back, so a run that ends after a restart is exported without a replay, and the engine (12 files) is untouched. It is the same seam: no instrumentation inside the engine.
+- **`captureContent` is written only when on.** Absent means off, so the golden refund plan and every earlier compiled plan stay byte-identical. The plan's key order puts it after `manifest`.
+- **One driver, `otlp`, built in.** Its url is a plain setting whose host joins the hosts, like the mcp driver's; its auth headers are `headers.*` read through `env()`, refused as plain values like the http driver's credentials. The guard adds `/v1/traces`.
+- **The collector network is `Table.Exact` with this machine allowed**, the part 1 seam: the declared host and port only, a redirect refused.
+- **Retries:** up to 4 after the first send on 429, 502, 503 or 504, each waiting its `Retry-After` (at most 30 seconds) or a doubling backoff from one second, the card post's precedent (FR-27). Any other status is final. A 200 with `partialSuccess.rejectedSpans` logs one partial drop and is not resent.
+- **The stop flush is two seconds**, then the waiting traces are dropped with one log line counting them; an in-flight send is cut short and counted with them.
+- **Span ids** of model, tool and approval spans are the first 8 bytes of a SHA-256 of the run id and the event's sequence, so a re-export gives the same trace. Step and run spans reuse the ids the events already carry.
+- **The schema url pins GenAI conventions 1.37.0.**
+- **Edits to earlier suites (logged under NFR-4).** The three captured refund streams in `runtime/internal/engine/testdata/refund-streams` lose the run input on `RUN_STARTED`, by the ruling; `TestAc20MemoryGuard8NoEventOrLogLineOfAFakesRunCarriesTheSubjectId` accepts a `RUN_STARTED` with no input (the digest rule is proven with capture on by `TestAC16RunStartedKeepsTheInputOnlyWhenTheAgentCapturesContent`); `packages/baori/test/connector-drivers.test.ts` lists `otlp` among the built-in drivers.
+
+## 2026-11-15: Run search and cost per run (part 3 of the five runtime features)
+
+Status: accepted. The owner's rulings applied: an unknown cost shows as a dash with its reason, zero only for a run that called no model (D-01M7G90SZ31M6NZQ2N74R52QM6); the error-code picker lists codes with run counts and the filters live in the page address (D-01M7G90TCT831MHM7XHQ9RFY6S); `eval.scored` is a contract event shown on the receipt with no producer (D-01M7G90TTGFF3SZSQPKCWW69S1); older runs are filled in the background in resumable batches (D-01M7G90V83RK6PXATGJK4RRBMD).
+
+Decided by nearest precedent:
+
+- **The agent column is written on `RUN_STARTED`, not at create.** A store opened at an older version by tests (and an older guard's rows) must still accept `CreateRun`, so the insert is unchanged and the agent arrives with the run's first event, which carries it. A run that never started is filled by the background fill.
+- **The error code is the last code a run's events carried, cleared when the run completes.** A step failure a fallback recovered leaves no code on a completed run.
+- **The unfiltered run list keeps its shape** and adds `errorCode` and `cost` to each row, read with the store's own summary function; any filter or cursor goes to the store's search. The earlier run list tests stay unchanged.
+- **Caller scoping passes the caller's agents into the query** (`agent IN (...)`), taken from the entries routes the caller may start, so a page never holds a run the caller may not see and the cursor cannot reach past them.
+- **A run the fill cannot read is marked filled with what is known**, so one broken run never stops the fill.
+- **The first fill batch runs before the guard serves**, the rest in the background; a store with nothing to fill starts no goroutine.
+- **Postgres indexes are built in the migration transaction**, as every earlier version did; `CREATE INDEX CONCURRENTLY` cannot run inside it. The runs table is small at this stage; filed as debt.
+- **The picker shows the code and its run count.** The guard holds no catalog descriptions, so the description named in the ruling is filed as debt rather than duplicated into the view.
+- **Edits to earlier suites (logged under NFR-4).** The store test harnesses that list five empty schema steps list six; the down-migration tests step down once more; `packages/contract/test/check.test.ts` counts 33 custom names; `test/worker-acceptance.test.ts` compares the captured refund streams with the run input taken out of `RUN_STARTED`; `packages/baori/test/connections-api.test.ts` lists `otlp` among the built-in drivers; the AC-11 doctor line in `test/doctor-acceptance.test.ts` reads `schema 0 of 6`.
+
+## 2026-11-15: Run search closed in full (part 3 of the five runtime features)
+
+Status: accepted. Supersedes the entry above on the picker, which showed the code and its run count only.
+
+- **The picker's descriptions are the guard's run error codes.** A run ends with a code the guard sets (`output_invalid`, `worker_unreachable`, `store_failed`, `guard_stopped`, `interrupted`), not a build code of the framework catalog, so the descriptions live in a "Run error codes" table of `docs/modules/guard/error-catalog.md`, beside its "Run output" section that already names `output_invalid`. The guard serves them from one map in `runtime/internal/store/codes.go`, and a Go test reads the table and fails when the two disagree. A code the table does not hold is served with `No catalog description for this code.`
+- **The picker is an always-open list of buttons, not a dropdown.** FR-46 keeps it visible without opening a menu, so click 1 is the code and click 2 is the run. Pressing the picked code again clears it.
+- **A search page says `filling` while any run is still unfilled**, read as one indexed row from `runs (filled, ord)`. A run created before its first event is unfilled for that moment, so the note can show briefly on a busy store; it never hides a run.
+- **The two-click proof is a page test on the fake guard**, as the run page link test is (owner answer Q2 of change 01M6SA4J054A0YTSTVKN5Q7YD9), with web assertions and locators only.
+
+## 2026-11-15: A usage written twice counts once (part 3 of the five runtime features)
+
+Status: accepted.
+
+- **A usage is the same usage when all it says and its time are the same.** A `model.attempt` carries its step, attempt number, request id and cost; written twice, as a resumed run or a retried store write can do, it holds the same values and the same millisecond. Cost per run counts one of them on every store: the summary skips a repeat, and the durable stores leave the cost columns alone when the run already holds that usage. A second real call has another attempt number or time, so it is counted.
+
+## 2026-11-15: The Teams approval channel (part 4 of the five runtime features)
+
+Status: accepted. Applies the owner's ruling D-01M7G91KVX9APPJGE6Z8PMK902 and the precedents D-01M7798HCQ3G5K6JYNN4S7MF42 (identity by directory id) and D-01M779A4FWKDX9F8YVHC1NMC9N (a refusal is seen only by the presser, in the invoke answer).
+
+- **A Teams press is answered in its invoke.** The channel seam gains an optional `Invoker`: a driver whose channel waits on each press gets the desk's answer at once, the change form as a dialog and every reply as the press's own answer. The decision is the same `decide` the Slack path calls, so no check is copied. `Ephemeral` and `OpenChange` stay on the seam for Teams as personal messages, used only when no invoke waits.
+- **The tenant is part of who pressed.** A press whose `conversation.tenantId` differs from `TEAMS_TENANT_ID` is refused before the people lookup and recorded with the new reason `other-tenant`, added to `approval.answer_refused`; a connection with no tenant refuses every press. On fakes a missing tenant plays a fake one.
+- **A reply address outside the hosts is refused at the desk with 403.** The token's `serviceurl` claim must equal the activity's `serviceUrl` (checked in the teams scheme), and its host must pass the connection's fence (`Table.Reach`) before the press is read, so no call is ever made to it. Every reply in this design is the invoke answer; posting and updating use the Bot Connector address the package declares.
+- **The Teams connection signs in with client credentials**, as SharePoint does: `tenant`, `clientId` and `clientSecret` through `env()`, the bot app id doubling as the webhook "secret" the token's audience must equal. Webhook routes on the teams scheme are refused at build, as the token signs approval answers only.
+- **A replayed Teams answer changes nothing**, the Slack precedent for a repeat by the same person: the first acceptance is the `approval.answered` record of who and when, and the repeat is told it already has its answer. A forged, expired or mismatched token is logged as a refused delivery with its time.
+- **The Slack-parity tests live in `runtime/internal/server`** beside the Slack ones they mirror, on the same site, instead of the planned `engine/channel_answer_teams_test.go`, since they need the answers entry and the door. The fake's key is made for each process; none is checked in.
+- **A form submitted with no field reads as closed.** Teams sends nothing when a dialog is closed; the seam's closed press maps to a `task/submit` that carries no field, which no real form sends.
+
+## 2026-11-15: Connector event triggers (part 5 of the five runtime features)
+
+Status: accepted. Applies the owner's rulings D-01M7G91MQKB0ABV9S939KJ1MF3 (`.on` only; plain routes keep their input; the lead follow-up suite is the one named exception), D-01M7G91N582GPY82HY8T1DKEY1 (202 with the run ids, 200 when no route takes an event, 503 to have a delivery resent), D-01M7G91NJXP710BS7S403GJPNP (at most 100 events, a bigger delivery refused whole with 413), D-01M7G91P0PDZBEMPYWAJR1TCDT (the first events of each package) and D-01M7G91M9XVY5PDXRTRZ0XJKZQ (registration with the vendor stays manual, filed as TD-01M7GM4D6T41KXPF1BPPAGWH0D), and the precedents D-01M7FQ2RZNNS3B2FTMPWHCBRZA (a GitHub run gets `{event, payload}`) and D-01M75SRDNQHGPR1B6975JSB092 (a replay answers the first 202 with `Idempotent-Replayed`).
+
+- **A path with no `.on` route answers exactly as before**, `{"runId": ...}` from its one route. Only a path with an `.on` route answers `{"runIds": [...]}`, and a plain route on that path adds its one run to the list, so earlier suites stay unchanged.
+- **An event's repeat key is the source, the connection, the agent and the vendor's event id, and its digest is the event's type and id, not its body.** HubSpot counts its attempts in the event body, so a resent event differs from the first in bytes; the vendor's id names one event, as the delivery id does for a plain route. The plain route keeps the raw-body digest.
+- **An event with no id, from another account, or in a body that is not JSON refuses the whole delivery**, as a plain delivery is refused (D-01M75SREFTKHYW0YQM33XN6VW1). A malformed event, one no route subscribes to, one the agent's input refuses and one whose id was used for another event start nothing and are logged by source, type, id and reason; the answer is then 200 when no run started.
+- **A run that cannot start or be recorded does not stop the others.** Its claim is let go and the answer is 503, so the resend starts only what is missing. A claim held by another guard counts the same way.
+- **A GitHub event run gets `{event, payload, occurredAt}` with `event` the declared type**, such as `issues.opened`, since the agent subscribed by that name; the plain GitHub route keeps the header's name. GitHub payloads carry no single time, so `occurredAt` is the time the delivery came, as for any event whose package names no time field.
+- **The cap of 100 applies to a plain HubSpot route too**, by the same ruling: a plain batch of 101 is refused with 413.
+- **The event samples sit in an `events.js` beside each fake and the fake re-exports them**, so the fakes stay within the size rule, and the four packages' `package.test.js` assertions on the webhook block now name its `events` (logged under NFR-4).
+- **Edits to earlier suites (logged under NFR-4).** `test/lead-follow-up-play.test.ts` AC-22 and AC-25 read `{"runIds": [...]}` and send `subscriptionType`, the named exception. The connector package tests named above, and `packages/baori/test/github-tools.test.ts` and `packages/baori/test/hubspot-tools.test.ts`, whose compiled signing now carries the package's `events`. `TestAC22AVerifiedArrayStartsOneRunPerIDAndARepeatedIDCountsOnce` is unchanged and still pins the plain route.
+- **The event shape's field map is closed for RL-8b38** by giving each field's schema `additionalProperties: true`, which keeps a field's schema open while the map itself is a map.

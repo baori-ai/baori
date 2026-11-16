@@ -14,12 +14,13 @@ const tools = ['eslint', '@eslint/js', 'typescript-eslint', 'prettier', 'knip', 
 const workspaces = [
   'packages/contract',
   'packages/baori',
-  ...'email github google-drive google-workspace hubspot notion postgres sharepoint slack stripe zendesk'
+  ...'email github google-drive google-workspace hubspot notion postgres sharepoint slack stripe teams zendesk'
     .split(' ')
     .map((name) => `packages/connector-${name}`),
   'packages/memory-postgres',
   'packages/knowledge-postgres',
   'packages/model-anthropic',
+  'packages/model-compatible',
   'packages/model-local',
   'packages/model-openai',
   'packages/view',

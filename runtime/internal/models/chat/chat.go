@@ -29,10 +29,19 @@ type Doer interface {
 
 // Client calls one Chat Completions address, with a key sent as a bearer token only when it has one.
 type Client struct {
-	URL   string
-	Named string
-	Key   string
-	Doer  Doer
+	URL     string
+	Named   string
+	Key     string
+	Doer    Doer
+	Dialect Dialect
+}
+
+// Dialect is how a service that speaks the OpenAI format differs from OpenAI's own wire. Its zero value is OpenAI's.
+type Dialect struct {
+	// MaxTokens sends the most output tokens as max_tokens instead of max_completion_tokens.
+	MaxTokens bool
+	// ToolChoiceAny forces the one answer function with tool_choice any instead of naming it.
+	ToolChoiceAny bool
 }
 
 type message struct {
@@ -53,10 +62,11 @@ type toolSpec struct {
 
 type body struct {
 	Model      string     `json:"model"`
-	MaxTokens  int        `json:"max_completion_tokens"`
+	MaxOutput  int        `json:"max_completion_tokens,omitempty"`
+	MaxTokens  int        `json:"max_tokens,omitempty"`
 	Messages   []message  `json:"messages"`
 	Tools      []toolSpec `json:"tools"`
-	ToolChoice toolSpec   `json:"tool_choice"`
+	ToolChoice any        `json:"tool_choice"`
 	Stream     bool       `json:"stream,omitempty"`
 	Options    *options   `json:"stream_options,omitempty"`
 }
@@ -121,15 +131,14 @@ func (c *Client) request(ctx context.Context, req models.Request) (*http.Request
 	if req.Prompt != "" {
 		messages = append([]message{{Role: "system", Content: req.Prompt}}, messages...)
 	}
-	data, err := json.Marshal(body{
-		Model: req.Model, MaxTokens: req.MaxTokens, Messages: messages,
+	data, err := json.Marshal(c.Dialect.shape(body{
+		Model: req.Model, Messages: messages,
 		Tools: []toolSpec{{Type: "function", Function: function{
 			Name: tool, Description: "Give the answer, matching the parameters schema.", Parameters: req.Schema,
 		}}},
-		ToolChoice: toolSpec{Type: "function", Function: function{Name: tool}},
-		Stream:     req.OnText != nil,
-		Options:    streamOptions(req),
-	})
+		Stream:  req.OnText != nil,
+		Options: streamOptions(req),
+	}, req.MaxTokens))
 	if err != nil {
 		return nil, fmt.Errorf("the request cannot be built: %w", err)
 	}
@@ -142,6 +151,18 @@ func (c *Client) request(ctx context.Context, req models.Request) (*http.Request
 	}
 	request.Header.Set("content-type", "application/json")
 	return request, nil
+}
+
+// shape sets the most output tokens and the forced function in the dialect's own keys.
+func (d Dialect) shape(sent body, most int) body {
+	sent.MaxOutput, sent.ToolChoice = most, toolSpec{Type: "function", Function: function{Name: tool}}
+	if d.MaxTokens {
+		sent.MaxOutput, sent.MaxTokens = 0, most
+	}
+	if d.ToolChoiceAny {
+		sent.ToolChoice = "any"
+	}
+	return sent
 }
 
 func (c *Client) failed(ctx context.Context, err error) models.Answer {

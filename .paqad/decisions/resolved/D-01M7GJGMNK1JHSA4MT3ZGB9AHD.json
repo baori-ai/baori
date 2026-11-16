@@ -1,0 +1,55 @@
+{
+  "decision_id": "D-01M7GJGMNK1JHSA4MT3ZGB9AHD",
+  "fingerprint": "sha256:56bc201e7cea20ccec11527f3fcbd302420b3339d2467dbb0f9a1fe4383aa93d",
+  "category": "create-vs-reuse",
+  "question": "Use what exists or make new?",
+  "context": "This looks like a reuse-or-create choice that affects /Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/test/entries-events.test.ts. Pick the path before more is built on it.",
+  "options": [
+    {
+      "option_key": "reuse-existing",
+      "label": "Reuse what exists",
+      "one_line_preview": "If you pick this, we will update /Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/test/entries-events.test.ts.",
+      "trade_off": "You give up: a blank-slate implementation.",
+      "technical_detail": "Reusing /Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/test/entries-events.test.ts keeps behavior aligned with the existing project structure.",
+      "evidence": {
+        "file": "/Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/test/entries-events.test.ts",
+        "callers": 0,
+        "similarity": 0.91,
+        "rule_match": "RULE-5",
+        "evidence_partial": true
+      }
+    },
+    {
+      "option_key": "make-new",
+      "label": "Make a new one",
+      "one_line_preview": "If you pick this, we will create /Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/test/new-entries-events.test.ts.",
+      "trade_off": "You give up: the shared path that already exists.",
+      "technical_detail": "Creating /Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/test/new-entries-events.test.ts gives isolation but increases maintenance and consistency risk.",
+      "evidence": {
+        "file": "/Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/test/new-entries-events.test.ts",
+        "callers": 0,
+        "similarity": 0.42,
+        "rule_match": "RULE-5",
+        "evidence_partial": true
+      }
+    }
+  ],
+  "confidence": 0.92,
+  "requested_by": "paqad",
+  "task_session_id": "7e1c3dda-9c37-4eaa-b355-2c187a78ae4a",
+  "created_at": "2026-11-15T21:41:18.643Z",
+  "status": "resolved",
+  "ttl_until": "2026-12-15T21:41:18.643Z",
+  "invalidation_watch": [
+    "/Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/test/entries-events.test.ts"
+  ],
+  "human_response": {
+    "chosen_option_key": "make-new",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T21:51:39.212Z",
+    "responded_by": "paqad-decision-cli",
+    "carry_over_scope": "session",
+    "note": "Decided by nearest precedent per the owner's standing instruction for this change (after the spec freeze do not pause, decide by the nearest precedent and log it): frozen plan step P5-02 names packages/baori/test/entries-events.test.ts as a new file, and it holds the .on subscription tests apart from webhook-entries.test.ts, which is near the 300-line test limit."
+  }
+}

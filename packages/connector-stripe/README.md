@@ -72,6 +72,25 @@ entry.webhook('stripe', Agent).signedWith('stripe')
 
 The guard checks the Stripe-Signature header over the raw body and a five minute timestamp window before anything runs, and a retry with the same `id` answers the run it first started. Set `STRIPE_WEBHOOK_SECRET` in `.env` or the environment; `baori doctor` shows the connection grey until it is set. See [Webhooks](../../docs/instructions/webhooks/README.md).
 
+## Events
+
+The package declares the events Stripe sends, so an agent subscribes to one by name and gets one run per event:
+
+```ts
+entry.webhook('stripe', Billing).signedWith('stripe').on('invoice.payment_failed')
+```
+
+| Event | What happened |
+| --- | --- |
+| `checkout.session.completed` | A Checkout session was completed. |
+| `payment_intent.succeeded` | A payment intent succeeded. |
+| `invoice.paid` | An invoice was paid. |
+| `invoice.payment_failed` | A payment of an invoice failed. |
+| `charge.refunded` | A charge was refunded. |
+| `customer.subscription.deleted` | A subscription ended. |
+
+The type is read from `type`, the event's own id from `id` and when it happened from `created` in seconds. Each event starts a run with `{ event, occurredAt }`, and a resent event starts none. The fake exports a sample of each event under `events`. Adding the endpoint in the Stripe Dashboard and choosing these events is a manual step.
+
 ## Check it
 
 ```sh
