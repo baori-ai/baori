@@ -1,0 +1,291 @@
+{
+  "name": "@baori/connector-linear",
+  "version": "0.1.0",
+  "description": "The Linear connector for Baori: Linear's own MCP server wrapped with six pinned tools, its sign-in, its scopes, its webhook and its authored answers, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "pinned.json",
+    "answers.json",
+    "events.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "linear",
+    "kind": "connector",
+    "env": [
+      "LINEAR_API_KEY",
+      "LINEAR_WEBHOOK_SECRET"
+    ],
+    "hosts": [
+      "mcp.linear.app"
+    ],
+    "scopes": [
+      "read",
+      "issues:create",
+      "comments:create"
+    ],
+    "signIn": {
+      "kind": "key"
+    },
+    "webhook": {
+      "signing": "hmac-sha256",
+      "secret": "LINEAR_WEBHOOK_SECRET",
+      "deliveryId": {
+        "header": "Linear-Delivery"
+      },
+      "signatureHeader": "Linear-Signature",
+      "encoding": "hex",
+      "algorithm": "sha256",
+      "timestamp": false,
+      "events": {
+        "type": {
+          "field": "type"
+        },
+        "id": {
+          "header": "Linear-Delivery"
+        },
+        "occurredAt": {
+          "field": "createdAt",
+          "unit": "iso"
+        },
+        "emits": {
+          "Issue": {
+            "type": "object",
+            "description": "An issue was created, updated or removed; action says which.",
+            "required": [
+              "action",
+              "type",
+              "createdAt",
+              "data",
+              "webhookTimestamp"
+            ],
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "actor": {
+                "type": "object"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "data": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "teamId": {
+                    "type": "string"
+                  },
+                  "stateId": {
+                    "type": "string"
+                  }
+                }
+              },
+              "url": {
+                "type": "string"
+              },
+              "updatedFrom": {
+                "type": "object"
+              },
+              "organizationId": {
+                "type": "string"
+              },
+              "webhookTimestamp": {
+                "type": "integer"
+              },
+              "webhookId": {
+                "type": "string"
+              }
+            }
+          },
+          "Comment": {
+            "type": "object",
+            "description": "A comment on an issue was created, updated or removed; action says which.",
+            "required": [
+              "action",
+              "type",
+              "createdAt",
+              "data",
+              "webhookTimestamp"
+            ],
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "actor": {
+                "type": "object"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "data": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "issueId"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "issueId": {
+                    "type": "string"
+                  },
+                  "userId": {
+                    "type": "string"
+                  }
+                }
+              },
+              "url": {
+                "type": "string"
+              },
+              "updatedFrom": {
+                "type": "object"
+              },
+              "organizationId": {
+                "type": "string"
+              },
+              "webhookTimestamp": {
+                "type": "integer"
+              },
+              "webhookId": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "suite": 4,
+    "baori": ">=0.1.0",
+    "mcp": {
+      "url": "https://mcp.linear.app/mcp",
+      "pinned": "pinned.json",
+      "answers": "answers.json",
+      "read": [
+        "get-issue",
+        "list-issues",
+        "list-teams"
+      ],
+      "tools": {
+        "get-issue": {
+          "scopes": [
+            "read"
+          ],
+          "fields": {
+            "id": "internal",
+            "text": "personal"
+          }
+        },
+        "list-issues": {
+          "scopes": [
+            "read"
+          ],
+          "fields": {
+            "query": "personal",
+            "team": "internal",
+            "state": "internal",
+            "assignee": "personal",
+            "limit": "internal",
+            "cursor": "internal",
+            "text": "personal"
+          }
+        },
+        "list-teams": {
+          "scopes": [
+            "read"
+          ],
+          "fields": {
+            "query": "internal",
+            "limit": "internal",
+            "cursor": "internal",
+            "text": "internal"
+          }
+        },
+        "create-issue": {
+          "scopes": [
+            "issues:create"
+          ],
+          "fields": {
+            "title": "personal",
+            "team": "internal",
+            "description": "personal",
+            "assignee": "personal",
+            "priority": "internal",
+            "state": "internal",
+            "parentId": "internal",
+            "text": "personal"
+          }
+        },
+        "update-issue": {
+          "scopes": [
+            "issues:create"
+          ],
+          "fields": {
+            "id": "internal",
+            "state": "internal",
+            "text": "personal"
+          }
+        },
+        "create-comment": {
+          "scopes": [
+            "comments:create"
+          ],
+          "fields": {
+            "issueId": "internal",
+            "body": "personal",
+            "parentId": "internal",
+            "text": "personal"
+          }
+        }
+      }
+    },
+    "tools": {}
+  }
+}
