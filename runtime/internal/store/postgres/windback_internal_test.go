@@ -26,3 +26,8 @@ func WindBack(version int) ([]string, bool) {
 	}
 	return nil, false
 }
+
+// Steps is the Postgres schema, one list of statements per version.
+func Steps() [][]string {
+	return steps()
+}
