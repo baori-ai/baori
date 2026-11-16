@@ -48,6 +48,9 @@ func openWith(ctx context.Context, connection, address string, dial func(pgx.Con
 		return nil, fmt.Errorf("the store connection %s has a url this guard cannot read; check it in the environment",
 			connection)
 	}
+	if err := Extended(config, "the store connection "+connection); err != nil {
+		return nil, err
+	}
 	db := dial(*config)
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
@@ -87,6 +90,24 @@ func verified(address string) string {
 // TLS mode. The statements of a postgres connection open their url with the same rule.
 func Verified(address string) string {
 	return verified(address)
+}
+
+// QueryModeSetting is the url setting pgx reads its query mode from.
+const QueryModeSetting = "default_query_exec_mode"
+
+// ErrSimpleProtocol marks a url that asks for the simple query protocol, which writes values into the query text
+// instead of sending them as bound parameters.
+var ErrSimpleProtocol = errors.New("the url asks for the simple query protocol")
+
+// Extended refuses a parsed url whose query mode is the simple protocol, so every value goes to the server as a bound
+// parameter (RL-785f). The url is never overridden quietly: the refusal names the setting and the value to remove.
+// Both the store and the statements of a postgres connection call it after pgx.ParseConfig, so they cannot drift.
+func Extended(config *pgx.ConnConfig, who string) error {
+	if config.DefaultQueryExecMode != pgx.QueryExecModeSimpleProtocol {
+		return nil
+	}
+	return fmt.Errorf("%w: %s sets %s=simple_protocol, which this guard refuses; remove %s from the url in the "+
+		"environment so values are sent as bound parameters", ErrSimpleProtocol, who, QueryModeSetting, QueryModeSetting)
 }
 
 // Version reads the schema version the server records, for doctor.
