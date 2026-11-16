@@ -65,3 +65,14 @@ export const toldWords = (events: readonly Event[]): readonly string[] =>
     const preview = textOf(sent, 'preview')
     return [preview === undefined ? to : `${to}: ${quoted(cutNear(preview, 90))}`]
   })
+
+/** Each eval the run was scored on: its name, its score and the threshold it passes at. */
+export const evalWords = (events: readonly Event[]): readonly string[] =>
+  events.flatMap((event) => {
+    const scored = customOf(event, 'eval.scored') as Value | undefined
+    const name = textOf(scored, 'name')
+    const { score, threshold } = scored ?? {}
+    if (name === undefined || typeof score !== 'number' || typeof threshold !== 'number') return []
+    const verdict = score >= threshold ? 'passes' : 'below'
+    return [`${name} ${String(score)}, ${verdict} its threshold of ${String(threshold)}`]
+  })

@@ -1,12 +1,12 @@
 import { z } from 'zod'
 
-/** One HubSpot contact event of a signed delivery: the contact it names and when it happened. */
+/** The HubSpot contact.creation event a signed delivery starts this run for: the contact it names. */
 const ContactEvent = z.looseObject({
   objectId: z.number().int(),
   occurredAt: z.number().int().optional(),
 })
 
-/** A new lead: handed in from a form in Play, or the contact events of a signed HubSpot delivery live. */
+/** A new lead: handed in from a form in Play, or one contact.creation event of a signed HubSpot delivery live. */
 export const Lead = z.object({
   name: z.string().max(200).optional(),
   email: z.string().max(254).optional(),
@@ -16,7 +16,8 @@ export const Lead = z.object({
     .string()
     .regex(/^[0-9]{1,20}$/u)
     .optional(),
-  events: z.array(ContactEvent).optional(),
+  event: ContactEvent.optional(),
+  occurredAt: z.string().optional(),
 })
 
 export type Lead = z.infer<typeof Lead>

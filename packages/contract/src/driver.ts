@@ -21,7 +21,10 @@ export interface DriverMetadata {
   readonly env: string
   readonly version: string
   readonly models: Readonly<Record<string, DriverModel>>
-  readonly open?: DriverModel
+  /** What any model id the owner lists gets; with no price, the owner states one per model. */
+  readonly open?: { readonly maxTokens: number; readonly price?: Readonly<Price> }
+  /** True for a driver that calls a hosted service at the url setting, whose host joins the connection's hosts. */
+  readonly hosted?: boolean
   /** The embedding models the driver answers, by pinned id. Absent means it embeds nothing. */
   readonly embeddings?: Readonly<Record<string, EmbeddingModel>>
   /** Where the pinned prices were read and the day they were checked. */

@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/models/anthropic"
+	"github.com/baori-ai/baori/runtime/internal/models/compatible"
 	"github.com/baori-ai/baori/runtime/internal/models/local"
 	"github.com/baori-ai/baori/runtime/internal/models/openai"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -21,6 +22,7 @@ const (
 	driverAnthropic = "anthropic"
 	driverOpenAI    = "openai"
 	driverLocal     = "local"
+	driverCompat    = "compatible"
 	keySetting      = "key"
 	urlSetting      = "url"
 	callLimit       = 60 * time.Second
@@ -44,6 +46,14 @@ func driverTable() map[string]func(settings map[string]string, doer *http.Client
 			embedder, err := local.NewEmbedder(settings[urlSetting], settings[keySetting], doer)
 			return embedding{caller, embedder}, err
 		},
+		driverCompat: func(settings map[string]string, doer *http.Client) (models.Caller, error) {
+			caller, err := compatible.New(settings[urlSetting], settings[keySetting], doer)
+			if err != nil {
+				return nil, err
+			}
+			embedder, err := compatible.NewEmbedder(settings[urlSetting], settings[keySetting], doer)
+			return embedding{caller, embedder}, err
+		},
 	}
 }
 
@@ -55,7 +65,9 @@ type embedding struct {
 
 // needs is the setting each driver cannot start without.
 func needsOf(driver string) string {
-	return map[string]string{driverAnthropic: keySetting, driverOpenAI: keySetting, driverLocal: urlSetting}[driver]
+	return map[string]string{
+		driverAnthropic: keySetting, driverOpenAI: keySetting, driverLocal: urlSetting, driverCompat: keySetting,
+	}[driver]
 }
 
 // liveModels reads the models file and each model connection's key from the guard's own environment, once, at start.
@@ -99,6 +111,10 @@ func connectionsOf(file *models.Table) []string {
 }
 
 func callerOf(s serving, table *connections.Table, name string) (models.Caller, error) {
+	return fencedCallerOf(s, table, name, connections.Fence{})
+}
+
+func fencedCallerOf(s serving, table *connections.Table, name string, fence connections.Fence) (models.Caller, error) {
 	if table == nil || !table.Known(name) {
 		return nil, fmt.Errorf("guard serve: the models file calls through the connection %s, "+
 			"which the connections file does not declare, so run baori build", name)
@@ -107,9 +123,12 @@ func callerOf(s serving, table *connections.Table, name string) (models.Caller, 
 	build, ok := driverTable()[driver]
 	if !ok {
 		return nil, fmt.Errorf("guard serve: the connection %s has the driver %s, and this guard calls models "+
-			"through %s, %s and %s only", name, driver, driverAnthropic, driverOpenAI, driverLocal)
+			"through %s, %s, %s and %s only", name, driver, driverAnthropic, driverCompat, driverOpenAI, driverLocal)
 	}
 	settings := map[string]string{}
+	if address, ok := table.Connections[name].Settings[urlSetting].(string); ok {
+		settings[urlSetting] = address
+	}
 	for _, read := range table.Connections[name].Env {
 		settings[read.Setting] = s.env(read.Key)
 	}
@@ -117,7 +136,11 @@ func callerOf(s serving, table *connections.Table, name string) (models.Caller, 
 		return nil, fmt.Errorf("guard serve: the model connection %s needs %s set in the guard's environment, "+
 			"set it in .env and start again", name, orUnnamed(keyOf(table.Connections[name], needed)))
 	}
-	caller, err := build(settings, &http.Client{Transport: directTransport()})
+	transport, err := modelTransport(table, name, settings[urlSetting], fence)
+	if err != nil {
+		return nil, err
+	}
+	caller, err := build(settings, &http.Client{Transport: transport})
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: the model connection %s: %w, so fix its url in .env", name, err)
 	}
@@ -138,6 +161,26 @@ func orUnnamed(key string) string {
 		return "a key read through env()"
 	}
 	return key
+}
+
+// modelTransport is the network a model connection calls through: for the generic driver the connection's fenced
+// network to the one server its base address names, refused at start when that host is not one the connection
+// declares; for the others the direct transport to the host their adapter fixes.
+func modelTransport(table *connections.Table, name, address string, fence connections.Fence) (
+	http.RoundTripper, error,
+) {
+	if table.Driver(name) != driverCompat {
+		return directTransport(), nil
+	}
+	base, err := compatible.Base(address)
+	if err != nil {
+		return nil, fmt.Errorf("guard serve: the model connection %s: %w, so fix its url in config/connections.ts",
+			name, err)
+	}
+	if err := table.Reach(name, base.Hostname()); err != nil {
+		return nil, fmt.Errorf("guard serve: the model connection %s: %w", name, err)
+	}
+	return table.Exact(name, fence, 0, connections.ServerOf(base, false)), nil
 }
 
 // directTransport reaches the host the adapter fixes and nothing else: no proxy is read from the environment.

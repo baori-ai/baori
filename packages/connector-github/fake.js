@@ -1,3 +1,5 @@
+export { events } from './events.js'
+
 const at = '2026-11-02T09:00:00Z'
 const home = 'octo-example/widgets'
 

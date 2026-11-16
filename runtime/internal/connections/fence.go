@@ -31,6 +31,7 @@ type Fence struct {
 	Dial     func(ctx context.Context, network, address string) (net.Conn, error)
 	Roots    *x509.CertPool
 	loopback bool
+	private  bool
 }
 
 // OpenLoopbackForTests is the test-only switch that lets a fence reach a loopback address, for the offline fixtures.
@@ -47,9 +48,17 @@ func cgnat(address netip.Addr) bool {
 	return netip.PrefixFrom(netip.AddrFrom4([4]byte{100, 64, 0, 0}), 10).Contains(address)
 }
 
-// refusal names why an address may not be reached, or is empty for a public address.
+// refusal names why an address may not be reached, or is empty for a public address and for a private one the
+// fence was opened to.
 func (f Fence) refusal(address netip.Addr) string {
 	address = address.Unmap()
+	if f.private && (address.IsPrivate() || cgnat(address)) {
+		return ""
+	}
+	return f.closed(address)
+}
+
+func (f Fence) closed(address netip.Addr) string {
 	switch {
 	case address.IsLoopback() && !f.loopback:
 		return "a loopback address on this machine"
@@ -199,17 +208,20 @@ func (d doorway) RoundTrip(request *http.Request) (*http.Response, error) {
 // the limit is zero. Every live request of the connection crosses it. No connection is kept once its answer is read,
 // so a network no one holds leaves nothing open, and Go never replays a request on a reused connection.
 func (t *Table) Network(connection string, fence Fence, limit int64) http.RoundTripper {
-	network := &http.Transport{
+	return t.Transport(connection, doorway{
+		connection: connection, door: t.DoorOf(connection), limit: limit,
+		next: fence.transport(connection),
+	})
+}
+
+func (f Fence) transport(connection string) *http.Transport {
+	return &http.Transport{
 		Proxy:                  nil,
-		DialContext:            fence.dialer(connection),
-		TLSClientConfig:        &tls.Config{RootCAs: fence.Roots, MinVersion: tls.VersionTLS12},
+		DialContext:            f.dialer(connection),
+		TLSClientConfig:        &tls.Config{RootCAs: f.Roots, MinVersion: tls.VersionTLS12},
 		TLSHandshakeTimeout:    10 * time.Second,
 		MaxResponseHeaderBytes: 1 << 16,
 		ForceAttemptHTTP2:      true,
 		DisableKeepAlives:      true,
 	}
-	return t.Transport(connection, doorway{
-		connection: connection, door: t.DoorOf(connection), limit: limit,
-		next: network,
-	})
 }

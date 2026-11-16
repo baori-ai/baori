@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7G90TCT831MHM7XHQ9RFY6S",
+  "category": "spec.change",
+  "title": "Run list search: what the error-code picker shows and whether filters live in the page address",
+  "context": "Part 3, done when a failed run is found by its error code in two clicks. Planning Q8 and the seats: click 1 picks a code and the list filters at once, click 2 opens the run. Open: whether the picker lists only codes that have runs with their run count and catalog description, and whether filters are kept in the page address so a search is a shareable link that survives back.",
+  "options": [
+    {
+      "option_key": "full",
+      "label": "Picker lists only codes that have runs, each with its run count and catalog description; filtering applies on pick; filters kept in the page address",
+      "one_line_preview": "Picker lists only codes that have runs, each with its run count and catalog description; filtering applies on pick; filters kept in the page address",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "codes-in-address",
+      "label": "Picker lists codes only, no count or description; filters kept in the page address",
+      "one_line_preview": "Picker lists codes only, no count or description; filters kept in the page address",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "minimal",
+      "label": "Picker lists codes only; filters not kept in the page address",
+      "one_line_preview": "Picker lists codes only; filters not kept in the page address",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "full",
+  "created_at": "2026-11-15T18:55:23.034Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "No earlier packet in the listed titles asks this question for traces, run cost, run search, evals or filling stored runs; the store and memory rulings answer other questions."
+  },
+  "chosen": "full",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:05.634Z",
+  "decision_id": "D-01M7G90TCT831MHM7XHQ9RFY6S",
+  "fingerprint": "sha256:511bc3e1af06e9a2487e6d812a8df594be1d823d54235db304bf29c90f5fef2c",
+  "question": "Run list search: what the error-code picker shows and whether filters live in the page address",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2026-12-15T18:55:23.034Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "full",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:05.634Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}

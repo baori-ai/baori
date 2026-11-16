@@ -1,6 +1,6 @@
 # Webhooks: signed events from another system
 
-A webhook lets Zendesk, Stripe or Slack start an agent when something happens on their side. The guard checks the signature, the timestamp and the raw body before anything runs, so you write no check code.
+A webhook lets Zendesk, Stripe, HubSpot, GitHub or Slack start an agent when something happens on their side. The guard checks the signature, the timestamp and the raw body before anything runs, so you write no check code.
 
 ## Writing one
 
@@ -26,9 +26,34 @@ entry.webhook('zendesk', Refund).signedWith('zendesk')
 
 List it in the agent's manifest: `entry: [http, mcp, 'webhook:zendesk']`. The guard serves it at `POST /webhooks/zendesk`, one route per source.
 
-The build stops when a webhook has no `.signedWith`, when its connection is unknown or does not sign, when two webhooks share a source, when the manifest does not list `webhook:<source>`, or when an http route takes a path under `/webhooks`.
+The build stops when a webhook has no `.signedWith`, when its connection is unknown or does not sign, when two webhooks share a source and are not each subscribed to their own events with `.on`, when the manifest does not list `webhook:<source>`, or when an http route takes a path under `/webhooks`.
 
 The guard checks again when it reads `.baori/entries.json`: a webhook route with no signing is refused at load, like any broken entries file, so an edited file cannot open an unsigned webhook.
+
+## One run per event
+
+A connector package declares the events its vendor sends, each with its shape (see [Writing a connector](../connectors/authoring.md)). Subscribe a way in to the ones an agent handles with `.on`, and each event starts its own run:
+
+```ts
+entry.webhook('hubspot-leads', FollowUp).signedWith('hubspot').on('contact.creation')
+entry.webhook('hubspot-leads', DealWatch).signedWith('hubspot').on('deal.creation', 'deal.propertyChange')
+```
+
+Several ways in may share a source when one connection signs them all and each names its events; one of them may have no `.on`. The build stops on an event the package does not declare (`entry-undeclared-event`) and on an event routed to one agent twice (`entry-event-twice`).
+
+For a delivery to such a source the guard:
+
+1. Verifies the signature over the raw body first, exactly as below. Nothing is split before it passes, so an altered body starts nothing.
+2. Refuses more than 100 events in one delivery whole, with 413.
+3. Splits the body into events: an array into one event per item, any other body into one event. Each event's type, id and time are read where the package says, and an event with no id or from another account refuses the delivery as a plain one does.
+4. Gives each event to every route subscribed to its type, checked against the shape that route holds. A field the vendor adds later passes. An event that does not fit its shape, or that no route subscribes to, starts nothing and is logged by source, type and id.
+5. Starts one run per event and route with `{ event, occurredAt }`, the event and when it happened as an RFC 3339 time, or the time the delivery came when the event names none. A GitHub run gets `{ event, payload, occurredAt }`, the type such as `issues.opened` and the payload. A route with no `.on` on the same source gets the delivery as before, a HubSpot batch as `{ events }`.
+6. Keeps each run under its own repeat key, the source, connection, agent and the vendor's event id, so a resent delivery starts nothing again and a resent batch with one new event starts only that one. Two copies arriving at once start each run once.
+7. Answers `202` with `{"runIds": [...]}`, marked `Idempotent-Replayed: true` when every run was started by an earlier delivery; `200` with `{"runIds": []}` when no event starts a run; and `503` when a run could not be started or recorded, so the sender resends and only the missing runs start.
+
+Proven by `TestAC45AC57ThreeEventsStartARunEachPerSubscribedRouteAndThePlainRouteKeepsItsEvents`, `TestAC46AReplayedDeliveryStartsNothingAndAnswersTheFirstRunIDsMarkedReplayed`, `TestAC48OneNewEventInAReplayStartsOneRunPerRouteAndTwoAtOnceStartNothingExtra`, `TestAC49ARunThatCannotBeRecordedAnswers503AndTheResendStartsOnlyTheMissingRuns`, `TestAC50AMalformedOrUnsubscribedEventIsLoggedAndADeliveryNoRouteTakesIs200` and `TestAC51AC53AnOversizedOrAlteredDeliveryStartsNoRun` in `runtime/internal/server/door_events_test.go`.
+
+Telling the vendor to send these events stays a manual step: subscribe the HubSpot app, create the Zendesk webhook, choose the GitHub webhook's events or add the Stripe endpoint in each vendor's own settings, pointed at `POST /webhooks/<source>`. Each package's README names where.
 
 ## Which senders
 
@@ -53,7 +78,7 @@ The `webhook` driver takes `secret` through `env()` only; a plain secret stops t
 7. Checks the body against the agent's input schema: a refusal is 422 naming the field path, never its value.
 8. Starts the run as `{ kind: 'system', name: 'webhook:<source>' }` and answers `202` with `{"runId": ...}` once the run is accepted, not when it ends, so a run held for approval never delays the answer.
 
-Each verified delivery with a new id starts its own run in the order it arrives. A refused delivery shows only in the guard log, with its reason and source and never a header value, signature or secret; it writes no event. The sentences are in the [guard's error catalog](../../modules/guard/error-catalog.md).
+Each verified delivery with a new id starts its own run in the order it arrives. A HubSpot batch to a source with no `.on` route starts one run with `{ events }`, and more than 100 events are refused with 413. A source with `.on` routes is read as [One run per event](#one-run-per-event) says. A refused delivery shows only in the guard log, with its reason and source and never a header value, signature or secret; it writes no event. The sentences are in the [guard's error catalog](../../modules/guard/error-catalog.md).
 
 ## Retries
 

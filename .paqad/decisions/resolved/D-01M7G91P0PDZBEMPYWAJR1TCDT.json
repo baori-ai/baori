@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7G91P0PDZBEMPYWAJR1TCDT",
+  "category": "spec.change",
+  "title": "Which events each connector declares first",
+  "context": "Part 5 applies events to HubSpot, Zendesk, GitHub and Stripe. Planning Q21 proposes the first set; GitHub runs keep {event, payload} under D-01M7FQ2RZNNS3B2FTMPWHCBRZA and the others receive the event object.",
+  "options": [
+    {
+      "option_key": "proposed",
+      "label": "HubSpot contact and deal created and property changed; Zendesk ticket created, status changed, comment added; GitHub issues.opened, issue_comment.created, pull_request.opened, push; Stripe checkout.session.completed, payment_intent.succeeded, invoice.paid, invoice.payment_failed, charge.refunded, customer.subscription.deleted",
+      "one_line_preview": "HubSpot contact and deal created and property changed; Zendesk ticket created, status changed, comment added; GitHub issues.opened, issue_comment.created, pull_request.opened, push; Stripe checkout.session.completed, payment_intent.succeeded, invoice.paid, invoice.payment_failed, charge.refunded, customer.subscription.deleted",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "minimal",
+      "label": "Only what the lead follow-up and one test per vendor need: HubSpot contact created and one event each for Zendesk, GitHub and Stripe",
+      "one_line_preview": "Only what the lead follow-up and one test per vendor need: HubSpot contact created and one event each for Zendesk, GitHub and Stripe",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "proposed",
+  "created_at": "2026-11-15T18:55:51.318Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "D-01M7FQ2RZNNS3B2FTMPWHCBRZA fixes GitHub's run input and that non-ping events start runs, not which events each package declares for subscriptions."
+  },
+  "chosen": "proposed",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:09.212Z",
+  "decision_id": "D-01M7G91P0PDZBEMPYWAJR1TCDT",
+  "fingerprint": "sha256:9495270d00a5ded233197d49c177e90900414799d536e43172972d8f81b67a4f",
+  "question": "Which events each connector declares first",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2026-12-15T18:55:51.318Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "proposed",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:09.212Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}

@@ -83,6 +83,22 @@ The month envelope counts across the agent's runs. The guard keeps every reserva
 
 Every driver streams an AI step's answer: the Anthropic adapter reads the Messages stream and the OpenAI and local adapters read the Chat Completions stream, each with the standard library's line reader in `runtime/internal/models/stream.go` and no provider SDK. Only the text of the answer's own tool call is handed on, never a key, a header or a provider body. The guard merges the pieces about every 100 ms into `model.text` events (`step`, `attemptId`, `sequence`, `text`) and sends them live over the run's event stream only; the event log keeps only the final `model.attempt` and the step's output, so a replay plays from those. A reader that joins mid-stream gets one `model.text` with the text so far. A step whose output schema marks a field with a data class other than `public` streams nothing, and the view shows it writing with no words. A stream that breaks before its end is a timeout, settled at its most as an estimate unless the final usage frame arrived, and is retried under the usual retry rules with a fresh reservation before the step fails and its fallback runs.
 
+## The generic driver and Mistral
+
+`@baori/model-compatible` is one driver for any hosted service that speaks the OpenAI chat completions format. Mistral is tested and supported: its chat models and `mistral-embed` are pinned with dated prices. The connection names the base address and the key:
+
+```ts
+mistral: { driver: 'compatible', url: 'https://api.mistral.ai/v1', key: env('MISTRAL_API_KEY') }
+```
+
+- The build adds the address's host to the connection's hosts. The guard refuses at start an address whose host the connection does not declare, and sends every call through the Transport fence to that one host and port: a redirect elsewhere, another port or plain http is refused before anything leaves.
+- The address must be https and off this machine. A company's own server on a private network is reached only at its exact host and port. The local driver's same-machine-only rule is unchanged.
+- A model the package does not pin is named with its own price; a model with no price stops the build (`model-unpriced`), and zero is allowed.
+- A 429 with `Retry-After` and a 5xx are retried; any other 4xx, Mistral's 422 for an unknown parameter included, is final. Neither the key nor the provider's body reaches a sentence, an event or a log line.
+- A streamed call asks for usage; an answer with none counts its most possible tokens as an estimate, so its cost is unknown, never zero.
+
+`test/model-mistral-smoke.test.ts` makes one forced tool call to Mistral only with `MISTRAL_API_KEY` and `BAORI_LIVE_SMOKE=1`. The package's README lists the Mistral facts the driver relies on.
+
 ## Smoke test
 
 `test/live-smoke.test.ts` spends real tokens only with `ANTHROPIC_API_KEY` set and `BAORI_LIVE_SMOKE=1`. It then runs acme-shop's refund agent end to end under `baori dev --live`: the build, the guard with `--models-live` and the refund flow up to its approval. It asserts that `model.attempt` events carry usage and cost, that the cost events total under five cents and that the run waits at the approval. Without both settings it starts nothing, spends nothing and says so in a test diagnostic; a test in the same file proves that gate. Build first with `npm run build`, then run `ANTHROPIC_API_KEY=... BAORI_LIVE_SMOKE=1 npx tsx --test test/live-smoke.test.ts`.

@@ -45,7 +45,7 @@ func (f onFile) handle(path string) store.Store {
 		f.t.Fatalf("opening the file: %v", err)
 	}
 	db.SetMaxOpenConns(1)
-	s, err := sqlstore.New(context.Background(), db, "file", sqlstore.Dialect{Steps: [][]string{{}, {}, {}, {}, {}}})
+	s, err := sqlstore.New(context.Background(), db, "file", sqlstore.Dialect{Steps: [][]string{{}, {}, {}, {}, {}, {}}})
 	if err != nil {
 		f.t.Fatalf("opening the store: %v", err)
 	}

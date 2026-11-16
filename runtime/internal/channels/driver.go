@@ -21,8 +21,8 @@ const (
 	PressClosed  = "closed"
 )
 
-// Driver is the seam a channel plugs into, a driver seam named in docs/instructions/architecture: the Slack live
-// client and the Slack fake satisfy it, and Teams is next. Post gives the channel's own reference of the message,
+// Driver is the seam a channel plugs into, a driver seam named in docs/instructions/architecture: the Slack and Teams
+// live clients and their fakes satisfy it. Post gives the channel's own reference of the message,
 // which the guard keeps opaque. Pressed reads a payload that the signing package has already verified.
 type Driver interface {
 	Post(ctx context.Context, to string, card Card) (string, error)
@@ -35,7 +35,8 @@ type Driver interface {
 }
 
 // Press is what a person did on a card or in its modal. The approval and revision come from the card's own button or
-// the modal's metadata and name nothing else; the user is the one the verified payload gives.
+// the modal's metadata and name nothing else; the user is the one the verified payload gives. Foreign marks a press
+// from another organisation than the connection's, such as another Microsoft tenant, which is refused.
 type Press struct {
 	Kind     string
 	User     string
@@ -44,10 +45,22 @@ type Press struct {
 	Trigger  string
 	Ref      string
 	Change   map[string]string
+	Foreign  bool
+}
+
+// Invoker is a driver whose channel waits on each press for its answer and shows it to the presser only, as Teams
+// does: the change form opens as that answer, and the reply to a press is that answer, never a call of its own.
+type Invoker interface {
+	Said(press Press, text string) []byte
+	Form(card Card) []byte
 }
 
 // ErrNotAPress marks a verified payload that is no press of a card, such as another kind of interaction.
 var ErrNotAPress = errors.New("the payload is not a press of an approval card")
+
+// ErrOutside marks a verified press whose reply address is outside the hosts its connection may reach: it is refused
+// with no call made.
+var ErrOutside = errors.New("the press names a reply address outside its connection's hosts")
 
 // SendError is a channel's refusal of a post, an update or a reply, by its reason code only, never a token or a body.
 // A permanent one, such as a revoked token, a removed app or a missing scope, is not tried again; a transient one is,
@@ -75,8 +88,8 @@ func reasonOf(err error) (string, bool, time.Duration) {
 	return "unreachable", false, 0
 }
 
-// Fixtures is a driver that builds a signed press of a card, as the channel itself would send it: the Slack fake, so
-// the whole loop plays offline with no workspace.
+// Fixtures is a driver that builds a signed press of a card, as the channel itself would send it: the Slack and
+// Teams fakes, so the whole loop plays offline with no workspace.
 type Fixtures interface {
 	Fixture(press Press, secret string, at time.Time) (http.Header, []byte)
 }

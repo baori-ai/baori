@@ -6,6 +6,10 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+
+	"github.com/baori-ai/baori/runtime/internal/door"
+	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/mcp"
 )
 
 // Reach is one connector tool a live run calls and the hosts its connection reaches, never a key.
@@ -59,4 +63,79 @@ func (s *Server) samplesOf(agent string) []json.RawMessage {
 		return []json.RawMessage{}
 	}
 	return samples
+}
+
+// guardVersion is what the MCP server says it is.
+const guardVersion = "0.1.0"
+
+func (s *Server) mcpHandler() http.HandlerFunc {
+	return mcp.Handler(mcp.Backend{List: s.mcpTools, Start: s.mcpStart}, guardVersion)
+}
+
+// mcpCaller decides who lists or calls: a key that passes, or no key from this machine, which sees public routes.
+func (s *Server) mcpCaller(w http.ResponseWriter, r *http.Request) (door.Verdict, bool) {
+	call := s.callOf(r)
+	if call.Bearer == "" && call.Loopback {
+		return door.Verdict{}, true
+	}
+	verdict := s.options.Door.Identify(call)
+	if !verdict.Passed() {
+		s.refuse(w, r, verdict)
+		return verdict, false
+	}
+	return verdict, true
+}
+
+// mcpTools lists exactly the agents routed mcp that the caller may run.
+func (s *Server) mcpTools(w http.ResponseWriter, r *http.Request) ([]mcp.Tool, bool) {
+	verdict, ok := s.mcpCaller(w, r)
+	if !ok {
+		return nil, false
+	}
+	var tools []mcp.Tool
+	for _, route := range s.options.Entries.Table().OfKind(entries.KindMCP) {
+		p, err := s.options.Plans.Lookup(route.Agent)
+		if err != nil || !verdict.MayList(route) {
+			continue
+		}
+		schema := p.Input
+		if len(schema) == 0 {
+			schema = []byte(`{"type":"object"}`)
+		}
+		tools = append(tools, mcp.Tool{Name: route.Agent, Description: p.Title, InputSchema: schema})
+	}
+	return tools, true
+}
+
+// unknownTool answers a tool no route names as the door answers a tool the caller may not call, so a call cannot
+// learn which tools exist: no key from this machine is 401, a key is 403.
+func (s *Server) unknownTool(r *http.Request) door.Verdict {
+	if door.Bearer(r.Header.Get("Authorization")) == "" {
+		return door.Verdict{Status: http.StatusUnauthorized, Sentence: door.NoKey}
+	}
+	verdict := s.options.Door.Identify(s.callOf(r))
+	return door.Verdict{Status: http.StatusForbidden, Sentence: door.NotForKey, Key: verdict.Key}
+}
+
+// mcpStart checks a call against the key's permission on the named agent, never trusting that it was listed.
+func (s *Server) mcpStart(w http.ResponseWriter, r *http.Request, name string, input any) (string, bool) {
+	if _, ok := s.mcpCaller(w, r); !ok {
+		return "", false
+	}
+	route, routed := s.options.Entries.Table().MCP(name)
+	if !routed {
+		s.refuse(w, r, s.unknownTool(r))
+		return "", false
+	}
+	verdict := s.options.Door.Admit(route, s.callOf(r))
+	if !verdict.Passed() {
+		s.refuse(w, r, verdict)
+		return "", false
+	}
+	runID, err := s.startThrough(route, verdict.Actor, runRequest{Agent: name, Input: input})
+	if err != nil {
+		s.writeError(w, r, err)
+		return "", false
+	}
+	return runID, true
 }

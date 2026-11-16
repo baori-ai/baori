@@ -4,6 +4,7 @@ import { duplicateSource, webhookPath } from '../../errors/config/webhooks.js'
 import { duplicatePath, reservedPath, scheduleInput, undeclaredKind } from '../../errors/entries.js'
 import type { Project } from '../../project/load-project.js'
 import type { CompileWarning } from '../unused.js'
+import { checkEventsOnce } from './route-events.js'
 import { requiredOf, type JsonSchema } from '../scope.js'
 
 const routed = ['http', 'mcp', 'schedule']
@@ -30,13 +31,24 @@ function checkPaths(routes: readonly Route[]): void {
   }
 }
 
+/** Two webhooks may share a source only when one connection signs both and at most one has no .on. */
+function sharesSource(first: Route, route: Route): boolean {
+  return (
+    first.auth.connection === route.auth.connection &&
+    (first.events !== undefined || route.events !== undefined)
+  )
+}
+
 function checkSources(routes: readonly Route[]): void {
-  const seen = new Map<string, Route>()
+  const seen = new Map<string, Route[]>()
   for (const route of routes.filter(({ kind }) => kind === 'webhook')) {
-    const first = seen.get(route.source ?? '')
-    if (first !== undefined) throw duplicateSource(route.source ?? '', first.file, route.file)
-    seen.set(route.source ?? '', route)
+    const source = route.source ?? ''
+    const earlier = seen.get(source) ?? []
+    const clash = earlier.find((first) => !sharesSource(first, route))
+    if (clash !== undefined) throw duplicateSource(source, clash.file, route.file)
+    seen.set(source, [...earlier, route])
   }
+  checkEventsOnce(routes)
 }
 
 function checkDeclared(project: Project, route: Route): void {

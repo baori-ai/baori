@@ -61,6 +61,10 @@ type Store interface {
 	// EraseContent removes the stored content of a run: its input and result, what each step took and gave, and the
 	// content its events carry. What ran and when stays.
 	EraseContent(runID string) error
+	// SearchRuns gives one page of the runs a query matches, newest first, each with its error code and cost.
+	SearchRuns(q RunQuery) (RunPage, error)
+	// RunCodes lists the error codes the runs of the given agents ended with, all agents when none, with run counts.
+	RunCodes(agents []string) ([]CodeCount, error)
 	// Close lets the store go: a durable store flushes and releases its file or connection.
 	Close() error
 }

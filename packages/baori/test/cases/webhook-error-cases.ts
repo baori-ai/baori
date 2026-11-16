@@ -29,6 +29,39 @@ const webhookOf = (signedWith: string | undefined) => async () => {
   })
 }
 
+const unsubscribable = async (): Promise<unknown> => {
+  const project = await loadProject(rootOf('entries-shop'))
+  const signing = {
+    scheme: 'hmac-sha256',
+    secret: 'ZENDESK_WEBHOOK_SECRET',
+    deliveryId: { header: 'X-Id' },
+  }
+  const zendesk = { driver: 'webhook', settings: {}, env: [], signing }
+  const connections = { format: 1, connections: { zendesk } }
+  const found = {
+    kind: 'webhook',
+    source: 'zendesk',
+    agent: 'alpha',
+    file: 'entries/a.ts',
+    cls: 'Alpha',
+  }
+  return routeOf({ ...project, connections } as never, {
+    ...found,
+    open: false,
+    signedWith: 'zendesk',
+    on: ['ticket.created'],
+  })
+}
+
+const subscribed = {
+  ...hook,
+  events: {
+    type: { field: 'type' },
+    id: { field: 'id' },
+    on: { 'ticket.created': { type: 'object' as const, required: [], properties: {} } },
+  },
+}
+
 /** The catalog cases of signed webhooks, burst and the repeat window (AC-23). */
 export const webhookCases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[] = [
   [
@@ -42,6 +75,12 @@ export const webhookCases: readonly (readonly [CatalogCode, string, () => Promis
     'entry-duplicate-source',
     'two webhooks for one source',
     crossOf([hook, { ...hook, file: 'entries/b.ts' }]),
+  ],
+  ['entry-undeclared-event', 'an event its package does not declare', unsubscribable],
+  [
+    'entry-event-twice',
+    'one event routed twice to one agent',
+    crossOf([subscribed, { ...subscribed, file: 'entries/b.ts' }]),
   ],
   [
     'entry-webhook-path',

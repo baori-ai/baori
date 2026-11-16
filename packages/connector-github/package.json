@@ -23,6 +23,7 @@
     "index.d.ts",
     "openapi.json",
     "fake.js",
+    "events.js",
     "README.md"
   ],
   "scripts": {
@@ -44,6 +45,101 @@
       "secret": "GITHUB_WEBHOOK_SECRET",
       "deliveryId": {
         "header": "X-GitHub-Delivery"
+      },
+      "events": {
+        "type": {
+          "header": "X-GitHub-Event",
+          "action": "action"
+        },
+        "id": {
+          "header": "X-GitHub-Delivery"
+        },
+        "emits": {
+          "issues.opened": {
+            "type": "object",
+            "description": "An issue was opened.",
+            "required": [
+              "action",
+              "issue",
+              "repository"
+            ],
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "issue": {
+                "type": "object"
+              },
+              "repository": {
+                "type": "object"
+              }
+            }
+          },
+          "issue_comment.created": {
+            "type": "object",
+            "description": "A comment was added to an issue or pull request.",
+            "required": [
+              "action",
+              "issue",
+              "comment",
+              "repository"
+            ],
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "issue": {
+                "type": "object"
+              },
+              "comment": {
+                "type": "object"
+              },
+              "repository": {
+                "type": "object"
+              }
+            }
+          },
+          "pull_request.opened": {
+            "type": "object",
+            "description": "A pull request was opened.",
+            "required": [
+              "action",
+              "number",
+              "pull_request",
+              "repository"
+            ],
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "number": {
+                "type": "integer"
+              },
+              "pull_request": {
+                "type": "object"
+              },
+              "repository": {
+                "type": "object"
+              }
+            }
+          },
+          "push": {
+            "type": "object",
+            "description": "Commits were pushed to a branch or tag.",
+            "required": [
+              "ref",
+              "repository"
+            ],
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "repository": {
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "allowList": {

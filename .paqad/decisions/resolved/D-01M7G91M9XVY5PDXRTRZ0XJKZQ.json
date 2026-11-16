@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7G91M9XVY5PDXRTRZ0XJKZQ",
+  "category": "spec.change",
+  "title": "Closing the connector event triggers debt when vendor webhook registration stays manual",
+  "context": "Part 5 closes TD-01M75WAAN0, whose text asks for registering the webhook with the vendor. The request builds declared events and agent subscriptions instead. Planning Q16 and the product owner: registration at HubSpot, Zendesk, GitHub and Stripe stays a documented manual step.",
+  "options": [
+    {
+      "option_key": "close-and-file",
+      "label": "Close it on declared events and subscriptions, document registration as a manual step, and file a new debt item for automatic registration",
+      "one_line_preview": "Close it on declared events and subscriptions, document registration as a manual step, and file a new debt item for automatic registration",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep-open",
+      "label": "Keep it open until registration with vendors is built",
+      "one_line_preview": "Keep it open until registration with vendors is built",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "close-and-file",
+  "created_at": "2026-11-15T18:55:49.566Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "No earlier packet decides when TD-01M75WAAN0 may close."
+  },
+  "chosen": "close-and-file",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:07.419Z",
+  "decision_id": "D-01M7G91M9XVY5PDXRTRZ0XJKZQ",
+  "fingerprint": "sha256:bc412742f364adfe5cb8546f58b35dc60f848223d55d1692150dfd633a133a4c",
+  "question": "Closing the connector event triggers debt when vendor webhook registration stays manual",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2026-12-15T18:55:49.566Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "close-and-file",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:07.419Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}

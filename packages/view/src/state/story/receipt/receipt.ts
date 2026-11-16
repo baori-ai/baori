@@ -5,7 +5,7 @@ import type { BeatKind } from '../beat-kind.js'
 import { movesMoney, textOf } from '../caption-context.js'
 import type { Stamp } from '../stamps/stamp-words.js'
 import { capitalise, cutNear, quoted } from '../words.js'
-import { costWords, timeWords, toldWords, waitedFor } from './receipt-rows.js'
+import { costWords, evalWords, timeWords, toldWords, waitedFor } from './receipt-rows.js'
 
 interface ReceiptRow {
   readonly label: string
@@ -84,6 +84,7 @@ export const receiptOf = (input: ReceiptInput): Receipt => {
     { label: 'Reply', text: reply(input) },
     { label: 'Who was told', text: toldWords(input.events).join('; ') },
     { label: 'Cost', text: costWords(input.run.cost, input.plan.budget) },
+    { label: 'Evals', text: evalWords(input.events).join('; ') },
     { label: 'Real time', text: timeWords(input.run.durationMs, waitedFor(input.events)) },
   ]
   return { headline: headlineOf(input), rows: rows.filter(({ text }) => text !== '') }

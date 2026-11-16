@@ -36,10 +36,26 @@ At start, a missing or broken `.baori/entries.json` routes nothing and logs one 
 | 400 | `This delivery carries no delivery id, so a retry of it could start a second run. Send it with the delivery id its sender sets.` | A verified delivery with no id in its header or field | Send the id |
 | 422 | `This delivery id was already used for a different delivery. Send a new delivery id for a new delivery.` | A delivery id seen within the repeat window with another body | Send a new id |
 | 200 | `{"challenge": ...}` | A signed Slack `url_verification`; no run starts | Nothing |
+| 413 | `This delivery carries more than 100 events, so it was refused whole and starts no run. Send at most 100 events in one delivery.` | A verified delivery of more than 100 events, on a route with or without `.on` | Send smaller batches |
+| 503 | `Not every event of this delivery could start its run, so send the delivery again. The events that already started answer with their runs and start nothing new.` | On a path with `.on` routes, a run that could not be started or recorded for a passing reason, such as a store that did not answer; the other events' runs started | The sender resends; only the missing runs start |
+| 202 | `{"runIds": [...]}` | On a path with `.on` routes, the runs the delivery started or, with `Idempotent-Replayed: true`, the runs a resent delivery started first | Nothing |
+| 200 | `{"runIds": []}` | On a path with `.on` routes, a delivery none of whose events starts a run: no route subscribes to them, or each is malformed or refused by the agent's input; each is logged by source, type and id | Nothing |
 
 ## Run output
 
 A run whose output the agent's output schema refuses ends failed with the code `output_invalid` and the sentence `The output of <agent> does not match its output schema: <field path> <rule>. The output was held back and not stored; fix what the agent returns.` The output is not recorded in `RUN_FINISHED`, the run API, the stream or MCP. A missing or null output is checked the same way, and its field path reads `the value`; only an agent with no output schema has its output not checked.
+
+## Run error codes
+
+A run that ends with an error carries one of these codes. `GET /api/runs/codes` serves each code seen on the caller's runs with its run count and the description below, and the run list's error-code picker shows both. A code not in this table is listed with `No catalog description for this code.` The test `TestAC29EveryRunErrorCodeIsDescribedAsTheCatalogSays` in `runtime/internal/store/codes_test.go` checks this table against the guard.
+
+| Code | Description |
+| --- | --- |
+| `output_invalid` | The agent's output did not match its output schema, so it was held back and not stored. |
+| `worker_unreachable` | The guard could not reach the worker that runs the agent's code. |
+| `store_failed` | The guard could not write the run to its store. |
+| `guard_stopped` | The guard stopped while the run was still working. |
+| `interrupted` | The guard stopped while the run was running, and the run was not resumed. |
 
 ## Connection refusals at execute
 

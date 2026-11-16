@@ -9,6 +9,7 @@ import { exampleOf } from '../connectors/openapi/example.js'
 import { toolsOfPackage } from '../connectors/package/package-tools.js'
 import { sampleStatementTools } from '../connectors/statements/statement-sample.js'
 import type { ToolEntries } from '../connectors/compile-tools.js'
+import { eventFindings } from './checks-events.js'
 import { finding, rules, type Checked, type Finding } from './checks-shape.js'
 import { sourceAnswers } from './checks-source-fake.js'
 import { called, type Call, type Fake } from './fake-call.js'
@@ -118,7 +119,7 @@ export async function fakeFindings(pack: Checked): Promise<Finding[]> {
   try {
     runs += 1
     const file = `${pathToFileURL(join(pack.folder, pack.block.fake)).href}?suite=${String(runs)}`
-    const loaded = (await import(file)) as { default?: Record<string, unknown> }
+    const loaded = (await import(file)) as { default?: Record<string, unknown>; events?: unknown }
     const found: Finding[] = []
     for (const [grant, made] of toolsOf(pack)) {
       const tool = grant.slice(made.connection.length + 1)
@@ -127,7 +128,8 @@ export async function fakeFindings(pack: Checked): Promise<Finding[]> {
       const { findings, text } = await toolFindings(about, made, fake)
       found.push(...findings, ...leaks(about, text, markers))
     }
-    return [...found, ...(await sourceAnswers(pack, loaded.default))]
+    const answered = await sourceAnswers(pack, loaded.default)
+    return [...found, ...answered, ...eventFindings(pack, loaded)]
   } finally {
     markers.restore()
   }

@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7G90SHC2QJKFCTT3TSNEGVH",
+  "category": "spec.change",
+  "title": "Content capture: where the switch comes from, and the run start record",
+  "context": "Part 2. Spans follow the same rule as events, but the guard reads captureContent nowhere today, and run.started still keeps the run input when capture is off (known gap in the event-stream docs). Planning Q4, security and the chair: customer input can carry personal details, so leaving it means the rule traces follow is not kept.",
+  "options": [
+    {
+      "option_key": "agent-flag-fix-start",
+      "label": "The agent's captureContent setting, off by default, is compiled into the plan and applies to spans and events alike; run.started drops its input when off, fixed in this change",
+      "one_line_preview": "The agent's captureContent setting, off by default, is compiled into the plan and applies to spans and events alike; run.started drops its input when off, fixed in this change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "agent-flag-debt",
+      "label": "Same setting for spans only; run.started keeps input and is filed as known debt, stated in the PR",
+      "one_line_preview": "Same setting for spans only; run.started keeps input and is filed as known debt, stated in the PR",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "agent-flag-fix-start",
+  "created_at": "2026-11-15T18:55:22.156Z",
+  "status": "resolved",
+  "change": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 68,
+    "none_reason": "No earlier packet in the listed titles asks this question for traces, run cost, run search, evals or filling stored runs; the store and memory rulings answer other questions."
+  },
+  "chosen": "agent-flag-fix-start",
+  "rationale": "owner chose the recommended answer in the spec question round on 2026-11-15",
+  "resolved_at": "2026-11-15T19:08:04.738Z",
+  "decision_id": "D-01M7G90SHC2QJKFCTT3TSNEGVH",
+  "fingerprint": "sha256:fed92b5d84d90351aed7dcde25414a533db572bd973ae2329251dae3f59e41e7",
+  "question": "Content capture: where the switch comes from, and the run start record",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7G7Y3234VWCWP1MWFRS4H7P",
+  "ttl_until": "2026-12-15T18:55:22.156Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "agent-flag-fix-start",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-15T19:08:04.738Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  }
+}

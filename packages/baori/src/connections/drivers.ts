@@ -58,6 +58,15 @@ const builtIn: readonly Driver[] = [
   },
   webhookDriver,
   {
+    name: 'otlp',
+    accepts: ['url', 'headers', 'hosts'],
+    needs: ['url'],
+    hosts: true,
+    secret: (setting) => setting.startsWith(HEADER),
+    fake: 'optional',
+    address: 'url',
+  },
+  {
     name: 'postgres',
     accepts: ['url', 'host', 'port', 'statements'],
     needs: ['url'],

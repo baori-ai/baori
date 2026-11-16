@@ -155,18 +155,31 @@ void test('AC-27: a declined note after the send leaves the send recorded once, 
   assert.equal(whole.at(-2)?.error, 'declined by jo')
 })
 
+/** A HubSpot contact.creation event of the example's account for one contact. */
+const created = (eventId: number, objectId: number): object => ({
+  eventId,
+  subscriptionType: 'contact.creation',
+  portalId: account,
+  objectId,
+  occurredAt: 1767693600000,
+})
+
+/** The run ids a webhook delivery was answered with. */
+const runIdsOf = async (answered: Response): Promise<string[]> =>
+  ((await answered.json()) as { runIds: string[] }).runIds
+
 void test('AC-25: a signed contact event starts one run for its contact, and a tampered or unsigned delivery is refused', async () => {
-  const events = [{ eventId: 7001, portalId: account, objectId: 501, occurredAt: 1767693600000 }]
+  const events = [created(7001, 501)]
   const signed = signedDelivery(base, events)
   const answered = await fetch(signed.url, signed.init)
   assert.equal(answered.status, 202)
-  const { runId } = (await answered.json()) as { runId: string }
+  const [runId = ''] = await runIdsOf(answered)
   const url = `${base}/api/runs/${runId}/events`
   const first = await lead.until(url, 1)
   assert.deepEqual(calls(first), [['hubspot/get-contact', 'executed']])
   assert.equal((outputOf(first, 'contact') as { id: string }).id, '501')
   const again = await fetch(signed.url, signed.init)
-  assert.equal(((await again.json()) as { runId: string }).runId, runId)
+  assert.deepEqual(await runIdsOf(again), [runId])
   const tampered = { ...signed.init, body: JSON.stringify([{ ...events[0], objectId: 502 }]) }
   assert.equal((await fetch(signed.url, tampered)).status, 401)
   const unsigned = { ...signed.init, headers: { 'content-type': 'application/json' } }
@@ -175,19 +188,24 @@ void test('AC-25: a signed contact event starts one run for its contact, and a t
   assert.equal((await fetch(wrong.url, wrong.init)).status, 401)
 })
 
-void test('AC-22: a signed delivery of two contact events starts one run, which follows the first event only', async () => {
-  const events = [
-    { eventId: 7101, portalId: account, objectId: 502, occurredAt: 1767693600000 },
-    { eventId: 7102, portalId: account, objectId: 501, occurredAt: 1767693660000 },
-  ]
-  const signed = signedDelivery(base, events)
+void test('AC-22, AC-47: one delivery of three new leads starts three runs, each for its contact, and replaying it starts none', async () => {
+  const signed = signedDelivery(base, [created(7101, 502), created(7102, 501), created(7103, 503)])
   const answered = await fetch(signed.url, signed.init)
   assert.equal(answered.status, 202)
-  const { runId } = (await answered.json()) as { runId: string }
-  const first = await lead.until(`${base}/api/runs/${runId}/events`, 1)
-  assert.deepEqual(calls(first), [['hubspot/get-contact', 'executed']])
-  assert.equal((outputOf(first, 'contact') as { id: string }).id, '502')
-  const other = signedDelivery(base, [{ ...events[0], portalId: account + 1 }])
+  const runIds = await runIdsOf(answered)
+  assert.equal(runIds.length, 3)
+  const contacts = await Promise.all(
+    runIds.map(async (runId) => {
+      const seen = await lead.until(`${base}/api/runs/${runId}/events`, 1)
+      assert.deepEqual(calls(seen), [['hubspot/get-contact', 'executed']])
+      return (outputOf(seen, 'contact') as { id: string }).id
+    }),
+  )
+  assert.deepEqual(contacts, ['502', '501', '503'])
+  const replayed = await fetch(signed.url, signed.init)
+  assert.equal(replayed.headers.get('Idempotent-Replayed'), 'true')
+  assert.deepEqual(await runIdsOf(replayed), runIds)
+  const other = signedDelivery(base, [{ ...created(7104, 501), portalId: account + 1 }])
   assert.equal((await fetch(other.url, other.init)).status, 403)
 })
 

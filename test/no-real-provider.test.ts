@@ -24,7 +24,7 @@ void test('AC-1: no Go test sends to a provider through a real client or reads a
 })
 
 void test('AC-1: each driver test reaches its model through a stub or a loopback httptest server', () => {
-  for (const driver of ['anthropic', 'openai', 'local', 'chat']) {
+  for (const driver of ['anthropic', 'openai', 'local', 'chat', 'compatible']) {
     const folder = join('runtime/internal/models', driver)
     const texts = goTests(folder).map((file) => readFileSync(file, 'utf8'))
     assert.ok(texts.length > 0, `${driver} has tests`)

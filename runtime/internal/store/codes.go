@@ -1,0 +1,24 @@
+package store
+
+// runCodeWords are the catalog descriptions of the error codes a run ends with, the same sentences as the table "Run
+// error codes" of docs/modules/guard/error-catalog.md.
+func runCodeWords() map[string]string {
+	return map[string]string{
+		"output_invalid":     "The agent's output did not match its output schema, so it was held back and not stored.",
+		"worker_unreachable": "The guard could not reach the worker that runs the agent's code.",
+		"store_failed":       "The guard could not write the run to its store.",
+		"guard_stopped":      "The guard stopped while the run was still working.",
+		ReasonInterrupted:    "The guard stopped while the run was running, and the run was not resumed.",
+	}
+}
+
+// NoDescription is what the codes list says of a code the catalog does not describe.
+const NoDescription = "No catalog description for this code."
+
+// Describe gives a run error code's catalog description, or NoDescription for a code the catalog does not hold.
+func Describe(code string) string {
+	if words, ok := runCodeWords()[code]; ok {
+		return words
+	}
+	return NoDescription
+}

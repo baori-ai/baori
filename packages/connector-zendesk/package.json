@@ -23,6 +23,7 @@
     "index.d.ts",
     "openapi.json",
     "fake.js",
+    "events.js",
     "README.md"
   ],
   "scripts": {
@@ -44,6 +45,105 @@
       "secret": "ZENDESK_WEBHOOK_SECRET",
       "deliveryId": {
         "header": "X-Zendesk-Webhook-Invocation-Id"
+      },
+      "events": {
+        "type": {
+          "field": "type",
+          "prefix": "zen:event-type:"
+        },
+        "id": {
+          "field": "id"
+        },
+        "occurredAt": {
+          "field": "time",
+          "unit": "iso"
+        },
+        "emits": {
+          "ticket.created": {
+            "type": "object",
+            "description": "A ticket was created.",
+            "required": [
+              "id",
+              "type",
+              "time",
+              "detail",
+              "event"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "object"
+              },
+              "event": {
+                "type": "object"
+              }
+            }
+          },
+          "ticket.status_changed": {
+            "type": "object",
+            "description": "The status of a ticket changed.",
+            "required": [
+              "id",
+              "type",
+              "time",
+              "detail",
+              "event"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "object"
+              },
+              "event": {
+                "type": "object"
+              }
+            }
+          },
+          "ticket.comment_added": {
+            "type": "object",
+            "description": "A comment was added to a ticket.",
+            "required": [
+              "id",
+              "type",
+              "time",
+              "detail",
+              "event"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "object"
+              },
+              "event": {
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "suite": 3,

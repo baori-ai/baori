@@ -20,11 +20,21 @@ type Plan struct {
 	OutputReads []string        `json:"outputReads,omitempty"`
 	Budget      *Budget         `json:"budget,omitempty"`
 	Risk        string          `json:"risk,omitempty"`
-	Manifest    json.RawMessage `json:"manifest,omitempty"`
-	Connections []string        `json:"connections,omitempty"`
-	Memory      []string        `json:"memory,omitempty"`
-	Knowledge   []string        `json:"knowledge,omitempty"`
-	Steps       []Step          `json:"steps"`
-	OnFailed    *FailureAction  `json:"onFailed,omitempty"`
-	Metadata    json.RawMessage `json:"metadata,omitempty"`
+	// CaptureContent lets the run's content leave in trace spans and in run.started; off when absent.
+	CaptureContent bool            `json:"captureContent,omitempty"`
+	Manifest       json.RawMessage `json:"manifest,omitempty"`
+	Connections    []string        `json:"connections,omitempty"`
+	Memory         []string        `json:"memory,omitempty"`
+	Knowledge      []string        `json:"knowledge,omitempty"`
+	Steps          []Step          `json:"steps"`
+	OnFailed       *FailureAction  `json:"onFailed,omitempty"`
+	Metadata       json.RawMessage `json:"metadata,omitempty"`
+}
+
+// Started is the run input run.started keeps: the input itself only when the agent captures content.
+func (p *Plan) Started(input any) any {
+	if p == nil || !p.CaptureContent {
+		return nil
+	}
+	return input
 }

@@ -299,7 +299,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 	r.hidden = hidden.New(req.Plan, e.options.Memory.SubjectKey(), req.Input)
 	r.append(events.Event{
 		Type: events.TypeRunStarted, ThreadID: run.ThreadID, Agent: req.Plan.Agent, Version: req.Plan.Version,
-		Mode: run.Mode, Entry: req.Entry, Actor: &run.Actor, Input: req.Input,
+		Mode: run.Mode, Entry: req.Entry, Actor: &run.Actor, Input: req.Plan.Started(req.Input),
 	}, r.rootTrace())
 	if err := r.failed(); err != nil {
 		return "", err

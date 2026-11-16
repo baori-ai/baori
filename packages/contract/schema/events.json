@@ -4,11 +4,7 @@
   "title": "Baori event stream",
   "description": "One event per line, in the AG-UI format: the AG-UI event types keep their names and fields, so existing agent screens connect unchanged; Baori's own events are AG-UI CUSTOM events with a dotted name. Every event carries runId and a trace context. The stream drives the living view, the run page, the client SDK and the broadcast drivers. Every step event carries the step's title, so a log line reads as the flow does.",
   "type": "object",
-  "required": [
-    "type",
-    "timestamp",
-    "runId"
-  ],
+  "required": ["type", "timestamp", "runId"],
   "unevaluatedProperties": false,
   "properties": {
     "type": {
@@ -78,10 +74,7 @@
   "$defs": {
     "trace": {
       "type": "object",
-      "required": [
-        "traceId",
-        "spanId"
-      ],
+      "required": ["traceId", "spanId"],
       "additionalProperties": false,
       "properties": {
         "traceId": {
@@ -101,11 +94,7 @@
     },
     "stepRef": {
       "type": "object",
-      "required": [
-        "id",
-        "path",
-        "kind"
-      ],
+      "required": ["id", "path", "kind"],
       "additionalProperties": false,
       "properties": {
         "id": {
@@ -162,14 +151,7 @@
     },
     "runStarted": {
       "type": "object",
-      "required": [
-        "type",
-        "agent",
-        "version",
-        "mode",
-        "actor",
-        "threadId"
-      ],
+      "required": ["type", "agent", "version", "mode", "actor", "threadId"],
       "properties": {
         "type": {
           "const": "RUN_STARTED"
@@ -182,11 +164,7 @@
         },
         "mode": {
           "type": "string",
-          "enum": [
-            "fakes",
-            "replay",
-            "live"
-          ]
+          "enum": ["fakes", "replay", "live"]
         },
         "entry": {
           "type": "string",
@@ -206,21 +184,14 @@
     },
     "runFinished": {
       "type": "object",
-      "required": [
-        "type",
-        "outcome"
-      ],
+      "required": ["type", "outcome"],
       "properties": {
         "type": {
           "const": "RUN_FINISHED"
         },
         "outcome": {
           "type": "string",
-          "enum": [
-            "completed",
-            "stopped",
-            "failed"
-          ]
+          "enum": ["completed", "stopped", "failed"]
         },
         "result": {
           "description": "The run output (AG-UI result)."
@@ -240,10 +211,7 @@
     },
     "runError": {
       "type": "object",
-      "required": [
-        "type",
-        "message"
-      ],
+      "required": ["type", "message"],
       "properties": {
         "type": {
           "const": "RUN_ERROR"
@@ -261,11 +229,7 @@
     },
     "stepStarted": {
       "type": "object",
-      "required": [
-        "type",
-        "stepName",
-        "step"
-      ],
+      "required": ["type", "stepName", "step"],
       "properties": {
         "type": {
           "const": "STEP_STARTED"
@@ -290,12 +254,7 @@
     },
     "stepFinished": {
       "type": "object",
-      "required": [
-        "type",
-        "stepName",
-        "step",
-        "status"
-      ],
+      "required": ["type", "stepName", "step", "status"],
       "properties": {
         "type": {
           "const": "STEP_FINISHED"
@@ -308,15 +267,7 @@
         },
         "status": {
           "type": "string",
-          "enum": [
-            "done",
-            "failed",
-            "skipped",
-            "stopped",
-            "waiting",
-            "unknown",
-            "parked"
-          ]
+          "enum": ["done", "failed", "skipped", "stopped", "waiting", "unknown", "parked"]
         },
         "output": {},
         "error": {
@@ -336,11 +287,7 @@
     },
     "toolCallStart": {
       "type": "object",
-      "required": [
-        "type",
-        "toolCallId",
-        "toolCallName"
-      ],
+      "required": ["type", "toolCallId", "toolCallName"],
       "properties": {
         "type": {
           "const": "TOOL_CALL_START"
@@ -362,20 +309,13 @@
         },
         "access": {
           "type": "string",
-          "enum": [
-            "read",
-            "write"
-          ]
+          "enum": ["read", "write"]
         }
       }
     },
     "toolCallArgs": {
       "type": "object",
-      "required": [
-        "type",
-        "toolCallId",
-        "delta"
-      ],
+      "required": ["type", "toolCallId", "delta"],
       "properties": {
         "type": {
           "const": "TOOL_CALL_ARGS"
@@ -390,10 +330,7 @@
     },
     "toolCallEnd": {
       "type": "object",
-      "required": [
-        "type",
-        "toolCallId"
-      ],
+      "required": ["type", "toolCallId"],
       "properties": {
         "type": {
           "const": "TOOL_CALL_END"
@@ -405,12 +342,7 @@
     },
     "toolCallResult": {
       "type": "object",
-      "required": [
-        "type",
-        "toolCallId",
-        "messageId",
-        "content"
-      ],
+      "required": ["type", "toolCallId", "messageId", "content"],
       "properties": {
         "type": {
           "const": "TOOL_CALL_RESULT"
@@ -432,18 +364,11 @@
     },
     "textMessage": {
       "type": "object",
-      "required": [
-        "type",
-        "messageId"
-      ],
+      "required": ["type", "messageId"],
       "properties": {
         "type": {
           "type": "string",
-          "enum": [
-            "TEXT_MESSAGE_START",
-            "TEXT_MESSAGE_CONTENT",
-            "TEXT_MESSAGE_END"
-          ]
+          "enum": ["TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_END"]
         },
         "messageId": {
           "type": "string"
@@ -458,10 +383,7 @@
     },
     "stateSnapshot": {
       "type": "object",
-      "required": [
-        "type",
-        "snapshot"
-      ],
+      "required": ["type", "snapshot"],
       "properties": {
         "type": {
           "const": "STATE_SNAPSHOT"
@@ -475,11 +397,7 @@
     },
     "custom": {
       "type": "object",
-      "required": [
-        "type",
-        "name",
-        "value"
-      ],
+      "required": ["type", "name", "value"],
       "properties": {
         "type": {
           "const": "CUSTOM"
@@ -518,7 +436,8 @@
             "memory.remembered",
             "memory.forgotten",
             "knowledge.searched",
-            "knowledge.synced"
+            "knowledge.synced",
+            "eval.scored"
           ]
         },
         "value": {
@@ -679,10 +598,7 @@
           "if": {
             "properties": {
               "name": {
-                "enum": [
-                  "wait.started",
-                  "wait.ended"
-                ]
+                "enum": ["wait.started", "wait.ended"]
               }
             }
           },
@@ -698,10 +614,7 @@
           "if": {
             "properties": {
               "name": {
-                "enum": [
-                  "write.sent",
-                  "write.reconciled"
-                ]
+                "enum": ["write.sent", "write.reconciled"]
               }
             }
           },
@@ -797,11 +710,7 @@
           "if": {
             "properties": {
               "name": {
-                "enum": [
-                  "memory.recalled",
-                  "memory.remembered",
-                  "memory.forgotten"
-                ]
+                "enum": ["memory.recalled", "memory.remembered", "memory.forgotten"]
               }
             }
           },
@@ -844,17 +753,28 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "eval.scored"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/evalScored"
+              }
+            }
+          }
         }
       ]
     },
     "approvalRequested": {
       "type": "object",
-      "required": [
-        "approvalId",
-        "step",
-        "approvers",
-        "count"
-      ],
+      "required": ["approvalId", "step", "approvers", "count"],
       "additionalProperties": false,
       "properties": {
         "approvalId": {
@@ -917,11 +837,7 @@
     },
     "approvalAnswered": {
       "type": "object",
-      "required": [
-        "approvalId",
-        "decision",
-        "by"
-      ],
+      "required": ["approvalId", "decision", "by"],
       "additionalProperties": false,
       "properties": {
         "approvalId": {
@@ -929,10 +845,7 @@
         },
         "decision": {
           "type": "string",
-          "enum": [
-            "approved",
-            "declined"
-          ]
+          "enum": ["approved", "declined"]
         },
         "by": {
           "type": "string"
@@ -959,14 +872,7 @@
     },
     "approvalExpired": {
       "type": "object",
-      "required": [
-        "approvalId",
-        "step",
-        "expiresAt",
-        "reason",
-        "answeredBy",
-        "waitingFor"
-      ],
+      "required": ["approvalId", "step", "expiresAt", "reason", "answeredBy", "waitingFor"],
       "additionalProperties": false,
       "description": "The time to answer ran out, so the run stopped with nothing sent.",
       "properties": {
@@ -1002,10 +908,7 @@
     },
     "gateStopped": {
       "type": "object",
-      "required": [
-        "step",
-        "action"
-      ],
+      "required": ["step", "action"],
       "additionalProperties": false,
       "properties": {
         "step": {
@@ -1018,9 +921,7 @@
     },
     "costUpdated": {
       "type": "object",
-      "required": [
-        "runTotal"
-      ],
+      "required": ["runTotal"],
       "additionalProperties": false,
       "properties": {
         "step": {
@@ -1039,15 +940,7 @@
     },
     "modelAttempt": {
       "type": "object",
-      "required": [
-        "step",
-        "model",
-        "modelId",
-        "attempt",
-        "outcome",
-        "cost",
-        "estimate"
-      ],
+      "required": ["step", "model", "modelId", "attempt", "outcome", "cost", "estimate"],
       "additionalProperties": false,
       "description": "One call the guard made to a model for an AI step. It never holds the key, the provider error body or the answer.",
       "properties": {
@@ -1072,13 +965,7 @@
         },
         "outcome": {
           "type": "string",
-          "enum": [
-            "answered",
-            "invalid",
-            "transient",
-            "timeout",
-            "refused"
-          ],
+          "enum": ["answered", "invalid", "transient", "timeout", "refused"],
           "description": "How the call ended."
         },
         "cost": {
@@ -1100,10 +987,7 @@
     },
     "dataFlow": {
       "type": "object",
-      "required": [
-        "to",
-        "reads"
-      ],
+      "required": ["to", "reads"],
       "additionalProperties": false,
       "properties": {
         "to": {
@@ -1125,10 +1009,7 @@
     },
     "notifySent": {
       "type": "object",
-      "required": [
-        "step",
-        "channel"
-      ],
+      "required": ["step", "channel"],
       "additionalProperties": false,
       "properties": {
         "step": {
@@ -1185,8 +1066,18 @@
         },
         "reason": {
           "type": "string",
-          "enum": ["unmapped", "ineligible", "starter", "answered", "late", "replaced", "high-risk", "change-refused"],
-          "description": "Why: no approver mapped to the user, no open slot for the identity, the run's own starter, already answered, past the deadline, a card replaced by a later one, a high-risk approval answered outside the console, or a change outside canChange or out of range."
+          "enum": [
+            "unmapped",
+            "ineligible",
+            "starter",
+            "answered",
+            "late",
+            "replaced",
+            "high-risk",
+            "change-refused",
+            "other-tenant"
+          ],
+          "description": "Why: no approver mapped to the user, no open slot for the identity, the run's own starter, already answered, past the deadline, a card replaced by a later one, a high-risk approval answered outside the console, a change outside canChange or out of range, or a press from another organisation than the connection's, such as another Microsoft tenant."
         },
         "channelUser": {
           "type": "string",
@@ -1200,10 +1091,7 @@
     },
     "fallbackUsed": {
       "type": "object",
-      "required": [
-        "step",
-        "fallback"
-      ],
+      "required": ["step", "fallback"],
       "additionalProperties": false,
       "properties": {
         "step": {
@@ -1219,9 +1107,7 @@
     },
     "waitValue": {
       "type": "object",
-      "required": [
-        "step"
-      ],
+      "required": ["step"],
       "additionalProperties": false,
       "properties": {
         "step": {
@@ -1244,10 +1130,7 @@
     },
     "writeValue": {
       "type": "object",
-      "required": [
-        "step",
-        "operationId"
-      ],
+      "required": ["step", "operationId"],
       "additionalProperties": false,
       "properties": {
         "step": {
@@ -1262,21 +1145,11 @@
         },
         "outcome": {
           "type": "string",
-          "enum": [
-            "pending",
-            "sent",
-            "done",
-            "failed",
-            "unknown"
-          ]
+          "enum": ["pending", "sent", "done", "failed", "unknown"]
         },
         "resolvedBy": {
           "type": "string",
-          "enum": [
-            "retry",
-            "reconcile",
-            "person"
-          ]
+          "enum": ["retry", "reconcile", "person"]
         },
         "attempt": {
           "type": "integer"
@@ -1286,19 +1159,12 @@
     "actor": {
       "type": "object",
       "description": "Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, or the dev key in fakes mode. Never the key itself.",
-      "required": [
-        "kind"
-      ],
+      "required": ["kind"],
       "additionalProperties": false,
       "properties": {
         "kind": {
           "type": "string",
-          "enum": [
-            "api-key",
-            "system",
-            "none",
-            "dev"
-          ]
+          "enum": ["api-key", "system", "none", "dev"]
         },
         "name": {
           "type": "string",
@@ -1309,14 +1175,7 @@
     },
     "budgetRaised": {
       "type": "object",
-      "required": [
-        "step",
-        "by",
-        "envelope",
-        "field",
-        "old",
-        "new"
-      ],
+      "required": ["step", "by", "envelope", "field", "old", "new"],
       "additionalProperties": false,
       "description": "A person raised the limit of a run parked at its budget. It never answers or changes an approval.",
       "properties": {
@@ -1329,17 +1188,11 @@
         },
         "envelope": {
           "type": "string",
-          "enum": [
-            "run",
-            "month"
-          ]
+          "enum": ["run", "month"]
         },
         "field": {
           "type": "string",
-          "enum": [
-            "money",
-            "tokens"
-          ]
+          "enum": ["money", "tokens"]
         },
         "old": {
           "type": "number",
@@ -1355,12 +1208,7 @@
     },
     "modelText": {
       "type": "object",
-      "required": [
-        "step",
-        "attemptId",
-        "sequence",
-        "text"
-      ],
+      "required": ["step", "attemptId", "sequence", "text"],
       "additionalProperties": false,
       "description": "A piece of a streamed answer, sent live over the event stream only and never kept in the event log. It carries no key, header or provider body. A reader joining mid-stream is sent one with the text so far under the sequence number of the latest piece.",
       "properties": {
@@ -1423,13 +1271,7 @@
     },
     "connectorCalled": {
       "type": "object",
-      "required": [
-        "step",
-        "connection",
-        "tool",
-        "access",
-        "outcome"
-      ],
+      "required": ["step", "connection", "tool", "access", "outcome"],
       "additionalProperties": false,
       "description": "One connector tool the guard ran, refused or tried without a usable answer. It names the tool and never carries an input or an answer.",
       "properties": {
@@ -1446,18 +1288,11 @@
         },
         "access": {
           "type": "string",
-          "enum": [
-            "read",
-            "write"
-          ]
+          "enum": ["read", "write"]
         },
         "outcome": {
           "type": "string",
-          "enum": [
-            "executed",
-            "refused",
-            "failed"
-          ],
+          "enum": ["executed", "refused", "failed"],
           "description": "Executed when the tool answered, refused when the guard stopped it before any call, failed when the call was tried and gave no usable answer. A failed write may have reached the far side; the events of the step say what is known."
         },
         "hash": {
@@ -1467,12 +1302,7 @@
         },
         "source": {
           "type": "string",
-          "enum": [
-            "recorded",
-            "example",
-            "fake",
-            "live"
-          ],
+          "enum": ["recorded", "example", "fake", "live"],
           "description": "Where the answer came from: a recorded call, example values from the schema, the fake of a package or a test, or the far side itself. A failed call names the far side when the guard called it live and no source on fakes."
         },
         "reason": {
@@ -1483,12 +1313,7 @@
     },
     "memoryValue": {
       "type": "object",
-      "required": [
-        "step",
-        "memory",
-        "verb",
-        "fields"
-      ],
+      "required": ["step", "memory", "verb", "fields"],
       "additionalProperties": false,
       "description": "One memory line the guard ran: memory.recalled, memory.remembered or memory.forgotten. It names the memory, the subject's kind and digest and the fields touched, never the subject id and never a field's value; content goes with the step's own input and output as captureContent allows.",
       "properties": {
@@ -1500,11 +1325,7 @@
         },
         "verb": {
           "type": "string",
-          "enum": [
-            "recall",
-            "remember",
-            "forget"
-          ]
+          "enum": ["recall", "remember", "forget"]
         },
         "subjectKind": {
           "$ref": "plan.json#/$defs/subjectKind",
@@ -1562,10 +1383,7 @@
     },
     "passageRef": {
       "type": "object",
-      "required": [
-        "id",
-        "version"
-      ],
+      "required": ["id", "version"],
       "additionalProperties": false,
       "description": "One passage a search used, by id and version, never its text.",
       "properties": {
@@ -1595,11 +1413,7 @@
     },
     "knowledgeSearched": {
       "type": "object",
-      "required": [
-        "step",
-        "set",
-        "passages"
-      ],
+      "required": ["step", "set", "passages"],
       "additionalProperties": false,
       "description": "One search the guard ran. It lists the passages used by id and version, never the text, the question or a subject id. An empty list means no passage fitted well enough.",
       "properties": {
@@ -1625,10 +1439,7 @@
         },
         "search": {
           "type": "string",
-          "enum": [
-            "words",
-            "meaning"
-          ],
+          "enum": ["words", "meaning"],
           "description": "Search by words, or by meaning combined with words when an embedding model is configured."
         },
         "budgetKb": {
@@ -1656,10 +1467,7 @@
     },
     "knowledgeSynced": {
       "type": "object",
-      "required": [
-        "set",
-        "documents"
-      ],
+      "required": ["set", "documents"],
       "additionalProperties": false,
       "description": "A knowledge set read in from its sources: how many documents and passages, and how many were removed because their source no longer has them. Counts only, never a title or text.",
       "properties": {
@@ -1726,6 +1534,27 @@
         "cost": {
           "$ref": "#/$defs/cost",
           "description": "What the embeddings of this sync cost, metered once."
+        }
+      }
+    },
+    "evalScored": {
+      "type": "object",
+      "description": "One eval's score of a run, shown on the run's receipt: the eval's name, its score and the threshold it passes at. The guard names the event; no eval runner produces it yet.",
+      "required": ["name", "score", "threshold"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "score": {
+          "type": "number"
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "step": {
+          "$ref": "#/$defs/stepRef"
         }
       }
     }

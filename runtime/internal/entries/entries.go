@@ -94,6 +94,7 @@ type Route struct {
 	RateLimit    *RateLimit `json:"rateLimit,omitempty"`
 	Schedule     *Schedule  `json:"schedule,omitempty"`
 	Signing      *Signing   `json:"signing,omitempty"`
+	Events       *Events    `json:"events,omitempty"`
 	RepeatWindow int        `json:"repeatWindow,omitempty"`
 }
 

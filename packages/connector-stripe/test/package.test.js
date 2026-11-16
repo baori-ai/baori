@@ -34,6 +34,7 @@ void test('AC-24: the package declares how Stripe signs the events it sends, by 
     signing: 'stripe',
     secret: 'STRIPE_WEBHOOK_SECRET',
     deliveryId: { field: 'id' },
+    events: connector.webhook.events,
   })
   assert.ok(connector.env.includes('STRIPE_WEBHOOK_SECRET'))
 })

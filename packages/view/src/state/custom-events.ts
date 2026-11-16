@@ -161,4 +161,5 @@ export const customHandlers: Readonly<
   'memory.forgotten': memoryLine('forget'),
   'knowledge.searched': searched,
   'knowledge.synced': synced,
+  'eval.scored': same,
 }

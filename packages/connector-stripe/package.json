@@ -23,6 +23,7 @@
     "index.d.ts",
     "openapi.json",
     "fake.js",
+    "events.js",
     "README.md"
   ],
   "scripts": {
@@ -44,6 +45,164 @@
       "secret": "STRIPE_WEBHOOK_SECRET",
       "deliveryId": {
         "field": "id"
+      },
+      "events": {
+        "type": {
+          "field": "type"
+        },
+        "id": {
+          "field": "id"
+        },
+        "occurredAt": {
+          "field": "created",
+          "unit": "s"
+        },
+        "emits": {
+          "checkout.session.completed": {
+            "type": "object",
+            "description": "A Checkout session was completed.",
+            "required": [
+              "id",
+              "type",
+              "created",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "created": {
+                "type": "integer"
+              },
+              "data": {
+                "type": "object"
+              }
+            }
+          },
+          "payment_intent.succeeded": {
+            "type": "object",
+            "description": "A payment intent succeeded.",
+            "required": [
+              "id",
+              "type",
+              "created",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "created": {
+                "type": "integer"
+              },
+              "data": {
+                "type": "object"
+              }
+            }
+          },
+          "invoice.paid": {
+            "type": "object",
+            "description": "An invoice was paid.",
+            "required": [
+              "id",
+              "type",
+              "created",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "created": {
+                "type": "integer"
+              },
+              "data": {
+                "type": "object"
+              }
+            }
+          },
+          "invoice.payment_failed": {
+            "type": "object",
+            "description": "A payment of an invoice failed.",
+            "required": [
+              "id",
+              "type",
+              "created",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "created": {
+                "type": "integer"
+              },
+              "data": {
+                "type": "object"
+              }
+            }
+          },
+          "charge.refunded": {
+            "type": "object",
+            "description": "A charge was refunded.",
+            "required": [
+              "id",
+              "type",
+              "created",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "created": {
+                "type": "integer"
+              },
+              "data": {
+                "type": "object"
+              }
+            }
+          },
+          "customer.subscription.deleted": {
+            "type": "object",
+            "description": "A subscription ended.",
+            "required": [
+              "id",
+              "type",
+              "created",
+              "data"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "created": {
+                "type": "integer"
+              },
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "suite": 3,
