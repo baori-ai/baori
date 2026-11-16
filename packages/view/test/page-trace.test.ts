@@ -62,11 +62,11 @@ void test(${JSON.stringify(name)}, async () => {
 })
 `
 
-/** The environment without the marks of this test run, so the child runs its own test file. */
+/** The environment without the marks of this test run, so the child runs its own test file and writes no coverage into it. */
 const outsideThisRun = (): NodeJS.ProcessEnv =>
   Object.fromEntries(
     Object.entries(process.env).filter(
-      ([key]) => !['NODE_TEST_CONTEXT', 'NODE_OPTIONS'].includes(key),
+      ([key]) => !['NODE_TEST_CONTEXT', 'NODE_OPTIONS', 'NODE_V8_COVERAGE'].includes(key),
     ),
   )
 
