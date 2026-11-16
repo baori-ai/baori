@@ -14,6 +14,7 @@
     { "path": "packages/connector-hubspot" },
     { "path": "packages/connector-intercom" },
     { "path": "packages/connector-notion" },
+    { "path": "packages/connector-perspective" },
     { "path": "packages/connector-postgres" },
     { "path": "packages/connector-sharepoint" },
     { "path": "packages/connector-slack" },

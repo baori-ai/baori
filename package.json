@@ -19,6 +19,7 @@
     "packages/connector-hubspot",
     "packages/connector-intercom",
     "packages/connector-notion",
+    "packages/connector-perspective",
     "packages/connector-postgres",
     "packages/connector-sharepoint",
     "packages/connector-slack",
