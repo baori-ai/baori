@@ -80,7 +80,7 @@ void test('AC-9: a fake that reaches past the sandbox as it is loaded is named b
 
 void test('AC-9: a suite run that does not finish in time is a failed check, never a pass', async () => {
   const findings = await sandboxedFindings(
-    outside(answering('await new Promise(() => setInterval(() => 0, 1000))')),
+    outside(answering('Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0)')),
     1500,
   )
   assert.equal(findings.length, 1)

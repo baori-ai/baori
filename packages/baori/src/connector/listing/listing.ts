@@ -9,9 +9,9 @@ import {
   type VerifiedSource,
 } from '@baori/contract'
 
-import { manifestAt } from '../connectors/package/package-reader.js'
-import { connectorFindings } from './suite.js'
-import type { Finding } from './checks-shape.js'
+import { manifestAt } from '../../connectors/package/package-reader.js'
+import { connectorFindings } from '../suite.js'
+import type { Finding } from '../checks-shape.js'
 
 const ALWAYS = ['package.json', 'README.md', 'LICENSE']
 

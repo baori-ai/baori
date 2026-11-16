@@ -5,7 +5,7 @@ import {
   type VerifiedSource,
 } from '@baori/contract'
 
-import { connectorDriverOf } from '../connectors/package/registry.js'
+import { connectorDriverOf } from '../../connectors/package/registry.js'
 
 const OURS = '@baori/'
 

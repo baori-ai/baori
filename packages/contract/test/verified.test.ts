@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { checkVerified, explain, schemaIds, schemas, verifiedFormat } from '../src/index.js'
@@ -56,4 +58,15 @@ void test('AC-64: an MCP-backed entry records the server version and every tool 
   assert.equal(checkVerified(file(backed)).ok, true)
   const unhashed = entry({ mcp: { protocol: '2025-06-18', tools: { 'get-note': 'x' } } })
   assert.equal(checkVerified(file(unhashed)).ok, false)
+})
+
+void test('AC-12: the example listing holds a repository and an npm entry and passes checkVerified', () => {
+  const example = JSON.parse(
+    readFileSync(join(import.meta.dirname, '../examples/connectors/verified.json'), 'utf8'),
+  ) as { packages: { source: { kind: string } }[] }
+  assert.equal(checkVerified(example).ok, true)
+  assert.deepEqual(
+    example.packages.map(({ source }) => source.kind),
+    ['npm', 'repository'],
+  )
 })

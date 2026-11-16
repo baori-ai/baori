@@ -2,14 +2,14 @@ import { existsSync, realpathSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { stderrOf } from '../compile/evaluate/child-failure.js'
-import { runSealed } from '../compile/sealed/sealed-node.js'
-import { packageAllowance } from '../project/allowance.js'
-import { finding, rules, type Finding } from './checks-shape.js'
+import { stderrOf } from '../../compile/evaluate/child-failure.js'
+import { runSealed } from '../../compile/sealed/sealed-node.js'
+import { packageAllowance } from '../../project/allowance.js'
+import { finding, rules, type Finding } from '../checks-shape.js'
 
 const here = fileURLToPath(import.meta.url)
 const entry = join(here, '..', `sandbox-entry${extname(here)}`)
-const framework = realpathSync(join(here, '..', '..', '..'))
+const framework = realpathSync(join(here, '..', '..', '..', '..'))
 const ACCESS = /ERR_ACCESS_DENIED[\s\S]*?permission: '(\w+)'/u
 
 /**
