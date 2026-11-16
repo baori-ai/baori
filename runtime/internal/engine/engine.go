@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
+	"github.com/baori-ai/baori/runtime/internal/engine/drivers"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
@@ -24,6 +25,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
@@ -163,7 +165,7 @@ type Engine struct {
 	options   Options
 	spawn     func(func(context.Context))
 	cancel    context.CancelFunc
-	owner     *drivers
+	owner     *drivers.Set
 	mu        sync.Mutex
 	locks     map[string]*sync.Mutex
 	listeners map[*listener]struct{}
@@ -175,7 +177,7 @@ type Engine struct {
 func New(options Options) *Engine {
 	ctx, cancel := context.WithCancel(context.Background())
 	e := &Engine{
-		options: withDefaults(options), cancel: cancel, owner: newDrivers(), locks: map[string]*sync.Mutex{},
+		options: withDefaults(options), cancel: cancel, owner: drivers.New(), locks: map[string]*sync.Mutex{},
 		listeners: map[*listener]struct{}{}, kinds: kindTable(),
 	}
 	e.spawn = func(work func(context.Context)) {
@@ -193,7 +195,7 @@ func withDefaults(options Options) Options {
 		filled.Mode = ModeFakes
 	}
 	if filled.Clock == nil {
-		filled.Clock = systemClock{}
+		filled.Clock = scheduler.SystemClock{}
 	}
 	if filled.IDs == nil {
 		filled.IDs = randomIDs{}
@@ -359,62 +361,4 @@ func (randomIDs) Hex(size int) string {
 	buffer := make([]byte, size)
 	_, _ = rand.Read(buffer)
 	return hex.EncodeToString(buffer)
-}
-
-type systemClock struct{}
-
-// Now reads the time.
-func (systemClock) Now() time.Time {
-	return time.Now()
-}
-
-// Sleep waits for a duration or for the context to end.
-func (systemClock) Sleep(ctx context.Context, d time.Duration) error {
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return nil
-	case <-ctx.Done():
-		return fmt.Errorf("the wait was cancelled: %w", ctx.Err())
-	}
-}
-
-type drivers struct {
-	mu   sync.Mutex
-	idle *sync.Cond
-	live int
-}
-
-func newDrivers() *drivers {
-	d := &drivers{}
-	d.idle = sync.NewCond(&d.mu)
-	return d
-}
-
-func (d *drivers) Go(work func()) {
-	d.mu.Lock()
-	d.live++
-	d.mu.Unlock()
-	go func() {
-		defer d.done()
-		work()
-	}()
-}
-
-func (d *drivers) done() {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.live--
-	if d.live == 0 {
-		d.idle.Broadcast()
-	}
-}
-
-func (d *drivers) Wait() {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	for d.live > 0 {
-		d.idle.Wait()
-	}
 }
