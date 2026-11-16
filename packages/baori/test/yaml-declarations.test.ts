@@ -161,3 +161,26 @@ void test('AC-3: an alias with no anchor names the file, line and column and ech
     }
   })
 })
+
+void test('AC-12: a throw from the YAML parser that is not a YAMLParseError is refused without the document', () => {
+  const body = {
+    toString: (): string => {
+      throw new RangeError('secret: the document body')
+    },
+  }
+  let problem = ''
+  let cause: YAMLParseError | undefined
+  assert.throws(
+    () =>
+      yamlOf(body as unknown as string, (why, parseError) => {
+        problem = why
+        cause = parseError
+        return new BuildError('invalid-manifest', why)
+      }),
+    BuildError,
+  )
+  assert.match(problem, /TypeError/)
+  assert.equal(problem.includes('secret'), false)
+  assert.ok(cause instanceof YAMLParseError)
+  assert.equal(cause.message.includes('secret'), false)
+})
