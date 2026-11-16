@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -94,4 +95,33 @@ void test('AC-16: the base and starter tsconfig erase-only, check side-effect im
     encoding: 'utf8',
   })
   assert.equal(built.status, 0, built.stdout)
+})
+
+void test('AC-18: contract and baori emit their declarations under isolatedDeclarations with no error', () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'baori-declarations-'))
+  try {
+    for (const name of ['contract', 'baori']) {
+      const config = `packages/${name}/tsconfig.json`
+      const { compilerOptions: options } = JSON.parse(read(config)) as Compiler
+      assert.equal(options.isolatedDeclarations, true, config)
+      const emitted = spawnSync(
+        join(root, 'node_modules/.bin/tsc'),
+        [
+          '-p',
+          config,
+          '--emitDeclarationOnly',
+          '--composite',
+          'false',
+          '--incremental',
+          'false',
+          '--outDir',
+          join(scratch, name),
+        ],
+        { cwd: root, encoding: 'utf8' },
+      )
+      assert.equal(emitted.status, 0, emitted.stdout)
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
+  }
 })
