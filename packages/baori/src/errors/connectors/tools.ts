@@ -38,3 +38,16 @@ export function outsideToolSkipped(name: string, side: 'input' | 'output', reaso
     'The other tools of its connection still work.'
   )
 }
+
+/** The warning for an outside tool kept with one schema pattern left unenforced, since it is not linear-time safe. */
+export function outsidePatternUnchecked(
+  name: string,
+  side: 'input' | 'output',
+  pattern: string,
+): string {
+  return (
+    `The tool ${visible(name)} is kept, but its ${side} schema pattern ${JSON.stringify(pattern)} is not ` +
+    'checked: safe-regex2 does not judge it linear-time safe, so baori does not run it. The rest of the schema ' +
+    'is still checked.'
+  )
+}

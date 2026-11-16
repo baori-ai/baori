@@ -1,13 +1,18 @@
 import {
   outsideSchemaRefusal,
   toolsFormat,
+  withoutUnsafePatterns,
   type Connections,
   type ConnectorTool,
   type ConnectorTools,
   type PinnedTools,
 } from '@baori/contract'
 
-import { outsideToolSkipped, readUnknown } from '../errors/connectors/tools.js'
+import {
+  outsidePatternUnchecked,
+  outsideToolSkipped,
+  readUnknown,
+} from '../errors/connectors/tools.js'
 import { grantName } from './tool-name.js'
 
 /** The answer of an MCP tool that states no output schema: the text the server gave. */
@@ -55,20 +60,29 @@ export function mcpTools(connections: Connections, pins: Iterable<PinnedTools>):
 
 /**
  * The outside tools whose schemas are within the caps (RL-c433). A tool whose input or output schema is over the byte
- * or depth cap, or holds a pattern that is not linear-time safe, is left out and named with the cap it hit; the other
- * tools of its connection stay.
+ * or depth cap is left out and named with the cap it hit; the other tools of its connection stay. A pattern that is
+ * not linear-time safe keeps its tool: only that pattern is taken out of the schema and left unenforced, and a
+ * warning names the tool and the pattern (D-01M7J7YYSCJX7DBZTGQPEZXW1P).
  */
 export function capped(entries: ToolEntries, warn: (line: string) => void = quiet): ToolEntries {
-  return entries.filter(([name, tool]) => {
-    for (const side of ['input', 'output'] as const) {
+  return entries.flatMap(([name, tool]): ToolEntries => {
+    for (const side of sides) {
       const refusal = outsideSchemaRefusal(tool[side])
       if (refusal === undefined) continue
       warn(outsideToolSkipped(name, side, refusal.reason))
-      return false
+      return []
     }
-    return true
+    const kept = { ...tool }
+    for (const side of sides) {
+      const { schema, patterns } = withoutUnsafePatterns(tool[side])
+      for (const pattern of patterns) warn(outsidePatternUnchecked(name, side, pattern))
+      kept[side] = schema as ConnectorTool[typeof side]
+    }
+    return [[name, kept]]
   })
 }
+
+const sides = ['input', 'output'] as const
 
 const quiet = (): void => undefined
 
