@@ -7,6 +7,7 @@ import { makeBadName, makeFolderTaken } from '../../errors/connectors/packages.j
 import type { Io } from '../io.js'
 import { connectorFiles, type Scaffold } from './connector-files.js'
 import { connectorFilesFrom, leftForAPerson } from './connector-from.js'
+import { connectorFilesMcp } from './connector-mcp.js'
 
 const usage =
   'baori make:connector <name> [--scope <scope>] [--from <API description> [--only <operationId,...>]]'
@@ -17,12 +18,14 @@ const SCOPE = /^[a-z0-9][a-z0-9._-]*$/u
 export interface Asked extends Scaffold {
   readonly from?: string
   readonly only?: readonly string[]
+  readonly mcp?: string
 }
 
 const options = {
   scope: { type: 'string' },
   from: { type: 'string' },
   only: { type: 'string' },
+  mcp: { type: 'string' },
 } as const
 
 function parsedOf(args: readonly string[]) {
@@ -36,12 +39,20 @@ function parsedOf(args: readonly string[]) {
   }
 }
 
-function startOf(values: { from?: string; only?: string }): Pick<Asked, 'from' | 'only'> {
+function startOf(values: {
+  from?: string
+  only?: string
+  mcp?: string
+}): Pick<Asked, 'from' | 'only' | 'mcp'> {
+  if (values.mcp !== undefined && values.from !== undefined) {
+    throw badFlag('baori make:connector takes --from or --mcp, not both', usage)
+  }
   if (values.only !== undefined && values.from === undefined) {
     throw badFlag('baori make:connector takes --only only with --from', usage)
   }
   return {
     ...(values.from !== undefined && { from: values.from }),
+    ...(values.mcp !== undefined && { mcp: values.mcp }),
     ...(values.only !== undefined && { only: values.only.split(',').map((one) => one.trim()) }),
   }
 }
@@ -70,14 +81,21 @@ export function makeConnectorCommand(scaffold: Asked, io: Io): number {
   if (existsSync(target)) throw makeFolderTaken(folder)
   const { from, only } = scaffold
   const files =
-    from === undefined
-      ? connectorFiles(scaffold)
-      : connectorFilesFrom(scaffold, { cwd: io.cwd, file: from, ...(only && { only }) })
+    scaffold.mcp !== undefined
+      ? connectorFilesMcp(scaffold, scaffold.mcp)
+      : from === undefined
+        ? connectorFiles(scaffold)
+        : connectorFilesFrom(scaffold, { cwd: io.cwd, file: from, ...(only && { only }) })
   for (const [file, text] of Object.entries(files)) {
     mkdirSync(dirname(join(target, file)), { recursive: true })
     writeFileSync(join(target, file), text, { flag: 'wx' })
   }
-  const what = from === undefined ? 'one example tool' : `its tools made from ${from}`
+  const what =
+    scaffold.mcp !== undefined
+      ? `the MCP server ${scaffold.mcp} and no tool pinned yet`
+      : from === undefined
+        ? 'one example tool'
+        : `its tools made from ${from}`
   io.out(`Wrote the connector package ${scaffold.name} to ${folder}/, with ${what}.`)
   if (from !== undefined) for (const line of leftForAPerson(scaffold)) io.out(line)
   io.out(`Run the connector suite on it: npm test --prefix ${folder}`)
