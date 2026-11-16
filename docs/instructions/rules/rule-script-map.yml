@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-16T12:12:11.824Z
-rule_files_hash: sha256-25c35a49215b505aa656e3875f9c9028e35f8fd9bc0e74b5158174bfbd69b2bd
+generated_at: 2026-11-16T13:42:33.924Z
+rule_files_hash: sha256-4ad459e59800cbb2c59c67e2b0addca24b5db123e23f6daac7ecc9d9a0fc798a
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -4838,26 +4838,32 @@ rules:
     scripts: []
   - id: RL-4d9f
     source: docs/instructions/rules/react/accessibility.md
-    text: AXE_TAGS in packages/view/test/walk-support.ts (and the RL-1642 test and script that pin it) includes wcag21a alongside wcag2a, wcag2aa, wcag21aa, wcag22aa and best-practice.
-    text_hash: fd76fc67864c9cb7a36edc096669ef05168389d47c9c008bae63737538d35c13
+    text: AXE_TAGS in packages/view/test/walk-support.ts (and the RL-1642 test and script that pin it) includes wcag21a alongside wcag2a, wcag2aa, wcag21aa, wcag22aa and best-practice. Enforced by `.paqad/scripts/rules/react/accessibility/003-axe-tags-hold-wcag21a.mjs`.
+    text_hash: 839caed97f80d50f6142037978279dfdcf04a4875f5309880356fe527e007a7f
     verifiability:
       kind: heuristic
     enforced_by: []
     scripts:
-      - path: .paqad/scripts/rules/react/accessibility/001-axe-runonly-tags.mjs
-        kind: heuristic
+      - path: .paqad/scripts/rules/react/accessibility/003-axe-tags-hold-wcag21a.mjs
+        kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-16T07:10:33.672Z
+        last_validated_at: 2026-11-16T13:39:35.834Z
         fixtures_passed: true
   - id: RL-a837
     source: docs/instructions/rules/react/accessibility.md
-    text: "No axe.run call in packages/view/test turns a rule off with rules: { id: { enabled: false } } or narrows the context with exclude unless an owner ruling is cited beside it."
-    text_hash: 728d07048e8a78d17494a10783b580446b410d548f5b08258b22c65ef6cdbee1
+    text: "No axe.run call in packages/view/test turns a rule off with rules: { id: { enabled: false } } or narrows the context with exclude unless an owner ruling is cited beside it. Enforced by `.paqad/scripts/rules/react/accessibility/004-axe-run-keeps-every-rule.mjs`."
+    text_hash: 8fede4c70c19c67a1f8b0a6dd3eddc6cc916d6d9225106afb66adb9e8265fc8f
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/accessibility/004-axe-run-keeps-every-rule.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T13:39:36.442Z
+        fixtures_passed: true
   - id: RL-a9a0
     source: docs/instructions/rules/react/components.md
     text: "A component is a function component, never a class. No script checks this: it is read and followed in review."
@@ -4984,20 +4990,32 @@ rules:
         fixtures_passed: true
   - id: RL-d29d
     source: docs/instructions/rules/react/components.md
-    text: A <form> in packages/view/src submits through a function passed to its action prop (with useActionState or useFormStatus for pending state), not an onSubmit handler that calls event.preventDefault().
-    text_hash: 87c5417dee04a1a54ff4a52f7e504436f9b73b2a3f7e11c3e45ac477a774c19c
+    text: A <form> in packages/view/src submits through a function passed to its action prop (with useActionState or useFormStatus for pending state), not an onSubmit handler that calls event.preventDefault(). Enforced by `.paqad/scripts/rules/react/components/008-form-submits-through-action.mjs`.
+    text_hash: ef63b68fad02b56b338d3c22643740efacb998f6463cb422d9bf4ecb2e0df16d
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/components/008-form-submits-through-action.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T13:28:40.617Z
+        fixtures_passed: true
   - id: RL-d78a
     source: docs/instructions/rules/react/components.md
-    text: No file in packages/view/src imports or calls forwardRef; a component that takes a ref reads ref as an ordinary prop.
-    text_hash: 33ffd1d38c7d492263314cd6ab4053bf219f343df5f1e6182303b78894653758
+    text: No file in packages/view/src imports or calls forwardRef; a component that takes a ref reads ref as an ordinary prop. Enforced by `.paqad/scripts/rules/react/components/007-no-forward-ref.mjs`.
+    text_hash: d2d136b737cd278ca80727194db6a938bdf3ddbd488186b54bd8035c9e77b627
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/components/007-no-forward-ref.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T13:28:40.016Z
+        fixtures_passed: true
   - id: RL-4af6
     source: docs/instructions/rules/react/dependencies.md
     text: "The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. `devDependencies` hold only the build tools esbuild, typescript, tsx and the `@types` of node, react and react-dom, at any version of that package itself, and vite, playwright and axe-core, each pinned exact, never an npm alias or a url. `overrides` and `resolutions` are read in `packages/view/package.json` and the root `package.json`: one naming react, react-dom or @dagrejs/dagre, at any depth, is a finding, because npm's documentation says it honours overrides at the root, so one there can change what a pinned name installs. Today's root manifest has neither field. Open routes, left to review: an override of any other name, `pnpm.overrides`, and a package in the root manifest's own dependency fields, seen only when the view imports it. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`."
@@ -5086,20 +5104,32 @@ rules:
         fixtures_passed: true
   - id: RL-fc5e
     source: docs/instructions/rules/react/dependencies.md
-    text: "Any Vite config or CLI flag for the view uses Vite 8 names (build.rolldownOptions, oxc, default Oxc/Lightning CSS minifiers) and never build.rollupOptions, esbuild options, build.minify: 'esbuild' or build.cssMinify: 'esbuild'."
-    text_hash: 5572c8dfd117a3ec9d2838a01877ca91cb72e325641a802141e1f1d979348ac5
+    text: "Any Vite config or CLI flag for the view uses Vite 8 names (build.rolldownOptions, oxc, default Oxc/Lightning CSS minifiers) and never build.rollupOptions, esbuild options, build.minify: 'esbuild' or build.cssMinify: 'esbuild'. Enforced by `.paqad/scripts/rules/react/dependencies/006-vite8-option-names.mjs`."
+    text_hash: ffbfb9ee573a2361f0f81578b2e1d93ba7b0dabd87cf4daf6b2a087e4fcf4ddd
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/dependencies/006-vite8-option-names.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T13:42:33.090Z
+        fixtures_passed: true
   - id: RL-d3d8
     source: docs/instructions/rules/react/dependencies.md
-    text: Only packages/view/src/diagram/layout.ts converts dagre's node x/y (the node centre) to a top-left corner; no other file reads graph.node(...).x or .y directly.
-    text_hash: 6b5651ba1270189d1d22cdc17db6ea1a39735fbff36329a43feb7b72bcea074f
+    text: Only packages/view/src/diagram/layout.ts converts dagre's node x/y (the node centre) to a top-left corner; no other file reads graph.node(...).x or .y directly. Enforced by `.paqad/scripts/rules/react/dependencies/007-dagre-centre-in-layout-only.mjs`.
+    text_hash: 55b9c8241cb05ba06d63fb514d7837079009adb390250463463d76148cd2d043
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/react/dependencies/007-dagre-centre-in-layout-only.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T13:42:33.623Z
+        fixtures_passed: true
   - id: RL-f2d7
     source: docs/instructions/rules/react/motion.md
     text: "Animation durations and easings come from tokens: every `var()` in a transition or animation names a real `--duration-*` or `--ease-*` token of the right kind in `tokens.css`, with no literal fallback, no arithmetic over a token, no template substitution, no negative time, no literal anywhere in an object key's whole value, across lines, in a ternary's branches, a call's arguments or a concatenation, and no local custom property holding a time. Script, style, HTML and SVG files under `packages/view/src` and `packages/view/public`, except `packages/view/public/fonts` are read. Open routes, left to review: timing passed to `element.animate()`; a value held in a variable; `style.cssText` and CSS inside a string or template string, where only a number straight after the property name on its line is flagged; a ternary's condition; and a script block in HTML. Enforced by `.paqad/scripts/rules/react/motion/001-motion-values-from-tokens.mjs`."
