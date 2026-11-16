@@ -94,7 +94,7 @@ const openPage = async (
   })
   if (onClock) await page.clock.install()
   await page.goto(guard.url)
-  await page.locator('.diagram').waitFor()
+  await page.getByRole('group', { name: 'The living diagram of this agent' }).waitFor()
   return {
     page,
     guard,
@@ -137,6 +137,6 @@ export const holdOpen = async (
     events: [started(), asked(2)],
     ...options,
   })
-  await open.page.locator('.approve:not([disabled])').waitFor()
+  await open.page.getByRole('button', { name: 'Approve', exact: true, disabled: false }).waitFor()
   return open
 }

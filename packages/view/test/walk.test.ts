@@ -70,7 +70,7 @@ after(async () => {
 
 void test('AC-10: the diagram is drawn in under one second of navigation time', async () => {
   await page.goto(view)
-  await page.locator('.diagram').waitFor()
+  await page.getByRole('group', { name: 'The living diagram of this agent' }).waitFor()
   await page.locator('[data-empty]').waitFor()
   const spent = await page.evaluate(() => performance.now())
   assert.ok(spent < 1000, `it took ${String(spent)} ms`)
@@ -141,7 +141,7 @@ void test('FR-56: at 1024 wide with the card open the page does not scroll and t
   assert.equal(seen.pageScrolls, false)
   assert.ok(seen.aimInside, 'the approval is off the stage')
   assert.ok(seen.scale >= 1)
-  const approve = await page.locator('.approve').boundingBox()
+  const approve = await page.getByRole('button', { name: 'Approve', exact: true }).boundingBox()
   assert.ok(approve !== null && approve.x + approve.width <= 1024)
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -174,7 +174,10 @@ void test('AC-50: with the panel closed the whole drawing fits inside its paddin
     await page.waitForFunction(() => document.querySelector('.panel') === null)
     const seen = await measured(page, 'output')
     assert.ok(seen.drawingInside, `${String(width)}: the drawing is cut`)
-    assert.ok((await page.locator('.end-tool').count()) > 0, 'AC-55: tools left the right edge')
+    assert.ok(
+      (await page.locator('[data-end="tool"]').count()) > 0,
+      'AC-55: tools left the right edge',
+    )
     assert.equal((await stubsOnStage(page)).length, 0, 'AC-55: a stub with the panel closed')
   }
   await page.setViewportSize({ width: 1920, height: 1080 })
@@ -199,8 +202,8 @@ void test('AC-9: under reduced motion no animation runs and the hold stays legib
 })
 
 void test('FR-53: the real guard refusing an amount reads as the rule, with no prefix or id', async () => {
-  await page.locator('#answer-by').fill('sara')
-  await page.locator('#change-amount').fill('99999')
+  await page.getByLabel('Your name in approvers.json').fill('sara')
+  await page.getByLabel('Change amount').fill('99999')
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
   await page.locator('[data-refused]').waitFor()
   const said = (await page.locator('[data-refused]').textContent()) ?? ''
@@ -208,12 +211,12 @@ void test('FR-53: the real guard refusing an amount reads as the rule, with no p
   assert.match(said, /not 99999/)
   assert.doesNotMatch(said, /answering|apr_/)
   assert.equal(await page.inputValue('#change-amount'), '99999')
-  await page.locator('.fresh').click()
+  await page.getByRole('button', { name: 'Read the values again' }).click()
   await page.waitForFunction(() => document.querySelector('[data-refused]') === null)
 })
 
 void test('AC-8: approving with a changed amount finishes, with proposed and approved side by side', async () => {
-  await page.locator('#change-amount').fill('120')
+  await page.getByLabel('Change amount').fill('120')
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
   await liveWord(page, 'The run finished.')
   assert.equal(await page.locator('[data-proposed="amount"]').textContent(), '140')
@@ -231,16 +234,16 @@ void test('AC-47: the finish is shot in both themes, at both widths, panel open 
 
 void test('AC-9: explain mode passes axe in both themes', async () => {
   await page.getByRole('button', { name: 'Explain', exact: true }).click()
-  await page.locator('.is-explain').waitFor()
+  await page.locator('[data-explain]').waitFor()
   await stage('4-explain')
   await page.getByRole('button', { name: 'Explain', exact: true }).click()
 })
 
 const playAndApprove = async (amount: string): Promise<void> => {
   await play(page)
-  await page.locator('.approve:not([disabled])').waitFor()
+  await page.getByRole('button', { name: 'Approve', exact: true, disabled: false }).waitFor()
   assert.equal(await page.locator('[data-card="approval"]').count(), 1)
-  await page.locator('#change-amount').fill(amount)
+  await page.getByLabel('Change amount').fill(amount)
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
   await page.locator('[data-card="answered"]').waitFor()
 }
@@ -261,11 +264,11 @@ for (const [order, proposed, amount] of [
 void test('AC-49: when the samples run out the failure line teaches the rule and the restart', async () => {
   await playAndApprove('120')
   await liveWord(page, 'The run failed.')
-  const line = (await page.locator('.notice').textContent()) ?? ''
+  const line = (await page.locator('[data-notice]').textContent()) ?? ''
   assert.match(line, /already done once for order A-1001/)
   assert.match(line, /unique rule on issue-refund/)
   assert.match(line, /removing storage\/baori\.db resets it/)
-  assert.equal(await page.locator('.card-title-done').count(), 0)
+  assert.equal(await page.locator('[data-done]').count(), 0)
   assert.equal(await page.locator('[data-run-ended]').count(), 1)
   const intoWrite = page.locator('[data-edge="refund>tool:issue-refund"]')
   assert.equal(await intoWrite.getAttribute('data-line'), 'dashed')

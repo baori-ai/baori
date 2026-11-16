@@ -43,7 +43,7 @@ export const settled = async (page: Page): Promise<void> => {
 /** Plays a replay that waits on its title card, as a person does with Play the story. */
 export const playStory = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Play the story', exact: true }).click()
-  await page.locator('[data-card="title"] .frame-button').waitFor({ state: 'detached' })
+  await playButton(page).waitFor({ state: 'detached' })
 }
 
 export const playButton = (page: Page): Locator =>
@@ -67,7 +67,7 @@ export const blurFocus = (page: Page): Promise<void> =>
 /** Each dot's transform and opacity as painted now. */
 export const dotsOf = (page: Page): Promise<readonly (readonly [string, string])[]> =>
   page
-    .locator('.dot')
+    .locator('[data-dot]')
     .evaluateAll((all) =>
       all.map(
         (dot) =>
@@ -82,17 +82,19 @@ export interface Seen {
 
 /** The stage's room inside its padding and the camera's translate and scale. */
 export const cameraOf = async (page: Page): Promise<Seen> => {
-  const room = await page.locator('.stage').evaluate((stage) => {
-    const style = getComputedStyle(stage)
-    const [left, right, top, bottom] = ['left', 'right', 'top', 'bottom'].map((side) =>
-      Number.parseFloat(style.getPropertyValue(`padding-${side}`)),
-    )
-    return {
-      width: stage.clientWidth - (left ?? 0) - (right ?? 0),
-      height: stage.clientHeight - (top ?? 0) - (bottom ?? 0),
-    }
-  })
-  const transform = (await page.locator('.camera').getAttribute('style')) ?? ''
+  const room = await page
+    .getByRole('region', { name: 'Diagram', exact: true })
+    .evaluate((stage) => {
+      const style = getComputedStyle(stage)
+      const [left, right, top, bottom] = ['left', 'right', 'top', 'bottom'].map((side) =>
+        Number.parseFloat(style.getPropertyValue(`padding-${side}`)),
+      )
+      return {
+        width: stage.clientWidth - (left ?? 0) - (right ?? 0),
+        height: stage.clientHeight - (top ?? 0) - (bottom ?? 0),
+      }
+    })
+  const transform = (await page.locator('[data-scale]').getAttribute('style')) ?? ''
   const found = /translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([-\d.]+)\)/.exec(transform)
   return { room, frame: (found?.slice(1) ?? []).map(Number) }
 }
@@ -107,5 +109,5 @@ export const assertWide = async (page: Page, plan: Plan): Promise<void> => {
     [x, y, scale].map((value) => value.toFixed(2)),
   )
   assert.equal(await page.locator('[data-speed]').count(), 0)
-  assert.equal(await page.locator('.story-ticket-name').count(), 0)
+  assert.equal(await page.getByRole('region', { name: 'The ticket' }).count(), 0)
 }

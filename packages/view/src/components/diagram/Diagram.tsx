@@ -41,6 +41,7 @@ export const Diagram = (props: DiagramProps): ReactElement => {
   return (
     <svg
       className={`diagram ${plain ? 'is-explain' : ''} ${journey === undefined ? '' : 'is-journey'}`}
+      data-explain={plain ? 'yes' : undefined}
       role="group"
       aria-label="The living diagram of this agent"
       width={graph.width}
