@@ -73,3 +73,25 @@ void test('AC-21: the root .gitignore ignores *.local and no *.local file is tra
   })
   assert.equal(tracked.stdout, '')
 })
+
+interface Compiler {
+  readonly compilerOptions: Record<string, unknown>
+}
+
+void test('AC-16: the base and starter tsconfig erase-only, check side-effect imports, ES2023, and tsc -b is clean', () => {
+  for (const path of ['tsconfig.base.json', 'packages/baori/tsconfig.starter.json']) {
+    const { compilerOptions: options } = JSON.parse(read(path)) as Compiler
+    assert.equal(options.erasableSyntaxOnly, true, path)
+    assert.equal(options.noUncheckedSideEffectImports, true, path)
+    assert.equal(options.libReplacement, false, path)
+    assert.equal(options.target, 'ES2023', path)
+    assert.ok((options.lib as string[]).includes('ES2023'), path)
+  }
+  const { compilerOptions: view } = JSON.parse(read('packages/view/tsconfig.json')) as Compiler
+  assert.ok((view.lib as string[]).includes('ES2023'))
+  const built = spawnSync(join(root, 'node_modules/.bin/tsc'), ['-b'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  assert.equal(built.status, 0, built.stdout)
+})
