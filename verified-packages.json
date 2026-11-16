@@ -290,6 +290,24 @@
       }
     },
     {
+      "name": "@baori/connector-perspective",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:f0188716a3e16f4bd49d6740e17f6627ba3b4a54b8e553ad8a76e85029fac99e",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["api.perspective.co"],
+      "scopes": ["crm:read"],
+      "tools": {
+        "get-contact": {
+          "access": "read",
+          "scopes": ["crm:read"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-postgres",
       "version": "0.1.0",
       "source": {
