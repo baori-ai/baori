@@ -138,3 +138,11 @@ void test('AC-14: with no pin committed yet the committed tools come from the in
       return Promise.resolve()
     },
   ))
+
+void test('AC-19: a package that signs in keeps its sign-in on the connection, and its key setting as it is', () => {
+  const signed = mcpPackageConnection(plain, pack, {
+    signIn: { kind: 'key', header: 'X-Vendor-Key' },
+  })
+  assert.deepEqual(signed.signIn, { kind: 'key', header: 'X-Vendor-Key' })
+  assert.deepEqual(signed.env, [{ setting: 'key', key: 'TRACKER_TOKEN' }])
+})

@@ -33,12 +33,19 @@ const packageSetting = 'package'
  * address, the package's read list, the package's hosts and the server's host, and its key read
  * through env() as the token.
  */
-export function mcpPackageConnection(connection: Connection, pack: ConnectorPackage): Connection {
+export function mcpPackageConnection(
+  connection: Connection,
+  pack: ConnectorPackage,
+  signIn: Pick<Connection, 'signIn' | 'endUser'> = {},
+): Connection {
   const mcp = mcpOf(pack)
   const hosts = [...pack.block.hosts, new URL(mcp.url).hostname]
-  const env = connection.env.map((read) =>
-    read.setting === 'key' ? { ...read, setting: 'token' } : read,
-  )
+  const env =
+    signIn.signIn === undefined
+      ? connection.env.map((read) =>
+          read.setting === 'key' ? { ...read, setting: 'token' } : read,
+        )
+      : connection.env
   const read = [...(mcp.read ?? [])].sort()
   return {
     ...connection,
@@ -46,6 +53,7 @@ export function mcpPackageConnection(connection: Connection, pack: ConnectorPack
     settings: { url: mcp.url, read, [packageSetting]: pack.name },
     env,
     hosts: [...new Set(hosts)].sort(),
+    ...signIn,
   }
 }
 
