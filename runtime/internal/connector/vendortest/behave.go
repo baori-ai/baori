@@ -58,6 +58,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		case <-timer.C:
 		case <-r.Context().Done():
 			timer.Stop()
+			drop(w)
 			return
 		}
 	}
