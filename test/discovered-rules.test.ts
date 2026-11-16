@@ -20,3 +20,9 @@ void test('AC-33: the baori package declares @standard-schema/spec ^1.1.0 and re
   const [major = 0, minor = 0] = installed.version.split('.').map(Number)
   assert.ok(major > 1 || (major === 1 && minor >= 1), `installed ${installed.version}`)
 })
+
+void test('AC-14: the baori API page teaches .meta() for descriptions and no .describe()', () => {
+  const page = read('packages/baori/api.md')
+  assert.equal(page.includes('.describe('), false)
+  assert.ok(page.includes(".meta({ description: 'it looks clean' })"))
+})
