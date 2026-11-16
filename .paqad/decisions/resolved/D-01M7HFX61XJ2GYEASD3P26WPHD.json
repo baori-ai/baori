@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7HFX61XJ2GYEASD3P26WPHD",
+  "category": "spec.change",
+  "title": "Q4 revisited: rewritten test steps find page parts by role and label",
+  "context": "Supersedes D-01M7H6QQ03NE53RTSA30WS4A13 (keep-targets). Asked again, the owner chose the long-run option: every rewritten Playwright step switches to role and label targets, in commits separate from the mechanical locator rewrite.",
+  "options": [
+    {
+      "option_key": "role-label",
+      "label": "Switch every rewritten step to role and label",
+      "one_line_preview": "Switch every rewritten step to role and label",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep-targets",
+      "label": "Keep today's targets inside locators",
+      "one_line_preview": "Keep today's targets inside locators",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "role-label",
+  "created_at": "2026-11-16T06:14:58.365Z",
+  "status": "resolved",
+  "change": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 95,
+    "none_reason": "The earlier answer is the one the owner is replacing, so it does not settle this."
+  },
+  "chosen": "role-label",
+  "rationale": "Owner, asked again: role and label is best for the long run; supersedes D-01M7H6QQ03NE53RTSA30WS4A13",
+  "resolved_at": "2026-11-16T06:15:06.666Z",
+  "decision_id": "D-01M7HFX61XJ2GYEASD3P26WPHD",
+  "fingerprint": "sha256:631f804fc70f530bfc695646236c65dea14978224cb4103cc011ddb692527610",
+  "question": "Q4 revisited: rewritten test steps find page parts by role and label",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "ttl_until": "2026-12-16T06:14:58.365Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "role-label",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T06:15:06.666Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner, asked again: role and label is best for the long run; supersedes D-01M7H6QQ03NE53RTSA30WS4A13"
+  }
+}
