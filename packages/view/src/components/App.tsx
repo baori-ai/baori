@@ -15,6 +15,8 @@ export const App = (): ReactElement => {
   return (
     <div
       className={presenter.on ? 'app is-presenting' : 'app'}
+      data-app="yes"
+      data-presenting={presenter.on ? 'yes' : undefined}
       data-idle={presenter.on && presenter.idle ? 'yes' : undefined}
     >
       {model.key.asking ? <KeyForm sentence={model.key.sentence} onGive={model.key.give} /> : null}

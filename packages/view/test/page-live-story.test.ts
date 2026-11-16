@@ -49,7 +49,10 @@ const openHeld = (mode: string): ReturnType<typeof clocked> =>
 const toTheHold = async (page: Page): Promise<void> => {
   await page.locator('[data-run="run_fake"]').click()
   await page.clock.runFor(3000)
-  await page.locator('.stage-card .approve:not([disabled])').waitFor()
+  await page
+    .locator('[data-stage-card]')
+    .getByRole('button', { name: 'Approve', exact: true, disabled: false })
+    .waitFor()
 }
 
 void test('AC-5: a live story on fakes holds the card on the stage until the real answer', async () => {
@@ -57,9 +60,21 @@ void test('AC-5: a live story on fakes holds the card on the stage until the rea
   try {
     await toTheHold(page)
     await page.clock.runFor(60_000)
-    assert.equal(await page.locator('.stage-card .approve').count(), 1)
-    assert.equal(await page.locator('.stage-card .decline').count(), 1)
-    assert.equal(await page.locator('.panel').count(), 0)
+    assert.equal(
+      await page
+        .locator('[data-stage-card]')
+        .getByRole('button', { name: 'Approve', exact: true })
+        .count(),
+      1,
+    )
+    assert.equal(
+      await page
+        .locator('[data-stage-card]')
+        .getByRole('button', { name: 'Decline', exact: true })
+        .count(),
+      1,
+    )
+    assert.equal(await page.getByRole('complementary', { name: 'Step detail' }).count(), 0)
     assert.equal(await page.locator('[data-step="wait"]').getAttribute('data-status'), 'idle')
   } finally {
     await done()
@@ -70,7 +85,10 @@ void test('AC-6: answering on the stage card sends one answer, and the story pla
   const { page, guard, done } = await openHeld('fakes')
   try {
     await toTheHold(page)
-    await page.locator('.stage-card .approve').click()
+    await page
+      .locator('[data-stage-card]')
+      .getByRole('button', { name: 'Approve', exact: true })
+      .click()
     await page.waitForFunction(
       () => document.querySelector('.stage-card .approve') === null || true,
     )
@@ -93,9 +111,16 @@ void test('AC-7: a live run off fakes opens the side panel on the hold and tells
   const { page, done } = await openHeld('live')
   try {
     await page.locator('[data-run="run_fake"]').click()
-    await page.locator('.panel [data-card="approval"]').waitFor()
-    assert.doesNotMatch((await page.locator('.stage').getAttribute('class')) ?? '', /is-journey/)
-    assert.equal(await page.locator('.stage-card').count(), 0)
+    await page
+      .getByRole('complementary', { name: 'Step detail' })
+      .locator('[data-card="approval"]')
+      .waitFor()
+    assert.doesNotMatch(
+      (await page.getByRole('region', { name: 'Diagram', exact: true }).getAttribute('class')) ??
+        '',
+      /is-journey/,
+    )
+    assert.equal(await page.locator('[data-stage-card]').count(), 0)
   } finally {
     await done()
   }

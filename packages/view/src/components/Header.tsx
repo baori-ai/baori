@@ -25,7 +25,7 @@ export const liveModels = (state: ViewState): boolean => state.models === 'live'
 export const Header = (props: HeaderProps): ReactElement => {
   const { state, plan, clock, showPlay, playing, onPlay, onExplain, technical } = props
   return (
-    <header className="header">
+    <header className="header" data-header="yes">
       <div>
         <h1 className="title">{plan?.title ?? state.agent ?? 'Baori'}</h1>
         {plan?.module === undefined ? null : <span className="header-module">{plan.module}</span>}

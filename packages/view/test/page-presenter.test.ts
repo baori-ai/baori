@@ -37,10 +37,10 @@ const openReplay = async (): Promise<Awaited<ReturnType<typeof clocked>>> => {
   return open
 }
 
-const presenting = (page: Page): Promise<number> => page.locator('.app.is-presenting').count()
+const presenting = (page: Page): Promise<number> => page.locator('[data-presenting]').count()
 
 const ratioOf = (page: Page): Promise<number> =>
-  page.locator('.main').evaluate((main) => {
+  page.getByRole('main').evaluate((main) => {
     const { width, height } = main.getBoundingClientRect()
     return width / height
   })
@@ -50,23 +50,23 @@ void test('AC-14: F presents the story 16:9 on black, the bar fades when idle an
   try {
     await page.keyboard.press('f')
     assert.equal(await presenting(page), 1)
-    assert.equal(await page.locator('.rail').isVisible(), false)
-    assert.equal(await page.locator('.header').isVisible(), false)
+    assert.equal(await page.getByRole('navigation', { name: 'Agents and runs' }).isVisible(), false)
+    assert.equal(await page.locator('[data-header]').isVisible(), false)
     assert.ok(Math.abs((await ratioOf(page)) - 16 / 9) < 0.01)
     assert.equal(
-      await page.locator('.app').evaluate((app) => getComputedStyle(app).backgroundColor),
+      await page.locator('[data-app]').evaluate((app) => getComputedStyle(app).backgroundColor),
       'rgb(0, 0, 0)',
     )
     await page.clock.runFor(IDLE + 50)
-    await page.locator('.app[data-idle]').waitFor()
+    await page.locator('[data-app][data-idle]').waitFor()
     await page.waitForFunction(
       () => getComputedStyle(document.querySelector('.player') ?? document.body).opacity === '0',
     )
     await page.mouse.move(40, 40)
-    await page.locator('.app:not([data-idle])').waitFor()
+    await page.locator('[data-app]:not([data-idle])').waitFor()
     await page.keyboard.press('Escape')
     assert.equal(await presenting(page), 0)
-    assert.equal(await page.locator('.rail').isVisible(), true)
+    assert.equal(await page.getByRole('navigation', { name: 'Agents and runs' }).isVisible(), true)
   } finally {
     await done()
   }
@@ -99,7 +99,7 @@ void test('AC-8: a live story has no player bar, and F still presents it', async
     await page.locator('[data-run="run_fake"]').click()
     await page.clock.runFor(3000)
     await settled(page)
-    assert.equal(await page.locator('.player').count(), 0)
+    assert.equal(await page.getByRole('region', { name: 'Story player' }).count(), 0)
     await page.evaluate(() => {
       ;(document.activeElement as HTMLElement | null)?.blur()
     })
@@ -116,9 +116,9 @@ void test('in the built bundle the bar stays until the idle time has passed, in 
     await page.keyboard.press('f')
     assert.equal(await presenting(page), 1)
     await page.clock.runFor(IDLE / 4)
-    assert.equal(await page.locator('.app[data-idle]').count(), 0)
+    assert.equal(await page.locator('[data-app][data-idle]').count(), 0)
     await page.clock.runFor(IDLE)
-    await page.locator('.app[data-idle]').waitFor()
+    await page.locator('[data-app][data-idle]').waitFor()
   } finally {
     await done()
   }
