@@ -13,6 +13,7 @@
     "packages/baori",
     "packages/connector-email",
     "packages/connector-github",
+    "packages/connector-gohighlevel",
     "packages/connector-google-drive",
     "packages/connector-google-workspace",
     "packages/connector-hubspot",
