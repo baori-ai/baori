@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -150,4 +150,20 @@ void test('AC-20: jscpd reads JavaScript and npm run duplicates finds no clone',
   const run = spawnSync(join(root, 'node_modules/.bin/jscpd'), [], { cwd: root, encoding: 'utf8' })
   assert.equal(run.status, 0, run.stdout)
   assert.match(run.stdout, /Found 0 clones/u)
+})
+
+void test('AC-32: the six sharpened rules keep their scripts in the generated map, and npm run rules passes', () => {
+  const map = read('docs/instructions/rules/rule-script-map.yml')
+  assert.match(
+    map,
+    /^schema_version: 1\ngenerated_at: \S+\nrule_files_hash: sha256-[0-9a-f]{64}\n/u,
+  )
+  for (const id of ['RL-b6a9', 'RL-fed6', 'RL-79c6', 'RL-71a0', 'RL-f26f', 'RL-8d62']) {
+    const entry = map.slice(map.indexOf(`  - id: ${id}\n`)).split('\n  - id: ')[0] ?? ''
+    const [, script = ''] = /\n {6}- path: (\S+)\n/u.exec(entry) ?? []
+    assert.ok(script.startsWith('.paqad/scripts/rules/'), id)
+    assert.ok(existsSync(join(root, script)), `${id}: ${script}`)
+  }
+  const rules = spawnSync(process.execPath, ['scripts/rules.mjs'], { cwd: root, encoding: 'utf8' })
+  assert.equal(rules.status, 0, rules.stdout + rules.stderr)
 })

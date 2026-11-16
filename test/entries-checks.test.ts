@@ -57,7 +57,8 @@ void test('AC-1: npm test runs every workspace, the root tooling tests and the G
   )
   assert.equal(
     scripts['test:go'],
-    'cd runtime && go test -race -covermode=atomic -coverprofile=coverage.out ./... && cd .. && ' +
+    'cd runtime && node ../scripts/go-test-budget.mjs go test -race -covermode=atomic ' +
+      '-coverprofile=coverage.out ./... && cd .. && ' +
       'node scripts/go-coverage-floor.mjs runtime/coverage.out runtime',
   )
   assert.equal(scripts.rules, 'node scripts/rules.mjs')
