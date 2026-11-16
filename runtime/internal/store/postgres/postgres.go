@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
@@ -31,9 +33,80 @@ type Store struct {
 var ErrUnreachable = errors.New("the store connection cannot be reached")
 
 // Open connects to the server the url names, verifying its certificate unless the url says otherwise, and migrates the
-// schema forward. The connection name, never the url, is what any sentence shows.
-func Open(ctx context.Context, connection, address string) (*Store, error) {
-	return openWith(ctx, connection, address, dial)
+// schema forward, with the pool limits given. The connection name, never the url, is what any sentence shows.
+func Open(ctx context.Context, connection, address string, pool Pool) (*Store, error) {
+	return openWith(ctx, connection, address, dial, pool)
+}
+
+// The pool defaults of the long-lived store handle (RL-4cf8). They are small on purpose: a guard runs few runs at
+// once, and a database shared by several guards, or reached through a pooler, has a connection budget of its own.
+const (
+	DefaultMaxOpenConns    = 10
+	DefaultMaxIdleConns    = 5
+	DefaultConnMaxLifetime = 30 * time.Minute
+	DefaultConnMaxIdleTime = 5 * time.Minute
+)
+
+// The settings an operator overrides the pool defaults with, read from the guard's environment.
+const (
+	MaxOpenConnsSetting    = "BAORI_STORE_MAX_OPEN_CONNS"
+	MaxIdleConnsSetting    = "BAORI_STORE_MAX_IDLE_CONNS"
+	ConnMaxLifetimeSetting = "BAORI_STORE_CONN_MAX_LIFETIME"
+	ConnMaxIdleTimeSetting = "BAORI_STORE_CONN_MAX_IDLE_TIME"
+)
+
+// Pool holds the limits set on the store's *sql.DB instead of the driver's unbounded defaults.
+type Pool struct {
+	MaxOpenConns    int
+	MaxIdleConns    int
+	ConnMaxLifetime time.Duration
+	ConnMaxIdleTime time.Duration
+}
+
+// DefaultPool is the pool with every limit at its default.
+func DefaultPool() Pool {
+	return Pool{
+		MaxOpenConns: DefaultMaxOpenConns, MaxIdleConns: DefaultMaxIdleConns,
+		ConnMaxLifetime: DefaultConnMaxLifetime, ConnMaxIdleTime: DefaultConnMaxIdleTime,
+	}
+}
+
+// PoolFrom reads the pool limits from the environment: an unset setting keeps its default, a count is a whole number
+// of at least 1, and a time is a Go duration such as 30m above zero. Any other value fails start naming the setting.
+func PoolFrom(env func(string) string) (Pool, error) {
+	pool := DefaultPool()
+	for _, count := range []struct {
+		setting string
+		into    *int
+	}{{MaxOpenConnsSetting, &pool.MaxOpenConns}, {MaxIdleConnsSetting, &pool.MaxIdleConns}} {
+		if text := env(count.setting); text != "" {
+			n, err := strconv.Atoi(text)
+			if err != nil || n < 1 {
+				return Pool{}, fmt.Errorf("%s must be a whole number of at least 1", count.setting)
+			}
+			*count.into = n
+		}
+	}
+	for _, span := range []struct {
+		setting string
+		into    *time.Duration
+	}{{ConnMaxLifetimeSetting, &pool.ConnMaxLifetime}, {ConnMaxIdleTimeSetting, &pool.ConnMaxIdleTime}} {
+		if text := env(span.setting); text != "" {
+			d, err := time.ParseDuration(text)
+			if err != nil || d <= 0 {
+				return Pool{}, fmt.Errorf("%s must be a duration above zero, such as 30m", span.setting)
+			}
+			*span.into = d
+		}
+	}
+	return pool, nil
+}
+
+func (p Pool) apply(db *sql.DB) {
+	db.SetMaxOpenConns(p.MaxOpenConns)
+	db.SetMaxIdleConns(p.MaxIdleConns)
+	db.SetConnMaxLifetime(p.ConnMaxLifetime)
+	db.SetConnMaxIdleTime(p.ConnMaxIdleTime)
 }
 
 // dial makes the database handle over a parsed url. Tests dial a server held in memory instead, at the driver
@@ -42,7 +115,9 @@ func dial(config pgx.ConnConfig) *sql.DB {
 	return stdlib.OpenDB(config)
 }
 
-func openWith(ctx context.Context, connection, address string, dial func(pgx.ConnConfig) *sql.DB) (*Store, error) {
+func openWith(
+	ctx context.Context, connection, address string, dial func(pgx.ConnConfig) *sql.DB, pool Pool,
+) (*Store, error) {
 	config, err := pgx.ParseConfig(verified(address))
 	if err != nil {
 		return nil, fmt.Errorf("the store connection %s has a url this guard cannot read; check it in the environment",
@@ -52,6 +127,7 @@ func openWith(ctx context.Context, connection, address string, dial func(pgx.Con
 		return nil, err
 	}
 	db := dial(*config)
+	pool.apply(db)
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("%w: %s did not answer or refused to sign in; check that the server is up and the url "+
@@ -130,7 +206,7 @@ func Look(ctx context.Context, connection, address string) (Looked, error) {
 }
 
 func lookWith(ctx context.Context, connection, address string, dial func(pgx.ConnConfig) *sql.DB) (Looked, error) {
-	s, err := openWith(ctx, connection, address, dial)
+	s, err := openWith(ctx, connection, address, dial, DefaultPool())
 	if err != nil {
 		return Looked{Current: len(steps())}, err
 	}

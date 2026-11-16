@@ -10,7 +10,8 @@ import (
 )
 
 func TestAURLTheGuardCannotReadIsRefusedNamingOnlyTheConnection(t *testing.T) {
-	_, err := postgres.Open(context.Background(), connection, "postgres://ann:secret@db.example:port/shop")
+	address := "postgres://ann:secret@db.example:port/shop"
+	_, err := postgres.Open(context.Background(), connection, address, postgres.DefaultPool())
 	if err == nil || !strings.Contains(err.Error(), connection) || strings.Contains(err.Error(), "secret") {
 		t.Fatalf("an unreadable url gave %v", err)
 	}
