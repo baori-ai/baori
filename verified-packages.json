@@ -178,6 +178,50 @@
       }
     },
     {
+      "name": "@baori/connector-intercom",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:2b13f54514f028f78a269c1b8be955776c2ca152840b64ed49f47fe7ed99d756",
+      "suite": 4,
+      "result": "pass",
+      "hosts": ["mcp.intercom.com"],
+      "scopes": [
+        "read_admins",
+        "read_conversations",
+        "read_users_companies",
+        "write_conversations"
+      ],
+      "tools": {
+        "add-internal-note": {
+          "access": "write",
+          "scopes": ["read_admins", "write_conversations"]
+        },
+        "get-contact": {
+          "access": "read",
+          "scopes": ["read_users_companies"]
+        },
+        "get-conversation": {
+          "access": "read",
+          "scopes": ["read_conversations"]
+        },
+        "search-conversations": {
+          "access": "read",
+          "scopes": ["read_conversations"]
+        }
+      },
+      "mcp": {
+        "protocol": "2025-06-18",
+        "tools": {
+          "add-internal-note": "sha256:5a5ff9c82697b3975f3eb186861222088f1909233309117fc2155672a3598893",
+          "get-contact": "sha256:4ea4992137fe1ac52cc41bbe48d95e1736ed64807deec36bf79382c52936b5fb",
+          "get-conversation": "sha256:3c37767e0e1ab4e6b1de700796293e8d40573cf325967abcea063491ed71c729",
+          "search-conversations": "sha256:84020dcfa0179f42c026e35f9b8f4749103ecde63d57a2d0e7c5d14d47c33bb1"
+        }
+      }
+    },
+    {
       "name": "@baori/connector-notion",
       "version": "0.1.0",
       "source": {

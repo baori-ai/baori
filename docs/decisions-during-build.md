@@ -1428,3 +1428,15 @@ Status: accepted. Applies the owner's 23 L7 rulings D-01M7JC8608MJBGCRBC4QYHNDAM
 - **The development stage stays open across the PR series**, by the series ruling D-01M7JCFBPNJY7CYNQ7PHNQJK2P: `stage end development` checks every criterion of the frozen spec, so it runs after the last connector batch.
 - **The connector-zendesk coverage floor fails on main too**, on Node 26, as TD-01M7GNXW0G06QBAFF5J2BCVY8C already records; the cause is the suite importing the fake as `fake.js?suite=<n>`, which Node counts as extra copies.
 - **The suite loads each fresh fake under a `baori-fake:` URL**, not `fake.js?suite=<n>`: Node's coverage counts only `file:` URLs and keys them by URL, so the fake is credited to its one real file while each run still gets its own instance. TD-01M7GNXW0G06QBAFF5J2BCVY8C is closed.
+
+## 2026-11-16: L7 batch 1, the Intercom connector (change 01M7JBAX5RWZFGGSB40TD4Q4SG)
+
+Status: accepted. Path: wrap Intercom's official MCP server (R-intercom), because it takes a Bearer access token, which the package's sign-in custody holds, and no dynamic client registration is needed. The choices below were made by precedent.
+
+- **The hmac-sha256 scheme gains `algorithm`, `prefix` and `timestamp` options (plan G01)**, named in a package's webhook block with `signatureHeader` and `encoding`, copied to the connection and the route, by D-01M7JCF762A2SV7QB83V4QW192 and D-01M7F3XE3AD731STZYCADDR2CK: one HMAC implementation, `sha256` the default. Intercom names `sha1` because it offers nothing stronger; the `github` scheme still never reads `X-Hub-Signature` (D-01M7FPVZT6XWRXZV3TAE2HRP99), proven on GitHub's recorded delivery.
+- **A connection of an MCP-backed package gets its package's webhook signing**: it compiles with driver `mcp`, so the signing now finds the package the connection names, as the pin seeding does.
+- **The pin is the server's own list**, taken with `connections:accept intercom --package` on 16 November 2026; Intercom's server lists its tools with no valid token, so no key was read. Recording answers needs a workspace, so answers.json holds answers written for the pinned tools, as the fixture packages of PR 1 do, and the opt-in smoke checks the live list against the pin.
+- **The scopes are snake-case names for Intercom's permissions** (`read_users_companies`, `read_conversations`, `write_conversations`, `read_admins`), since the scope pattern takes no spaces; the README maps each to Intercom's words. `read_admins` joins `add-internal-note`, which Intercom requires of a Bearer token.
+- **Only `mcp.intercom.com` is reached.** The mcp block names one server, so EU hosted workspaces (`mcp.eu.intercom.com`) are not served by this version; AU has no MCP server.
+- **No reply tool**: the MCP server has none that reaches the customer, and a REST reply beside the MCP tools would be a second path for one vendor (FR-39).
+- **Event samples live in events.js and are checked by the package's own test**, since suite version 4 checks pins and answers, not event samples.
