@@ -26,7 +26,7 @@ export function scaffoldOf(args: readonly string[]): Scaffold {
   if (!NAME.test(driver) || driver.includes('--')) throw makeBadName('name', driver)
   if (scope === undefined) return { driver, name: `@baori/connector-${driver}` }
   if (!SCOPE.test(scope)) throw makeBadName('scope', scope)
-  return { driver, name: `@${scope}/baori-connector-${driver}` }
+  return { driver, name: `@${scope}/baori-connector-${driver}`, outside: true }
 }
 
 /**
