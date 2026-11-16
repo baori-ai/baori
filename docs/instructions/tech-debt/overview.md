@@ -1,7 +1,6 @@
 <!-- paqad:tech-debt:start -->
 - [TD-01M7J92ZR93YWP05Q74JVAWWQG](TD-01M7J92ZR93YWP05Q74JVAWWQG.md) (gap, medium): Approval screen does not show a write's recipients, invitees and fixed From unless the plan's shows names them (RL-64eb)
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0T](TD-01M7HQ1A2B3C4D5E6F7G8H9J0T.md) (debt, low): The connectors page still lists live HTTP calls and per-person sign-in as not in this change
-- [TD-01M7GNXW0G06QBAFF5J2BCVY8C](TD-01M7GNXW0G06QBAFF5J2BCVY8C.md) (gap, medium): Gates ran on Node 26, not Node 25, and connector-zendesk coverage fails on Node 26 (also on main)
 - [TD-01M7GM4D6T41KXPF1BPPAGWH0D](TD-01M7GM4D6T41KXPF1BPPAGWH0D.md) (follow-up, medium): Registering a webhook and its events with the vendor is a manual step
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0S](TD-01M7HQ1A2B3C4D5E6F7G8H9J0S.md) (gap, low): A Postgres write statement with no parameters goes over the simple protocol
 - [TD-01M7GD696R09DGAPC0SNTG4BJ6](TD-01M7GD696R09DGAPC0SNTG4BJ6.md) (follow-up, medium): Mistral prices and the tracing page's image versions need a check against the live pages
@@ -111,12 +110,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 108 open, 91 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 107 open, 92 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 21   |
+| medium   | 20   |
 | low      | 87   |
 
 ## Re-rated as features
