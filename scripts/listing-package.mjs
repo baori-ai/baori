@@ -54,3 +54,17 @@ export const workspaceConnectors = () =>
 
 export const workspaceFolder = (name) =>
   workspaceConnectors().find((folder) => readJson(join(folder, 'package.json')).name === name)
+
+export const canonical = (value) =>
+  JSON.stringify(value, (_, inner) =>
+    inner !== null && typeof inner === 'object' && !Array.isArray(inner)
+      ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : inner,
+  )
+
+export function sameRelease(folder, name, version) {
+  const manifest = readJson(join(folder, 'package.json'))
+  if (manifest.name === name && (version === undefined || manifest.version === version))
+    return undefined
+  return `the package is ${manifest.name}@${manifest.version}, not ${name}@${version}`
+}

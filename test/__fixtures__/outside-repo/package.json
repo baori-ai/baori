@@ -1,0 +1,85 @@
+{
+  "name": "@acme/baori-connector-notes",
+  "version": "0.1.0",
+  "description": "A notes connector for Baori, built outside the Baori repository: its tools, its hosts and its fake, as data.",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@baori/contract": "0.1.0"
+  },
+  "devDependencies": {
+    "baori": "0.1.0"
+  },
+  "baori": {
+    "driver": "notes",
+    "kind": "connector",
+    "env": [
+      "NOTES_API_KEY"
+    ],
+    "hosts": [
+      "api.notes.example"
+    ],
+    "scopes": [
+      "notes:read",
+      "notes:write"
+    ],
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "version": "2026-01-01",
+    "encoding": "json",
+    "suite": 4,
+    "baori": ">=0.1.0",
+    "tools": {
+      "get-note": {
+        "operation": "getNote",
+        "access": "read",
+        "scopes": [
+          "notes:read"
+        ],
+        "required": [
+          "id"
+        ],
+        "fields": {
+          "id": "public",
+          "text": "personal"
+        }
+      },
+      "add-note": {
+        "operation": "addNote",
+        "access": "write",
+        "scopes": [
+          "notes:write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "id": "public",
+          "text": "personal"
+        }
+      }
+    }
+  }
+}
