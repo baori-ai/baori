@@ -20,7 +20,7 @@ export const StageFrame = ({ model }: StageFrameProps): ReactElement | null => {
   }
   return (
     <>
-      <div className="stage-scrim" aria-hidden="true" />
+      <div className="stage-scrim" aria-hidden="true" data-scrim="yes" />
       <div className="stage-card stage-frame" data-stage-card={spot.kind}>
         {spot.kind === 'title' ? (
           <TitleCard frame={reel.frame} waiting={story.waiting === true} onPlay={play} />

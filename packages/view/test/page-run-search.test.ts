@@ -51,7 +51,7 @@ const opened = async (): Promise<{ page: Page; guard: FakeGuard }> => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(10_000)
   await page.goto(guard.url)
-  await page.locator('.diagram').waitFor()
+  await page.getByRole('group', { name: 'The living diagram of this agent' }).waitFor()
   return { page, guard }
 }
 
@@ -82,7 +82,7 @@ void test('AC-31: the filters are reached by keyboard in order, each with a visi
   const open = await opened()
   const { page } = open
   try {
-    await page.locator('#search-agent').focus()
+    await page.getByRole('combobox', { name: 'Agent', exact: true }).focus()
     const reached: string[] = []
     for (let at = 0; at < 4; at += 1) {
       reached.push(
@@ -113,13 +113,13 @@ void test('AC-32: the next page keeps the filters and the scroll, and a filter c
     await expect(rows).toHaveCount(100)
     const more = page.getByRole('button', { name: 'More runs' })
     await more.scrollIntoViewIfNeeded()
-    const rail = page.locator('.rail')
+    const rail = page.getByRole('navigation', { name: 'Agents and runs' })
     const before = await rail.evaluate((element) => element.scrollTop)
     await more.click()
     await expect(rows).toHaveCount(150)
     assert.ok((await rail.evaluate((element) => element.scrollTop)) >= before)
     assert.match(page.url(), /code=output_invalid/u)
-    await page.locator('#search-status').selectOption('failed')
+    await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('failed')
     await expect(rows).toHaveCount(100)
   } finally {
     await closing(open)

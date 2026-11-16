@@ -58,10 +58,13 @@ void test('AC-27: hostile strings stay inert text and no run data lands in stora
         input: HOSTILE,
       }),
     )
-    await page.locator('.panel').waitFor()
-    assert.equal(await page.locator('.panel img, .main img').count(), 0)
+    await page.getByRole('complementary', { name: 'Step detail' }).waitFor()
+    assert.equal(await page.locator('img').count(), 0)
     assert.equal(await page.evaluate(() => (globalThis as { hacked?: number }).hacked), undefined)
-    assert.match((await page.locator('.panel').textContent()) ?? '', /<script>/)
+    assert.match(
+      (await page.getByRole('complementary', { name: 'Step detail' }).textContent()) ?? '',
+      /<script>/,
+    )
     assert.deepEqual(
       await page.evaluate(() => [localStorage.length, Object.keys(sessionStorage)]),
       [0, ['baori.answerer']],
@@ -82,14 +85,14 @@ void test('AC-28: a dropped stream stops the clock and the pulse, says so once, 
     runs: [{ ...heldRow, state: 'running', pendingApprovals: 0 }],
   })
   try {
-    await page.locator('.pulse').waitFor({ state: 'attached' })
+    await page.locator('[data-pulse]').waitFor({ state: 'attached' })
     guard.drop()
-    await page.locator('.notice').waitFor()
+    await page.locator('[data-notice]').waitFor()
     assert.match(
-      (await page.locator('.main').textContent()) ?? '',
+      (await page.getByRole('main').textContent()) ?? '',
       /The stream of this run dropped/,
     )
-    assert.equal(await page.locator('.pulse').count(), 0)
+    assert.equal(await page.locator('[data-pulse]').count(), 0)
     await page.waitForFunction(
       () => document.querySelector('.main')?.textContent.includes('dropped') === false,
     )
@@ -113,7 +116,7 @@ void test('AC-28: a dropped stream stops the clock and the pulse, says so once, 
 void test('AC-29: a reload with a held run rebuilds the same state, the card is reachable and no run starts', async () => {
   const { page, guard, done } = await holdOpen(browser)
   try {
-    await page.locator('#change-amount').fill('100')
+    await page.getByLabel('Change amount').fill('100')
     await page.reload()
     await page.locator('[data-card="approval"]').waitFor()
     assert.equal(
@@ -121,7 +124,7 @@ void test('AC-29: a reload with a held run rebuilds the same state, the card is 
       'idle',
     )
     assert.equal(startedRuns(guard), 0)
-    assert.equal(await page.inputValue('#change-amount'), '140')
+    assert.equal(await page.getByLabel('Change amount').inputValue(), '140')
   } finally {
     await done()
   }

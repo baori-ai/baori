@@ -52,7 +52,7 @@ export const StageApproval = ({ model }: StageApprovalProps): ReactElement | nul
       : reel.beats[index]?.stamps.at(-1)?.text
   return (
     <>
-      <div className="stage-scrim" aria-hidden="true" />
+      <div className="stage-scrim" aria-hidden="true" data-scrim="yes" />
       <div className="stage-card" data-stage-card={spot.kind}>
         {cardOf(model, spot.focus, index)}
         {stamp === undefined ? null : <CardStamp key={`${String(index)}-${stamp}`} text={stamp} />}
