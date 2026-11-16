@@ -42,7 +42,8 @@ export async function sandboxedFindings(folder: string, limitMs = 60_000): Promi
   try {
     const request = { folder: realpathSync(folder) }
     const allowance = sandboxAllowance(folder)
-    const stdout = await runSealed({ root: folder, entry, request, limitMs, allowance })
+    const sealed = { root: folder, entry, request, limitMs, allowance, measured: false }
+    const stdout = await runSealed(sealed)
     return JSON.parse(stdout) as Finding[]
   } catch (error) {
     return stopped(folder, error)

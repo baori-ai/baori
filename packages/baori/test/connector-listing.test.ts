@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -84,6 +84,15 @@ void test('AC-6: the content hash follows every shipped file, and nothing the pa
   const listing = join(folder, 'package.json')
   writeFileSync(listing, JSON.stringify({ name: 'x', files: ['fake.js', 'gone.js'] }))
   assert.match(contentHash(folder), /^sha256:[0-9a-f]{64}$/u)
+  mkdirSync(join(folder, 'lib/node_modules'), { recursive: true })
+  writeFileSync(join(folder, 'lib/a.js'), 'a')
+  writeFileSync(join(folder, 'lib/node_modules/b.js'), 'b')
+  writeFileSync(listing, JSON.stringify({ name: 'x', files: ['lib'] }))
+  const withLib = contentHash(folder)
+  writeFileSync(join(folder, 'lib/node_modules/b.js'), 'changed')
+  assert.equal(contentHash(folder), withLib)
+  writeFileSync(join(folder, 'lib/a.js'), 'changed')
+  assert.notEqual(contentHash(folder), withLib)
 })
 
 void test('AC-8: a name outside the naming rules or in the @baori scope from outside is refused before any suite run', () => {

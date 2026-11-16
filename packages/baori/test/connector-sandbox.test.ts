@@ -38,6 +38,7 @@ const escapes: readonly (readonly [string, string])[] = [
   ['reads outside its folder', "(await import('node:fs')).readFileSync('/etc/hosts')"],
   ['writes a file', `(await import('node:fs')).writeFileSync(${JSON.stringify(planted)}, 'x')`],
   ['starts a child process', "(await import('node:child_process')).execFileSync('true')"],
+  ['opens the inspector', "(await import('node:inspector')).open(0)"],
 ]
 
 for (const [what, body] of escapes) {

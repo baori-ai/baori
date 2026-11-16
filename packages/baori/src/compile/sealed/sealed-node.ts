@@ -22,6 +22,8 @@ export interface SealedRun {
   readonly limitMs: number
   /** The folders it may read, when narrower than the project, the framework and the packages. */
   readonly allowance?: readonly string[]
+  /** False for a child that runs code from outside, which gets no inspector and reports no coverage. */
+  readonly measured?: boolean
 }
 
 /**
@@ -32,7 +34,7 @@ export async function runSealed(sealed: SealedRun): Promise<string> {
   const args = [
     '--permission',
     '--no-experimental-sqlite',
-    ...coverageFlags(besideEvaluate('coverage-hook')),
+    ...(sealed.measured === false ? [] : coverageFlags(besideEvaluate('coverage-hook'))),
     ...(sealed.allowance ?? readAllowance(sealed.root)).map((dir) => `--allow-fs-read=${dir}`),
     '--import',
     besideEvaluate('resolve-hook'),
