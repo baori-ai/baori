@@ -11,6 +11,7 @@ import { readPin } from '../src/connectors/mcp/pin-file.js'
 import {
   mcpPackageConnection,
   mcpPackagesOf,
+  withPackageClasses,
   packageAnswers,
   packageListing,
 } from '../src/connectors/package/package-mcp.js'
@@ -130,6 +131,10 @@ void test('AC-14: with no pin committed yet the committed tools come from the in
     (root) => {
       const tools = committedTools(root, connections, () => undefined)
       assert.ok(JSON.stringify(tools).includes('issues/search-issues'))
+      const search = JSON.stringify(tools.tools['issues/search-issues']?.input)
+      assert.match(search, /"query":\{[^}]*"dataClass":"internal"/u)
+      const other = withPackageClasses([['x/y', { connection: 'x' } as never]], connections, [pack])
+      assert.deepEqual(other[0]?.[1], { connection: 'x' })
       return Promise.resolve()
     },
   ))
