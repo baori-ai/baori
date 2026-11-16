@@ -1,5 +1,4 @@
 <!-- paqad:tech-debt:start -->
-
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0T](TD-01M7HQ1A2B3C4D5E6F7G8H9J0T.md) (debt, low): The connectors page still lists live HTTP calls and per-person sign-in as not in this change
 - [TD-01M7GNXW0G06QBAFF5J2BCVY8C](TD-01M7GNXW0G06QBAFF5J2BCVY8C.md) (gap, medium): Gates ran on Node 26, not Node 25, and connector-zendesk coverage fails on Node 26 (also on main)
 - [TD-01M7GM4D6T41KXPF1BPPAGWH0D](TD-01M7GM4D6T41KXPF1BPPAGWH0D.md) (follow-up, medium): Registering a webhook and its events with the vendor is a manual step
@@ -106,7 +105,6 @@
 - [TD-01M6HPC7MPSDYMKKRAXAC8NJTJ](TD-01M6HPC7MPSDYMKKRAXAC8NJTJ.md) (gap, low): events.json does not declare by on write.reconciled or unverified names
 - [TD-01M6HPC74EAFP5MTPM8XJMKA34](TD-01M6HPC74EAFP5MTPM8XJMKA34.md) (bug, low): Approvals of ended runs stay answerable; events after RUN_FINISHED keep the stream open
 - [TD-01M6HPC6M2YEGW0RZM54FD4EV3](TD-01M6HPC6M2YEGW0RZM54FD4EV3.md) (bug, medium): POST /api/events blocks behind any run being driven
-
 <!-- paqad:tech-debt:end -->
 
 ## Counts

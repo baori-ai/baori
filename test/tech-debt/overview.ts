@@ -66,9 +66,7 @@ export function overviewOf(all: readonly Debt[]): string {
   ])
   return [
     '<!-- paqad:tech-debt:start -->',
-    '',
     ...open.map(line),
-    '',
     '<!-- paqad:tech-debt:end -->',
     '',
     '## Counts',
