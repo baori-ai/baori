@@ -32,9 +32,9 @@ void test('the full fixture flow compiles to a plan checkPlan accepts', async ()
 })
 
 void test('compiling twice or with the classes reordered gives the same bytes (AC-3)', async () => {
-  const first = text(await compile('flows/order-a.ts', 'Pair'))
-  const second = text(await compile('flows/order-a.ts', 'Pair'))
-  const reordered = text(await compile('flows/order-b.ts', 'Pair'))
+  const first = text(await compile('flows/order/order-a.ts', 'Pair'))
+  const second = text(await compile('flows/order/order-a.ts', 'Pair'))
+  const reordered = text(await compile('flows/order/order-b.ts', 'Pair'))
   assert.equal(second, first)
   assert.equal(reordered, first)
 })

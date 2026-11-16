@@ -8,7 +8,7 @@ export class RecentRefunds extends Tool {
   static readonly connection = 'shop'
   readonly key = 'history'
   readonly title = 'Count recent refunds'
-  readonly input = z.object({ customerId: z.string() })
+  readonly input = z.strictObject({ customerId: z.string() })
   readonly output = z.object({ count: z.number(), total: z.number() })
 
   run({ customerId }: In<this>): Promise<{ count: number; total: number }> {

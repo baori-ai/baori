@@ -9,7 +9,10 @@ import { RecentRefunds } from '../../tools/RecentRefunds.js'
 export default class FraudCheck extends Agent {
   readonly key = 'fraud'
   readonly title = 'Check for fraud'
-  readonly input = z.object({ customerId: z.string().meta({ trusted: true }), total: z.number() })
+  readonly input = z.strictObject({
+    customerId: z.string().meta({ trusted: true }),
+    total: z.number(),
+  })
   readonly output = Verdict
 
   flow(): AgentFlow {

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { Tool } from '../../../../../src/index.js'
 
 export class KeepsIt extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = z.object({ kept: z.boolean() })
 
   override run(): { kept: boolean } {

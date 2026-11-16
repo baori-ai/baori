@@ -6,7 +6,7 @@ export class ClassifyTicket extends AiStep {
   readonly key = 'type'
   readonly title = 'Classify the ticket'
   readonly prompt = 'prompts/classify-ticket.md'
-  readonly input = z.object({
+  readonly input = z.strictObject({
     subject: z.string(),
     body: z.string().meta({ dataClass: 'personal' }),
   })

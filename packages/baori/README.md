@@ -19,7 +19,7 @@ import { Agent, Tool, type AgentFlow, type In } from 'baori'
 
 export class LookupOrder extends Tool {
   readonly key = 'order'
-  readonly input = z.object({ orderId: z.string() })
+  readonly input = z.strictObject({ orderId: z.string() })
   readonly output = z.object({ id: z.string(), total: z.number() })
 
   run({ orderId }: In<this>): { id: string; total: number } {
@@ -28,7 +28,7 @@ export class LookupOrder extends Tool {
 }
 
 export default class OrderStatus extends Agent {
-  readonly input = z.object({ orderId: z.string() })
+  readonly input = z.strictObject({ orderId: z.string() })
   readonly output = z.object({ total: z.number() })
 
   flow(): AgentFlow {

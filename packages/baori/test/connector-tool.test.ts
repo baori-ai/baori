@@ -99,7 +99,7 @@ void test('AC-52: Tool.fake takes tool() and registers the fake under the grant 
 const flow = (name: string, read: string): string =>
   `import { z } from 'zod'\nimport { Agent, tool, type AgentFlow } from 'baori'\n\n` +
   'export default class Ticket extends Agent {\n' +
-  '  override readonly input = z.object({ query: z.string() })\n' +
+  '  override readonly input = z.strictObject({ query: z.string() })\n' +
   '  override readonly output = z.object({ first: z.string() })\n' +
   '  override flow(): AgentFlow {\n' +
   `    return this.step(tool('${name}')).output((c) => ({ first: ${read} }))\n  }\n}\n`
