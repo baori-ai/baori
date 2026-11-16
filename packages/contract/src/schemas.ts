@@ -11,6 +11,7 @@ export const schemas: {
   readonly pinned: Record<string, unknown>
   readonly recorded: Record<string, unknown>
   readonly connector: Record<string, unknown>
+  readonly verified: Record<string, unknown>
   readonly plan: Record<string, unknown>
   readonly agent: Record<string, unknown>
   readonly events: Record<string, unknown>
@@ -48,6 +49,7 @@ export const schemaIds = {
   pinned: 'https://baori.ai/schema/pinned.json',
   recorded: 'https://baori.ai/schema/recorded.json',
   connector: 'https://baori.ai/schema/connector.json',
+  verified: 'https://baori.ai/schema/verified.json',
   memoryDriver: 'https://baori.ai/schema/memory-driver.json',
   passage: 'https://baori.ai/schema/passage.json',
   knowledgeDriver: 'https://baori.ai/schema/knowledge-driver.json',
