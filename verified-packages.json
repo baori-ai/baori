@@ -62,6 +62,52 @@
       }
     },
     {
+      "name": "@baori/connector-gohighlevel",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:4b3e9289c09dcf0d930403a9d46b155a92819cfd4377e5a27092104735b8f8bf",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["services.leadconnectorhq.com"],
+      "scopes": ["contacts.readonly", "contacts.write", "opportunities.readonly"],
+      "tools": {
+        "add-tags": {
+          "access": "write",
+          "scopes": ["contacts.write"]
+        },
+        "create-contact": {
+          "access": "write",
+          "scopes": ["contacts.write"]
+        },
+        "create-note": {
+          "access": "write",
+          "scopes": ["contacts.write"]
+        },
+        "get-contact": {
+          "access": "read",
+          "scopes": ["contacts.readonly"]
+        },
+        "get-opportunity": {
+          "access": "read",
+          "scopes": ["opportunities.readonly"]
+        },
+        "search-contacts": {
+          "access": "read",
+          "scopes": ["contacts.readonly"]
+        },
+        "search-opportunities": {
+          "access": "read",
+          "scopes": ["opportunities.readonly"]
+        },
+        "update-contact": {
+          "access": "write",
+          "scopes": ["contacts.write"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-google-drive",
       "version": "0.1.0",
       "source": {

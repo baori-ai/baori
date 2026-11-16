@@ -191,6 +191,7 @@ modules:
       - packages/connector-zendesk
       - packages/connector-hubspot
       - packages/connector-intercom
+      - packages/connector-gohighlevel
       - packages/connector-google-workspace
       - packages/connector-github
       - packages/connector-email
@@ -218,6 +219,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-intercom
+      - name: GoHighLevel
+        slug: gohighlevel
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-gohighlevel
       - name: Google Workspace
         slug: google-workspace
         auto_update_feature_name: false
