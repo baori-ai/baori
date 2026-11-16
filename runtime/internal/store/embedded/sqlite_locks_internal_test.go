@@ -58,10 +58,11 @@ func TestAC6TheStoreDSNBeginsImmediateWithABusyTimeoutSoTwoWritersBothSucceed(t 
 	if _, err := first.ExecContext(ctx, `CREATE TABLE notes (n INTEGER)`); err != nil {
 		t.Fatal(err)
 	}
-	done := make(chan error, 1)
-	go func() { done <- write(ctx, first, 200*time.Millisecond) }()
-	time.Sleep(50 * time.Millisecond)
-	if err := write(ctx, second, 0); err != nil {
+	holding, release, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+	go func() { done <- write(ctx, first, holding, release) }()
+	<-holding
+	time.AfterFunc(200*time.Millisecond, func() { close(release) })
+	if err := write(ctx, second, make(chan struct{}), closed()); err != nil {
 		t.Fatalf("the second writer gave %v", err)
 	}
 	if err := <-done; err != nil {
@@ -69,9 +70,16 @@ func TestAC6TheStoreDSNBeginsImmediateWithABusyTimeoutSoTwoWritersBothSucceed(t 
 	}
 }
 
-// write reads the row count in a transaction, waits, then writes it back, so a second writer starting in the pause
-// finds the first holding the file.
-func write(ctx context.Context, db *sql.DB, pause time.Duration) error {
+// closed is a channel already closed, for a writer that need not wait.
+func closed() chan struct{} {
+	c := make(chan struct{})
+	close(c)
+	return c
+}
+
+// write reads the row count in a transaction, tells holding, waits for release, then writes the count back, so a second
+// writer started after holding finds the first holding the file.
+func write(ctx context.Context, db *sql.DB, holding chan<- struct{}, release <-chan struct{}) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -81,7 +89,8 @@ func write(ctx context.Context, db *sql.DB, pause time.Duration) error {
 		_ = tx.Rollback()
 		return err
 	}
-	time.Sleep(pause)
+	close(holding)
+	<-release
 	if _, err := tx.ExecContext(ctx, `INSERT INTO notes VALUES (?)`, n); err != nil {
 		_ = tx.Rollback()
 		return err
