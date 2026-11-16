@@ -61,9 +61,7 @@
   "$defs": {
     "passageSource": {
       "type": "object",
-      "required": [
-        "name"
-      ],
+      "required": ["name"],
       "additionalProperties": false,
       "description": "Where the document came from. A source with no link is shown as plain text, never as an empty link.",
       "properties": {

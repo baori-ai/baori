@@ -46,11 +46,11 @@ The build and `baori doctor` read it from the project's dependencies without run
 
 ## The three drivers
 
-| Driver | Adapter | Metadata | Connection settings |
-| --- | --- | --- | --- |
-| `anthropic` | `runtime/internal/models/anthropic`, the Messages API with a forced tool call and prompt caching | `@baori/model-anthropic` | `key` from `ANTHROPIC_API_KEY` |
-| `openai` | `runtime/internal/models/openai`, Chat Completions with a forced function call | `@baori/model-openai` | `key` from `OPENAI_API_KEY` |
-| `local` | `runtime/internal/models/local`, the OpenAI-compatible `/v1/chat/completions` on this machine | `@baori/model-local` | `url` from `LOCAL_MODEL_URL`, and an optional `key` |
+| Driver      | Adapter                                                                                          | Metadata                 | Connection settings                                 |
+| ----------- | ------------------------------------------------------------------------------------------------ | ------------------------ | --------------------------------------------------- |
+| `anthropic` | `runtime/internal/models/anthropic`, the Messages API with a forced tool call and prompt caching | `@baori/model-anthropic` | `key` from `ANTHROPIC_API_KEY`                      |
+| `openai`    | `runtime/internal/models/openai`, Chat Completions with a forced function call                   | `@baori/model-openai`    | `key` from `OPENAI_API_KEY`                         |
+| `local`     | `runtime/internal/models/local`, the OpenAI-compatible `/v1/chat/completions` on this machine    | `@baori/model-local`     | `url` from `LOCAL_MODEL_URL`, and an optional `key` |
 
 The OpenAI and local adapters share `runtime/internal/models/chat`, which names no host: each adapter gives it the one address it calls. The OpenAI host is fixed in its adapter. The local address must be http or https on localhost, 127.0.0.1 or ::1, checked when the guard starts; an address that carries a user or password is refused and shown without it, and no Authorization header is sent unless the connection names a key. The local driver pins no ids: the owner lists them in `config/models.ts`, its price is zero, and a server that reports no usage counts each call's most input and output tokens as an estimate. A metadata package may declare `open` for a driver whose ids the owner lists, `url` for an address setting, and `prices` with the page its prices come from and the day they were checked.
 
@@ -60,9 +60,9 @@ A memory driver and a knowledge driver are simple storage. Every rule lives in t
 
 ## The two wires
 
-| Wire | Calls | Go types |
-| --- | --- | --- |
-| `memory: 1` | `get`, `putIfVersion`, `delete`, `deleteSubject`, `listSubject`, `scanExpired`, `count` | `runtime/internal/memory/wire` |
+| Wire           | Calls                                                                                                                                             | Go types                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `memory: 1`    | `get`, `putIfVersion`, `delete`, `deleteSubject`, `listSubject`, `scanExpired`, `count`                                                           | `runtime/internal/memory/wire`    |
 | `knowledge: 1` | `storeDocument`, `deleteDocument`, `deleteSubject`, `searchWords`, `searchMeaning` (only for a driver that declares it), `listDocuments`, `count` | `runtime/internal/knowledge/wire` |
 
 Both are versioned in `@baori/contract` and checked by a conformance suite that tests the wire: `runtime/internal/memory/conformance` and `runtime/internal/knowledge/conformance`. A driver is done when its suite passes against it.

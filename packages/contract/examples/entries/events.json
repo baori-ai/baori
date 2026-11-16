@@ -39,10 +39,7 @@
         "on": {
           "contact.creation": {
             "type": "object",
-            "required": [
-              "eventId",
-              "objectId"
-            ],
+            "required": ["eventId", "objectId"],
             "properties": {
               "eventId": {
                 "type": "integer"
@@ -54,10 +51,7 @@
           },
           "contact.propertyChange": {
             "type": "object",
-            "required": [
-              "eventId",
-              "objectId"
-            ],
+            "required": ["eventId", "objectId"],
             "properties": {
               "eventId": {
                 "type": "integer"
@@ -108,10 +102,7 @@
         "on": {
           "contact.creation": {
             "type": "object",
-            "required": [
-              "eventId",
-              "objectId"
-            ],
+            "required": ["eventId", "objectId"],
             "properties": {
               "eventId": {
                 "type": "integer"
@@ -187,10 +178,7 @@
         "on": {
           "ticket.created": {
             "type": "object",
-            "required": [
-              "id",
-              "detail"
-            ],
+            "required": ["id", "detail"],
             "properties": {
               "id": {
                 "type": "string"

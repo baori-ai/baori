@@ -4,16 +4,16 @@ Designed with the owner on 11 and 12 November 2026. This is the specification th
 
 **Status: agreed.** Every part below is ruled by the owner. The summary is in `docs/design/decisions-47-51.md`; where the two differ, this page is right.
 
-| Part | State |
-| --- | --- |
-| Memory, part 1: the shape and the rules | Ruled 11 Nov 2026, 23:26 ("All agreed"). Decision 47 |
-| Memory, part 2: the grant, retention, the plan, events and the view, the fake, the conformance suite | Ruled 12 Nov 2026, 10:48 to 10:56. Part of decision 47 |
-| Knowledge contract | Ruled 12 Nov 2026, 12:26 to 13:56 (section 6: nine questions and a closing block). Decision 48 |
-| Open picks: helpdesk, CRM, Mistral | Ruled 12 Nov 2026 (section 7). Decisions 49 and 50 |
-| Carried items from the stress tests | Ruled 12 Nov 2026, 13:57 (section 3) |
-| Acceptance demos | Ruled 12 Nov 2026, 14:06 (section 8). Decision 51 |
-| Open lines after the session | Section 9 |
-| The build runs that follow | Section 10 |
+| Part                                                                                                 | State                                                                                          |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Memory, part 1: the shape and the rules                                                              | Ruled 11 Nov 2026, 23:26 ("All agreed"). Decision 47                                           |
+| Memory, part 2: the grant, retention, the plan, events and the view, the fake, the conformance suite | Ruled 12 Nov 2026, 10:48 to 10:56. Part of decision 47                                         |
+| Knowledge contract                                                                                   | Ruled 12 Nov 2026, 12:26 to 13:56 (section 6: nine questions and a closing block). Decision 48 |
+| Open picks: helpdesk, CRM, Mistral                                                                   | Ruled 12 Nov 2026 (section 7). Decisions 49 and 50                                             |
+| Carried items from the stress tests                                                                  | Ruled 12 Nov 2026, 13:57 (section 3)                                                           |
+| Acceptance demos                                                                                     | Ruled 12 Nov 2026, 14:06 (section 8). Decision 51                                              |
+| Open lines after the session                                                                         | Section 9                                                                                      |
+| The build runs that follow                                                                           | Section 10                                                                                     |
 
 **Related pages:** `docs/design/learning-loop.md` holds the learning loop, a concept that is not scheduled; these contracts reserve its hooks. `docs/launch-scope.md` holds the ten launch items this design belongs to (L4 and L6, and the picks for L1 and L2). The stress tests and the competitor research behind this design are kept in the design project, not in this repository.
 
@@ -89,12 +89,12 @@ Read aloud: "Recall the customer notes about this ticket's customer. Classify th
 
 ### The four rulings that reach beyond memory
 
-| # | Ruling | What it changes |
-| --- | --- | --- |
-| A | **Fields of the run input carry trust.** Free text is untrusted. Ids, numbers and fixed choices are trusted | The guard treats all input as trusted today (`runtime/internal/engine/run.go`). This also settles the open line "who sets the data class on incoming data" for trust |
-| B | **Only trusted values may name the subject.** The guard refuses a `.about()` that reads anything else, with a sentence | A customer cannot ask for someone else's notes |
-| C | **The guard encrypts personal fields before storing them** | No driver or hosted store sees them in clear. If the guard's key is lost, those fields are gone |
-| D | **Decision 46 is amended:** `c.actor` is one possible subject, not the default | The actor is an API key, the scheduler or the dev key today, not a person |
+| #   | Ruling                                                                                                                 | What it changes                                                                                                                                                      |
+| --- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A   | **Fields of the run input carry trust.** Free text is untrusted. Ids, numbers and fixed choices are trusted            | The guard treats all input as trusted today (`runtime/internal/engine/run.go`). This also settles the open line "who sets the data class on incoming data" for trust |
+| B   | **Only trusted values may name the subject.** The guard refuses a `.about()` that reads anything else, with a sentence | A customer cannot ask for someone else's notes                                                                                                                       |
+| C   | **The guard encrypts personal fields before storing them**                                                             | No driver or hosted store sees them in clear. If the guard's key is lost, those fields are gone                                                                      |
+| D   | **Decision 46 is amended:** `c.actor` is one possible subject, not the default                                         | The actor is an API key, the scheduler or the dev key today, not a person                                                                                            |
 
 ---
 
@@ -276,11 +276,7 @@ The property name `from` and the command name were ruled in section 6.9. Moving 
 
 ```ts
 export class Policies extends Knowledge {
-  from = [
-    'knowledge/policies',
-    drive.folder('Policies'),
-    notion.database('Help articles'),
-  ]
+  from = ['knowledge/policies', drive.folder('Policies'), notion.database('Help articles')]
 }
 ```
 
@@ -365,10 +361,7 @@ Not chosen: a model shaping every search by default (a model call per search, it
 ```ts
 export class Policies extends Knowledge {
   dataClass = 'public'
-  from = [
-    notion.database('Help articles'),
-    folder('knowledge/policies').as('internal'),
-  ]
+  from = [notion.database('Help articles'), folder('knowledge/policies').as('internal')]
 }
 ```
 
@@ -595,21 +588,21 @@ The open lines of the launch scope and of the decisions log were swept at the en
 
 **Settled in the design session**
 
-| Open line | Where it stood | Now |
-| --- | --- | --- |
+| Open line                                            | Where it stood                  | Now                    |
+| ---------------------------------------------------- | ------------------------------- | ---------------------- |
 | The shape of the memory and knowledge contracts (L4) | Launch scope, "still to settle" | Ruled: sections 1 to 6 |
-| Which helpdesk and which CRM (L1) | Launch scope | Section 7.1 and 7.2 |
-| A driver for hosted OpenAI-format services (L2) | Launch scope | Section 7.3 |
-| Memory and knowledge as a missing piece | Decision 36, item 10 | Ruled as contracts |
+| Which helpdesk and which CRM (L1)                    | Launch scope                    | Section 7.1 and 7.2    |
+| A driver for hosted OpenAI-format services (L2)      | Launch scope                    | Section 7.3            |
+| Memory and knowledge as a missing piece              | Decision 36, item 10            | Ruled as contracts     |
 
 **Partly answered**
 
-| Open line | What is answered | What stays open |
-| --- | --- | --- |
-| GDPR retention and erasure (R2) | Memory: one year for personal fields, an erase command that reaches run history and knowledge, a "do not remember" marker | Retention of ordinary run records |
-| Who sets the data class on incoming data (decision 17) | Trust per input field (ruling A), and the data class of knowledge (section 6.7) | The data class of what arrives through webhooks |
-| Multi-tenancy (after launch) | The tenant is in every key, one fixed value per installation (rule 6) | The feature itself |
-| How production samples become eval cases (decision 35) | The learning loop touches it | Open in `docs/design/learning-loop.md` |
+| Open line                                              | What is answered                                                                                                          | What stays open                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| GDPR retention and erasure (R2)                        | Memory: one year for personal fields, an erase command that reaches run history and knowledge, a "do not remember" marker | Retention of ordinary run records               |
+| Who sets the data class on incoming data (decision 17) | Trust per input field (ruling A), and the data class of knowledge (section 6.7)                                           | The data class of what arrives through webhooks |
+| Multi-tenancy (after launch)                           | The tenant is in every key, one fixed value per installation (rule 6)                                                     | The feature itself                              |
+| How production samples become eval cases (decision 35) | The learning loop touches it                                                                                              | Open in `docs/design/learning-loop.md`          |
 
 **New open lines from the design session**
 

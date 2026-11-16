@@ -1,84 +1,1095 @@
 [
-{"actor":{"kind":"none"},"agent":"refund","mode":"fakes","runId":"run_00000000000000000000000002","threadId":"thread_00000000000000000000000001","type":"RUN_STARTED","version":"1.0.0"},
-{"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"customerNotes","kind":"memory","path":"customerNotes","title":"Recall customer notes"},"stepName":"customerNotes","type":"STEP_STARTED"},
-{"name":"memory.recalled","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"defaults":true,"fields":["contacts"],"keepDays":365,"memory":"customer-notes","step":{"id":"customerNotes","kind":"memory","path":"customerNotes","title":"Recall customer notes"},"store":"fake","subjectDigest":"hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c","subjectKind":"customer","verb":"recall"}},
-{"output":{"contacts":0},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"customerNotes","kind":"memory","path":"customerNotes","title":"Recall customer notes"},"stepName":"customerNotes","type":"STEP_FINISHED"},
-{"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"policies","kind":"knowledge","path":"policies","title":"Search policies"},"stepName":"policies","type":"STEP_STARTED"},
-{"name":"knowledge.synced","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"documents":5,"passages":7,"removed":0,"set":"policies","unstructured":0}},
-{"name":"knowledge.searched","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"budgetKb":2,"passages":[],"search":"words","set":"policies","step":{"id":"policies","kind":"knowledge","path":"policies","title":"Search policies"},"store":"fake"}},
-{"output":[],"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"policies","kind":"knowledge","path":"policies","title":"Search policies"},"stepName":"policies","type":"STEP_FINISHED","untrusted":true},
-{"input":{"body":"b","subject":"s"},"reads":["input.subject","input.body"],"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"type","kind":"ai","path":"type","title":"Classify the ticket"},"stepName":"type","type":"STEP_STARTED"},
-{"cost":{"money":{"amount":0.0004,"currency":"EUR"},"tokensIn":310,"tokensOut":12},"output":"refund","runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"type","kind":"ai","path":"type","title":"Classify the ticket"},"stepName":"type","type":"STEP_FINISHED","untrusted":true},
-{"name":"cost.updated","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"budget":{"money":{"amount":0.05,"currency":"EUR"},"steps":20,"time":"2d"},"runTotal":{"money":{"amount":0.0004,"currency":"EUR"},"tokensIn":310,"tokensOut":12},"step":{"id":"type","kind":"ai","path":"type","title":"Classify the ticket"},"stepCost":{"money":{"amount":0.0004,"currency":"EUR"},"tokensIn":310,"tokensOut":12}}},
-{"reads":["type"],"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"unlessType","kind":"gate","path":"unlessType","title":"Stop unless type is refund, otherwise hand it to support"},"stepName":"unlessType","type":"STEP_STARTED"},
-{"output":{"passed":true},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"unlessType","kind":"gate","path":"unlessType","title":"Stop unless type is refund, otherwise hand it to support"},"stepName":"unlessType","type":"STEP_FINISHED","untrusted":true},
-{"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"lookups","kind":"parallel","path":"lookups","title":"Look up the order and customer, if you can"},"stepName":"lookups","type":"STEP_STARTED"},
-{"access":"read","runId":"run_00000000000000000000000002","service":"shop","step":{"id":"customer","kind":"tool","path":"lookups.customer","title":"Look up the customer, if you can"},"toolCallId":"lookups.customer#1","toolCallName":"lookup-customer","type":"TOOL_CALL_START"},
-{"access":"read","runId":"run_00000000000000000000000002","service":"shop","step":{"id":"order","kind":"tool","path":"lookups.order","title":"Look up the order"},"toolCallId":"lookups.order#1","toolCallName":"lookup-order","type":"TOOL_CALL_START"},
-{"content":"{\"currency\":\"EUR\",\"id\":\"1042\",\"status\":\"delivered\",\"total\":1200}","role":"tool","runId":"run_00000000000000000000000002","toolCallId":"lookups.order#1","type":"TOOL_CALL_RESULT"},
-{"content":"{\"email\":\"n@x.example\",\"id\":\"hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c\",\"name\":\"Nadia\",\"since\":\"2023\"}","role":"tool","runId":"run_00000000000000000000000002","toolCallId":"lookups.customer#1","type":"TOOL_CALL_RESULT"},
-{"delta":"{\"customerId\":\"hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c\"}","runId":"run_00000000000000000000000002","toolCallId":"lookups.customer#1","type":"TOOL_CALL_ARGS"},
-{"delta":"{\"orderId\":\"1042\"}","runId":"run_00000000000000000000000002","toolCallId":"lookups.order#1","type":"TOOL_CALL_ARGS"},
-{"input":{"customerId":"hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c"},"reads":["input.customerId"],"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"customer","kind":"tool","path":"lookups.customer","title":"Look up the customer, if you can"},"stepName":"lookups.customer","type":"STEP_STARTED"},
-{"input":{"orderId":"1042"},"reads":["input.orderId"],"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"order","kind":"tool","path":"lookups.order","title":"Look up the order"},"stepName":"lookups.order","type":"STEP_STARTED"},
-{"output":{"currency":"EUR","id":"1042","status":"delivered","total":1200},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"order","kind":"tool","path":"lookups.order","title":"Look up the order"},"stepName":"lookups.order","type":"STEP_FINISHED"},
-{"output":{"email":"n@x.example","id":"hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c","name":"Nadia","since":"2023"},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"customer","kind":"tool","path":"lookups.customer","title":"Look up the customer, if you can"},"stepName":"lookups.customer","type":"STEP_FINISHED"},
-{"runId":"run_00000000000000000000000002","toolCallId":"lookups.customer#1","type":"TOOL_CALL_END"},
-{"runId":"run_00000000000000000000000002","toolCallId":"lookups.order#1","type":"TOOL_CALL_END"},
-{"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"lookups","kind":"parallel","path":"lookups","title":"Look up the order and customer, if you can"},"stepName":"lookups","type":"STEP_FINISHED"},
-{"input":{"customerId":"hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c","total":140},"reads":["input.customerId","order.total"],"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"fraud","kind":"agent","path":"fraud","title":"Check for fraud"},"stepName":"fraud","type":"STEP_STARTED"},
-{"name":"agent.started","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"agent":"fraud-check","step":{"id":"fraud","kind":"agent","path":"fraud","title":"Check for fraud"},"version":"1.0.0"}},
-{"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"history","kind":"tool","path":"fraud.history","title":"Count recent refunds"},"stepName":"fraud.history","type":"STEP_STARTED"},
-{"access":"read","runId":"run_00000000000000000000000002","service":"shop","step":{"id":"history","kind":"tool","path":"fraud.history","title":"Count recent refunds"},"toolCallId":"fraud.history#1","toolCallName":"recent-refunds","type":"TOOL_CALL_START"},
-{"delta":"null","runId":"run_00000000000000000000000002","toolCallId":"fraud.history#1","type":"TOOL_CALL_ARGS"},
-{"runId":"run_00000000000000000000000002","toolCallId":"fraud.history#1","type":"TOOL_CALL_END"},
-{"content":"{\"count\":0,\"total\":0}","role":"tool","runId":"run_00000000000000000000000002","toolCallId":"fraud.history#1","type":"TOOL_CALL_RESULT"},
-{"output":{"count":0,"total":0},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"history","kind":"tool","path":"fraud.history","title":"Count recent refunds"},"stepName":"fraud.history","type":"STEP_FINISHED"},
-{"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"verdict","kind":"code","path":"fraud.verdict","title":"Score the risk"},"stepName":"fraud.verdict","type":"STEP_STARTED"},
-{"output":{"ok":true,"reason":"No recent refunds","score":0.05},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"verdict","kind":"code","path":"fraud.verdict","title":"Score the risk"},"stepName":"fraud.verdict","type":"STEP_FINISHED"},
-{"name":"agent.finished","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"agent":"fraud-check","outcome":"completed","step":{"id":"fraud","kind":"agent","path":"fraud","title":"Check for fraud"}}},
-{"output":{"ok":true,"reason":"No recent refunds","score":0.05},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"fraud","kind":"agent","path":"fraud","title":"Check for fraud"},"stepName":"fraud","type":"STEP_FINISHED"},
-{"reads":["fraud.ok"],"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"unlessFraudOk","kind":"gate","path":"unlessFraudOk","title":"Stop unless it looks clean, otherwise hand it to fraud team"},"stepName":"unlessFraudOk","type":"STEP_STARTED"},
-{"output":{"passed":true},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"unlessFraudOk","kind":"gate","path":"unlessFraudOk","title":"Stop unless it looks clean, otherwise hand it to fraud team"},"stepName":"unlessFraudOk","type":"STEP_FINISHED"},
-{"input":{"amount":1200,"customer":"Nadia","orderId":"1042"},"reads":["order.total","order.id","customer.name"],"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"largeRefund","kind":"approval","path":"largeRefund","title":"When order total is over 100, support lead approves within 2 days"},"stepName":"largeRefund","type":"STEP_STARTED"},
-{"name":"approval.requested","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"approvalId":"apr_00000000000000000000000015","approvers":["support-lead"],"binds":{"id":"refund","kind":"tool","path":"refund","title":"Issue the refund, 2 tries, or queue a manual refund"},"canChange":["amount"],"count":1,"digest":"sha256:28650c41320d45989976f411e6a4386077353c4ec4f808aaa2eb18a53ca9716b","expiresAt":946857600000,"operationId":"op_00000000000000000000000014","policyVersion":"refund@1.0.0","proposed":{"amount":1200,"orderId":"1042"},"shows":{"amount":1200,"customer":"Nadia","orderId":"1042"},"step":{"id":"largeRefund","kind":"approval","path":"largeRefund","title":"When order total is over 100, support lead approves within 2 days"},"via":{"email":true,"slack":"#refund-approvals"},"within":172800000}},
-{"name":"notify.sent","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"channel":"email","outbox":true,"preview":"When order total is over 100, support lead approves within 2 days (answer by 3 January 2000 00:00 UTC)","step":{"id":"largeRefund","kind":"approval","path":"largeRefund","title":"When order total is over 100, support lead approves within 2 days"},"to":""}},
-{"name":"notify.sent","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"channel":"slack","outbox":true,"preview":"When order total is over 100, support lead approves within 2 days (answer by 3 January 2000 00:00 UTC)","step":{"id":"largeRefund","kind":"approval","path":"largeRefund","title":"When order total is over 100, support lead approves within 2 days"},"to":"#refund-approvals"}},
-{"runId":"run_00000000000000000000000002","status":"waiting","step":{"attempt":1,"id":"largeRefund","kind":"approval","path":"largeRefund","title":"When order total is over 100, support lead approves within 2 days"},"stepName":"largeRefund","type":"STEP_FINISHED"},
-{"name":"approval.answered","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"approvalId":"apr_00000000000000000000000015","by":"sara@acme.example","change":{"amount":1180},"comment":"Fine","decision":"approved","needed":1,"received":1,"via":"email"}},
-{"input":{"amount":1200,"customer":"Nadia","orderId":"1042"},"runId":"run_00000000000000000000000002","step":{"attempt":2,"id":"largeRefund","kind":"approval","path":"largeRefund","title":"When order total is over 100, support lead approves within 2 days"},"stepName":"largeRefund","type":"STEP_STARTED"},
-{"name":"approval.bound","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"approvalId":"apr_00000000000000000000000015","conditionHolds":true,"digest":"sha256:16df6ac2af32e991059c192d97dcb05df16afbd75431b3d46f9716967a5315ba","operationId":"op_00000000000000000000000014"}},
-{"output":{"amount":1180,"approved":true,"by":["sara@acme.example"],"comment":"Fine","customer":"Nadia","orderId":"1042"},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":2,"id":"largeRefund","kind":"approval","path":"largeRefund","title":"When order total is over 100, support lead approves within 2 days"},"stepName":"largeRefund","type":"STEP_FINISHED"},
-{"input":{"amount":1180,"orderId":"1042"},"reads":["order.total","largeRefund.amount"],"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"fourEyes","kind":"approval","path":"fourEyes","title":"When order total is over 1000, support lead and finance approve within 2 days"},"stepName":"fourEyes","type":"STEP_STARTED"},
-{"name":"approval.requested","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"approvalId":"apr_00000000000000000000000017","approvers":["support-lead","finance"],"binds":{"id":"refund","kind":"tool","path":"refund","title":"Issue the refund, 2 tries, or queue a manual refund"},"count":2,"digest":"sha256:16df6ac2af32e991059c192d97dcb05df16afbd75431b3d46f9716967a5315ba","expiresAt":946857600000,"operationId":"op_00000000000000000000000014","policyVersion":"refund@1.0.0","proposed":{"amount":1180,"orderId":"1042"},"shows":{"amount":1180,"orderId":"1042"},"step":{"id":"fourEyes","kind":"approval","path":"fourEyes","title":"When order total is over 1000, support lead and finance approve within 2 days"},"via":{"email":true},"within":172800000}},
-{"name":"notify.sent","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"channel":"email","outbox":true,"preview":"When order total is over 1000, support lead and finance approve within 2 days (answer by 3 January 2000 00:00 UTC)","step":{"id":"fourEyes","kind":"approval","path":"fourEyes","title":"When order total is over 1000, support lead and finance approve within 2 days"},"to":""}},
-{"runId":"run_00000000000000000000000002","status":"waiting","step":{"attempt":1,"id":"fourEyes","kind":"approval","path":"fourEyes","title":"When order total is over 1000, support lead and finance approve within 2 days"},"stepName":"fourEyes","type":"STEP_FINISHED"},
-{"name":"approval.answered","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"approvalId":"apr_00000000000000000000000017","by":"lead","decision":"approved","needed":2,"received":1}},
-{"name":"approval.answered","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"approvalId":"apr_00000000000000000000000017","by":"finance","decision":"approved","needed":2,"received":2}},
-{"input":{"amount":1180,"orderId":"1042"},"runId":"run_00000000000000000000000002","step":{"attempt":2,"id":"fourEyes","kind":"approval","path":"fourEyes","title":"When order total is over 1000, support lead and finance approve within 2 days"},"stepName":"fourEyes","type":"STEP_STARTED"},
-{"name":"approval.bound","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"approvalId":"apr_00000000000000000000000017","conditionHolds":true,"digest":"sha256:16df6ac2af32e991059c192d97dcb05df16afbd75431b3d46f9716967a5315ba","operationId":"op_00000000000000000000000014"}},
-{"output":{"amount":1180,"approved":true,"by":["lead","finance"],"comment":"","orderId":"1042"},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":2,"id":"fourEyes","kind":"approval","path":"fourEyes","title":"When order total is over 1000, support lead and finance approve within 2 days"},"stepName":"fourEyes","type":"STEP_FINISHED"},
-{"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"wait","kind":"wait","path":"wait","title":"Wait 10 minutes"},"stepName":"wait","type":"STEP_STARTED"},
-{"name":"wait.started","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"for":"10m","shortened":true,"step":{"id":"wait","kind":"wait","path":"wait","title":"Wait 10 minutes"}}},
-{"name":"wait.ended","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"for":"10m","shortened":true,"step":{"id":"wait","kind":"wait","path":"wait","title":"Wait 10 minutes"}}},
-{"durationMs":2000,"output":{"waited":"10m"},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"wait","kind":"wait","path":"wait","title":"Wait 10 minutes"},"stepName":"wait","type":"STEP_FINISHED"},
-{"input":{"amount":1180,"orderId":"1042"},"reads":["order.id","largeRefund.amount"],"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"refund","kind":"tool","path":"refund","title":"Issue the refund, 2 tries, or queue a manual refund"},"stepName":"refund","type":"STEP_STARTED"},
-{"access":"write","runId":"run_00000000000000000000000002","service":"payments","step":{"id":"refund","kind":"tool","path":"refund","title":"Issue the refund, 2 tries, or queue a manual refund"},"toolCallId":"refund#1","toolCallName":"issue-refund","type":"TOOL_CALL_START"},
-{"delta":"{\"amount\":1180,\"orderId\":\"1042\"}","runId":"run_00000000000000000000000002","toolCallId":"refund#1","type":"TOOL_CALL_ARGS"},
-{"runId":"run_00000000000000000000000002","toolCallId":"refund#1","type":"TOOL_CALL_END"},
-{"name":"write.sent","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"attempt":1,"digest":"sha256:16df6ac2af32e991059c192d97dcb05df16afbd75431b3d46f9716967a5315ba","operationId":"op_00000000000000000000000014","outcome":"sent","step":{"id":"refund","kind":"tool","path":"refund","title":"Issue the refund, 2 tries, or queue a manual refund"}}},
-{"content":"{\"amount\":1180,\"ok\":true,\"reference\":\"re_8Qz\"}","role":"tool","runId":"run_00000000000000000000000002","toolCallId":"refund#1","type":"TOOL_CALL_RESULT"},
-{"output":{"amount":1180,"ok":true,"reference":"re_8Qz"},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"refund","kind":"tool","path":"refund","title":"Issue the refund, 2 tries, or queue a manual refund"},"stepName":"refund","type":"STEP_FINISHED"},
-{"input":{"amount":120,"name":"Nadia","orderId":"1042","policies":[]},"reads":["order.id","policies"],"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"reply","kind":"ai","path":"reply","title":"Draft the reply, or use the template reply"},"stepName":"reply","type":"STEP_STARTED"},
-{"cost":{"money":{"amount":0.0031,"currency":"EUR"},"tokensIn":820,"tokensOut":64},"output":"Hi Nadia","runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"reply","kind":"ai","path":"reply","title":"Draft the reply, or use the template reply"},"stepName":"reply","type":"STEP_FINISHED","untrusted":true},
-{"name":"cost.updated","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"budget":{"money":{"amount":0.05,"currency":"EUR"},"steps":20,"time":"2d"},"runTotal":{"money":{"amount":0.0035,"currency":"EUR"},"tokensIn":1130,"tokensOut":76},"step":{"id":"reply","kind":"ai","path":"reply","title":"Draft the reply, or use the template reply"},"stepCost":{"money":{"amount":0.0031,"currency":"EUR"},"tokensIn":820,"tokensOut":64}}},
-{"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"rememberCustomerNotes","kind":"memory","path":"rememberCustomerNotes","title":"Remember customer notes"},"stepName":"rememberCustomerNotes","type":"STEP_STARTED"},
-{"name":"memory.remembered","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"fields":["contacts","lastTopic"],"keepDays":365,"memory":"customer-notes","step":{"id":"rememberCustomerNotes","kind":"memory","path":"rememberCustomerNotes","title":"Remember customer notes"},"store":"fake","subjectDigest":"hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c","subjectKind":"customer","untrusted":["lastTopic"],"verb":"remember","wouldRemember":true}},
-{"output":{},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"rememberCustomerNotes","kind":"memory","path":"rememberCustomerNotes","title":"Remember customer notes"},"stepName":"rememberCustomerNotes","type":"STEP_FINISHED"},
-{"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"secondContact","kind":"notify","path":"secondContact","title":"Put a returning customer first"},"stepName":"secondContact","type":"STEP_STARTED"},
-{"runId":"run_00000000000000000000000002","status":"skipped","step":{"attempt":1,"id":"secondContact","kind":"notify","path":"secondContact","title":"Put a returning customer first"},"stepName":"secondContact","type":"STEP_FINISHED"},
-{"input":{"orderId":"1042"},"reads":["order.id","refund.amount"],"runId":"run_00000000000000000000000002","step":{"attempt":1,"id":"refundIssued","kind":"notify","path":"refundIssued","title":"Tell the team"},"stepName":"refundIssued","type":"STEP_STARTED"},
-{"name":"notify.sent","runId":"run_00000000000000000000000002","type":"CUSTOM","value":{"channel":"slack","outbox":true,"preview":"Refunded on order 1042","step":{"id":"refundIssued","kind":"notify","path":"refundIssued","title":"Tell the team"},"to":"#support"}},
-{"output":{"sent":["slack"]},"runId":"run_00000000000000000000000002","status":"done","step":{"attempt":1,"id":"refundIssued","kind":"notify","path":"refundIssued","title":"Tell the team"},"stepName":"refundIssued","type":"STEP_FINISHED"},
-{"cost":{"money":{"amount":0.0035,"currency":"EUR"},"tokensIn":1130,"tokensOut":76},"durationMs":2000,"outcome":"completed","result":{"amount":1180,"refunded":true,"reply":"Hi Nadia"},"runId":"run_00000000000000000000000002","threadId":"thread_00000000000000000000000001","type":"RUN_FINISHED"}
+  {
+    "actor": { "kind": "none" },
+    "agent": "refund",
+    "mode": "fakes",
+    "runId": "run_00000000000000000000000002",
+    "threadId": "thread_00000000000000000000000001",
+    "type": "RUN_STARTED",
+    "version": "1.0.0"
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "customerNotes",
+      "kind": "memory",
+      "path": "customerNotes",
+      "title": "Recall customer notes"
+    },
+    "stepName": "customerNotes",
+    "type": "STEP_STARTED"
+  },
+  {
+    "name": "memory.recalled",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "defaults": true,
+      "fields": ["contacts"],
+      "keepDays": 365,
+      "memory": "customer-notes",
+      "step": {
+        "id": "customerNotes",
+        "kind": "memory",
+        "path": "customerNotes",
+        "title": "Recall customer notes"
+      },
+      "store": "fake",
+      "subjectDigest": "hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c",
+      "subjectKind": "customer",
+      "verb": "recall"
+    }
+  },
+  {
+    "output": { "contacts": 0 },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "customerNotes",
+      "kind": "memory",
+      "path": "customerNotes",
+      "title": "Recall customer notes"
+    },
+    "stepName": "customerNotes",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "policies",
+      "kind": "knowledge",
+      "path": "policies",
+      "title": "Search policies"
+    },
+    "stepName": "policies",
+    "type": "STEP_STARTED"
+  },
+  {
+    "name": "knowledge.synced",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": { "documents": 5, "passages": 7, "removed": 0, "set": "policies", "unstructured": 0 }
+  },
+  {
+    "name": "knowledge.searched",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "budgetKb": 2,
+      "passages": [],
+      "search": "words",
+      "set": "policies",
+      "step": {
+        "id": "policies",
+        "kind": "knowledge",
+        "path": "policies",
+        "title": "Search policies"
+      },
+      "store": "fake"
+    }
+  },
+  {
+    "output": [],
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "policies",
+      "kind": "knowledge",
+      "path": "policies",
+      "title": "Search policies"
+    },
+    "stepName": "policies",
+    "type": "STEP_FINISHED",
+    "untrusted": true
+  },
+  {
+    "input": { "body": "b", "subject": "s" },
+    "reads": ["input.subject", "input.body"],
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "type",
+      "kind": "ai",
+      "path": "type",
+      "title": "Classify the ticket"
+    },
+    "stepName": "type",
+    "type": "STEP_STARTED"
+  },
+  {
+    "cost": { "money": { "amount": 0.0004, "currency": "EUR" }, "tokensIn": 310, "tokensOut": 12 },
+    "output": "refund",
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "type",
+      "kind": "ai",
+      "path": "type",
+      "title": "Classify the ticket"
+    },
+    "stepName": "type",
+    "type": "STEP_FINISHED",
+    "untrusted": true
+  },
+  {
+    "name": "cost.updated",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "budget": { "money": { "amount": 0.05, "currency": "EUR" }, "steps": 20, "time": "2d" },
+      "runTotal": {
+        "money": { "amount": 0.0004, "currency": "EUR" },
+        "tokensIn": 310,
+        "tokensOut": 12
+      },
+      "step": { "id": "type", "kind": "ai", "path": "type", "title": "Classify the ticket" },
+      "stepCost": {
+        "money": { "amount": 0.0004, "currency": "EUR" },
+        "tokensIn": 310,
+        "tokensOut": 12
+      }
+    }
+  },
+  {
+    "reads": ["type"],
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "unlessType",
+      "kind": "gate",
+      "path": "unlessType",
+      "title": "Stop unless type is refund, otherwise hand it to support"
+    },
+    "stepName": "unlessType",
+    "type": "STEP_STARTED"
+  },
+  {
+    "output": { "passed": true },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "unlessType",
+      "kind": "gate",
+      "path": "unlessType",
+      "title": "Stop unless type is refund, otherwise hand it to support"
+    },
+    "stepName": "unlessType",
+    "type": "STEP_FINISHED",
+    "untrusted": true
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "lookups",
+      "kind": "parallel",
+      "path": "lookups",
+      "title": "Look up the order and customer, if you can"
+    },
+    "stepName": "lookups",
+    "type": "STEP_STARTED"
+  },
+  {
+    "access": "read",
+    "runId": "run_00000000000000000000000002",
+    "service": "shop",
+    "step": {
+      "id": "customer",
+      "kind": "tool",
+      "path": "lookups.customer",
+      "title": "Look up the customer, if you can"
+    },
+    "toolCallId": "lookups.customer#1",
+    "toolCallName": "lookup-customer",
+    "type": "TOOL_CALL_START"
+  },
+  {
+    "access": "read",
+    "runId": "run_00000000000000000000000002",
+    "service": "shop",
+    "step": {
+      "id": "order",
+      "kind": "tool",
+      "path": "lookups.order",
+      "title": "Look up the order"
+    },
+    "toolCallId": "lookups.order#1",
+    "toolCallName": "lookup-order",
+    "type": "TOOL_CALL_START"
+  },
+  {
+    "content": "{\"currency\":\"EUR\",\"id\":\"1042\",\"status\":\"delivered\",\"total\":1200}",
+    "role": "tool",
+    "runId": "run_00000000000000000000000002",
+    "toolCallId": "lookups.order#1",
+    "type": "TOOL_CALL_RESULT"
+  },
+  {
+    "content": "{\"email\":\"n@x.example\",\"id\":\"hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c\",\"name\":\"Nadia\",\"since\":\"2023\"}",
+    "role": "tool",
+    "runId": "run_00000000000000000000000002",
+    "toolCallId": "lookups.customer#1",
+    "type": "TOOL_CALL_RESULT"
+  },
+  {
+    "delta": "{\"customerId\":\"hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c\"}",
+    "runId": "run_00000000000000000000000002",
+    "toolCallId": "lookups.customer#1",
+    "type": "TOOL_CALL_ARGS"
+  },
+  {
+    "delta": "{\"orderId\":\"1042\"}",
+    "runId": "run_00000000000000000000000002",
+    "toolCallId": "lookups.order#1",
+    "type": "TOOL_CALL_ARGS"
+  },
+  {
+    "input": {
+      "customerId": "hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c"
+    },
+    "reads": ["input.customerId"],
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "customer",
+      "kind": "tool",
+      "path": "lookups.customer",
+      "title": "Look up the customer, if you can"
+    },
+    "stepName": "lookups.customer",
+    "type": "STEP_STARTED"
+  },
+  {
+    "input": { "orderId": "1042" },
+    "reads": ["input.orderId"],
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "order",
+      "kind": "tool",
+      "path": "lookups.order",
+      "title": "Look up the order"
+    },
+    "stepName": "lookups.order",
+    "type": "STEP_STARTED"
+  },
+  {
+    "output": { "currency": "EUR", "id": "1042", "status": "delivered", "total": 1200 },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "order",
+      "kind": "tool",
+      "path": "lookups.order",
+      "title": "Look up the order"
+    },
+    "stepName": "lookups.order",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "output": {
+      "email": "n@x.example",
+      "id": "hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c",
+      "name": "Nadia",
+      "since": "2023"
+    },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "customer",
+      "kind": "tool",
+      "path": "lookups.customer",
+      "title": "Look up the customer, if you can"
+    },
+    "stepName": "lookups.customer",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "toolCallId": "lookups.customer#1",
+    "type": "TOOL_CALL_END"
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "toolCallId": "lookups.order#1",
+    "type": "TOOL_CALL_END"
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "lookups",
+      "kind": "parallel",
+      "path": "lookups",
+      "title": "Look up the order and customer, if you can"
+    },
+    "stepName": "lookups",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "input": {
+      "customerId": "hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c",
+      "total": 140
+    },
+    "reads": ["input.customerId", "order.total"],
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "fraud",
+      "kind": "agent",
+      "path": "fraud",
+      "title": "Check for fraud"
+    },
+    "stepName": "fraud",
+    "type": "STEP_STARTED"
+  },
+  {
+    "name": "agent.started",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "agent": "fraud-check",
+      "step": { "id": "fraud", "kind": "agent", "path": "fraud", "title": "Check for fraud" },
+      "version": "1.0.0"
+    }
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "history",
+      "kind": "tool",
+      "path": "fraud.history",
+      "title": "Count recent refunds"
+    },
+    "stepName": "fraud.history",
+    "type": "STEP_STARTED"
+  },
+  {
+    "access": "read",
+    "runId": "run_00000000000000000000000002",
+    "service": "shop",
+    "step": {
+      "id": "history",
+      "kind": "tool",
+      "path": "fraud.history",
+      "title": "Count recent refunds"
+    },
+    "toolCallId": "fraud.history#1",
+    "toolCallName": "recent-refunds",
+    "type": "TOOL_CALL_START"
+  },
+  {
+    "delta": "null",
+    "runId": "run_00000000000000000000000002",
+    "toolCallId": "fraud.history#1",
+    "type": "TOOL_CALL_ARGS"
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "toolCallId": "fraud.history#1",
+    "type": "TOOL_CALL_END"
+  },
+  {
+    "content": "{\"count\":0,\"total\":0}",
+    "role": "tool",
+    "runId": "run_00000000000000000000000002",
+    "toolCallId": "fraud.history#1",
+    "type": "TOOL_CALL_RESULT"
+  },
+  {
+    "output": { "count": 0, "total": 0 },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "history",
+      "kind": "tool",
+      "path": "fraud.history",
+      "title": "Count recent refunds"
+    },
+    "stepName": "fraud.history",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "verdict",
+      "kind": "code",
+      "path": "fraud.verdict",
+      "title": "Score the risk"
+    },
+    "stepName": "fraud.verdict",
+    "type": "STEP_STARTED"
+  },
+  {
+    "output": { "ok": true, "reason": "No recent refunds", "score": 0.05 },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "verdict",
+      "kind": "code",
+      "path": "fraud.verdict",
+      "title": "Score the risk"
+    },
+    "stepName": "fraud.verdict",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "name": "agent.finished",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "agent": "fraud-check",
+      "outcome": "completed",
+      "step": { "id": "fraud", "kind": "agent", "path": "fraud", "title": "Check for fraud" }
+    }
+  },
+  {
+    "output": { "ok": true, "reason": "No recent refunds", "score": 0.05 },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "fraud",
+      "kind": "agent",
+      "path": "fraud",
+      "title": "Check for fraud"
+    },
+    "stepName": "fraud",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "reads": ["fraud.ok"],
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "unlessFraudOk",
+      "kind": "gate",
+      "path": "unlessFraudOk",
+      "title": "Stop unless it looks clean, otherwise hand it to fraud team"
+    },
+    "stepName": "unlessFraudOk",
+    "type": "STEP_STARTED"
+  },
+  {
+    "output": { "passed": true },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "unlessFraudOk",
+      "kind": "gate",
+      "path": "unlessFraudOk",
+      "title": "Stop unless it looks clean, otherwise hand it to fraud team"
+    },
+    "stepName": "unlessFraudOk",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "input": { "amount": 1200, "customer": "Nadia", "orderId": "1042" },
+    "reads": ["order.total", "order.id", "customer.name"],
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "largeRefund",
+      "kind": "approval",
+      "path": "largeRefund",
+      "title": "When order total is over 100, support lead approves within 2 days"
+    },
+    "stepName": "largeRefund",
+    "type": "STEP_STARTED"
+  },
+  {
+    "name": "approval.requested",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "approvalId": "apr_00000000000000000000000015",
+      "approvers": ["support-lead"],
+      "binds": {
+        "id": "refund",
+        "kind": "tool",
+        "path": "refund",
+        "title": "Issue the refund, 2 tries, or queue a manual refund"
+      },
+      "canChange": ["amount"],
+      "count": 1,
+      "digest": "sha256:28650c41320d45989976f411e6a4386077353c4ec4f808aaa2eb18a53ca9716b",
+      "expiresAt": 946857600000,
+      "operationId": "op_00000000000000000000000014",
+      "policyVersion": "refund@1.0.0",
+      "proposed": { "amount": 1200, "orderId": "1042" },
+      "shows": { "amount": 1200, "customer": "Nadia", "orderId": "1042" },
+      "step": {
+        "id": "largeRefund",
+        "kind": "approval",
+        "path": "largeRefund",
+        "title": "When order total is over 100, support lead approves within 2 days"
+      },
+      "via": { "email": true, "slack": "#refund-approvals" },
+      "within": 172800000
+    }
+  },
+  {
+    "name": "notify.sent",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "channel": "email",
+      "outbox": true,
+      "preview": "When order total is over 100, support lead approves within 2 days (answer by 3 January 2000 00:00 UTC)",
+      "step": {
+        "id": "largeRefund",
+        "kind": "approval",
+        "path": "largeRefund",
+        "title": "When order total is over 100, support lead approves within 2 days"
+      },
+      "to": ""
+    }
+  },
+  {
+    "name": "notify.sent",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "channel": "slack",
+      "outbox": true,
+      "preview": "When order total is over 100, support lead approves within 2 days (answer by 3 January 2000 00:00 UTC)",
+      "step": {
+        "id": "largeRefund",
+        "kind": "approval",
+        "path": "largeRefund",
+        "title": "When order total is over 100, support lead approves within 2 days"
+      },
+      "to": "#refund-approvals"
+    }
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "status": "waiting",
+    "step": {
+      "attempt": 1,
+      "id": "largeRefund",
+      "kind": "approval",
+      "path": "largeRefund",
+      "title": "When order total is over 100, support lead approves within 2 days"
+    },
+    "stepName": "largeRefund",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "name": "approval.answered",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "approvalId": "apr_00000000000000000000000015",
+      "by": "sara@acme.example",
+      "change": { "amount": 1180 },
+      "comment": "Fine",
+      "decision": "approved",
+      "needed": 1,
+      "received": 1,
+      "via": "email"
+    }
+  },
+  {
+    "input": { "amount": 1200, "customer": "Nadia", "orderId": "1042" },
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 2,
+      "id": "largeRefund",
+      "kind": "approval",
+      "path": "largeRefund",
+      "title": "When order total is over 100, support lead approves within 2 days"
+    },
+    "stepName": "largeRefund",
+    "type": "STEP_STARTED"
+  },
+  {
+    "name": "approval.bound",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "approvalId": "apr_00000000000000000000000015",
+      "conditionHolds": true,
+      "digest": "sha256:16df6ac2af32e991059c192d97dcb05df16afbd75431b3d46f9716967a5315ba",
+      "operationId": "op_00000000000000000000000014"
+    }
+  },
+  {
+    "output": {
+      "amount": 1180,
+      "approved": true,
+      "by": ["sara@acme.example"],
+      "comment": "Fine",
+      "customer": "Nadia",
+      "orderId": "1042"
+    },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 2,
+      "id": "largeRefund",
+      "kind": "approval",
+      "path": "largeRefund",
+      "title": "When order total is over 100, support lead approves within 2 days"
+    },
+    "stepName": "largeRefund",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "input": { "amount": 1180, "orderId": "1042" },
+    "reads": ["order.total", "largeRefund.amount"],
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "fourEyes",
+      "kind": "approval",
+      "path": "fourEyes",
+      "title": "When order total is over 1000, support lead and finance approve within 2 days"
+    },
+    "stepName": "fourEyes",
+    "type": "STEP_STARTED"
+  },
+  {
+    "name": "approval.requested",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "approvalId": "apr_00000000000000000000000017",
+      "approvers": ["support-lead", "finance"],
+      "binds": {
+        "id": "refund",
+        "kind": "tool",
+        "path": "refund",
+        "title": "Issue the refund, 2 tries, or queue a manual refund"
+      },
+      "count": 2,
+      "digest": "sha256:16df6ac2af32e991059c192d97dcb05df16afbd75431b3d46f9716967a5315ba",
+      "expiresAt": 946857600000,
+      "operationId": "op_00000000000000000000000014",
+      "policyVersion": "refund@1.0.0",
+      "proposed": { "amount": 1180, "orderId": "1042" },
+      "shows": { "amount": 1180, "orderId": "1042" },
+      "step": {
+        "id": "fourEyes",
+        "kind": "approval",
+        "path": "fourEyes",
+        "title": "When order total is over 1000, support lead and finance approve within 2 days"
+      },
+      "via": { "email": true },
+      "within": 172800000
+    }
+  },
+  {
+    "name": "notify.sent",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "channel": "email",
+      "outbox": true,
+      "preview": "When order total is over 1000, support lead and finance approve within 2 days (answer by 3 January 2000 00:00 UTC)",
+      "step": {
+        "id": "fourEyes",
+        "kind": "approval",
+        "path": "fourEyes",
+        "title": "When order total is over 1000, support lead and finance approve within 2 days"
+      },
+      "to": ""
+    }
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "status": "waiting",
+    "step": {
+      "attempt": 1,
+      "id": "fourEyes",
+      "kind": "approval",
+      "path": "fourEyes",
+      "title": "When order total is over 1000, support lead and finance approve within 2 days"
+    },
+    "stepName": "fourEyes",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "name": "approval.answered",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "approvalId": "apr_00000000000000000000000017",
+      "by": "lead",
+      "decision": "approved",
+      "needed": 2,
+      "received": 1
+    }
+  },
+  {
+    "name": "approval.answered",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "approvalId": "apr_00000000000000000000000017",
+      "by": "finance",
+      "decision": "approved",
+      "needed": 2,
+      "received": 2
+    }
+  },
+  {
+    "input": { "amount": 1180, "orderId": "1042" },
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 2,
+      "id": "fourEyes",
+      "kind": "approval",
+      "path": "fourEyes",
+      "title": "When order total is over 1000, support lead and finance approve within 2 days"
+    },
+    "stepName": "fourEyes",
+    "type": "STEP_STARTED"
+  },
+  {
+    "name": "approval.bound",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "approvalId": "apr_00000000000000000000000017",
+      "conditionHolds": true,
+      "digest": "sha256:16df6ac2af32e991059c192d97dcb05df16afbd75431b3d46f9716967a5315ba",
+      "operationId": "op_00000000000000000000000014"
+    }
+  },
+  {
+    "output": {
+      "amount": 1180,
+      "approved": true,
+      "by": ["lead", "finance"],
+      "comment": "",
+      "orderId": "1042"
+    },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 2,
+      "id": "fourEyes",
+      "kind": "approval",
+      "path": "fourEyes",
+      "title": "When order total is over 1000, support lead and finance approve within 2 days"
+    },
+    "stepName": "fourEyes",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "wait",
+      "kind": "wait",
+      "path": "wait",
+      "title": "Wait 10 minutes"
+    },
+    "stepName": "wait",
+    "type": "STEP_STARTED"
+  },
+  {
+    "name": "wait.started",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "for": "10m",
+      "shortened": true,
+      "step": { "id": "wait", "kind": "wait", "path": "wait", "title": "Wait 10 minutes" }
+    }
+  },
+  {
+    "name": "wait.ended",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "for": "10m",
+      "shortened": true,
+      "step": { "id": "wait", "kind": "wait", "path": "wait", "title": "Wait 10 minutes" }
+    }
+  },
+  {
+    "durationMs": 2000,
+    "output": { "waited": "10m" },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "wait",
+      "kind": "wait",
+      "path": "wait",
+      "title": "Wait 10 minutes"
+    },
+    "stepName": "wait",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "input": { "amount": 1180, "orderId": "1042" },
+    "reads": ["order.id", "largeRefund.amount"],
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "refund",
+      "kind": "tool",
+      "path": "refund",
+      "title": "Issue the refund, 2 tries, or queue a manual refund"
+    },
+    "stepName": "refund",
+    "type": "STEP_STARTED"
+  },
+  {
+    "access": "write",
+    "runId": "run_00000000000000000000000002",
+    "service": "payments",
+    "step": {
+      "id": "refund",
+      "kind": "tool",
+      "path": "refund",
+      "title": "Issue the refund, 2 tries, or queue a manual refund"
+    },
+    "toolCallId": "refund#1",
+    "toolCallName": "issue-refund",
+    "type": "TOOL_CALL_START"
+  },
+  {
+    "delta": "{\"amount\":1180,\"orderId\":\"1042\"}",
+    "runId": "run_00000000000000000000000002",
+    "toolCallId": "refund#1",
+    "type": "TOOL_CALL_ARGS"
+  },
+  { "runId": "run_00000000000000000000000002", "toolCallId": "refund#1", "type": "TOOL_CALL_END" },
+  {
+    "name": "write.sent",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "attempt": 1,
+      "digest": "sha256:16df6ac2af32e991059c192d97dcb05df16afbd75431b3d46f9716967a5315ba",
+      "operationId": "op_00000000000000000000000014",
+      "outcome": "sent",
+      "step": {
+        "id": "refund",
+        "kind": "tool",
+        "path": "refund",
+        "title": "Issue the refund, 2 tries, or queue a manual refund"
+      }
+    }
+  },
+  {
+    "content": "{\"amount\":1180,\"ok\":true,\"reference\":\"re_8Qz\"}",
+    "role": "tool",
+    "runId": "run_00000000000000000000000002",
+    "toolCallId": "refund#1",
+    "type": "TOOL_CALL_RESULT"
+  },
+  {
+    "output": { "amount": 1180, "ok": true, "reference": "re_8Qz" },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "refund",
+      "kind": "tool",
+      "path": "refund",
+      "title": "Issue the refund, 2 tries, or queue a manual refund"
+    },
+    "stepName": "refund",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "input": { "amount": 120, "name": "Nadia", "orderId": "1042", "policies": [] },
+    "reads": ["order.id", "policies"],
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "reply",
+      "kind": "ai",
+      "path": "reply",
+      "title": "Draft the reply, or use the template reply"
+    },
+    "stepName": "reply",
+    "type": "STEP_STARTED"
+  },
+  {
+    "cost": { "money": { "amount": 0.0031, "currency": "EUR" }, "tokensIn": 820, "tokensOut": 64 },
+    "output": "Hi Nadia",
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "reply",
+      "kind": "ai",
+      "path": "reply",
+      "title": "Draft the reply, or use the template reply"
+    },
+    "stepName": "reply",
+    "type": "STEP_FINISHED",
+    "untrusted": true
+  },
+  {
+    "name": "cost.updated",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "budget": { "money": { "amount": 0.05, "currency": "EUR" }, "steps": 20, "time": "2d" },
+      "runTotal": {
+        "money": { "amount": 0.0035, "currency": "EUR" },
+        "tokensIn": 1130,
+        "tokensOut": 76
+      },
+      "step": {
+        "id": "reply",
+        "kind": "ai",
+        "path": "reply",
+        "title": "Draft the reply, or use the template reply"
+      },
+      "stepCost": {
+        "money": { "amount": 0.0031, "currency": "EUR" },
+        "tokensIn": 820,
+        "tokensOut": 64
+      }
+    }
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "rememberCustomerNotes",
+      "kind": "memory",
+      "path": "rememberCustomerNotes",
+      "title": "Remember customer notes"
+    },
+    "stepName": "rememberCustomerNotes",
+    "type": "STEP_STARTED"
+  },
+  {
+    "name": "memory.remembered",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "fields": ["contacts", "lastTopic"],
+      "keepDays": 365,
+      "memory": "customer-notes",
+      "step": {
+        "id": "rememberCustomerNotes",
+        "kind": "memory",
+        "path": "rememberCustomerNotes",
+        "title": "Remember customer notes"
+      },
+      "store": "fake",
+      "subjectDigest": "hmac-sha256:679349121212bea043edbaff18f615b988d7b1f654465b46062c0813fb9af72c",
+      "subjectKind": "customer",
+      "untrusted": ["lastTopic"],
+      "verb": "remember",
+      "wouldRemember": true
+    }
+  },
+  {
+    "output": {},
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "rememberCustomerNotes",
+      "kind": "memory",
+      "path": "rememberCustomerNotes",
+      "title": "Remember customer notes"
+    },
+    "stepName": "rememberCustomerNotes",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "secondContact",
+      "kind": "notify",
+      "path": "secondContact",
+      "title": "Put a returning customer first"
+    },
+    "stepName": "secondContact",
+    "type": "STEP_STARTED"
+  },
+  {
+    "runId": "run_00000000000000000000000002",
+    "status": "skipped",
+    "step": {
+      "attempt": 1,
+      "id": "secondContact",
+      "kind": "notify",
+      "path": "secondContact",
+      "title": "Put a returning customer first"
+    },
+    "stepName": "secondContact",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "input": { "orderId": "1042" },
+    "reads": ["order.id", "refund.amount"],
+    "runId": "run_00000000000000000000000002",
+    "step": {
+      "attempt": 1,
+      "id": "refundIssued",
+      "kind": "notify",
+      "path": "refundIssued",
+      "title": "Tell the team"
+    },
+    "stepName": "refundIssued",
+    "type": "STEP_STARTED"
+  },
+  {
+    "name": "notify.sent",
+    "runId": "run_00000000000000000000000002",
+    "type": "CUSTOM",
+    "value": {
+      "channel": "slack",
+      "outbox": true,
+      "preview": "Refunded on order 1042",
+      "step": {
+        "id": "refundIssued",
+        "kind": "notify",
+        "path": "refundIssued",
+        "title": "Tell the team"
+      },
+      "to": "#support"
+    }
+  },
+  {
+    "output": { "sent": ["slack"] },
+    "runId": "run_00000000000000000000000002",
+    "status": "done",
+    "step": {
+      "attempt": 1,
+      "id": "refundIssued",
+      "kind": "notify",
+      "path": "refundIssued",
+      "title": "Tell the team"
+    },
+    "stepName": "refundIssued",
+    "type": "STEP_FINISHED"
+  },
+  {
+    "cost": { "money": { "amount": 0.0035, "currency": "EUR" }, "tokensIn": 1130, "tokensOut": 76 },
+    "durationMs": 2000,
+    "outcome": "completed",
+    "result": { "amount": 1180, "refunded": true, "reply": "Hi Nadia" },
+    "runId": "run_00000000000000000000000002",
+    "threadId": "thread_00000000000000000000000001",
+    "type": "RUN_FINISHED"
+  }
 ]

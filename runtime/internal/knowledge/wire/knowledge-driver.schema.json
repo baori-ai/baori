@@ -17,12 +17,7 @@
   "$defs": {
     "knowledgeDriver": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "driver",
-        "durable",
-        "abilities"
-      ],
+      "required": ["knowledge", "driver", "durable", "abilities"],
       "additionalProperties": false,
       "description": "What a driver declares when the guard starts it: the wire version it speaks, its name, whether it keeps documents across a restart, and what it can search by.",
       "properties": {
@@ -37,10 +32,7 @@
         },
         "abilities": {
           "type": "object",
-          "required": [
-            "words",
-            "meaning"
-          ],
+          "required": ["words", "meaning"],
           "additionalProperties": false,
           "description": "Every driver searches by words. Search by meaning is optional; the guard never asks a driver that does not declare it.",
           "properties": {
@@ -59,10 +51,7 @@
     },
     "knowledgeEmbedding": {
       "type": "object",
-      "required": [
-        "model",
-        "dimensions"
-      ],
+      "required": ["model", "dimensions"],
       "additionalProperties": false,
       "description": "The embedding model the stored vectors were made with, pinned per set. Changing it means reading everything in again, a planned step, never a silent switch.",
       "properties": {
@@ -91,13 +80,7 @@
     },
     "knowledgeDocument": {
       "type": "object",
-      "required": [
-        "set",
-        "source",
-        "document",
-        "version",
-        "passages"
-      ],
+      "required": ["set", "source", "document", "version", "passages"],
       "additionalProperties": false,
       "description": "One document's passages, as the guard cut them. The document and its version are the replace key: storing it again replaces every old passage, so a resent read-in changes nothing.",
       "properties": {
@@ -150,13 +133,7 @@
     },
     "knowledgeDocumentRef": {
       "type": "object",
-      "required": [
-        "set",
-        "source",
-        "document",
-        "version",
-        "passages"
-      ],
+      "required": ["set", "source", "document", "version", "passages"],
       "additionalProperties": false,
       "description": "One stored document as listDocuments gives it: where it is, its version and how many passages it holds.",
       "properties": {
@@ -183,12 +160,7 @@
     },
     "knowledgeStoreDocument": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "tenant",
-        "document"
-      ],
+      "required": ["knowledge", "call", "tenant", "document"],
       "additionalProperties": false,
       "description": "Store one document's passages, replacing every passage of any version stored before.",
       "properties": {
@@ -208,14 +180,7 @@
     },
     "knowledgeDeleteDocument": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "tenant",
-        "set",
-        "source",
-        "document"
-      ],
+      "required": ["knowledge", "call", "tenant", "set", "source", "document"],
       "additionalProperties": false,
       "description": "Remove every passage of one document, in one tenant only.",
       "properties": {
@@ -243,13 +208,7 @@
     },
     "knowledgeDeleteSubject": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "tenant",
-        "subjectKind",
-        "subjectDigest"
-      ],
+      "required": ["knowledge", "call", "tenant", "subjectKind", "subjectDigest"],
       "additionalProperties": false,
       "description": "Remove every document about one subject, in one tenant only.",
       "properties": {
@@ -272,14 +231,7 @@
     },
     "knowledgeSearchWords": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "tenant",
-        "set",
-        "words",
-        "limit"
-      ],
+      "required": ["knowledge", "call", "tenant", "set", "words", "limit"],
       "additionalProperties": false,
       "description": "Find the passages of a set that contain the words, each with a score.",
       "properties": {
@@ -314,14 +266,7 @@
     },
     "knowledgeSearchMeaning": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "tenant",
-        "set",
-        "vector",
-        "limit"
-      ],
+      "required": ["knowledge", "call", "tenant", "set", "vector", "limit"],
       "additionalProperties": false,
       "description": "Find the passages of a set nearest to the vector of the question. Only for a driver that declares search by meaning.",
       "properties": {
@@ -364,11 +309,7 @@
     },
     "knowledgeListDocuments": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "tenant"
-      ],
+      "required": ["knowledge", "call", "tenant"],
       "additionalProperties": false,
       "description": "List the stored documents of a tenant, of one set or one source when given.",
       "properties": {
@@ -392,11 +333,7 @@
     },
     "knowledgeCount": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "tenant"
-      ],
+      "required": ["knowledge", "call", "tenant"],
       "additionalProperties": false,
       "description": "Count documents and passages, per tenant, set or source.",
       "properties": {
@@ -446,12 +383,7 @@
     },
     "knowledgeStored": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "stored",
-        "replaced"
-      ],
+      "required": ["knowledge", "call", "stored", "replaced"],
       "additionalProperties": false,
       "description": "The answer to storeDocument.",
       "properties": {
@@ -474,11 +406,7 @@
     },
     "knowledgeDocumentDeleted": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "deleted"
-      ],
+      "required": ["knowledge", "call", "deleted"],
       "additionalProperties": false,
       "description": "The answer to deleteDocument.",
       "properties": {
@@ -497,11 +425,7 @@
     },
     "knowledgeSubjectDeleted": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "deleted"
-      ],
+      "required": ["knowledge", "call", "deleted"],
       "additionalProperties": false,
       "description": "The answer to deleteSubject.",
       "properties": {
@@ -520,11 +444,7 @@
     },
     "knowledgeFound": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "passages"
-      ],
+      "required": ["knowledge", "call", "passages"],
       "additionalProperties": false,
       "description": "The answer to a search: the passages found, each with its score.",
       "properties": {
@@ -533,10 +453,7 @@
         },
         "call": {
           "type": "string",
-          "enum": [
-            "searchWords",
-            "searchMeaning"
-          ]
+          "enum": ["searchWords", "searchMeaning"]
         },
         "passages": {
           "type": "array",
@@ -548,11 +465,7 @@
     },
     "knowledgeListed": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "documents"
-      ],
+      "required": ["knowledge", "call", "documents"],
       "additionalProperties": false,
       "description": "The answer to listDocuments.",
       "properties": {
@@ -572,12 +485,7 @@
     },
     "knowledgeCounted": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "documents",
-        "passages"
-      ],
+      "required": ["knowledge", "call", "documents", "passages"],
       "additionalProperties": false,
       "description": "The answer to count.",
       "properties": {
@@ -599,11 +507,7 @@
     },
     "knowledgeFailed": {
       "type": "object",
-      "required": [
-        "knowledge",
-        "call",
-        "error"
-      ],
+      "required": ["knowledge", "call", "error"],
       "additionalProperties": false,
       "description": "A call the driver could not do. A failed search is a failed step, never an empty result.",
       "properties": {
@@ -615,19 +519,12 @@
         },
         "error": {
           "type": "object",
-          "required": [
-            "reason",
-            "message"
-          ],
+          "required": ["reason", "message"],
           "additionalProperties": false,
           "properties": {
             "reason": {
               "type": "string",
-              "enum": [
-                "unavailable",
-                "invalid",
-                "unsupported"
-              ],
+              "enum": ["unavailable", "invalid", "unsupported"],
               "description": "Unavailable when the store cannot be reached, invalid when it refused the call, unsupported when it was asked for a search it does not declare."
             },
             "message": {

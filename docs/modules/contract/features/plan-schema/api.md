@@ -4,15 +4,15 @@ What `@baori/contract` exposes for the compiled plan. Every name here is exporte
 
 ## Exports
 
-| Export | Kind | Shape | Purpose |
-| --- | --- | --- | --- |
-| `Plan` | type | Generated from `plan.json` | A whole compiled plan |
-| `Step` | type | Generated from `plan.json`, a union of the twelve step kinds | One step of a plan |
-| `Envelope`, `Budget`, `Money`, `FailureAction`, `Retry`, `DataClass`, `Risk` | types | Generated from the schemas | The shared definitions a plan uses |
-| `checkPlan` | function | `(value: unknown) => Checked<Plan>` | Validates a compiled plan against `plan.json` |
-| `walkPlan` | function | `(plan: Plan, visit: (step: Step, path: string, depth: number) => void, options?: WalkOptions) => void` | Visits every step top to bottom with its dotted path |
-| `schemas.plan` | value | The parsed `plan.json` | The raw schema, for editors, docs and other languages |
-| `schemaIds.plan` | value | `'https://baori.ai/schema/plan.json'` | The schema's id |
+| Export                                                                       | Kind     | Shape                                                                                                   | Purpose                                               |
+| ---------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `Plan`                                                                       | type     | Generated from `plan.json`                                                                              | A whole compiled plan                                 |
+| `Step`                                                                       | type     | Generated from `plan.json`, a union of the twelve step kinds                                            | One step of a plan                                    |
+| `Envelope`, `Budget`, `Money`, `FailureAction`, `Retry`, `DataClass`, `Risk` | types    | Generated from the schemas                                                                              | The shared definitions a plan uses                    |
+| `checkPlan`                                                                  | function | `(value: unknown) => Checked<Plan>`                                                                     | Validates a compiled plan against `plan.json`         |
+| `walkPlan`                                                                   | function | `(plan: Plan, visit: (step: Step, path: string, depth: number) => void, options?: WalkOptions) => void` | Visits every step top to bottom with its dotted path  |
+| `schemas.plan`                                                               | value    | The parsed `plan.json`                                                                                  | The raw schema, for editors, docs and other languages |
+| `schemaIds.plan`                                                             | value    | `'https://baori.ai/schema/plan.json'`                                                                   | The schema's id                                       |
 
 The package also serves the files themselves: `@baori/contract/schema/plan.json`, and the refund agent's plan at `@baori/contract/examples/refund/plan.json`.
 

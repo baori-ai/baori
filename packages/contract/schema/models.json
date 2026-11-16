@@ -4,11 +4,7 @@
   "title": "Baori models",
   "description": "The project's models, compiled from config/models.ts by the build. Each model name agent.yaml uses maps to an ordered list of pinned provider models, tried in that order, with the connection each is called through and its price. It also holds the prompt text of each AI step. It never holds a key or a value read through env().",
   "type": "object",
-  "required": [
-    "format",
-    "models",
-    "prompts"
-  ],
+  "required": ["format", "models", "prompts"],
   "additionalProperties": false,
   "properties": {
     "format": {
@@ -53,13 +49,7 @@
   "$defs": {
     "model": {
       "type": "object",
-      "required": [
-        "driver",
-        "connection",
-        "model",
-        "maxTokens",
-        "price"
-      ],
+      "required": ["driver", "connection", "model", "maxTokens", "price"],
       "additionalProperties": false,
       "description": "One pinned provider model.",
       "properties": {
@@ -90,11 +80,7 @@
     },
     "price": {
       "type": "object",
-      "required": [
-        "in",
-        "out",
-        "currency"
-      ],
+      "required": ["in", "out", "currency"],
       "additionalProperties": false,
       "description": "The price of a million tokens in and out, in the agent's budget currency, and of a million tokens written to and read from the prompt cache when the driver caches.",
       "properties": {
@@ -124,13 +110,7 @@
     },
     "embedding": {
       "type": "object",
-      "required": [
-        "driver",
-        "connection",
-        "model",
-        "dimensions",
-        "price"
-      ],
+      "required": ["driver", "connection", "model", "dimensions", "price"],
       "additionalProperties": false,
       "description": "One pinned embedding model: where it is called, the size of its vectors and its input price per million tokens.",
       "properties": {
@@ -156,10 +136,7 @@
         },
         "price": {
           "type": "object",
-          "required": [
-            "in",
-            "currency"
-          ],
+          "required": ["in", "currency"],
           "additionalProperties": false,
           "description": "What a million input tokens cost.",
           "properties": {

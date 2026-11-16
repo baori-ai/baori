@@ -16,14 +16,14 @@ Run the connector suite on it: npm test --prefix connector-tickets
 - The files come from fixed templates. No model is asked.
 - The new package passes the suite as written, with one example tool, `get-item`.
 
-| File | Holds |
-| --- | --- |
-| `package.json` | The package and its `baori` block |
-| `openapi.json` | The API description of the operations |
-| `fake.js` | One function per tool, which answers on fakes |
-| `index.js`, `index.d.ts` | The `baori` block as the export `connector` |
-| `test/conformance.test.js` | The one call that runs the suite |
-| `README.md` | What the package is |
+| File                       | Holds                                         |
+| -------------------------- | --------------------------------------------- |
+| `package.json`             | The package and its `baori` block             |
+| `openapi.json`             | The API description of the operations         |
+| `fake.js`                  | One function per tool, which answers on fakes |
+| `index.js`, `index.d.ts`   | The `baori` block as the export `connector`   |
+| `test/conformance.test.js` | The one call that runs the suite              |
+| `README.md`                | What the package is                           |
 
 ## The baori block
 
@@ -52,16 +52,16 @@ Run the connector suite on it: npm test --prefix connector-tickets
 }
 ```
 
-| Field | Says |
-| --- | --- |
-| `driver` | The driver id. It must be the name of the package |
-| `env` | The names of the env keys. Never a value |
-| `hosts` | Every host the package may reach. A connection cannot add one |
-| `scopes` | The scopes the package asks of the far side |
-| `description`, `fake` | The API description file and the fake file |
-| `version`, `encoding` | The API version the schemas were written against, and how a body is encoded (`json` or `form`) |
-| `suite` | The version of the suite the package passes |
-| `tools` | Each tool: its `operation` in the description, its `access`, and a data class for each field in `fields`. An optional `required` lists input field names the build adds to the tool's input schema as required; a name the operation does not take stops the build, and the suite fails it as wrong shape. `make:connector` writes `required: ['id']` |
+| Field                 | Says                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `driver`              | The driver id. It must be the name of the package                                                                                                                                                                                                                                                                                                     |
+| `env`                 | The names of the env keys. Never a value                                                                                                                                                                                                                                                                                                              |
+| `hosts`               | Every host the package may reach. A connection cannot add one                                                                                                                                                                                                                                                                                         |
+| `scopes`              | The scopes the package asks of the far side                                                                                                                                                                                                                                                                                                           |
+| `description`, `fake` | The API description file and the fake file                                                                                                                                                                                                                                                                                                            |
+| `version`, `encoding` | The API version the schemas were written against, and how a body is encoded (`json` or `form`)                                                                                                                                                                                                                                                        |
+| `suite`               | The version of the suite the package passes                                                                                                                                                                                                                                                                                                           |
+| `tools`               | Each tool: its `operation` in the description, its `access`, and a data class for each field in `fields`. An optional `required` lists input field names the build adds to the tool's input schema as required; a name the operation does not take stops the build, and the suite fails it as wrong shape. `make:connector` writes `required: ['id']` |
 
 A write also states its idempotency. The Stripe refund does it like this:
 
@@ -130,15 +130,15 @@ connectorSuite(join(import.meta.dirname, '..'))
 
 It registers one `node:test` check per rule. It reads the package as data and runs only its fake. It needs no key and no network.
 
-| Rule | Fails when |
-| --- | --- |
-| wrong shape | The package cannot be read, or its block is not what the contract accepts |
-| host not declared | The description names a host the block does not declare |
-| write not marked | An operation that writes is not declared a write |
-| write with no idempotency statement | A write does not state its idempotency |
-| fake does not answer | A tool has no fake, or its answer fails the output schema |
-| secret in output | A key's marker shows up in an answer, an error or a printed line |
-| events with no signing method | A `webhook` block names no scheme, a scheme the guard does not verify, or a secret key its `env` does not list |
+| Rule                                | Fails when                                                                                                            |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| wrong shape                         | The package cannot be read, or its block is not what the contract accepts                                             |
+| host not declared                   | The description names a host the block does not declare                                                               |
+| write not marked                    | An operation that writes is not declared a write                                                                      |
+| write with no idempotency statement | A write does not state its idempotency                                                                                |
+| fake does not answer                | A tool has no fake, or its answer fails the output schema                                                             |
+| secret in output                    | A key's marker shows up in an answer, an error or a printed line                                                      |
+| events with no signing method       | A `webhook` block names no scheme, a scheme the guard does not verify, or a secret key its `env` does not list        |
 | event sample does not fit its shape | An event the `webhook` block declares has no sample under the fake's `events` export, or its shape refuses the sample |
 
 - The checks that read data run first. The checks that run the fake run only once the data is sound, so one defect gives one rule.
@@ -148,16 +148,16 @@ It registers one `node:test` check per rule. It reads the package as data and ru
 
 ## The first-party packages
 
-| Package | Tools |
-| --- | --- |
-| [`@baori/connector-stripe`](../../../packages/connector-stripe/README.md) | `retrieve-customer`, `retrieve-charge`, `retrieve-payment-intent` (read), `create-refund` (write) |
-| [`@baori/connector-slack`](../../../packages/connector-slack/README.md) | `lookup-user`, `lookup-channel` (read), `post-message`, `reply-to-message` (write) |
-| [`@baori/connector-zendesk`](../../../packages/connector-zendesk/README.md) | `get-ticket`, `list-ticket-comments`, `search-tickets` (read), `add-comment`, `update-status` (write) |
-| [`@baori/connector-hubspot`](../../../packages/connector-hubspot/README.md) | `get-contact`, `search-contacts`, `get-deal`, `search-deals`, `search-notes` (read), `create-contact`, `update-contact`, `update-deal`, `create-note` (write) |
-| [`@baori/connector-google-workspace`](../../../packages/connector-google-workspace/README.md) | `search-messages`, `read-message`, `list-events` (read), `send-message`, `create-event` (write) |
-| [`@baori/connector-github`](../../../packages/connector-github/README.md) | `get-issue`, `get-pull-request`, `search-issues` (read), `add-comment`, `create-issue` (write) |
-| [`@baori/connector-email`](../../../packages/connector-email/README.md) | `search-mail`, `read-mail` (read), `send-mail` (write) |
-| [`@baori/connector-postgres`](../../../packages/connector-postgres/README.md) | none of its own: each statement a `postgres` connection declares becomes a read or write tool |
+| Package                                                                                       | Tools                                                                                                                                                         |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@baori/connector-stripe`](../../../packages/connector-stripe/README.md)                     | `retrieve-customer`, `retrieve-charge`, `retrieve-payment-intent` (read), `create-refund` (write)                                                             |
+| [`@baori/connector-slack`](../../../packages/connector-slack/README.md)                       | `lookup-user`, `lookup-channel` (read), `post-message`, `reply-to-message` (write)                                                                            |
+| [`@baori/connector-zendesk`](../../../packages/connector-zendesk/README.md)                   | `get-ticket`, `list-ticket-comments`, `search-tickets` (read), `add-comment`, `update-status` (write)                                                         |
+| [`@baori/connector-hubspot`](../../../packages/connector-hubspot/README.md)                   | `get-contact`, `search-contacts`, `get-deal`, `search-deals`, `search-notes` (read), `create-contact`, `update-contact`, `update-deal`, `create-note` (write) |
+| [`@baori/connector-google-workspace`](../../../packages/connector-google-workspace/README.md) | `search-messages`, `read-message`, `list-events` (read), `send-message`, `create-event` (write)                                                               |
+| [`@baori/connector-github`](../../../packages/connector-github/README.md)                     | `get-issue`, `get-pull-request`, `search-issues` (read), `add-comment`, `create-issue` (write)                                                                |
+| [`@baori/connector-email`](../../../packages/connector-email/README.md)                       | `search-mail`, `read-mail` (read), `send-mail` (write)                                                                                                        |
+| [`@baori/connector-postgres`](../../../packages/connector-postgres/README.md)                 | none of its own: each statement a `postgres` connection declares becomes a read or write tool                                                                 |
 
 Each is private to this repository for now. Each plays on its fake with no key and runs live through the guard, as [Running connectors live](live.md) says. Each runs the suite with `npm test --workspace packages/connector-<name>`.
 

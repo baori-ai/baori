@@ -20,12 +20,12 @@ Baori's goals (more code less AI, nothing new to learn, security invisible, no e
 
 **Where it bites.** Mode is `off`, `warn` (default) or `strict`, set by `rule_compliance` in `.paqad/configs/.config.*`; local settings can only raise it. Blocking is `strict && deterministic findings > 0`. Heuristic findings never block, they go to review.
 
-| Host | Hook | Enforcement |
-| --- | --- | --- |
-| Claude Code | `.claude/settings.json`: PreToolUse on Edit/Write/NotebookEdit and Stop | Before the edit lands (deterministic changed-file scripts only, within a 6 s budget; if the budget runs out the edit proceeds and the check is forced at turn end) and at turn end (every script). Block exits 2 with findings on stderr. "Allow once" is recorded with `paqad-ai rules override`. |
-| Codex | `.codex/hooks.json`: PreToolUse on `apply_patch` and Stop | Same two seams. |
-| Gemini CLI | `.gemini/settings.json`: AfterAgent | Record only, cannot block. |
-| Cursor, Windsurf, Continue, Copilot, Junie, Aider, Antigravity, AI Assistant | none | Advisory. |
+| Host                                                                         | Hook                                                                    | Enforcement                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code                                                                  | `.claude/settings.json`: PreToolUse on Edit/Write/NotebookEdit and Stop | Before the edit lands (deterministic changed-file scripts only, within a 6 s budget; if the budget runs out the edit proceeds and the check is forced at turn end) and at turn end (every script). Block exits 2 with findings on stderr. "Allow once" is recorded with `paqad-ai rules override`. |
+| Codex                                                                        | `.codex/hooks.json`: PreToolUse on `apply_patch` and Stop               | Same two seams.                                                                                                                                                                                                                                                                                    |
+| Gemini CLI                                                                   | `.gemini/settings.json`: AfterAgent                                     | Record only, cannot block.                                                                                                                                                                                                                                                                         |
+| Cursor, Windsurf, Continue, Copilot, Junie, Aider, Antigravity, AI Assistant | none                                                                    | Advisory.                                                                                                                                                                                                                                                                                          |
 
 Git hooks and CI do not run rule scripts today. The git and CI backstop only checks that `rules load` was recorded for the change and that evidence exists. The workflow step `rule-script-runner` runs the scripts during feature-development checks, and `import 'paqad-ai/rule-scripts'` exposes the runner for anything else.
 
@@ -41,10 +41,10 @@ Git hooks and CI do not run rule scripts today. The git and CI backstop only che
 
 Three scripts at `.paqad/scripts/rules/baori/`, each with pass and fail fixtures, validated with Paqad's own `parseScriptHeader` and `runFixtures` (headers ok, 2 pass and 2 fail fixtures each):
 
-| Script | Rule | Kind |
-| --- | --- | --- |
-| `constitution/001-no-em-dash.mjs` | RL-3a5b | deterministic, blocks |
-| `naming-grammar/001-no-class-suffix.mjs` | RL-36d9 | heuristic, warns |
+| Script                                          | Rule    | Kind                  |
+| ----------------------------------------------- | ------- | --------------------- |
+| `constitution/001-no-em-dash.mjs`               | RL-3a5b | deterministic, blocks |
+| `naming-grammar/001-no-class-suffix.mjs`        | RL-36d9 | heuristic, warns      |
 | `naming-grammar/002-time-verbs-not-strings.mjs` | RL-c6bf | deterministic, blocks |
 
 Next scripts, once the code they check exists: no provider SDK import or model call under `packages/` and `runtime/`; a schema change ships with example and test; `types.ts` generated not edited; `runtime/go.mod` has no requires; no key-shaped strings; no bare `throw new Error` in the compiler; every plan step kind has a view renderer; every event name has a reducer case; no `process.env` or `fetch` in a `Tool` body.
@@ -64,4 +64,4 @@ From then on every edit in Claude Code or Codex is checked against the determini
 ## 5. Not yet done
 
 - Veros-ai/webapp could not be read: the Claude GitHub app is not installed on that organisation.
-- The framework pack: rules for projects built *with* Baori (not Baori itself) would be a Paqad stack pack, but custom packs do not contribute rules today, so that needs either a built-in Paqad pack or rule files shipped by `baori init` into `docs/instructions/rules/`.
+- The framework pack: rules for projects built _with_ Baori (not Baori itself) would be a Paqad stack pack, but custom packs do not contribute rules today, so that needs either a built-in Paqad pack or rule files shipped by `baori init` into `docs/instructions/rules/`.

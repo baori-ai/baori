@@ -4,19 +4,19 @@
 
 ## API
 
-| Export | Signature | Does |
-| --- | --- | --- |
-| `checkPlan` | `(value: unknown) => Checked<Plan>` | Validates against `plan.json` |
-| `checkManifest` | `(value: unknown) => Checked<AgentManifest>` | Validates parsed YAML against `agent.json` |
-| `checkEvent` | `(value: unknown) => Checked<Event>` | Validates one event against `events.json` |
-| `explain` | `(problems: Problem[]) => string` | One line per problem: `<path> <message>` |
-| `walkPlan` | `(plan, visit(step, path, depth), options?: WalkOptions) => void` | Visits every step top to bottom with its dotted path |
-| `schemas` | `{ plan, agent, events }` | The raw schemas, for editors, docs and other languages |
-| `schemaIds` | `{ plan, agent, events }` | The three `https://baori.ai/schema/*.json` ids |
-| `dataClasses` | `['public', 'internal', 'personal', 'secret']` | In order of sensitivity |
-| `riskLevels` | `['low', 'medium', 'high']` | As in `agent.yaml` |
-| `eventTypes` | the 14 AG-UI types | |
-| `customEventNames` | the 22 `CUSTOM` names | Generated from `schema/events.json` into `src/types.ts`; `CustomEventName` is its union type |
+| Export             | Signature                                                         | Does                                                                                         |
+| ------------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `checkPlan`        | `(value: unknown) => Checked<Plan>`                               | Validates against `plan.json`                                                                |
+| `checkManifest`    | `(value: unknown) => Checked<AgentManifest>`                      | Validates parsed YAML against `agent.json`                                                   |
+| `checkEvent`       | `(value: unknown) => Checked<Event>`                              | Validates one event against `events.json`                                                    |
+| `explain`          | `(problems: Problem[]) => string`                                 | One line per problem: `<path> <message>`                                                     |
+| `walkPlan`         | `(plan, visit(step, path, depth), options?: WalkOptions) => void` | Visits every step top to bottom with its dotted path                                         |
+| `schemas`          | `{ plan, agent, events }`                                         | The raw schemas, for editors, docs and other languages                                       |
+| `schemaIds`        | `{ plan, agent, events }`                                         | The three `https://baori.ai/schema/*.json` ids                                               |
+| `dataClasses`      | `['public', 'internal', 'personal', 'secret']`                    | In order of sensitivity                                                                      |
+| `riskLevels`       | `['low', 'medium', 'high']`                                       | As in `agent.yaml`                                                                           |
+| `eventTypes`       | the 14 AG-UI types                                                |                                                                                              |
+| `customEventNames` | the 22 `CUSTOM` names                                             | Generated from `schema/events.json` into `src/types.ts`; `CustomEventName` is its union type |
 
 ```ts
 type Problem = { path: string; message: string }

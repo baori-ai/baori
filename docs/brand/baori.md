@@ -63,12 +63,12 @@ Status colors are settled on the [design system page](../instructions/design-sys
 
 Each class has its own color and always carries its word and a shape, so color is never the only signal. Secret is not red, so it never reads as danger. The owner accepted all four on 6 November 2026.
 
-| Class      | Light         | Dark     | Shape       |
-| ---------- | ------------- | -------- | ----------- |
-| `public`   | #5F5A50       | #B8B0A2  | open circle |
-| `internal` | water-deep    | water    | half circle |
-| `personal` | #B45309       | marigold | full circle |
-| `secret`   | #6B46A8       | #B79CF0  | diamond     |
+| Class      | Light      | Dark     | Shape       |
+| ---------- | ---------- | -------- | ----------- |
+| `public`   | #5F5A50    | #B8B0A2  | open circle |
+| `internal` | water-deep | water    | half circle |
+| `personal` | #B45309    | marigold | full circle |
+| `secret`   | #6B46A8    | #B79CF0  | diamond     |
 
 The owner's palette gives sindoor both danger and untrusted, so the untrusted marker keeps the sindoor hue and differs from danger by shape and word: a dashed outline and the word "untrusted", where danger is a solid outline and the word "danger".
 
@@ -119,29 +119,29 @@ The owner accepted the rest of this section and the next three on 6 November 202
 
 ## Motion
 
-| Duration | Value |
-| -------- | ----- |
-| fast     | 120ms |
-| normal   | 240ms |
-| slow     | 480ms |
-| travel   | 900ms |
+| Duration | Value  |
+| -------- | ------ |
+| fast     | 120ms  |
+| normal   | 240ms  |
+| slow     | 480ms  |
+| travel   | 900ms  |
 | rest     | 2500ms |
-| camera   | 900ms |
+| camera   | 900ms  |
 | breath   | 1800ms |
-| settle   | 700ms |
-| land     | 260ms |
-| ripple   | 480ms |
-| level    | 240ms |
-| pour     | 420ms |
-| stamp    | 420ms |
+| settle   | 700ms  |
+| land     | 260ms  |
+| ripple   | 480ms  |
+| level    | 240ms  |
+| pour     | 420ms  |
+| stamp    | 420ms  |
 | fill     | 2400ms |
 
-| Easing            | Value                      |
-| ----------------- | -------------------------- |
-| `--ease-standard` | cubic-bezier(0.2, 0, 0, 1) |
-| `--ease-enter`    | cubic-bezier(0, 0, 0.2, 1) |
-| `--ease-exit`     | cubic-bezier(0.4, 0, 1, 1) |
-| `--ease-drop`     | cubic-bezier(0.45, 0, 0.2, 1) |
+| Easing            | Value                          |
+| ----------------- | ------------------------------ |
+| `--ease-standard` | cubic-bezier(0.2, 0, 0, 1)     |
+| `--ease-enter`    | cubic-bezier(0, 0, 0.2, 1)     |
+| `--ease-exit`     | cubic-bezier(0.4, 0, 1, 1)     |
+| `--ease-drop`     | cubic-bezier(0.45, 0, 0.2, 1)  |
 | `--ease-land`     | cubic-bezier(0.3, 1.4, 0.5, 1) |
 
 The durations are the owner's. The owner accepted the easings on 6 November 2026, and camera and `--ease-drop` on 7 November 2026: the camera glides from step to step in the time the dot travels, slow in and slow out.
@@ -150,21 +150,21 @@ The durations are the owner's. The owner accepted the easings on 6 November 2026
 
 The dot that carries the ticket through a story reads these at runtime, because the story clock drives it. The owner accepted them on 7 November 2026 with [the journey design](../design/living-view-journey/tokens.md). The durations above from breath to pour are the dot's too.
 
-| Token                  | Value | What it is for                                                  |
-| ---------------------- | ----- | --------------------------------------------------------------- |
-| `--drop-core`          | 14px  | The dot at camera scale 1                                       |
-| `--drop-counter-scale` | 0.65  | It scales by camera to the minus 0.65, so it stays small        |
-| `--drop-min-onscreen`  | 17    | Its box never shows under 17 px                                 |
-| `--drop-grow-step`     | 0.04  | It grows a little with every stamp the ticket gathers           |
-| `--drop-grow-max`      | 1.3   | Up to 1.3 times                                                 |
-| `--drop-stretch-max`   | 0.3   | Stretch along its heading at full speed                         |
-| `--drop-rest`          | 21    | It rests this far before a step, on the line                    |
-| `--drop-twin`          | 0.8   | Each twin at a split                                            |
-| `--drop-inside`        | 0.75  | The dot inside a sub-agent                                      |
-| `--drop-breath`        | 0.05  | How much it swells on a breath while it rests                   |
-| `--drop-slosh`         | 9     | Degrees the water leans back at full speed                      |
-| `--drop-ring-wait`     | 2     | The hollow ring around the dot while a person decides           |
-| `--drop-ring-untrusted` | 2.2  | The still dashed sindoor ring once untrusted text has landed     |
+| Token                   | Value | What it is for                                               |
+| ----------------------- | ----- | ------------------------------------------------------------ |
+| `--drop-core`           | 14px  | The dot at camera scale 1                                    |
+| `--drop-counter-scale`  | 0.65  | It scales by camera to the minus 0.65, so it stays small     |
+| `--drop-min-onscreen`   | 17    | Its box never shows under 17 px                              |
+| `--drop-grow-step`      | 0.04  | It grows a little with every stamp the ticket gathers        |
+| `--drop-grow-max`       | 1.3   | Up to 1.3 times                                              |
+| `--drop-stretch-max`    | 0.3   | Stretch along its heading at full speed                      |
+| `--drop-rest`           | 21    | It rests this far before a step, on the line                 |
+| `--drop-twin`           | 0.8   | Each twin at a split                                         |
+| `--drop-inside`         | 0.75  | The dot inside a sub-agent                                   |
+| `--drop-breath`         | 0.05  | How much it swells on a breath while it rests                |
+| `--drop-slosh`          | 9     | Degrees the water leans back at full speed                   |
+| `--drop-ring-wait`      | 2     | The hollow ring around the dot while a person decides        |
+| `--drop-ring-untrusted` | 2.2   | The still dashed sindoor ring once untrusted text has landed |
 
 While a person decides the ring breathes once every `--duration-wait-breathe` and closes in over `--duration-wait-close` when they approve. A stamp lands on the approval card over `--duration-stamp` with `--ease-land`, a small overshoot. At the end of a completed run the well fills from the bottom over `--duration-fill`.
 

@@ -32,6 +32,7 @@ agents/refund/agent.ts (the flow)  +  steps/*.ts (the classes)  +  agent.yaml (w
 ```
 
 Three rules keep it honest and cheap:
+
 1. AI writes the agent; code draws the screen. The view draws only the plan and moves only on events. It can never show what the agent will not do, and **(v3)** where it cannot know, it says so ("reads may be incomplete").
 2. Go never evaluates user code. Mappings, conditions and tool bodies run in the worker; Go orchestrates, enforces and records. AI model calls are Go's, faked through `/fake` in fakes mode, so fakes and live follow the same path.
 3. Every redraw and every play on fakes is zero tokens.
@@ -42,26 +43,32 @@ Three rules keep it honest and cheap:
 
 ```ts
 export default class Refund extends Agent {
-  input  = Ticket
+  input = Ticket
   output = RefundResult
 
   flow() {
-    return this
-      .step(ClassifyTicket)
-      .stopUnless((c) => c.type === 'refund').orHandOver('support')
-      .parallel('lookups', [
-        step(LookupOrder),
-        step(LookupCustomer).optional(),
-      ])
+    return this.step(ClassifyTicket)
+      .stopUnless((c) => c.type === 'refund')
+      .orHandOver('support')
+      .parallel('lookups', [step(LookupOrder), step(LookupCustomer).optional()])
       .step(FraudCheck)
-      .stopUnless((c) => c.fraud.ok).orHandOver('fraud-team')
-      .approval(LargeRefund).when((c) => c.order.total > 100).withinDays(2)
-      .approval(FourEyes).when((c) => c.order.total > 1000).withinDays(2)
+      .stopUnless((c) => c.fraud.ok)
+      .orHandOver('fraud-team')
+      .approval(LargeRefund)
+      .when((c) => c.order.total > 100)
+      .withinDays(2)
+      .approval(FourEyes)
+      .when((c) => c.order.total > 1000)
+      .withinDays(2)
       .waitMinutes(10)
-      .step(IssueRefund).tries(2).orUse(ManualRefund)
-      .step(DraftRefundReply).orUse(TemplateReply)
+      .step(IssueRefund)
+      .tries(2)
+      .orUse(ManualRefund)
+      .step(DraftRefundReply)
+      .orUse(TemplateReply)
       .notify(RefundIssued)
-      .onFailed().alert('#support-ai')
+      .onFailed()
+      .alert('#support-ai')
   }
 }
 ```
@@ -75,7 +82,9 @@ Read aloud to a non-coder: "Classify the ticket. Stop unless it is a refund, oth
 ```ts
 const lookups = [
   step(LookupOrder).with((c: Begin) => ({ id: c.input.orderId })),
-  step(LookupCustomer).optional().with((c: Begin) => ({ id: c.input.customerId })),
+  step(LookupCustomer)
+    .optional()
+    .with((c: Begin) => ({ id: c.input.customerId })),
 ] as const
 
 export default class Refund extends Agent {
@@ -84,25 +93,40 @@ export default class Refund extends Agent {
 
   override flow(): AgentFlow {
     return this.step(ClassifyTicket)
-      .stopUnless((c) => c.type === 'refund').orHandOver('support')
+      .stopUnless((c) => c.type === 'refund')
+      .orHandOver('support')
       .title('Stop unless the type is refund')
-      .parallel('lookups', lookups).title('Look up the order and the customer')
-      .step(FraudCheck).with((c) => ({ customerId: c.customer?.id, amount: c.order.total }))
-      .stopUnless((c) => c.fraud.ok).orHandOver('fraud-team').title('Stop unless it looks clean')
-      .approval(LargeRefund).when((c) => c.order.total > 100).withinDays(2)
+      .parallel('lookups', lookups)
+      .title('Look up the order and the customer')
+      .step(FraudCheck)
+      .with((c) => ({ customerId: c.customer?.id, amount: c.order.total }))
+      .stopUnless((c) => c.fraud.ok)
+      .orHandOver('fraud-team')
+      .title('Stop unless it looks clean')
+      .approval(LargeRefund)
+      .when((c) => c.order.total > 100)
+      .withinDays(2)
       .title('Over 100 EUR: the support lead approves, within 2 days')
-      .approval(FourEyes).when((c) => c.order.total > 1000).withinDays(2)
+      .approval(FourEyes)
+      .when((c) => c.order.total > 1000)
+      .withinDays(2)
       .title('Over 1000 EUR: two people approve, within 2 days')
-      .waitMinutes(10).as('coolOff')
-      .step(IssueRefund).tries(2).orUse(ManualRefund)
+      .waitMinutes(10)
+      .as('coolOff')
+      .step(IssueRefund)
+      .tries(2)
+      .orUse(ManualRefund)
       .with((c) => ({ orderId: c.order.id, amount: c.largeRefund.amount }))
       .title('Issue the refund, two tries, or fall back to a manual refund')
-      .step(DraftRefundReply).orUse(TemplateReply)
+      .step(DraftRefundReply)
+      .orUse(TemplateReply)
       .with((c) => ({ name: c.customer?.name, orderId: c.order.id, amount: c.refund.amount }))
       .title('Draft the reply, or use the template')
-      .notify(RefundIssued).as('tellTeam')
+      .notify(RefundIssued)
+      .as('tellTeam')
       .output((c) => ({ refunded: c.refund.ok, amount: c.refund.amount, reply: c.reply }))
-      .onFailed().alert('#support-ai')
+      .onFailed()
+      .alert('#support-ai')
   }
 }
 ```
@@ -111,24 +135,26 @@ Compiling it gives the bytes of `packages/contract/examples/refund/plan.json` (`
 
 ### 1.2 The classes
 
-| Base class | Owns | Example |
-| --- | --- | --- |
-| `Tool` | `input`, `output`, `access` (write only when it writes), `run`, optional `failed`, optional `reconcile(op)` **(v3)**, `key`, `service`, `secrets`, `tries`, `backoff`, `timeout`, `untrusted`, optional `unique` **(v3)** | `LookupOrder`, `IssueRefund` |
-| `AiStep` | `input`, `output`, `model`, `prompt`, `skill`, `budget` | `ClassifyTicket` |
-| `CodeStep` | `output`, `run` | `CheckPolicy` |
-| `Approval` | `approvers`, `count`, `via`, `canChange`, `show(c)`, reminders, escalation | `LargeRefund`, `FourEyes` |
-| `Notification` | `via`, `only`, one `to<Channel>(c)` method per channel | `RefundIssued` |
-| `Event` | `source`, `payload` | `CustomerReplied` |
-| `Agent` | `input`, `output`, `flow()`, `unique`, `queue` | `Refund`, `FraudCheck` |
+| Base class     | Owns                                                                                                                                                                                                                      | Example                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `Tool`         | `input`, `output`, `access` (write only when it writes), `run`, optional `failed`, optional `reconcile(op)` **(v3)**, `key`, `service`, `secrets`, `tries`, `backoff`, `timeout`, `untrusted`, optional `unique` **(v3)** | `LookupOrder`, `IssueRefund` |
+| `AiStep`       | `input`, `output`, `model`, `prompt`, `skill`, `budget`                                                                                                                                                                   | `ClassifyTicket`             |
+| `CodeStep`     | `output`, `run`                                                                                                                                                                                                           | `CheckPolicy`                |
+| `Approval`     | `approvers`, `count`, `via`, `canChange`, `show(c)`, reminders, escalation                                                                                                                                                | `LargeRefund`, `FourEyes`    |
+| `Notification` | `via`, `only`, one `to<Channel>(c)` method per channel                                                                                                                                                                    | `RefundIssued`               |
+| `Event`        | `source`, `payload`                                                                                                                                                                                                       | `CustomerReplied`            |
+| `Agent`        | `input`, `output`, `flow()`, `unique`, `queue`                                                                                                                                                                            | `Refund`, `FraudCheck`       |
 
 Three-line classes are the norm; every other property has an environment default that never widens a permission (decision 41).
 
 ```ts
 export class LookupCustomer extends Tool {
-  key    = 'customer'
-  input  = z.object({ id: z.string() })
+  key = 'customer'
+  input = z.object({ id: z.string() })
   output = Customer
-  run({ id }: In<this>) { return shop.customers.find(id) }
+  run({ id }: In<this>) {
+    return shop.customers.find(id)
+  }
 }
 ```
 
@@ -141,7 +167,7 @@ export class LookupCustomer extends Tool {
 name: refund
 version: 1.0.0
 job: Decide whether a ticket is a refund request, check it, and issue the refund with a reply.
-risk: medium                 # operational risk: low | medium | high; not an AI Act category
+risk: medium # operational risk: low | medium | high; not an AI Act category
 owner: { team: support, alerts: { slack: '#support-ai' } }
 entry: [http, mcp, webhook:zendesk]
 tools:
@@ -150,9 +176,9 @@ tools:
   issue-refund:
     access: write
     secrets: [PAYMENTS_KEY]
-    approval: largeRefund    # the approval binds this write's full input
-    unique: [orderId]        # at most one refund per order, ever
-    idempotency: { supported: true, retention: 24h, scope: account }   # declared by the connector
+    approval: largeRefund # the approval binds this write's full input
+    unique: [orderId] # at most one refund per order, ever
+    idempotency: { supported: true, retention: 24h, scope: account } # declared by the connector
     reconcile: true
 steps:
   classify-ticket: cheap
@@ -160,13 +186,13 @@ steps:
 agents: [fraud-check]
 approvals:
   largeRefund: { approvers: [support-lead], email: true, canChange: [amount] }
-  fourEyes:    { approvers: [support-lead, finance], count: 2, email: true }
+  fourEyes: { approvers: [support-lead, finance], count: 2, email: true }
 notifications:
   refund-issued: { slack: '#support' }
 secrets:
   PAYMENTS_KEY: { hosts: [api.payments.example] }
 budget:
-  run:   { money: { amount: 0.05, currency: EUR }, steps: 20, time: 2d }
+  run: { money: { amount: 0.05, currency: EUR }, steps: 20, time: 2d }
   month: { money: { amount: 200, currency: EUR } }
 ```
 
@@ -190,18 +216,18 @@ Root: `plan: 1`, `agent`, `namespace`, `version`, `title`, `input`, `output`, `o
 
 Common step fields: `id`, `kind`, `title` (the sentence the view shows), `reads`, `readsPartial` **(v3)**, `condition: { reads, label }`, `optional`, `after`, `orUse` (the fallback, inline), `otherwise`, `budget`, `retry`, `timeout`, `risk`, `untrusted`, `tags`, `metadata`.
 
-| kind | Own fields | Output under the key |
-| --- | --- | --- |
-| `tool` | `tool`, `service`, `access`, `hosts`, `secrets`, `input`, `output`, `connect`, `unique` **(v3)**, `idempotency` **(v3)**, `reconcile` **(v3)**, `approval` **(v3)** | the tool's output |
-| `ai` | `step`, `model`, `prompt`, `skill`, `input`, `output`, `unwrap` | the output, unwrapped when one field |
-| `code` | `output`, `unwrap` | what the function returned |
-| `gate` | `condition`, `otherwise` | `{ passed: true }` |
-| `approval` | `approvers`, `count`, `via`, `shows`, `canChange`, `binds` **(v3)**, reminders, `within`, `otherwise` | `{ approved, by, comment, ...shown values }` |
-| `notify` | `notification`, `via`, `text`, `dataClasses` | `{ sent }` |
-| `wait` | `for` or `until` | `{ waited }` |
-| `waitFor` | `event`, `source`, `within`, `otherwise` | the payload, or `{ received: false }` |
-| `agent` | `agent`, `plan` (inline) | the sub-agent's output |
-| `parallel`, `sequence`, `each` | `steps`, `concurrency` | none |
+| kind                           | Own fields                                                                                                                                                          | Output under the key                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `tool`                         | `tool`, `service`, `access`, `hosts`, `secrets`, `input`, `output`, `connect`, `unique` **(v3)**, `idempotency` **(v3)**, `reconcile` **(v3)**, `approval` **(v3)** | the tool's output                            |
+| `ai`                           | `step`, `model`, `prompt`, `skill`, `input`, `output`, `unwrap`                                                                                                     | the output, unwrapped when one field         |
+| `code`                         | `output`, `unwrap`                                                                                                                                                  | what the function returned                   |
+| `gate`                         | `condition`, `otherwise`                                                                                                                                            | `{ passed: true }`                           |
+| `approval`                     | `approvers`, `count`, `via`, `shows`, `canChange`, `binds` **(v3)**, reminders, `within`, `otherwise`                                                               | `{ approved, by, comment, ...shown values }` |
+| `notify`                       | `notification`, `via`, `text`, `dataClasses`                                                                                                                        | `{ sent }`                                   |
+| `wait`                         | `for` or `until`                                                                                                                                                    | `{ waited }`                                 |
+| `waitFor`                      | `event`, `source`, `within`, `otherwise`                                                                                                                            | the payload, or `{ received: false }`        |
+| `agent`                        | `agent`, `plan` (inline)                                                                                                                                            | the sub-agent's output                       |
+| `parallel`, `sequence`, `each` | `steps`, `concurrency`                                                                                                                                              | none                                         |
 
 ### 2.2 The manifest
 
@@ -214,13 +240,16 @@ AG-UI names unchanged; every event has `runId`, `seq`, `trace`, a `step` referen
 ## 3. The SDK (`baori`)
 
 ### 3.1 Import surface
+
 ```ts
 import { Agent, Tool, AiStep, CodeStep, Approval, Notification, Event, step, HandOver } from 'baori'
 import { AI, Tool as FakeTool } from 'baori/testing'
 ```
+
 Drivers are never imported.
 
 ### 3.2 The flow builder
+
 Every method returns the builder; a modifier applies to the step on the line before it. Methods: `.step`, `.parallel`, `.stopUnless`, `.approval`, `.notify`, `.wait<Unit>`, `.waitUntil`, `.waitFor`, `.output`, `.onFailed`. Modifiers: `.as`, `.with`, `.when` (optional label first), `.optional`, `.tries`, `.timeout...`, `.after<Unit>`, `.within<Unit>`, `.orUse`, `.orContinue`, `.orStop`, `.orHandOver`, `.orRetryLater`, `.budget`, `.untrusted`, `.trusted()` **(v3, audited declassification)**. The context type grows with each line; optional steps become `T | undefined`; one-field outputs are unwrapped.
 
 **As built** (3 November 2026, `docs/decisions-during-build.md`): `.title('...')` on the line gives the sentences no class gives (gates, approvals, parallel groups, lines with tries or a fallback); every class also has a `title` property, the sentence-cased class name by default. A class declares its key as a readonly literal (`override readonly key = 'order'`), which is what the context type grows from. `Agent` has `key` and `title` too, for its use as a sub-agent step. A code step reads what its `.with` mapping reads. `.as` names ids no class gives; a wait without `.as` is `wait`. `waitFor`, `.timeout...`, `.orRetryLater`, `.budget`, `.untrusted` and `.trusted()` come after this change.
@@ -244,11 +273,13 @@ Every method returns the builder; a modifier applies to the step on the line bef
 **As built** (4 November 2026, `docs/decisions-during-build.md`): a step may not read a sibling's output inside one parallel group. In `checkReads`, before the later-key refusal, the compiler stops with `sibling-read` on a mapping, condition, `shows`, `unique` or fallback that reads a key anywhere in another child's subtree, or another child's group id; `later-key` stays for a read outside any shared group. The sentence is built from plan ids, "LargeRefund reads order inside the lookups group; move it after the group", and the guard gives the same one for a hand-written plan. The rule reads declared reads only, so a read the plan does not declare is not caught.
 
 ### 3.4 Fakes (`baori/testing`)
+
 `AI.fake`, `Tool.fake`, `Agent.fake`, keyed by class. In fakes mode every AI step needs a fake; tools run their own code against the project's in-process fake systems unless faked. **(v3)** Fakes mode in the slice: no keys loaded, no connectors activated, in-process fake systems only, an ephemeral scratch directory as the only writable path, no child processes (Node's permission model), and the guard refuses every outbound request it is asked to make. The promise the view shows: "no keys, no connectors; this run can only reach the fakes shipped with the example." Network sealing of the worker process itself comes with the sandbox (step 8), when the promise becomes "no external effects". A test fails if any fakes-mode path reaches live I/O, at each stage with that stage's boundary. Re-execution against real systems is a separate explicit mode with a new run id.
 
 **As built** (5 November 2026, change 01M6NMPKCAZH3ZXR5FAAFA6Z0N): fakes mode seals the network further than this section says. The network is sealed ahead of step 8 by the two-process design: a front in the caller's process holds the socket and no project code, and project code runs in a child under Node's permission model with no network, no child process, no worker thread, no addons, no write outside one scratch folder, and only `TMPDIR` in its environment. The promise stays at what is proved and does not become step 8's "no external effects": Node describes its permission model as a seat belt for trusted code, not a guarantee against malicious code. The words the view shows do not change.
 
 Limits of "a test fails if any fakes-mode path reaches live I/O":
+
 - It holds as written for a denial nobody catches on a required step: the run fails after one attempt, whatever its tries, and the failure names `ERR_ACCESS_DENIED`. On an optional step, a step with `orUse`, or in a tool that catches its own denial, nothing leaves the process but the run carries on. A test pins each of the three.
 - A denied write answers a stated failure, on fakes only. A denial proves only that the denied call sent nothing. In live mode the guard reads every stated failure the worker answers for a write as no usable answer: the operation is unknown and the run parks with no fallback (D-01M6ZG8MD50Q3PWAVC1TGY0092, `TestAC1InLiveModeADeniedWriteParksWithNoFallback`, `TestAC2OnFakesADeniedWriteOpensItsFallback`).
 - Read access is the project root's entries minus dot entries, the framework and the installed packages, so `.env` is unread. Node follows symbolic links, so a link planted from outside the sealed child is followed, for a read and for a write in scratch. A tool inside the child cannot make one: `symlink` is denied by Node, and `cp`, which Node would let make one, is refused in the child.
@@ -257,6 +288,7 @@ Limits of "a test fails if any fakes-mode path reaches live I/O":
 - A dead child is not restarted, since its in-process fake state would be lost.
 
 ### 3.5 The worker
+
 Local HTTP in the slice, Connect RPC later, same messages: `POST /map` `{ agent, path, context }` returns `{ input, reads, readsPartial }`; `POST /execute` `{ agent, path, input, context, attempt, operationId }` returns `{ output, untrusted?, preview? }` or `{ error: { message, retryable } }`; `POST /reconcile` **(v3)** `{ agent, path, operationId }` returns `{ outcome, output? }`; `POST /condition`; `POST /output`; `POST /fake`; `GET /health`. Keys never reach the worker; **(v3)** the worker may hold the guard's public CA certificate, never private keys or provider credentials.
 
 **As built** (4 November 2026): `POST /condition` requires `{ result: boolean }`. Any other answer is no usable answer, never a false or a true. Keys are exact on every message above except `GET /health`: at any status, a key differing only by case from a field the guard reads makes the answer no usable answer. A redirect is never followed, on any endpoint including `GET /health`, and a 3xx on a `POST` is no usable answer whatever its body says. An `{ error }` with no message, beside a field the guard reads, or of the wrong shape is no usable answer at any status, never a stated failure (FR-50); an `error` of `null` states no failure.
@@ -268,6 +300,7 @@ Local HTTP in the slice, Connect RPC later, same messages: `POST /map` `{ agent,
 Standard library only. Packages: `plan`, `engine`, `store`, `worker`, `events`, `server`.
 
 ### 4.1 The store interface (the DBOS seam)
+
 ```go
 type Store interface {
   CreateRun(Run) error
@@ -289,29 +322,32 @@ type Store interface {
   Outbox() ([]Message, error)
 }
 ```
+
 Memory in the slice; **(v3)** DBOS on SQLite locally and Postgres in production, one store, after the compatibility spike (the v1.8.0 pure-Go SQLite driver is verified upstream).
 
 ### 4.2 The executor, per kind
+
 Common: check envelopes; emit `STEP_STARTED` with `reads` (run-time value from `/map`) and `readsPartial`; on error retry per `retry`; on give-up apply `orUse`, else the class's `failed`, else `onFailed`, else stop; emit `STEP_FINISHED`; save; `cost.updated` when a cost came back; propagate `untrusted` by run-time reads with a conservative join (any untrusted read makes the output untrusted; an AI step's output is untrusted when any input was).
 
-| kind | Behaviour |
-| --- | --- |
-| `tool` (read) | `/map` then `/execute`; `TOOL_CALL_*` |
-| `tool` (write) | **(v3)** section 4.3 |
-| `ai` | `/map`, then the model adapter (step 6) or `/fake`; validate; unwrap |
-| `parallel` | goroutines; an optional child's failure yields `undefined`; a required child's failure cancels the rest |
-| `gate` | `/condition`; false emits `gate.stopped`, outcome `stopped` |
-| `approval` | **(v3)** section 4.4 |
-| `wait`, `waitFor` | as v2; shortened on fakes; durable with the store work |
-| `notify` | `/execute`; outbox; `notify.sent` |
-| `agent` | inline plan with a child context and path prefix |
-| `each` | refused in the slice with a clear message |
+| kind              | Behaviour                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| `tool` (read)     | `/map` then `/execute`; `TOOL_CALL_*`                                                                   |
+| `tool` (write)    | **(v3)** section 4.3                                                                                    |
+| `ai`              | `/map`, then the model adapter (step 6) or `/fake`; validate; unwrap                                    |
+| `parallel`        | goroutines; an optional child's failure yields `undefined`; a required child's failure cancels the rest |
+| `gate`            | `/condition`; false emits `gate.stopped`, outcome `stopped`                                             |
+| `approval`        | **(v3)** section 4.4                                                                                    |
+| `wait`, `waitFor` | as v2; shortened on fakes; durable with the store work                                                  |
+| `notify`          | `/execute`; outbox; `notify.sent`                                                                       |
+| `agent`           | inline plan with a child context and path prefix                                                        |
+| `each`            | refused in the slice with a clear message                                                               |
 
 **As built** (4 November 2026): an optional child's failure yields `undefined` except a gate that cannot be evaluated, which fails the run. A gate fails the run that way when it gives no usable answer, so the `gate` row's `stopped` holds only for a false. So does an agent, parallel or sequence step holding a gate whose own condition cannot be evaluated, whatever that step's own settings (FR-51).
 
 **As built** (4 November 2026, change 01M6K6D6H9B7D6HW3JH5ZRXY5A): the `parallel` row's cancel no longer reaches a child holding a gate, in its steps or fallbacks at any depth, so a gate's answer decides whatever order the children finish in. Such a gate still stops on the run's own cancel and its worker deadline, and one that never answers counts as unread. A group's outcome reads its children in plan order: an unknown write parks first, then a gate's false, then a gate that gave no answer, then the first ending of a child's own, then a child the group only cut off, which is marked `cutOff` in the saved results and keeps that mark on a resume. A retry the cancel interrupted in its backoff also counts as cut off, and a sub-agent cancelled while asking for its output yields to the real failure. The mark only ranks endings: when the run's own cancel cuts every child off, one of them still speaks for the group and the run fails. A group that failed with a gate it never reached fails the run with no further sends, past any `optional`, `orContinue` or `orUse`, unless the gate sits under a skipped step or only in a fallback that had no reason to run. No write in the group starts after a sibling failed or stopped, at any depth, fallbacks included. A write already in flight when a sibling fails cannot be called back, which is a stated limit: in a child with no gate it was sent once, the cancel aborts the request, and the write and the run park for a person to settle; in a child holding a gate it completes and the run ends failed. A notify step is not a write, so the no-start rule does not cover it. A resume puts back the saved keys of the children of a group that failed, a fallback's answer under its step's key, running nothing and asking the worker nothing.
 
 ### 4.3 Writes **(v3)**
+
 1. **Intent first.** Before dispatch the runtime mints an operation id (`op_` plus a random id) and persists it with run id, step path, attempt, tenant, provider account, tool, release digest and the canonical argument digest. Every attempt of the same intent reuses the id; a new intent (another step, another iteration, another run) gets a new one; a changed digest under the same id is refused. The developer writes nothing.
 2. **Unique rule.** If the tool declares `unique`, the store claims the key for this operation id before dispatch; a second claim fails the step with "already done once for order 1042".
 3. **Dispatch.** The operation goes `pending` to `sent` (event `write.sent`) before the request leaves; `done` or `failed` when the answer is recorded.
@@ -320,6 +356,7 @@ Common: check envelopes; emit `STEP_STARTED` with `reads` (run-time value from `
 6. **The view** shows "outcome unknown, reconciling" in amber, never a red failure followed by a second attempt.
 
 ### 4.4 Approvals **(v3)**
+
 1. If `condition` is set, evaluate it; false saves `{ approved: true, skipped: true, ...shown values }`.
 2. **Bind the action.** When the approval `binds` a write step, the runtime maps that step's full input now (mappings are pure, so mapping twice is safe), mints the write's operation id, and binds: the canonical digest of the whole input, the operation id, tool, release digest, tenant, requester, expiry and policy version. The approver sees `show(c)` as the friendly projection and the full proposed input in the details of the confirm page.
 3. Create the approval; emit `approval.requested`; write a message per `via` channel to the outbox; `STEP_FINISHED` `waiting`; block until `count` answers, a decline, or `within`.
@@ -328,10 +365,13 @@ Common: check envelopes; emit `STEP_STARTED` with `reads` (run-time value from `
 6. The view shows proposed and approved values and, when they differ, both.
 
 ### 4.5 HTTP API
+
 `GET /api/agents`, `POST /api/runs`, `GET /api/runs/{id}`, `GET /api/runs/{id}/events?from=`, `GET /api/approvals`, `POST /api/approvals/{id}`, `GET /api/parked` **(v3)**, `POST /api/parked/{id}` **(v3, a person resolves an unknown write)**, `POST /api/events` (deliver an outside event, local only), `GET /api/outbox`, `POST /api/reload`, `GET /`. MCP binds to localhost by default **(v3)**.
 
 ### As built (3 November 2026)
+
 Built against the stub worker, with a real worker since 5 November 2026 (section 3.5), with the packages above, plus `bind` and `schema`, with `store/memory`, `worker/wire` and `worker/workertest` beneath theirs. Where the build differs from this section, or leaves part of it for later:
+
 - **Writes (4.3).** There is no recovery pass and the engine does not call `/reconcile`: an unknown write takes a same-id retry when allowed, then parks. A retry the guard refuses, such as one with a changed digest under the same id, parks the run too, with the operation back at `unknown`, rather than ending the step (4 November 2026). `Reconcile` is on the worker interface, the client and the stub.
 - **Approvals (4.4).** The name is taken as given and marked unverified, so there are no authorised identities, role eligibility or tokens. `within` was reported and not enforced until 5 November 2026; see the deadline entry below. A rerun condition is reported as `conditionHolds` on `approval.bound`; it does not stop the write. A failed binding approval refuses the write, and a skipped one holds it to what the skip recorded (see below). Tenant, requester and release digest are not bound.
 - **Approvals, 4 November 2026 (4.4 point 4).** A raise above the proposed value is refused rather than being a new decision, and re-approval within a request is built: a change voids the earlier answers. Every answer names the `revision` of the values it saw, and a stale one is refused. Agreed values are kept on the approval, so an earlier change survives a reopening. A changed number stays between zero and the proposed value, and a number held as text passes the same limit; text with no digit in it has no limit. Text with a digit in it over an object or list is refused, since the object or list could hold a number those digits raise.
@@ -352,34 +392,37 @@ Built against the stub worker, with a real worker since 5 November 2026 (section
 Each choice is in `docs/decisions-during-build.md`.
 
 ## 5. The living view
+
 As v2, plus **(v3)**: a "reads may be incomplete" marker on steps with `readsPartial`; "outcome unknown, reconciling" in amber; parked runs in the inbox next to approvals; proposed and approved values side by side on the approval card; the fakes-mode badge says exactly what the run can reach; explain mode and `baori explain` as in decision 44.
 
 **As built** (6 November 2026): `packages/view`, a Vite, React and TypeScript bundle in `static/`, served by the guard with `--view`. New routes are `GET /assets/`, `GET /api/runs`, `GET /api/agents/{agent}` and `GET /api/workers`, and `POST /api/reload` can name a worker. A plan's digest is the sha256 hex of the file's bytes. See [the view's technical page](../modules/living-view/features/view/technical.md).
 
 ## 6. The dev command and the milestone
+
 As v2. The milestone claims what it proves **(v3)**: the flow compiles to the plan, plays on fakes, pauses for an approval, continues with a changed amount, within 60 seconds. It does not claim safe recovery or race-free approvals; those claims open when their tests pass in step 7.
 
 ## 7. Tests that define done
 
-| Package | Tests |
-| --- | --- |
-| contract | the examples validate (v2.1); the plan uses only what the manifest declares; unknown fields refused; the event log validates in order |
-| baori | wiring by name; `reads` recording and the adversarial fixture suite (short-circuits, closures, spreads, JSON.stringify, helpers) with `readsPartial` as the expected result **(v3)**; the purity rule fires on I/O in a mapping **(v3)**; the compiler turns the refund classes into a plan deep-equal to the example; declaration errors; defaults never widen; one-field unwrap and the growth note; `.orUse` compiles inline; time verbs; driver discovery without execution **(v3)** |
-| runtime (Go) | the example plan decodes; the executor on a stub worker: order, parallel with an optional failure, gate stop, approval wait and answer with a change, execute-time refusal on a changed hidden field **(v3)**, fallback used only after `failed` **(v3)**, write-ahead operation id and `write.sent` **(v3)**, unique claim refused twice **(v3)**, wait shortened, waitFor delivered, costs add up, events numbered and valid; SSE replay; resume from the store |
-| view | layout snapshot; the reducer over the example log, including `unknown` and `parked` states **(v3)** |
-| acme-shop | the four samples end as expected |
-| end to end | the 60-second script |
+| Package      | Tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| contract     | the examples validate (v2.1); the plan uses only what the manifest declares; unknown fields refused; the event log validates in order                                                                                                                                                                                                                                                                                                                                                    |
+| baori        | wiring by name; `reads` recording and the adversarial fixture suite (short-circuits, closures, spreads, JSON.stringify, helpers) with `readsPartial` as the expected result **(v3)**; the purity rule fires on I/O in a mapping **(v3)**; the compiler turns the refund classes into a plan deep-equal to the example; declaration errors; defaults never widen; one-field unwrap and the growth note; `.orUse` compiles inline; time verbs; driver discovery without execution **(v3)** |
+| runtime (Go) | the example plan decodes; the executor on a stub worker: order, parallel with an optional failure, gate stop, approval wait and answer with a change, execute-time refusal on a changed hidden field **(v3)**, fallback used only after `failed` **(v3)**, write-ahead operation id and `write.sent` **(v3)**, unique claim refused twice **(v3)**, wait shortened, waitFor delivered, costs add up, events numbered and valid; SSE replay; resume from the store                        |
+| view         | layout snapshot; the reducer over the example log, including `unknown` and `parked` states **(v3)**                                                                                                                                                                                                                                                                                                                                                                                      |
+| acme-shop    | the four samples end as expected                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| end to end   | the 60-second script                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ## 8. Claims and their gates **(v3)**
 
-| Claim | Opens when |
-| --- | --- |
-| Plays with no key; approve with a change | the milestone |
-| Safe recovery: crash before send, after send before record, after record, each with exactly one ledger effect | step 7, the crash series on DBOS |
-| Race-free approvals: two channels, two workers, one request; the same person twice counts once | step 7 |
-| No external effects in fakes and playback mode | step 8, the sandbox |
-| Keys cannot leave the guard; outbound fenced | step 8, the threat model and the fence tests |
-| Hard budgets under parallel calls | step 6, whole-call reservation (input, bounded output, declared charges, pinned rates) |
+| Claim                                                                                                         | Opens when                                                                             |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Plays with no key; approve with a change                                                                      | the milestone                                                                          |
+| Safe recovery: crash before send, after send before record, after record, each with exactly one ledger effect | step 7, the crash series on DBOS                                                       |
+| Race-free approvals: two channels, two workers, one request; the same person twice counts once                | step 7                                                                                 |
+| No external effects in fakes and playback mode                                                                | step 8, the sandbox                                                                    |
+| Keys cannot leave the guard; outbound fenced                                                                  | step 8, the threat model and the fence tests                                           |
+| Hard budgets under parallel calls                                                                             | step 6, whole-call reservation (input, bounded output, declared charges, pinned rates) |
 
 ## 9. After the slice
+
 The DBOS compatibility spike on SQLite and Postgres; whole-call budget reservation; the threat model, sealed namespace and sandbox profiles (CA certificate in the worker, keys in the guard); release retention with distinct retry and migrate operations; the wake-up scheduler for scale-to-zero; `--ignore-scripts` by default for driver packages; the per-adapter capability table for wrap mode (AI SDK first); the TS and Go validator parity tests; the usability (8 of 10) and own-task retention (5 of 10 at day 14) gates before the public launch.

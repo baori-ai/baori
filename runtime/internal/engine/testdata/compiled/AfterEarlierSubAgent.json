@@ -14,10 +14,7 @@
         "type": "number"
       }
     },
-    "required": [
-      "orderId",
-      "amount"
-    ],
+    "required": ["orderId", "amount"],
     "additionalProperties": false
   },
   "output": {
@@ -31,9 +28,7 @@
       "kind": "agent",
       "title": "Earlier",
       "agent": "earlier",
-      "reads": [
-        "input.orderId"
-      ],
+      "reads": ["input.orderId"],
       "plan": {
         "plan": 1,
         "agent": "earlier",
@@ -47,9 +42,7 @@
               "type": "string"
             }
           },
-          "required": [
-            "orderId"
-          ],
+          "required": ["orderId"],
           "additionalProperties": false
         },
         "output": {
@@ -65,15 +58,10 @@
             "tool": "screen",
             "access": "read",
             "optional": true,
-            "reads": [
-              "input.orderId"
-            ],
+            "reads": ["input.orderId"],
             "retry": {
               "tries": 3,
-              "backoff": [
-                1,
-                5
-              ],
+              "backoff": [1, 5],
               "timeout": "10s"
             },
             "input": {
@@ -83,9 +71,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "orderId"
-              ],
+              "required": ["orderId"],
               "additionalProperties": false
             },
             "output": {
@@ -95,9 +81,7 @@
                   "type": "boolean"
                 }
               },
-              "required": [
-                "risky"
-              ],
+              "required": ["risky"],
               "additionalProperties": false
             }
           }
@@ -110,9 +94,7 @@
       "title": "When input amount is over 100, lead approves",
       "approval": "large",
       "condition": {
-        "reads": [
-          "input.amount"
-        ],
+        "reads": ["input.amount"],
         "label": "when input amount is over 100",
         "check": {
           "read": "input.amount",
@@ -120,20 +102,13 @@
           "value": 100
         }
       },
-      "approvers": [
-        "lead"
-      ],
+      "approvers": ["lead"],
       "count": 1,
       "via": {
         "email": true
       },
-      "shows": [
-        "input.orderId",
-        "input.amount"
-      ],
-      "canChange": [
-        "amount"
-      ],
+      "shows": ["input.orderId", "input.amount"],
+      "canChange": ["amount"],
       "binds": "payment"
     },
     {
@@ -142,10 +117,7 @@
       "title": "Pay",
       "tool": "pay",
       "access": "write",
-      "reads": [
-        "input.orderId",
-        "large.amount"
-      ],
+      "reads": ["input.orderId", "large.amount"],
       "input": {
         "type": "object",
         "properties": {
@@ -156,10 +128,7 @@
             "type": "number"
           }
         },
-        "required": [
-          "orderId",
-          "amount"
-        ],
+        "required": ["orderId", "amount"],
         "additionalProperties": false
       },
       "output": {
@@ -169,14 +138,10 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "ok"
-        ],
+        "required": ["ok"],
         "additionalProperties": false
       },
-      "unique": [
-        "input.orderId"
-      ],
+      "unique": ["input.orderId"],
       "idempotency": {
         "supported": true,
         "retention": "24h",

@@ -32,21 +32,14 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "id",
-                    "object",
-                    "created",
-                    "livemode"
-                  ],
+                  "required": ["id", "object", "created", "livemode"],
                   "properties": {
                     "id": {
                       "type": "string"
                     },
                     "object": {
                       "type": "string",
-                      "enum": [
-                        "customer"
-                      ]
+                      "enum": ["customer"]
                     },
                     "email": {
                       "type": "string",
@@ -122,9 +115,7 @@
                     },
                     "object": {
                       "type": "string",
-                      "enum": [
-                        "charge"
-                      ]
+                      "enum": ["charge"]
                     },
                     "amount": {
                       "type": "integer"
@@ -151,11 +142,7 @@
                     },
                     "status": {
                       "type": "string",
-                      "enum": [
-                        "succeeded",
-                        "pending",
-                        "failed"
-                      ]
+                      "enum": ["succeeded", "pending", "failed"]
                     },
                     "payment_intent": {
                       "type": "string",
@@ -216,9 +203,7 @@
                     },
                     "object": {
                       "type": "string",
-                      "enum": [
-                        "payment_intent"
-                      ]
+                      "enum": ["payment_intent"]
                     },
                     "amount": {
                       "type": "integer"
@@ -297,11 +282,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "enum": [
-                      "requested_by_customer",
-                      "duplicate",
-                      "fraudulent"
-                    ]
+                    "enum": ["requested_by_customer", "duplicate", "fraudulent"]
                   }
                 }
               }
@@ -315,22 +296,14 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "id",
-                    "object",
-                    "amount",
-                    "currency",
-                    "created"
-                  ],
+                  "required": ["id", "object", "amount", "currency", "created"],
                   "properties": {
                     "id": {
                       "type": "string"
                     },
                     "object": {
                       "type": "string",
-                      "enum": [
-                        "refund"
-                      ]
+                      "enum": ["refund"]
                     },
                     "amount": {
                       "type": "integer"
@@ -349,23 +322,12 @@
                     "reason": {
                       "type": "string",
                       "nullable": true,
-                      "enum": [
-                        "requested_by_customer",
-                        "duplicate",
-                        "fraudulent",
-                        null
-                      ]
+                      "enum": ["requested_by_customer", "duplicate", "fraudulent", null]
                     },
                     "status": {
                       "type": "string",
                       "nullable": true,
-                      "enum": [
-                        "succeeded",
-                        "pending",
-                        "failed",
-                        "canceled",
-                        null
-                      ]
+                      "enum": ["succeeded", "pending", "failed", "canceled", null]
                     },
                     "created": {
                       "type": "integer"

@@ -6,23 +6,23 @@ All of it goes through `packages/view/src/data/api.ts`, `sse.ts` and `fetch-sour
 
 ## What it reads
 
-| Route | The view uses it for |
-| --- | --- |
-| `GET /api/agents` | The rail, the mode and `allowRemote`, on the two-second poll |
-| `GET /api/agents/{agent}` | The plan and the samples of one agent, fetched when its digest changes, and read again at Play for its samples alone |
-| `GET /api/runs` | The run list, on the poll, with each run's actor. Its count for the agent also picks the next sample |
-| `GET /api/runs/{id}` | The run and the plan it started on, when a run is selected |
+| Route                       | The view uses it for                                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/agents`           | The rail, the mode and `allowRemote`, on the two-second poll                                                                                 |
+| `GET /api/agents/{agent}`   | The plan and the samples of one agent, fetched when its digest changes, and read again at Play for its samples alone                         |
+| `GET /api/runs`             | The run list, on the poll, with each run's actor. Its count for the agent also picks the next sample                                         |
+| `GET /api/runs/{id}`        | The run and the plan it started on, when a run is selected                                                                                   |
 | `GET /api/runs/{id}/events` | The one live stream, for the selected run. It closes on `RUN_FINISHED` and `RUN_ERROR`, and when the guard goes it retries from the last seq |
-| `GET /api/approvals` | The pending approvals, with the `revision` an answer has to name |
-| `GET /api/parked` | The writes a person can settle |
+| `GET /api/approvals`        | The pending approvals, with the `revision` an answer has to name                                                                             |
+| `GET /api/parked`           | The writes a person can settle                                                                                                               |
 
 ## What it writes
 
-| Route | Body the view sends |
-| --- | --- |
-| `POST /api/runs` | `agent`, and the next sample as `input` |
+| Route                      | Body the view sends                                                                                                                                                                |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/runs`           | `agent`, and the next sample as `input`                                                                                                                                            |
 | `POST /api/approvals/{id}` | `decision`, `revision`, `change` when a value changed, `comment` when one was typed, trimmed, `by`, the name the person typed as `.baori/approvers.json` has it, and `via: "view"` |
-| `POST /api/parked/{id}` | `operationId`, `happened` and the fixed `by: "local developer"` |
+| `POST /api/parked/{id}`    | `operationId`, `happened` and the fixed `by: "local developer"`                                                                                                                    |
 
 `by` is wording, not a verified person: the guard looks an approval answer's name up in `.baori/approvers.json`, and the view keeps the name in `sessionStorage` for the tab.
 

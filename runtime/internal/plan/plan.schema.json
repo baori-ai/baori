@@ -4,12 +4,7 @@
   "title": "Baori plan",
   "description": "The compiled plan of one agent: what the runtime runs, what the living view draws. Produced by the build from the agent's classes, its flow and agent.yaml; never written by hand in a project. Every field here is something the runtime enforces or the view shows.",
   "type": "object",
-  "required": [
-    "plan",
-    "agent",
-    "version",
-    "steps"
-  ],
+  "required": ["plan", "agent", "version", "steps"],
   "additionalProperties": false,
   "properties": {
     "plan": {
@@ -198,9 +193,7 @@
     },
     "condition": {
       "type": "object",
-      "required": [
-        "reads"
-      ],
+      "required": ["reads"],
       "additionalProperties": false,
       "description": "A condition is code that runs in the worker; the plan records what it reads and the sentence the view shows.",
       "properties": {
@@ -218,11 +211,7 @@
     },
     "conditionCheck": {
       "type": "object",
-      "required": [
-        "read",
-        "op",
-        "value"
-      ],
+      "required": ["read", "op", "value"],
       "additionalProperties": false,
       "description": "The condition as data, when its source is one read, one comparison and one literal, so the guard can check a false itself. It evaluates this and never the code.",
       "properties": {
@@ -232,14 +221,7 @@
         },
         "op": {
           "type": "string",
-          "enum": [
-            ">",
-            ">=",
-            "<",
-            "<=",
-            "===",
-            "!=="
-          ]
+          "enum": [">", ">=", "<", "<=", "===", "!=="]
         },
         "value": {
           "anyOf": [
@@ -262,20 +244,11 @@
     },
     "risk": {
       "type": "string",
-      "enum": [
-        "low",
-        "medium",
-        "high"
-      ]
+      "enum": ["low", "medium", "high"]
     },
     "dataClass": {
       "type": "string",
-      "enum": [
-        "public",
-        "internal",
-        "personal",
-        "secret"
-      ]
+      "enum": ["public", "internal", "personal", "secret"]
     },
     "duration": {
       "type": "string",
@@ -293,10 +266,7 @@
     },
     "money": {
       "type": "object",
-      "required": [
-        "amount",
-        "currency"
-      ],
+      "required": ["amount", "currency"],
       "additionalProperties": false,
       "properties": {
         "amount": {
@@ -342,10 +312,7 @@
         },
         "park": {
           "type": "object",
-          "required": [
-            "most",
-            "wait"
-          ],
+          "required": ["most", "wait"],
           "additionalProperties": false,
           "description": "Opt-in: at its run or month money or token budget the run waits for a person who can raise the limit or stop it, instead of failing. Without it the run fails at its budget.",
           "properties": {
@@ -364,9 +331,7 @@
     "manifest": {
       "title": "PlanManifest",
       "type": "object",
-      "required": [
-        "job"
-      ],
+      "required": ["job"],
       "additionalProperties": false,
       "description": "What the agent promises, word for word from agent.yaml: its job, its owner, what success looks like, what it must never do and what drives its risk.",
       "properties": {
@@ -429,22 +394,13 @@
     },
     "failureAction": {
       "type": "object",
-      "required": [
-        "action"
-      ],
+      "required": ["action"],
       "additionalProperties": false,
       "description": "What happens when a step gives up, a gate fails or a wait runs out.",
       "properties": {
         "action": {
           "type": "string",
-          "enum": [
-            "stop",
-            "continue",
-            "handover",
-            "alert",
-            "retryLater",
-            "undo"
-          ]
+          "enum": ["stop", "continue", "handover", "alert", "retryLater", "undo"]
         },
         "to": {
           "type": "string",
@@ -461,10 +417,7 @@
     },
     "common": {
       "type": "object",
-      "required": [
-        "id",
-        "kind"
-      ],
+      "required": ["id", "kind"],
       "properties": {
         "id": {
           "$ref": "#/$defs/stepId"
@@ -591,11 +544,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "tool",
-        "access"
-      ],
+      "required": ["kind", "tool", "access"],
       "properties": {
         "kind": {
           "const": "tool"
@@ -610,10 +559,7 @@
         },
         "access": {
           "type": "string",
-          "enum": [
-            "read",
-            "write"
-          ]
+          "enum": ["read", "write"]
         },
         "connection": {
           "$ref": "#/$defs/connectionName",
@@ -661,11 +607,7 @@
             },
             "scope": {
               "type": "string",
-              "enum": [
-                "account",
-                "key",
-                "global"
-              ]
+              "enum": ["account", "key", "global"]
             }
           }
         },
@@ -688,12 +630,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "step",
-        "model",
-        "output"
-      ],
+      "required": ["kind", "step", "model", "output"],
       "properties": {
         "kind": {
           "const": "ai"
@@ -735,9 +672,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind"
-      ],
+      "required": ["kind"],
       "properties": {
         "kind": {
           "const": "code"
@@ -766,11 +701,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "condition",
-        "otherwise"
-      ],
+      "required": ["kind", "condition", "otherwise"],
       "description": "Continue only when the condition holds; otherwise the run stops with the named action (.stopUnless).",
       "properties": {
         "kind": {
@@ -786,11 +717,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "approvers",
-        "via"
-      ],
+      "required": ["kind", "approvers", "via"],
       "description": "Waits for a person. With a condition, the wait only happens if it holds; a skipped approval still returns the shown values.",
       "properties": {
         "kind": {
@@ -859,10 +786,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "via"
-      ],
+      "required": ["kind", "via"],
       "properties": {
         "kind": {
           "const": "notify"
@@ -895,9 +819,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind"
-      ],
+      "required": ["kind"],
       "description": "A pause as its own visible step (.waitMinutes, .waitUntil). Exactly one of for or until, checked by the compiler.",
       "properties": {
         "kind": {
@@ -920,12 +842,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "event",
-        "within",
-        "otherwise"
-      ],
+      "required": ["kind", "event", "within", "otherwise"],
       "description": "Blocks until an outside event arrives that matches (.waitFor).",
       "properties": {
         "kind": {
@@ -955,11 +872,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "agent",
-        "plan"
-      ],
+      "required": ["kind", "agent", "plan"],
       "description": "A whole agent as one step. Its permissions can only shrink.",
       "properties": {
         "kind": {
@@ -982,10 +895,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "steps"
-      ],
+      "required": ["kind", "steps"],
       "properties": {
         "kind": {
           "const": "parallel"
@@ -1003,10 +913,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "steps"
-      ],
+      "required": ["kind", "steps"],
       "properties": {
         "kind": {
           "const": "sequence"
@@ -1024,10 +931,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "steps"
-      ],
+      "required": ["kind", "steps"],
       "description": "The same steps over a list; the list comes from the context path in 'reads'.",
       "properties": {
         "kind": {
@@ -1059,11 +963,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "memory",
-        "verb"
-      ],
+      "required": ["kind", "memory", "verb"],
       "description": "A flow line that reaches a memory: .recall, .remember or .forget. The guard does the work: it stamps the tenant, keys the subject, merges, counts, appends, caps, labels trust, encrypts personal fields and dates the record. The worker only maps the about and with parts.",
       "properties": {
         "kind": {
@@ -1075,11 +975,7 @@
         },
         "verb": {
           "type": "string",
-          "enum": [
-            "recall",
-            "remember",
-            "forget"
-          ],
+          "enum": ["recall", "remember", "forget"],
           "description": "Recall returns the record with the shape's defaults filled in, remember merges fields and returns nothing, forget removes the subject's record."
         },
         "subjectKind": {
@@ -1130,12 +1026,7 @@
         }
       ],
       "type": "object",
-      "required": [
-        "kind",
-        "set",
-        "verb",
-        "forReads"
-      ],
+      "required": ["kind", "set", "verb", "forReads"],
       "description": "A flow line that searches a knowledge set: .search(...).for(...). The guard searches, fills the budget with whole passages, and marks everything it returns untrusted.",
       "properties": {
         "kind": {
@@ -1147,9 +1038,7 @@
         },
         "verb": {
           "type": "string",
-          "enum": [
-            "search"
-          ]
+          "enum": ["search"]
         },
         "forReads": {
           "$ref": "#/$defs/reads",
@@ -1206,19 +1095,13 @@
     },
     "knowledgeSource": {
       "type": "object",
-      "required": [
-        "kind",
-        "location"
-      ],
+      "required": ["kind", "location"],
       "additionalProperties": false,
       "description": "One source of a knowledge set: a folder in the app, or a connection whose connector offers the source ability.",
       "properties": {
         "kind": {
           "type": "string",
-          "enum": [
-            "folder",
-            "connection"
-          ]
+          "enum": ["folder", "connection"]
         },
         "location": {
           "type": "string",

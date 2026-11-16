@@ -83,16 +83,16 @@ The framework guesses the obvious, checks the guess at build time (code, zero to
 
 A flow should read like a sentence or a paragraph, and a class name should read like the words you would say. Baori preaches this through the docs, the stubs and a lint warning; it never blocks on it. No prefixes or suffixes: the base class already says what a thing is.
 
-| Kind | Grammar | Examples | Not this |
-| --- | --- | --- | --- |
-| Tool, AI step, code step | verb + object, imperative | `LookupOrder`, `ClassifyTicket`, `AssessRisk`, `IssueRefund` | `OrderLookup`, `Classifier`, `RiskService`, `RefundHandler` |
-| Agent | the matter it handles, a noun | `Refund`, `Complaint`, `OrderStatus`; a sub-agent that does one job keeps the verb form, `GatherFacts`, `FraudCheck` | `RefundAgent`, `HandleRefund` |
-| Approval | the decision being asked | `LargeRefund`, `FourEyes`, `HighRiskCompensation` | `ApproveRefund`, `RefundApproval` |
-| Notification | what happened, past tense | `RefundIssued`, `ComplaintResolved` | `NotifyTeam`, `RefundNotification` |
-| Event (waited for) | what happened outside, past tense | `CustomerReplied`, `PaymentConfirmed` | `OnCustomerReply`, `PaymentEvent` |
-| Fallback (`orUse`) | the replacement, named like the step it replaces | `TemplateReply`, `HandOver.to('finance')`, `ManualRefund` | `RefundFallback`, `OnFailure` |
-| Key (`c.<key>`) | the result, a noun | `order`, `customer`, `facts`, `risk` | `lookupOrderResult`, `data`, `res` |
-| `agent.yaml` names | the class name in kebab-case | `lookup-order`, `refund-issued` | |
+| Kind                     | Grammar                                          | Examples                                                                                                             | Not this                                                    |
+| ------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Tool, AI step, code step | verb + object, imperative                        | `LookupOrder`, `ClassifyTicket`, `AssessRisk`, `IssueRefund`                                                         | `OrderLookup`, `Classifier`, `RiskService`, `RefundHandler` |
+| Agent                    | the matter it handles, a noun                    | `Refund`, `Complaint`, `OrderStatus`; a sub-agent that does one job keeps the verb form, `GatherFacts`, `FraudCheck` | `RefundAgent`, `HandleRefund`                               |
+| Approval                 | the decision being asked                         | `LargeRefund`, `FourEyes`, `HighRiskCompensation`                                                                    | `ApproveRefund`, `RefundApproval`                           |
+| Notification             | what happened, past tense                        | `RefundIssued`, `ComplaintResolved`                                                                                  | `NotifyTeam`, `RefundNotification`                          |
+| Event (waited for)       | what happened outside, past tense                | `CustomerReplied`, `PaymentConfirmed`                                                                                | `OnCustomerReply`, `PaymentEvent`                           |
+| Fallback (`orUse`)       | the replacement, named like the step it replaces | `TemplateReply`, `HandOver.to('finance')`, `ManualRefund`                                                            | `RefundFallback`, `OnFailure`                               |
+| Key (`c.<key>`)          | the result, a noun                               | `order`, `customer`, `facts`, `risk`                                                                                 | `lookupOrderResult`, `data`, `res`                          |
+| `agent.yaml` names       | the class name in kebab-case                     | `lookup-order`, `refund-issued`                                                                                      |                                                             |
 
 How it is preached: the `make:*` stubs put the grammar in the generated file; the commands suggest a better name when the one given has a suffix; a lint rule warns; the living view shows the class names, so a flow that reads badly is seen badly.
 
@@ -100,54 +100,66 @@ The two agents in the final form:
 
 ```ts
 export default class Refund extends Agent {
-  input  = Ticket
+  input = Ticket
   output = RefundResult
 
   flow() {
-    return this
-      .step(ClassifyTicket)
-      .stopUnless((c) => c.type === 'refund').orHandOver('support')
-      .parallel('lookups', [
-        step(LookupOrder),
-        step(LookupCustomer).optional(),
-      ])
+    return this.step(ClassifyTicket)
+      .stopUnless((c) => c.type === 'refund')
+      .orHandOver('support')
+      .parallel('lookups', [step(LookupOrder), step(LookupCustomer).optional()])
       .step(FraudCheck)
-      .stopUnless((c) => c.fraud.ok).orHandOver('fraud-team')
-      .approval(LargeRefund).when((c) => c.order.total > 100).withinDays(2)
-      .approval(FourEyes).when((c) => c.order.total > 1000).withinDays(2)
+      .stopUnless((c) => c.fraud.ok)
+      .orHandOver('fraud-team')
+      .approval(LargeRefund)
+      .when((c) => c.order.total > 100)
+      .withinDays(2)
+      .approval(FourEyes)
+      .when((c) => c.order.total > 1000)
+      .withinDays(2)
       .waitMinutes(10)
-      .step(IssueRefund).tries(2).orUse(ManualRefund)
-      .step(DraftRefundReply).orUse(TemplateReply)
+      .step(IssueRefund)
+      .tries(2)
+      .orUse(ManualRefund)
+      .step(DraftRefundReply)
+      .orUse(TemplateReply)
       .notify(RefundIssued)
-      .onFailed().alert('#support-ai')
+      .onFailed()
+      .alert('#support-ai')
   }
 }
 ```
 
 ```ts
 export default class Complaint extends Agent {
-  input  = ComplaintTicket
+  input = ComplaintTicket
   output = ComplaintResult
 
   flow() {
-    return this
-      .step(GatherFacts)
-      .parallel('assess', [
-        step(AssessRisk),
-        step(CheckPolicy),
-        step(PastComplaints).optional(),
-      ])
+    return this.step(GatherFacts)
+      .parallel('assess', [step(AssessRisk), step(CheckPolicy), step(PastComplaints).optional()])
       .step(ProposeCompensation)
-      .step(TranslateOffer).when((c) => c.facts.language !== 'en')
-      .approval('support-lead').when((c) => c.risk.level !== 'low').withinADay().orHandOver('support-manager')
-      .approval('finance').when((c) => c.supportLead.amount > 500).withinDays(2)
+      .step(TranslateOffer)
+      .when((c) => c.facts.language !== 'en')
+      .approval('support-lead')
+      .when((c) => c.risk.level !== 'low')
+      .withinADay()
+      .orHandOver('support-manager')
+      .approval('finance')
+      .when((c) => c.supportLead.amount > 500)
+      .withinDays(2)
       .waitMinutes(30)
-      .step(IssueCompensation).tries(2)
+      .step(IssueCompensation)
+      .tries(2)
       .step(SendReply)
-      .waitFor(CustomerReplied).withinDays(3).orContinue()
+      .waitFor(CustomerReplied)
+      .withinDays(3)
+      .orContinue()
       .notify(ComplaintResolved)
-      .notify('legal@acme.example', 'High-risk complaint').when((c) => c.risk.level === 'high')
-      .onFailed().alert('#support-ai')
+      .notify('legal@acme.example', 'High-risk complaint')
+      .when((c) => c.risk.level === 'high')
+      .onFailed()
+      .alert('#support-ai')
   }
 }
 ```
@@ -156,10 +168,12 @@ A tool that needs nothing special:
 
 ```ts
 export class LookupCustomer extends Tool {
-  key    = 'customer'
-  input  = z.object({ id: z.string() })
+  key = 'customer'
+  input = z.object({ id: z.string() })
   output = Customer
-  run({ id }: In<this>) { return shop.customers.find(id) }
+  run({ id }: In<this>) {
+    return shop.customers.find(id)
+  }
 }
 ```
 
@@ -169,12 +183,18 @@ A tool that owns its own recovery:
 export class IssueRefund extends Tool {
   access = 'write'
   unique = ['orderId']
-  input  = z.object({ orderId: z.string(), amount: z.number() })
+  input = z.object({ orderId: z.string(), amount: z.number() })
   output = z.object({ ok: z.boolean(), amount: z.number(), reference: z.string() })
 
-  run({ orderId, amount }: In<this>) { return payments.refund(orderId, amount) }
-  reconcile(op: Operation) { return payments.find(op.id) }
-  failed(error: Error, c: Ctx) { return payments.queueManualRefund(c.order.id, error) }
+  run({ orderId, amount }: In<this>) {
+    return payments.refund(orderId, amount)
+  }
+  reconcile(op: Operation) {
+    return payments.find(op.id)
+  }
+  failed(error: Error, c: Ctx) {
+    return payments.queueManualRefund(c.order.id, error)
+  }
 }
 ```
 

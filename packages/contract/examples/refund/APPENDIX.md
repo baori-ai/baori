@@ -27,12 +27,12 @@ success:
 never:
   - Refund an order that is not marked delivered.
   - Send customer data to any address not listed here.
-risk: medium                      # low | medium | high
+risk: medium # low | medium | high
 riskDrivers: [moves money, reads personal data]
 
 entry: [http, mcp, webhook:zendesk]
 
-input: Ticket                     # exported from the agent's code
+input: Ticket # exported from the agent's code
 output: RefundResult
 
 tools:
@@ -49,7 +49,7 @@ tools:
     service: payments
     hosts: [api.payments.example]
     risk: high
-    approval: largeRefund          # must pass before this tool runs
+    approval: largeRefund # must pass before this tool runs
 
 steps:
   classify-ticket: cheap
