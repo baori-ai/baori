@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { fakeFindings } from './checks-fake.js'
+import { mcpFindings } from './checks-mcp.js'
 import { readPackage, rules, shapeFindings, type Finding, type Rule } from './checks-shape.js'
 import { signingFindings } from './checks-signing.js'
 
@@ -14,6 +15,7 @@ export async function connectorFindings(folder: string): Promise<Finding[]> {
   if (signing.length > 0) return signing
   const pack = readPackage(folder)
   if ('rule' in pack) return [pack]
+  if ('mcp' in pack) return mcpFindings(pack)
   const shape = shapeFindings(pack)
   return shape.length > 0 ? shape : fakeFindings(pack)
 }
