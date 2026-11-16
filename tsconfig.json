@@ -11,6 +11,7 @@
     { "path": "packages/connector-google-drive" },
     { "path": "packages/connector-google-workspace" },
     { "path": "packages/connector-hubspot" },
+    { "path": "packages/connector-intercom" },
     { "path": "packages/connector-notion" },
     { "path": "packages/connector-postgres" },
     { "path": "packages/connector-sharepoint" },

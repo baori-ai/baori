@@ -1,0 +1,71 @@
+{
+  "source": "https://mcp.intercom.com/mcp",
+  "listed": "16 November 2026",
+  "protocol": "2025-06-18",
+  "tools": [
+    {
+      "name": "add_internal_note",
+      "hash": "sha256:5a5ff9c82697b3975f3eb186861222088f1909233309117fc2155672a3598893"
+    },
+    {
+      "name": "create_article",
+      "hash": "sha256:7bbb9580573327e0a61961d385b267b084e879cbeaa5249398a303affedfe627"
+    },
+    {
+      "name": "fetch",
+      "hash": "sha256:8728004d80a80c25e01d35191456fc06dc38c0aa1ad8d08f1289bcc79cf82cfb"
+    },
+    {
+      "name": "get_article",
+      "hash": "sha256:1ca8ad7e85bcdc3c9a2120bdc9327f6392077a2b4781538b758845d02e435723"
+    },
+    {
+      "name": "get_company",
+      "hash": "sha256:cea00aa7e234045d5a75e357218e25791fdfe4ba959317f63e9a1d9a1dc3945e"
+    },
+    {
+      "name": "get_contact",
+      "hash": "sha256:4ea4992137fe1ac52cc41bbe48d95e1736ed64807deec36bf79382c52936b5fb"
+    },
+    {
+      "name": "get_conversation",
+      "hash": "sha256:3c37767e0e1ab4e6b1de700796293e8d40573cf325967abcea063491ed71c729"
+    },
+    {
+      "name": "list_articles",
+      "hash": "sha256:63ba149150a8e307f158c066f5a0ab33ef8ec441d52ce2df8065dd4081c8de65"
+    },
+    {
+      "name": "list_audiences",
+      "hash": "sha256:3dcca32c8cfdfebfb5f028a27bcae57922ebb3c2d6742e089332aefba0b39bb8"
+    },
+    {
+      "name": "list_companies",
+      "hash": "sha256:f9770b2e1fff30e9798a4204837bd034830e6b9b6389319d095e6c24d0c660c2"
+    },
+    {
+      "name": "search",
+      "hash": "sha256:43fa954f5ffb9a395b912edf1df442817e493fec238cd0d159079d5adf4a3d70"
+    },
+    {
+      "name": "search_articles",
+      "hash": "sha256:0ba9e6878049bdbe51ac4a364628dad506c8fcd82a6aab1f5b16cb5d8ba8fe19"
+    },
+    {
+      "name": "search_contacts",
+      "hash": "sha256:2e742361972373b2528e720e9b2a7de8d18f0cc02e46933b00d440298252f9b5"
+    },
+    {
+      "name": "search_conversations",
+      "hash": "sha256:84020dcfa0179f42c026e35f9b8f4749103ecde63d57a2d0e7c5d14d47c33bb1"
+    },
+    {
+      "name": "submit_mcp_feedback",
+      "hash": "sha256:286fbff75494bafc117d4e1c08467cbb710cbdaf02984737b43dca45221c9855"
+    },
+    {
+      "name": "update_article",
+      "hash": "sha256:8f5d8993b155eddb74f6d153f9e52cb0a741dc89cf6147e82ece66384fe03105"
+    }
+  ]
+}
