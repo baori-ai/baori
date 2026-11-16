@@ -40,6 +40,8 @@
     "test:tooling": "node scripts/test-tooling.mjs",
     "test:tap": "NODE_OPTIONS=--test-reporter=tap npm test",
     "live:check": "node scripts/live-check.mjs",
+    "listing:add": "node scripts/listing.mjs add",
+    "listing:check": "node scripts/listing.mjs check",
     "test:go": "cd runtime && node ../scripts/go-test-budget.mjs go test -race -covermode=atomic -coverprofile=coverage.out ./... && cd .. && node scripts/go-coverage-floor.mjs runtime/coverage.out runtime",
     "typecheck": "tsc -b",
     "rules": "node scripts/rules.mjs",

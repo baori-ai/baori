@@ -1,0 +1,350 @@
+{
+  "format": 1,
+  "packages": [
+    {
+      "name": "@baori/connector-email",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:62b1e4524a251093d5a78ce60a0ba036558a757fb5993f4577f547be8071d2bd",
+      "suite": 3,
+      "result": "pass",
+      "hosts": [],
+      "scopes": [],
+      "tools": {
+        "send-mail": {
+          "access": "write",
+          "scopes": []
+        },
+        "search-mail": {
+          "access": "read",
+          "scopes": []
+        },
+        "read-mail": {
+          "access": "read",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "@baori/connector-github",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:111bf2ddbaf61291df66ef2f8a09851279e8ece098a612e93994c5db61e522c9",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["api.github.com", "github.com"],
+      "scopes": ["repo"],
+      "tools": {
+        "get-issue": {
+          "access": "read",
+          "scopes": ["repo"]
+        },
+        "get-pull-request": {
+          "access": "read",
+          "scopes": ["repo"]
+        },
+        "search-issues": {
+          "access": "read",
+          "scopes": ["repo"]
+        },
+        "add-comment": {
+          "access": "write",
+          "scopes": ["repo"]
+        },
+        "create-issue": {
+          "access": "write",
+          "scopes": ["repo"]
+        }
+      }
+    },
+    {
+      "name": "@baori/connector-google-drive",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:8fa5555122893f4d1feecfd280296066683a2a6cf12354aa5e974b04428e3fb7",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["oauth2.googleapis.com", "www.googleapis.com"],
+      "scopes": ["drive.file"],
+      "tools": {
+        "download-file": {
+          "access": "read",
+          "scopes": ["drive.file"]
+        },
+        "export-file": {
+          "access": "read",
+          "scopes": ["drive.file"]
+        },
+        "list-files": {
+          "access": "read",
+          "scopes": ["drive.file"]
+        }
+      }
+    },
+    {
+      "name": "@baori/connector-google-workspace",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:a5e11056d5b16b7dda2456f761cca2bea0f0c9d25e9dcaa92aa03b9b0de89b83",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["gmail.googleapis.com", "oauth2.googleapis.com", "www.googleapis.com"],
+      "scopes": ["calendar.events", "gmail.readonly", "gmail.send"],
+      "tools": {
+        "search-messages": {
+          "access": "read",
+          "scopes": ["gmail.readonly"]
+        },
+        "read-message": {
+          "access": "read",
+          "scopes": ["gmail.readonly"]
+        },
+        "send-message": {
+          "access": "write",
+          "scopes": ["gmail.readonly", "gmail.send"]
+        },
+        "list-events": {
+          "access": "read",
+          "scopes": ["calendar.events"]
+        },
+        "create-event": {
+          "access": "write",
+          "scopes": ["calendar.events"]
+        }
+      }
+    },
+    {
+      "name": "@baori/connector-hubspot",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:d6783aa22483aafbcecee25a073acfe697e913811a84b1c9a1484ffcea84736a",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["api.hubapi.com"],
+      "scopes": [
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write",
+        "crm.objects.deals.read",
+        "crm.objects.deals.write",
+        "oauth"
+      ],
+      "tools": {
+        "get-contact": {
+          "access": "read",
+          "scopes": ["crm.objects.contacts.read"]
+        },
+        "search-contacts": {
+          "access": "read",
+          "scopes": ["crm.objects.contacts.read"]
+        },
+        "create-contact": {
+          "access": "write",
+          "scopes": ["crm.objects.contacts.write"]
+        },
+        "update-contact": {
+          "access": "write",
+          "scopes": ["crm.objects.contacts.write"]
+        },
+        "get-deal": {
+          "access": "read",
+          "scopes": ["crm.objects.deals.read"]
+        },
+        "search-deals": {
+          "access": "read",
+          "scopes": ["crm.objects.deals.read"]
+        },
+        "update-deal": {
+          "access": "write",
+          "scopes": ["crm.objects.deals.write"]
+        },
+        "create-note": {
+          "access": "write",
+          "scopes": ["crm.objects.contacts.write"]
+        },
+        "search-notes": {
+          "access": "read",
+          "scopes": ["crm.objects.contacts.read"]
+        }
+      }
+    },
+    {
+      "name": "@baori/connector-notion",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:8a5c6751f21f2ee228277610775e52860e8a07c232c177cfa55784c2ceb70998",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["api.notion.com"],
+      "scopes": [],
+      "tools": {
+        "query-database": {
+          "access": "read",
+          "scopes": []
+        },
+        "read-blocks": {
+          "access": "read",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "@baori/connector-postgres",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:26a3392c832f77e36500bb46768532d50becee3ec56ca50eac9eeb6c9a2618eb",
+      "suite": 3,
+      "result": "pass",
+      "hosts": [],
+      "scopes": [],
+      "tools": {}
+    },
+    {
+      "name": "@baori/connector-sharepoint",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:3c6a04322a31b43ca99714e6c1c3f2f2f972b3c4d4c44f274acb42e4d283fe41",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["graph.microsoft.com", "login.microsoftonline.com"],
+      "scopes": [],
+      "tools": {
+        "download-file": {
+          "access": "read",
+          "scopes": []
+        },
+        "list-changes": {
+          "access": "read",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "@baori/connector-slack",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:ae9fd893a1e08c67a5f67d59333239068fa73bae702e7b8c59d7a609be40cb3e",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["slack.com"],
+      "scopes": ["channels:read", "chat:write", "users:read", "users:read.email"],
+      "tools": {
+        "lookup-channel": {
+          "access": "read",
+          "scopes": ["channels:read"]
+        },
+        "lookup-user": {
+          "access": "read",
+          "scopes": ["users:read", "users:read.email"]
+        },
+        "post-message": {
+          "access": "write",
+          "scopes": ["chat:write"]
+        },
+        "reply-to-message": {
+          "access": "write",
+          "scopes": ["chat:write"]
+        }
+      }
+    },
+    {
+      "name": "@baori/connector-stripe",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:97304833d0b8b30544f2ad09d54386aa1d99c5485bb57abbbc2f8663dcb50b7c",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["api.stripe.com"],
+      "scopes": [],
+      "tools": {
+        "create-refund": {
+          "access": "write",
+          "scopes": []
+        },
+        "retrieve-charge": {
+          "access": "read",
+          "scopes": []
+        },
+        "retrieve-customer": {
+          "access": "read",
+          "scopes": []
+        },
+        "retrieve-payment-intent": {
+          "access": "read",
+          "scopes": []
+        }
+      }
+    },
+    {
+      "name": "@baori/connector-teams",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:4a74239c0c4810563a614571d1371b7ba8ceeab557aef86974f2a7b94297814d",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["login.botframework.com", "login.microsoftonline.com", "smba.trafficmanager.net"],
+      "scopes": ["channelmessage.send.group"],
+      "tools": {
+        "reply-in-thread": {
+          "access": "write",
+          "scopes": ["channelmessage.send.group"]
+        }
+      }
+    },
+    {
+      "name": "@baori/connector-zendesk",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:6b05dec6a806bba0c04e779073df3852bf600c6b02d397a4e0085bb5c456dd11",
+      "suite": 3,
+      "result": "pass",
+      "hosts": [],
+      "scopes": ["read", "tickets:read", "tickets:write"],
+      "tools": {
+        "add-comment": {
+          "access": "write",
+          "scopes": ["tickets:write"]
+        },
+        "get-ticket": {
+          "access": "read",
+          "scopes": ["tickets:read"]
+        },
+        "list-ticket-comments": {
+          "access": "read",
+          "scopes": ["tickets:read"]
+        },
+        "search-tickets": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "update-status": {
+          "access": "write",
+          "scopes": ["tickets:write"]
+        }
+      }
+    }
+  ]
+}
