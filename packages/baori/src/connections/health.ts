@@ -33,10 +33,15 @@ type Gap = ConnectorGap
 const both = (keys: readonly string[]): string =>
   keys.length === 1 ? (keys[0] ?? '') : `${keys.slice(0, -1).join(', ')} and ${String(keys.at(-1))}`
 
-/** The env keys a connection needs set: those it reads with no fallback, and its signing secret when a webhook uses it. */
+/**
+ * The env keys a connection needs set: those it reads with no fallback, and its signing secret when a
+ * webhook uses it and its package gives no published public key in its place.
+ */
 function neededKeys(name: string, connection: Connection, signed?: ReadonlySet<string>): string[] {
   const read = connection.env.filter(({ fallback }) => !fallback).map(({ key }) => key)
-  const secret = connection.signing?.secret
+  const signing = connection.signing
+  const published = signing?.scheme === 'ed25519' && signing.publicKey !== undefined
+  const secret = published ? undefined : signing?.secret
   return secret !== undefined && signed?.has(name) === true ? [...read, secret] : read
 }
 

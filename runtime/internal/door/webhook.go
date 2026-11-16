@@ -91,6 +91,9 @@ func (d *Door) Verify(delivery Delivery) Received {
 		return over
 	}
 	secret := delivery.Env(signed.Secret)
+	if secret == "" && signed.Scheme == signing.SchemeEd25519 {
+		secret = signed.PublicKey
+	}
 	if secret == "" {
 		return turnedAway(http.StatusServiceUnavailable, Unset(signed.Secret), "signing secret not set")
 	}
@@ -179,11 +182,11 @@ func batch(signed *entries.Signing, list []any) Received {
 	return Received{DeliveryID: strings.Join(ids, ","), Input: map[string]any{"events": events}}
 }
 
-// fromAccount says whether an event names its connection's account. A hubspot-v3 route holding no account refuses
-// every event, as one client secret signs the events of every account that installs the app.
+// fromAccount says whether an event names its connection's account. A hubspot-v3 or ed25519 route holding no account
+// refuses every event, as one vendor key signs the events of every account that installs the app.
 func fromAccount(signed *entries.Signing, event map[string]any) bool {
 	if signed.Account == nil {
-		return signed.Scheme != signing.SchemeHubSpot
+		return signed.Scheme != signing.SchemeHubSpot && signed.Scheme != signing.SchemeEd25519
 	}
 	return idOf(event[signed.Account.Field]) == signed.Account.ID
 }
