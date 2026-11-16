@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
 import type { CatalogCode } from '../src/index.js'
-import { readSpec } from '../src/connectors/openapi/read-spec.js'
+import { OPENAPI_SPEC_MAX_BYTES, readSpec } from '../src/connectors/openapi/read-spec.js'
 import { refuses } from './__fixtures__/compile.js'
 import { within } from './config-support.js'
 
@@ -144,3 +144,18 @@ void test('AC-5: a YAML description that does not parse names its file, line and
     assert.match(message, /specs\/desk\.yaml of connection desk/)
     assert.match(message, /does not parse as YAML at line 3, column 1\./)
   }))
+
+void test('AC-12: an API description just over the byte cap is refused before it is parsed', () =>
+  within(
+    {
+      'specs/at.yaml': `openapi: 3.1.0\npaths: {}\n#${'x'.repeat(OPENAPI_SPEC_MAX_BYTES - 27)}\n`,
+      'specs/over.yaml': `openapi: 3.1.0\npaths: {}\n#${'x'.repeat(OPENAPI_SPEC_MAX_BYTES - 26)}\n`,
+    },
+    async (root) => {
+      await Promise.resolve()
+      assert.equal(statSync(join(root, 'specs/at.yaml')).size, OPENAPI_SPEC_MAX_BYTES)
+      assert.equal(readSpec(root, 'desk', 'specs/at.yaml').document.openapi, '3.1.0')
+      const message = await refuses(reading(root, 'specs/over.yaml'), 'connector-spec-unreadable')
+      assert.match(message, new RegExp(`over the ${String(OPENAPI_SPEC_MAX_BYTES)} byte cap`))
+    },
+  ))

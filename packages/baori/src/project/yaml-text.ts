@@ -25,6 +25,16 @@ const valueOf = (document: Document): unknown => {
   }
 }
 
+/**
+ * A throw from the parser that is not a YAMLParseError, such as a RangeError or stack exhaustion on deep nesting, as
+ * the same refusal (RL-71a0). Only the error's name is kept: its message could quote the document.
+ */
+const unparsed = (error: unknown): [string, YAMLParseError] => {
+  const name = error instanceof Error ? error.name : typeof error
+  const problem = `it could not be read as YAML: the parser stopped with a ${name}`
+  return [problem, new YAMLParseError([0, 1], 'IMPOSSIBLE', `YAML ${name} while parsing`)]
+}
+
 export function yamlOf(text: string, refuse: YamlRefusal): unknown {
   const lines = new LineCounter()
   try {
@@ -33,7 +43,7 @@ export function yamlOf(text: string, refuse: YamlRefusal): unknown {
     if (first !== undefined) throw first
     return valueOf(document)
   } catch (error) {
-    if (!(error instanceof YAMLParseError)) throw error
+    if (!(error instanceof YAMLParseError)) throw refuse(...unparsed(error))
     const { line, col } = lines.linePos(error.pos[0])
     const place = `line ${String(line)}, column ${String(col)}`
     const cause = new YAMLParseError(error.pos, error.code, `YAML ${error.code} at ${place}`)
