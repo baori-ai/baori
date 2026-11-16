@@ -85,18 +85,19 @@ func (e *Executor) now() time.Time {
 	return time.Now()
 }
 
-// The headers a rate limit names its wait in when it sends no Retry-After: HubSpot's window, and HighLevel's burst
-// window, daily count left and the milliseconds until the daily window ends.
+// The headers a rate limit names its wait in when it sends no Retry-After: HubSpot's window, HighLevel's burst
+// window, daily count left and the milliseconds until the daily window ends, and the seconds of RateLimit-Reset.
 const (
 	rateInterval = "X-HubSpot-RateLimit-Interval-Milliseconds"
 	burstWindow  = "X-RateLimit-Interval-Milliseconds"
 	dailyLeft    = "X-RateLimit-Daily-Remaining"
 	dailyReset   = "X-RateLimit-Daily-Reset"
+	resetSeconds = "RateLimit-Reset"
 )
 
 // limitedOnce reports a 429 the far side asks not to be retried in a loop: it names no Retry-After and carries a rate
-// limit window or HubSpot's RATE_LIMIT error type. The wait is that window, HighLevel's daily reset when its daily
-// count is spent, or one second. Any other 429 is retried a bounded number of times as before.
+// limit window, the seconds of a RateLimit-Reset header or a retryAfter body field, as Perspective sends, or HubSpot's
+// RATE_LIMIT error type. The wait is that window, HighLevel's daily reset when its daily count is spent, or one second. Any other 429 is retried a bounded number of times as before.
 func limitedOnce(response *http.Response, data []byte) (time.Duration, bool) {
 	if strings.TrimSpace(response.Header.Get("Retry-After")) != "" {
 		return 0, false
@@ -111,13 +112,20 @@ func limitedOnce(response *http.Response, data []byte) (time.Duration, bool) {
 			return min(wait, longestWait), true
 		}
 	}
+	if seconds, err := strconv.Atoi(strings.TrimSpace(response.Header.Get(resetSeconds))); err == nil && seconds > 0 {
+		return min(time.Duration(seconds)*time.Second, longestWait), true
+	}
 	var answer struct {
-		ErrorType string `json:"errorType"`
+		ErrorType  string  `json:"errorType"`
+		RetryAfter float64 `json:"retryAfter"`
 	}
-	if json.Unmarshal(data, &answer) == nil && answer.ErrorType == "RATE_LIMIT" {
-		return time.Second, true
+	if json.Unmarshal(data, &answer) != nil {
+		return 0, false
 	}
-	return 0, false
+	if answer.RetryAfter > 0 {
+		return min(time.Duration(answer.RetryAfter*float64(time.Second)), longestWait), true
+	}
+	return time.Second, answer.ErrorType == "RATE_LIMIT"
 }
 
 func millisIn(response *http.Response, header string) (time.Duration, bool) {
