@@ -91,14 +91,14 @@ void test('AC-6: no rule script lets a nested path through as a rule script fixt
 })
 
 const PLAYWRIGHT_SPEC = "import { test } from '@playwright/test'\ntest('a', async ({ page }) => {\n"
-const PLAYWRIGHT_CALLS: readonly (readonly [string, string])[] = [
-  ['testing/007-locator-actions', "  await page.click('#a')\n"],
-  ['testing/008-no-wait-for-selector', "  await page.waitForSelector('#a')\n"],
-  ['testing/009-locator-evaluate', "  await page.$eval('#a', (el) => el.id)\n"],
+const PLAYWRIGHT_CALLS: readonly (readonly [string, string, string])[] = [
+  ['testing/007-locator-actions', 'click', "'#a'"],
+  ['testing/008-no-wait-for-selector', 'waitForSelector', "'#a'"],
+  ['testing/009-locator-evaluate', '$eval', "'#a', (el) => el.id"],
 ]
 
-for (const [script, call] of PLAYWRIGHT_CALLS) {
-  const text = `${PLAYWRIGHT_SPEC}${call}})\n`
+for (const [script, method, args] of PLAYWRIGHT_CALLS) {
+  const text = `${PLAYWRIGHT_SPEC}  await page.${method}(${args})\n})\n`
   void test(`AC-6: ${script} judges a Playwright spec under a project __fixtures__ folder`, () => {
     inTemp((dir) => {
       const file = 'packages/view/test/__fixtures__/bad.spec.ts'
