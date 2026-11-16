@@ -268,6 +268,54 @@
       }
     },
     {
+      "name": "@baori/connector-jira",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:8ef52a9c7b4475673c0484f292109820727be5bb7f03a0797a79bfe9463f3be2",
+      "suite": 4,
+      "result": "pass",
+      "hosts": ["mcp.atlassian.com"],
+      "scopes": [
+        "read:jira:agent-interface",
+        "search:jira:agent-interface",
+        "write:jira:agent-interface"
+      ],
+      "tools": {
+        "add-or-edit-jira-issue-comment": {
+          "access": "write",
+          "scopes": ["write:jira:agent-interface"]
+        },
+        "create-jira-issue": {
+          "access": "write",
+          "scopes": ["write:jira:agent-interface"]
+        },
+        "get-jira-issue": {
+          "access": "read",
+          "scopes": ["read:jira:agent-interface"]
+        },
+        "search-jira-issues-using-jql": {
+          "access": "read",
+          "scopes": ["search:jira:agent-interface"]
+        },
+        "transition-jira-issue": {
+          "access": "write",
+          "scopes": ["write:jira:agent-interface"]
+        }
+      },
+      "mcp": {
+        "protocol": "2025-06-18",
+        "tools": {
+          "add-or-edit-jira-issue-comment": "sha256:88535ebbc68bc462226ed4d1f625192cbb364627be5fb035bc9079d7a6af8c3a",
+          "create-jira-issue": "sha256:9a9f39122a412a5887bdae20459f44807684c39b854d6f1afabe3b23e88327c3",
+          "get-jira-issue": "sha256:f997df8c67a77c095fa2f1e9777c553d3a55b413738d178b075bded9590a6557",
+          "search-jira-issues-using-jql": "sha256:e713dfc1234f5e340e29d29705a8d25b28c4303f18938cd21dc58c31137cfb38",
+          "transition-jira-issue": "sha256:4658094cc4837b701325e46720b8c210b2a88c26f288b5b71c6e28a6403ce59b"
+        }
+      }
+    },
+    {
       "name": "@baori/connector-notion",
       "version": "0.1.0",
       "source": {
