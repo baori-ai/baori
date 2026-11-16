@@ -1,6 +1,6 @@
 import type { Connections, ConnectorTools, PinnedTools } from '@baori/contract'
 
-import { mcpTools, toolsTable } from './compile-tools.js'
+import { capped, mcpTools, toolsTable } from './compile-tools.js'
 import { mcpConnections } from './mcp/check-pins.js'
 import { readPin } from './mcp/pin-file.js'
 import { describedTools } from './openapi/tools.js'
@@ -16,8 +16,8 @@ export function committedTools(root: string, connections: Connections): Connecto
     .map((connection) => readPin(root, connection))
     .filter((pin): pin is PinnedTools => pin !== undefined)
   return toolsTable(
-    mcpTools(connections, pins),
-    describedTools(root, connections),
+    capped(mcpTools(connections, pins)),
+    capped(describedTools(root, connections)),
     packageTools(connections, connectorPackages(root)),
   )
 }

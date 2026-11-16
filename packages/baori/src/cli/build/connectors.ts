@@ -1,7 +1,7 @@
 import type { Connections, ConnectorTools, PinnedTools } from '@baori/contract'
 
 import { commandEnvironment, type Environment } from '../../config.js'
-import { mcpTools, toolsTable } from '../../connectors/compile-tools.js'
+import { capped, mcpTools, toolsTable } from '../../connectors/compile-tools.js'
 import { checkPins, mcpConnections } from '../../connectors/mcp/check-pins.js'
 import type { Marks } from '../../connectors/mcp/pin-diff.js'
 import { openReach } from '../../connectors/mcp/reach.js'
@@ -52,7 +52,12 @@ export async function projectTools(
   const pins = await projectPins(project, connections, seams)
   const described = describedTools(project.root, connections)
   const packaged = packageTools(connections, connectorPackages(project.root))
-  return toolsTable(mcpTools(connections, pins.values()), described, packaged)
+  const { warn = quiet } = seams
+  return toolsTable(
+    capped(mcpTools(connections, pins.values()), warn),
+    capped(described, warn),
+    packaged,
+  )
 }
 
 /** The pins of the project's mcp connections, checked against their servers when the build may. */

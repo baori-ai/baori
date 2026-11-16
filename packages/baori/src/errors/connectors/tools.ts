@@ -30,3 +30,11 @@ export function toolUnknown(
       'as <connection>/<tool>, run baori build, and read the names in .baori/tools.d.ts.',
   )
 }
+
+/** The warning for an outside tool left out of the build because its schema went over a cap. */
+export function outsideToolSkipped(name: string, side: 'input' | 'output', reason: string): string {
+  return (
+    `The tool ${visible(name)} is left out: its ${side} schema is not compiled because ${reason}. ` +
+    'The other tools of its connection still work.'
+  )
+}
