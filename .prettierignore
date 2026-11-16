@@ -1,9 +1,26 @@
+# Build output and installed packages.
 dist/
 node_modules/
+packages/view/static
+
+# paqad's own files: it writes and rewrites them, and its checks hash some of them.
 .paqad/
 .claude/
 .codex/
 .agents/
+docs/instructions/rules/rule-script-map.yml
+docs/instructions/rules/module-map.yml
+docs/instructions/stack/dependencies.md
+docs/instructions/stack/overview.md
+docs/instructions/stack/versions.md
+docs/instructions/tech-debt/TD-*.md
+# Prettier reads the bare *.local of RL-e9be as emphasis and would rewrite the rule's text.
+docs/instructions/rules/coding/stacks/_shared/git.md
+
+# Generated: the contract types, compiler output kept unedited for the Go tests, and the
+# scratch projects tests make.
+packages/contract/examples/refund/plan.json
+runtime/internal/plan/testdata/no-module.json
+runtime/internal/engine/testdata/compiled/
 packages/contract/src/types.ts
 **/test/__fixtures__/tmp-*
-packages/view/static
