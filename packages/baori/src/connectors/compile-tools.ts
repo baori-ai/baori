@@ -1,4 +1,5 @@
 import {
+  outsideSchemaRefusal,
   toolsFormat,
   type Connections,
   type ConnectorTool,
@@ -6,7 +7,7 @@ import {
   type PinnedTools,
 } from '@baori/contract'
 
-import { readUnknown } from '../errors/connectors/tools.js'
+import { outsideToolSkipped, readUnknown } from '../errors/connectors/tools.js'
 import { grantName } from './tool-name.js'
 
 /** The answer of an MCP tool that states no output schema: the text the server gave. */
@@ -51,6 +52,25 @@ export function mcpTools(connections: Connections, pins: Iterable<PinnedTools>):
     ])
   })
 }
+
+/**
+ * The outside tools whose schemas are within the caps (RL-c433). A tool whose input or output schema is over the byte
+ * or depth cap, or holds a pattern that is not linear-time safe, is left out and named with the cap it hit; the other
+ * tools of its connection stay.
+ */
+export function capped(entries: ToolEntries, warn: (line: string) => void = quiet): ToolEntries {
+  return entries.filter(([name, tool]) => {
+    for (const side of ['input', 'output'] as const) {
+      const refusal = outsideSchemaRefusal(tool[side])
+      if (refusal === undefined) continue
+      warn(outsideToolSkipped(name, side, refusal.reason))
+      return false
+    }
+    return true
+  })
+}
+
+const quiet = (): void => undefined
 
 /** The one table of connector tools, sorted by grant name, so equal sources give equal bytes. */
 export function toolsTable(...parts: readonly ToolEntries[]): ConnectorTools {
