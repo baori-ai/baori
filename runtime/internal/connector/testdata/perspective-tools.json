@@ -1,0 +1,171 @@
+{
+  "format": 1,
+  "tools": {
+    "perspective/get-contact": {
+      "connection": "perspective",
+      "source": "package",
+      "access": "read",
+      "description": "Read one funnel contact by its id.",
+      "input": {
+        "type": "object",
+        "required": ["funnelId", "contactId"],
+        "additionalProperties": false,
+        "properties": {
+          "funnelId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "examples": ["fnl_example01"],
+            "dataClass": "internal"
+          },
+          "contactId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "examples": ["cnt_example501"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "status": {
+                "type": "string",
+                "dataClass": "public"
+              },
+              "email": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "phone": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "firstName": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "lastName": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "name": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "website": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "birthday": {
+                "type": "string",
+                "dataClass": "personal"
+              },
+              "address": {
+                "type": "object",
+                "properties": {
+                  "postalCode": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "city": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "state": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "country": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "street": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  },
+                  "houseNumber": {
+                    "type": "string",
+                    "dataClass": "personal"
+                  }
+                },
+                "dataClass": "personal"
+              },
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "ps_timezone": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "ps_converted_at": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "ps_first_seen_at": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "ps_last_seen_at": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "ps_source": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "ps_start_slug": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "ps_end_slug": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "ps_email_verified": {
+                    "type": "boolean",
+                    "dataClass": "internal"
+                  },
+                  "ps_embed": {
+                    "type": "boolean",
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              },
+              "utmParams": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "dataClass": "internal"
+              },
+              "properties": {
+                "type": "object",
+                "additionalProperties": true,
+                "dataClass": "personal"
+              }
+            },
+            "dataClass": "personal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/v1/funnels/{funnelId}/contacts/{contactId}",
+      "hash": "sha256:a8f96eb1a2756b1ba230fa7e69ea7e3a62ab857e91fb682f5d4bac224067e6bf",
+      "request": {
+        "body": "none",
+        "in": {
+          "funnelId": "path",
+          "contactId": "path"
+        }
+      }
+    }
+  }
+}
