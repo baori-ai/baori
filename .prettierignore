@@ -14,6 +14,7 @@ docs/instructions/stack/dependencies.md
 docs/instructions/stack/overview.md
 docs/instructions/stack/versions.md
 docs/instructions/tech-debt/TD-*.md
+docs/instructions/tech-debt/overview.md
 # Prettier reads the bare *.local of RL-e9be as emphasis and would rewrite the rule's text.
 docs/instructions/rules/coding/stacks/_shared/git.md
 
