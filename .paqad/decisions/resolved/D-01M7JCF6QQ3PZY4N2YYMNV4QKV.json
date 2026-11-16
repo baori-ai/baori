@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7JCF6QQ3PZY4N2YYMNV4QKV",
+  "category": "spec.change",
+  "title": "Default data class for fields that make:connector --from writes from an API description",
+  "context": "Plan Q7. Every field needs a data class. When a package is generated from an API description, code cannot know which fields hold personal data. Starting high means a person lowers what is safe; starting low risks personal data shown in clear.",
+  "options": [
+    {
+      "option_key": "personal",
+      "label": "Every generated field starts as personal, lowered by a person",
+      "one_line_preview": "Every generated field starts as personal, lowered by a person",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "internal",
+      "label": "Every generated field starts as internal, raised by a person",
+      "one_line_preview": "Every generated field starts as internal, raised by a person",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "personal",
+  "created_at": "2026-11-16T14:34:09.016Z",
+  "status": "resolved",
+  "change": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 98,
+    "none_reason": "No earlier ruling answers this question for L7: the nearest rulings (L1 MCP pinning, Postgres, GitHub signing, Google Workspace keys, the sweep's single pull request) cover other packages or a different situation, and are cited in the context instead."
+  },
+  "chosen": "personal",
+  "rationale": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026",
+  "resolved_at": "2026-11-16T14:39:06.219Z",
+  "decision_id": "D-01M7JCF6QQ3PZY4N2YYMNV4QKV",
+  "fingerprint": "sha256:f48ba46c4d8638e3acd6bd5852826cbc752d55582973238b6f22572df8565cd4",
+  "question": "Default data class for fields that make:connector --from writes from an API description",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "ttl_until": "2026-12-16T14:34:09.016Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "personal",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T14:39:06.219Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026"
+  }
+}

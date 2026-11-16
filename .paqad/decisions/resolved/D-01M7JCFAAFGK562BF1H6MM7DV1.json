@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7JCFAAFGK562BF1H6MM7DV1",
+  "category": "architecture-path",
+  "title": "Jira and Confluence on one shared Atlassian server",
+  "context": "Plan Q14. If Atlassian's official remote MCP server serves both Jira and Confluence, the two packages could share it.",
+  "options": [
+    {
+      "option_key": "two-packages",
+      "label": "Two packages, each pinning only its own subset of the shared server's tools",
+      "one_line_preview": "Two packages, each pinning only its own subset of the shared server's tools",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "one-package",
+      "label": "One Atlassian package covering both",
+      "one_line_preview": "One Atlassian package covering both",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "two-packages",
+  "created_at": "2026-11-16T14:34:12.687Z",
+  "status": "resolved",
+  "change": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 98,
+    "none_reason": "No earlier ruling answers this question for L7: the nearest rulings (L1 MCP pinning, Postgres, GitHub signing, Google Workspace keys, the sweep's single pull request) cover other packages or a different situation, and are cited in the context instead."
+  },
+  "chosen": "two-packages",
+  "rationale": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026",
+  "resolved_at": "2026-11-16T14:39:10.270Z",
+  "decision_id": "D-01M7JCFAAFGK562BF1H6MM7DV1",
+  "fingerprint": "sha256:cb8f102e5c34b5706c1777076a0aea319107582ea98222603cc8d171ec513606",
+  "question": "Jira and Confluence on one shared Atlassian server",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "ttl_until": "2027-02-14T14:34:12.687Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "two-packages",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T14:39:10.270Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026"
+  }
+}

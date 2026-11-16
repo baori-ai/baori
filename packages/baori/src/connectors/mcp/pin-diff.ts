@@ -36,6 +36,14 @@ function changedLines(before: PinnedTool, after: PinnedTool): string[] {
 const byTool = (pin: PinnedTools): Map<string, PinnedTool> =>
   new Map(pin.tools.map((tool) => [tool.tool, tool]))
 
+const marking = (pin: PinnedTools, tool: string): string | undefined =>
+  pin.read === undefined ? undefined : pin.read.includes(tool) ? 'read' : 'write'
+
+function markLines(pinned: PinnedTools, fetched: PinnedTools, tool: string): string[] {
+  const [was, is] = [marking(pinned, tool), marking(fetched, tool)]
+  return was === is ? [] : [`marked ${String(was)} was`, `marked ${String(is)} is`]
+}
+
 /** Every difference between the committed pin and the list the server gives now, sorted by tool. */
 export function diffPins(pinned: PinnedTools, fetched: PinnedTools): PinChange[] {
   const before = byTool(pinned)
@@ -46,8 +54,8 @@ export function diffPins(pinned: PinnedTools, fetched: PinnedTools): PinChange[]
     const is = after.get(tool)
     if (was === undefined) return [{ tool, kind: 'added', lines: [] }]
     if (is === undefined) return [{ tool, kind: 'removed', lines: [] }]
-    if (was.hash === is.hash) return []
-    return [{ tool, kind: 'changed', lines: changedLines(was, is) }]
+    const lines = [...changedLines(was, is), ...markLines(pinned, fetched, tool)]
+    return lines.length === 0 ? [] : [{ tool, kind: 'changed', lines }]
   })
 }
 

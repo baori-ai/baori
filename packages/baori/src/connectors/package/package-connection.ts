@@ -6,6 +6,7 @@ import { badSetting } from '../../errors/config/connections.js'
 import type { Driver } from '../../connections/drivers.js'
 import { readSpec } from '../openapi/read-spec.js'
 import { allowSetting, requireListed } from './package-allow.js'
+import { mcpPackageConnection } from './package-mcp.js'
 import { isMail, mailConnection, mailSettings } from './package-mail.js'
 import { hasStatements, postgresConnection } from '../statements/statement-tools.js'
 import { serverOf } from '../openapi/servers.js'
@@ -149,6 +150,7 @@ export function withPackageConnections(
       if (hasStatements(connection)) return [name, statementConnection(name, connection, pack)]
       if (pack === undefined || pack.block.statements === true) return [name, connection]
       if (isMail(pack.block)) return [name, mailConnection(name, connection)]
+      if (pack.block.mcp !== undefined) return [name, mcpPackageConnection(connection, pack)]
       return [name, packageConnection(name, connection, pack)]
     },
   )

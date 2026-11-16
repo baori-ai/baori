@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7JCC4RE6TM541TNGA1NHV0N",
+  "category": "spec.change",
+  "title": "L7 connectors: confirm the fifteen proposed vendors, and what happens if one cannot be proven",
+  "context": "The owner ruled Intercom, GoHighLevel and Perspective. Fifteen more are proposed: Jira, Linear, Confluence, Microsoft 365 (Outlook mail and calendar), Shopify, WooCommerce, Mollie, Twilio, WhatsApp (Meta Cloud API), Telegram, Mailchimp, Calendly, Airtable, MySQL and S3-compatible storage. Main holds twelve connector packages today (including Teams, Google Drive, Notion and SharePoint); the stack README and the authoring table list only eight, and the launch-scope record will correct both. Twelve plus eighteen makes the thirty the L7 row asks for. Each is a full package with tests, and one vendor that cannot be proven (no usable test fixture, or an official assistant server that blocks progress) would otherwise stop the launch item.",
+  "options": [
+    {
+      "option_key": "confirm-swap",
+      "label": "Confirm all fifteen; if one cannot be proven, replace it with the next most useful vendor and log the swap",
+      "one_line_preview": "Confirm all fifteen; if one cannot be proven, replace it with the next most useful vendor and log the swap",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "confirm-named",
+      "label": "Confirm all fifteen, with swaps only from a list the owner names now",
+      "one_line_preview": "Confirm all fifteen, with swaps only from a list the owner names now",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "confirm-fewer",
+      "label": "Confirm all fifteen; if one is blocked, ship fewer than thirty and say so in the L7 row",
+      "one_line_preview": "Confirm all fifteen; if one is blocked, ship fewer than thirty and say so in the L7 row",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "confirm-swap",
+  "created_at": "2026-11-16T14:32:28.686Z",
+  "status": "resolved",
+  "change": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 98,
+    "none_reason": "No earlier ruling answers this question for L7: the nearest rulings (L1 MCP pinning, Postgres, GitHub signing, Google Workspace keys, the sweep's single pull request) cover other packages or a different situation, and are cited in the context instead."
+  },
+  "chosen": "confirm-swap",
+  "rationale": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026",
+  "resolved_at": "2026-11-16T14:39:01.133Z",
+  "decision_id": "D-01M7JCC4RE6TM541TNGA1NHV0N",
+  "fingerprint": "sha256:61552f321a09ee6c3feacf0cc1165844e0050286c567f8c45e4153e68b7aca1b",
+  "question": "L7 connectors: confirm the fifteen proposed vendors, and what happens if one cannot be proven",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "ttl_until": "2026-12-16T14:32:28.686Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "confirm-swap",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T14:39:01.133Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026"
+  }
+}
