@@ -12,6 +12,8 @@ export type {
   PackageTool,
   VerifiedPackages,
   VerifiedEntry,
+  VerifiedSource,
+  VerifiedTool,
 } from './types.js'
 
 /** The raw JSON Schemas of the connector documents. */
