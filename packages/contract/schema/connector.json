@@ -4,18 +4,7 @@
   "title": "Baori connector package",
   "description": "The baori block in the package.json of a connector package, @baori/connector-<name>. The build reads it as data and never runs the package to find it. It declares names only: the env keys the connection reads, never a value.",
   "type": "object",
-  "required": [
-    "driver",
-    "kind",
-    "env",
-    "hosts",
-    "scopes",
-    "description",
-    "fake",
-    "suite",
-    "baori",
-    "tools"
-  ],
+  "required": ["driver", "kind", "env", "hosts", "scopes", "suite", "baori", "tools"],
   "additionalProperties": false,
   "properties": {
     "driver": {
@@ -116,7 +105,7 @@
     },
     "tools": {
       "type": "object",
-      "description": "Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements.",
+      "description": "Each tool by name, granted as <connection>/<tool>. Empty only for a package that declares statements or mcp.",
       "propertyNames": {
         "pattern": "^[a-z][a-z0-9-]*$",
         "maxLength": 64
@@ -142,6 +131,9 @@
     "statements": {
       "const": true,
       "description": "True for a postgres package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own."
+    },
+    "mcp": {
+      "$ref": "#/$defs/mcp"
     }
   },
   "allOf": [
@@ -239,17 +231,37 @@
         }
       },
       "else": {
-        "properties": {
-          "tools": {
-            "type": "object",
-            "minProperties": 1,
-            "additionalProperties": {
-              "$ref": "#/$defs/packageTool"
+        "if": {
+          "required": ["mcp"]
+        },
+        "then": {
+          "properties": {
+            "tools": {
+              "type": "object",
+              "maxProperties": 0,
+              "additionalProperties": false
+            },
+            "transport": {
+              "not": {
+                "const": "postgres"
+              }
             }
-          },
-          "transport": {
-            "not": {
-              "const": "postgres"
+          }
+        },
+        "else": {
+          "required": ["description", "fake"],
+          "properties": {
+            "tools": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "$ref": "#/$defs/packageTool"
+              }
+            },
+            "transport": {
+              "not": {
+                "const": "postgres"
+              }
             }
           }
         }
@@ -918,6 +930,71 @@
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$",
           "description": "The field of a webhook event that names its value, one dot for a nested field."
+        }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "required": ["url", "pinned", "answers"],
+      "additionalProperties": false,
+      "description": "For a package backed by a vendor MCP server: the server address, whose host joins hosts, the committed pinned tool list and recorded answers it ships, the tools marked read, every other tool a write, and per tool its scopes and the data class of each field. A project's first build writes .baori/pinned/<connection>.json from the pinned list, and the recorded answers answer on fakes.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://[^/?#@]+(/[^?#]*)?$",
+          "description": "The https address of the vendor's MCP server."
+        },
+        "pinned": {
+          "$ref": "#/$defs/file",
+          "description": "The pinned tool list in the package, in the pinned.json format."
+        },
+        "answers": {
+          "$ref": "#/$defs/file",
+          "description": "The recorded answers in the package, in the recorded.json format: the complete fake."
+        },
+        "read": {
+          "type": "array",
+          "description": "The pinned tools marked read, by kebab name. Every other tool is a write.",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "uniqueItems": true
+        },
+        "tools": {
+          "type": "object",
+          "description": "Each pinned tool by kebab name: the scopes it needs and the data class of each field of its input and output.",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "maxLength": 64
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/mcpTool"
+          }
+        }
+      }
+    },
+    "mcpTool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "description": "One pinned tool of an MCP-backed package.",
+      "properties": {
+        "scopes": {
+          "type": "array",
+          "description": "The token scopes this tool needs.",
+          "items": {
+            "$ref": "#/$defs/scope"
+          },
+          "uniqueItems": true
+        },
+        "fields": {
+          "type": "object",
+          "description": "The data class of each field of the tool's input and output, by field name.",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["public", "internal", "personal", "secret"]
+          }
         }
       }
     }

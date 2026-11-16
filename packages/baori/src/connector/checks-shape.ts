@@ -71,7 +71,9 @@ function blockProblem(name: string, block: ConnectorMetadata, folder: string): s
   if (block.suite > suiteVersion) {
     return `it records suite version ${String(block.suite)}, and this suite is version ${String(suiteVersion)}. Update baori.`
   }
-  const gone = [block.description, block.fake].find((file) => !existsSync(join(folder, file)))
+  const gone = [block.description ?? '', block.fake ?? ''].find(
+    (file) => !existsSync(join(folder, file)),
+  )
   if (gone !== undefined)
     return `its baori block names the file ${gone}, which is not in the package.`
   const source = sourceProblem(block)
