@@ -10,7 +10,19 @@ import (
 )
 
 func TestWaitReturnsAtOnceWhenNoDriverIsLive(t *testing.T) {
-	drivers.New().Wait()
+	synctest.Test(t, func(t *testing.T) {
+		done := make(chan struct{})
+		go func() {
+			drivers.New().Wait()
+			close(done)
+		}()
+		synctest.Wait()
+		select {
+		case <-done:
+		default:
+			t.Fatal("Wait blocked with no driver live")
+		}
+	})
 }
 
 func TestADriverStartedWhileWaitIsWaitingIsWaitedFor(t *testing.T) {
