@@ -48,3 +48,11 @@ void test('AC-13: a connector with no outside tool over a cap keeps every tool, 
   assert.equal(capped(mcpTools(connections, [pin])).length, 2)
   assert.deepEqual(capped([]), [])
 })
+
+void test('AC-13: a committed table with no warning sink still drops the tool over a cap', () => {
+  const pin = pinOf('tracker', { protocol: '2025-06-18', tools: [search, huge] })
+  assert.deepEqual(
+    capped(mcpTools(connections, [pin])).map(([name]) => name),
+    ['tracker/search-issues'],
+  )
+})
