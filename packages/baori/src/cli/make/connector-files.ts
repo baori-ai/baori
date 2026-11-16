@@ -1,9 +1,12 @@
 import { suiteVersion } from '../../connector/checks-shape.js'
+import { baoriVersion, suiteWorkflow } from './connector-workflow.js'
 
 /** What a scaffolded connector package is named by: its driver id and its package name. */
 export interface Scaffold {
   readonly driver: string
   readonly name: string
+  /** True for a package outside this repository, made with --scope: it pins baori and runs the suite in its own CI. */
+  readonly outside?: boolean
 }
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
@@ -49,8 +52,8 @@ function manifest(scaffold: Scaffold): Record<string, unknown> {
     },
     files: ['index.js', 'index.d.ts', 'openapi.json', 'fake.js', 'README.md'],
     scripts: { test: 'node --test' },
-    dependencies: { '@baori/contract': '*' },
-    devDependencies: { baori: '*' },
+    dependencies: { '@baori/contract': scaffold.outside === true ? baoriVersion : '*' },
+    devDependencies: { baori: scaffold.outside === true ? baoriVersion : '*' },
     baori: block(scaffold),
   }
 }
@@ -125,5 +128,6 @@ export function connectorFiles(scaffold: Scaffold): Record<string, string> {
     'index.d.ts': types,
     'README.md': readme(scaffold),
     'test/conformance.test.js': conformance,
+    ...(scaffold.outside === true && { '.github/workflows/baori-suite.yml': suiteWorkflow }),
   }
 }
