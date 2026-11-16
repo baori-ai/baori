@@ -15,7 +15,7 @@
           },
           "body": {
             "type": "string",
-            "description": "The note content in HTML format. Visible to teammates only — never sent to the customer."
+            "description": "The note content in HTML format. Visible to teammates only \u2014 never sent to the customer."
           }
         },
         "required": ["conversation_id", "body"],
