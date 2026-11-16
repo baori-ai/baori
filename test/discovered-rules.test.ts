@@ -59,3 +59,17 @@ void test('AC-11: example inputs refuse an unknown key, and every open input sta
     assert.match(read(file), /Open on purpose \(looseObject\)/, `${file} is open with no reason`)
   }
 })
+
+void test('AC-21: the root .gitignore ignores *.local and no *.local file is tracked', () => {
+  const ignores = read('.gitignore').split('\n')
+  assert.ok(ignores.includes('*.local'))
+  const checked = spawnSync('git', ['check-ignore', '-q', 'packages/baori/.env.local'], {
+    cwd: root,
+  })
+  assert.equal(checked.status, 0)
+  const tracked = spawnSync('git', ['ls-files', '*.local', '**/*.local'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  assert.equal(tracked.stdout, '')
+})
