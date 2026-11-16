@@ -35,11 +35,12 @@ export class Narrator {
   private count = 0
   private cancel = idle
   private real: boolean
+  private readonly telling: Telling
+  private readonly told: Told
 
-  constructor(
-    private readonly telling: Telling,
-    private readonly told: Told,
-  ) {
+  constructor(telling: Telling, told: Told) {
+    this.telling = telling
+    this.told = told
     const now = telling.clock.now()
     const start = withSpeed(startClock(Infinity, now), told.speed, now)
     this.held = told.waits ? toggle(start, now) : start
