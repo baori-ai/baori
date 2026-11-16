@@ -42,6 +42,7 @@ const connectorFolders = [
   'packages/connector-hubspot',
   'packages/connector-intercom',
   'packages/connector-gohighlevel',
+  'packages/connector-perspective',
   'packages/connector-github',
   'packages/connector-google-workspace',
   'packages/connector-email',
