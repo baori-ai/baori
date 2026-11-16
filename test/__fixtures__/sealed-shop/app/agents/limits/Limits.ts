@@ -12,7 +12,7 @@ class Asks extends Approval {
 }
 
 export default class Limits extends Agent {
-  override readonly input = z.object({ total: z.number(), send: z.number() })
+  override readonly input = z.strictObject({ total: z.number(), send: z.number() })
   override readonly output = z.object({})
 
   override flow(): AgentFlow {

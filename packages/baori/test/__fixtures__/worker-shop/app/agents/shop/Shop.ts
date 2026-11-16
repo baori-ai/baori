@@ -142,7 +142,7 @@ function closing(flow: ReturnType<typeof mappings>) {
 }
 
 export default class Shop extends Agent {
-  override readonly input = z.object({
+  override readonly input = z.strictObject({
     orderId: z.string(),
     total: z.number(),
     subject: z.string(),

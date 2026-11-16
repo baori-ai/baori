@@ -8,7 +8,7 @@ export class FindPerson extends Tool {
   override readonly tries = 4
   override readonly backoff = [2]
   override readonly timeout = '3s'
-  override readonly input = z.object({ personId: z.string() })
+  override readonly input = z.strictObject({ personId: z.string() })
   override readonly output = z.object({
     id: z.string(),
     name: z.string().meta({ dataClass: 'personal' }),

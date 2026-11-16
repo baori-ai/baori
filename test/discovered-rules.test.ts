@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 // The tooling checks of the rules from rules discovery rd-20261116-025342.
 
@@ -25,4 +26,36 @@ void test('AC-14: the baori API page teaches .meta() for descriptions and no .de
   const page = read('packages/baori/api.md')
   assert.equal(page.includes('.describe('), false)
   assert.ok(page.includes(".meta({ description: 'it looks clean' })"))
+})
+
+interface Validating {
+  readonly '~standard': {
+    readonly validate: (value: unknown) => Promise<{ readonly issues?: readonly unknown[] }>
+  }
+}
+
+void test('AC-11: example inputs refuse an unknown key, and every open input states why', async () => {
+  const example = pathToFileURL(join(root, 'examples/acme-shop/app/support/tools/LookupOrder.ts'))
+  const { LookupOrder } = (await import(example.href)) as {
+    LookupOrder: new () => { readonly input: Validating }
+  }
+  const { input } = new LookupOrder()
+  const refused = await input['~standard'].validate({ orderId: 'o-1', extra: true })
+  assert.ok(refused.issues !== undefined && refused.issues.length > 0)
+  const grep = (pattern: string): string[] =>
+    spawnSync('git', ['grep', '-l', '-E', pattern, '--', '*.ts', ':!docs', ':!.paqad'], {
+      cwd: root,
+      encoding: 'utf8',
+    })
+      .stdout.split('\n')
+      .filter(Boolean)
+  assert.deepEqual(grep('input = z\\.object\\('), [])
+  const open = [
+    'examples/lead-follow-up/app/sales/schemas/Lead.ts',
+    ...grep('input = z\\.looseObject\\('),
+  ]
+  open.push('packages/baori/test/__fixtures__/worker-shop/app/tools/attacks.ts')
+  for (const file of open) {
+    assert.match(read(file), /Open on purpose \(looseObject\)/, `${file} is open with no reason`)
+  }
 })

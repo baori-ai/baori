@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { Tool } from '../../../../../src/index.js'
 
+// Open on purpose (looseObject): the attack tools take and give any shape the test sends.
 const anything = z.looseObject({})
 
 type Work = (...args: unknown[]) => void
@@ -64,7 +65,7 @@ export class Attacks extends Tool {
 }
 
 export class Held extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = z.looseObject({})
   override async run(): Promise<unknown> {
     const released = join(tmpdir(), 'released')
@@ -75,7 +76,7 @@ export class Held extends Tool {
 }
 
 export class Release extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = z.looseObject({})
   override run(): unknown {
     writeFileSync(join(tmpdir(), 'released'), 'now')

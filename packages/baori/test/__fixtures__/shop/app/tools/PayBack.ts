@@ -8,7 +8,7 @@ export class PayBack extends Tool {
   static override readonly connection = 'pay'
   override readonly key = 'payment'
   override readonly access = 'write'
-  override readonly input = z.object({ orderId: z.string(), amount: z.number() })
+  override readonly input = z.strictObject({ orderId: z.string(), amount: z.number() })
   override readonly output = Payment
 
   override reconcile(): boolean {

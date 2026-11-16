@@ -6,7 +6,7 @@ import { Notes } from '../../memory/Notes.js'
 import { Sees } from '../../tools/Sees.js'
 
 export default class Notebook extends Agent {
-  override readonly input = z.object({
+  override readonly input = z.strictObject({
     customerId: z.string().meta({ trusted: true }),
     name: z.string().optional().meta({ dataClass: 'personal' }),
     question: z.string(),

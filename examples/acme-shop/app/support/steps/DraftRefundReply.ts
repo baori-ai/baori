@@ -8,7 +8,7 @@ import { Reply } from '../schemas/Reply.js'
 export class DraftRefundReply extends AiStep {
   readonly key = 'reply'
   readonly title = 'Draft the reply'
-  readonly input = z.object({
+  readonly input = z.strictObject({
     name: z.string().meta({ dataClass: 'personal' }),
     orderId: z.string(),
     amount: z.number(),
