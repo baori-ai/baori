@@ -92,9 +92,8 @@ func (s *Store) rewrite(tx *sql.Tx, table, column, runID string, fn func(string)
 }
 
 // readAll runs every row through fn. A read that stops part way is an error, so a partial set is never written back
-// (RL-5b7b).
+// (RL-5b7b). rows.Err reports any read failure, so the deferred Close after a full read has nothing left to report.
 func readAll(rows *sql.Rows, fn func(string) (string, error)) (map[string]string, error) {
-	// rows.Err below reports any read failure; Close after a full read has nothing left to report.
 	defer func() { _ = rows.Close() }()
 	changed := map[string]string{}
 	for rows.Next() {
