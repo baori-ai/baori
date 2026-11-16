@@ -14,7 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
-const highLevelKey = "MCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg="
+const highLevelPEMBody = "MCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg="
 
 const ghlBody = `{"type":"ContactCreate","locationId":"loc-1","id":"c-1","webhookId":"wh-1"}`
 
@@ -63,7 +63,7 @@ func TestAC20AnEd25519DeliveryIsRefusedOnAnyChangeOrAMissingHeader(t *testing.T)
 	other, otherDER := ed25519Pair(t)
 	r := ed25519Request(private, base64.StdEncoding.EncodeToString(der))
 	cases := map[string]func(signing.Request) signing.Request{
-		"a changed body": func(c signing.Request) signing.Request { c.Body = append(c.Body, ' '); return c },
+		"an edited body": func(c signing.Request) signing.Request { c.Body = append(c.Body, ' '); return c },
 		"another key": func(c signing.Request) signing.Request {
 			c.Secret = base64.StdEncoding.EncodeToString(otherDER)
 			return c
@@ -94,7 +94,7 @@ func legacyRSAOnly(r signing.Request) signing.Request {
 }
 
 func TestAC20HighLevelsPublishedKeyIsReadAndNoOtherKindOfKeyIs(t *testing.T) {
-	if key, ok := signing.PublicKey(highLevelKey); !ok || len(key) != ed25519.PublicKeySize {
+	if key, ok := signing.PublicKey(highLevelPEMBody); !ok || len(key) != ed25519.PublicKeySize {
 		t.Fatal("HighLevel's published key must read as an Ed25519 public key")
 	}
 	rsaKey, err := rsa.GenerateKey(rand.Reader, 2048)
