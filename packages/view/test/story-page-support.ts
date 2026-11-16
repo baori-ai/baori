@@ -9,7 +9,7 @@ import { planGraph } from '../src/diagram/plan-picture.js'
 import { fittedFrame } from '../src/diagram/stage/frame.js'
 
 export const captionOf = async (page: Page): Promise<string> =>
-  (await page.textContent('[data-caption]')) ?? ''
+  (await page.locator('[data-caption]').textContent()) ?? ''
 
 export const statusOf = (page: Page, path: string): Promise<string | null> =>
   page.locator(`[data-step="${path}"]`).getAttribute('data-status')
@@ -22,7 +22,7 @@ export const captionIs = async (page: Page, text: string): Promise<void> => {
 }
 
 export const statusIs = async (page: Page, path: string, status: string): Promise<void> => {
-  await page.waitForSelector(`[data-step="${path}"][data-status="${status}"]`)
+  await page.locator(`[data-step="${path}"][data-status="${status}"]`).waitFor()
 }
 
 export const settled = async (page: Page): Promise<void> => {
@@ -43,7 +43,7 @@ export const settled = async (page: Page): Promise<void> => {
 /** Plays a replay that waits on its title card, as a person does with Play the story. */
 export const playStory = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Play the story', exact: true }).click()
-  await page.waitForSelector('[data-card="title"] .frame-button', { state: 'detached' })
+  await page.locator('[data-card="title"] .frame-button').waitFor({ state: 'detached' })
 }
 
 export const playButton = (page: Page): Locator =>
@@ -51,9 +51,9 @@ export const playButton = (page: Page): Locator =>
 
 /** Opens a stored run and waits on its title card. */
 export const onTitle = async (page: Page, run: string, title: string): Promise<void> => {
-  await page.click(`[data-run="${run}"]`)
+  await page.locator(`[data-run="${run}"]`).click()
   await captionIs(page, title)
-  await page.waitForSelector('[data-card="title"]')
+  await page.locator('[data-card="title"]').waitFor()
 }
 
 export const focusedRun = (page: Page): Promise<string | null | undefined> =>
@@ -66,11 +66,14 @@ export const blurFocus = (page: Page): Promise<void> =>
 
 /** Each dot's transform and opacity as painted now. */
 export const dotsOf = (page: Page): Promise<readonly (readonly [string, string])[]> =>
-  page.$$eval('.dot', (all) =>
-    all.map(
-      (dot) => [(dot as SVGGElement).style.transform, (dot as SVGGElement).style.opacity] as const,
-    ),
-  )
+  page
+    .locator('.dot')
+    .evaluateAll((all) =>
+      all.map(
+        (dot) =>
+          [(dot as SVGGElement).style.transform, (dot as SVGGElement).style.opacity] as const,
+      ),
+    )
 
 export interface Seen {
   readonly room: { readonly width: number; readonly height: number }
@@ -79,7 +82,7 @@ export interface Seen {
 
 /** The stage's room inside its padding and the camera's translate and scale. */
 export const cameraOf = async (page: Page): Promise<Seen> => {
-  const room = await page.$eval('.stage', (stage) => {
+  const room = await page.locator('.stage').evaluate((stage) => {
     const style = getComputedStyle(stage)
     const [left, right, top, bottom] = ['left', 'right', 'top', 'bottom'].map((side) =>
       Number.parseFloat(style.getPropertyValue(`padding-${side}`)),
@@ -89,7 +92,7 @@ export const cameraOf = async (page: Page): Promise<Seen> => {
       height: stage.clientHeight - (top ?? 0) - (bottom ?? 0),
     }
   })
-  const transform = (await page.getAttribute('.camera', 'style')) ?? ''
+  const transform = (await page.locator('.camera').getAttribute('style')) ?? ''
   const found = /translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([-\d.]+)\)/.exec(transform)
   return { room, frame: (found?.slice(1) ?? []).map(Number) }
 }

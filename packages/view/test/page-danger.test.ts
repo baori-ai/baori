@@ -64,7 +64,7 @@ void test('AC-5: past the classify step the dot carries the untrusted ring and t
   const { page, done } = await opened(browser, { runs: [finishedRow], events })
   try {
     await toBeat(page, events, { kind: 'gate', focus: 'unlessType' })
-    await page.waitForSelector('.dot-layer[data-untrusted]')
+    await page.locator('.dot-layer[data-untrusted]').waitFor()
     await stampsLanded(page)
     assert.equal(await shown(page, '.dot-untrusted'), '1')
     const classify = page.locator('[data-step="type"]')
@@ -84,7 +84,7 @@ void test('AC-6: on the fallback the dot shows its ! and the step says Failed wi
   const { page, done } = await open()
   try {
     await toBeat(page, events, { kind: 'fallback', focus: 'refund' })
-    await page.waitForSelector('.dot-layer[data-mark="failed"]')
+    await page.locator('.dot-layer[data-mark="failed"]').waitFor()
     assert.equal(await shown(page, '.dot-badge'), '1')
     assert.equal(await shown(page, '.dot-stop'), '0')
     const refund = page.locator('[data-step="refund"]')
@@ -104,7 +104,7 @@ void test('AC-7: once the fraud gate has stopped the run the dot is grey with it
   const { page, done } = await open()
   try {
     await toBeat(page, events, { kind: 'gate', focus: 'unlessFraudOk' })
-    await page.waitForSelector('.dot-layer[data-mark="stopped"]')
+    await page.locator('.dot-layer[data-mark="stopped"]').waitFor()
     assert.equal(await shown(page, '.dot-stop'), '1')
     assert.equal(await shown(page, '.dot-bang'), '0')
   } finally {
@@ -118,7 +118,7 @@ void test('AC-7: under reduced motion the marks are the same', async () => {
   try {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await toBeat(page, events, { kind: 'finish', focus: 'end', reduced: true })
-    await page.waitForSelector('.dot-layer[data-mark="stopped"]')
+    await page.locator('.dot-layer[data-mark="stopped"]').waitFor()
     if (process.env.BAORI_SHOTS !== undefined) {
       await page.screenshot({ path: `${process.env.BAORI_SHOTS}/fraud-finish.png` })
     }

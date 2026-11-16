@@ -32,7 +32,7 @@ const replayTo = async (
   const story = buildStory(plan, events, { pace: PACES.normal, reduced })
   const beat = story.beats.find((each) => each.kind === kind)
   assert.ok(beat !== undefined, kind)
-  await page.click('[data-run="run_done"]')
+  await page.locator('[data-run="run_done"]').click()
   await captionIs(page, story.beats[0]?.caption ?? '')
   await playStory(page)
   await page.clock.runFor(beat.start + beat.travel + 2000)
@@ -47,14 +47,16 @@ void test('AC-2: at the decision the card rises in the middle with the hold and 
   try {
     await replayTo(page, refundEvents(), { kind: 'decision' })
     assert.equal(await page.locator('.stage-scrim').count(), 1)
-    const card = (await page.textContent('.stage-card [data-card="replay"]')) ?? ''
+    const card = (await page.locator('.stage-card [data-card="replay"]').textContent()) ?? ''
     for (const word of ['A person decides', 'when order total is over 100', 'amount']) {
       assert.ok(card.includes(word), word)
     }
-    const share = await page.$eval('.hold-bar', (bar) => (bar as HTMLElement).style.transform)
+    const share = await page
+      .locator('.hold-bar')
+      .evaluate((bar) => (bar as HTMLElement).style.transform)
     assert.match(share, /^scaleX\(0\.\d+\)$/)
     assert.match(
-      (await page.textContent('[data-hold]')) ?? '',
+      (await page.locator('[data-hold]').textContent()) ?? '',
       /^Sara’s recorded answer plays in \d+ s\.$/,
     )
   } finally {
@@ -66,7 +68,7 @@ void test('AC-3: at the answer a stamp lands on the card, and a replay card has 
   const { page, done } = await openReplay()
   try {
     await replayTo(page, refundEvents(), { kind: 'answer' })
-    const stamp = (await page.textContent('.card-stamp')) ?? ''
+    const stamp = (await page.locator('.card-stamp').textContent()) ?? ''
     assert.ok(stamp.startsWith('Approved') && stamp.includes('Sara'), stamp)
     assert.equal(await page.locator('.stage-card button').count(), 0)
   } finally {
@@ -79,7 +81,7 @@ void test('AC-4: when nobody answers the stamp says so', async () => {
   const { page, done } = await openReplay(expired)
   try {
     await replayTo(page, expired, { kind: 'expired' })
-    assert.equal(await page.getAttribute('.card-stamp', 'data-stamp'), 'No answer in time')
+    assert.equal(await page.locator('.card-stamp').getAttribute('data-stamp'), 'No answer in time')
   } finally {
     await done()
   }
@@ -91,7 +93,7 @@ void test('AC-8: under reduced motion the card and the stamp fade in without mov
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await replayTo(page, refundEvents(), { kind: 'answer', reduced: true })
     for (const selector of ['.stage-card', '.card-stamp']) {
-      const motion = await page.$eval(selector, (element) => {
+      const motion = await page.locator(selector).evaluate((element) => {
         const style = getComputedStyle(element)
         return [style.animationName, style.transitionDuration]
       })

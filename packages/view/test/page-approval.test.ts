@@ -27,7 +27,7 @@ const answerPosts = (urls: readonly { url: string }[]): number =>
 void test('AC-23: space typed in the amount field types and starts no run', async () => {
   const { page, guard, done } = await holdOpen(browser)
   try {
-    await page.fill(amount, '')
+    await page.locator(amount).fill('')
     await page.focus(amount)
     await page.keyboard.type('1 2')
     assert.equal(await page.inputValue(amount), '1 2')
@@ -43,24 +43,24 @@ void test('AC-24: a refusal shows the guard sentence under the field, values sta
     onAnswer: () => ({ status: 400, body: { error: sentence } }),
   })
   try {
-    await page.fill(amount, 'a lot')
+    await page.locator(amount).fill('a lot')
     await page.evaluate((selector) => {
       const button = document.querySelector<HTMLButtonElement>(selector)
       button?.click()
       button?.click()
     }, approveButton)
-    await page.waitForSelector('[data-refused]')
-    assert.equal(await page.textContent('[data-refused]'), sentence)
+    await page.locator('[data-refused]').waitFor()
+    assert.equal(await page.locator('[data-refused]').textContent(), sentence)
     assert.equal(await page.inputValue(amount), 'a lot')
     assert.equal(answerPosts(guard.posts), 1)
-    await page.waitForSelector(`${approveButton}:not([disabled])`)
-    await page.click(approveButton)
+    await page.locator(`${approveButton}:not([disabled])`).waitFor()
+    await page.locator(approveButton).click()
     assert.equal(answerPosts(guard.posts), 1)
     assert.equal(
       await page.locator('[data-step="largeRefund"]').getAttribute('data-status'),
       'idle',
     )
-    await page.click('.fresh')
+    await page.locator('.fresh').click()
     assert.equal(await page.locator('[data-card="approval"]').count(), 1)
     const body = guard.posts[0]?.body as {
       change: { amount: string }
@@ -92,9 +92,9 @@ void test('AC-25: with the card open approval.expired disables Approve, shows it
         error: 'no approval within 2 days',
       }),
     )
-    await page.waitForSelector(`${approveButton}[disabled]`)
-    assert.match((await page.textContent('.panel')) ?? '', /no approval within 2 days/)
-    await page.waitForSelector('[data-step="largeRefund"][data-status="stopped"]')
+    await page.locator(`${approveButton}[disabled]`).waitFor()
+    assert.match((await page.locator('.panel').textContent()) ?? '', /no approval within 2 days/)
+    await page.locator('[data-step="largeRefund"][data-status="stopped"]').waitFor()
   } finally {
     await done()
   }
@@ -121,7 +121,7 @@ void test('AC-26: escape closes the panel, returns focus to the node, keeps it p
     )
     assert.equal(answerPosts(guard.posts), 0)
     await page.locator('[data-step="largeRefund"]').click({ force: true })
-    await page.waitForSelector('[data-card="approval"]')
+    await page.locator('[data-card="approval"]').waitFor()
     assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H2')
   } finally {
     await done()
@@ -154,16 +154,16 @@ void test('FR-1: with no approvers name the card asks for one and sends nothing,
   const { page, guard, done } = await holdOpen(browser)
   try {
     assert.equal(await page.inputValue('#answer-by'), 'sara')
-    await page.fill('#answer-by', ' ')
-    await page.click(approveButton)
-    await page.waitForSelector('[data-problem]')
-    assert.equal(await page.getAttribute('#answer-by', 'aria-invalid'), 'true')
+    await page.locator('#answer-by').fill(' ')
+    await page.locator(approveButton).click()
+    await page.locator('[data-problem]').waitFor()
+    assert.equal(await page.locator('#answer-by').getAttribute('aria-invalid'), 'true')
     assert.equal(answerPosts(guard.posts), 0)
-    await page.fill('#answer-by', 'omar')
+    await page.locator('#answer-by').fill('omar')
     assert.equal(await page.locator('[data-problem]').count(), 0)
     await Promise.all([
       page.waitForResponse((response) => response.url().endsWith('/apr_1')),
-      page.click(approveButton),
+      page.locator(approveButton).click(),
     ])
     assert.equal((guard.posts[0]?.body as { by: string }).by, 'omar')
     assert.equal(await page.evaluate(() => sessionStorage.getItem('baori.answerer')), 'omar')

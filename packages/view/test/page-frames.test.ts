@@ -57,7 +57,7 @@ void test('AC-24: AC-35: a finished run opens paused on the title card, wide, an
     await settled(page)
     assert.equal(await captionOf(page), TITLE)
     assert.equal(await playButton(page).count(), 1)
-    assert.equal(await page.getAttribute('[data-step="type"]', 'data-status'), 'idle')
+    assert.equal(await page.locator('[data-step="type"]').getAttribute('data-status'), 'idle')
     assert.equal(await focusedRun(page), 'run_done')
     assert.equal(startedRuns(guard), 0)
   } finally {
@@ -135,11 +135,11 @@ void test('AC-28: Play on fakes shows the title card without Play the story and 
   const { page, done } = await clocked(browser, { mode: 'fakes', events: [started()] })
   try {
     await play(page)
-    await page.waitForSelector('[data-card="title"]')
+    await page.locator('[data-card="title"]').waitFor()
     assert.equal(await playButton(page).count(), 0)
     const focused = await focusedNow(page)
     await page.clock.runFor(7000)
-    await page.waitForSelector('[data-card="title"]', { state: 'detached' })
+    await page.locator('[data-card="title"]').waitFor({ state: 'detached' })
     assert.match(await captionOf(page), /^A ticket arrives/)
     assert.equal(await focusedNow(page), focused)
   } finally {

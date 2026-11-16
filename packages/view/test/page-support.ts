@@ -94,7 +94,7 @@ const openPage = async (
   })
   if (onClock) await page.clock.install()
   await page.goto(guard.url)
-  await page.waitForSelector('.diagram')
+  await page.locator('.diagram').waitFor()
   return {
     page,
     guard,
@@ -137,6 +137,6 @@ export const holdOpen = async (
     events: [started(), asked(2)],
     ...options,
   })
-  await open.page.waitForSelector('.approve:not([disabled])')
+  await open.page.locator('.approve:not([disabled])').waitFor()
   return open
 }

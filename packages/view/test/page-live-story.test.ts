@@ -47,9 +47,9 @@ const openHeld = (mode: string): ReturnType<typeof clocked> =>
   clocked(browser, { mode, runs: [heldRow], approvals: [pendingRow], events: held })
 
 const toTheHold = async (page: Page): Promise<void> => {
-  await page.click('[data-run="run_fake"]')
+  await page.locator('[data-run="run_fake"]').click()
   await page.clock.runFor(3000)
-  await page.waitForSelector('.stage-card .approve:not([disabled])')
+  await page.locator('.stage-card .approve:not([disabled])').waitFor()
 }
 
 void test('AC-5: a live story on fakes holds the card on the stage until the real answer', async () => {
@@ -60,7 +60,7 @@ void test('AC-5: a live story on fakes holds the card on the stage until the rea
     assert.equal(await page.locator('.stage-card .approve').count(), 1)
     assert.equal(await page.locator('.stage-card .decline').count(), 1)
     assert.equal(await page.locator('.panel').count(), 0)
-    assert.equal(await page.getAttribute('[data-step="wait"]', 'data-status'), 'idle')
+    assert.equal(await page.locator('[data-step="wait"]').getAttribute('data-status'), 'idle')
   } finally {
     await done()
   }
@@ -70,7 +70,7 @@ void test('AC-6: answering on the stage card sends one answer, and the story pla
   const { page, guard, done } = await openHeld('fakes')
   try {
     await toTheHold(page)
-    await page.click('.stage-card .approve')
+    await page.locator('.stage-card .approve').click()
     await page.waitForFunction(
       () => document.querySelector('.stage-card .approve') === null || true,
     )
@@ -92,9 +92,9 @@ void test('AC-6: answering on the stage card sends one answer, and the story pla
 void test('AC-7: a live run off fakes opens the side panel on the hold and tells no story', async () => {
   const { page, done } = await openHeld('live')
   try {
-    await page.click('[data-run="run_fake"]')
-    await page.waitForSelector('.panel [data-card="approval"]')
-    assert.doesNotMatch((await page.getAttribute('.stage', 'class')) ?? '', /is-journey/)
+    await page.locator('[data-run="run_fake"]').click()
+    await page.locator('.panel [data-card="approval"]').waitFor()
+    assert.doesNotMatch((await page.locator('.stage').getAttribute('class')) ?? '', /is-journey/)
     assert.equal(await page.locator('.stage-card').count(), 0)
   } finally {
     await done()

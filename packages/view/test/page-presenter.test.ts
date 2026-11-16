@@ -58,12 +58,12 @@ void test('AC-14: F presents the story 16:9 on black, the bar fades when idle an
       'rgb(0, 0, 0)',
     )
     await page.clock.runFor(IDLE + 50)
-    await page.waitForSelector('.app[data-idle]')
+    await page.locator('.app[data-idle]').waitFor()
     await page.waitForFunction(
       () => getComputedStyle(document.querySelector('.player') ?? document.body).opacity === '0',
     )
     await page.mouse.move(40, 40)
-    await page.waitForSelector('.app:not([data-idle])')
+    await page.locator('.app:not([data-idle])').waitFor()
     await page.keyboard.press('Escape')
     assert.equal(await presenting(page), 0)
     assert.equal(await page.locator('.rail').isVisible(), true)
@@ -96,7 +96,7 @@ void test('AC-8: a live story has no player bar, and F still presents it', async
     events: [started(), asked(3)],
   })
   try {
-    await page.click('[data-run="run_fake"]')
+    await page.locator('[data-run="run_fake"]').click()
     await page.clock.runFor(3000)
     await settled(page)
     assert.equal(await page.locator('.player').count(), 0)
@@ -111,14 +111,14 @@ void test('AC-8: a live story has no player bar, and F still presents it', async
 })
 
 void test('in the built bundle the bar stays until the idle time has passed, in whichever unit the styles write it', async () => {
-  const { page, done } = await opened(browser, { runs: [finishedRow], events: refundEvents() })
+  const { page, done } = await openReplay()
   try {
-    await onTitle(page, 'run_done', TITLE)
     await page.keyboard.press('f')
     assert.equal(await presenting(page), 1)
-    await page.waitForTimeout(IDLE / 4)
+    await page.clock.runFor(IDLE / 4)
     assert.equal(await page.locator('.app[data-idle]').count(), 0)
-    await page.waitForSelector('.app[data-idle]', { timeout: IDLE * 3 })
+    await page.clock.runFor(IDLE)
+    await page.locator('.app[data-idle]').waitFor()
   } finally {
     await done()
   }
