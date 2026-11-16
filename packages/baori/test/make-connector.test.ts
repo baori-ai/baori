@@ -65,7 +65,10 @@ void test('AC-46: a name already taken, an empty name and a name no package can 
       [['../up'], /^"\.\.\/up" cannot be the name/u],
       [['crm', '--scope', 'Acme!'], /^"Acme!" cannot be the scope of a connector package/u],
       [['crm', 'more'], /^baori make:connector takes one name\. Run baori make:connector/u],
-      [['crm', '--force'], /^baori make:connector takes a name and --scope only\. Run/u],
+      [
+        ['crm', '--force'],
+        /^baori make:connector takes a name, --scope, --from, --only and --mcp only\. Run/u,
+      ],
     ]
     for (const [args, sentence] of refused) {
       const io = keep(root)
