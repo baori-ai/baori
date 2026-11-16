@@ -92,26 +92,25 @@ void test('AC-35: a connection and a route hold the account field and id, and re
   assert.equal(checkConnector(field).ok, false)
 })
 
-const sha1Options = {
-  signatureHeader: 'X-Hub-Signature',
-  encoding: 'hex',
-  algorithm: 'sha1',
-  prefix: 'sha1=',
-  timestamp: false,
-}
+const example = (folder: string, name: string): Doc =>
+  JSON.parse(readFileSync(join(here, '..', 'examples', folder, name), 'utf8')) as Doc
 
-void test('AC-21: hmac-sha256 takes algorithm, prefix and timestamp options in a package, a connection and a route', () => {
-  const declared = { ...webhook(), signing: 'hmac-sha256', ...sha1Options }
-  const result = checkConnector({ ...account(), webhook: declared })
-  assert.ok(result.ok, result.ok ? '' : explain(result.problems))
-  assert.ok(checkConnections(signed(signing('hmac-sha256', sha1Options))).ok)
-  const route = { connection: 'crm', tolerance: 300, ...sha1Options }
-  assert.ok(checkEntries(routed(signing('hmac-sha256', route))).ok)
+void test('AC-21: the body-signed examples name sha1 for a package and sha256 for a connection, and validate', () => {
+  const connector = example('connectors', 'connector-body-signed.json')
+  const checked = checkConnector(connector)
+  assert.ok(checked.ok, checked.ok ? '' : explain(checked.problems))
+  assert.equal((connector.webhook as Doc).algorithm, 'sha1')
+  const connections = example('connections', 'connections-body-signed.json')
+  assert.ok(checkConnections(connections).ok)
+  const desk = (connections.connections as Record<string, Doc>).desk?.signing as Doc
+  assert.equal(desk.algorithm, 'sha256')
+  const route = { ...desk, connection: 'desk', tolerance: 300 }
+  assert.ok(checkEntries(routed(route)).ok)
 })
 
 void test('AC-21: the options belong to hmac-sha256 only, and no algorithm but sha256 or sha1 is named', () => {
-  const github = { ...webhook(), signing: 'github', algorithm: 'sha1' }
-  assert.equal(checkConnector({ ...account(), webhook: github }).ok, false)
+  const webhookOf = { ...webhook(), signing: 'github', algorithm: 'sha1' }
+  assert.equal(checkConnector({ ...account(), webhook: webhookOf }).ok, false)
   const md5 = { ...webhook(), signing: 'hmac-sha256', algorithm: 'md5' }
   assert.equal(checkConnector({ ...account(), webhook: md5 }).ok, false)
   assert.equal(checkConnections(signed(signing('hmac-sha256', { algorithm: 'md5' }))).ok, false)
