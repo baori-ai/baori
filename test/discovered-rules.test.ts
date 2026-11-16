@@ -139,3 +139,11 @@ void test('AC-17: knip treats config hints as errors, uses no ignore key, and pa
   const run = spawnSync(join(root, 'node_modules/.bin/knip'), [], { cwd: root, encoding: 'utf8' })
   assert.equal(run.status, 0, run.stdout)
 })
+
+void test('AC-20: jscpd reads JavaScript and npm run duplicates finds no clone', () => {
+  const config = JSON.parse(read('.jscpd.json')) as { readonly format: readonly string[] }
+  assert.ok(config.format.includes('javascript'))
+  const run = spawnSync(join(root, 'node_modules/.bin/jscpd'), [], { cwd: root, encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stdout)
+  assert.match(run.stdout, /Found 0 clones/u)
+})
