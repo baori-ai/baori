@@ -1,0 +1,65 @@
+{
+  "id": "D-01M7H6Q6A4CHKTM24YG549YQ5A",
+  "category": "intake.requirement",
+  "title": "Q7-axe: New accessibility problems found once the check adds WCAG 2.1 A",
+  "context": "RL-4d9f: AXE_TAGS in packages/view/test/walk-support.ts adds wcag21a; the axe-findings pinning test and the RL-1642 script follow. The extra tag may raise findings nobody has counted yet. Recommendation: fix in this change every finding that blocks keyboard or screen-reader use; record any other finding with a reason in the pinning test and a follow-up. Trade-off: the screens stay usable and the change stays bounded, but some findings remain open under a recorded reason. Fixing everything may change what people see and grow the change; recording all defers real accessibility problems.",
+  "options": [
+    {
+      "option_key": "fix-blocking",
+      "label": "Fix problems that block keyboard or screen-reader use; record the rest with a reason",
+      "one_line_preview": "Fix problems that block keyboard or screen-reader use; record the rest with a reason",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fix-all",
+      "label": "Fix every new problem in this change",
+      "one_line_preview": "Fix every new problem in this change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "record-all",
+      "label": "Record all of them with a reason and fix them in a follow-up",
+      "one_line_preview": "Record all of them with a reason and fix them in a follow-up",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fix-all",
+  "created_at": "2026-11-16T03:34:24.836Z",
+  "status": "resolved",
+  "change": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 84
+  },
+  "suggestion": {
+    "earlier_id": "D-01M77PQ362XG6Y0H37WZ47YT50",
+    "option_key": "fix-all",
+    "reason": "For RL-d85d the owner chose to fail the view's axe check on anything it raises and fix or review what appears rather than record it; the same reason applies to findings the added wcag21a tag raises.",
+    "at": "2026-11-16T03:35:10.542Z"
+  },
+  "chosen": "fix-all",
+  "rationale": "Owner: fix every new axe problem in this change",
+  "resolved_at": "2026-11-16T06:11:59.069Z",
+  "decision_id": "D-01M7H6Q6A4CHKTM24YG549YQ5A",
+  "fingerprint": "sha256:8028a495153d67bdb2eaf7b79face2f2c882c526ab3b272083041400dd73d986",
+  "question": "Q7-axe: New accessibility problems found once the check adds WCAG 2.1 A",
+  "recommendation_reason": "For RL-d85d the owner chose to fail the view's axe check on anything it raises and fix or review what appears rather than record it; the same reason applies to findings the added wcag21a tag raises.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "ttl_until": "2026-11-30T03:34:24.836Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fix-all",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T06:11:59.069Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: fix every new axe problem in this change"
+  }
+}

@@ -4,26 +4,12 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { connector } from '../index.js'
+import { connectorPackage, fieldsOf, inputOf } from '../../../test/connectors/package-support.js'
 
-const folder = join(import.meta.dirname, '..')
-const spec = JSON.parse(readFileSync(join(folder, 'openapi.json'), 'utf8'))
-const readme = readFileSync(join(folder, 'README.md'), 'utf8')
-
-const operationOf = (id) =>
-  Object.values(spec.paths)
-    .flatMap((item) => Object.values(item))
-    .find((operation) => operation.operationId === id)
-
-const fieldsOf = (schema) =>
-  Object.entries(schema?.properties ?? {}).flatMap(([name, inner]) => [
-    name,
-    ...fieldsOf(inner),
-    ...fieldsOf(inner.items),
-  ])
+const { folder, spec, readme, operationOf } = connectorPackage(import.meta.dirname)
 
 const namedBy = (operation) => [
-  ...(operation.parameters ?? []).map(({ name }) => name),
-  ...Object.values(operation.requestBody?.content ?? {}).flatMap(({ schema }) => fieldsOf(schema)),
+  ...inputOf(operation),
   ...Object.values(operation.responses).flatMap(({ content }) =>
     fieldsOf(content['application/json'].schema),
   ),

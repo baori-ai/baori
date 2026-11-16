@@ -53,6 +53,10 @@ export async function doctorCommand(
 }
 
 /** The same table at baori dev startup, on fakes: information only, never a stop. */
-export function printDoctor(io: Io, root: string, environment = commandEnvironment()): void {
+export function printDoctor(
+  io: Io,
+  root: string,
+  environment: Environment = commandEnvironment(),
+): void {
   for (const line of doctorLines(doctorReport({ root, mode: 'fakes', environment }))) io.out(line)
 }

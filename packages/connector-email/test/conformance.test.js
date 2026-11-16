@@ -1,23 +1,18 @@
 import assert from 'node:assert/strict'
-import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { connectorFindings, connectorSuite } from 'baori/connector'
+import { connectorSuite } from 'baori/connector'
 
 import fake from '../fake.js'
 import { connector } from '../index.js'
+import { assertSuiteHolds, connectorPackage } from '../../../test/connectors/package-support.js'
 
-const folder = join(import.meta.dirname, '..')
-const broken = join(folder, '..', 'baori', 'test', '__fixtures__', 'connector-packages')
+const { folder } = connectorPackage(import.meta.dirname)
 
 connectorSuite(folder)
 
 void test('AC-27: the connector suite passes on @baori/connector-email and fails on a broken package', async () => {
-  assert.deepEqual(await connectorFindings(folder), [])
-  assert.equal(connector.suite, 3)
-  for (const name of ['write-unmarked', 'no-fake', 'host-undeclared']) {
-    assert.notDeepEqual(await connectorFindings(join(broken, name)), [], name)
-  }
+  await assertSuiteHolds(folder, connector)
 })
 
 void test('AC-27: the fake searches and reads its seeded inbox by plain fields', () => {

@@ -46,10 +46,16 @@ const answered = [
 const openHeld = (mode: string): ReturnType<typeof clocked> =>
   clocked(browser, { mode, runs: [heldRow], approvals: [pendingRow], events: held })
 
+/** The held run's events may land after a stretch of story time, so the clock moves until the card holds. */
 const toTheHold = async (page: Page): Promise<void> => {
-  await page.click('[data-run="run_fake"]')
-  await page.clock.runFor(3000)
-  await page.waitForSelector('.stage-card .approve:not([disabled])')
+  await page.locator('[data-run="run_fake"]').click()
+  const approve = page
+    .locator('[data-stage-card]')
+    .getByRole('button', { name: 'Approve', exact: true, disabled: false })
+  for (let ran = 0; (await approve.count()) === 0; ran += 500) {
+    assert.ok(ran < 10_000, 'the card never held on the stage')
+    await page.clock.runFor(500)
+  }
 }
 
 void test('AC-5: a live story on fakes holds the card on the stage until the real answer', async () => {
@@ -57,10 +63,22 @@ void test('AC-5: a live story on fakes holds the card on the stage until the rea
   try {
     await toTheHold(page)
     await page.clock.runFor(60_000)
-    assert.equal(await page.locator('.stage-card .approve').count(), 1)
-    assert.equal(await page.locator('.stage-card .decline').count(), 1)
-    assert.equal(await page.locator('.panel').count(), 0)
-    assert.equal(await page.getAttribute('[data-step="wait"]', 'data-status'), 'idle')
+    assert.equal(
+      await page
+        .locator('[data-stage-card]')
+        .getByRole('button', { name: 'Approve', exact: true })
+        .count(),
+      1,
+    )
+    assert.equal(
+      await page
+        .locator('[data-stage-card]')
+        .getByRole('button', { name: 'Decline', exact: true })
+        .count(),
+      1,
+    )
+    assert.equal(await page.getByRole('complementary', { name: 'Step detail' }).count(), 0)
+    assert.equal(await page.locator('[data-step="wait"]').getAttribute('data-status'), 'idle')
   } finally {
     await done()
   }
@@ -70,10 +88,10 @@ void test('AC-6: answering on the stage card sends one answer, and the story pla
   const { page, guard, done } = await openHeld('fakes')
   try {
     await toTheHold(page)
-    await page.click('.stage-card .approve')
-    await page.waitForFunction(
-      () => document.querySelector('.stage-card .approve') === null || true,
-    )
+    await page
+      .locator('[data-stage-card]')
+      .getByRole('button', { name: 'Approve', exact: true })
+      .click()
     await page.clock.runFor(1000)
     assert.equal(answerPosts(guard), 1)
     for (const event of answered) guard.push(event)
@@ -92,10 +110,17 @@ void test('AC-6: answering on the stage card sends one answer, and the story pla
 void test('AC-7: a live run off fakes opens the side panel on the hold and tells no story', async () => {
   const { page, done } = await openHeld('live')
   try {
-    await page.click('[data-run="run_fake"]')
-    await page.waitForSelector('.panel [data-card="approval"]')
-    assert.doesNotMatch((await page.getAttribute('.stage', 'class')) ?? '', /is-journey/)
-    assert.equal(await page.locator('.stage-card').count(), 0)
+    await page.locator('[data-run="run_fake"]').click()
+    await page
+      .getByRole('complementary', { name: 'Step detail' })
+      .locator('[data-card="approval"]')
+      .waitFor()
+    assert.doesNotMatch(
+      (await page.getByRole('region', { name: 'Diagram', exact: true }).getAttribute('class')) ??
+        '',
+      /is-journey/,
+    )
+    assert.equal(await page.locator('[data-stage-card]').count(), 0)
   } finally {
     await done()
   }

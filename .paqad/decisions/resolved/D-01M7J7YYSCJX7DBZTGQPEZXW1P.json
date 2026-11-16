@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7J7YYSCJX7DBZTGQPEZXW1P",
+  "category": "spec.change",
+  "title": "Outside tools whose schema patterns safe-regex2 calls unsafe",
+  "context": "Review found safe-regex2 refuses common patterns (ISO date-time, decimal amounts, word lists): 7 used today by hubspot, workspace, zendesk and github tools. A user's MCP or OpenAPI tool with such a pattern is dropped, and on the committed-tools path with no message.",
+  "options": [
+    {
+      "option_key": "pattern",
+      "label": "Keep the tool, skip only the unsafe pattern check, and warn on every path",
+      "one_line_preview": "Keep the tool, skip only the unsafe pattern check, and warn on every path",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "drop",
+      "label": "Keep dropping the tool, but always say why on every path",
+      "one_line_preview": "Keep dropping the tool, but always say why on every path",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "linear",
+      "label": "Replace safe-regex2 with a linear-time engine check that accepts these patterns",
+      "one_line_preview": "Replace safe-regex2 with a linear-time engine check that accepts these patterns",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "pattern",
+  "created_at": "2026-11-16T13:15:22.284Z",
+  "status": "resolved",
+  "change": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 97,
+    "none_reason": "Q5 and Q6-cap chose safe-regex2 and skip-tool before anyone knew it refuses common patterns; that new fact is what this question is about."
+  },
+  "chosen": "pattern",
+  "rationale": "Owner chose to keep the tool and leave only the flagged pattern unenforced, with a warning naming the tool and pattern on every path.",
+  "resolved_at": "2026-11-16T13:19:52.115Z",
+  "decision_id": "D-01M7J7YYSCJX7DBZTGQPEZXW1P",
+  "fingerprint": "sha256:e655a9b10c0cd2f2e3ad8dfcc178d423292d7ea0e4457010f23fca9929764502",
+  "question": "Outside tools whose schema patterns safe-regex2 calls unsafe",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "ttl_until": "2026-12-16T13:15:22.284Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "pattern",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T13:19:52.115Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to keep the tool and leave only the flagged pattern unenforced, with a warning naming the tool and pattern on every path."
+  }
+}

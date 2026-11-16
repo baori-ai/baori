@@ -36,7 +36,7 @@ const onTheRow = (page: Page): Promise<boolean> =>
   page.evaluate(() => document.activeElement?.getAttribute('data-run') === 'run_done')
 
 const fromTheRow = async (page: Page): Promise<void> => {
-  await page.click('[data-run="run_done"]')
+  await page.locator('[data-run="run_done"]').click()
   await captionIs(page, TITLE)
   assert.equal(await onTheRow(page), true)
 }

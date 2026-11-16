@@ -43,7 +43,7 @@ const openReplay = async (): Promise<Awaited<ReturnType<typeof clocked>>> => {
 const scrubTo = async (page: Page, index: number, past = 0): Promise<void> => {
   const beat = story.beats[index]
   await page
-    .locator('.scrub')
+    .getByRole('slider', { name: 'Story position' })
     .fill(String(Math.round((beat?.start ?? 0) + (beat?.travel ?? 0) + past)))
   await captionIs(page, captions[index] ?? '')
 }
@@ -54,17 +54,26 @@ const stamps = (page: Page): Promise<string[]> =>
 void test('AC-8: a replay has the player: its chapters, a tick per beat, the decision and its time', async () => {
   const { page, done } = await openReplay()
   try {
-    assert.equal(await page.locator('.player .tick').count(), story.beats.length)
-    assert.equal(await page.locator('.player .tick.is-decision').count(), 1)
-    const names = await page.locator('.segment-name').allTextContents()
-    assert.deepEqual(names.slice(0, 2), ['Title', 'Understand'])
-    assert.equal(await page.textContent('.player-time'), '0:00 / 1:25')
     assert.equal(
-      await page.locator('.scrub').getAttribute('aria-valuetext'),
+      await page.getByRole('region', { name: 'Story player' }).locator('[data-tick]').count(),
+      story.beats.length,
+    )
+    assert.equal(
+      await page
+        .getByRole('region', { name: 'Story player' })
+        .locator('[data-tick="decision"]')
+        .count(),
+      1,
+    )
+    const names = await page.locator('[data-segment-name]').allTextContents()
+    assert.deepEqual(names.slice(0, 2), ['Title', 'Understand'])
+    assert.equal(await page.locator('[data-time]').textContent(), '0:00 / 1:25')
+    assert.equal(
+      await page.getByRole('slider', { name: 'Story position' }).getAttribute('aria-valuetext'),
       `Title · beat 1 of ${String(story.beats.length)}`,
     )
     await page.getByRole('button', { name: 'Technical', exact: true }).click()
-    assert.equal(await page.locator('.player').count(), 0)
+    assert.equal(await page.getByRole('region', { name: 'Story player' }).count(), 0)
   } finally {
     await done()
   }
@@ -82,7 +91,7 @@ void test('AC-9: the arrows step beat by beat to settled moments and the story s
     assert.equal(await captionOf(page), captions[1])
     assert.equal(
       await page
-        .locator('.player')
+        .getByRole('region', { name: 'Story player' })
         .getByRole('button', { name: 'Play story', exact: true })
         .count(),
       1,
@@ -97,10 +106,10 @@ void test('AC-10: D skips to the decision and Home goes back to the waiting titl
   try {
     await page.keyboard.press('d')
     await captionIs(page, captions[DECISION] ?? '')
-    await page.waitForSelector('.hold')
+    await page.locator('[data-hold]').waitFor()
     await page.keyboard.press('Home')
     await captionIs(page, TITLE)
-    await page.waitForSelector('[data-card="title"] .frame-button')
+    await page.getByRole('button', { name: 'Play the story', exact: true }).waitFor()
   } finally {
     await done()
   }
@@ -110,14 +119,14 @@ void test('AC-11: scrubbing back takes the run back to that moment, and forward 
   const { page, done } = await openReplay()
   try {
     await scrubTo(page, FINISH, 200)
-    await page.waitForSelector('[data-card="receipt"]')
+    await page.locator('[data-card="receipt"]').waitFor()
     const all = await stamps(page)
     await scrubTo(page, CLASSIFY, 200)
-    await page.waitForSelector('[data-card="receipt"]', { state: 'detached' })
+    await page.locator('[data-card="receipt"]').waitFor({ state: 'detached' })
     assert.ok((await stamps(page)).length < all.length)
     assert.equal(await page.locator('[data-step="refund"]').getAttribute('data-status'), 'idle')
     await scrubTo(page, FINISH, 200)
-    await page.waitForSelector('[data-card="receipt"]')
+    await page.locator('[data-card="receipt"]').waitFor()
     assert.deepEqual(await stamps(page), all)
   } finally {
     await done()
@@ -134,12 +143,15 @@ void test('AC-12: double speed plays a beat in half the time and says so on the 
     )
     await scrubTo(page, 2)
     assert.match(
-      (await page.textContent('[data-speed]')) ?? '',
+      (await page.locator('[data-speed]').textContent()) ?? '',
       /^Played at double story speed · the real run took 63 seconds$/,
     )
     const from = story.beats[2]
     const next = story.beats[3]
-    await page.locator('.player').getByRole('button', { name: 'Play story', exact: true }).click()
+    await page
+      .getByRole('region', { name: 'Story player' })
+      .getByRole('button', { name: 'Play story', exact: true })
+      .click()
     await page.clock.runFor(
       ((next?.start ?? 0) - (from?.start ?? 0) - (from?.travel ?? 0)) / 2 + 20,
     )
@@ -159,7 +171,7 @@ void test('AC-13: Real time keeps the beat and stays paused, and speed and Real 
     await page.getByRole('button', { name: 'Real time', exact: true }).click()
     await page.getByRole('button', { name: 'Half speed', exact: true }).click()
     await captionIs(page, captions[2] ?? '')
-    assert.equal(await page.textContent('[data-speed]'), 'Played at half real time')
+    assert.equal(await page.locator('[data-speed]').textContent(), 'Played at half real time')
     await page.reload()
     await onTitle(page, 'run_done', TITLE)
     assert.equal(
@@ -204,7 +216,7 @@ void test('AC-15: in a field or with a modifier held the player keys do nothing'
     for (const key of ['d', 'f', 'ArrowRight', 'Home']) await page.keyboard.press(key)
     await settled(page)
     assert.equal(await captionOf(page), TITLE)
-    assert.equal(await page.locator('.app.is-presenting').count(), 0)
+    assert.equal(await page.locator('[data-presenting]').count(), 0)
   } finally {
     await done()
   }

@@ -8,9 +8,7 @@
       "description": "Opens an issue.",
       "input": {
         "type": "object",
-        "required": [
-          "title"
-        ],
+        "required": ["title"],
         "properties": {
           "title": {
             "type": "string"
@@ -25,9 +23,7 @@
       "description": "Finds issues by a text query.",
       "input": {
         "type": "object",
-        "required": [
-          "query"
-        ],
+        "required": ["query"],
         "properties": {
           "query": {
             "type": "string"
@@ -36,9 +32,7 @@
       },
       "output": {
         "type": "object",
-        "required": [
-          "issues"
-        ],
+        "required": ["issues"],
         "properties": {
           "issues": {
             "type": "array",

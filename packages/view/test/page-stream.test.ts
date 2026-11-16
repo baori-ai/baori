@@ -58,10 +58,13 @@ void test('AC-27: hostile strings stay inert text and no run data lands in stora
         input: HOSTILE,
       }),
     )
-    await page.waitForSelector('.panel')
-    assert.equal(await page.locator('.panel img, .main img').count(), 0)
+    await page.getByRole('complementary', { name: 'Step detail' }).waitFor()
+    assert.equal(await page.locator('img').count(), 0)
     assert.equal(await page.evaluate(() => (globalThis as { hacked?: number }).hacked), undefined)
-    assert.match((await page.textContent('.panel')) ?? '', /<script>/)
+    assert.match(
+      (await page.getByRole('complementary', { name: 'Step detail' }).textContent()) ?? '',
+      /<script>/,
+    )
     assert.deepEqual(
       await page.evaluate(() => [localStorage.length, Object.keys(sessionStorage)]),
       [0, ['baori.answerer']],
@@ -82,11 +85,14 @@ void test('AC-28: a dropped stream stops the clock and the pulse, says so once, 
     runs: [{ ...heldRow, state: 'running', pendingApprovals: 0 }],
   })
   try {
-    await page.waitForSelector('.pulse', { state: 'attached' })
+    await page.locator('[data-pulse]').waitFor({ state: 'attached' })
     guard.drop()
-    await page.waitForSelector('.notice')
-    assert.match((await page.textContent('.main')) ?? '', /The stream of this run dropped/)
-    assert.equal(await page.locator('.pulse').count(), 0)
+    await page.locator('[data-notice]').waitFor()
+    assert.match(
+      (await page.getByRole('main').textContent()) ?? '',
+      /The stream of this run dropped/,
+    )
+    assert.equal(await page.locator('[data-pulse]').count(), 0)
     await page.waitForFunction(
       () => document.querySelector('.main')?.textContent.includes('dropped') === false,
     )
@@ -99,8 +105,8 @@ void test('AC-28: a dropped stream stops the clock and the pulse, says so once, 
         status: 'done',
       }),
     )
-    await page.waitForSelector('[data-step="type"][data-status="done"]')
-    const starts = await page.textContent('[data-counter="steps"]')
+    await page.locator('[data-step="type"][data-status="done"]').waitFor()
+    const starts = await page.locator('[data-counter="steps"]').textContent()
     assert.match(starts ?? '', /^1 of /)
   } finally {
     await done()
@@ -110,15 +116,15 @@ void test('AC-28: a dropped stream stops the clock and the pulse, says so once, 
 void test('AC-29: a reload with a held run rebuilds the same state, the card is reachable and no run starts', async () => {
   const { page, guard, done } = await holdOpen(browser)
   try {
-    await page.fill('#change-amount', '100')
+    await page.getByLabel('Change amount').fill('100')
     await page.reload()
-    await page.waitForSelector('[data-card="approval"]')
+    await page.locator('[data-card="approval"]').waitFor()
     assert.equal(
       await page.locator('[data-step="largeRefund"]').getAttribute('data-status'),
       'idle',
     )
     assert.equal(startedRuns(guard), 0)
-    assert.equal(await page.inputValue('#change-amount'), '140')
+    assert.equal(await page.getByLabel('Change amount').inputValue(), '140')
   } finally {
     await done()
   }
@@ -136,13 +142,13 @@ const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApp
 void test('AC-30: a finished run replays with no new run, labelled, with final state equal to the live one', async () => {
   const { page, guard, done } = await clocked(browser, { runs: [finishedRow], events: shortRun() })
   try {
-    assert.match((await page.textContent('[data-run="run_done"]')) ?? '', /dev key/)
-    await page.click('[data-run="run_done"]')
-    await page.waitForSelector('text=Replay of a stored run')
-    await page.waitForSelector('[data-caption]:not(:empty)')
+    assert.match((await page.locator('[data-run="run_done"]').textContent()) ?? '', /dev key/)
+    await page.locator('[data-run="run_done"]').click()
+    await page.locator('text=Replay of a stored run').waitFor()
+    await page.locator('[data-caption]:not(:empty)').waitFor()
     await playStory(page)
     await page.clock.runFor(30_000)
-    await page.waitForSelector('[data-step="type"][data-status="done"]')
+    await page.locator('[data-step="type"][data-status="done"]').waitFor()
     assert.equal(startedRuns(guard), 0)
   } finally {
     await done()
@@ -155,15 +161,15 @@ void test('AC-30: choosing another run cancels the replay timers, and a pending 
     events: [...shortRun().slice(0, 3), asked(4)],
   })
   try {
-    await page.click('[data-run="run_done"]')
-    await page.waitForSelector('text=Replay of a stored run')
+    await page.locator('[data-run="run_done"]').click()
+    await page.locator('text=Replay of a stored run').waitFor()
     guard.set({ runs: [finishedRow, heldRow], approvals: [pendingRow] })
-    await page.waitForSelector('[data-run="run_fake"]')
-    await page.click('[data-run="run_fake"]')
+    await page.locator('[data-run="run_fake"]').waitFor()
+    await page.locator('[data-run="run_fake"]').click()
     await page.waitForFunction(
       () => document.querySelector('.main')?.textContent.includes('Replay of') === false,
     )
-    await page.waitForSelector('[data-card="approval"]')
+    await page.locator('[data-card="approval"]').waitFor()
     assert.equal(startedRuns(guard), 0)
   } finally {
     await done()
@@ -196,20 +202,23 @@ void test('AC-32: on a parked run one press sends one settlement, a repeat shows
     onSettle: () => replies.shift() ?? { status: 500, body: {} },
   })
   try {
-    await page.waitForSelector('[data-card="parked"]')
+    await page.locator('[data-card="parked"]').waitFor()
     const posts = () => guard.posts.filter(({ url }) => url === '/api/parked/run_fake')
     await Promise.all([
       page.waitForResponse((response) => response.url().endsWith('/api/parked/run_fake')),
-      page.click('text=It happened'),
+      page.locator('text=It happened').click(),
     ])
     assert.deepEqual(posts()[0]?.body, {
       operationId: 'op1',
       happened: true,
       by: 'local developer',
     })
-    await page.click('text=It did not happen')
-    await page.waitForSelector('[data-refused]')
-    assert.equal(await page.textContent('[data-refused]'), 'the operation already has its answer')
+    await page.locator('text=It did not happen').click()
+    await page.locator('[data-refused]').waitFor()
+    assert.equal(
+      await page.locator('[data-refused]').textContent(),
+      'the operation already has its answer',
+    )
     assert.equal(plan.agent, 'refund')
   } finally {
     await done()

@@ -3,18 +3,18 @@ import { z } from 'zod'
 import { AiStep, Approval, CodeStep, Notification } from '../../../../../src/index.js'
 
 export class SortTicket extends AiStep {
-  override readonly input = z.object({ subject: z.string() })
+  override readonly input = z.strictObject({ subject: z.string() })
   override readonly output = z.object({ kind: z.string() })
 }
 
 export class Unfaked extends AiStep {
-  override readonly input = z.object({ subject: z.string() })
+  override readonly input = z.strictObject({ subject: z.string() })
   override readonly output = z.object({ kind: z.string() })
 }
 
 export class Nested extends AiStep {
   override readonly key = 'kind'
-  override readonly input = z.object({ subject: z.string() })
+  override readonly input = z.strictObject({ subject: z.string() })
   override readonly output = z.object({ kind: z.string() })
 }
 

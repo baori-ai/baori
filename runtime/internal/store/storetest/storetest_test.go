@@ -71,3 +71,24 @@ func TestTheLoadThresholdsAreReadAsTheSuiteStatesThem(t *testing.T) {
 		t.Error("the load test ran with no thresholds")
 	})
 }
+
+func TestAStepStatementThatCreatesOrAddsWithoutIfNotExistsIsNamedAsNotRerunnable(t *testing.T) {
+	for _, c := range []struct {
+		statement string
+		named     bool
+	}{
+		{`CREATE TABLE runs (id TEXT)`, true},
+		{`CREATE TABLE IF NOT EXISTS runs (id TEXT)`, false},
+		{`CREATE UNIQUE INDEX runs_id ON runs (id)`, true},
+		{`CREATE INDEX IF NOT EXISTS runs_id ON runs (id)`, false},
+		{`CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(words)`, false},
+		{`ALTER TABLE runs ADD COLUMN agent TEXT`, true},
+		{`ALTER TABLE runs ADD COLUMN IF NOT EXISTS agent TEXT`, false},
+		{`DROP INDEX IF EXISTS runs_id`, false},
+		{"\n\t\tCREATE TABLE padded (id TEXT)", true},
+	} {
+		if got := len(NotRerunnable([][]string{{c.statement}})) == 1; got != c.named {
+			t.Errorf("%q named %v, want %v", c.statement, got, c.named)
+		}
+	}
+}

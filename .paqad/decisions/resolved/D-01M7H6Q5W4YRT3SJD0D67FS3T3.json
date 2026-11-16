@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7H6Q5W4YRT3SJD0D67FS3T3",
+  "category": "intake.requirement",
+  "title": "Q6-cap: An outside tool whose description is too large, too deep or carries an unsafe pattern",
+  "context": "RL-c433: schemas from outside the repo (MCP tool schemas, OpenAPI descriptions, recorded connector shapes) pass a size and depth cap and a pattern safety check before compile, or compile on a linear-time regex engine. This decides what a refusal does. Recommendation: skip only that tool, show the reason (tool name, which limit) at build and in doctor, and keep the rest of the connector working. Trade-off: one bad tool does not take down a connector the owner relies on, but an agent that names the skipped tool fails at build with that reason. Refusing the whole connector is simpler and louder but hides every tool on it; warning and loading anyway leaves the risk the rule exists to remove.",
+  "options": [
+    {
+      "option_key": "skip-tool",
+      "label": "Skip only that tool, show the reason, keep the rest of the connector working",
+      "one_line_preview": "Skip only that tool, show the reason, keep the rest of the connector working",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "refuse-connector",
+      "label": "Refuse the whole connector and show the reason",
+      "one_line_preview": "Refuse the whole connector and show the reason",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "warn-load",
+      "label": "Warn and load the tool anyway",
+      "one_line_preview": "Warn and load the tool anyway",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "skip-tool",
+  "created_at": "2026-11-16T03:34:24.388Z",
+  "status": "resolved",
+  "change": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 84,
+    "none_reason": "The nearest answer, D-01M73FJAWY4WF5E0D8YEJ9QVKA, stops the build for a new unaccepted MCP tool; that is about change review, not a tool whose schema is unsafe to compile, so its reason does not carry over."
+  },
+  "chosen": "skip-tool",
+  "rationale": "Owner: skip only that tool and show the reason",
+  "resolved_at": "2026-11-16T06:11:58.625Z",
+  "decision_id": "D-01M7H6Q5W4YRT3SJD0D67FS3T3",
+  "fingerprint": "sha256:f7138d0216b5ecedea67c42aa0541099782aa62b097e4ff63ec947154842b992",
+  "question": "Q6-cap: An outside tool whose description is too large, too deep or carries an unsafe pattern",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "ttl_until": "2026-11-30T03:34:24.388Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "skip-tool",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T06:11:58.625Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: skip only that tool and show the reason"
+  }
+}

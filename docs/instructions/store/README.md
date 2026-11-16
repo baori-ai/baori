@@ -4,7 +4,7 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
 
 ## Which store
 
-- **Embedded, the default.** One local file, `storage/baori.db`, written by a pure-Go SQLite engine, so the guard stays one static binary. `baori dev` passes it to the guard with `--store`. The file is created on first start with its schema, and it and its side files (`-wal`, `-shm`, `.lock`, backups) are owner-only in an owner-only folder.
+- **Embedded, the default.** One local file, `storage/baori.db`, written by a pure-Go SQLite engine, so the guard stays one static binary. `baori dev` passes it to the guard with `--store`. The file is created on first start with its schema, and it and its side files (`-wal`, `-shm`, `.lock`, backups) are owner-only in an owner-only folder. Every connection sets `busy_timeout(5000)`, so a writer waits up to 5 seconds for a lock instead of failing at once, and `_txlock=immediate`, so a transaction takes the write lock when it begins and two writers never deadlock upgrading a read lock; the guard refuses an address missing either.
 - **Postgres.** Declare a connection with `driver: 'postgres'` and its url read through `env()` in `config/connections.ts`, then name it in `config/store.ts`:
 
   ```ts
@@ -15,6 +15,15 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
 
   `baori build` writes `.baori/store.json`; a missing connection, a connection that is not postgres, or any other field is a build error. TLS verifies the server certificate unless the url names an `sslmode`. Errors and doctor show the connection name, never the url.
 
+  A url that sets `default_query_exec_mode=simple_protocol` stops the guard at start with a sentence naming the setting, since that mode writes values into the query text; remove the setting from the url (the statements of a postgres connection refuse it the same way). The store's connection pool has fixed limits, each overridable from the guard's environment; an invalid value stops the start naming the setting:
+
+  | Setting                          | Default | Meaning                                                     |
+  | -------------------------------- | ------- | ----------------------------------------------------------- |
+  | `BAORI_STORE_MAX_OPEN_CONNS`     | `10`    | Most connections open at once, a whole number of at least 1 |
+  | `BAORI_STORE_MAX_IDLE_CONNS`     | `5`     | Most idle connections kept, a whole number of at least 1    |
+  | `BAORI_STORE_CONN_MAX_LIFETIME`  | `30m`   | Longest a connection is reused, a Go duration above zero    |
+  | `BAORI_STORE_CONN_MAX_IDLE_TIME` | `5m`    | Longest a connection waits idle, a Go duration above zero   |
+
 - **Memory.** `--store memory` keeps everything in the guard process. Go tests use it. It is no durable store: the guard prints one warning at start that its repeat keys and rate limits are neither shared with another guard nor kept across a restart, and otherwise behaves as before. The month spend file `.baori/spend.jsonl` stays a file on every store, locked across processes. `baori dev` never passes it: each root test dev run gets its own copy of the project, so it opens its own `storage/baori.db`. An empty `--store` is refused with a sentence rather than kept in memory.
 
 ## Git
@@ -23,7 +32,7 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
 
 ## Schema versions
 
-The store records its schema version in itself. A store behind this guard is migrated forward on start, before any request is accepted; the embedded driver first copies the file to `storage/baori.db.v<version>.bak`, so going back to an older guard loses nothing. A store ahead of this guard, a corrupt file or a file held by a second guard stops the guard with one sentence naming the store and the next action; the file is never rewritten or started empty.
+The store records its schema version in itself. A store behind this guard is migrated forward on start, before any request is accepted; the embedded driver first copies the file to `storage/baori.db.v<version>.bak`, so going back to an older guard loses nothing. A store ahead of this guard, a corrupt file or a file held by a second guard stops the guard with one sentence naming the store and the next action; the file is never rewritten or started empty. Each schema step is re-runnable: tables, indexes and triggers use `IF NOT EXISTS`, and a step that adds a column first checks the column is absent, so a migration stopped part way runs again from the start without error.
 
 ## Run search (version 6)
 

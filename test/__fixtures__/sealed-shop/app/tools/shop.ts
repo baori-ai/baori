@@ -54,7 +54,7 @@ export class CatchesDenial extends Tool {
 }
 
 export class WritesOutside extends Tool {
-  override readonly input = z.object({ target: z.string() })
+  override readonly input = z.strictObject({ target: z.string() })
   override readonly output = said
 
   override run({ target }: { readonly target: string }): unknown {
@@ -140,7 +140,7 @@ export class Exits extends Tool {
 
 export class Pay extends Tool {
   override readonly access = 'write'
-  override readonly input = z.object({ amount: z.number() })
+  override readonly input = z.strictObject({ amount: z.number() })
   override readonly output = z.object({ amount: z.number() })
 
   override run(input: { readonly amount: number }): unknown {

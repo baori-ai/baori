@@ -17,6 +17,9 @@ const enforced = [
   'baori/framework-surface/004-yaml-version',
   'baori/framework-surface/005-zod-peer-range',
   'baori/framework-surface/006-types-node-major',
+  'baori/testing/007-locator-actions',
+  'baori/testing/008-no-wait-for-selector',
+  'baori/testing/009-locator-evaluate',
   'baori/typescript/008-explicit-types',
   'baori/typescript/009-typecheck-coverage',
   'baori/typescript/010-react-hooks-view',
@@ -48,11 +51,8 @@ void test('AC-2: AC-25: each enforced script sits under rules/ with its fixtures
   }
 })
 
-void test('AC-2: AC-23 held: rules-held keeps the three Playwright scripts and the axe incomplete script, which axe cannot meet yet', () => {
+void test('AC-2: AC-23 held: rules-held keeps only the axe incomplete script, which axe cannot meet yet', () => {
   assert.deepEqual(heldScripts('.paqad/scripts/rules-held').sort(), [
-    'baori/testing/007-locator-actions.mjs',
-    'baori/testing/008-no-wait-for-selector.mjs',
-    'baori/testing/009-locator-evaluate.mjs',
     'react/accessibility/002-axe-incomplete-results.mjs',
   ])
 })
@@ -81,12 +81,13 @@ void test('AC-15: packages/view is linted with the react-hooks rules and nothing
   assert.equal('react-hooks/rules-of-hooks' in sdk.rules, false)
 })
 
-void test('AC-16: knip bounds the root workspace and ignores only the generated types file', () => {
+void test('AC-16: knip bounds the root workspace and skips only the unused types of the generated types file', () => {
   const knip = JSON.parse(read('knip.json')) as {
-    ignore: string[]
+    ignoreIssues: Record<string, string[]>
     workspaces: Record<string, { project?: string[] }>
   }
-  assert.deepEqual(knip.ignore, ['packages/contract/src/types.ts'])
+  assert.equal('ignore' in knip, false)
+  assert.deepEqual(knip.ignoreIssues, { 'packages/contract/src/types.ts': ['types'] })
   assert.equal(knip.workspaces['.']?.project?.includes('!test/__fixtures__/**'), true)
 })
 

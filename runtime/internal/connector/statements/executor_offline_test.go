@@ -12,11 +12,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
+	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 )
 
 func openRows() *server {
@@ -287,5 +289,26 @@ func TestAC52TheCallIsLoggedWithNoUrlAndTheDefaultDriverDialsThroughTheFence(t *
 	if strings.Contains(logged.String(), rigPassword) || !strings.Contains(logged.String(), "outcome=failed") ||
 		!strings.Contains(logged.String(), "tool=orders/find-orders") {
 		t.Fatalf("each call is logged by name and outcome with no url, got %s", logged.String())
+	}
+}
+
+func TestAC3AURLAskingForTheSimpleQueryModeIsRefusedNamingTheSettingAndAPlainURLStaysExtended(t *testing.T) {
+	var logged strings.Builder
+	s := openRows()
+	e := rig(s, rigURL+"&default_query_exec_mode=simple_protocol")
+	e.Source.Logger = slog.New(slog.NewTextHandler(&logged, nil))
+	_, err := e.Run(context.Background(), findTool(), map[string]any{colStatus: valueOpen})
+	if !errors.Is(err, postgres.ErrSimpleProtocol) || !strings.Contains(err.Error(), "default_query_exec_mode") ||
+		strings.Contains(err.Error(), rigPassword) {
+		t.Fatalf("a simple query mode url gave %v", err)
+	}
+	if !strings.Contains(logged.String(), "setting=default_query_exec_mode") {
+		t.Fatalf("the refusal is logged naming the setting, got %s", logged.String())
+	}
+	if _, err := rig(s, rigURL).Run(context.Background(), findTool(), map[string]any{colStatus: valueOpen}); err != nil {
+		t.Fatal(err)
+	}
+	if s.config.DefaultQueryExecMode == pgx.QueryExecModeSimpleProtocol {
+		t.Fatal("a plain url opened on the simple protocol")
 	}
 }

@@ -64,8 +64,8 @@ export function resolveTool(request: Request, tool: Tool, inherited?: Wiring): R
   const cls = tool.constructor.name
   const name = connectorToolName(tool.constructor) ?? kebabCase(cls)
   const declaration = declarationOf(request, tool, name)
-  const input = convertSchema(tool.input, { cls, property: 'input' })
-  const output = convertSchema(tool.output, { cls, property: 'output' })
+  const input = convertSchema(tool.input, { cls, property: 'input' }, 'input')
+  const output = convertSchema(tool.output, { cls, property: 'output' }, 'output')
   const wiring = inherited ?? wiringOf(request, input)
   const who = declared(request, cls)
   const transport = transportOf(unit.project, unit.manifest, { tool, name, declaration, who })

@@ -25,7 +25,7 @@ export class ThrowsRead extends Tool {
 }
 
 export class BadOutputRead extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = total
 
   override run(): unknown {
@@ -34,7 +34,7 @@ export class BadOutputRead extends Tool {
 }
 
 export class FindsNothing extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = total
 
   override run(): undefined {
@@ -43,7 +43,7 @@ export class FindsNothing extends Tool {
 }
 
 export class GivesNull extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = total
 
   override run(): null {
@@ -52,7 +52,7 @@ export class GivesNull extends Tool {
 }
 
 export class BigRead extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = z.looseObject({})
   override run(): unknown {
     return { blob: 'x'.repeat(17 * 1024 * 1024) }
@@ -60,7 +60,7 @@ export class BigRead extends Tool {
 }
 
 export class GivesBigInt extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = z.looseObject({})
 
   override run(): unknown {
@@ -78,7 +78,7 @@ export class Backup extends Tool {
 }
 
 export class Faked extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = total
 
   override run(): unknown {
@@ -90,7 +90,7 @@ const paid = z.object({ effects: z.number(), operationId: z.string(), attempt: z
 
 export class PayOnce extends Tool {
   override readonly access = 'write'
-  override readonly input = z.object({ amount: z.number() })
+  override readonly input = z.strictObject({ amount: z.number() })
   override readonly output = paid
 
   override run(_input: { readonly amount: number }, { operationId, attempt }: Attempt): unknown {
@@ -107,7 +107,7 @@ export class PayOnce extends Tool {
 }
 
 export class ThrowsWrite extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly access = 'write'
   override readonly output = z.looseObject({})
 
@@ -117,7 +117,7 @@ export class ThrowsWrite extends Tool {
 }
 
 export class BadOutputWrite extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly access = 'write'
   override readonly output = total
 
@@ -127,7 +127,7 @@ export class BadOutputWrite extends Tool {
 }
 
 export class BigWrite extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly access = 'write'
   override readonly output = z.looseObject({})
 

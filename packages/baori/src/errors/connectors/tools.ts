@@ -30,3 +30,24 @@ export function toolUnknown(
       'as <connection>/<tool>, run baori build, and read the names in .baori/tools.d.ts.',
   )
 }
+
+/** The warning for an outside tool left out of the build because its schema went over a cap. */
+export function outsideToolSkipped(name: string, side: 'input' | 'output', reason: string): string {
+  return (
+    `The tool ${visible(name)} is left out: its ${side} schema is not compiled because ${reason}. ` +
+    'The other tools of its connection still work.'
+  )
+}
+
+/** The warning for an outside tool kept with one schema pattern left unenforced, since it is not linear-time safe. */
+export function outsidePatternUnchecked(
+  name: string,
+  side: 'input' | 'output',
+  pattern: string,
+): string {
+  return (
+    `The tool ${visible(name)} is kept, but its ${side} schema pattern ${JSON.stringify(pattern)} is not ` +
+    'checked: safe-regex2 does not judge it linear-time safe, so baori does not run it. The rest of the schema ' +
+    'is still checked.'
+  )
+}

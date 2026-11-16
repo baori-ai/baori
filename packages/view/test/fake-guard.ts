@@ -20,7 +20,11 @@ export interface FakeOptions {
   readonly onStart?: () => Scripted
   readonly onAnswer?: (body: object) => Scripted
   readonly onSettle?: (body: object) => Scripted
+  /** The keys a live guard takes; any other key is refused with 401 and the sentence below. */
+  readonly keys?: readonly string[]
 }
+
+export const KEY_REFUSAL = 'This call needs a valid key. Ask the project owner for one.'
 
 interface Held {
   readonly options: FakeOptions
@@ -83,7 +87,11 @@ const stream = (held: Held, url: URL, response: ServerResponse): void => {
 
 const route = (held: Held, request: IncomingMessage, response: ServerResponse): void => {
   const url = new URL(request.url ?? '/', 'http://x')
-  if (request.method === 'POST') void receive(held, request, response)
+  const { keys } = held.options
+  const asksKey = url.pathname.startsWith('/api/')
+  if (asksKey && keys !== undefined && !keys.includes(request.headers.authorization ?? '')) {
+    send(response, { status: 401, body: { error: KEY_REFUSAL } })
+  } else if (request.method === 'POST') void receive(held, request, response)
   else if (url.pathname === '/' || url.pathname.startsWith('/assets/'))
     sendFile(url.pathname, response)
   else if (url.pathname.endsWith('/events')) stream(held, url, response)

@@ -33,7 +33,7 @@ const replayTo = async (
   const story = buildStory(plan, events, { pace: PACES.normal, reduced })
   const beat = story.beats.find((each) => each.kind === kind)
   assert.ok(beat !== undefined, kind)
-  await page.click('[data-run="run_done"]')
+  await page.locator('[data-run="run_done"]').click()
   await captionIs(page, story.beats[0]?.caption ?? '')
   await playStory(page)
   await page.clock.runFor(beat.start + beat.travel + 500)
@@ -48,11 +48,11 @@ void test('AC-4: the stage says the story speed and the real time, and the ticke
   try {
     await replayTo(page, refundEvents(), { kind: 'step' })
     assert.equal(
-      await page.textContent('[data-speed]'),
+      await page.locator('[data-speed]').textContent(),
       'Played at story speed · the real run took 63 seconds',
     )
     assert.equal(
-      await page.textContent('.story-ticket-name'),
+      await page.locator('[data-ticket-name]').textContent(),
       'Ticket 4812 · Refund for order 1042',
     )
     assert.equal(await page.locator('[data-ticket-stamp="refund"]').count(), 1)
@@ -65,14 +65,16 @@ void test('AC-5: at a completed finish the well fills and the receipt rises besi
   const { page, done } = await openReplay()
   try {
     await replayTo(page, refundEvents(), { kind: 'finish' })
-    assert.equal(await page.textContent('.story-receipt-headline'), 'Refunded 120 EUR')
-    const rows = (await page.textContent('.story-receipt-rows')) ?? ''
-    assert.ok(rows.includes('0.0035 EUR of a 0.05 EUR budget'), rows)
-    assert.equal(await page.getAttribute('[data-step="output"]', 'data-well'), 'filled')
-    const fill = await page.$eval(
-      '.well-water',
-      (water) => getComputedStyle(water).transitionDuration,
+    assert.equal(
+      await page.getByRole('region', { name: 'Receipt' }).getByRole('heading').textContent(),
+      'Refunded 120 EUR',
     )
+    const rows = (await page.getByRole('region', { name: 'Receipt' }).textContent()) ?? ''
+    assert.ok(rows.includes('0.0035 EUR of a 0.05 EUR budget'), rows)
+    assert.equal(await page.locator('[data-step="output"]').getAttribute('data-well'), 'filled')
+    const fill = await page
+      .locator('[data-well-water]')
+      .evaluate((water) => getComputedStyle(water).transitionDuration)
     assert.equal(fill, '2.4s')
   } finally {
     await done()
@@ -84,9 +86,12 @@ void test('AC-6: a run that stopped leaves the well empty, says Stopped and chan
   const { page, done } = await openReplay(expired)
   try {
     await replayTo(page, expired, { kind: 'finish' })
-    assert.equal(await page.getAttribute('[data-step="output"]', 'data-well'), 'stopped')
-    assert.match((await page.textContent('[data-step="output"]')) ?? '', /Stopped/)
-    assert.equal(await page.textContent('.story-receipt-headline'), 'Nothing changed')
+    assert.equal(await page.locator('[data-step="output"]').getAttribute('data-well'), 'stopped')
+    assert.match((await page.locator('[data-step="output"]').textContent()) ?? '', /Stopped/)
+    assert.equal(
+      await page.getByRole('region', { name: 'Receipt' }).getByRole('heading').textContent(),
+      'Nothing changed',
+    )
   } finally {
     await done()
   }
@@ -97,12 +102,13 @@ void test('AC-7: under reduced motion the well is full at once and the receipt d
   try {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await replayTo(page, refundEvents(), { kind: 'finish', reduced: true })
-    const fill = await page.$eval(
-      '.well-water',
-      (water) => getComputedStyle(water).transitionDuration,
-    )
+    const fill = await page
+      .locator('[data-well-water]')
+      .evaluate((water) => getComputedStyle(water).transitionDuration)
     assert.equal(fill, '0s')
-    const rise = await page.$eval('.stage-receipt', (card) => getComputedStyle(card).animationName)
+    const rise = await page
+      .locator('[data-receipt-card]')
+      .evaluate((card) => getComputedStyle(card).animationName)
     assert.equal(rise, 'stage-fade')
   } finally {
     await done()

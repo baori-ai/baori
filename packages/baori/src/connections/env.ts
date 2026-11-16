@@ -1,7 +1,7 @@
 import { badEnvKey, envOutsideConfig } from '../errors/config/connections.js'
 
 const ENV_KEY = /^[A-Z][A-Z0-9_]*$/u
-const brand = Symbol.for('baori.env')
+const brand: unique symbol = Symbol.for('baori.env')
 
 /** A setting read from the environment, as the build sees it: the key name, never a value. */
 export interface EnvRead {

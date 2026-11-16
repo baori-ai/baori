@@ -11,7 +11,7 @@ const agent =
 const flow =
   `import { z } from 'zod'\nimport { Agent, tool, type AgentFlow } from 'baori'\n\n` +
   'export default class Notice extends Agent {\n' +
-  '  override readonly input = z.object({ charge: z.string(), channel: z.string() })\n' +
+  '  override readonly input = z.strictObject({ charge: z.string(), channel: z.string() })\n' +
   '  override readonly output = z.object({ done: z.boolean() })\n\n' +
   '  override flow(): AgentFlow {\n' +
   `    return this.step(tool('stripe/retrieve-charge'))\n` +

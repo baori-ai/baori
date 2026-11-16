@@ -58,7 +58,7 @@ func dropSchema(address, name string) {
 
 func open(t *testing.T, address string) *postgres.Store {
 	t.Helper()
-	s, err := postgres.Open(context.Background(), connection, address)
+	s, err := postgres.Open(context.Background(), connection, address, postgres.DefaultPool())
 	if err != nil {
 		t.Fatalf("opening the store: %v", err)
 	}

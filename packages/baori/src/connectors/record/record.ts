@@ -12,7 +12,7 @@ import {
   recordUnknownTool,
 } from '../../errors/connectors/recording.js'
 import { visible } from '../../errors/connectors/names.js'
-import { mcpTools } from '../compile-tools.js'
+import { capped, mcpTools } from '../compile-tools.js'
 import { mcpConnection } from '../mcp/accept.js'
 import { readPin } from '../mcp/pin-file.js'
 import { keysOf, type Reach } from '../mcp/reach.js'
@@ -60,7 +60,7 @@ function pinnedTool(run: Recorder, connection: string, tool: string): ConnectorT
   const keys = keysOf(run.connections, connection)
   const pin = readPin(run.root, connection)
   if (pin === undefined) throw recordNoPin(connection, keys)
-  const tools = new Map(mcpTools(run.connections, [pin]))
+  const tools = new Map(capped(mcpTools(run.connections, [pin]), run.say))
   const found = tools.get(grantName(connection, tool))
   const known = [...tools.keys()].map((name) => name.slice(connection.length + 1))
   if (found === undefined) throw recordUnknownTool(connection, tool, known)

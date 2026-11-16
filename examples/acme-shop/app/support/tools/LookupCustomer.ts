@@ -9,7 +9,7 @@ export class LookupCustomer extends Tool {
   static readonly connection = 'shop'
   readonly key = 'customer'
   readonly title = 'Look up the customer, if you can'
-  readonly input = z.object({ customerId: z.string() })
+  readonly input = z.strictObject({ customerId: z.string() })
   readonly output = Customer
 
   run({ customerId }: In<this>): Promise<Customer | undefined> {

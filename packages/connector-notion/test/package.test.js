@@ -1,36 +1,23 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { test } from 'node:test'
-
-import { connectorFindings } from 'baori/connector'
 
 import fake from '../fake.js'
 import { connector } from '../index.js'
+import {
+  assertFakeOffline,
+  assertInstallsNothing,
+  assertSuitePasses,
+  connectorPackage,
+  inputAndAnswerOf,
+  propertiesOf,
+} from '../../../test/connectors/package-support.js'
 
-const folder = join(import.meta.dirname, '..')
-const spec = JSON.parse(readFileSync(join(folder, 'openapi.json'), 'utf8'))
+const { folder, spec, operationOf } = connectorPackage(import.meta.dirname)
 
-const operationOf = (id) =>
-  Object.values(spec.paths)
-    .flatMap((item) => Object.values(item))
-    .find((operation) => operation.operationId === id)
-
-const fieldsOf = (schema) =>
-  Object.entries(schema?.properties ?? schema?.items?.properties ?? {}).flatMap(([name, inner]) => [
-    name,
-    ...fieldsOf(inner),
-  ])
-
-const namedBy = (operation) => [
-  ...(operation.parameters ?? []).map(({ name }) => name),
-  ...Object.values(operation.requestBody?.content ?? {}).flatMap(({ schema }) => fieldsOf(schema)),
-  ...fieldsOf(operation.responses[200].content['application/json'].schema),
-]
+const namedBy = (operation) => inputAndAnswerOf(operation, propertiesOf)
 
 void test('AC-41: the connector suite, its source assertions included, passes on @baori/connector-notion', async () => {
-  assert.deepEqual(await connectorFindings(folder), [])
-  assert.equal(connector.suite, 3)
+  await assertSuitePasses(folder, connector)
 })
 
 void test('AC-41: the package signs in with the integration token and sends the Notion version on api.notion.com', () => {
@@ -94,24 +81,9 @@ void test('AC-10: the fake lists two pages of a database, an archived page among
 })
 
 void test('RL-bf60: on fakes the package reaches no network', async () => {
-  const reached = []
-  const original = globalThis.fetch
-  globalThis.fetch = (address) => {
-    reached.push(String(address))
-    throw new Error('no network on fakes')
-  }
-  try {
-    assert.deepEqual(await connectorFindings(folder), [])
-    for (const tool of Object.keys(connector.tools)) fake[tool]({})
-  } finally {
-    globalThis.fetch = original
-  }
-  assert.deepEqual(reached, [])
+  await assertFakeOffline(folder, connector, fake)
 })
 
 void test('the package runs nothing on install and is private', () => {
-  const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
-  assert.deepEqual(Object.keys(manifest.scripts), ['test'])
-  assert.equal(manifest.private, true)
-  assert.equal(manifest.type, 'module')
+  assertInstallsNothing(folder)
 })

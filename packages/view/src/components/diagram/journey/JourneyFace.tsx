@@ -28,14 +28,20 @@ export const JourneyFace = ({
       {fallback === undefined ? (
         <span className="journey-kind">{plainKind(step)}</span>
       ) : (
-        <span className="journey-fallback">Fallback: {fallback}</span>
+        <span className="journey-fallback" data-journey="fallback">
+          Fallback: {fallback}
+        </span>
       )}
       <span className={fallback === undefined ? 'journey-title' : 'journey-title is-short'}>
         {titleOf(step)}
       </span>
       <span className="journey-chips">
         <JourneyChip status={status} />
-        {untrusted === true ? <span className="journey-untrusted">Untrusted</span> : null}
+        {untrusted === true ? (
+          <span className="journey-untrusted" data-journey="untrusted">
+            Untrusted
+          </span>
+        ) : null}
       </span>
     </>
   )

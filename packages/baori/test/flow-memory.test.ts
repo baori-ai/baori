@@ -22,7 +22,7 @@ class Policies extends Knowledge {
 }
 
 class Desk extends Agent {
-  override readonly input = z.object({ customerId: z.string(), question: z.string() })
+  override readonly input = z.strictObject({ customerId: z.string(), question: z.string() })
 }
 
 const desk = new Desk()

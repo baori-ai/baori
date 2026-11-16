@@ -4,7 +4,7 @@ import { AiStep, Approval, CodeStep, Notification } from '../../../src/index.js'
 
 export class SortTicket extends AiStep {
   override readonly key = 'kind'
-  override readonly input = z.object({ note: z.string() })
+  override readonly input = z.strictObject({ note: z.string() })
   override readonly output = z.object({ kind: z.enum(['refund', 'other']) })
 }
 

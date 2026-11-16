@@ -21,7 +21,7 @@ export const sealedEntry = (): string => beside('./sealed/child-entry')
  * which writes past the permission model. The compile child, evaluateInChild, builds its own list.
  * A worker runs it on a snapshot of the project, so origin names the project whose packages it reads.
  */
-export function sealedFlags(root: string, scratch: string, origin = root): string[] {
+export function sealedFlags(root: string, scratch: string, origin: string = root): string[] {
   const reads = [...sealedReadAllowance(root), ...packageAllowance(origin)]
   return [
     '--permission',

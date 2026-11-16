@@ -26,13 +26,25 @@ export const TitleCard = ({ frame, waiting, onPlay }: TitleCardProps): ReactElem
   return (
     <section className="card frame-card" data-card="title" aria-label="Title">
       {frame.team === undefined ? null : (
-        <p className="card-eyebrow frame-eyebrow">An agent by the {frame.team} team</p>
+        <p className="card-eyebrow frame-eyebrow" data-frame="eyebrow">
+          An agent by the {frame.team} team
+        </p>
       )}
-      <h2 className="frame-title">{frame.title}</h2>
-      {frame.job === undefined ? null : <p className="frame-job">{frame.job}</p>}
+      <h2 className="frame-title" data-frame="title">
+        {frame.title}
+      </h2>
+      {frame.job === undefined ? null : (
+        <p className="frame-job" data-frame="job">
+          {frame.job}
+        </p>
+      )}
       <FrameList heading="What success looks like" items={frame.success} />
       <FrameList heading="What it must never do" items={frame.never} />
-      {owned === undefined ? null : <p className="frame-owned">{owned}</p>}
+      {owned === undefined ? null : (
+        <p className="frame-owned" data-frame="owned">
+          {owned}
+        </p>
+      )}
       {waiting ? (
         <button type="button" className="frame-button" onClick={onPlay}>
           Play the story

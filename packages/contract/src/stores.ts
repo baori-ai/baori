@@ -22,7 +22,11 @@ export type {
 } from './types.js'
 
 /** The raw JSON Schemas of the driver wires of memory and knowledge. */
-export const storeSchemas = {
+export const storeSchemas: {
+  readonly memoryDriver: Record<string, unknown>
+  readonly passage: Record<string, unknown>
+  readonly knowledgeDriver: Record<string, unknown>
+} = {
   memoryDriver: loadSchema('memory-driver.json'),
   passage: loadSchema('passage.json'),
   knowledgeDriver: loadSchema('knowledge-driver.json'),

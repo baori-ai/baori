@@ -36,14 +36,7 @@ func TestAC51APostgresStoreFromBeforeKnowledgeMigratesInPlaceWithItsMemoryRecord
 	plantSealed(t, s)
 	_ = s.Close()
 	before := rawRows(t, in, rawMemory)
-	for _, statement := range []string{
-		`DROP TABLE IF EXISTS knowledge_vectors`, `DROP TABLE knowledge_passages`, `DROP TABLE knowledge_documents`,
-		`DROP TABLE knowledge_sync`,
-		`DROP TABLE knowledge_sets`, `DROP TABLE buckets`, `DROP TABLE signin_locks`, `DROP TABLE sign_ins`,
-		`DROP TABLE signin_pending`, `UPDATE baori_schema SET version = 2`,
-	} {
-		exec(t, in, statement)
-	}
+	windBackTo(t, in, s.Current(), 2)
 	again := open(t, in)
 	defer func() { _ = again.Close() }()
 	if after := rawRows(t, in, rawMemory); after != before {

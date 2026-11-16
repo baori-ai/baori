@@ -15,18 +15,18 @@ import { PayLater } from '../app/tools/PayLater.js'
 
 export class Hollow extends Tool {}
 export class Dated extends Tool {
-  override readonly input = z.object({ at: z.date() })
+  override readonly input = z.strictObject({ at: z.date() })
 }
 export class Odd extends Tool {
   override readonly input = { type: 'object' } as never
 }
 export class Stranger extends Tool {
-  override readonly input = z.object({ orderId: z.string() })
+  override readonly input = z.strictObject({ orderId: z.string() })
   override readonly output = z.object({ ok: z.boolean() })
 }
 export class Writer extends Tool {
   override readonly access = 'write'
-  override readonly input = z.object({ orderId: z.string() })
+  override readonly input = z.strictObject({ orderId: z.string() })
   override readonly output = z.object({ ok: z.boolean() })
 }
 export class Unlisted extends AiStep {

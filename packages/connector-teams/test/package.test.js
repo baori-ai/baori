@@ -1,21 +1,19 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { test } from 'node:test'
-
-import { connectorFindings } from 'baori/connector'
 
 import fake from '../fake.js'
 import { connector } from '../index.js'
+import {
+  assertInstallsNothing,
+  assertSuitePasses,
+  connectorPackage,
+} from '../../../test/connectors/package-support.js'
 
-const folder = join(import.meta.dirname, '..')
-const spec = JSON.parse(readFileSync(join(folder, 'openapi.json'), 'utf8'))
-const readme = readFileSync(join(folder, 'README.md'), 'utf8')
+const { folder, spec, readme } = connectorPackage(import.meta.dirname)
 const reply = spec.paths['/v3/conversations/{conversationId}/activities'].post
 
 void test('AC-36: the connector suite passes on @baori/connector-teams', async () => {
-  assert.deepEqual(await connectorFindings(folder), [])
-  assert.equal(connector.suite, 3)
+  await assertSuitePasses(folder, connector)
 })
 
 void test('AC-37: answers are checked with the teams scheme against the bot app id, by name only', () => {
@@ -62,8 +60,5 @@ void test('the fake posts a reply in its thread and gives the message id', () =>
 })
 
 void test('the package runs nothing on install and is private', () => {
-  const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
-  assert.deepEqual(Object.keys(manifest.scripts), ['test'])
-  assert.equal(manifest.private, true)
-  assert.equal(manifest.type, 'module')
+  assertInstallsNothing(folder)
 })

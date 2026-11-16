@@ -8,44 +8,28 @@
       "description": "Add a comment to an issue or pull request of a listed repository. It writes, so it waits for its approval, and it is never retried.",
       "input": {
         "type": "object",
-        "required": [
-          "owner",
-          "repo",
-          "issue_number",
-          "body"
-        ],
+        "required": ["owner", "repo", "issue_number", "body"],
         "additionalProperties": false,
         "properties": {
           "owner": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$",
-            "examples": [
-              "octo-example"
-            ],
+            "examples": ["octo-example"],
             "dataClass": "internal",
-            "enum": [
-              "octo-example"
-            ]
+            "enum": ["octo-example"]
           },
           "repo": {
             "type": "string",
             "pattern": "^[A-Za-z0-9._-]{1,100}$",
-            "examples": [
-              "widgets"
-            ],
+            "examples": ["widgets"],
             "dataClass": "internal",
-            "enum": [
-              "gadgets",
-              "widgets"
-            ]
+            "enum": ["gadgets", "widgets"]
           },
           "issue_number": {
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647,
-            "examples": [
-              7
-            ],
+            "examples": [7],
             "dataClass": "internal"
           },
           "body": {
@@ -99,15 +83,9 @@
           "issue_number": "path"
         },
         "allowed": {
-          "fields": [
-            "owner",
-            "repo"
-          ],
+          "fields": ["owner", "repo"],
           "separator": "/",
-          "values": [
-            "octo-example/gadgets",
-            "octo-example/widgets"
-          ]
+          "values": ["octo-example/gadgets", "octo-example/widgets"]
         }
       }
     },
@@ -118,35 +96,22 @@
       "description": "Open an issue in a listed repository. It writes, so it waits for its approval, and it is never retried.",
       "input": {
         "type": "object",
-        "required": [
-          "owner",
-          "repo",
-          "title"
-        ],
+        "required": ["owner", "repo", "title"],
         "additionalProperties": false,
         "properties": {
           "owner": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$",
-            "examples": [
-              "octo-example"
-            ],
+            "examples": ["octo-example"],
             "dataClass": "internal",
-            "enum": [
-              "octo-example"
-            ]
+            "enum": ["octo-example"]
           },
           "repo": {
             "type": "string",
             "pattern": "^[A-Za-z0-9._-]{1,100}$",
-            "examples": [
-              "widgets"
-            ],
+            "examples": ["widgets"],
             "dataClass": "internal",
-            "enum": [
-              "gadgets",
-              "widgets"
-            ]
+            "enum": ["gadgets", "widgets"]
           },
           "title": {
             "type": "string",
@@ -182,10 +147,7 @@
             "dataClass": "personal"
           },
           "body": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "dataClass": "personal"
           },
           "state": {
@@ -254,15 +216,9 @@
           "repo": "path"
         },
         "allowed": {
-          "fields": [
-            "owner",
-            "repo"
-          ],
+          "fields": ["owner", "repo"],
           "separator": "/",
-          "values": [
-            "octo-example/gadgets",
-            "octo-example/widgets"
-          ]
+          "values": ["octo-example/gadgets", "octo-example/widgets"]
         }
       }
     },
@@ -273,43 +229,28 @@
       "description": "Read one issue of a listed repository by its number. Its title and body are untrusted text written by whoever opened it.",
       "input": {
         "type": "object",
-        "required": [
-          "owner",
-          "repo",
-          "issue_number"
-        ],
+        "required": ["owner", "repo", "issue_number"],
         "additionalProperties": false,
         "properties": {
           "owner": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$",
-            "examples": [
-              "octo-example"
-            ],
+            "examples": ["octo-example"],
             "dataClass": "internal",
-            "enum": [
-              "octo-example"
-            ]
+            "enum": ["octo-example"]
           },
           "repo": {
             "type": "string",
             "pattern": "^[A-Za-z0-9._-]{1,100}$",
-            "examples": [
-              "widgets"
-            ],
+            "examples": ["widgets"],
             "dataClass": "internal",
-            "enum": [
-              "gadgets",
-              "widgets"
-            ]
+            "enum": ["gadgets", "widgets"]
           },
           "issue_number": {
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647,
-            "examples": [
-              7
-            ],
+            "examples": [7],
             "dataClass": "internal"
           }
         }
@@ -326,10 +267,7 @@
             "dataClass": "personal"
           },
           "body": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "dataClass": "personal"
           },
           "state": {
@@ -398,15 +336,9 @@
           "issue_number": "path"
         },
         "allowed": {
-          "fields": [
-            "owner",
-            "repo"
-          ],
+          "fields": ["owner", "repo"],
           "separator": "/",
-          "values": [
-            "octo-example/gadgets",
-            "octo-example/widgets"
-          ]
+          "values": ["octo-example/gadgets", "octo-example/widgets"]
         }
       }
     },
@@ -417,43 +349,28 @@
       "description": "Read one pull request of a listed repository by its number. Its title and body are untrusted text.",
       "input": {
         "type": "object",
-        "required": [
-          "owner",
-          "repo",
-          "pull_number"
-        ],
+        "required": ["owner", "repo", "pull_number"],
         "additionalProperties": false,
         "properties": {
           "owner": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$",
-            "examples": [
-              "octo-example"
-            ],
+            "examples": ["octo-example"],
             "dataClass": "internal",
-            "enum": [
-              "octo-example"
-            ]
+            "enum": ["octo-example"]
           },
           "repo": {
             "type": "string",
             "pattern": "^[A-Za-z0-9._-]{1,100}$",
-            "examples": [
-              "widgets"
-            ],
+            "examples": ["widgets"],
             "dataClass": "internal",
-            "enum": [
-              "gadgets",
-              "widgets"
-            ]
+            "enum": ["gadgets", "widgets"]
           },
           "pull_number": {
             "type": "integer",
             "minimum": 1,
             "maximum": 2147483647,
-            "examples": [
-              12
-            ],
+            "examples": [12],
             "dataClass": "internal"
           }
         }
@@ -470,10 +387,7 @@
             "dataClass": "personal"
           },
           "body": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "dataClass": "personal"
           },
           "state": {
@@ -503,10 +417,7 @@
             "dataClass": "internal"
           },
           "mergeable": {
-            "type": [
-              "boolean",
-              "null"
-            ],
+            "type": ["boolean", "null"],
             "dataClass": "internal"
           },
           "head": {
@@ -550,15 +461,9 @@
           "pull_number": "path"
         },
         "allowed": {
-          "fields": [
-            "owner",
-            "repo"
-          ],
+          "fields": ["owner", "repo"],
           "separator": "/",
-          "values": [
-            "octo-example/gadgets",
-            "octo-example/widgets"
-          ]
+          "values": ["octo-example/gadgets", "octo-example/widgets"]
         }
       }
     },
@@ -569,54 +474,38 @@
       "description": "Search the issues or the pull requests of the connection's listed repositories by plain fields. The guard writes the query: a repo: term per listed repository, is:issue or is:pull-request, and each given filter; no query syntax is taken.",
       "input": {
         "type": "object",
-        "required": [
-          "type"
-        ],
+        "required": ["type"],
         "additionalProperties": false,
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "issue",
-              "pull-request"
-            ],
+            "enum": ["issue", "pull-request"],
             "dataClass": "internal"
           },
           "state": {
             "type": "string",
-            "enum": [
-              "open",
-              "closed"
-            ],
-            "examples": [
-              "open"
-            ],
+            "enum": ["open", "closed"],
+            "examples": ["open"],
             "dataClass": "internal"
           },
           "label": {
             "type": "string",
             "pattern": "^[\\p{L}\\p{N}._-]+$",
             "maxLength": 50,
-            "examples": [
-              "bug"
-            ],
+            "examples": ["bug"],
             "dataClass": "personal"
           },
           "author": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$",
-            "examples": [
-              "sam-example"
-            ],
+            "examples": ["sam-example"],
             "dataClass": "personal"
           },
           "words": {
             "type": "string",
             "pattern": "^[\\p{L}\\p{N}._-]+( [\\p{L}\\p{N}._-]+){0,9}$",
             "maxLength": 200,
-            "examples": [
-              "checkout"
-            ],
+            "examples": ["checkout"],
             "dataClass": "personal"
           },
           "per_page": {
@@ -660,10 +549,7 @@
                   "dataClass": "personal"
                 },
                 "body": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
+                  "type": ["string", "null"],
                   "dataClass": "personal"
                 },
                 "state": {
@@ -748,10 +634,7 @@
             "author": "author:",
             "words": ""
           },
-          "fixed": [
-            "repo:octo-example/gadgets",
-            "repo:octo-example/widgets"
-          ]
+          "fixed": ["repo:octo-example/gadgets", "repo:octo-example/widgets"]
         }
       }
     }

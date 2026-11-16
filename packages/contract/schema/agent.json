@@ -4,12 +4,7 @@
   "title": "Baori agent manifest (agent.yaml)",
   "description": "What the agent is and what it may do. Written in YAML next to the agent's code, checked by code on every build. The manifest declares; the code is checked against it; the runtime refuses anything undeclared. Reads like a permission slip.",
   "type": "object",
-  "required": [
-    "name",
-    "version",
-    "job",
-    "risk"
-  ],
+  "required": ["name", "version", "job", "risk"],
   "additionalProperties": false,
   "properties": {
     "name": {
@@ -24,12 +19,7 @@
     },
     "status": {
       "type": "string",
-      "enum": [
-        "draft",
-        "built",
-        "released",
-        "retired"
-      ],
+      "enum": ["draft", "built", "released", "retired"],
       "default": "draft"
     },
     "owner": {
@@ -74,11 +64,7 @@
     },
     "shape": {
       "type": "string",
-      "enum": [
-        "workflow",
-        "agent",
-        "single-call"
-      ],
+      "enum": ["workflow", "agent", "single-call"],
       "description": "The A3 shape from discovery."
     },
     "risk": {
@@ -120,25 +106,17 @@
         "oneOf": [
           {
             "type": "string",
-            "enum": [
-              "read",
-              "write"
-            ],
+            "enum": ["read", "write"],
             "description": "Short form: just the access."
           },
           {
             "type": "object",
-            "required": [
-              "access"
-            ],
+            "required": ["access"],
             "additionalProperties": false,
             "properties": {
               "access": {
                 "type": "string",
-                "enum": [
-                  "read",
-                  "write"
-                ]
+                "enum": ["read", "write"]
               },
               "service": {
                 "type": "string"
@@ -164,10 +142,7 @@
               },
               "identity": {
                 "type": "string",
-                "enum": [
-                  "own",
-                  "user"
-                ],
+                "enum": ["own", "user"],
                 "default": "own"
               },
               "risk": {
@@ -199,11 +174,7 @@
                   },
                   "scope": {
                     "type": "string",
-                    "enum": [
-                      "account",
-                      "key",
-                      "global"
-                    ]
+                    "enum": ["account", "key", "global"]
                   }
                 }
               },
@@ -302,9 +273,7 @@
       },
       "additionalProperties": {
         "type": "object",
-        "required": [
-          "approvers"
-        ],
+        "required": ["approvers"],
         "properties": {
           "approvers": {
             "type": "array",

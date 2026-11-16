@@ -8,30 +8,30 @@ A specification of what turns a compiled plan and one run's events into the beat
 - **Focus:** the step path the camera frames (`lookups`, `fraud.history`), or `entry`, `end`, `all`.
 - **Targets:** where the drop travels in this beat, as layout anchors. Empty means the drop stays where it is.
 - **Events of a beat:** a half-open range `[from, to)` over the run's events, ordered by `seq`. Every event belongs to exactly one beat; beats tile the run with no gaps.
-- **Before and after:** the run's state folded up to `from`, and up to `to`. While the drop travels the stage shows *before*; when it lands it shows *after*. The fold is the same as Baori's `reduceRun`.
+- **Before and after:** the run's state folded up to `from`, and up to `to`. While the drop travels the stage shows _before_; when it lands it shows _after_. The fold is the same as Baori's `reduceRun`.
 
 ## Beat kinds and what starts them
 
-| Kind | Started by | Focus | Drop travels to | Notes |
-| --- | --- | --- | --- | --- |
-| `title` | always first | `all` | nowhere | The title card; no events |
-| `enter` | `RUN_STARTED` | `entry` | the entry, falling in from above | |
-| `step` | `STEP_STARTED` of an `ai`, `code` or read `tool` step | the step | the step's inlet | |
-| `gate` | `STEP_STARTED` of a `gate` | the gate | the gate | Its `STEP_FINISHED` says passed or stopped |
-| `parallel` | `STEP_STARTED` of a `parallel` group | the group | every branch at once (the drop splits) | Branch `STEP_STARTED` events belong to this beat, so the branches play together |
-| `dive` | `STEP_STARTED` of an `agent` step | the sub-agent | the sub-agent's inlet | The camera goes in; the sub-agent's own steps appear |
-| `inner` | `STEP_STARTED` of a step whose parent is an `agent` | the inner step | the inner step | One beat per inner step |
-| `surface` | `CUSTOM agent.finished` | the sub-agent | the sub-agent's outlet | The camera comes back out; the frame shows the verdict |
-| `decision` | `STEP_STARTED` of an `approval` that then emits `approval.requested` | the approval | the approval | **Holds** (see below) |
-| `skipped` | an `approval` beat with `approval.skipped` (or no request at all) | the approval | the approval | A dashed box marked "Not needed" |
-| `answer` | `CUSTOM approval.answered` | the approval | nowhere | One beat per answer, so "1 of 2" and "2 of 2" each get their moment |
-| `expired` | `CUSTOM approval.expired` | the approval | nowhere | |
-| `wait` | `STEP_STARTED` of a `wait` | the wait | the wait | Always at story speed; says if the run shortened it |
-| `write` | `STEP_STARTED` of a `tool` with `access: write` | the step | the step | The lock closes on `write.sent` |
-| `fallback` | `CUSTOM fallback.used` | the failed step | nowhere | The fallback's own `STEP_STARTED`/`FINISHED` belong here |
-| `notify` | `STEP_STARTED` of a `notify` | the step | the step | |
-| `finish` | `RUN_FINISHED` | `end` | the well, if the run completed | A stopped run frames the step that stopped it |
-| `credits` | always last | `all` | nowhere | No events |
+| Kind       | Started by                                                           | Focus           | Drop travels to                        | Notes                                                                           |
+| ---------- | -------------------------------------------------------------------- | --------------- | -------------------------------------- | ------------------------------------------------------------------------------- |
+| `title`    | always first                                                         | `all`           | nowhere                                | The title card; no events                                                       |
+| `enter`    | `RUN_STARTED`                                                        | `entry`         | the entry, falling in from above       |                                                                                 |
+| `step`     | `STEP_STARTED` of an `ai`, `code` or read `tool` step                | the step        | the step's inlet                       |                                                                                 |
+| `gate`     | `STEP_STARTED` of a `gate`                                           | the gate        | the gate                               | Its `STEP_FINISHED` says passed or stopped                                      |
+| `parallel` | `STEP_STARTED` of a `parallel` group                                 | the group       | every branch at once (the drop splits) | Branch `STEP_STARTED` events belong to this beat, so the branches play together |
+| `dive`     | `STEP_STARTED` of an `agent` step                                    | the sub-agent   | the sub-agent's inlet                  | The camera goes in; the sub-agent's own steps appear                            |
+| `inner`    | `STEP_STARTED` of a step whose parent is an `agent`                  | the inner step  | the inner step                         | One beat per inner step                                                         |
+| `surface`  | `CUSTOM agent.finished`                                              | the sub-agent   | the sub-agent's outlet                 | The camera comes back out; the frame shows the verdict                          |
+| `decision` | `STEP_STARTED` of an `approval` that then emits `approval.requested` | the approval    | the approval                           | **Holds** (see below)                                                           |
+| `skipped`  | an `approval` beat with `approval.skipped` (or no request at all)    | the approval    | the approval                           | A dashed box marked "Not needed"                                                |
+| `answer`   | `CUSTOM approval.answered`                                           | the approval    | nowhere                                | One beat per answer, so "1 of 2" and "2 of 2" each get their moment             |
+| `expired`  | `CUSTOM approval.expired`                                            | the approval    | nowhere                                |                                                                                 |
+| `wait`     | `STEP_STARTED` of a `wait`                                           | the wait        | the wait                               | Always at story speed; says if the run shortened it                             |
+| `write`    | `STEP_STARTED` of a `tool` with `access: write`                      | the step        | the step                               | The lock closes on `write.sent`                                                 |
+| `fallback` | `CUSTOM fallback.used`                                               | the failed step | nowhere                                | The fallback's own `STEP_STARTED`/`FINISHED` belong here                        |
+| `notify`   | `STEP_STARTED` of a `notify`                                         | the step        | the step                               |                                                                                 |
+| `finish`   | `RUN_FINISHED`                                                       | `end`           | the well, if the run completed         | A stopped run frames the step that stopped it                                   |
+| `credits`  | always last                                                          | `all`           | nowhere                                | No events                                                                       |
 
 ### What stays inside a beat
 
@@ -59,11 +59,11 @@ Typing in the card pauses the clock. In Baori's real view, a live run would hold
 
 Each beat has a **travel** part (the drop moving, the camera gliding) and a **rest** part. Story time per kind is in `timing.ts`; at normal pace the refund story takes about 85 s including the title and the credits.
 
-| Pace | Travel | Rest | Decision hold |
-| --- | --- | --- | --- |
-| Slow | 1200 ms | 3600 ms | 12 s |
-| Normal | 900 ms | 2500 ms | 9 s |
-| Fast | 600 ms | 1500 ms | 6 s |
+| Pace   | Travel  | Rest    | Decision hold |
+| ------ | ------- | ------- | ------------- |
+| Slow   | 1200 ms | 3600 ms | 12 s          |
+| Normal | 900 ms  | 2500 ms | 9 s           |
+| Fast   | 600 ms  | 1500 ms | 6 s           |
 
 Speed (½×, 1×, 2×) multiplies on top. **Real time** gives each beat the real gap between its first event and the next beat's, with a 400 ms floor so the eye can land and a 30 s cap so a two-day wait does not take two days; the screen says so. **Reduced motion** sets every travel to zero: beats and captions still advance, nothing travels, the camera cuts.
 

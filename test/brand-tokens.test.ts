@@ -14,12 +14,15 @@ import {
   reachesOut,
   resolve,
   tokensIn,
+  upperHex,
   type Theme,
 } from './brand-check.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
-const css = read('packages/view/src/tokens.css')
+// Prettier writes a hex in small letters and the brand doc in capitals; CSS reads both the same, so the test reads
+// capitals, and a value it plants is written as the doc writes it.
+const css = upperHex(read('packages/view/src/tokens.css'))
 const doc = read('docs/brand/baori.md')
 const page = read('packages/view/public/brand.html')
 const tokens = tokensIn(css)
@@ -46,7 +49,7 @@ void test('AC-13: a color that differs between the doc and tokens.css is reporte
 })
 
 void test('AC-13: a duration that differs between the doc and tokens.css is reported', () => {
-  const changed = doc.replace('| fast     | 120ms |', '| fast     | 130ms |')
+  const changed = doc.replace(/^\| fast +\| 120ms +\|/m, '| fast | 130ms |')
   assert.deepEqual(docDrift(changed, css).length, 1)
 })
 
@@ -64,7 +67,7 @@ void test('AC-13: a data class or semantic hex that differs from the doc is repo
 })
 
 void test('AC-13: a doc data class that names the wrong shade is reported', () => {
-  const changed = doc.replace('| `internal` | water-deep    |', '| `internal` | marigold-deep |')
+  const changed = doc.replace(/^\| `internal` \| water-deep +\|/m, '| `internal` | marigold-deep |')
   assert.deepEqual(docDrift(changed, css), [
     '--color-data-internal: the doc differs from tokens.css in the light theme',
   ])
@@ -72,7 +75,7 @@ void test('AC-13: a doc data class that names the wrong shade is reported', () =
 
 void test('AC-13: a duration changed with its doc row removed is still reported', () => {
   const changedCss = css.replace('--duration-fast: 120ms', '--duration-fast: 900ms')
-  const changedDoc = doc.replace('| fast     | 120ms |\n', '')
+  const changedDoc = doc.replace(/^\| fast +\| 120ms +\|\n/m, '')
   assert.deepEqual(docDrift(changedDoc, changedCss), [
     '--duration-fast: tokens.css holds it, the doc has no row',
   ])
@@ -148,8 +151,10 @@ void test('AC-14: the page takes every value from the tokens and names only real
   for (const [, name = ''] of page.matchAll(/var\((--[a-z0-9-]+)\)/g)) {
     assert.ok(tokens.has(name), name)
   }
-  const defined = new Set([...tokens.values(), ...css.matchAll(/#[0-9A-Fa-f]{6}/g)].flat())
-  for (const [hex = ''] of page.matchAll(/#[0-9A-Fa-f]{6}\b/g)) assert.ok(defined.has(hex), hex)
+  const defined = new Set([...tokens.values(), ...css.matchAll(/#[0-9A-F]{6}/g)].flat())
+  for (const [hex = ''] of page.matchAll(/#[0-9A-Fa-f]{6}\b/g)) {
+    assert.ok(defined.has(upperHex(hex)), hex)
+  }
 })
 
 void test('AC-22: the five exact hexes are unchanged', () => {
@@ -212,8 +217,8 @@ void test('FR-9: the untrusted marker keeps the danger color and differs by shap
 void test('FR-16: each semantic color is written once with no second theme block', () => {
   assert.doesNotMatch(css, /@media/)
   assert.match(css, /color-scheme: light dark/)
-  assert.match(page, /#light \{ color-scheme: light; \}/)
-  assert.match(page, /#dark \{ color-scheme: dark; \}/)
+  assert.match(page, /#light \{\s*color-scheme: light;\s*\}/)
+  assert.match(page, /#dark \{\s*color-scheme: dark;\s*\}/)
 })
 
 void test('FR-17: the page links tokens.css and the font urls are relative to that file', () => {

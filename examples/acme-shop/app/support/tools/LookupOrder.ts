@@ -9,7 +9,7 @@ export class LookupOrder extends Tool {
   static readonly connection = 'shop'
   readonly key = 'order'
   readonly title = 'Look up the order'
-  readonly input = z.object({ orderId: z.string() })
+  readonly input = z.strictObject({ orderId: z.string() })
   readonly output = Order
 
   run({ orderId }: In<this>): Promise<Order | undefined> {

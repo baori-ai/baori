@@ -33,7 +33,7 @@ export function writeTicket(root: string, ticket: Ticket): void {
     `import { z } from 'zod'\n\n` +
       `import { Agent, tool, type AgentFlow } from '../../../../../../src/index.js'\n\n` +
       'export default class Ticket extends Agent {\n' +
-      `  override readonly input = z.object(${ticket.input ?? fields})\n` +
+      `  override readonly input = z.strictObject(${ticket.input ?? fields})\n` +
       '  override readonly output = z.object({})\n\n' +
       '  override flow(): AgentFlow {\n' +
       `    void tool\n    return this${ticket.steps}\n  }\n}\n`,

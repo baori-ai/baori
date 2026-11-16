@@ -13,8 +13,15 @@ export type Theme = 'light' | 'dark'
 
 const THEMES: Theme[] = ['light', 'dark']
 
+const HEX = /#[0-9A-Fa-f]{3,8}\b/g
+
+/** A hex in capitals, as the brand doc writes it; CSS reads a hex the same in either case and Prettier writes it small. */
+export const upperHex = (text: string): string => text.replace(HEX, (hex) => hex.toUpperCase())
+
 export const tokensIn = (css: string): Map<string, string> =>
-  new Map([...css.matchAll(TOKEN)].map(([, name = '', value = '']) => [name, value.trim()]))
+  new Map(
+    [...css.matchAll(TOKEN)].map(([, name = '', value = '']) => [name, upperHex(value.trim())]),
+  )
 
 const luminance = (hex: string): number => {
   const channels = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
@@ -48,7 +55,7 @@ const tokenFor = (name: string): string =>
 const themeDrift = (doc: string, tokens: Map<string, string>): string[] =>
   [...doc.matchAll(DOC_THEME_ROW)].flatMap(([, name = '', light = '', dark = '']) => {
     const inDoc = (word: string, theme: Theme): string =>
-      word.startsWith('#') ? word : resolve(tokens, `--color-${word}`, theme)
+      word.startsWith('#') ? upperHex(word) : resolve(tokens, `--color-${word}`, theme)
     return THEMES.filter(
       (theme) =>
         inDoc(theme === 'light' ? light : dark, theme) !== resolve(tokens, tokenFor(name), theme),
@@ -66,7 +73,7 @@ export const docDrift = (doc: string, css: string): string[] => {
   const rows: [string, string][] = [
     ...[...doc.matchAll(DOC_COLOR_ROW)].map(([, name = '', hex = '']): [string, string] => [
       `--color-${name}`,
-      hex,
+      upperHex(hex),
     ]),
     ...[...doc.matchAll(DOC_DURATION_ROW)].map(([, name = '', value = '']): [string, string] => [
       `--duration-${name}`,
@@ -74,7 +81,7 @@ export const docDrift = (doc: string, css: string): string[] => {
     ]),
     ...[...doc.matchAll(DOC_TOKEN_ROW)].map(([, name = '', value = '']): [string, string] => [
       name,
-      value,
+      upperHex(value),
     ]),
   ]
   const named = new Set([...rows.map(([name]) => name), ...themed])

@@ -1,21 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { connectorFindings, connectorSuite } from 'baori/connector'
+import { connectorSuite } from 'baori/connector'
 
 import fake from '../fake.js'
 import { connector } from '../index.js'
+import { assertSuiteHolds, connectorPackage } from '../../../test/connectors/package-support.js'
 
-const folder = join(import.meta.dirname, '..')
-const broken = join(folder, '..', 'baori', 'test', '__fixtures__', 'connector-packages')
-const spec = JSON.parse(readFileSync(join(folder, 'openapi.json'), 'utf8'))
-
-const operationOf = (id) =>
-  Object.values(spec.paths)
-    .flatMap((item) => Object.values(item))
-    .find((operation) => operation.operationId === id)
+const { folder, operationOf } = connectorPackage(import.meta.dirname)
 
 const bodyOf = (id) => operationOf(id).requestBody.content['application/json'].schema
 
@@ -24,11 +16,7 @@ const filterOf = (id) => bodyOf(id).properties.filterGroups.items.properties.fil
 connectorSuite(folder)
 
 void test('AC-1: the connector suite passes on @baori/connector-hubspot and fails on a broken package', async () => {
-  assert.deepEqual(await connectorFindings(folder), [])
-  assert.equal(connector.suite, 3)
-  for (const name of ['write-unmarked', 'no-fake', 'host-undeclared']) {
-    assert.notDeepEqual(await connectorFindings(join(broken, name)), [], name)
-  }
+  await assertSuiteHolds(folder, connector)
 })
 
 void test('AC-10: each search fixes its property and operator, and its limit is 10 by default and at most 200', () => {

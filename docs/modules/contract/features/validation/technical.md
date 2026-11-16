@@ -4,19 +4,19 @@
 
 ## API
 
-| Export | Signature | Does |
-| --- | --- | --- |
-| `checkPlan` | `(value: unknown) => Checked<Plan>` | Validates against `plan.json` |
-| `checkManifest` | `(value: unknown) => Checked<AgentManifest>` | Validates parsed YAML against `agent.json` |
-| `checkEvent` | `(value: unknown) => Checked<Event>` | Validates one event against `events.json` |
-| `explain` | `(problems: Problem[]) => string` | One line per problem: `<path> <message>` |
-| `walkPlan` | `(plan, visit(step, path, depth), options?: WalkOptions) => void` | Visits every step top to bottom with its dotted path |
-| `schemas` | `{ plan, agent, events }` | The raw schemas, for editors, docs and other languages |
-| `schemaIds` | `{ plan, agent, events }` | The three `https://baori.ai/schema/*.json` ids |
-| `dataClasses` | `['public', 'internal', 'personal', 'secret']` | In order of sensitivity |
-| `riskLevels` | `['low', 'medium', 'high']` | As in `agent.yaml` |
-| `eventTypes` | the 14 AG-UI types | |
-| `customEventNames` | the 22 `CUSTOM` names | Generated from `schema/events.json` into `src/types.ts`; `CustomEventName` is its union type |
+| Export             | Signature                                                         | Does                                                                                         |
+| ------------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `checkPlan`        | `(value: unknown) => Checked<Plan>`                               | Validates against `plan.json`                                                                |
+| `checkManifest`    | `(value: unknown) => Checked<AgentManifest>`                      | Validates parsed YAML against `agent.json`                                                   |
+| `checkEvent`       | `(value: unknown) => Checked<Event>`                              | Validates one event against `events.json`                                                    |
+| `explain`          | `(problems: Problem[]) => string`                                 | One line per problem: `<path> <message>`                                                     |
+| `walkPlan`         | `(plan, visit(step, path, depth), options?: WalkOptions) => void` | Visits every step top to bottom with its dotted path                                         |
+| `schemas`          | `{ plan, agent, events }`                                         | The raw schemas, for editors, docs and other languages                                       |
+| `schemaIds`        | `{ plan, agent, events }`                                         | The three `https://baori.ai/schema/*.json` ids                                               |
+| `dataClasses`      | `['public', 'internal', 'personal', 'secret']`                    | In order of sensitivity                                                                      |
+| `riskLevels`       | `['low', 'medium', 'high']`                                       | As in `agent.yaml`                                                                           |
+| `eventTypes`       | the 14 AG-UI types                                                |                                                                                              |
+| `customEventNames` | the 22 `CUSTOM` names                                             | Generated from `schema/events.json` into `src/types.ts`; `CustomEventName` is its union type |
 
 ```ts
 type Problem = { path: string; message: string }
@@ -33,6 +33,30 @@ type Checked<T> = { ok: true; value: T } | { ok: false; problems: Problem[] }
 - `dataClass` is registered as a keyword in both setups so it is allowed on schema properties without effect on validation; the guard and the view read it.
 - All three schemas are added by id, so `agent.json` and `events.json` can reference `plan.json` definitions.
 - Schemas load from `../schema/` relative to the compiled file, so they ship in the package's `files`.
+- The runtime-data Ajv is one shared instance, made on first use (RL-2063), with `addUsedSchema` off so two outside schemas with the same `$id` never clash. Each schema object is compiled once and its validator kept in a `WeakMap` for as long as the object lives, so a check never compiles again; a schema that does not compile gives the same error each time.
+
+## Schemas from outside the repo
+
+A schema the project does not write, such as an MCP tool's, an API description's or a recorded shape, is checked by `outsideSchemaRefusal` in `outside-schema.ts` before it is compiled (RL-c433). It is refused, naming the cap, when it:
+
+- takes more than 64 KiB (`OUTSIDE_SCHEMA_MAX_BYTES`, 65,536 bytes) as JSON;
+- nests objects and arrays deeper than 32 levels (`OUTSIDE_SCHEMA_MAX_DEPTH`), found by a walk without recursion, so a deep schema never exhausts the stack.
+
+A refused tool is left out of the build, and a warning names the tool, the side (input or output) and the cap; the other tools of its connection stay.
+
+A `pattern` or a `patternProperties` key that `safe-regex2` does not accept does not refuse the schema (D-01M7J7YYSCJX7DBZTGQPEZXW1P). `withoutUnsafePatterns` takes that pattern out before the schema is compiled, so the regex is never run, and the tool is kept with only that pattern unenforced: the rest of its schema (types, required fields, lengths, safe patterns) is still checked. A dropped `patternProperties` key also drops its object's `additionalProperties`, since which properties the key covered can no longer be told. `safe-regex2` judges by star height, so it also flags common linear patterns, such as an ISO date-time with an optional fraction, a decimal amount with optional cents and a space-separated word list; first-party connector packages are not checked this way, but the same patterns in a user's MCP or OpenAPI tool are left unenforced.
+
+`capped` in `packages/baori/src/connectors/compile-tools.ts` applies both checks on every path that takes outside tools, and each flagged pattern gives one warning naming the tool, the side and the pattern:
+
+- `baori build` (`cli/build/connectors.ts`) gives the warning to the build's warning output;
+- `baori connections:record` (`connectors/record/record.ts`) says it before recording;
+- a compile outside `baori build` that reads the committed pins and descriptions (`connectors/committed-tools.ts`) writes it to standard error.
+
+An OpenAPI description file is refused before it is parsed when it is over 4 MiB (`OPENAPI_SPEC_MAX_BYTES` in `packages/baori/src/connectors/openapi/read-spec.ts`, RL-42d5); the sentence names the connection, the file and its size.
+
+## Schemas the project writes
+
+`convertSchema` in `packages/baori/src/compile/convert-schema.ts` converts a class's Standard Schema to JSON Schema 2020-12 on one side (RL-d010): `input` for a value the guard receives, an agent, tool or step input, where a `.default()` field may be left out, and `output` for a value a step produces, where it is present. On the input side a zod object that does not say what extra keys do is closed with `additionalProperties: false`, so a tool or step input with an undeclared field is refused rather than stripped; `z.looseObject` stays open. A connector tool's schema converts only to `draft-2020-12` and refuses any other target by name (RL-d60b). A refused value names each field path, such as `order.lines.0.sku: <message>` (RL-a8ff).
 
 ## Closed schemas
 

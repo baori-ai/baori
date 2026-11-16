@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { extname, isAbsolute, relative, resolve } from 'node:path'
 
 import {
@@ -19,6 +19,9 @@ export interface ApiSpec {
   /** A part of the description with every reference in it followed. */
   readonly whole: (value: unknown) => unknown
 }
+
+/** The most bytes an API description file may hold before it is parsed (RL-42d5): 4 MiB. */
+export const OPENAPI_SPEC_MAX_BYTES: number = 4 * 1024 * 1024
 
 const VERSION = /^3\.[01](?:\.\d+)?(?:-[\w.-]+)?$/u
 
@@ -45,6 +48,14 @@ function loader(connection: string, root: string): (path: string) => unknown {
       }
       const refuse = (why: string, cause: unknown): never => {
         throw specUnreadable(connection, shown, { why, cause })
+      }
+      const { size } = statSync(path)
+      if (size > OPENAPI_SPEC_MAX_BYTES) {
+        throw specUnreadable(
+          connection,
+          shown,
+          `it is ${String(size)} bytes, over the ${String(OPENAPI_SPEC_MAX_BYTES)} byte cap`,
+        )
       }
       read.set(path, parsed(readFileSync(path, 'utf8'), path, refuse))
     }

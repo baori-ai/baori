@@ -56,5 +56,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: -race before every push and in CI, 5 minute budget reported not failed"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-f26f",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

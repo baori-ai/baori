@@ -57,11 +57,11 @@ The package declares the events Zendesk sends, so an agent subscribes to one by 
 entry.webhook('zendesk', Triage).signedWith('zendesk').on('ticket.created')
 ```
 
-| Event | What happened |
-| --- | --- |
-| `ticket.created` | A ticket was created. |
-| `ticket.status_changed` | The status of a ticket changed. |
-| `ticket.comment_added` | A comment was added to a ticket. |
+| Event                   | What happened                    |
+| ----------------------- | -------------------------------- |
+| `ticket.created`        | A ticket was created.            |
+| `ticket.status_changed` | The status of a ticket changed.  |
+| `ticket.comment_added`  | A comment was added to a ticket. |
 
 The type is read from `type` with its `zen:event-type:` prefix taken off, the event's own id from `id` and when it happened from `time`. Each event starts a run with `{ event, occurredAt }`, and a resent event starts none. The fake exports a sample of each event under `events`. Creating the webhook in Zendesk Admin Center and subscribing it to these events is a manual step.
 

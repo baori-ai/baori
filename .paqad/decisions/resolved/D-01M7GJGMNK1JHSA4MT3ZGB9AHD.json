@@ -51,5 +51,11 @@
     "responded_by": "paqad-decision-cli",
     "carry_over_scope": "session",
     "note": "Decided by nearest precedent per the owner's standing instruction for this change (after the spec freeze do not pause, decide by the nearest precedent and log it): frozen plan step P5-02 names packages/baori/test/entries-events.test.ts as a new file, and it holds the .on subscription tests apart from webhook-entries.test.ts, which is near the 300-line test limit."
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Create-vs-reuse choice for one change.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

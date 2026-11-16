@@ -48,12 +48,22 @@ export function debts(): Debt[] {
 
 const SEVERITIES = ['high', 'medium', 'low']
 
+/** A table laid out as Prettier lays it out: each column as wide as its widest cell, the rule as dashes. */
+function table(head: readonly [string, string], rows: readonly [string, string][]): string[] {
+  const widths = [0, 1].map((at) => Math.max(...[head, ...rows].map((row) => row[at]?.length ?? 0)))
+  const row = (cells: readonly string[]): string =>
+    `| ${cells.map((cell, at) => cell.padEnd(widths[at] ?? 0)).join(' | ')} |`
+  return [row(head), row(widths.map((width) => '-'.repeat(width))), ...rows.map(row)]
+}
+
 export function overviewOf(all: readonly Debt[]): string {
   const open = all.filter((debt) => debt.status === 'open')
   const line = (debt: Debt): string =>
     `- [${debt.id}](${debt.file}) (${debt.kind}, ${debt.severity}): ${debt.title}`
-  const counted = (severity: string): string =>
-    `| ${severity} | ${String(open.filter((debt) => debt.severity === severity).length)} |`
+  const counts = SEVERITIES.map((severity): [string, string] => [
+    severity,
+    String(open.filter((debt) => debt.severity === severity).length),
+  ])
   return [
     '<!-- paqad:tech-debt:start -->',
     ...open.map(line),
@@ -63,9 +73,7 @@ export function overviewOf(all: readonly Debt[]): string {
     '',
     `Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: ${String(open.length)} open, ${String(all.length - open.length)} closed. Closed entries leave the list above.`,
     '',
-    '| Severity | Open |',
-    '| --- | --- |',
-    ...SEVERITIES.map(counted),
+    ...table(['Severity', 'Open'], counts),
     '',
     '## Re-rated as features',
     '',

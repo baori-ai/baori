@@ -61,5 +61,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: ship with the reason recorded and a pinning test, no extra check-in"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Delivery choice.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

@@ -63,5 +63,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: the approval card asks once for the person's approvers name, remembered in the browser; view tests type sara"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-b8d1",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

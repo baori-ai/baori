@@ -65,3 +65,31 @@ func TestAStoreOverAClosedDatabaseCannotReadItsVersion(t *testing.T) {
 		t.Fatalf("a closed database gave %v", err)
 	}
 }
+
+func TestAStepThatAddsAColumnOnlyWhenMissingRunsAgainOverAStoreThatHasIt(t *testing.T) {
+	ctx := context.Background()
+	db := rawDB(t)
+	steps := [][]string{{firstTable}, {`ALTER TABLE one ADD COLUMN IF NOT EXISTS two TEXT NOT NULL DEFAULT ''`}}
+	for _, found := range []string{"fresh", "wound back to 1"} {
+		if found != "fresh" {
+			if _, err := db.ExecContext(ctx, `UPDATE baori_schema SET version = 1`); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := sqlstore.New(ctx, db, "raw", sqlstore.Dialect{Steps: steps}); err != nil {
+			t.Fatalf("a %s store gave %v", found, err)
+		}
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO one (id, two) VALUES ('a', 'b')`); err != nil {
+		t.Fatalf("the added column is missing: %v", err)
+	}
+}
+
+func TestAStepThatAddsAColumnToATableThatIsNotThereIsRefusedNamingTheVersionAndTheTable(t *testing.T) {
+	steps := [][]string{{firstTable}, {`ALTER TABLE gone ADD COLUMN IF NOT EXISTS two TEXT`}}
+	_, err := sqlstore.New(context.Background(), rawDB(t), "raw", sqlstore.Dialect{Steps: steps})
+	if err == nil || !strings.Contains(err.Error(), "migrating raw to schema version 2") ||
+		!strings.Contains(err.Error(), "the columns of gone") {
+		t.Fatalf("a missing table gave %v", err)
+	}
+}

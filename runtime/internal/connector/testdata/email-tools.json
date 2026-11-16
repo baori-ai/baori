@@ -8,28 +8,20 @@
       "description": "Read one message's headers and decoded plain text, without marking it seen.",
       "input": {
         "type": "object",
-        "required": [
-          "id"
-        ],
+        "required": ["id"],
         "additionalProperties": false,
         "properties": {
           "id": {
             "type": "string",
             "pattern": "^[1-9][0-9]{0,9}$",
-            "examples": [
-              "1"
-            ],
+            "examples": ["1"],
             "dataClass": "internal"
           }
         }
       },
       "output": {
         "type": "object",
-        "required": [
-          "id",
-          "text",
-          "truncated"
-        ],
+        "required": ["id", "text", "truncated"],
         "properties": {
           "id": {
             "type": "string",
@@ -118,17 +110,13 @@
       },
       "output": {
         "type": "object",
-        "required": [
-          "messages"
-        ],
+        "required": ["messages"],
         "properties": {
           "messages": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": [
-                "id"
-              ],
+              "required": ["id"],
               "properties": {
                 "id": {
                   "type": "string",
@@ -167,11 +155,7 @@
       "description": "Send one plain text message from the connection's fixed address.",
       "input": {
         "type": "object",
-        "required": [
-          "to",
-          "subject",
-          "body"
-        ],
+        "required": ["to", "subject", "body"],
         "additionalProperties": false,
         "properties": {
           "from": {
@@ -214,13 +198,7 @@
       },
       "output": {
         "type": "object",
-        "required": [
-          "id",
-          "from",
-          "to",
-          "subject",
-          "sentAt"
-        ],
+        "required": ["id", "from", "to", "subject", "sentAt"],
         "properties": {
           "id": {
             "type": "string",

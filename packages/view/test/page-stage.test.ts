@@ -21,7 +21,7 @@ after(async () => {
 void test('FR-44: after a drag released outside the stage the first Enter on a step opens it', async () => {
   const { page, done } = await holdOpen(browser)
   try {
-    const box = await page.locator('.stage').boundingBox()
+    const box = await page.getByRole('region', { name: 'Diagram', exact: true }).boundingBox()
     assert.ok(box !== null)
     const y = box.y + box.height - 10
     await page.mouse.move(box.x + box.width / 2, y)

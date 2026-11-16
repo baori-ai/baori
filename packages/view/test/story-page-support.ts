@@ -9,7 +9,7 @@ import { planGraph } from '../src/diagram/plan-picture.js'
 import { fittedFrame } from '../src/diagram/stage/frame.js'
 
 export const captionOf = async (page: Page): Promise<string> =>
-  (await page.textContent('[data-caption]')) ?? ''
+  (await page.locator('[data-caption]').textContent()) ?? ''
 
 export const statusOf = (page: Page, path: string): Promise<string | null> =>
   page.locator(`[data-step="${path}"]`).getAttribute('data-status')
@@ -22,7 +22,7 @@ export const captionIs = async (page: Page, text: string): Promise<void> => {
 }
 
 export const statusIs = async (page: Page, path: string, status: string): Promise<void> => {
-  await page.waitForSelector(`[data-step="${path}"][data-status="${status}"]`)
+  await page.locator(`[data-step="${path}"][data-status="${status}"]`).waitFor()
 }
 
 export const settled = async (page: Page): Promise<void> => {
@@ -43,7 +43,7 @@ export const settled = async (page: Page): Promise<void> => {
 /** Plays a replay that waits on its title card, as a person does with Play the story. */
 export const playStory = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Play the story', exact: true }).click()
-  await page.waitForSelector('[data-card="title"] .frame-button', { state: 'detached' })
+  await playButton(page).waitFor({ state: 'detached' })
 }
 
 export const playButton = (page: Page): Locator =>
@@ -51,9 +51,9 @@ export const playButton = (page: Page): Locator =>
 
 /** Opens a stored run and waits on its title card. */
 export const onTitle = async (page: Page, run: string, title: string): Promise<void> => {
-  await page.click(`[data-run="${run}"]`)
+  await page.locator(`[data-run="${run}"]`).click()
   await captionIs(page, title)
-  await page.waitForSelector('[data-card="title"]')
+  await page.locator('[data-card="title"]').waitFor()
 }
 
 export const focusedRun = (page: Page): Promise<string | null | undefined> =>
@@ -66,11 +66,14 @@ export const blurFocus = (page: Page): Promise<void> =>
 
 /** Each dot's transform and opacity as painted now. */
 export const dotsOf = (page: Page): Promise<readonly (readonly [string, string])[]> =>
-  page.$$eval('.dot', (all) =>
-    all.map(
-      (dot) => [(dot as SVGGElement).style.transform, (dot as SVGGElement).style.opacity] as const,
-    ),
-  )
+  page
+    .locator('[data-dot]')
+    .evaluateAll((all) =>
+      all.map(
+        (dot) =>
+          [(dot as SVGGElement).style.transform, (dot as SVGGElement).style.opacity] as const,
+      ),
+    )
 
 export interface Seen {
   readonly room: { readonly width: number; readonly height: number }
@@ -79,17 +82,19 @@ export interface Seen {
 
 /** The stage's room inside its padding and the camera's translate and scale. */
 export const cameraOf = async (page: Page): Promise<Seen> => {
-  const room = await page.$eval('.stage', (stage) => {
-    const style = getComputedStyle(stage)
-    const [left, right, top, bottom] = ['left', 'right', 'top', 'bottom'].map((side) =>
-      Number.parseFloat(style.getPropertyValue(`padding-${side}`)),
-    )
-    return {
-      width: stage.clientWidth - (left ?? 0) - (right ?? 0),
-      height: stage.clientHeight - (top ?? 0) - (bottom ?? 0),
-    }
-  })
-  const transform = (await page.getAttribute('.camera', 'style')) ?? ''
+  const room = await page
+    .getByRole('region', { name: 'Diagram', exact: true })
+    .evaluate((stage) => {
+      const style = getComputedStyle(stage)
+      const [left, right, top, bottom] = ['left', 'right', 'top', 'bottom'].map((side) =>
+        Number.parseFloat(style.getPropertyValue(`padding-${side}`)),
+      )
+      return {
+        width: stage.clientWidth - (left ?? 0) - (right ?? 0),
+        height: stage.clientHeight - (top ?? 0) - (bottom ?? 0),
+      }
+    })
+  const transform = (await page.locator('[data-scale]').getAttribute('style')) ?? ''
   const found = /translate\(([-\d.]+)px, ([-\d.]+)px\) scale\(([-\d.]+)\)/.exec(transform)
   return { room, frame: (found?.slice(1) ?? []).map(Number) }
 }
@@ -104,5 +109,15 @@ export const assertWide = async (page: Page, plan: Plan): Promise<void> => {
     [x, y, scale].map((value) => value.toFixed(2)),
   )
   assert.equal(await page.locator('[data-speed]').count(), 0)
-  assert.equal(await page.locator('.story-ticket-name').count(), 0)
+  assert.equal(await page.getByRole('region', { name: 'The ticket' }).count(), 0)
+}
+
+/** Presses Space on the empty page once an agent is chosen, which the rail marks as current. */
+export const spaceToPlay = async (page: Page): Promise<void> => {
+  await page.locator('[data-empty]').waitFor()
+  await page
+    .getByRole('navigation', { name: 'Agents and runs' })
+    .locator('[aria-current="true"]')
+    .waitFor()
+  await page.keyboard.press('Space')
 }

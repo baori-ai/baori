@@ -1,0 +1,6 @@
+- First-party connector documentation lives in the Connectors module. <!-- @rule RL-8eb6 discovered:rd-20261116-025342 -->
+- Disconnecting a connector calls the vendor's own token revoke; a failed revoke still clears the local sign-in and says so. <!-- @rule RL-61a2 discovered:rd-20261116-025342 -->
+- A stuck payment or refund write is re-sent once with the same idempotency reference, then parked for a person if that also fails. <!-- @rule RL-90c0 discovered:rd-20261116-025342 -->
+- A sign-in is refused when the vendor grants fewer permissions than the connection asked for. <!-- @rule RL-a63e discovered:rd-20261116-025342 -->
+- Each connector uses its own OAuth client keys, named after the connector, never another connector's. <!-- @rule RL-3cad discovered:rd-20261116-025342 -->
+- A mail connection requires TLS, implicit or a completed STARTTLS upgrade with certificate checks, and sends credentials only over TLS. <!-- @rule RL-9837 discovered:rd-20261116-025342 -->

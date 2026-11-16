@@ -7,7 +7,7 @@ import Desk from '../../../support/agents/desk/Desk.js'
 import { PostEntry } from '../../tools/PostEntry.js'
 
 export default class Ledger extends Agent {
-  override readonly input = z.object({ note: z.string(), orderId: z.string() })
+  override readonly input = z.strictObject({ note: z.string(), orderId: z.string() })
   override readonly output = z.object({ posted: z.boolean() })
 
   override flow(): AgentFlow {

@@ -35,7 +35,7 @@ const openReplay = async (size: { width: number; height: number }): ReturnType<t
 }
 
 const replayTo = async (page: Page, index: number): Promise<void> => {
-  await page.click('[data-run="run_done"]')
+  await page.locator('[data-run="run_done"]').click()
   await captionIs(page, story.beats[0]?.caption ?? '')
   await playStory(page)
   await page.evaluate(() => {
@@ -58,27 +58,33 @@ const offCentre = (page: Page, path: string): Promise<readonly number[]> =>
   }, path)
 
 const scaleOf = async (page: Page): Promise<number> =>
-  Number(await page.getAttribute('.camera', 'data-scale'))
+  Number(await page.locator('[data-scale]').getAttribute('data-scale'))
 
 const textOf = async (page: Page, path: string): Promise<string> =>
-  (await page.textContent(`[data-step="${path}"]`)) ?? ''
+  (await page.locator(`[data-step="${path}"]`).textContent()) ?? ''
 
 void test('AC-6: the story frames the current step in the middle and dims the rest', async () => {
   const { page, done } = await openReplay({ width: 1280, height: 720 })
   try {
     await replayTo(page, TYPE)
-    assert.match((await page.getAttribute('.stage', 'class')) ?? '', /is-journey/)
-    assert.match((await page.getAttribute('[data-node="type"]', 'class')) ?? '', /is-spot/)
+    assert.match(
+      (await page.getByRole('region', { name: 'Diagram', exact: true }).getAttribute('class')) ??
+        '',
+      /is-journey/,
+    )
+    assert.match((await page.locator('[data-node="type"]').getAttribute('class')) ?? '', /is-spot/)
     const [x = Infinity, y = Infinity] = await offCentre(page, 'type')
     assert.ok(Math.abs(x) < 24 && Math.abs(y) < 24, `off by ${String(x)}, ${String(y)}`)
-    const others = await page.$$eval('.spot-node:not([data-node="type"])', (nodes) =>
-      nodes.map((node) => [node.getAttribute('class'), getComputedStyle(node).opacity]),
-    )
+    const others = await page
+      .locator('[data-node]:not([data-node="type"])')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => [node.getAttribute('class'), getComputedStyle(node).opacity]),
+      )
     for (const [name, opacity] of others) {
       assert.match(name ?? '', /is-dim/)
       assert.equal(opacity, '0.33')
     }
-    assert.equal(await page.locator('.end-tool, .end-channel').count(), 0)
+    assert.equal(await page.locator('[data-end="tool"], [data-end="channel"]').count(), 0)
   } finally {
     await done()
   }
@@ -112,14 +118,14 @@ void test('AC-8: the story speaks plain words, with Passed on the gate and Next 
       assert.ok(step.includes(word), `${word} in ${step}`)
     }
     assert.match(await textOf(page, 'lookups'), /Next/)
-    assert.equal(await page.locator('.journey-chip.is-next').count(), 1)
+    assert.equal(await page.locator('[data-chip="next"]').count(), 1)
   } finally {
     await done()
   }
 })
 
 const transitionOf = (page: Page, selector: string): Promise<readonly string[]> =>
-  page.$eval(selector, (element) => {
+  page.locator(selector).evaluate((element) => {
     const style = getComputedStyle(element)
     return [style.transitionProperty, style.transitionDuration, style.transitionTimingFunction]
   })
@@ -128,11 +134,11 @@ void test('AC-9: the camera glides on the camera tokens, and cuts under reduced 
   const { page, done } = await openReplay({ width: 1280, height: 720 })
   try {
     await replayTo(page, TYPE)
-    assert.deepEqual((await transitionOf(page, '.camera'))[1], '0s')
-    assert.deepEqual((await transitionOf(page, '.spot-node'))[1], '0s')
-    assert.deepEqual((await transitionOf(page, '.is-journey .node'))[1], '0s')
+    assert.deepEqual((await transitionOf(page, '[data-scale]'))[1], '0s')
+    assert.deepEqual((await transitionOf(page, '[data-node="type"]'))[1], '0s')
+    assert.deepEqual((await transitionOf(page, '[data-step="type"]'))[1], '0s')
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    assert.deepEqual(await transitionOf(page, '.camera'), [
+    assert.deepEqual(await transitionOf(page, '[data-scale]'), [
       'transform',
       '0.9s',
       'cubic-bezier(0.45, 0, 0.2, 1)',
@@ -145,10 +151,14 @@ void test('AC-9: the camera glides on the camera tokens, and cuts under reduced 
 void test('AC-10: the plan before any run keeps the technical drawing and its tool column', async () => {
   const { page, done } = await clocked(browser, { runs: [finishedRow], events: refundEvents() })
   try {
-    assert.doesNotMatch((await page.getAttribute('.stage', 'class')) ?? '', /is-journey/)
-    assert.ok((await page.locator('.end-tool').count()) > 0)
+    assert.doesNotMatch(
+      (await page.getByRole('region', { name: 'Diagram', exact: true }).getAttribute('class')) ??
+        '',
+      /is-journey/,
+    )
+    assert.ok((await page.locator('[data-end="tool"]').count()) > 0)
     assert.match(await textOf(page, 'type'), /not run/)
-    assert.equal(await page.locator('.is-dim, .is-spot').count(), 0)
+    assert.equal(await page.locator('[data-node]').count(), 0)
   } finally {
     await done()
   }
@@ -157,12 +167,16 @@ void test('AC-10: the plan before any run keeps the technical drawing and its to
 void test('AC-10: a live run keeps the technical drawing with no spotlight', async () => {
   const { page, guard, done } = await clocked(browser, { events: [started()] })
   try {
-    await page.click('button.play')
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
     guard.push(made(2, { type: 'STEP_STARTED', stepName: 'type', step: stepRef('type', 'ai') }))
-    await page.waitForSelector('[data-step="type"][data-status="running"]')
-    assert.doesNotMatch((await page.getAttribute('.stage', 'class')) ?? '', /is-journey/)
+    await page.locator('[data-step="type"][data-status="running"]').waitFor()
+    assert.doesNotMatch(
+      (await page.getByRole('region', { name: 'Diagram', exact: true }).getAttribute('class')) ??
+        '',
+      /is-journey/,
+    )
     assert.match(await textOf(page, 'type'), /running/)
-    assert.equal(await page.locator('.is-dim, .is-spot').count(), 0)
+    assert.equal(await page.locator('[data-node]').count(), 0)
   } finally {
     await done()
   }

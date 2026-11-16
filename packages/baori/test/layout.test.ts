@@ -138,7 +138,8 @@ void test('AC-10: an agent directly under app/agents has no module key and passe
 
 void test('AC-10: a compiled plan with no module equals the plan the Go decoder test reads', async () => {
   const file = join(repo, 'runtime/internal/plan/testdata/no-module.json')
-  assert.equal(JSON.stringify(await compiled('solo'), null, 2), readFileSync(file, 'utf8'))
+  const want = JSON.parse(readFileSync(file, 'utf8')) as unknown
+  assert.equal(JSON.stringify(await compiled('solo'), null, 2), JSON.stringify(want, null, 2))
 })
 
 void test('AC-10: a kind folder is not read as a module and a folder without yaml is no agent', async () => {

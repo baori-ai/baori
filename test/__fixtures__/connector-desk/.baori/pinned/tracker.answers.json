@@ -21,9 +21,7 @@
       },
       "digest": "sha256:f92bdff768c89e0cb659ad2d6123f781d872d607ee564b70ef361bb196505803",
       "answer": {
-        "issues": [
-          "ISSUE-7"
-        ]
+        "issues": ["ISSUE-7"]
       }
     }
   ]

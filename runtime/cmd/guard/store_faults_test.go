@@ -20,6 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
+	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 )
 
 const postgresConnections = `{"format":1,"connections":{"db":{"driver":"postgres","settings":{},` +
@@ -53,9 +54,31 @@ func TestAPostgresStoreThatCannotBeReachedStopsTheGuardNamingTheConnection(t *te
 	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
 	writeFile(t, ".baori/connections.json", postgresConnections)
 	s := servingOn(embedded.DefaultPath)
-	s.env = func(string) string { return "postgres://nobody@127.0.0.1:1/db?sslmode=disable&connect_timeout=1" }
-	if _, err := startStore(context.Background(), &s); err == nil || !strings.Contains(err.Error(), "guard serve:") {
+	s.env = func(key string) string {
+		if strings.HasPrefix(key, "BAORI_STORE_") {
+			return ""
+		}
+		return "postgres://nobody@127.0.0.1:1/db?sslmode=disable&connect_timeout=1"
+	}
+	if _, err := startStore(context.Background(), &s); err == nil || !strings.Contains(err.Error(), "did not answer") {
 		t.Fatalf("an unreachable postgres gave %v", err)
+	}
+}
+
+func TestAC4AnInvalidPoolSettingStopsTheGuardNamingTheSetting(t *testing.T) {
+	inProject(t, "storage/\n")
+	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
+	writeFile(t, ".baori/connections.json", postgresConnections)
+	s := servingOn(embedded.DefaultPath)
+	s.env = func(key string) string {
+		if key == postgres.MaxOpenConnsSetting {
+			return "lots"
+		}
+		return "postgres://nobody@127.0.0.1:1/db?sslmode=disable&connect_timeout=1"
+	}
+	_, err := startStore(context.Background(), &s)
+	if err == nil || !strings.Contains(err.Error(), postgres.MaxOpenConnsSetting) {
+		t.Fatalf("an invalid pool setting gave %v", err)
 	}
 }
 

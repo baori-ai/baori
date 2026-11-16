@@ -1,0 +1,67 @@
+{
+  "id": "D-01M7H6QP3VTN3QN949DXMEWW2Z",
+  "category": "intake.requirement",
+  "title": "Q5: Library or our own check for unsafe patterns in outside tool schemas",
+  "context": "RL-c433 allows two routes: compile outside schemas on a linear-time regex engine (Ajv code.regExp with re2), or a size/depth cap plus a safe-regex check on pattern and patternProperties. re2 is a native module every install must build; safe-regex2 is a small pure-JS check; packages/contract is published. Recommendation: the size and depth cap plus the small pure-JS safe-regex2 check, added as a runtime dependency of packages/contract. Trade-off: follows the rule's second route with a proven check and no native build, but adds one dependency every Baori install carries and, being a heuristic, it can miss some slow patterns. re2 is the thorough route but brings a native build to every install; our own check adds nothing but catches fewer cases; refusing every pattern we cannot prove safe is safest but may refuse ordinary tools.",
+  "options": [
+    {
+      "option_key": "safe-regex2",
+      "label": "Size and depth cap plus the small proven safe-regex2 check (one new dependency)",
+      "one_line_preview": "Size and depth cap plus the small proven safe-regex2 check (one new dependency)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "re2",
+      "label": "Compile outside schemas on the re2 engine (native dependency)",
+      "one_line_preview": "Compile outside schemas on the re2 engine (native dependency)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "own-check",
+      "label": "Write our own smaller check and accept it catches fewer cases",
+      "one_line_preview": "Write our own smaller check and accept it catches fewer cases",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "refuse-unproven",
+      "label": "Refuse every pattern we cannot prove safe, with no library",
+      "one_line_preview": "Refuse every pattern we cannot prove safe, with no library",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "safe-regex2",
+  "created_at": "2026-11-16T03:34:41.019Z",
+  "status": "resolved",
+  "change": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 84,
+    "none_reason": "The earlier library answer (D-01M79TEQJPS41FQ2BGXHHEEX2G) allowed Go store libraries in runtime; it does not decide a regex-safety dependency in the published packages/contract."
+  },
+  "chosen": "safe-regex2",
+  "rationale": "Owner: size and depth cap plus safe-regex2",
+  "resolved_at": "2026-11-16T06:13:15.253Z",
+  "decision_id": "D-01M7H6QP3VTN3QN949DXMEWW2Z",
+  "fingerprint": "sha256:71fa062ad81497a64c51417c5e084c2ceebab618155d5aa4d645813b9cfc9f71",
+  "question": "Q5: Library or our own check for unsafe patterns in outside tool schemas",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "ttl_until": "2026-11-30T03:34:41.019Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "safe-regex2",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T06:13:15.253Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: size and depth cap plus safe-regex2"
+  }
+}

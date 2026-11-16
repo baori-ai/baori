@@ -23,6 +23,10 @@ const WORDS: Readonly<Partial<Record<ApprovalState['status'], string>>> = {
 
 const noop = (): void => undefined
 
+/** An approval that let the run go on to finish reads as done. */
+const isDone = (approval: ApprovalState, runEnded: string | undefined): boolean =>
+  approval.status === 'approved' && runEnded === undefined
+
 export const AnsweredCard = ({
   approval,
   condition,
@@ -31,7 +35,8 @@ export const AnsweredCard = ({
 }: AnsweredCardProps): ReactElement => (
   <section className="card" data-card="answered" aria-label="Approval">
     <h2
-      className={`card-title ${approval.status === 'approved' && runEnded === undefined ? 'card-title-done' : ''}`}
+      className={isDone(approval, runEnded) ? 'card-title card-title-done' : 'card-title'}
+      data-done={isDone(approval, runEnded) ? 'yes' : undefined}
     >
       {WORDS[approval.status]}
     </h2>

@@ -81,7 +81,7 @@ export class DeniedWrite extends Tool {
 }
 
 export class Reports extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = z.looseObject({})
   override run(): unknown {
     return {
@@ -103,7 +103,7 @@ export class Reports extends Tool {
 }
 
 export class InScratch extends Tool {
-  override readonly input = z.object({ text: z.string().optional() })
+  override readonly input = z.strictObject({ text: z.string().optional() })
   override readonly output = z.looseObject({})
 
   override run({ text }: { readonly text?: string | undefined }): unknown {
@@ -114,7 +114,7 @@ export class InScratch extends Tool {
 }
 
 export class Exits extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = z.looseObject({})
   override run(): never {
     process.exit(3)
@@ -122,7 +122,7 @@ export class Exits extends Tool {
 }
 
 export class LeavesTimer extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = z.looseObject({})
   override run(): unknown {
     setInterval(() => undefined, 60_000)
@@ -131,7 +131,7 @@ export class LeavesTimer extends Tool {
 }
 
 export class Spins extends Tool {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = z.looseObject({})
   override run(): never {
     writeFileSync(join(tmpdir(), 'spinning'), 'now')

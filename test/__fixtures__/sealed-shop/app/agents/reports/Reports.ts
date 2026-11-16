@@ -4,7 +4,7 @@ import { Agent, type AgentFlow } from 'baori'
 import { Reports as ReportsTool } from '../../tools/shop.js'
 
 export default class Reports extends Agent {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = z.object({ env: z.looseObject({}), flags: z.array(z.string()) })
 
   override flow(): AgentFlow {

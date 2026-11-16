@@ -22,7 +22,7 @@ export class Prints extends Tool {
 
 export class BigRead extends Tool {
   override readonly key = 'big'
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = said
 
   override run(): Promise<unknown> {
@@ -33,7 +33,7 @@ export class BigRead extends Tool {
 export class BigWrite extends Tool {
   override readonly key = 'big'
   override readonly access = 'write'
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = said
 
   override run(): Promise<unknown> {

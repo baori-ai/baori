@@ -5,7 +5,7 @@
 // scope: changed-files
 // runtime: node
 // per_file: true
-// false_positive_surface: "Reads packages/view/test/walk-support.ts, packages/view/test/walk.test.ts and any other file under packages/view/test that calls axe.run. A file that calls axe.run must hold runOnly and each of the quoted tags wcag2a, wcag2aa, wcag21aa, wcag22aa and best-practice somewhere outside comments; it does not prove they reach that call. walk-support.ts must call axe.run, and walk.test.ts must import a helper whose name holds axe from ./walk-support and call it. Whether the walk runs both themes is not checked."
+// false_positive_surface: "Reads packages/view/test/walk-support.ts, packages/view/test/walk.test.ts and any other file under packages/view/test that calls axe.run. A file that calls axe.run must hold runOnly and each of the quoted tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa and best-practice somewhere outside comments; it does not prove they reach that call. walk-support.ts must call axe.run, and walk.test.ts must import a helper whose name holds axe from ./walk-support and call it. Whether the walk runs both themes is not checked."
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -15,7 +15,7 @@ const SUPPORT = 'packages/view/test/walk-support.ts';
 const WALK = 'packages/view/test/walk.test.ts';
 const TEST_DIR = /^packages\/view\/test\/.*\.[cm]?[jt]sx?$/;
 const RUN = /\baxe\s*\.\s*run\s*\(/;
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'];
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
 for (const file of files) {
   if (!TEST_DIR.test(file)) continue;
@@ -27,10 +27,10 @@ for (const file of files) {
     const missing = TAGS.filter((tag) => !new RegExp(`['"\`]${tag}['"\`]`).test(code));
     if (!/\brunOnly\b/.test(code) || missing.length > 0) {
       const what = missing.length > 0 ? missing.join(', ') : 'an explicit runOnly option';
-      findings.push({ file, line: lineOf(text, run.index), message: `axe.run here is missing ${what}. Pass runOnly with the tags wcag2a, wcag2aa, wcag21aa, wcag22aa and best-practice.`, severity: 'high' });
+      findings.push({ file, line: lineOf(text, run.index), message: `axe.run here is missing ${what}. Pass runOnly with the tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa and best-practice.`, severity: 'high' });
     }
   } else if (file === SUPPORT) {
-    findings.push({ file, line: 1, message: 'walk-support.ts does not call axe.run. Keep the axe helper here and have it call axe.run with runOnly set to wcag2a, wcag2aa, wcag21aa, wcag22aa and best-practice.', severity: 'high' });
+    findings.push({ file, line: 1, message: 'walk-support.ts does not call axe.run. Keep the axe helper here and have it call axe.run with runOnly set to wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa and best-practice.', severity: 'high' });
   }
   if (file === WALK) {
     const imports = [...code.matchAll(/\bimport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]\.\/walk-support(?:\.js|\.ts)?['"]/g)];

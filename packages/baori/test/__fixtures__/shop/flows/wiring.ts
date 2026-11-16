@@ -9,13 +9,13 @@ import { PayBack } from '../app/tools/PayBack.js'
 
 export class NeedsAmount extends Tool {
   override readonly key = 'refund'
-  override readonly input = z.object({ amount: z.number() })
+  override readonly input = z.strictObject({ amount: z.number() })
   override readonly output = z.object({ done: z.boolean() })
 }
 
 export class NeedsTotalText extends Tool {
   override readonly key = 'check'
-  override readonly input = z.object({ total: z.string() })
+  override readonly input = z.strictObject({ total: z.string() })
   override readonly output = z.object({ done: z.boolean() })
 }
 
@@ -52,7 +52,7 @@ export class Later extends Base {
 /** A step whose key opens the sentence the guard gives too. */
 export class LargeRefund extends Tool {
   override readonly key = 'largeRefund'
-  override readonly input = z.object({ amount: z.number() })
+  override readonly input = z.strictObject({ amount: z.number() })
   override readonly output = z.object({ done: z.boolean() })
 }
 

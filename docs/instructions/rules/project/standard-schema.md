@@ -8,3 +8,7 @@
 - Use .meta({ description }) instead of .describe() on Zod schemas. <!-- @rule RL-249b discovered:rd-20261112-100935 -->
 - Call .meta() last in a Zod chain, after .refine(), .optional() and similar methods. <!-- @rule RL-8513 discovered:rd-20261112-100935 -->
 - Do not use Zod types JSON Schema cannot represent (date, bigint, map, set, symbol, transform, custom and similar) in step, agent or tool schemas. <!-- @rule RL-0985 discovered:rd-20261112-100935 -->
+- packages/baori/package.json declares @standard-schema/spec at ^1.1.0 or higher, because the code imports StandardJSONSchemaV1, which first shipped in 1.1.0. <!-- @rule RL-504f discovered:rd-20261116-025342 -->
+- Object schemas assigned to an input property use z.strictObject (or z.looseObject when deliberately open), not z.object. <!-- @rule RL-6b48 discovered:rd-20261116-025342 -->
+- No Zod 3 legacy API appears in code: .strict(), .passthrough(), .merge(), z.nativeEnum, z.string().email()/.uuid()/.url() and other method formats, ZodError .format()/.flatten(), single-argument z.record, and the message/invalid_type_error/required_error/errorMap params (use error). <!-- @rule RL-6723 discovered:rd-20261116-025342 -->
+- Custom error functions (the error param or z.config locale maps) are pure and have no side effects such as logging, counting or mutating state. <!-- @rule RL-296b discovered:rd-20261116-025342 -->

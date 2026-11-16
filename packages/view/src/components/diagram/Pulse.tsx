@@ -33,7 +33,7 @@ export const Pulse = ({ points }: PulseProps): ReactElement => {
   const middle = middleOf(points)
   return (
     <g>
-      <circle ref={dot} className="pulse" r="5" />
+      <circle ref={dot} className="pulse" data-pulse="yes" r="5" />
       <g className="pulse-still" transform={`translate(${String(middle.x)} ${String(middle.y)})`}>
         <path d="M -6 -6 L 6 0 L -6 6 Z" />
       </g>

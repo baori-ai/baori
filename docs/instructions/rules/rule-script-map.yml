@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-14T07:45:25.844Z
-rule_files_hash: sha256-621acaa567474a885dc5350e729ce5bbf4f7d4003e44e3bdfc577487229c4c60
+generated_at: 2026-11-16T13:42:33.924Z
+rule_files_hash: sha256-4ad459e59800cbb2c59c67e2b0addca24b5db123e23f6daac7ecc9d9a0fc798a
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -572,6 +572,14 @@ rules:
         scope: changed-files
         last_validated_at: 2026-11-09T16:02:34.243Z
         fixtures_passed: true
+  - id: RL-4466
+    source: docs/instructions/rules/baori/code-shape.md
+    text: .jscpd.json `format` covers every source language in the scanned paths, including javascript for the hand-written connector packages.
+    text_hash: 769bfbba7a699b70fb0d12f5a53358f48e990ec4587e28b77c74d70526b89d4f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-8808
     source: docs/instructions/rules/baori/constitution.md
     text: "More code, less AI. If code can do it, code does it. The framework itself never calls a model: nothing under `packages/` or `runtime/` imports a model provider SDK or sends a request to a model API. Model calls belong to the guard's adapters and nowhere else: a model API host may be named only in Go code directly inside `runtime/internal/models/<driver>/`, one folder per driver, and no model provider SDK is imported there either."
@@ -831,8 +839,8 @@ rules:
     scripts: []
   - id: RL-b6a9
     source: docs/instructions/rules/baori/contract.md
-    text: "Keep Ajv strict mode on and register each custom keyword with addKeyword instead of passing strict: false."
-    text_hash: 47b85903f011b657f9ae39b8c73905015661280901d0dd7edf95b3ce1cf0f0fe
+    text: "Ajv runs in strict mode: every extra keyword (example, x-*) and every format is registered explicitly with addKeyword or addFormat, and schema compile fails on anything unknown."
+    text_hash: bc085d05d434faa463837abaf8145b049c641c222b5c134b78f866ccf2a729d2
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -841,12 +849,12 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T11:49:34.438Z
+        last_validated_at: 2026-11-16T06:24:47.858Z
         fixtures_passed: true
   - id: RL-fed6
     source: docs/instructions/rules/baori/contract.md
-    text: Do not enable allErrors on Ajv validators that check runtime data from connectors, models or webhooks.
-    text_hash: 3c6500e8a37facbb485e0b320f6782ead9e8a17ca842321b028400d185a6e5ec
+    text: Validators of declarations (agent, connector and plan schemas) collect every error with allErrors in their own Ajv instance; validators of runtime data stop at the first error.
+    text_hash: 868394ca5e57b7fedeedfc66c129edd82e584bf07cf4272ae2316eeadc067b70
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -855,7 +863,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T11:49:35.122Z
+        last_validated_at: 2026-11-16T06:24:48.531Z
         fixtures_passed: true
   - id: RL-63e3
     source: docs/instructions/rules/baori/contract.md
@@ -873,8 +881,8 @@ rules:
         fixtures_passed: true
   - id: RL-79c6
     source: docs/instructions/rules/baori/contract.md
-    text: Validate untrusted runtime data with ajv-formats in fast mode or with project-defined formats, not the default full mode.
-    text_hash: 1158afa59e25ef0ea37bceb717030cf22054ca0d906706ffe14ef916960a2673
+    text: ajv-formats runs in fast mode everywhere, the declaration validator uses a project-defined date-time format with the same reading as the Go guard, and a test proves date-time is still checked.
+    text_hash: e9e9199503aac6d637cc76315120dda941b318b2e0a42e37665e554365482c13
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -883,7 +891,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T11:49:36.194Z
+        last_validated_at: 2026-11-16T06:24:49.054Z
         fixtures_passed: true
   - id: RL-aa08
     source: docs/instructions/rules/baori/contract.md
@@ -921,6 +929,46 @@ rules:
         scope: changed-files
         last_validated_at: 2026-11-12T10:41:50.563Z
         fixtures_passed: true
+  - id: RL-c433
+    source: docs/instructions/rules/baori/contract.md
+    text: "Schemas from outside the repo (MCP tool schemas, OpenAPI descriptions, recorded connector shapes) are compiled with a linear-time regex engine (code: { regExp: re2 }) or after a size/depth cap and a safe-regex check on pattern/patternProperties."
+    text_hash: 242b2b1a98ae24e396551d76306a4a4d2c09f7a30a6fdb0967332b44ae8afa56
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-4aff
+    source: docs/instructions/rules/baori/contract.md
+    text: No Ajv instance sets removeAdditional, useDefaults or coerceTypes.
+    text_hash: 77430b6cc6c69b83578be8789807bd4b0430c9602f8120220320b8d3ef1332b6
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-de96
+    source: docs/instructions/rules/baori/contract.md
+    text: Errors are read from the compiled function's .errors right after the call that produced them (never from a shared ajv.errors after ajv.validate), and are copied before any further validation.
+    text_hash: acb4aca9c2eb2212853a70f3d862516b0c7b936210aa2f282297ad3b9298034f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3202
+    source: docs/instructions/rules/baori/contract.md
+    text: generate-types.ts keeps additionalProperties:false in the compile options.
+    text_hash: 46697479dd0fd0c5ae993306bdaa69745640ed238439e8a15a204a7aca8111df
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-151a
+    source: docs/instructions/rules/baori/contract.md
+    text: generate-types.ts passes format:false and leaves formatting of src/types.ts to the project formatter.
+    text_hash: f84485a68693d5c0c2b57d29148e6c88346ac3338182f6a67de58d455bc2c844
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-65de
     source: docs/instructions/rules/baori/framework-surface.md
     text: The public API of `baori` is listed in `packages/baori/api.md`; a change to what the package exports changes that file in the same change.
@@ -1056,8 +1104,8 @@ rules:
         fixtures_passed: true
   - id: RL-71a0
     source: docs/instructions/rules/baori/framework-surface.md
-    text: Wrap every yaml parse of a project file in try/catch and report the parse error with the file name and line and column as a declaration error.
-    text_hash: b755b950f7c3dc5576078807da3254ea065590585e418c1573b19360569a58f5
+    text: Every parseDocument/parse call site turns any throw (including RangeError or stack exhaustion, not only YAMLParseError) into a positioned refusal.
+    text_hash: 9c360299689193acba3c8cfd7ef79476489b8767f2e48024435e108530a1efca
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1066,7 +1114,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T11:43:08.292Z
+        last_validated_at: 2026-11-16T06:24:49.583Z
         fixtures_passed: true
   - id: RL-9a22
     source: docs/instructions/rules/baori/framework-surface.md
@@ -1096,6 +1144,14 @@ rules:
         scope: changed-files
         last_validated_at: 2026-11-12T11:14:02.124Z
         fixtures_passed: true
+  - id: RL-0544
+    source: docs/instructions/rules/baori/framework-surface.md
+    text: No yaml call passes version:'1.1', schema:'yaml-1.1', merge:true, prettyErrors:false or strict:false.
+    text_hash: d108612a75bb1283f474e8a30017b4febd319e378b1a7a6765261824ddefa6f2
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-0abb
     source: docs/instructions/rules/baori/go.md
     text: Code is formatted with `gofumpt` and `goimports`, and passes `go vet` and `golangci-lint` with `errcheck`, `govet`, `staticcheck`, `unused`, `ineffassign`, `gosec`, `errorlint`, `exhaustive`, `nilerr`, `bodyclose`, `noctx`, `gocritic`, `revive`, `gocyclo`, `gocognit`, `funlen`, `nestif`, `lll`, `misspell`, `nolintlint`, `depguard`, `forbidigo`, `nakedret`, `thelper`, `tparallel`, `dupl`, `goconst`, `gochecknoinits`, `gochecknoglobals` and `musttag` enabled.
@@ -1308,8 +1364,8 @@ rules:
         fixtures_passed: true
   - id: RL-f26f
     source: docs/instructions/rules/baori/go.md
-    text: The gate runs `go test -race ./...`.
-    text_hash: ba6373072caf033b324bccb4c1ad41c8858649f9e4b2a034fae254f36c831022
+    text: Every Go package, including the Postgres store, reaches 95% coverage with offline tests, and test:go -race runs before every push and in CI within a 5-minute budget on a developer machine.
+    text_hash: 1e2ba95b986878268bbfa419a57019226f1cf4957e160056c5cd68d4897a1d62
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1318,12 +1374,92 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-03T14:17:41.352Z
+        last_validated_at: 2026-11-16T06:24:50.185Z
         fixtures_passed: true
   - id: RL-fd77
     source: docs/instructions/rules/baori/go.md
     text: A seam only tests need lives in a test file or behind a build tag, so the shipped binary carries none.
     text_hash: 2c9b2278b7de068997e4d1677c2a4ea1cf0d752de6102edb1f1e21e6facc5d5c
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-064b
+    source: docs/instructions/rules/baori/go.md
+    text: Keep github.com/jackc/pgx/v5 at >= v5.13.0 in runtime/go.mod (no downgrade below the release that fixed the Rows.Values panic and the simple-protocol batch SQL injection).
+    text_hash: fa8ed554855fc30807e0214bf09677e1ecb571421b8eb6505f20ff65a7b299b5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-785f
+    source: docs/instructions/rules/baori/go.md
+    text: After pgx.ParseConfig of an environment-supplied URL, reject or override config.DefaultQueryExecMode when it is QueryExecModeSimpleProtocol, so a url parameter can never switch the store or statement executor to the simple protocol.
+    text_hash: adff04a6365bea4dc62d7c02d7f80db1e5df69ba86daaf5b87826a31827b2901
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-5b7b
+    source: docs/instructions/rules/baori/go.md
+    text: Every loop over *sql.Rows (pgx stdlib or sqlite) defers rows.Close() and checks rows.Err() after the loop; the error from rows.Close() is not a substitute for rows.Err().
+    text_hash: be057ff1079e840c6db182baa413e9c61eea6424ea1cc324fca3a9fde2beed14
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-4efa
+    source: docs/instructions/rules/baori/go.md
+    text: All database calls on *sql.DB/*sql.Conn/*sql.Tx use the Context variants (QueryContext, ExecContext, QueryRowContext, BeginTx, PingContext); no bare Query/Exec/QueryRow/Begin/Ping calls in runtime/.
+    text_hash: 013fe00ed6e776e226ddc64b8ed28913445a0de3c152ec631a93ae827e113522
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-4cf8
+    source: docs/instructions/rules/baori/go.md
+    text: The long-lived Postgres store *sql.DB from stdlib.OpenDB sets explicit pool bounds (SetMaxOpenConns, plus SetConnMaxIdleTime/SetConnMaxLifetime) instead of relying on database/sql's unlimited default.
+    text_hash: f6c1cd326daaef89bbb803b995609294901b870975553ca71fcc515367d3c1b5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-c595
+    source: docs/instructions/rules/baori/go.md
+    text: Every sql.Open of the modernc sqlite driver is followed by db.SetMaxOpenConns(n) (n=1 for the writer store).
+    text_hash: 4e34a90cc5d19b17b38208aa153f7b3f4024724b3ff7e0668fdc4964d60c602e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-e722
+    source: docs/instructions/rules/baori/go.md
+    text: Per-connection PRAGMAs (busy_timeout, foreign_keys, journal_mode, synchronous) are set in the DSN via _pragma or the validated shorthand keys, never by a one-off db.ExecContext("PRAGMA ...") on a pooled *sql.DB.
+    text_hash: 6870056650162e6a441176c7111268bebe5adeadc6dbb5244c5dfbb4cfc2f145
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a7f8
+    source: docs/instructions/rules/baori/go.md
+    text: Every modernc sqlite DSN, including read-only inspection opens (mode=ro), sets a busy timeout (_pragma=busy_timeout(N) or _busy_timeout=N).
+    text_hash: 7d8e9886955416f4323cc78cab64d1efd2709c1943329f208351c7d55b6a7e48
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-00da
+    source: docs/instructions/rules/baori/go.md
+    text: Transactions that write to the sqlite store begin IMMEDIATE (DSN _txlock=immediate or explicit BEGIN IMMEDIATE) rather than the default deferred mode.
+    text_hash: 8aed2fb38928497bffe3b2723d6efec1a4ef113a9b8709955368ba241d8cea82
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-2152
+    source: docs/instructions/rules/baori/go.md
+    text: _pragma DSN values are built only from code constants, never from configuration or user input (optionally enforce with sqlite.StrictPragmas(true)).
+    text_hash: 7cb8a3f79e4c988f6b1ea5c7f7d56d825691f99916b95f6178ee26fa9688397d
     verifiability:
       kind: heuristic
     enforced_by: []
@@ -1522,8 +1658,8 @@ rules:
     scripts: []
   - id: RL-bf60
     source: docs/instructions/rules/baori/security-by-default.md
-    text: Fakes mode cannot reach anything. In fakes and replay mode no key is loaded, no connector is activated, only in-process fake systems are reachable, the scratch directory is the only writable path, and the guard refuses every outbound request. A test MUST fail if any fakes-mode path reaches live I/O.
-    text_hash: 3df08e4c9a7b744d13a07cf3ce9095a40dad7b947d7417232831983c41be3846
+    text: Fakes mode cannot reach anything. In fakes and replay mode no key is loaded, no connector is activated, only fake systems are reachable, each running in its own child per call and answering in JSON, the scratch directory is the only writable path, and the guard refuses every outbound request. A test MUST fail if any fakes-mode path reaches live I/O.
+    text_hash: 120cdef5014df19b5d09d64d4f4afbda9789231052f27d7e2359892f31a59fd3
     verifiability:
       kind: unverifiable
       reason: "Runtime behaviour, proved by a test, not a static script: fakes-mode test fails on any live I/O."
@@ -1557,8 +1693,8 @@ rules:
     scripts: []
   - id: RL-ecbf
     source: docs/instructions/rules/baori/security-by-default.md
-    text: Untrusted content stays untrusted. A step that reads an untrusted path produces untrusted output; declassification is explicit (`.trusted()`) and audited.
-    text_hash: 5240478c096b4241519fcdbcbe582f8592ea434eafdc8e10d342827b707329ad
+    text: "Untrusted content stays untrusted. Free-text run input is untrusted unless its field is marked .meta({ trusted: true }); a step that reads an untrusted path produces untrusted output; declassification is explicit (.trusted()) and audited."
+    text_hash: 3bb9d9a74e4fb6133fad6ac678e49797dc4b88cd10d1e76bbb01d5bee142c117
     verifiability:
       kind: unverifiable
       reason: "Runtime behaviour, proved by a test, not a static script: compiler and runtime tests carry the untrusted mark."
@@ -1640,6 +1776,102 @@ rules:
         scope: changed-files
         last_validated_at: 2026-11-12T10:41:51.097Z
         fixtures_passed: true
+  - id: RL-e2be
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: Erasing a person's data removes it from every store before the erase is reported done, and only a caller with an admin key or role may show or erase a subject; every show and erase is audited.
+    text_hash: f9195635db3e0b341e725d955734c70178053a90543c8a82078d6a7fe712573c
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a3fa
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: Stored run input is sealed at rest.
+    text_hash: 08934c5b8a424fd94545626b711ecd8e5abf8af934e2b36b1d1d3b32f03f60c4
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b8d1
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: Every approval runs the full approver role check, in the console, the view and chat; no default name or local identity skips it, and a chat approver is matched by their directory id with the request tenant matching the connection.
+    text_hash: a19f35919d0cdcbba33f461bbc41e87ab37aadca701b4e6146dfc376b78e34df
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-39c2
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: "An OAuth refresh token stays in the guard's store: it is never set in the environment and never sent to a browser; a browser page gets only a short-lived access token on a no-store response."
+    text_hash: 70eba4c6a99d7e542377d2b74eabb1aefeb033e18606bcf6693813a8b6e39419
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3452
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: A webhook signature is an HMAC-SHA256 over the raw unparsed body, compared in constant time; a missing or legacy-only signature header is refused, and every connector enforces replay protection (a signed timestamp window or a seen-delivery-id window).
+    text_hash: da0978ad58163f7b861248145bb155dff688ded779620165cf72660958fc4ff3
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b7b9
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: Every outbound connection (HTTP, SMTP, IMAP, Postgres, model servers, trace collectors) goes through the transport fence with a declared host and port; a live run never reaches the same machine, and a private address only at the exact declared host and port, except a Postgres connection, which may name any host.
+    text_hash: adc296b4411e65f796f34dda901161419534dcd3bcf773422a291f268dc4a969
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-09d7
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: Content capture in traces is off by default, set per agent by captureContent, compiled into the plan, and applies to spans and events alike.
+    text_hash: d93d73fdaa2100e1cab76eed66eebe5126d7c24bf26de619e0b40ee21af4d097
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-544a
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: The sealed read of baori.config.ts gets no environment; a config that reads an environment variable is a build error.
+    text_hash: 9ee8244c482bed5d5c166125f33e6da1081ed4b656d079a0a63564ec5ebee296
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b380
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: When the store is unreachable, a write that might be a repeat is refused with a plain reason until the database answers (fail closed).
+    text_hash: de7dd51dad74321886a322909e13a1311a2085d76ae3cbd0ed4d6bb4d30129b4
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-7228
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: Each write needs its own approval; one approval never covers two writes.
+    text_hash: 0a80b72f4c341100644d121bd9302324d3064958ddaa0231eddfdaeb854922f1
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-64eb
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: "The approval screen shows every outward effect of a write: who receives it or is invited, the fixed From address, and whether a reply is public; the model cannot set the sender."
+    text_hash: 9a37f97ebc47013f617f035ffaabe71fd5025199f7ae5076fd4439fc4f838934
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-42d5
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: Third-party YAML (OpenAPI descriptions read in connectors/openapi/read-spec.ts) is checked against a maximum byte length, and ideally a nesting depth, before parseDocument.
+    text_hash: 75b5a35c54cdd6656ca6b099a30e8f3ac0f4dd00fd02da2a7d97b32d3f52498a
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-0b2d
     source: docs/instructions/rules/baori/testing.md
     text: Coverage is at least 95% for lines, branches and functions in every package. TypeScript runs `node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**'` (Node 22.8 or later); Go runs `go test -race -covermode=atomic -coverprofile` and the gate fails when `go tool cover -func` reports a package below 95%. Generated files, examples, scripts and Go `main()` functions are excluded. By the owner's ruling, `packages/view` gates `src/state`, `src/diagram` and `src/data` only and leaves out `src/components`, `src/hooks` and `src/main.tsx`, which get render tests and the browser walk with no number. The floor never goes down.
@@ -1793,12 +2025,18 @@ rules:
     scripts: []
   - id: RL-9062
     source: docs/instructions/rules/baori/testing.md
-    text: Page tests act through locators (locator.click, fill, press, hover, check) and never through page.click, page.fill, page.type, page.hover, page.press or page.check.
-    text_hash: 01b523807a661ea9d94ab74d11aef6298b6f21bb77bec80d4cc8d78328898dc3
+    text: Tests act and read through Locator methods (locator.click/fill/textContent/getAttribute) and never the selector-taking Page shortcuts page.click, page.fill, page.textContent or page.getAttribute.
+    text_hash: c986a0a3c77fbb930f6324a800cb62ad1c59187813368f697d54f9b4000071f1
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/007-locator-actions.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T12:12:06.135Z
+        fixtures_passed: true
   - id: RL-4f20
     source: docs/instructions/rules/baori/testing.md
     text: Page tests wait with web assertions or locator.waitFor, not page.waitForSelector.
@@ -1806,13 +2044,41 @@ rules:
     verifiability:
       kind: deterministic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/008-no-wait-for-selector.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T12:12:06.702Z
+        fixtures_passed: true
   - id: RL-4803
     source: docs/instructions/rules/baori/testing.md
     text: Page tests read the DOM through locator.evaluate or locator.evaluateAll, not page.$eval or page.$$eval.
     text_hash: 1b2a27e52a587be34573bea7f7d0de30adff1f5296adafff8d7894e8716f5b34
     verifiability:
       kind: deterministic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/testing/009-locator-evaluate.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T12:12:07.259Z
+        fixtures_passed: true
+  - id: RL-bb34
+    source: docs/instructions/rules/baori/testing.md
+    text: A new locator in packages/view/test targets the page by role and accessible name (getByRole, getByLabel) or an explicit data- attribute, never by a CSS class or id selector such as locator('.approve').
+    text_hash: f040d1e46c4364f7cf7bfb39672d16baef5753a0311e9ebd2e4aa7449e9f1ed6
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-5cf5
+    source: docs/instructions/rules/baori/testing.md
+    text: The shared page opener in packages/view/test/page-support.ts records a Playwright trace (context.tracing.start with screenshots and snapshots) and keeps it only when the test fails.
+    text_hash: c15bd54f1c5fc1f1edce54b4b47cd33baacd9fdf588458bbd6e998941fd5330b
+    verifiability:
+      kind: heuristic
     enforced_by: []
     scripts: []
   - id: RL-1fea
@@ -2171,8 +2437,8 @@ rules:
         fixtures_passed: true
   - id: RL-8d62
     source: docs/instructions/rules/baori/typescript.md
-    text: knip.json uses project and entry patterns to bound analysis and keeps ignore only for generated files such as packages/contract/src/types.ts.
-    text_hash: 411a9e345b1f62f8bac0e60c733dddf6351b24437cd10d77f024735ed58619d9
+    text: knip.json uses no `ignore` patterns; generated or fixture files use ignoreFiles/ignoreIssues or narrower entry/project patterns instead.
+    text_hash: 9ad5c70b8d428adeb33aadc9cd6639aa842e58f534272a7116c9e93477bf8ed8
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -2181,7 +2447,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T11:31:34.608Z
+        last_validated_at: 2026-11-16T06:24:50.710Z
         fixtures_passed: true
   - id: RL-de6b
     source: docs/instructions/rules/baori/typescript.md
@@ -2211,6 +2477,102 @@ rules:
         scope: changed-files
         last_validated_at: 2026-11-12T10:41:54.934Z
         fixtures_passed: true
+  - id: RL-9f11
+    source: docs/instructions/rules/baori/typescript.md
+    text: "The lint run fails on any react-hooks finding: either the root lint script passes --max-warnings 0 or eslint.config.js raises react-hooks/exhaustive-deps, react-hooks/incompatible-library and react-hooks/unsupported-syntax to error."
+    text_hash: d95c435ddedfc8d11431a53a86227670ed0858edc81ffcf86083efea6f827e0d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b886
+    source: docs/instructions/rules/baori/typescript.md
+    text: 'tsconfig.base.json (and packages/baori/tsconfig.starter.json) set "erasableSyntaxOnly": true, so no enum, runtime namespace, parameter property or import=/export= assignment compiles.'
+    text_hash: aadc03d9e68eeacd833eae5d0a35662d107b600b823f224d94ef8ed71ccbb9c8
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a1f8
+    source: docs/instructions/rules/baori/typescript.md
+    text: 'tsconfig.base.json and tsconfig.starter.json set "noUncheckedSideEffectImports": true.'
+    text_hash: adc86c6c255c6d295a3b7473ad4c71ac5e19bcaa4951865ca88b60804c70e6ae
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-d6f7
+    source: docs/instructions/rules/baori/typescript.md
+    text: tsconfig target/lib track the Node engine floor (at least ES2023 as --module node20 implies, or esnext as Node's docs and nodenext imply) rather than ES2022 while engines.node is >=25.
+    text_hash: 480e3d7ca7f5f1c4f372bdebdb91358896f67e2cf20ceea8f2765660a4a81312
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-31c9
+    source: docs/instructions/rules/baori/typescript.md
+    text: Published library packages (packages/contract, packages/baori) compile cleanly under --isolatedDeclarations (explicit types on every export).
+    text_hash: 448db73c1ebfe00ed21b8ef505074bc15cfc56715673437516580f83628e620b
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a1b3
+    source: docs/instructions/rules/baori/typescript.md
+    text: 'tsconfig.base.json sets "libReplacement": false unless a @typescript/lib-* replacement package is used.'
+    text_hash: 1e937b67540d180a2455e1ca4762092aca041963cf068338db6eb80d4a68c7e6
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-53ff
+    source: docs/instructions/rules/baori/typescript.md
+    text: eslint.config.js builds the config with ESLint core's defineConfig(), never the deprecated tseslint.config().
+    text_hash: f8e88d793a848536663d3682ea2584c52ce60085ae36cda0a03cca89982ed326
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-aaef
+    source: docs/instructions/rules/baori/typescript.md
+    text: No ESLint config or script relies on options removed or changed in v10 (v10_config_lookup_from_file flag, ESLINT_USE_FLAT_CONFIG=false, radix 'as-needed', LegacyESLint/FlatESLint).
+    text_hash: 8912632801445ea7709d6165ce1861e44baaabc2510bdeed770f41e3d3e6d5b8
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b059
+    source: docs/instructions/rules/baori/typescript.md
+    text: prettier is pinned to an exact version in package.json (no ^ or ~ range).
+    text_hash: c0541477ede6a0a9701483949186d5888365a40805f682d41f1973d344a0dd6e
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-b93f
+    source: docs/instructions/rules/baori/typescript.md
+    text: format:check runs `prettier . --check` (with .prettierignore listing exclusions) instead of only **/*.{ts,tsx,js,mjs}.
+    text_hash: 05b00aebda4fd597e6c4e6d7bd9db378773a9e15365a3fe82cc03aab37f2c1f5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3bd7
+    source: docs/instructions/rules/baori/typescript.md
+    text: 'knip.json sets "treatConfigHintsAsErrors": true so stale or redundant entry/project/ignore settings fail the run.'
+    text_hash: 5dfc0562372376387483eb01a205ca7bd3c6c51e61106bf241466c14d8bf2cb1
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-60a1
+    source: docs/instructions/rules/baori/typescript.md
+    text: Every package.json script that runs a .ts file goes through tsx (not bare node) while relative imports use .js specifiers; switching to Node's native type stripping needs .ts-extension imports plus rewriteRelativeImportExtensions first.
+    text_hash: 276147c25a8c85ea9997848c23f20ecbf7639e85b7b875e4ac9dcba04d4e23fe
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-8b44
     source: docs/instructions/rules/baori/writing.md
     text: MUST NOT write an issue or pull request number (`#123`) in code, tests or docs; that history lives in git and the tracker.
@@ -3086,6 +3448,14 @@ rules:
         scope: whole-tree
         last_validated_at: 2026-11-03T14:19:39.679Z
         fixtures_passed: true
+  - id: RL-e9be
+    source: docs/instructions/rules/coding/stacks/_shared/git.md
+    text: The root .gitignore ignores *.local (so .env.local and .env.*.local files cannot be committed), not only .env.
+    text_hash: 4015f90ce761b99b7acf4b3f4e444e463744928d5712a6aa347104f819d552f5
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-91d1
     source: docs/instructions/rules/coding/stacks/node-library/conventions.md
     text: Export everything intentionally via `src/index.ts` (or `src/index.js`). Do not rely on consumers importing internal paths.
@@ -4184,6 +4554,62 @@ rules:
       reason: Editorial judgement for written content.
     enforced_by: []
     scripts: []
+  - id: RL-8eb6
+    source: docs/instructions/rules/project/connectors.md
+    text: First-party connector documentation lives in the Connectors module.
+    text_hash: f73ac1fb11a74ac9149e6cbef8505864d70e9f6859a91700f9a4cb903124b7cf
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-61a2
+    source: docs/instructions/rules/project/connectors.md
+    text: Disconnecting a connector calls the vendor's own token revoke; a failed revoke still clears the local sign-in and says so.
+    text_hash: e35f7f125cd5a6a242204a21ee08dd24cde81635a645156f9e156f336532b9e0
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-90c0
+    source: docs/instructions/rules/project/connectors.md
+    text: A stuck payment or refund write is re-sent once with the same idempotency reference, then parked for a person if that also fails.
+    text_hash: 72a4c677b66c79b19e87503d9ca9cf0f05103b2a6ac610f337786f0d0215246d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-a63e
+    source: docs/instructions/rules/project/connectors.md
+    text: A sign-in is refused when the vendor grants fewer permissions than the connection asked for.
+    text_hash: bb65afa7d0271c916c3002a6188d1ef098e08b7497d4f573a6cd7e758ebb93ed
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-3cad
+    source: docs/instructions/rules/project/connectors.md
+    text: Each connector uses its own OAuth client keys, named after the connector, never another connector's.
+    text_hash: b9c371d08859c08d8e35d69d2039342ff89c35096d808de1ed1b40f0158bb494
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-9837
+    source: docs/instructions/rules/project/connectors.md
+    text: A mail connection requires TLS, implicit or a completed STARTTLS upgrade with certificate checks, and sends credentials only over TLS.
+    text_hash: 580e3c33045bc5530002878561de5bfb7cbecd402dec01a60f8cb2232175b4ff
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-db9b
+    source: docs/instructions/rules/project/models.md
+    text: Every model the platform prices is pinned with a dated price; a run with no reported usage or no dated price shows cost unknown with its reason, and zero only when it called no model.
+    text_hash: ccddb5de347291a093d49f64da3cc0e96be8fba69e73ae6d9a88bc0e9d85cfad
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-d010
     source: docs/instructions/rules/project/standard-schema.md
     text: Convert a schema that checks values a step, agent or tool receives with ~standard.jsonSchema.input, and use jsonSchema.output only for schemas that describe values it produces.
@@ -4300,6 +4726,78 @@ rules:
         scope: changed-files
         last_validated_at: 2026-11-12T10:41:53.864Z
         fixtures_passed: true
+  - id: RL-504f
+    source: docs/instructions/rules/project/standard-schema.md
+    text: packages/baori/package.json declares @standard-schema/spec at ^1.1.0 or higher, because the code imports StandardJSONSchemaV1, which first shipped in 1.1.0.
+    text_hash: 0231ea22643701afcb19a928369f0af3feb2f59ec3b42c4bb3f3f79d50f97805
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-6b48
+    source: docs/instructions/rules/project/standard-schema.md
+    text: Object schemas assigned to an input property use z.strictObject (or z.looseObject when deliberately open), not z.object.
+    text_hash: 69516c968028d8c7bcc2b5e79a85b8d1b2d63f6ef74cf0d811a9be1e1257a30f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-6723
+    source: docs/instructions/rules/project/standard-schema.md
+    text: "No Zod 3 legacy API appears in code: .strict(), .passthrough(), .merge(), z.nativeEnum, z.string().email()/.uuid()/.url() and other method formats, ZodError .format()/.flatten(), single-argument z.record, and the message/invalid_type_error/required_error/errorMap params (use error)."
+    text_hash: 63d89cc6956918edaa0887a211126f37bca891135e351d0990a3a91effa7be63
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-296b
+    source: docs/instructions/rules/project/standard-schema.md
+    text: Custom error functions (the error param or z.config locale maps) are pure and have no side effects such as logging, counting or mutating state.
+    text_hash: 17ae8f193bb99129b2a658d103a5dc7594f53d1414dc03ebdfde6c192fae2ba3
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-219d
+    source: docs/instructions/rules/project/store.md
+    text: A confirmed action is written durably to the store before the guard reports it; other progress may be written in batches.
+    text_hash: 69d8fc0d084bd46416b8b7c0565c4b486462628d28b1583b0f8d84120ba0ba46
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-9d1b
+    source: docs/instructions/rules/project/store.md
+    text: The guard backs up its local store file before each schema upgrade, and an older guard refuses to start on a newer store file.
+    text_hash: 536e2f1c25d8a413eac7184b7240409034a277a4d5f09357f6c5d34ea3f7da20
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-50ec
+    source: docs/instructions/rules/project/store.md
+    text: A data backfill after an upgrade runs in the background in batches, resumes after a restart, and marks results incomplete until it finishes.
+    text_hash: 9773ab90249f737d1a7065226f757380782363d8d177af34aed810835aa74811
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-8a93
+    source: docs/instructions/rules/project/tooling.md
+    text: Git hooks live in the tracked .githooks folder that git is pointed at, and a push stops when lefthook is missing.
+    text_hash: 2bcc0c56f3c36f42ae2cbac481728d0d22f65578e43b982e067d5efb6f724dfe
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
+  - id: RL-51a9
+    source: docs/instructions/rules/project/tooling.md
+    text: lefthook.yml declares min_version at the 2.x release whose behaviour it relies on (for example 2.2.2).
+    text_hash: 31357ef8906edde2e19f7ea1c37f7f0e9005cce88cf0a79b37a8a33c0af36ece
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts: []
   - id: RL-771d
     source: docs/instructions/rules/react/accessibility.md
     text: "Interactive means a button or a link, never a div with `onClick`. No script checks this: it is read and followed in review."
@@ -4328,7 +4826,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T22:28:33.383Z
+        last_validated_at: 2026-11-16T07:10:32.920Z
         fixtures_passed: true
   - id: RL-d85d
     source: docs/instructions/rules/react/accessibility.md
@@ -4338,6 +4836,34 @@ rules:
       kind: deterministic
     enforced_by: []
     scripts: []
+  - id: RL-4d9f
+    source: docs/instructions/rules/react/accessibility.md
+    text: AXE_TAGS in packages/view/test/walk-support.ts (and the RL-1642 test and script that pin it) includes wcag21a alongside wcag2a, wcag2aa, wcag21aa, wcag22aa and best-practice. Enforced by `.paqad/scripts/rules/react/accessibility/003-axe-tags-hold-wcag21a.mjs`.
+    text_hash: 839caed97f80d50f6142037978279dfdcf04a4875f5309880356fe527e007a7f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/accessibility/003-axe-tags-hold-wcag21a.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T13:39:35.834Z
+        fixtures_passed: true
+  - id: RL-a837
+    source: docs/instructions/rules/react/accessibility.md
+    text: "No axe.run call in packages/view/test turns a rule off with rules: { id: { enabled: false } } or narrows the context with exclude unless an owner ruling is cited beside it. Enforced by `.paqad/scripts/rules/react/accessibility/004-axe-run-keeps-every-rule.mjs`."
+    text_hash: 8fede4c70c19c67a1f8b0a6dd3eddc6cc916d6d9225106afb66adb9e8265fc8f
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/accessibility/004-axe-run-keeps-every-rule.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T13:39:36.442Z
+        fixtures_passed: true
   - id: RL-a9a0
     source: docs/instructions/rules/react/components.md
     text: "A component is a function component, never a class. No script checks this: it is read and followed in review."
@@ -4462,6 +4988,34 @@ rules:
         scope: changed-files
         last_validated_at: 2026-11-12T22:28:36.050Z
         fixtures_passed: true
+  - id: RL-d29d
+    source: docs/instructions/rules/react/components.md
+    text: A <form> in packages/view/src submits through a function passed to its action prop (with useActionState or useFormStatus for pending state), not an onSubmit handler that calls event.preventDefault(). Enforced by `.paqad/scripts/rules/react/components/008-form-submits-through-action.mjs`.
+    text_hash: ef63b68fad02b56b338d3c22643740efacb998f6463cb422d9bf4ecb2e0df16d
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/components/008-form-submits-through-action.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T13:28:40.617Z
+        fixtures_passed: true
+  - id: RL-d78a
+    source: docs/instructions/rules/react/components.md
+    text: No file in packages/view/src imports or calls forwardRef; a component that takes a ref reads ref as an ordinary prop. Enforced by `.paqad/scripts/rules/react/components/007-no-forward-ref.mjs`.
+    text_hash: d2d136b737cd278ca80727194db6a938bdf3ddbd488186b54bd8035c9e77b627
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/components/007-no-forward-ref.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T13:28:40.016Z
+        fixtures_passed: true
   - id: RL-4af6
     source: docs/instructions/rules/react/dependencies.md
     text: "The view's runtime dependencies are react, react-dom and @dagrejs/dagre, pinned exact. Internal `@baori/*` packages sit outside this third-party list. `devDependencies` hold only the build tools esbuild, typescript, tsx and the `@types` of node, react and react-dom, at any version of that package itself, and vite, playwright and axe-core, each pinned exact, never an npm alias or a url. `overrides` and `resolutions` are read in `packages/view/package.json` and the root `package.json`: one naming react, react-dom or @dagrejs/dagre, at any depth, is a finding, because npm's documentation says it honours overrides at the root, so one there can change what a pinned name installs. Today's root manifest has neither field. Open routes, left to review: an override of any other name, `pnpm.overrides`, and a package in the root manifest's own dependency fields, seen only when the view imports it. Enforced by `.paqad/scripts/rules/react/dependencies/001-allowlist-and-pins.mjs`."
@@ -4547,6 +5101,34 @@ rules:
         runtime: node
         scope: changed-files
         last_validated_at: 2026-11-12T22:28:38.120Z
+        fixtures_passed: true
+  - id: RL-fc5e
+    source: docs/instructions/rules/react/dependencies.md
+    text: "Any Vite config or CLI flag for the view uses Vite 8 names (build.rolldownOptions, oxc, default Oxc/Lightning CSS minifiers) and never build.rollupOptions, esbuild options, build.minify: 'esbuild' or build.cssMinify: 'esbuild'. Enforced by `.paqad/scripts/rules/react/dependencies/006-vite8-option-names.mjs`."
+    text_hash: ffbfb9ee573a2361f0f81578b2e1d93ba7b0dabd87cf4daf6b2a087e4fcf4ddd
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/dependencies/006-vite8-option-names.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T13:42:33.090Z
+        fixtures_passed: true
+  - id: RL-d3d8
+    source: docs/instructions/rules/react/dependencies.md
+    text: Only packages/view/src/diagram/layout.ts converts dagre's node x/y (the node centre) to a top-left corner; no other file reads graph.node(...).x or .y directly. Enforced by `.paqad/scripts/rules/react/dependencies/007-dagre-centre-in-layout-only.mjs`.
+    text_hash: 55b9c8241cb05ba06d63fb514d7837079009adb390250463463d76148cd2d043
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/react/dependencies/007-dagre-centre-in-layout-only.mjs
+        kind: heuristic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-11-16T13:42:33.623Z
         fixtures_passed: true
   - id: RL-f2d7
     source: docs/instructions/rules/react/motion.md

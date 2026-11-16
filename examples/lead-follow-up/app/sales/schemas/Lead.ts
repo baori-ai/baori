@@ -1,6 +1,9 @@
 import { z } from 'zod'
 
-/** The HubSpot contact.creation event a signed delivery starts this run for: the contact it names. */
+/**
+ * The HubSpot contact.creation event a signed delivery starts this run for: the contact it names.
+ * Open on purpose (looseObject): HubSpot adds fields to its events, and only these two are read.
+ */
 const ContactEvent = z.looseObject({
   objectId: z.number().int(),
   occurredAt: z.number().int().optional(),

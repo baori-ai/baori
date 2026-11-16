@@ -56,5 +56,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner chose doctor plus every failed run naming the lapsed sign-in with its address"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Connector-specific behaviour.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

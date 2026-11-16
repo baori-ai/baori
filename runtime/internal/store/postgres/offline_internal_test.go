@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -100,14 +101,15 @@ func TestAC36OfflineAFreshServerIsMigratedThroughEveryStepAndSearchesByMeaning(t
 	}
 	all := strings.Join(s.ran, "\n")
 	for _, want := range []string{
-		"CREATE TABLE runs", "CREATE TABLE memory_records", "CREATE TABLE knowledge_passages",
-		"CREATE TABLE buckets", `"extensions".vector`, "VALUES ($1)",
+		"CREATE TABLE IF NOT EXISTS runs", "CREATE TABLE IF NOT EXISTS memory_records",
+		"CREATE TABLE IF NOT EXISTS knowledge_passages", "CREATE TABLE IF NOT EXISTS buckets", `"extensions".vector`,
+		"VALUES ($1)", "ALTER TABLE runs ADD COLUMN IF NOT EXISTS agent TEXT",
 	} {
 		if !strings.Contains(all, want) {
 			t.Errorf("the server never ran %s", want)
 		}
 	}
-	opened, err := openWith(context.Background(), "orders-db", offlineURL, to(s))
+	opened, err := openWith(context.Background(), "orders-db", offlineURL, to(s), DefaultPool())
 	if err != nil || opened.Connection() != "orders-db" {
 		t.Fatalf("opening again gave %v", err)
 	}
@@ -123,10 +125,10 @@ func TestAC36OfflineAServerWithoutTheVectorExtensionSearchesByWordsAndSaysWhy(t 
 
 func TestAC36OfflineAServerThatRefusesAMigrationOrIsAheadIsRefusedNamingOnlyTheConnection(t *testing.T) {
 	for name, s := range map[string]*server{
-		"refused": {refuse: "CREATE TABLE knowledge_sets"},
+		"refused": {refuse: "CREATE TABLE IF NOT EXISTS knowledge_sets"},
 		"ahead":   {version: int64(len(steps()) + 1)},
 	} {
-		_, err := openWith(context.Background(), "orders-db", offlineURL, to(s))
+		_, err := openWith(context.Background(), "orders-db", offlineURL, to(s), DefaultPool())
 		if err == nil || !strings.Contains(err.Error(), "orders-db") || strings.Contains(err.Error(), "db.example") {
 			t.Errorf("a %s migration gave %v", name, err)
 		}
@@ -140,5 +142,72 @@ func TestAC36OfflineWordsAreMatchedByTheirStartAndRanked(t *testing.T) {
 	}
 	if !strings.Contains(w.Query, "ts_rank") {
 		t.Fatal("the words are not ranked")
+	}
+}
+
+func TestAC3AStoreURLAskingForTheSimpleQueryModeFailsStartNamingTheSetting(t *testing.T) {
+	dialled := false
+	dial := func(config pgx.ConnConfig) *sql.DB {
+		dialled = true
+		if config.DefaultQueryExecMode == pgx.QueryExecModeSimpleProtocol {
+			t.Fatal("a simple query mode url was dialled")
+		}
+		return sql.OpenDB(&server{})
+	}
+	simple := offlineURL + "&default_query_exec_mode=simple_protocol"
+	_, err := openWith(context.Background(), "orders-db", simple, dial, DefaultPool())
+	if !errors.Is(err, ErrSimpleProtocol) || !strings.Contains(err.Error(), QueryModeSetting) ||
+		!strings.Contains(err.Error(), "orders-db") || strings.Contains(err.Error(), "db.example") || dialled {
+		t.Fatalf("a simple query mode url gave %v", err)
+	}
+	opened, err := openWith(context.Background(), "orders-db", offlineURL, dial, DefaultPool())
+	if err != nil || !dialled {
+		t.Fatalf("a plain url gave %v", err)
+	}
+	_ = opened.Close()
+}
+
+func TestAC4ThePoolUsesItsDefaultsTheOperatorsSettingsAndRefusesAnInvalidOneByName(t *testing.T) {
+	none := func(string) string { return "" }
+	if pool, err := PoolFrom(none); err != nil || pool != DefaultPool() {
+		t.Fatalf("no settings gave %+v, %v", pool, err)
+	}
+	set := map[string]string{
+		MaxOpenConnsSetting: "4", MaxIdleConnsSetting: "2", ConnMaxLifetimeSetting: "1h", ConnMaxIdleTimeSetting: "90s",
+	}
+	pool, err := PoolFrom(func(key string) string { return set[key] })
+	want := Pool{MaxOpenConns: 4, MaxIdleConns: 2, ConnMaxLifetime: time.Hour, ConnMaxIdleTime: 90 * time.Second}
+	if err != nil || pool != want {
+		t.Fatalf("operator settings gave %+v, %v", pool, err)
+	}
+	for setting, value := range map[string]string{
+		MaxOpenConnsSetting: "many", MaxIdleConnsSetting: "0", ConnMaxLifetimeSetting: "soon", ConnMaxIdleTimeSetting: "-1s",
+	} {
+		_, err := PoolFrom(func(key string) string {
+			if key == setting {
+				return value
+			}
+			return ""
+		})
+		if err == nil || !strings.Contains(err.Error(), setting) {
+			t.Fatalf("%s=%s gave %v", setting, value, err)
+		}
+	}
+}
+
+func TestAC4TheStoreHandleCarriesThePoolLimits(t *testing.T) {
+	want := Pool{MaxOpenConns: 4, MaxIdleConns: 2, ConnMaxLifetime: time.Hour, ConnMaxIdleTime: 90 * time.Second}
+	var db *sql.DB
+	dial := func(pgx.ConnConfig) *sql.DB {
+		db = sql.OpenDB(&server{})
+		return db
+	}
+	opened, err := openWith(context.Background(), "orders-db", offlineURL, dial, want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = opened.Close() }()
+	if got := db.Stats().MaxOpenConnections; got != want.MaxOpenConns {
+		t.Fatalf("the store handle allows %d open connections", got)
 	}
 }
