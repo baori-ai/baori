@@ -116,4 +116,10 @@ function group(options: GroupOptions, body: () => void): EntryHandle {
  * set as entry.schedule(Policies).daily().at(3); entry.group({ prefix, by,
  * rateLimit, burst }, () => { ... }) shares its settings with every way its body registers.
  */
-export const entry = Object.assign(ways, { http, mcp, webhook, schedule, group })
+export const entry: typeof ways & {
+  http: typeof http
+  mcp: typeof mcp
+  webhook: typeof webhook
+  schedule: typeof schedule
+  group: typeof group
+} = Object.assign(ways, { http, mcp, webhook, schedule, group })

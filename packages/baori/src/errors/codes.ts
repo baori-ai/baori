@@ -1,4 +1,5 @@
 import { approverCodes } from './config/approvers.js'
+import { configCodes } from './config/codes.js'
 import { storeCodes } from './config/store.js'
 import { webhookCodes } from './config/webhooks.js'
 import { connectorCodes } from './connectors/codes.js'
@@ -55,13 +56,11 @@ export const declarationCodes = [
   'denied',
 ] as const
 
-/** Every entry of the framework error catalog, one per sentence. */
-export const catalogCodes = [
-  ...declarationCodes,
-  'evaluator-stopped',
-  'invalid-plan',
-  'misplaced-fakes',
-  ...workerCodes,
+/** The catalog entries that checking a built plan raises. */
+const planCodes = ['evaluator-stopped', 'invalid-plan', 'misplaced-fakes'] as const
+
+/** The catalog entries that fakes, the commands and entries raise. */
+const commandCodes = [
   'fake-nameless-class',
   'fake-function-from-test',
   'fake-after-worker-start',
@@ -101,44 +100,28 @@ export const catalogCodes = [
   'entry-reserved-path',
   'entry-schedule-input',
   'entry-open-route-target',
+] as const
+
+/** Every entry of the framework error catalog, one per sentence. */
+export const catalogCodes: readonly [
+  ...typeof declarationCodes,
+  ...typeof planCodes,
+  ...typeof workerCodes,
+  ...typeof commandCodes,
+  ...typeof webhookCodes,
+  ...typeof configCodes,
+  ...typeof connectorCodes,
+  ...typeof memoryCodes,
+  ...typeof approverCodes,
+  ...typeof storeCodes,
+  ...typeof keyCodes,
+] = [
+  ...declarationCodes,
+  ...planCodes,
+  ...workerCodes,
+  ...commandCodes,
   ...webhookCodes,
-  'env-outside-config',
-  'env-bad-key',
-  'config-file-failed',
-  'connection-bad-name',
-  'connection-unknown-driver',
-  'connection-bad-setting',
-  'connection-no-hosts',
-  'connection-bad-host',
-  'connection-tools-list',
-  'connections-both-forms',
-  'connection-duplicate',
-  'connection-file-shape',
-  'connection-misplaced',
-  'connections-in-config',
-  'config-reads-env',
-  'config-not-data',
-  'env-not-ignored',
-  'doctor-no-build',
-  'doctor-bad-file',
-  'connection-not-granted',
-  'connection-undeclared',
-  'connection-call',
-  'connection-unreachable',
-  'model-unanswered',
-  'model-unknown-driver',
-  'model-undeclared-id',
-  'model-unpriced',
-  'model-connection',
-  'model-currency',
-  'embedding-undeclared',
-  'shaping-unknown-list',
-  'prompt-missing',
-  'models-outside-file',
-  'dev-live-grey',
-  'dev-live-no-models',
-  'connection-bad-address',
-  'connection-insecure-address',
+  ...configCodes,
   ...connectorCodes,
   ...memoryCodes,
   ...approverCodes,

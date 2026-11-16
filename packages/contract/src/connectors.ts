@@ -13,7 +13,12 @@ export type {
 } from './types.js'
 
 /** The raw JSON Schemas of the connector documents. */
-export const toolSchemas = {
+export const toolSchemas: {
+  readonly tools: Record<string, unknown>
+  readonly pinned: Record<string, unknown>
+  readonly recorded: Record<string, unknown>
+  readonly connector: Record<string, unknown>
+} = {
   tools: loadSchema('tools.json'),
   pinned: loadSchema('pinned.json'),
   recorded: loadSchema('recorded.json'),

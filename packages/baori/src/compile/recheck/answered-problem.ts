@@ -13,7 +13,7 @@ const printable = (char: string): boolean => {
 }
 
 /** A message from the child as the build may print it: no control characters, and capped. */
-export function cleaned(message: string, longest = longestMessage): string {
+export function cleaned(message: string, longest: number = longestMessage): string {
   const plain = Array.from(message).filter(printable).join('')
   return plain.length > longest ? `${plain.slice(0, longest)}...` : plain
 }

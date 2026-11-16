@@ -30,7 +30,7 @@ export function newAjv(options: Options = {}): Ajv2020 {
 const ajv = newAjv()
 
 /** The plan schema, added first because the other schemas refer to its definitions. */
-export const planSchema = loadSchema('plan.json')
+export const planSchema: Record<string, unknown> = loadSchema('plan.json')
 ajv.addSchema(planSchema)
 
 /** Compiles one schema of the contract. */
