@@ -53,6 +53,10 @@
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-perspective": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/connector-intercom": {
       "entry": ["test/*.test.js"],
       "project": ["*.js", "test/*.js"]

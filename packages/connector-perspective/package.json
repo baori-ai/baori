@@ -1,0 +1,109 @@
+{
+  "name": "@baori/connector-perspective",
+  "version": "0.1.0",
+  "description": "The Perspective connector for Baori: its one contact read tool, its key, its scope, its unsigned lead notices and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "perspective",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "hint",
+      "fetch": "get-contact",
+      "deliveryId": {
+        "field": "contactId"
+      }
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "PERSPECTIVE_TOKEN"
+    ],
+    "hosts": [
+      "api.perspective.co"
+    ],
+    "scopes": [
+      "crm:read"
+    ],
+    "version": "v1",
+    "encoding": "json",
+    "signIn": {
+      "kind": "key",
+      "header": "x-perspective-api-key"
+    },
+    "tools": {
+      "get-contact": {
+        "operation": "get-contact",
+        "access": "read",
+        "scopes": [
+          "crm:read"
+        ],
+        "fields": {
+          "address": "personal",
+          "birthday": "personal",
+          "city": "personal",
+          "contactId": "internal",
+          "country": "personal",
+          "data": "personal",
+          "email": "personal",
+          "firstName": "personal",
+          "funnelId": "internal",
+          "houseNumber": "personal",
+          "id": "internal",
+          "lastName": "personal",
+          "meta": "internal",
+          "name": "personal",
+          "phone": "personal",
+          "postalCode": "personal",
+          "properties": "personal",
+          "ps_converted_at": "internal",
+          "ps_email_verified": "internal",
+          "ps_embed": "internal",
+          "ps_end_slug": "internal",
+          "ps_first_seen_at": "internal",
+          "ps_last_seen_at": "internal",
+          "ps_source": "internal",
+          "ps_start_slug": "internal",
+          "ps_timezone": "internal",
+          "state": "personal",
+          "status": "public",
+          "street": "personal",
+          "utmParams": "internal",
+          "website": "personal"
+        }
+      }
+    }
+  }
+}
