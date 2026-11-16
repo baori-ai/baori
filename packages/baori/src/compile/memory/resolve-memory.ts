@@ -113,7 +113,7 @@ export function resolveMemory(request: Request): Resolved {
     packageName: (memory.constructor as typeof Memory).packageName,
   })
   checkGranted(request, name, line.node.verb ?? 'recall')
-  const shape = convertSchema(memory.shape, { cls, property: 'shape' })
+  const shape = convertSchema(memory.shape, { cls, property: 'shape' }, 'output')
   const subject = subjectOf(request, memory, name)
   const parts = partsOf(request, shape)
   const ownDays = wholeNumber(cls, 'keepDays', memory.keepDays)

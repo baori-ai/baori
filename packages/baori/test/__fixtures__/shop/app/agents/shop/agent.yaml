@@ -6,6 +6,7 @@ connections: [pay:read, pay:write, shop:read]
 
 tools:
   find-order: read
+  tag-order: read
   find-person:
     access: read
     hosts: [api.shop.example]
@@ -32,6 +33,7 @@ tools:
 steps:
   sort-ticket: cheap
   guess: {}
+  sort: {}
   write-note: { model: strong, skill: notes@1.0.0, prompt: prompts/note.md }
 agents: [assist, risky-assist, broken-assist, rich-assist, roamer]
 approvals:

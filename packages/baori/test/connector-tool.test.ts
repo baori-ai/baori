@@ -53,8 +53,8 @@ void test('the schemas of a connector tool validate by the contract and convert 
   const refused = await standard.validate({})
   assert.match(String(refused.issues?.[0]?.message), /query/)
   const owner = { cls: 'Search', property: 'input' }
-  assert.deepEqual(convertSchema(input, owner), search.inputSchema)
-  assert.deepEqual(convertSchema(output, owner), search.outputSchema)
+  assert.deepEqual(convertSchema(input, owner, 'input'), search.inputSchema)
+  assert.deepEqual(convertSchema(output, owner, 'output'), search.outputSchema)
 })
 
 void test('a name the table does not hold is a sentence naming the connection and the build', async () => {
