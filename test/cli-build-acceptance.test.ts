@@ -156,14 +156,21 @@ void test('AC-25: with no dist, the bin says to build and exits 1 with no stack'
   rmSync(lonely, { recursive: true, force: true })
 })
 
-const pins: readonly [string, string][] = [
+/**
+ * The pinned digests: events.jsonl over its bytes, which Prettier does not read, and plan.json over its JSON written
+ * compact, since Prettier lays the file out and format:check holds it to that layout. A changed key, value or order
+ * still changes the digest.
+ */
+const pins: readonly [string, string, (text: string) => string][] = [
   [
     'packages/contract/examples/refund/events.jsonl',
     '8132530cdd166253b2a31db8020121b787ea7e31b8771d9105b07c1169d0d2c8',
+    (text) => text,
   ],
   [
     'packages/contract/examples/refund/plan.json',
-    '3d640ec77526ba149d19b07113f5eff25a9f717084b6daff8dd1674726900fc4',
+    '764e750af2484780ef082ffb1e0fef58b5f5a643820dfc364f2771b36b48c419',
+    (text) => JSON.stringify(JSON.parse(text)),
   ],
 ]
 
@@ -176,10 +183,10 @@ function assertEngineTestPasses(name: string): void {
   assert.match(go.stdout, /^ok\s/m)
 }
 
-void test('AC-31: the refund stream and plan are byte-unchanged, and the stream test passes', () => {
-  for (const [file, hash] of pins) {
+void test('AC-31: the refund stream and plan are unchanged, and the stream test passes', () => {
+  for (const [file, hash, read] of pins) {
     const made = createHash('sha256')
-      .update(readFileSync(join(repo, file)))
+      .update(read(readFileSync(join(repo, file), 'utf8')))
       .digest('hex')
     assert.equal(made, hash, file)
   }

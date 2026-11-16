@@ -44,7 +44,7 @@ function ending(child: ChildProcess, settle: (failure?: Error) => void) {
 export function untilReady(
   child: ChildProcess,
   start: StartMessage,
-  heardWithin = heardWithinMs,
+  heardWithin: number = heardWithinMs,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const { parts, finish, failed } = ending(child, (failure) => {

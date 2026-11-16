@@ -51,12 +51,12 @@ The package declares the events HubSpot sends, so an agent subscribes to one by 
 entry.webhook('hubspot-leads', FollowUp).signedWith('hubspot').on('contact.creation')
 ```
 
-| Event | What happened |
-| --- | --- |
-| `contact.creation` | A contact was created. |
+| Event                    | What happened                    |
+| ------------------------ | -------------------------------- |
+| `contact.creation`       | A contact was created.           |
 | `contact.propertyChange` | A property of a contact changed. |
-| `deal.creation` | A deal was created. |
-| `deal.propertyChange` | A property of a deal changed. |
+| `deal.creation`          | A deal was created.              |
+| `deal.propertyChange`    | A property of a deal changed.    |
 
 The type is read from `subscriptionType`, the event's own id from `eventId` and when it happened from `occurredAt` in milliseconds. HubSpot batches up to 100 events in one delivery; each starts its own run with `{ event, occurredAt }`, a resent event starts none, and a delivery of more than 100 is refused with 413. A route with no `.on` keeps its `{ events }` input. The fake exports a sample of each event under `events`. Subscribing the app to these events in HubSpot is a manual step in the app's webhook settings.
 

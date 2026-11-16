@@ -1,0 +1,62 @@
+{
+  "id": "D-01M7H6JTST120E0QXXH1T1J395",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on runtime/internal/store/sqlstore/erase.go rewrite()",
+  "context": "Chief architect: All four seats agree; this must-level security finding forces a pick. The qa claim carries every constraint of the others: rows.Err is checked before write-back, the whole erase fails with nothing written, and a test that failed before the fix proves it.\n\nTarget: runtime/internal/store/sqlstore/erase.go rewrite()\n- db-expert: After the read loop, rows.Err() must be checked before any write-back; if the read stopped early, erase returns an error and writes nothing, never a partial set reported as success.\n- security-auditor: Erase must check rows.Err() and fail the whole erase on an iteration error; a partial rewrite reported as success would leave personal data the owner asked to remove. Add a failure-path test.\n- application-architect: rewrite() checks rows.Err() after iteration and fails the erase instead of writing back a partial set; a test covers the mid-iteration error path.\n- qa-engineer: Given a row iteration that fails part way (rows.Err non-nil), when erase runs, then it returns an error and writes nothing back; needs a regression test that injects the iteration error (proof_type: integration against sqlite), failing before the fix.\n\n[expert-conflict-fork:3c2ced553472b66a]",
+  "options": [
+    {
+      "option_key": "after-the-read-loop-rows-err-must-be-che",
+      "label": "After the read loop, rows.Err() must be checked before any write-back; if the read stopped early, erase returns an error and writes nothing, never a partial set reported as success. — db-expert",
+      "one_line_preview": "After the read loop, rows.Err() must be checked before any write-back; if the read stopped early, erase returns an error and writes nothing, never a partial set reported as success. — db-expert",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "erase-must-check-rows-err-and-fail-the-w",
+      "label": "Erase must check rows.Err() and fail the whole erase on an iteration error; a partial rewrite reported as success would leave personal data the owner asked to remove. Add a failure-path test. — security-auditor",
+      "one_line_preview": "Erase must check rows.Err() and fail the whole erase on an iteration error; a partial rewrite reported as success would leave personal data the owner asked to remove. Add a failure-path test. — security-auditor",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "rewrite-checks-rows-err-after-iteration-",
+      "label": "rewrite() checks rows.Err() after iteration and fails the erase instead of writing back a partial set; a test covers the mid-iteration error path. — application-architect",
+      "one_line_preview": "rewrite() checks rows.Err() after iteration and fails the erase instead of writing back a partial set; a test covers the mid-iteration error path. — application-architect",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "given-a-row-iteration-that-fails-part-wa",
+      "label": "Given a row iteration that fails part way (rows.Err non-nil), when erase runs, then it returns an error and writes nothing back; needs a regression test that injects the iteration error (proof_type: integration against sqlite), failing before the fix. — qa-engineer",
+      "one_line_preview": "Given a row iteration that fails part way (rows.Err non-nil), when erase runs, then it returns an error and writes nothing back; needs a regression test that injects the iteration error (proof_type: integration against sqlite), failing before the fix. — qa-engineer",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "given-a-row-iteration-that-fails-part-wa",
+  "created_at": "2026-11-16T03:32:01.978Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "chosen": "given-a-row-iteration-that-fails-part-wa",
+  "rationale": "Owner chose the QA wording",
+  "resolved_at": "2026-11-16T06:09:51.700Z",
+  "decision_id": "D-01M7H6JTST120E0QXXH1T1J395",
+  "fingerprint": "sha256:f667829ec47a3923e98f85c8e6f8ab5830c1b59f871f0bbef0e3c5cfe42f5604",
+  "question": "Experts disagree on runtime/internal/store/sqlstore/erase.go rewrite()",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "ttl_until": "2026-12-16T03:32:01.978Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "given-a-row-iteration-that-fails-part-wa",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T06:09:51.700Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the QA wording"
+  }
+}

@@ -71,6 +71,12 @@ export default defineConfig(
   {
     files: ['packages/view/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended],
+    // The recommended set leaves these three as warnings, which lint does not fail on (RL-9f11, RL-a874).
+    rules: {
+      'react-hooks/exhaustive-deps': 'error',
+      'react-hooks/incompatible-library': 'error',
+      'react-hooks/unsupported-syntax': 'error',
+    },
   },
   {
     files: ['packages/*/src/**/*.ts', 'packages/*/src/**/*.tsx'],

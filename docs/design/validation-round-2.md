@@ -4,13 +4,13 @@ The second outside review (R01 to R08) checked against Baori's goals. What it ch
 
 ## Facts checked
 
-| Claim | Result |
-| --- | --- |
-| AI SDK `WorkflowAgent` keeps an approval across process restarts | Confirmed; requires the `workflow@5` runtime and `@ai-sdk/workflow`. No editing of the approved input. |
-| AI SDK can sign approvals to the exact input | Confirmed, `experimental_toolApprovalSecret`; a changed input fails verification. |
-| Stripe may prune idempotency keys after 24 hours | Confirmed for API v1; reused keys with different parameters error; Stripe advises V4 UUIDs and no sensitive data in keys. |
-| `node:vm` is not a security mechanism | Confirmed, Node's own documentation. |
-| npm lifecycle scripts run on install | Confirmed; discovery without execution does not make installation inert. |
+| Claim                                                            | Result                                                                                                                    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| AI SDK `WorkflowAgent` keeps an approval across process restarts | Confirmed; requires the `workflow@5` runtime and `@ai-sdk/workflow`. No editing of the approved input.                    |
+| AI SDK can sign approvals to the exact input                     | Confirmed, `experimental_toolApprovalSecret`; a changed input fails verification.                                         |
+| Stripe may prune idempotency keys after 24 hours                 | Confirmed for API v1; reused keys with different parameters error; Stripe advises V4 UUIDs and no sensitive data in keys. |
+| `node:vm` is not a security mechanism                            | Confirmed, Node's own documentation.                                                                                      |
+| npm lifecycle scripts run on install                             | Confirmed; discovery without execution does not make installation inert.                                                  |
 
 ## R01 and R02: operation ids and the unknown outcome. Accepted; the developer writes nothing.
 

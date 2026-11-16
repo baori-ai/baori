@@ -78,20 +78,9 @@ func (s *Store) rewrite(tx *sql.Tx, table, column, runID string, fn func(string)
 	if err != nil {
 		return writeErr(err)
 	}
-	changed := map[string]string{}
-	for rows.Next() {
-		var at, doc string
-		if err := rows.Scan(&at, &doc); err != nil {
-			_ = rows.Close()
-			return writeErr(err)
-		}
-		if changed[at], err = fn(doc); err != nil {
-			_ = rows.Close()
-			return err
-		}
-	}
-	if err := rows.Close(); err != nil {
-		return writeErr(err)
+	changed, err := readAll(rows, fn)
+	if err != nil {
+		return err
 	}
 	for at, doc := range changed {
 		query := `UPDATE ` + table + ` SET doc = ? WHERE run_id = ? AND CAST(` + column + ` AS TEXT) = ?`
@@ -100,4 +89,25 @@ func (s *Store) rewrite(tx *sql.Tx, table, column, runID string, fn func(string)
 		}
 	}
 	return nil
+}
+
+// readAll runs every row through fn. A read that stops part way is an error, so a partial set is never written back
+// (RL-5b7b). rows.Err reports any read failure, so the deferred Close after a full read has nothing left to report.
+func readAll(rows *sql.Rows, fn func(string) (string, error)) (map[string]string, error) {
+	defer func() { _ = rows.Close() }()
+	changed := map[string]string{}
+	for rows.Next() {
+		var at, doc string
+		if err := rows.Scan(&at, &doc); err != nil {
+			return nil, writeErr(err)
+		}
+		var err error
+		if changed[at], err = fn(doc); err != nil {
+			return nil, err
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, writeErr(err)
+	}
+	return changed, nil
 }

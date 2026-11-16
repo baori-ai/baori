@@ -56,5 +56,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Developer chose: share the store's database"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Architecture choice for one driver.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

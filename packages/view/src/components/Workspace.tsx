@@ -44,7 +44,7 @@ const overlaysOf = (model: AppModel): ReactNode => {
       <StoryHud reel={reel} run={state.run} speed={model.story.speed ?? 1} />
       <StageApproval model={model} />
       {spot.kind === 'finish' ? (
-        <div className="stage-card stage-receipt">
+        <div className="stage-card stage-receipt" data-receipt-card="yes">
           <StoryReceipt receipt={reel.receipt} ticket={reel.ticket} />
         </div>
       ) : null}

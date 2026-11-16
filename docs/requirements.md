@@ -17,6 +17,7 @@ Three working names: the framework is **Baori** (baori.ai, npm `baori`, GitHub `
 Software is already written mostly by AI and soon almost entirely. So AI must be made cheap and predictable. Everywhere in Baori, in the agents that run in production, in the framework itself, in how agents are built, in the docs and the generators: if code can do it, code does it. AI is used only for judgment, language, or real ambiguity that code cannot decide. Every AI use is justified against a code baseline, bounded by a budget, and measured in tokens and cost.
 
 Consequences that are requirements:
+
 - A plain-code step costs 0.00; the demo shows an agent that costs 0.00 per run next to one that costs a fraction of a cent.
 - Build-time mappings are evaluated in a separate process under Node's permission model and must be pure; the compiler marks a step whose recorded reads may be incomplete, and the view shows it.
 - Drawing, redrawing and playing the living view cost zero tokens.
@@ -41,15 +42,15 @@ A developer learns three things: a **step**, an **agent**, and **`agent.yaml`**.
 
 Every building block is a class that extends a base class. Settings are properties; the work is a method. A step file reads top to bottom with nothing else in it.
 
-| Base class | Owns | Grammar of the name |
-| --- | --- | --- |
-| `Tool` | `input`, `output`, `access` (`read` by default; `write` must be written down), `run`, optional `failed`, optional `reconcile(op)`, optional `unique` (a business rule: at most one of this write per these fields, ever), `key`, `service`, `secrets`, `tries`, `backoff`, `timeout`, `untrusted` | verb plus object: `LookupOrder`, `IssueRefund` |
-| `AiStep` | `input`, `output`, `model` (a tier or a pinned model), `prompt`, `skill`, `budget` | verb plus object: `ClassifyTicket`, `DraftRefundReply` |
-| `CodeStep` | `output`, `run` | verb plus object: `CheckPolicy` |
-| `Approval` | `approvers`, `count`, `via`, `canChange`, `show(c)`, reminders, escalation | the decision asked: `LargeRefund`, `FourEyes` |
-| `Notification` | `via`, `only` (data classes), `toSlack(c)`, `toEmail(c)`, one method per channel | what happened, past tense: `RefundIssued` |
-| `Event` | `source`, `payload` | what happened outside, past tense: `CustomerReplied` |
-| `Agent` | `input`, `output`, `flow()`, `unique`, `queue` | the matter handled, a noun: `Refund`, `Complaint`; a sub-agent doing one job keeps the verb form: `FraudCheck` |
+| Base class     | Owns                                                                                                                                                                                                                                                                                              | Grammar of the name                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `Tool`         | `input`, `output`, `access` (`read` by default; `write` must be written down), `run`, optional `failed`, optional `reconcile(op)`, optional `unique` (a business rule: at most one of this write per these fields, ever), `key`, `service`, `secrets`, `tries`, `backoff`, `timeout`, `untrusted` | verb plus object: `LookupOrder`, `IssueRefund`                                                                 |
+| `AiStep`       | `input`, `output`, `model` (a tier or a pinned model), `prompt`, `skill`, `budget`                                                                                                                                                                                                                | verb plus object: `ClassifyTicket`, `DraftRefundReply`                                                         |
+| `CodeStep`     | `output`, `run`                                                                                                                                                                                                                                                                                   | verb plus object: `CheckPolicy`                                                                                |
+| `Approval`     | `approvers`, `count`, `via`, `canChange`, `show(c)`, reminders, escalation                                                                                                                                                                                                                        | the decision asked: `LargeRefund`, `FourEyes`                                                                  |
+| `Notification` | `via`, `only` (data classes), `toSlack(c)`, `toEmail(c)`, one method per channel                                                                                                                                                                                                                  | what happened, past tense: `RefundIssued`                                                                      |
+| `Event`        | `source`, `payload`                                                                                                                                                                                                                                                                               | what happened outside, past tense: `CustomerReplied`                                                           |
+| `Agent`        | `input`, `output`, `flow()`, `unique`, `queue`                                                                                                                                                                                                                                                    | the matter handled, a noun: `Refund`, `Complaint`; a sub-agent doing one job keeps the verb form: `FraudCheck` |
 
 No prefixes or suffixes: the base class says what a thing is, so `LookupOrderTool` and `RefundAgent` are wrong by one word. The grammar is preached (docs, stubs, a lint warning, a suggestion in the make commands), never enforced.
 
@@ -57,10 +58,12 @@ Three-line classes are the norm:
 
 ```ts
 export class LookupCustomer extends Tool {
-  key    = 'customer'
-  input  = z.object({ id: z.string() })
+  key = 'customer'
+  input = z.object({ id: z.string() })
   output = Customer
-  run({ id }: In<this>) { return shop.customers.find(id) }
+  run({ id }: In<this>) {
+    return shop.customers.find(id)
+  }
 }
 ```
 
@@ -70,26 +73,32 @@ Every other property has a default from the environment: the framework first, th
 
 ```ts
 export default class Refund extends Agent {
-  input  = Ticket
+  input = Ticket
   output = RefundResult
 
   flow() {
-    return this
-      .step(ClassifyTicket)
-      .stopUnless((c) => c.type === 'refund').orHandOver('support')
-      .parallel('lookups', [
-        step(LookupOrder),
-        step(LookupCustomer).optional(),
-      ])
+    return this.step(ClassifyTicket)
+      .stopUnless((c) => c.type === 'refund')
+      .orHandOver('support')
+      .parallel('lookups', [step(LookupOrder), step(LookupCustomer).optional()])
       .step(FraudCheck)
-      .stopUnless((c) => c.fraud.ok).orHandOver('fraud-team')
-      .approval(LargeRefund).when((c) => c.order.total > 100).withinDays(2)
-      .approval(FourEyes).when((c) => c.order.total > 1000).withinDays(2)
+      .stopUnless((c) => c.fraud.ok)
+      .orHandOver('fraud-team')
+      .approval(LargeRefund)
+      .when((c) => c.order.total > 100)
+      .withinDays(2)
+      .approval(FourEyes)
+      .when((c) => c.order.total > 1000)
+      .withinDays(2)
       .waitMinutes(10)
-      .step(IssueRefund).tries(2).orUse(ManualRefund)
-      .step(DraftRefundReply).orUse(TemplateReply)
+      .step(IssueRefund)
+      .tries(2)
+      .orUse(ManualRefund)
+      .step(DraftRefundReply)
+      .orUse(TemplateReply)
       .notify(RefundIssued)
-      .onFailed().alert('#support-ai')
+      .onFailed()
+      .alert('#support-ai')
   }
 }
 ```
@@ -97,6 +106,7 @@ export default class Refund extends Agent {
 Read aloud: "Classify the ticket. Stop unless it is a refund, otherwise hand it to support. Look up the order and, if you can, the customer. Check for fraud; stop unless it looks clean. Over 100 euros the large-refund approval, within two days; over a thousand, four eyes. Wait ten minutes. Issue the refund, two tries, or fall back to a manual refund. Draft the reply, or use the template. Tell the team. If anything fails, alert the support channel."
 
 Rules of the flow:
+
 - Each line is one step. A modifier applies to the step on the line before it.
 - A step's key comes from its class (`key = 'customer'`, default the camelCase class name); `c.customer` is its output in later steps. `.as('...')` renames once.
 - Inputs are wired by name at build time: no mapping when the step's input is the same schema as an earlier output, or when every field it needs exists by name in the context. When the guess is not safe the build stops with a sentence ("ProposeCompensation needs risk: name the field after the step, or give it with .with((c) => ...)"). `.with((c) => ...)` is the explicit mapping. A wire is never guessed silently wrong. The output is wired the same way; `.output(...)` only for renames.
@@ -111,31 +121,31 @@ Rules of the flow:
 
 ### 5.3 The flow vocabulary
 
-| Pattern | Form | In the first slice |
-| --- | --- | --- |
-| Chain | one line after another | yes |
-| Dependent | the next step reads `c.<key>` | yes |
-| Parallel, all required | `.parallel('id', [step(A), step(B)])` | yes |
-| Parallel or chained, optional | `.optional()`: a failure gives `undefined`, the flow goes on | yes |
-| Skip | `.when(cond)`: run only if true, else skipped | yes |
-| Gate | `.stopUnless(cond)` then `.orHandOver(to)`, `.orStop(reason)`, `.orUse(x)` | yes |
-| Approval | `.approval(Class or 'role').when(...).within...` | yes |
-| Approvals in order | two approval steps; the second reads the first's answer | yes |
-| Any N of a group | one approval with `count` | yes |
-| Escalation | inside the approval step: reminders, `escalateTo` | after the slice |
-| Delay | `.afterMinutes(5)` | yes |
-| Pause | `.waitMinutes(30)`, `.waitUntil(date)` as a visible step | drawn in the slice; real with durability |
-| Wait for an event | `.waitFor(Event, match).withinDays(3).orContinue()` | drawn in the slice; real with durability |
-| Sub-agent | `.step(FraudCheck)` where `FraudCheck` is an `Agent` | yes |
-| Group with one rule | `.group(...)` | after the slice |
-| Over a list | `.each(...)` with concurrency | after the slice |
-| Race, first wins | `.race(...)` | later |
-| Branch | `.branch(...)` one of several paths | later (chat routing uses it) |
-| Repeat until, capped | `.repeat(...)` | later |
-| Fallback | `.orUse(...)` | yes |
-| Undo (saga) | `undo` on write tools | later |
-| Unique run, debounce | `unique`, `debounce` on the agent | after the slice, later |
-| Rate limit, breaker | on tools | with the guard |
+| Pattern                       | Form                                                                       | In the first slice                       |
+| ----------------------------- | -------------------------------------------------------------------------- | ---------------------------------------- |
+| Chain                         | one line after another                                                     | yes                                      |
+| Dependent                     | the next step reads `c.<key>`                                              | yes                                      |
+| Parallel, all required        | `.parallel('id', [step(A), step(B)])`                                      | yes                                      |
+| Parallel or chained, optional | `.optional()`: a failure gives `undefined`, the flow goes on               | yes                                      |
+| Skip                          | `.when(cond)`: run only if true, else skipped                              | yes                                      |
+| Gate                          | `.stopUnless(cond)` then `.orHandOver(to)`, `.orStop(reason)`, `.orUse(x)` | yes                                      |
+| Approval                      | `.approval(Class or 'role').when(...).within...`                           | yes                                      |
+| Approvals in order            | two approval steps; the second reads the first's answer                    | yes                                      |
+| Any N of a group              | one approval with `count`                                                  | yes                                      |
+| Escalation                    | inside the approval step: reminders, `escalateTo`                          | after the slice                          |
+| Delay                         | `.afterMinutes(5)`                                                         | yes                                      |
+| Pause                         | `.waitMinutes(30)`, `.waitUntil(date)` as a visible step                   | drawn in the slice; real with durability |
+| Wait for an event             | `.waitFor(Event, match).withinDays(3).orContinue()`                        | drawn in the slice; real with durability |
+| Sub-agent                     | `.step(FraudCheck)` where `FraudCheck` is an `Agent`                       | yes                                      |
+| Group with one rule           | `.group(...)`                                                              | after the slice                          |
+| Over a list                   | `.each(...)` with concurrency                                              | after the slice                          |
+| Race, first wins              | `.race(...)`                                                               | later                                    |
+| Branch                        | `.branch(...)` one of several paths                                        | later (chat routing uses it)             |
+| Repeat until, capped          | `.repeat(...)`                                                             | later                                    |
+| Fallback                      | `.orUse(...)`                                                              | yes                                      |
+| Undo (saga)                   | `undo` on write tools                                                      | later                                    |
+| Unique run, debounce          | `unique`, `debounce` on the agent                                          | after the slice, later                   |
+| Rate limit, breaker           | on tools                                                                   | with the guard                           |
 
 Not added on purpose: arbitrary graphs with edges, and steps that wait on other steps by name inside a parallel group. If B needs A, B comes after the group. One rule beats a dependency language.
 
@@ -144,6 +154,7 @@ A step never contains a sequence of its own. Anything after something else is th
 ### 5.4 Failure
 
 Three places, each with one job:
+
 1. **Inside the step:** how hard it tries (`tries`, `backoff`, `timeout`).
 2. **On the flow line:** what happens once it has failed, because the same step is vital in one agent and optional in another. The concept is `.orUse(...)`: run something else and put its output under the failed step's key, so the flow continues. It takes another step class, a parameterised built-in (`HandOver.to('finance')`), a small function, or a whole sub-agent. The words are sugar: `.optional()` and `.orContinue()` are `.orUse(nothing)`; `.orHandOver('finance')` is `.orUse(HandOver.to('finance'))`; `.orStop(reason)` is the default; `.orRetryLater()` parks the run.
 3. **On the class:** `failed(error, c)`, the Laravel way, when the recovery belongs to the step.
@@ -159,7 +170,7 @@ One YAML file next to the agent's code: what the agent is and what it may do. It
 name: refund
 version: 1.0.0
 job: Decide whether a ticket is a refund request, check it, and issue the refund with a reply.
-risk: medium                 # operational risk, not an AI Act category
+risk: medium # operational risk, not an AI Act category
 owner: { team: support, alerts: { slack: '#support-ai' } }
 entry: [http, mcp, webhook:zendesk]
 tools:
@@ -167,9 +178,9 @@ tools:
   issue-refund:
     access: write
     secrets: [PAYMENTS_KEY]
-    approval: largeRefund    # the approval binds this write's full input
-    unique: [orderId]        # at most one refund per order, ever
-    idempotency: { supported: true, retention: 24h, scope: account }   # written by the connector
+    approval: largeRefund # the approval binds this write's full input
+    unique: [orderId] # at most one refund per order, ever
+    idempotency: { supported: true, retention: 24h, scope: account } # written by the connector
 steps:
   classify-ticket: cheap
   draft-refund-reply: { model: strong, skill: writing-refund-replies@1.0.0 }
@@ -181,13 +192,13 @@ notifications:
 secrets:
   PAYMENTS_KEY: { hosts: [api.payments.example] }
 budget:
-  run:   { money: { amount: 0.05, currency: EUR }, steps: 20, time: 2d }
+  run: { money: { amount: 0.05, currency: EUR }, steps: 20, time: 2d }
   month: { money: { amount: 200, currency: EUR } }
 ```
 
 Sections: identity (name, version, description, status, owner), purpose (job, users, success, never, shape), risk (low, medium, high, with drivers), entry points, input and output, tools (access, service, hosts, secrets, scopes, identity, risk, approval, untrusted), AI steps (model, skill, prompt, budget), agents it may call, models (tiers to pinned models), data (classes in and out, region, retention, content capture), budget (envelopes per run and per month), approvals, notifications, secrets (names only, with the hosts each may be sent to), knowledge, memory, evals, compliance (AI disclosure, output marking), one metadata key for extensions.
 
-Rules: validated against a published JSON Schema on every build, with TypeScript types generated from the same schema and editor autocomplete through the schema line; the risk level is operational risk (it sets defaults and never maps to an AI Act category);  derived from code where possible, asked only where necessary; small and readable, never a Kubernetes file. Driver ids are keys, the Laravel way (`slack: '#support'`), never `channel:target` strings.
+Rules: validated against a published JSON Schema on every build, with TypeScript types generated from the same schema and editor autocomplete through the schema line; the risk level is operational risk (it sets defaults and never maps to an AI Act category); derived from code where possible, asked only where necessary; small and readable, never a Kubernetes file. Driver ids are keys, the Laravel way (`slack: '#support'`), never `channel:target` strings.
 
 Naming: a short name in code (`refund`); a project namespace set once at install (`com.acme`, unverified locally); the full name formed by the build (`com.acme/refund`) for permissions, traces, packages and exports; the namespace proven once at first deploy or publish (GitHub sign-in or a DNS record) and signed into every release.
 
@@ -248,7 +259,7 @@ Honest limits, stated: the guard opens encrypted traffic to swap keys, so it is 
 
 Every piece of work is a saved step. Saved steps alone do not make a write safe: durable-execution steps run at least once, so a crash after the provider commits and before the checkpoint would repeat the write. Baori therefore treats every write as an operation: before dispatch the runtime mints an operation id and persists it (write-ahead) with the tenant, provider account, tool, release digest and a canonical argument digest; every attempt of the same intent reuses the id, a new intent gets a new one, a changed digest under the same id is refused. A write's outcome is `pending`, `sent`, `done`, `failed` or `unknown`. On recovery every `sent` operation without a recorded answer is `unknown`: it may have reached the provider. The runtime never continues past, retries freely, or falls back from an `unknown` write; it resolves it by a same-id retry only where the connector declares an idempotency contract and the id is within its retention, else by the tool's `reconcile(op)` (an empty or eventually consistent answer is still unknown), else by parking the run for a person. A fallback write runs only after `failed`. The living view shows "outcome unknown, reconciling", never a red failure followed by a second attempt. None of this is written by the developer. The claim "exactly one effect across a crash before send, after send and after record" opens only when those tests pass.
 
- The executor is a pure interpreter over saved step results, so a crash or pause resumes at the next step and a retry at the failed one, at zero cost. Approvals and waits are durable sleeps that can last days. Storage the user never sets up: an automatic local database file on a developer's machine; Postgres in production for everything (results, waiting steps, approvals, schedules, spend, locks), built on DBOS (durable steps on Postgres), behind one store interface; Redis or a cloud queue later as a plug-in choice. Sensitive data encrypted at rest; retention per data class; erasure across runs, logs, memories and eval data; in the customer's cloud the database is theirs. Runs are pinned to the release they started on.
+The executor is a pure interpreter over saved step results, so a crash or pause resumes at the next step and a retry at the failed one, at zero cost. Approvals and waits are durable sleeps that can last days. Storage the user never sets up: an automatic local database file on a developer's machine; Postgres in production for everything (results, waiting steps, approvals, schedules, spend, locks), built on DBOS (durable steps on Postgres), behind one store interface; Redis or a cloud queue later as a plug-in choice. Sensitive data encrypted at rest; retention per data class; erasure across runs, logs, memories and eval data; in the customer's cloud the database is theirs. Runs are pinned to the release they started on.
 
 ### 7.5 Budgets
 
@@ -285,6 +296,7 @@ Skills first, prompts only where a skill is not worth it. Skills follow the Agen
 Every agent is a living picture people can watch: dotted lines, real tool names and logos, the permissions each connection needs, and a play button that sends a request through it, animated, from the high-level design down to a single step. AI writes the agent; code draws the screen from the compiled plan, within a second of every save, at zero tokens.
 
 Requirements:
+
 - Drawn from the plan alone: one row per flow line; the step's title under its box; a gate diamond saying "unless type is refund"; an approval box saying who, by which channel, within how long; a clock box for a wait; a fallback as a small box behind its owner; dashed edges for optional; grey for skipped; dashed boxes for draft (from discovery), solid once built and tested.
 - Lines that mean something: dotted for sequence, a frame for parallel, thin data lines from `reads` coloured by data class, the untrusted mark, a lock on every write tool and approval, the service badge (MCP icons where available).
 - Play in three modes: fakes (zero tokens), replay of a real run (zero tokens), live. The ticket travels, boxes light up, data lines flash, the approval card opens (what is shown, Approve, Approve with a change, Decline, a comment), the cost meter and clock tick, the notification dot leaves to the channel, the result card shows output and total cost.

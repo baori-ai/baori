@@ -53,8 +53,30 @@ void test('the schemas of a connector tool validate by the contract and convert 
   const refused = await standard.validate({})
   assert.match(String(refused.issues?.[0]?.message), /query/)
   const owner = { cls: 'Search', property: 'input' }
-  assert.deepEqual(convertSchema(input, owner), search.inputSchema)
-  assert.deepEqual(convertSchema(output, owner), search.outputSchema)
+  assert.deepEqual(convertSchema(input, owner, 'input'), search.inputSchema)
+  assert.deepEqual(convertSchema(output, owner, 'output'), search.outputSchema)
+})
+
+void test('AC-10: a connector tool schema converts to draft-2020-12 and refuses another target by name', () => {
+  setToolTable(table)
+  const { input, output } = new (tool('tracker/search-issues'))()
+  const { jsonSchema } = input['~standard'] as unknown as {
+    jsonSchema: Record<'input', (options: { target: string }) => object>
+  }
+  const convertTo = (target: string): object => {
+    try {
+      return jsonSchema.input({ target })
+    } catch (error) {
+      throw new Error(`Search.input: ${(error as Error).message}`, { cause: error })
+    }
+  }
+  assert.deepEqual(convertTo('draft-2020-12'), search.inputSchema)
+  assert.throws(() => convertTo('openapi-3.0'), /Search\.input: .*not to openapi-3\.0/)
+  assert.throws(() => convertTo('draft-07'), /Search\.input: .*not to draft-07/)
+  assert.deepEqual(
+    convertSchema(output, { cls: 'Search', property: 'output' }, 'output'),
+    search.outputSchema,
+  )
 })
 
 void test('a name the table does not hold is a sentence naming the connection and the build', async () => {
@@ -84,7 +106,7 @@ void test('AC-52: Tool.fake takes tool() and registers the fake under the grant 
 const flow = (name: string, read: string): string =>
   `import { z } from 'zod'\nimport { Agent, tool, type AgentFlow } from 'baori'\n\n` +
   'export default class Ticket extends Agent {\n' +
-  '  override readonly input = z.object({ query: z.string() })\n' +
+  '  override readonly input = z.strictObject({ query: z.string() })\n' +
   '  override readonly output = z.object({ first: z.string() })\n' +
   '  override flow(): AgentFlow {\n' +
   `    return this.step(tool('${name}')).output((c) => ({ first: ${read} }))\n  }\n}\n`

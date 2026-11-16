@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7H6Q5E37AJGQ6FM467E3P0V",
+  "category": "intake.requirement",
+  "title": "Q5-pool: How many Postgres connections one runtime may hold",
+  "context": "RL-4cf8: the long-lived Postgres store *sql.DB in postgres.go openWith sets SetMaxOpenConns plus SetConnMaxIdleTime/SetConnMaxLifetime instead of database/sql's unlimited default. Recommendation: a fixed limit in code (for example 10 open connections, 5-minute idle time, 30-minute lifetime), stated in the Postgres technical doc. Trade-off: no new setting and no new behaviour beyond the bound, but an operator with a busy runtime or a tight shared database cannot tune it without a code change. A default that operators can override adds a setting to document and test.",
+  "options": [
+    {
+      "option_key": "fixed",
+      "label": "A fixed limit in code, stated in the docs",
+      "one_line_preview": "A fixed limit in code, stated in the docs",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "overridable",
+      "label": "A default limit operators can override with a setting",
+      "one_line_preview": "A default limit operators can override with a setting",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fixed",
+  "created_at": "2026-11-16T03:34:23.939Z",
+  "status": "resolved",
+  "change": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 84,
+    "none_reason": "No earlier answer sets Postgres pool limits; the Postgres library answer (D-01M79TEQJPS41FQ2BGXHHEEX2G) chose pgx, not its bounds."
+  },
+  "chosen": "overridable",
+  "rationale": "Owner: a default limit operators can override",
+  "resolved_at": "2026-11-16T06:11:58.180Z",
+  "decision_id": "D-01M7H6Q5E37AJGQ6FM467E3P0V",
+  "fingerprint": "sha256:d2f3e2e8344fcacfdf90ea6ed25aa245389514255c34071d9597ed8c8989558a",
+  "question": "Q5-pool: How many Postgres connections one runtime may hold",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "ttl_until": "2026-11-30T03:34:23.939Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "overridable",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T06:11:58.180Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: a default limit operators can override"
+  }
+}

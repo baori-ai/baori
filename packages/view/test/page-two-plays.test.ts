@@ -40,7 +40,7 @@ const playSecond = async (page: Page, guard: FakeGuard): Promise<void> => {
     approvals: [{ ...pendingRow, id: 'apr_2', runId: 'run_two' }],
   })
   await page.getByRole('button', { name: 'Play', exact: true }).click()
-  await page.waitForSelector('.approve:not([disabled])')
+  await page.getByRole('button', { name: 'Approve', exact: true, disabled: false }).waitFor()
 }
 
 const twoPlays = async (typed?: string): Promise<readonly string[]> => {
@@ -48,17 +48,17 @@ const twoPlays = async (typed?: string): Promise<readonly string[]> => {
     onStart: () => ({ status: 202, body: { runId: 'run_two' } }),
   })
   try {
-    if (typed !== undefined) await page.fill('#change-amount', typed)
-    await page.click('.approve')
+    if (typed !== undefined) await page.getByLabel('Change amount').fill(typed)
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
     await page.waitForFunction(() => document.querySelector('.approve') !== null)
     finishFirst(guard)
     await page.waitForFunction(() => document.querySelector('[data-card="approval"]') === null)
     await playSecond(page, guard)
-    if (typed !== undefined) await page.fill('#change-amount', typed)
+    if (typed !== undefined) await page.getByLabel('Change amount').fill(typed)
     const landed = page.waitForResponse((response) =>
       response.url().endsWith('/api/approvals/apr_2'),
     )
-    await page.click('.approve')
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
     await landed
     return guard.posts.filter(({ url }) => url.startsWith('/api/approvals')).map(({ url }) => url)
   } finally {
@@ -78,12 +78,12 @@ void test('AC-24: Approve works again after the guard gave no answer', async () 
   const { page, guard, done } = await holdOpen(browser)
   try {
     await page.route('**/api/approvals/apr_1', (route) => route.abort())
-    await page.click('.approve')
-    await page.waitForSelector('[data-refused]')
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
+    await page.locator('[data-refused]').waitFor()
     assert.equal(answerPosts(guard), 0)
     await page.unroute('**/api/approvals/apr_1')
     const landed = page.waitForResponse((response) => response.url().endsWith('/apr_1'))
-    await page.click('.approve')
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
     await landed
     assert.equal(answerPosts(guard), 1)
   } finally {
@@ -97,8 +97,8 @@ void test('FR-48: Play from a replay leaves it and starts one run', async () => 
     onStart: () => ({ status: 202, body: { runId: 'run_two' } }),
   })
   try {
-    await page.click('[data-rail="runs"] button')
-    await page.waitForSelector('text=Replay of a stored run')
+    await page.locator('[data-rail="runs"] button').click()
+    await page.locator('text=Replay of a stored run').waitFor()
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     await page.waitForFunction(() => !document.body.textContent.includes('Replay of a stored run'))
     assert.equal(startedRuns(guard), 1)
@@ -129,7 +129,7 @@ void test('FR-46: a double press on a parked card sends one settlement and shows
     onSettle: () => replies.shift() ?? { status: 500, body: {} },
   })
   try {
-    await page.waitForSelector('[data-card="parked"]')
+    await page.locator('[data-card="parked"]').waitFor()
     const answered = page.waitForResponse((response) => response.url().endsWith('/run_fake'))
     await page.evaluate(() => {
       const button = document.querySelector<HTMLButtonElement>('.settle')
@@ -150,10 +150,10 @@ void test('FR-46: a double press on a parked card sends one settlement and shows
 void test('AC-54, AC-5: a comment goes with the answer and a blank one is not sent, even when the guard answers before the click returns', async () => {
   const { page, guard, done } = await holdOpen(browser)
   try {
-    await page.fill('#answer-comment', '  The customer called. ')
+    await page.getByLabel('Comment, if you want one').fill('  The customer called. ')
     await Promise.all([
       page.waitForResponse((response) => response.url().endsWith('/apr_1')),
-      page.click('.approve'),
+      page.getByRole('button', { name: 'Approve', exact: true }).click(),
     ])
     const body = guard.posts[0]?.body as { comment?: string }
     assert.equal(body.comment, 'The customer called.')
@@ -164,7 +164,7 @@ void test('AC-54, AC-5: a comment goes with the answer and a blank one is not se
   try {
     await Promise.all([
       blank.page.waitForResponse((response) => response.url().endsWith('/apr_1')),
-      blank.page.click('.approve'),
+      blank.page.getByRole('button', { name: 'Approve', exact: true }).click(),
     ])
     assert.equal('comment' in (blank.guard.posts[0]?.body ?? {}), false)
   } finally {
@@ -184,7 +184,7 @@ void test('AC-54: a comment shows in the record as inert text', async () => {
         comment: hostile,
       }),
     )
-    await page.waitForSelector('[data-card="answered"]')
+    await page.locator('[data-card="answered"]').waitFor()
     const card = page.locator('[data-card="answered"]')
     assert.match((await card.textContent()) ?? '', /<b>bold<\/b>/)
     assert.equal(await card.locator('img, b').count(), 0)

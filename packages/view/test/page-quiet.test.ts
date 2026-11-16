@@ -5,7 +5,7 @@ import type { Browser } from 'playwright'
 
 import { requireFreshBundle } from './bundle-support.js'
 import { recorded } from './events-support.js'
-import { heldRow, opened } from './page-support.js'
+import { clocked, heldRow } from './page-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -20,7 +20,7 @@ after(async () => {
 })
 
 void test('AC-21: a normal load and replay of the living view prints no error and reports none', async () => {
-  const { page, done } = await opened(browser, {
+  const { page, done } = await clocked(browser, {
     runs: [heldRow],
     events: recorded('events-untrusted.jsonl'),
   })
@@ -30,8 +30,8 @@ void test('AC-21: a normal load and replay of the living view prints no error an
     if (['error', 'warning'].includes(message.type())) heard.push(message.text())
   })
   try {
-    await page.waitForSelector('.diagram')
-    await page.waitForTimeout(1500)
+    await page.getByRole('group', { name: 'The living diagram of this agent' }).waitFor()
+    await page.clock.runFor(1500)
     assert.deepEqual(heard, [])
   } finally {
     await done()

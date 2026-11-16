@@ -56,5 +56,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: password via env, XOAUTH2 later."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-9837",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

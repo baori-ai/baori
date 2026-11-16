@@ -16,6 +16,10 @@ import { PACES, totalOf } from '../src/state/story/timing.js'
  * Writes the refund story file from the contract's example, then records from it, with Playwright,
  * the posters in both themes, the whole story in presenter mode and a trailer of its highlights.
  * Everything lands in packages/view/share, which git ignores. Needs npm run build and Chromium.
+ *
+ * Recorded exception (owner ruling D-01M7H6Q4J0YFSE7D31WKN4PT9H): this script alone keeps fixed
+ * waitForTimeout pauses, because they set the pace a viewer watches the recording at. No test or
+ * test support may copy them; test/playwright-calls.test.ts allows them here and nowhere else.
  */
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -54,7 +58,7 @@ const storyFile = (): string => {
 
 const opened = async (page: Page, url: string): Promise<void> => {
   await page.goto(url)
-  await page.waitForSelector('[data-card="title"]')
+  await page.locator('[data-card="title"]').waitFor()
   await page.evaluate(() => document.fonts.ready)
 }
 

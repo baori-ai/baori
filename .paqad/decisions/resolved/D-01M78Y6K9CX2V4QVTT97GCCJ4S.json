@@ -53,5 +53,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner chose to keep the guard as strict as now; the contract check gets its own date-time format reading dates the way Go does."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-79c6",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

@@ -1,4 +1,4 @@
-version: "2"
+version: '2'
 
 linters:
   default: none
@@ -63,7 +63,7 @@ linters:
     rules:
       - linters:
           - revive
-        text: "^(package-comments|exported):"
+        text: '^(package-comments|exported):'
 
 formatters:
   enable:

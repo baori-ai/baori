@@ -49,5 +49,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "owner chose the recommended answer in the spec question round on 2026-11-15"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Tech-debt bookkeeping.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

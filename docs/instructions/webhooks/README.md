@@ -36,7 +36,10 @@ A connector package declares the events its vendor sends, each with its shape (s
 
 ```ts
 entry.webhook('hubspot-leads', FollowUp).signedWith('hubspot').on('contact.creation')
-entry.webhook('hubspot-leads', DealWatch).signedWith('hubspot').on('deal.creation', 'deal.propertyChange')
+entry
+  .webhook('hubspot-leads', DealWatch)
+  .signedWith('hubspot')
+  .on('deal.creation', 'deal.propertyChange')
 ```
 
 Several ways in may share a source when one connection signs them all and each names its events; one of them may have no `.on`. The build stops on an event the package does not declare (`entry-undeclared-event`) and on an event routed to one agent twice (`entry-event-twice`).

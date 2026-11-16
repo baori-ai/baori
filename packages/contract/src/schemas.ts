@@ -3,7 +3,24 @@ import { storeSchemas } from './stores.js'
 import { loadSchema as load, planSchema } from './validate.js'
 
 /** The raw JSON Schemas, for editors, docs and other languages. */
-export const schemas = {
+export const schemas: {
+  readonly memoryDriver: Record<string, unknown>
+  readonly passage: Record<string, unknown>
+  readonly knowledgeDriver: Record<string, unknown>
+  readonly tools: Record<string, unknown>
+  readonly pinned: Record<string, unknown>
+  readonly recorded: Record<string, unknown>
+  readonly connector: Record<string, unknown>
+  readonly plan: Record<string, unknown>
+  readonly agent: Record<string, unknown>
+  readonly events: Record<string, unknown>
+  readonly entries: Record<string, unknown>
+  readonly keys: Record<string, unknown>
+  readonly connections: Record<string, unknown>
+  readonly models: Record<string, unknown>
+  readonly approvers: Record<string, unknown>
+  readonly store: Record<string, unknown>
+} = {
   plan: planSchema,
   agent: load('agent.json'),
   events: load('events.json'),

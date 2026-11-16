@@ -56,5 +56,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: a fake mail send until the email connector lands, then the note is saved."
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Example wiring.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

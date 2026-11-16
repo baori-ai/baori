@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { compile, type JSONSchema } from 'json-schema-to-typescript'
+import { format, resolveConfig } from 'prettier'
 
 interface EventsSchema {
   $defs: { custom: { properties: { name: { enum: string[] } } } }
@@ -43,7 +44,7 @@ async function one(file: string, name: string): Promise<string> {
     cwd: schemaDir,
     bannerComment: '',
     additionalProperties: false,
-    style: { semi: false, singleQuote: true },
+    format: false,
     declareExternallyReferenced: true,
   })
 }
@@ -93,41 +94,41 @@ function dedupe(src: string): string {
     .join('\n')
 }
 
-writeFileSync(
-  out,
+// The generator does not format (RL-151a): the whole file is formatted once, with the project's own Prettier config.
+const text =
   header +
-    dedupe(plan) +
-    '\n' +
-    dedupe(agent) +
-    '\n' +
-    dedupe(events) +
-    '\n' +
-    dedupe(entries) +
-    '\n' +
-    dedupe(keys) +
-    '\n' +
-    dedupe(connections) +
-    '\n' +
-    dedupe(models) +
-    '\n' +
-    dedupe(tools) +
-    '\n' +
-    dedupe(pinned) +
-    '\n' +
-    dedupe(recorded) +
-    '\n' +
-    dedupe(connector) +
-    '\n' +
-    dedupe(approvers) +
-    '\n' +
-    dedupe(storeChoice) +
-    '\n' +
-    dedupe(memoryWire) +
-    '\n' +
-    dedupe(passage) +
-    '\n' +
-    dedupe(knowledgeWire) +
-    '\n' +
-    customEvents(),
-)
+  dedupe(plan) +
+  '\n' +
+  dedupe(agent) +
+  '\n' +
+  dedupe(events) +
+  '\n' +
+  dedupe(entries) +
+  '\n' +
+  dedupe(keys) +
+  '\n' +
+  dedupe(connections) +
+  '\n' +
+  dedupe(models) +
+  '\n' +
+  dedupe(tools) +
+  '\n' +
+  dedupe(pinned) +
+  '\n' +
+  dedupe(recorded) +
+  '\n' +
+  dedupe(connector) +
+  '\n' +
+  dedupe(approvers) +
+  '\n' +
+  dedupe(storeChoice) +
+  '\n' +
+  dedupe(memoryWire) +
+  '\n' +
+  dedupe(passage) +
+  '\n' +
+  dedupe(knowledgeWire) +
+  '\n' +
+  customEvents()
+writeFileSync(out, await format(text, { ...(await resolveConfig(out)), filepath: out }))
 console.log(`wrote ${out}`)

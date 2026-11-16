@@ -113,10 +113,9 @@ func (e *Executor) open(tool connections.Tool) (*call, error) {
 		return nil, fmt.Errorf("%w: connection %s needs its url in the guard's environment, read through env() in "+
 			"config/connections.ts", connector.ErrNoKey, tool.Connection)
 	}
-	config, err := pgx.ParseConfig(postgres.Verified(address))
+	config, err := parsed(address, tool.Connection, c.logger)
 	if err != nil {
-		return nil, fmt.Errorf("connection %s has a url this guard cannot read; check it in the environment",
-			tool.Connection)
+		return nil, err
 	}
 	if config.Password != "" {
 		c.secrets[key+" password"] = config.Password
@@ -129,6 +128,23 @@ func (e *Executor) open(tool connections.Tool) (*call, error) {
 	c.db = opener(*config)
 	c.db.SetMaxOpenConns(1)
 	return c, nil
+}
+
+// parsed reads a connection's url with the store's TLS rule and refuses the simple query mode the same way the store
+// does, logging the refusal by setting name, never the url.
+func parsed(address, connection string, logger *slog.Logger) (*pgx.ConnConfig, error) {
+	config, err := pgx.ParseConfig(postgres.Verified(address))
+	if err != nil {
+		return nil, fmt.Errorf("connection %s has a url this guard cannot read; check it in the environment", connection)
+	}
+	if err := postgres.Extended(config, "connection "+connection); err != nil {
+		if logger != nil {
+			logger.Warn("postgres url refused", slog.String("connection", connection),
+				slog.String("setting", postgres.QueryModeSetting))
+		}
+		return nil, err
+	}
+	return config, nil
 }
 
 // fenced makes every connection the driver opens go through the fence to the declared host and port: no lookup of

@@ -11,9 +11,19 @@ export interface CreditsCardProps {
 const builders = ({ team, owner }: Frame): ReactElement | null =>
   team === undefined && owner === undefined ? null : (
     <>
-      <p className="card-eyebrow frame-eyebrow">Built by</p>
-      {team === undefined ? null : <h2 className="frame-title">The {team} team</h2>}
-      {owner === undefined ? null : <p className="frame-owned">{owner} · owner</p>}
+      <p className="card-eyebrow frame-eyebrow" data-frame="eyebrow">
+        Built by
+      </p>
+      {team === undefined ? null : (
+        <h2 className="frame-title" data-frame="title">
+          The {team} team
+        </h2>
+      )}
+      {owner === undefined ? null : (
+        <p className="frame-owned" data-frame="owned">
+          {owner} · owner
+        </p>
+      )}
     </>
   )
 
@@ -22,7 +32,9 @@ export const CreditsCard = ({ frame, onAgain }: CreditsCardProps): ReactElement 
   <section className="card frame-card" data-card="credits" aria-label="Credits">
     {builders(frame)}
     <FrameList heading="Designed in" items={frame.designed} />
-    <p className="frame-baori">Built with Baori</p>
+    <p className="frame-baori" data-frame="baori">
+      Built with Baori
+    </p>
     <button type="button" className="frame-button" onClick={onAgain}>
       Watch again
     </button>

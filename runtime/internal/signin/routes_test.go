@@ -49,11 +49,14 @@ func pageHeaders(t *testing.T, response served) {
 	}
 }
 
+// The page is read with each run of white space as one space, as HTML reads it, since Prettier may break a tag over
+// lines.
 func TestAC36TheStartPageNamesTheConnectionTheToolAndWhatBaoriMayReadBeforeTheVendor(t *testing.T) {
 	r := newRig(t)
 	link := r.link(calendar, ann)
 	response, text := r.serve(http.MethodGet, StartPath+"?link="+link, nil)
 	pageHeaders(t, response)
+	text = strings.Join(strings.Fields(text), " ")
 	for _, want := range []string{
 		"Sign in to calendar", "Baori will be able to", "<li>read</li>", "<li>write</li>",
 		`<button class="main" type="submit"`, "Withdraw my sign-in", "focus-visible", "max-width: 30rem",

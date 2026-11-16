@@ -23,6 +23,8 @@ A connector package lets an agent use an outside tool without writing call code:
 | `@baori/connector-postgres`         | Run the statements a postgres connection declares, reads READ ONLY and rolled back, writes approved, within row, size and time limits         | [business](../features/postgres/business.md), [technical](../features/postgres/technical.md), [api](../features/postgres/api.md)                         |
 | `@baori/connector-teams`            | The Teams approval channel: a card posted through the customer's own Azure bot, answered with Approve, Refuse or Change; proven on fakes only | [business](../features/teams/business.md), [technical](../features/teams/technical.md), [api](../features/teams/api.md)                                  |
 
+A Postgres connection refuses a url that asks for the simple query protocol, and an OpenAPI description over 4 MiB is refused before it is parsed; see [Postgres](../features/postgres/technical.md) and [validation](../../contract/features/validation/technical.md).
+
 ## Where it meets the other modules
 
 - [The framework](../../framework/index/summary.md) compiles each package's block into `.baori/connections.json` and `.baori/tools.json`, and answers its tools from the package fake in Play.

@@ -7,6 +7,15 @@ export * from './connectors.js'
 export * from './stores.js'
 export { schemas, schemaIds } from './schemas.js'
 export { checkValue } from './check-value.js'
+export {
+  outsideSchemaRefusal,
+  OUTSIDE_SCHEMA_MAX_BYTES,
+  OUTSIDE_SCHEMA_MAX_DEPTH,
+  withoutUnsafePatterns,
+  type OutsideLimit,
+  type OutsideRefusal,
+  type UnsafePatterns,
+} from './outside-schema.js'
 
 export type {
   Plan,

@@ -57,12 +57,12 @@ The package declares the events GitHub sends, so an agent subscribes to one by n
 entry.webhook('github', Triage).signedWith('github').on('issues.opened')
 ```
 
-| Event | What happened |
-| --- | --- |
-| `issues.opened` | An issue was opened. |
+| Event                   | What happened                                    |
+| ----------------------- | ------------------------------------------------ |
+| `issues.opened`         | An issue was opened.                             |
 | `issue_comment.created` | A comment was added to an issue or pull request. |
-| `pull_request.opened` | A pull request was opened. |
-| `push` | Commits were pushed to a branch or tag. |
+| `pull_request.opened`   | A pull request was opened.                       |
+| `push`                  | Commits were pushed to a branch or tag.          |
 
 The type is `X-GitHub-Event` joined to the payload's `action` with a dot, and the event's id is `X-GitHub-Delivery`. A run gets `{ event, payload, occurredAt }`, the time the delivery came, as GitHub's payloads name no single time. The fake exports a sample of each event under `events`. Choosing these events on the repository's or the app's webhook in GitHub is a manual step.
 

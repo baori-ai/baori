@@ -7,7 +7,7 @@ import { PostEntry } from '../app/finance/tools/PostEntry.js'
 export class OtherDesk extends Desk {}
 
 export class Stranger extends Agent {
-  override readonly input = z.object({ text: z.string() })
+  override readonly input = z.strictObject({ text: z.string() })
   override readonly output = z.object({ posted: z.boolean() })
 
   override flow(): AgentFlow {

@@ -45,7 +45,7 @@ export const stubsOnStage = async (page: Page): Promise<readonly StubSeen[]> => 
       }
     }),
   )
-  const stage = await page.locator('.stage').boundingBox()
+  const stage = await page.getByRole('region', { name: 'Diagram', exact: true }).boundingBox()
   assert.ok(stage !== null)
   const inside = (span: Span | undefined): boolean =>
     span !== undefined && span.left >= stage.x && span.right <= stage.x + stage.width
@@ -80,10 +80,12 @@ const assertWhole = (stubs: readonly StubSeen[], width: number): void => {
 
 /** The card names the write at the hold: its tool and its lock, painted, on screen and uncovered. */
 const assertCardNamesTheWrite = async (page: Page, width: number): Promise<void> => {
-  const tool = page.locator('[data-card="approval"] [data-bound-write] .mono')
-  const lock = page.locator('[data-card="approval"] [data-bound-write] .bound-lock')
+  const tool = page.locator('[data-card="approval"] [data-bound-write] [data-bound-tool]')
+  const lock = page
+    .locator('[data-card="approval"] [data-bound-write]')
+    .getByRole('img', { name: 'Locked write' })
   assert.equal(await tool.textContent(), 'issue-refund', `${String(width)}: the write is unnamed`)
-  assert.equal(await lock.locator('.lock-body').count(), 1, `${String(width)}: no lock`)
+  assert.equal(await lock.locator('[data-lock="body"]').count(), 1, `${String(width)}: no lock`)
   for (const part of [tool, lock]) {
     const box = await part.boundingBox()
     assert.ok(box !== null && box.width > 0 && box.height > 0, `${String(width)}: not painted`)
@@ -101,7 +103,11 @@ const assertCardNamesTheWrite = async (page: Page, width: number): Promise<void>
 export const assertHoldStubs = async (page: Page, width: number): Promise<void> => {
   await page.setViewportSize({ width, height: 1080 })
   await measured(page, 'largeRefund')
-  assert.equal(await page.locator('.end-tool, .end-channel').count(), 0, 'a line to the edge')
+  assert.equal(
+    await page.locator('[data-end="tool"], [data-end="channel"]').count(),
+    0,
+    'a line to the edge',
+  )
   const stubs = await stubsOnStage(page)
   assert.deepEqual(stubs.map(({ label }) => label).sort(), TOOLS)
   assertWhole(stubs, width)
@@ -138,6 +144,6 @@ export const assertOffCentreClicks = async (page: Page, width: number): Promise<
       { timeout: 3000 },
     )
     await personClick(page, 'largeRefund')
-    await page.waitForSelector('[data-card="approval"]', { timeout: 3000 })
+    await page.locator('[data-card="approval"]').waitFor({ timeout: 3000 })
   }
 }

@@ -8,11 +8,7 @@
       "description": "Create one event on the signed-in person's primary calendar and send an invitation to every guest. The guard gives the event its id from the operation id.",
       "input": {
         "type": "object",
-        "required": [
-          "summary",
-          "start",
-          "end"
-        ],
+        "required": ["summary", "start", "end"],
         "additionalProperties": false,
         "properties": {
           "sendUpdates": {
@@ -41,9 +37,7 @@
           "start": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "dateTime"
-            ],
+            "required": ["dateTime"],
             "properties": {
               "dateTime": {
                 "type": "string",
@@ -62,9 +56,7 @@
           "end": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "dateTime"
-            ],
+            "required": ["dateTime"],
             "properties": {
               "dateTime": {
                 "type": "string",
@@ -86,9 +78,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "email"
-              ],
+              "required": ["email"],
               "properties": {
                 "email": {
                   "type": "string",
@@ -352,17 +342,13 @@
       "description": "Read one message of the signed-in person: its headers and its plain text, decoded, at most 100,000 characters.",
       "input": {
         "type": "object",
-        "required": [
-          "id"
-        ],
+        "required": ["id"],
         "additionalProperties": false,
         "properties": {
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9]{1,64}$",
-            "examples": [
-              "sample1"
-            ],
+            "examples": ["sample1"],
             "dataClass": "internal"
           },
           "format": {
@@ -543,11 +529,7 @@
       "description": "Send one plain text email from the signed-in person's own address. The guard writes the message from these fields; no raw message is taken.",
       "input": {
         "type": "object",
-        "required": [
-          "to",
-          "subject",
-          "body"
-        ],
+        "required": ["to", "subject", "body"],
         "additionalProperties": false,
         "properties": {
           "to": {

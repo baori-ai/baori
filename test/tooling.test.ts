@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 import { ESLint } from 'eslint'
 import { getFileInfo } from 'prettier'
+import { parse as parseYaml } from 'yaml'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
@@ -99,12 +100,19 @@ void test('AC-3: Prettier uses no semicolons, single quotes, trailing commas and
   })
 })
 
+interface GoLint {
+  readonly version: string
+  readonly linters: { readonly enable: readonly string[] }
+}
+
+// The Go lint config is read as YAML, so the quotes Prettier picks for a string do not matter.
 void test('AC-4: the Go lint config enables the rules linters and go.mod requires only the two ruled store drivers', () => {
-  const config = read('runtime/.golangci.yml')
-  assert.match(config, /^version: "2"$/m)
+  const text = read('runtime/.golangci.yml')
+  const config = parseYaml(text) as GoLint
+  assert.equal(config.version, '2')
   const linters = ['depguard', 'forbidigo', 'gocyclo', 'funlen', 'gosec', 'errorlint', 'lll']
-  for (const linter of linters) assert.match(config, new RegExp(`^\\s+- ${linter}$`, 'm'))
-  assert.match(config, /list-mode: strict/)
+  for (const linter of linters) assert.ok(config.linters.enable.includes(linter), linter)
+  assert.match(text, /list-mode: strict/)
   const goMod = read('runtime/go.mod')
   assert.doesNotMatch(goMod, /^\s*tool\b/m)
   const direct = [...goMod.matchAll(/^\t(\S+) v\S+$/gm)].map(([, path]) => path)

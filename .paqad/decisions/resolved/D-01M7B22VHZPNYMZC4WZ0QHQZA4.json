@@ -49,5 +49,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: tracked .githooks via core.hooksPath, stop the push when lefthook is missing"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-8a93",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

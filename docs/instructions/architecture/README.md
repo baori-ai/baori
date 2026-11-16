@@ -18,14 +18,14 @@ Everything meets at the contract. The compiler produces a plan that validates ag
 
 ## The layers
 
-| Layer | Where | Language | State |
-| --- | --- | --- | --- |
-| The contract | `packages/contract` | JSON Schema 2020-12, TypeScript | Built |
-| The SDK and CLI (`baori`) | `packages/baori` | TypeScript | SDK and compiler built; CLI planned |
-| The worker | inside `packages/baori` | TypeScript | Planned |
-| The runtime, the guard | `runtime/` | Go | Built against a stub worker: `guard serve`, `guard version` |
-| The living view | `packages/view` | TypeScript, bundled with esbuild | Planned (manifest only) |
-| The demo, Acme Shop | `examples/acme-shop` | TypeScript | Source: the refund and fraud-check agents, tests |
+| Layer                     | Where                   | Language                         | State                                                       |
+| ------------------------- | ----------------------- | -------------------------------- | ----------------------------------------------------------- |
+| The contract              | `packages/contract`     | JSON Schema 2020-12, TypeScript  | Built                                                       |
+| The SDK and CLI (`baori`) | `packages/baori`        | TypeScript                       | SDK and compiler built; CLI planned                         |
+| The worker                | inside `packages/baori` | TypeScript                       | Planned                                                     |
+| The runtime, the guard    | `runtime/`              | Go                               | Built against a stub worker: `guard serve`, `guard version` |
+| The living view           | `packages/view`         | TypeScript, bundled with esbuild | Planned (manifest only)                                     |
+| The demo, Acme Shop       | `examples/acme-shop`    | TypeScript                       | Source: the refund and fraud-check agents, tests            |
 
 ## The contract (built)
 
@@ -57,15 +57,15 @@ The real TypeScript worker is not connected yet: the guard calls `/health`, `/ma
 
 The interfaces with a reason to exist under RL-f3a4:
 
-| Seam | Declared in | Implementations |
-| --- | --- | --- |
-| `Store`, where a durable store plugs in | `internal/store` | `store/embedded`, `store/postgres`, `store/memory` |
-| `Worker`, everything the engine asks of the agent's own code | `internal/engine` | `worker.Client`, `workertest.Stub` |
-| `Clock`, reading and spending time | `internal/engine` | the system clock, test clocks |
-| `IDs`, random ids | `internal/engine` | crypto random, test ids |
-| `engine.Channels`, approval cards in the channels an approval's via names, told under the run's lock | `internal/engine` | `channels.Service` |
-| `channels.Driver`, one approval channel: post, update, thread replies, the change modal and reading a verified press | `internal/channels` | `slack.Client`, `slack.Fake` |
-| `signing.Verify`, the signing scheme a webhook or channel driver names, chosen by the scheme name as data, standard library only | `internal/signing` | `stripe`, `slack`, `hmac-sha256`, `hubspot-v3` |
+| Seam                                                                                                                             | Declared in         | Implementations                                    |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------- |
+| `Store`, where a durable store plugs in                                                                                          | `internal/store`    | `store/embedded`, `store/postgres`, `store/memory` |
+| `Worker`, everything the engine asks of the agent's own code                                                                     | `internal/engine`   | `worker.Client`, `workertest.Stub`                 |
+| `Clock`, reading and spending time                                                                                               | `internal/engine`   | the system clock, test clocks                      |
+| `IDs`, random ids                                                                                                                | `internal/engine`   | crypto random, test ids                            |
+| `engine.Channels`, approval cards in the channels an approval's via names, told under the run's lock                             | `internal/engine`   | `channels.Service`                                 |
+| `channels.Driver`, one approval channel: post, update, thread replies, the change modal and reading a verified press             | `internal/channels` | `slack.Client`, `slack.Fake`                       |
+| `signing.Verify`, the signing scheme a webhook or channel driver names, chosen by the scheme name as data, standard library only | `internal/signing`  | `stripe`, `slack`, `hmac-sha256`, `hubspot-v3`     |
 
 ## The first slice, in build order
 

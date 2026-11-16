@@ -53,7 +53,7 @@ const toCredits = async (page: Page): Promise<void> => {
   await playStory(page)
   await page.clock.runFor(TOTAL)
   await captionIs(page, CREDITS)
-  await page.waitForSelector('[data-card="credits"]')
+  await page.locator('[data-card="credits"]').waitFor()
 }
 
 void test('AC-31: AC-35: the refund credits name the team, the owner and what was designed in, the poured dot gone', async () => {
@@ -61,11 +61,11 @@ void test('AC-31: AC-35: the refund credits name the team, the owner and what wa
   try {
     await toCredits(page)
     const card = page.locator('[data-card="credits"]')
-    assert.equal(await card.locator('.frame-eyebrow').textContent(), 'Built by')
+    assert.equal(await card.locator('[data-frame="eyebrow"]').textContent(), 'Built by')
     assert.equal(await card.locator('h2').textContent(), 'The support team')
-    assert.equal(await card.locator('.frame-owned').textContent(), 'Sara · owner')
+    assert.equal(await card.locator('[data-frame="owned"]').textContent(), 'Sara · owner')
     assert.deepEqual(await card.locator('li').allTextContents(), designedIn(plan))
-    assert.equal(await card.locator('.frame-baori').textContent(), 'Built with Baori')
+    assert.equal(await card.locator('[data-frame="baori"]').textContent(), 'Built with Baori')
     assert.equal(await card.getByRole('button', { name: 'Watch again' }).count(), 1)
     await assertWide(page, plan)
     await page.clock.runFor(100)
@@ -90,10 +90,10 @@ void test('AC-32: Watch again plays the story at once from its title, the same r
     await captionIs(page, TITLE)
     assert.equal(await playButton(page).count(), 0)
     assert.equal(await focusedRun(page), 'run_done')
-    assert.equal(await page.getAttribute('[data-run="run_done"]', 'aria-current'), 'true')
+    assert.equal(await page.locator('[data-run="run_done"]').getAttribute('aria-current'), 'true')
     await page.clock.runFor(6500)
     await captionIs(page, captions[1] ?? '')
-    assert.equal(await page.getAttribute('body', 'data-kept'), 'yes')
+    assert.equal(await page.locator('body').getAttribute('data-kept'), 'yes')
     assert.equal(guard.streams.length, streams + 1)
     assert.equal(startedRuns(guard), 0)
   } finally {
@@ -157,7 +157,7 @@ void test('AC-35: AC-36: the title has no dot, and both cards pass axe with thei
     assert.equal(await page.getByRole('button', { name: 'Play', exact: true }).count(), 1)
     await playStory(page)
     await page.clock.runFor(TOTAL)
-    await page.waitForSelector('[data-card="credits"]')
+    await page.locator('[data-card="credits"]').waitFor()
     await risen(page)
     assert.deepEqual(await axeViolations(page), [], 'credits')
     assert.equal(await page.getByRole('button', { name: 'Watch again', exact: true }).count(), 1)
@@ -168,7 +168,7 @@ void test('AC-35: AC-36: the title has no dot, and both cards pass axe with thei
 })
 
 const animationOf = (page: Page): Promise<readonly string[]> =>
-  page.$eval('.stage-frame', (card) => {
+  page.locator('[data-stage-card]').evaluate((card) => {
     const style = getComputedStyle(card)
     return [style.animationName, style.animationDuration, style.animationTimingFunction]
   })
@@ -185,7 +185,9 @@ void test('AC-37: the cards rise on transform and opacity tokens, and only fade 
     assert.deepEqual(await animationOf(page), ['card-rise', '0.48s', 'cubic-bezier(0, 0, 0.2, 1)'])
     await page.emulateMedia({ reducedMotion: 'reduce' })
     assert.equal((await animationOf(page))[0], 'stage-fade')
-    const camera = await page.$eval('.camera', (view) => getComputedStyle(view).transitionDuration)
+    const camera = await page
+      .locator('[data-scale]')
+      .evaluate((view) => getComputedStyle(view).transitionDuration)
     assert.equal(camera, '0s')
   } finally {
     await done()

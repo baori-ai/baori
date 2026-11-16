@@ -2,10 +2,10 @@
 
 A connector tool is a tool with no class in `app/`. Its name, its description and its schemas come from a connection. There are three layers, and all three give tools that are granted, checked and played the same way.
 
-| Layer | Driver | Where the tools come from |
-| --- | --- | --- |
-| An MCP server | `mcp` | The server's tool list, pinned in `.baori/pinned/` and committed |
-| An API description | `openapi` | The operations of an OpenAPI file checked in to the project |
+| Layer               | Driver                               | Where the tools come from                                           |
+| ------------------- | ------------------------------------ | ------------------------------------------------------------------- |
+| An MCP server       | `mcp`                                | The server's tool list, pinned in `.baori/pinned/` and committed    |
+| An API description  | `openapi`                            | The operations of an OpenAPI file checked in to the project         |
 | A connector package | the package's name, such as `stripe` | The `baori` block of an installed `@baori/connector-<name>` package |
 
 Connections themselves, `env()` and `baori doctor` are on the [connections page](../connections/README.md). Writing a package is on the [authoring page](authoring.md). A package whose tool needs a person to sign in is on the [sign-in page](sign-in.md).
@@ -68,12 +68,12 @@ The settings are `url`, `token`, `headers`, `hosts` and `read`. The host of `url
 
 `baori build` asks the server for its tool list through the guard, so the key is read in the guard's process and never by the build. It writes `.baori/pinned/<connection>.json` with each tool's name, description, schemas and a hash. The hash is a SHA-256 over the server's own name of the tool, its description, its input schema and its output schema.
 
-| The pinned file | The connection's key | What `baori build` does |
-| --- | --- | --- |
-| None | Set | Asks the server, writes the pinned file and says to commit it |
-| None | Not set | Stops, naming the key |
-| There | Set | Asks the server and compares. Any difference stops the build with the diff |
-| There | Not set | Builds from the pinned file and says the server was not checked |
+| The pinned file | The connection's key | What `baori build` does                                                    |
+| --------------- | -------------------- | -------------------------------------------------------------------------- |
+| None            | Set                  | Asks the server, writes the pinned file and says to commit it              |
+| None            | Not set              | Stops, naming the key                                                      |
+| There           | Set                  | Asks the server and compares. Any difference stops the build with the diff |
+| There           | Not set              | Builds from the pinned file and says the server was not checked            |
 
 - A tool added on the server, a tool removed, and a changed name, description or schema are all differences. A new tool stops the build even when no agent uses it.
 - The diff shows each tool added, removed or changed, with the old and the new description, and marks the tools that are read or granted.
@@ -155,10 +155,10 @@ stripe: { driver: 'stripe', key: env('STRIPE_API_KEY') },
 
 ## Fakes and live in this version
 
-| Tools of | On fakes | Live |
-| --- | --- | --- |
-| An MCP server | Recorded answers | The guard calls the server |
-| An API description | Example values | The guard calls it through the fence |
+| Tools of            | On fakes           | Live                                 |
+| ------------------- | ------------------ | ------------------------------------ |
+| An MCP server       | Recorded answers   | The guard calls the server           |
+| An API description  | Example values     | The guard calls it through the fence |
 | A connector package | The package's fake | The guard calls it through the fence |
 
 In live mode the guard calls API description and connector package tools itself, read and write, from the request block the build gives each tool: pinned public addresses only, declared ports, no redirects, a size cap, reads retried inside the step's deadline and writes retried only through an idempotency key. What a live call can reach, the live policy keys, the `dev.liveTools` setting and the refusal sentences are on [Running connectors live](live.md). A tool the guard cannot call live, such as one with a header parameter, is refused before a key is read, and `baori doctor` names it with the reason.
@@ -167,13 +167,13 @@ A connector package with a `source` block also serves as the source of a knowled
 
 ## What the build writes
 
-| File | Holds | In git |
-| --- | --- | --- |
-| `.baori/pinned/<connection>.json` | The pinned tool list of an MCP connection, with a hash per tool | Yes |
-| `.baori/pinned/<connection>.answers.json` | The recorded answers of a connection | Yes |
-| `.baori/tools.json` | Every connector tool of the project by its grant name, with its source, access, schemas and hash | No |
-| `.baori/tools.d.ts` | The connector tool names with their input and output types | No |
-| `.baori/pin-state.json` | What the last build found for each pin: matching, changed or not checked. It holds no key | No |
+| File                                      | Holds                                                                                            | In git |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------ | ------ |
+| `.baori/pinned/<connection>.json`         | The pinned tool list of an MCP connection, with a hash per tool                                  | Yes    |
+| `.baori/pinned/<connection>.answers.json` | The recorded answers of a connection                                                             | Yes    |
+| `.baori/tools.json`                       | Every connector tool of the project by its grant name, with its source, access, schemas and hash | No     |
+| `.baori/tools.d.ts`                       | The connector tool names with their input and output types                                       | No     |
+| `.baori/pin-state.json`                   | What the last build found for each pin: matching, changed or not checked. It holds no key        | No     |
 
 The build adds two lines to `.gitignore` when no line lists `.baori`: `.baori/*` and `!.baori/pinned/`. A project whose `.gitignore` still ignores the pinned folder is told so, with the two lines to use.
 
@@ -188,12 +188,12 @@ Each connector tool the guard ran, refused or tried without a usable answer leav
 
 For an MCP connection whose keys are set, doctor reads the pin state the last build left and asks no server.
 
-| Row | Meaning |
-| --- | --- |
-| Grey, "not pinned yet" | No pinned file. Build with the key set, then commit the file |
+| Row                                                       | Meaning                                                                         |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Grey, "not pinned yet"                                    | No pinned file. Build with the key set, then commit the file                    |
 | Grey, "its server lists other tools than the pinned list" | The last build found a difference. Read it, then run `baori connections:accept` |
-| Green, "pinned and matching" | The last build compared this pinned file with the server |
-| Green, "pinned, its server not checked" | No build compared this pinned file with the server |
+| Green, "pinned and matching"                              | The last build compared this pinned file with the server                        |
+| Green, "pinned, its server not checked"                   | No build compared this pinned file with the server                              |
 
 ## Errors
 

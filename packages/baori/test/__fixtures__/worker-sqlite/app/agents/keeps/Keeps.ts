@@ -4,7 +4,7 @@ import { Agent, type AgentFlow } from '../../../../../../src/index.js'
 import { KeepsIt } from '../../tools/KeepsIt.js'
 
 export default class Keeps extends Agent {
-  override readonly input = z.object({})
+  override readonly input = z.strictObject({})
   override readonly output = z.object({ kept: z.boolean() })
 
   override flow(): AgentFlow {

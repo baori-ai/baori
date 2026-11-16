@@ -4,7 +4,7 @@ import { Agent, type AgentFlow } from 'baori'
 import { Pay, Plain, ReadsNetwork } from '../../tools/shop.js'
 
 export default class ReadDenied extends Agent {
-  override readonly input = z.object({ port: z.number() })
+  override readonly input = z.strictObject({ port: z.number() })
   override readonly output = z.object({})
 
   override flow(): AgentFlow {

@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { connector } from '../index.js'
+import { connectorPackage } from '../../../test/connectors/package-support.js'
 
-const folder = join(import.meta.dirname, '..')
-const spec = JSON.parse(readFileSync(join(folder, 'openapi.json'), 'utf8'))
-const readme = readFileSync(join(folder, 'README.md'), 'utf8')
+const { spec, readme } = connectorPackage(import.meta.dirname)
 
 const operations = Object.values(spec.paths).flatMap((item) => Object.values(item))
 

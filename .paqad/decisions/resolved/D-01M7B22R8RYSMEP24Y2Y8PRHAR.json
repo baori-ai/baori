@@ -63,5 +63,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: typed name, roles from approvers.json, same checks as Slack"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-b8d1",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

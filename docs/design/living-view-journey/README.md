@@ -21,33 +21,33 @@ Not yet done: the explain-back test with a non-technical person and the board te
 
 ## The parts
 
-| Part | File |
-| --- | --- |
-| What turns a plan and a run into beats, the holds, failures and timing | [beat-model.md](beat-model.md) |
-| One caption template per beat, chapters, stamps, masking for live runs | [captions.md](captions.md) |
-| New tokens and the neutral light palette | [tokens.md](tokens.md) |
-| What the plan and the events need to carry | [contract-changes.md](contract-changes.md) |
-| Every beat of all nine recordings, as the player plays them | [storyboard.md](storyboard.md) |
+| Part                                                                   | File                                       |
+| ---------------------------------------------------------------------- | ------------------------------------------ |
+| What turns a plan and a run into beats, the holds, failures and timing | [beat-model.md](beat-model.md)             |
+| One caption template per beat, chapters, stamps, masking for live runs | [captions.md](captions.md)                 |
+| New tokens and the neutral light palette                               | [tokens.md](tokens.md)                     |
+| What the plan and the events need to carry                             | [contract-changes.md](contract-changes.md) |
+| Every beat of all nine recordings, as the player plays them            | [storyboard.md](storyboard.md)             |
 
 ## How each plan element looks and moves
 
-| Element | Looks | Moves | Words |
-| --- | --- | --- | --- |
-| Entry | A filled water-deep circle with a ticket mark; "Start · A ticket arrives" below | The dot falls into it from above | Start |
-| AI step | Raised card, sparkle mark, kind line, two- or three-line title, one result line | Lifts into the spotlight; the result line pops in | AI · quick model, AI · strong model |
-| Read tool | Raised card, magnifier mark | The tool label (`shop · lookup-order`) pops in when called; the result replaces it | Looks up |
-| Write tool | Raised card, padlock mark, open until `write.sent`, then shut | The lock closes; a failure turns the bar attention with "Failed" | Changes data |
-| Code step | Raised card, scale mark | | Rule |
-| Gate | A diamond with a sluice mark; the condition and "else to ..." below it | The gate bar lifts and fades when the ticket passes; stays shut, in attention, when it stops | Check · Passed, Stopped |
-| Parallel group | A dashed frame, "At the same time", around its branches | The dot splits into one per branch and joins again on the way out | At the same time |
-| Sub-agent | A solid frame with its name; closed, one face ("Check for fraud · no recent refunds") | Opens when the camera dives in: the face fades, its own steps fade in; closes when the dot leaves | Small agent |
-| Approval | Raised card, person mark, attention accent | When asked: everything dims, the dot turns attention, the approval card rises in the middle; a stamp lands with the answer | A person decides · Waiting, Done, Not needed |
-| Skipped approval | Dashed outline, no shadow, muted title | The dot reaches it and moves on | Not needed |
-| Wait | Raised card, clock mark | The clock hand spins fast | Waits |
-| Notify | Raised card, bell mark | A small dot leaves the bell for the channel | Tells |
-| End | A well: a ringed circle | Fills with water from the bottom when the run completes; stays empty with an attention ring when it stops | Result · What changed |
-| Line | 3 px in the line colour | Turns water once the dot has passed (opacity only); sindoor and dashed downstream of untrusted content | |
-| Status chip | A dot and a word beside the kind line | | Done, Working, Waiting, Not needed, Failed, Stopped, Next (only on the one next step) |
+| Element          | Looks                                                                                 | Moves                                                                                                                      | Words                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Entry            | A filled water-deep circle with a ticket mark; "Start · A ticket arrives" below       | The dot falls into it from above                                                                                           | Start                                                                                 |
+| AI step          | Raised card, sparkle mark, kind line, two- or three-line title, one result line       | Lifts into the spotlight; the result line pops in                                                                          | AI · quick model, AI · strong model                                                   |
+| Read tool        | Raised card, magnifier mark                                                           | The tool label (`shop · lookup-order`) pops in when called; the result replaces it                                         | Looks up                                                                              |
+| Write tool       | Raised card, padlock mark, open until `write.sent`, then shut                         | The lock closes; a failure turns the bar attention with "Failed"                                                           | Changes data                                                                          |
+| Code step        | Raised card, scale mark                                                               |                                                                                                                            | Rule                                                                                  |
+| Gate             | A diamond with a sluice mark; the condition and "else to ..." below it                | The gate bar lifts and fades when the ticket passes; stays shut, in attention, when it stops                               | Check · Passed, Stopped                                                               |
+| Parallel group   | A dashed frame, "At the same time", around its branches                               | The dot splits into one per branch and joins again on the way out                                                          | At the same time                                                                      |
+| Sub-agent        | A solid frame with its name; closed, one face ("Check for fraud · no recent refunds") | Opens when the camera dives in: the face fades, its own steps fade in; closes when the dot leaves                          | Small agent                                                                           |
+| Approval         | Raised card, person mark, attention accent                                            | When asked: everything dims, the dot turns attention, the approval card rises in the middle; a stamp lands with the answer | A person decides · Waiting, Done, Not needed                                          |
+| Skipped approval | Dashed outline, no shadow, muted title                                                | The dot reaches it and moves on                                                                                            | Not needed                                                                            |
+| Wait             | Raised card, clock mark                                                               | The clock hand spins fast                                                                                                  | Waits                                                                                 |
+| Notify           | Raised card, bell mark                                                                | A small dot leaves the bell for the channel                                                                                | Tells                                                                                 |
+| End              | A well: a ringed circle                                                               | Fills with water from the bottom when the run completes; stays empty with an attention ring when it stops                  | Result · What changed                                                                 |
+| Line             | 3 px in the line colour                                                               | Turns water once the dot has passed (opacity only); sindoor and dashed downstream of untrusted content                     |                                                                                       |
+| Status chip      | A dot and a word beside the kind line                                                 |                                                                                                                            | Done, Working, Waiting, Not needed, Failed, Stopped, Next (only on the one next step) |
 
 There is no tool column: tools appear on their step when called. Baori's technical words ("ai step cheap", "tool reads", "not run") stay available as a switch.
 

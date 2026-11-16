@@ -16,9 +16,7 @@
         "untrusted": true
       }
     },
-    "required": [
-      "note"
-    ],
+    "required": ["note"],
     "additionalProperties": false
   },
   "output": {
@@ -28,14 +26,10 @@
         "type": "string"
       }
     },
-    "required": [
-      "text"
-    ],
+    "required": ["text"],
     "additionalProperties": false
   },
-  "outputReads": [
-    "text"
-  ],
+  "outputReads": ["text"],
   "steps": [
     {
       "id": "text",
@@ -49,9 +43,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "text"
-        ],
+        "required": ["text"],
         "additionalProperties": false
       },
       "unwrap": "text"

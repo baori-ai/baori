@@ -5,7 +5,7 @@ import { OpenIssue } from '../../approvals/OpenIssue.js'
 import { SendReply } from '../../approvals/SendReply.js'
 
 export default class Ticket extends Agent {
-  override readonly input = z.object({
+  override readonly input = z.strictObject({
     id: z.string(),
     query: z.string(),
     title: z.string(),

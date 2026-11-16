@@ -76,3 +76,18 @@ void test('FR-98: the page holds its key in sessionStorage only, where the page 
   assert.equal(tabStoreOf({}), undefined)
   assert.equal(keyHold(), keyHold())
 })
+
+void test('AC-23: a key refused while it is tried leaves the page asking with the sentence', () => {
+  const hold = new KeyHold(new Tab())
+  const heard: unknown[] = []
+  hold.listen((state) => heard.push(state))
+  hold.hold('wrong-key')
+  hold.refused(refusal)
+  hold.settle()
+  assert.deepEqual(heard, [{ asking: true, sentence: refusal }])
+  assert.deepEqual(hold.status(), { asking: true, sentence: refusal })
+  hold.hold('ops-key')
+  hold.settle()
+  assert.deepEqual(hold.status(), { asking: false })
+  assert.equal(hold.current(), 'ops-key')
+})

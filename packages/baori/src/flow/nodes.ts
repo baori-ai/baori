@@ -89,7 +89,28 @@ const anyLine: readonly NodeKind[] = [
 const ending: readonly NodeKind[] = ['step', 'gate', 'approval']
 const stores: readonly NodeKind[] = ['memory', 'knowledge']
 
-const applies = {
+/** A modifier of the flow vocabulary. */
+export type Modifier =
+  | 'title'
+  | 'as'
+  | 'with'
+  | 'when'
+  | 'optional'
+  | 'tries'
+  | 'orUse'
+  | 'orContinue'
+  | 'about'
+  | 'increment'
+  | 'append'
+  | 'for'
+  | 'orStop'
+  | 'orHandOver'
+  | 'within'
+  | 'after'
+  | 'remindAfter'
+  | 'escalateAfter'
+
+const applies: Readonly<Record<Modifier, readonly NodeKind[]>> = {
   title: anyLine,
   as: anyLine,
   with: ['step', 'memory'],
@@ -108,10 +129,7 @@ const applies = {
   after: ['step', 'approval', 'notify'],
   remindAfter: ['approval'],
   escalateAfter: ['approval'],
-} as const satisfies Record<string, readonly NodeKind[]>
-
-/** A modifier of the flow vocabulary. */
-export type Modifier = keyof typeof applies
+}
 
 /** The line with the modifier applied, or the sentence that says where it belongs. */
 export function amended(node: FlowNode | undefined, modifier: Modifier, patch: Patch): FlowNode {

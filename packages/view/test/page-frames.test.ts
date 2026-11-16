@@ -57,7 +57,7 @@ void test('AC-24: AC-35: a finished run opens paused on the title card, wide, an
     await settled(page)
     assert.equal(await captionOf(page), TITLE)
     assert.equal(await playButton(page).count(), 1)
-    assert.equal(await page.getAttribute('[data-step="type"]', 'data-status'), 'idle')
+    assert.equal(await page.locator('[data-step="type"]').getAttribute('data-status'), 'idle')
     assert.equal(await focusedRun(page), 'run_done')
     assert.equal(startedRuns(guard), 0)
   } finally {
@@ -135,11 +135,11 @@ void test('AC-28: Play on fakes shows the title card without Play the story and 
   const { page, done } = await clocked(browser, { mode: 'fakes', events: [started()] })
   try {
     await play(page)
-    await page.waitForSelector('[data-card="title"]')
+    await page.locator('[data-card="title"]').waitFor()
     assert.equal(await playButton(page).count(), 0)
     const focused = await focusedNow(page)
     await page.clock.runFor(7000)
-    await page.waitForSelector('[data-card="title"]', { state: 'detached' })
+    await page.locator('[data-card="title"]').waitFor({ state: 'detached' })
     assert.match(await captionOf(page), /^A ticket arrives/)
     assert.equal(await focusedNow(page), focused)
   } finally {
@@ -159,12 +159,15 @@ void test('AC-29: the refund title card shows the whole promise and one Play the
   try {
     await titled(page)
     const card = page.locator('[data-card="title"]')
-    assert.equal(await card.locator('.frame-eyebrow').textContent(), 'An agent by the support team')
+    assert.equal(
+      await card.locator('[data-frame="eyebrow"]').textContent(),
+      'An agent by the support team',
+    )
     assert.equal(await card.locator('h2').textContent(), 'Refund')
-    assert.equal(await card.locator('.frame-job').textContent(), plan.manifest?.job)
+    assert.equal(await card.locator('[data-frame="job"]').textContent(), plan.manifest?.job)
     assert.deepEqual(await itemsOf(page), [plan.manifest?.success, plan.manifest?.never])
     assert.equal(
-      await card.locator('.frame-owned').textContent(),
+      await card.locator('[data-frame="owned"]').textContent(),
       'Owned by Sara · risk medium: moves money, reads personal data',
     )
     assert.equal(await card.getByRole('button').count(), 1)
@@ -179,7 +182,10 @@ void test('AC-30: a plan with no manifest keeps the title and the credits with n
     await onTitle(page, 'run_done', 'Refund.')
     const card = page.locator('[data-card="title"]')
     assert.equal(await card.locator('h2').textContent(), 'Refund')
-    assert.equal(await card.locator('h3, ul, .frame-eyebrow, .frame-job').count(), 0)
+    assert.equal(
+      await card.locator('h3, ul, [data-frame="eyebrow"], [data-frame="job"]').count(),
+      0,
+    )
     assert.doesNotMatch((await card.textContent()) ?? '', /undefined/)
     assert.equal(await playButton(page).count(), 1)
     await playStory(page)
@@ -188,7 +194,7 @@ void test('AC-30: a plan with no manifest keeps the title and the credits with n
     await credits.waitFor()
     assert.match((await credits.textContent()) ?? '', /Built with Baori/)
     assert.equal(await credits.getByRole('button', { name: 'Watch again' }).count(), 1)
-    assert.equal(await credits.locator('.frame-title, .frame-eyebrow').count(), 0)
+    assert.equal(await credits.locator('[data-frame="title"], [data-frame="eyebrow"]').count(), 0)
   } finally {
     await done()
   }

@@ -9,7 +9,7 @@ import { common, conditionOf, wiringOf, type Request, type Resolved } from './re
 export function resolveCode(request: Request, step: CodeStep, inherited?: Wiring): Resolved {
   const { line } = request
   const cls = step.constructor.name
-  const output = convertSchema(step.output, { cls, property: 'output' })
+  const output = convertSchema(step.output, { cls, property: 'output' }, 'output')
   const wiring = inherited ?? wiringOf(request, undefined)
   const unwrap = singleField(output)
   const fields = compact({

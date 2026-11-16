@@ -67,9 +67,9 @@ void test('AC-36: a person fills the needed fields, the settlement carries them,
   })
   try {
     await page.locator('[data-card="parked"]').waitFor()
-    await page.locator('#need-amount').fill('twelve')
-    await page.locator('#need-ok').fill('true')
-    await page.locator('#need-reference').fill('re_1')
+    await page.getByLabel('What the write gave as amount', { exact: true }).fill('twelve')
+    await page.getByLabel('What the write gave as ok', { exact: true }).fill('true')
+    await page.getByLabel('What the write gave as reference', { exact: true }).fill('re_1')
     await page.getByRole('button', { name: /^It happened/ }).click()
     await page.locator('[data-refused]').waitFor()
     assert.equal(await page.locator('[data-refused]').textContent(), refusal)

@@ -1,0 +1,3 @@
+- A confirmed action is written durably to the store before the guard reports it; other progress may be written in batches. <!-- @rule RL-219d discovered:rd-20261116-025342 -->
+- The guard backs up its local store file before each schema upgrade, and an older guard refuses to start on a newer store file. <!-- @rule RL-9d1b discovered:rd-20261116-025342 -->
+- A data backfill after an upgrade runs in the background in batches, resumes after a restart, and marks results incomplete until it finishes. <!-- @rule RL-50ec discovered:rd-20261116-025342 -->

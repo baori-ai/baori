@@ -4,7 +4,7 @@ import { Agent, tool, type AgentFlow } from 'baori'
 import { PostComment } from '../../approvals/PostComment.js'
 
 export default class Comment extends Agent {
-  override readonly input = z.object({ ticket: z.number().int(), body: z.string() })
+  override readonly input = z.strictObject({ ticket: z.number().int(), body: z.string() })
   override readonly output = z.object({ ticket: z.number(), done: z.boolean() })
 
   override flow(): AgentFlow {

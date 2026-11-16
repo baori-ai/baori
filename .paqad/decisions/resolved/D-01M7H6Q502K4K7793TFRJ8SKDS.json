@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7H6Q502K4K7793TFRJ8SKDS",
+  "category": "intake.requirement",
+  "title": "Q4-pgx: A database address that asks for the simple query mode",
+  "context": "RL-785f: after pgx.ParseConfig of an environment URL, reject or override DefaultQueryExecMode=SimpleProtocol, so a url parameter can never switch the store (postgres.go:46) or the statement executor (executor.go:116) to the simple protocol. Some shared connection proxies need that mode. Recommendation: refuse to start with a message naming default_query_exec_mode. Trade-off: visible and safe, and adds no new setting, but an existing deployment whose address carries the parameter stops on upgrade until the parameter is removed. Override plus a log warning keeps it running but silently changes behaviour and may fail later behind such a proxy; an opt-in setting adds a new configuration surface this rules-only change otherwise avoids.",
+  "options": [
+    {
+      "option_key": "refuse",
+      "label": "Refuse to start with a message naming the setting",
+      "one_line_preview": "Refuse to start with a message naming the setting",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "override-warn",
+      "label": "Switch to Baori's mode and write a warning to the log",
+      "one_line_preview": "Switch to Baori's mode and write a warning to the log",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "opt-in",
+      "label": "Allow the simple mode only with an explicit opt-in setting",
+      "one_line_preview": "Allow the simple mode only with an explicit opt-in setting",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "refuse",
+  "created_at": "2026-11-16T03:34:23.491Z",
+  "status": "resolved",
+  "change": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 84,
+    "none_reason": "No earlier answer covers a database address that asks for the simple query mode."
+  },
+  "chosen": "refuse",
+  "rationale": "Owner: refuse to start, naming the setting",
+  "resolved_at": "2026-11-16T06:11:57.661Z",
+  "decision_id": "D-01M7H6Q502K4K7793TFRJ8SKDS",
+  "fingerprint": "sha256:f3ca99804a4c754a78a5483560a818be3a859f8da7309162970c24417d8bfd6b",
+  "question": "Q4-pgx: A database address that asks for the simple query mode",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "ttl_until": "2026-11-30T03:34:23.491Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "refuse",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T06:11:57.661Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: refuse to start, naming the setting"
+  }
+}

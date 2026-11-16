@@ -1,0 +1,66 @@
+{
+  "decision_id": "D-01M7H5GYZKXXTTKEH43FVYB30P",
+  "fingerprint": "sha256:617b1593653ba1aca402048334d213abef9caf9e563a99a737f05d0af3898407",
+  "category": "rules.proposal",
+  "question": "Sign off 66 new, 9 changed, 0 removed rules?",
+  "context": "Rules discovery run rd-20261116-025342. Every row of .paqad/ledger/rules-discovery/rd-20261116-025342/proposal.md has a verdict; its full text is the set you sign off. proposal.json sha256: 617b1593653ba1aca402048334d213abef9caf9e563a99a737f05d0af3898407\n\nSimilar past decisions you already resolved:\n- [rules.proposal] \"Sign off 58 new, 5 changed, 0 removed rules?\" → Take these rule changes — Owner signed off the rules proposal",
+  "options": [
+    {
+      "option_key": "sign_off",
+      "label": "Take these rule changes",
+      "one_line_preview": "If you pick this, paqad writes the signed-off rules and tags their decisions.",
+      "trade_off": "You give up: nothing beyond the rule changes listed in the proposal.",
+      "evidence": {
+        "file": ".paqad/ledger/rules-discovery/rd-20261116-025342/proposal.md"
+      }
+    },
+    {
+      "option_key": "not_now",
+      "label": "Keep the rules unchanged",
+      "one_line_preview": "If you pick this, no rule file changes and the proposal waits for you.",
+      "trade_off": "You give up: the new rules until you come back to the proposal.",
+      "evidence": {}
+    }
+  ],
+  "confidence": 0.5,
+  "requested_by": "rules-discovery",
+  "task_session_id": "rules-discovery:rd-20261116-025342",
+  "linked_requirements": [],
+  "created_at": "2026-11-16T03:13:32.145Z",
+  "status": "resolved",
+  "ttl_until": "2026-12-16T03:13:32.145Z",
+  "invalidation_watch": [
+    "docs/instructions/rules/baori/code-shape.md",
+    "docs/instructions/rules/baori/contract.md",
+    "docs/instructions/rules/baori/framework-surface.md",
+    "docs/instructions/rules/baori/go.md",
+    "docs/instructions/rules/baori/security-by-default.md",
+    "docs/instructions/rules/baori/testing.md",
+    "docs/instructions/rules/baori/typescript.md",
+    "docs/instructions/rules/coding/stacks/_shared/git.md",
+    "docs/instructions/rules/project/connectors.md",
+    "docs/instructions/rules/project/models.md",
+    "docs/instructions/rules/project/standard-schema.md",
+    "docs/instructions/rules/project/store.md",
+    "docs/instructions/rules/project/tooling.md",
+    "docs/instructions/rules/react/accessibility.md",
+    "docs/instructions/rules/react/components.md",
+    "docs/instructions/rules/react/dependencies.md"
+  ],
+  "earlier_check": {
+    "status": "done",
+    "candidates": [
+      "D-01M77MJR16E0NDK3NFWR5B3KH8"
+    ],
+    "none_reason": "The earlier sign-off covered a different proposal (another run and hash), so it does not settle this one."
+  },
+  "human_response": {
+    "chosen_option_key": "sign_off",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T03:14:00.681Z",
+    "responded_by": "paqad-decision-cli",
+    "carry_over_scope": "session",
+    "note": "Owner signed off the rules proposal"
+  }
+}

@@ -1,7 +1,8 @@
 {
   "fingerprints": {
     "sha256:347584f7389089ab005f2778040df1106884ce9999921882c296b0728a895f02": "D-01M77MJR16E0NDK3NFWR5B3KH8",
-    "sha256:56bc201e7cea20ccec11527f3fcbd302420b3339d2467dbb0f9a1fe4383aa93d": "D-01M7GJGMNK1JHSA4MT3ZGB9AHD"
+    "sha256:56bc201e7cea20ccec11527f3fcbd302420b3339d2467dbb0f9a1fe4383aa93d": "D-01M7GJGMNK1JHSA4MT3ZGB9AHD",
+    "sha256:617b1593653ba1aca402048334d213abef9caf9e563a99a737f05d0af3898407": "D-01M7H5GYZKXXTTKEH43FVYB30P"
   },
   "decisions": {
     "D-01M77MJR16E0NDK3NFWR5B3KH8": {
@@ -26,6 +27,18 @@
       "option_keys": [
         "make-new",
         "reuse-existing"
+      ]
+    },
+    "D-01M7H5GYZKXXTTKEH43FVYB30P": {
+      "decision_id": "D-01M7H5GYZKXXTTKEH43FVYB30P",
+      "fingerprint": "sha256:617b1593653ba1aca402048334d213abef9caf9e563a99a737f05d0af3898407",
+      "category": "rules.proposal",
+      "chosen_option_key": "sign_off",
+      "responded_at": "2026-11-16T03:14:00.681Z",
+      "status": "resolved",
+      "option_keys": [
+        "not_now",
+        "sign_off"
       ]
     }
   }

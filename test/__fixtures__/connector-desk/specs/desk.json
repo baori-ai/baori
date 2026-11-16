@@ -31,11 +31,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "id",
-                    "subject",
-                    "status"
-                  ],
+                  "required": ["id", "subject", "status"],
                   "properties": {
                     "id": {
                       "type": "string"
@@ -45,11 +41,7 @@
                     },
                     "status": {
                       "type": "string",
-                      "enum": [
-                        "open",
-                        "pending",
-                        "solved"
-                      ]
+                      "enum": ["open", "pending", "solved"]
                     }
                   }
                 }
@@ -79,9 +71,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "body"
-                ],
+                "required": ["body"],
                 "properties": {
                   "body": {
                     "type": "string"
@@ -98,10 +88,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "id",
-                    "ticket"
-                  ],
+                  "required": ["id", "ticket"],
                   "properties": {
                     "id": {
                       "type": "string"

@@ -1,31 +1,18 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { test } from 'node:test'
 
 import fake from '../fake.js'
 import { connector } from '../index.js'
+import {
+  assertInstallsNothing,
+  connectorPackage,
+  fieldsOf,
+  inputAndAnswerOf,
+} from '../../../test/connectors/package-support.js'
 
-const folder = join(import.meta.dirname, '..')
-const spec = JSON.parse(readFileSync(join(folder, 'openapi.json'), 'utf8'))
+const { folder, spec, operationOf } = connectorPackage(import.meta.dirname)
 
-const operationOf = (id) =>
-  Object.values(spec.paths)
-    .flatMap((item) => Object.values(item))
-    .find((operation) => operation.operationId === id)
-
-const fieldsOf = (schema) =>
-  Object.entries(schema?.properties ?? {}).flatMap(([name, inner]) => [
-    name,
-    ...fieldsOf(inner),
-    ...fieldsOf(inner.items),
-  ])
-
-const namedBy = (operation) => [
-  ...(operation.parameters ?? []).map(({ name }) => name),
-  ...Object.values(operation.requestBody?.content ?? {}).flatMap(({ schema }) => fieldsOf(schema)),
-  ...fieldsOf(operation.responses[200].content['application/json'].schema),
-]
+const namedBy = (operation) => inputAndAnswerOf(operation, fieldsOf)
 
 void test('AC-2: the block has no API token key and signs a person in at the {site} addresses', () => {
   assert.deepEqual(connector.env, [
@@ -152,8 +139,5 @@ void test('FR-19: the fake adds a comment and sets a status, and refuses a close
 })
 
 void test('the package runs nothing on install and is private', () => {
-  const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
-  assert.deepEqual(Object.keys(manifest.scripts), ['test'])
-  assert.equal(manifest.private, true)
-  assert.equal(manifest.type, 'module')
+  assertInstallsNothing(folder)
 })

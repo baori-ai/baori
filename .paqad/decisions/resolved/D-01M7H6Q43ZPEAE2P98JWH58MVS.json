@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7H6Q43ZPEAE2P98JWH58MVS",
+  "category": "intake.requirement",
+  "title": "Q3: Do tool inputs refuse fields they do not declare?",
+  "context": "RL-6b48: an object schema assigned to an input property uses z.strictObject, or z.looseObject when it is deliberately open. 103 'input = z.object(' sites: 12 in examples, 2 in packages/baori/README.md, 85 in tests and fixtures, 4 in historical design docs. Strict inputs refuse extra fields a caller sends today. Recommendation: strict by default at every site in examples, README and tests; looseObject only where an input is deliberately open, each with a recorded reason in a code comment; historical design docs left as written. Trade-off: meets the rule and stops unchecked values reaching a connector, but an agent or recording that sends extra fields today will be refused and a fixture may need its extra field removed. Keeping them open needs a recorded exception and leaves the rule unmet.",
+  "options": [
+    {
+      "option_key": "strict-default",
+      "label": "Refuse extra fields by default; keep chosen inputs open, each with a recorded reason",
+      "one_line_preview": "Refuse extra fields by default; keep chosen inputs open, each with a recorded reason",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "strict-all",
+      "label": "Refuse extra fields everywhere, no open inputs",
+      "one_line_preview": "Refuse extra fields everywhere, no open inputs",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep-open",
+      "label": "Keep inputs open for now under a recorded exception",
+      "one_line_preview": "Keep inputs open for now under a recorded exception",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "strict-default",
+  "created_at": "2026-11-16T03:34:22.591Z",
+  "status": "resolved",
+  "change": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 84,
+    "none_reason": "No earlier answer decides strict versus open tool input objects; the Ajv strict-mode answer (D-01M77PQ2C9ZADC4KXSDEKY6GE4) is about compile keywords, not extra input fields."
+  },
+  "chosen": "strict-default",
+  "rationale": "Owner chose strict by default with recorded open inputs",
+  "resolved_at": "2026-11-16T06:09:52.661Z",
+  "decision_id": "D-01M7H6Q43ZPEAE2P98JWH58MVS",
+  "fingerprint": "sha256:0a1fdab001164d0e5b2d8c01bcb2d35b053f653508bcd8e48bd34b8bd3fa1e64",
+  "question": "Q3: Do tool inputs refuse fields they do not declare?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7H5NJDFVGMHQFPPWV7AS9N9",
+  "ttl_until": "2026-11-30T03:34:22.591Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "strict-default",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T06:09:52.661Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose strict by default with recorded open inputs"
+  }
+}

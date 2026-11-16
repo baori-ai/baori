@@ -96,9 +96,9 @@ void test('AC-37: given the repository after the fix, when npm run knip runs, th
   assert.match(gate, /'knip'/u)
   assert.match(refund, /for \(const script of gateScripts\) npm\(script\)/u)
   const config = readFileSync(join(root, 'knip.json'), 'utf8')
-  assert.deepEqual((JSON.parse(config) as { ignore: string[] }).ignore, [
-    'packages/contract/src/types.ts',
-  ])
+  const knip = JSON.parse(config) as Record<string, unknown>
+  assert.equal('ignore' in knip, false)
+  assert.deepEqual(knip.ignoreIssues, { 'packages/contract/src/types.ts': ['types'] })
   await run('npm', ['run', 'knip'], { cwd: root, maxBuffer: 2 ** 26 })
 })
 

@@ -12,7 +12,9 @@ export const StoryTicket = ({ reel }: StoryTicketProps): ReactElement => {
   const stamps = landed.flatMap(({ stamps: held }) => held)
   return (
     <section className="story-ticket" aria-label="The ticket">
-      <p className="story-ticket-name">{reel.ticket}</p>
+      <p className="story-ticket-name" data-ticket-name="yes">
+        {reel.ticket}
+      </p>
       {stamps.length === 0 ? null : (
         <ul className="story-stamps">
           {stamps.map(({ text, tone }, at) => (

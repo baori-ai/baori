@@ -2,29 +2,29 @@
 
 **Files:** `packages/contract/examples/refund/`
 
-| File | What | Checked by |
-| --- | --- | --- |
-| `agent.yaml` | The manifest | `checkManifest` |
-| `plan.json` | The compiled plan, the compiler's target (RL-5511) | `checkPlan` |
-| `events.jsonl` | One run in fakes mode, run id `run_01JX3K0`, ticket 4812 | `checkEvent` per line |
-| `events-expired.jsonl` | The same refund left unanswered until `approval.expired`, ending `stopped` | `checkEvent` per line |
-| `APPENDIX.md` | A prose copy of the three files | nothing; out of date, see tech debt |
+| File                   | What                                                                       | Checked by                          |
+| ---------------------- | -------------------------------------------------------------------------- | ----------------------------------- |
+| `agent.yaml`           | The manifest                                                               | `checkManifest`                     |
+| `plan.json`            | The compiled plan, the compiler's target (RL-5511)                         | `checkPlan`                         |
+| `events.jsonl`         | One run in fakes mode, run id `run_01JX3K0`, ticket 4812                   | `checkEvent` per line               |
+| `events-expired.jsonl` | The same refund left unanswered until `approval.expired`, ending `stopped` | `checkEvent` per line               |
+| `APPENDIX.md`          | A prose copy of the three files                                            | nothing; out of date, see tech debt |
 
 ## The plan's steps
 
-| id | kind | title |
-| --- | --- | --- |
-| `type` | ai | Classify the ticket |
-| `unlessType` | gate | Stop unless type is refund, otherwise hand it to support |
-| `lookups` | parallel | Look up the order and customer, if you can |
-| `fraud` | agent | Check for fraud |
-| `unlessFraudOk` | gate | Stop unless it looks clean, otherwise hand it to fraud team |
-| `largeRefund` | approval | When order total is over 100, support lead approves within 2 days |
-| `fourEyes` | approval | When order total is over 1000, support lead and finance approve within 2 days |
-| `wait` | wait | Wait 10 minutes |
-| `refund` | tool | Issue the refund, 2 tries, or queue a manual refund |
-| `reply` | ai | Draft the reply, or use the template reply |
-| `refundIssued` | notify | Tell the team |
+| id              | kind     | title                                                                         |
+| --------------- | -------- | ----------------------------------------------------------------------------- |
+| `type`          | ai       | Classify the ticket                                                           |
+| `unlessType`    | gate     | Stop unless type is refund, otherwise hand it to support                      |
+| `lookups`       | parallel | Look up the order and customer, if you can                                    |
+| `fraud`         | agent    | Check for fraud                                                               |
+| `unlessFraudOk` | gate     | Stop unless it looks clean, otherwise hand it to fraud team                   |
+| `largeRefund`   | approval | When order total is over 100, support lead approves within 2 days             |
+| `fourEyes`      | approval | When order total is over 1000, support lead and finance approve within 2 days |
+| `wait`          | wait     | Wait 10 minutes                                                               |
+| `refund`        | tool     | Issue the refund, 2 tries, or queue a manual refund                           |
+| `reply`         | ai       | Draft the reply, or use the template reply                                    |
+| `refundIssued`  | notify   | Tell the team                                                                 |
 
 ## Tests (`test/examples.test.ts`)
 

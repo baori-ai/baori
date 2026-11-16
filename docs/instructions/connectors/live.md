@@ -34,13 +34,13 @@ The key is read from the guard's own environment after the step is authorized an
 
 A connection whose tools the guard calls live (`openapi` or a connector package) may declare a policy in `config/connections.ts`. Anything left out keeps the safe default.
 
-| Key | Default | Bounds |
-| --- | --- | --- |
-| `live.timeout` | The step's own deadline, or 30s when there is none | A duration from 1ms to 5m, like `10s` |
-| `live.retries` | 2 | A whole number from 0 to 5 |
-| `live.maxAnswer` | 1 MiB | 1 byte to 16 MiB |
-| `live.ports` | `[443]` | Ports from 1 to 65535, each once |
-| `live.idempotencyHeader` | None | A header name, like `Idempotency-Key` |
+| Key                      | Default                                            | Bounds                                |
+| ------------------------ | -------------------------------------------------- | ------------------------------------- |
+| `live.timeout`           | The step's own deadline, or 30s when there is none | A duration from 1ms to 5m, like `10s` |
+| `live.retries`           | 2                                                  | A whole number from 0 to 5            |
+| `live.maxAnswer`         | 1 MiB                                              | 1 byte to 16 MiB                      |
+| `live.ports`             | `[443]`                                            | Ports from 1 to 65535, each once      |
+| `live.idempotencyHeader` | None                                               | A header name, like `Idempotency-Key` |
 
 A value outside its bounds stops the build with a sentence naming the connection and the bound.
 
