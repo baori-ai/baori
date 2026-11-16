@@ -23,11 +23,11 @@ export const DotGlass = ({ hold, at, clip }: DotGlassProps): ReactElement => (
       <circle className="dot-rim" r="7" />
       <circle className="dot-glint" cx="-2.6" cy="-3" r="1.3" />
     </g>
-    <circle className="dot-untrusted" r="7" />
-    <g className="dot-badge" transform="translate(6 -7)">
+    <circle className="dot-untrusted" data-dot-part="untrusted" r="7" />
+    <g className="dot-badge" data-dot-part="badge" transform="translate(6 -7)">
       <circle r="4.5" />
-      <path className="dot-bang" d="M0 -2.6v2M0 2.2v0" />
-      <rect className="dot-stop" x="-2" y="-2" width="4" height="4" rx="0.5" />
+      <path className="dot-bang" data-dot-part="bang" d="M0 -2.6v2M0 2.2v0" />
+      <rect className="dot-stop" data-dot-part="stop" x="-2" y="-2" width="4" height="4" rx="0.5" />
     </g>
   </g>
 )

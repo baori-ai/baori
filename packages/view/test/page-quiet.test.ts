@@ -30,7 +30,7 @@ void test('AC-21: a normal load and replay of the living view prints no error an
     if (['error', 'warning'].includes(message.type())) heard.push(message.text())
   })
   try {
-    await page.locator('.diagram').waitFor()
+    await page.getByRole('group', { name: 'The living diagram of this agent' }).waitFor()
     await page.clock.runFor(1500)
     assert.deepEqual(heard, [])
   } finally {

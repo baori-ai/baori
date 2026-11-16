@@ -227,20 +227,23 @@ void test('AC-21: Space in a text field types, Space on a button only presses it
     await replaying(page)
     await page.evaluate(() => {
       const field = document.createElement('input')
-      field.id = 'typed'
+      field.setAttribute('aria-label', 'Typed')
       const button = document.createElement('button')
-      button.id = 'pressed'
+      button.textContent = 'Pressed'
       button.addEventListener('click', () => {
         button.dataset.pressed = 'yes'
       })
       document.body.append(field, button)
     })
-    await page.focus('#typed')
+    await page.getByRole('textbox', { name: 'Typed' }).focus()
     await page.keyboard.press('Space')
-    assert.equal(await page.inputValue('#typed'), ' ')
-    await page.focus('#pressed')
+    assert.equal(await page.getByRole('textbox', { name: 'Typed' }).inputValue(), ' ')
+    await page.getByRole('button', { name: 'Pressed' }).focus()
     await page.keyboard.press('Space')
-    assert.equal(await page.locator('#pressed').getAttribute('data-pressed'), 'yes')
+    assert.equal(
+      await page.getByRole('button', { name: 'Pressed' }).getAttribute('data-pressed'),
+      'yes',
+    )
     await page.clock.runFor(story.beats[1]?.start ?? 0)
     await captionIs(page, captions[1] ?? '')
     guard.script([started(), asked(2)], { runs: [heldRow], approvals: [pendingRow] })
@@ -260,7 +263,7 @@ void test('AC-21: Space in a text field types, Space on a button only presses it
 void test('AC-22: a live run from Play lands each event as it arrives, with an empty caption of no height', async () => {
   const { page, guard, done } = await clocked(browser, { events: [started()] })
   try {
-    await page.locator('button.play').click()
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
     guard.push(made(2, { type: 'STEP_STARTED', stepName: 'type', step: stepRef('type', 'ai') }))
     await statusIs(page, 'type', 'running')
     assert.equal(await captionOf(page), '')
