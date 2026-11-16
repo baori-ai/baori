@@ -108,11 +108,17 @@ func prepare(path string) error {
 }
 
 // dsn opens the file with a write-ahead log, deleted content overwritten, temporary tables in memory, foreign keys
-// kept and a commit that reaches the disk only when a durable write asks for it.
+// kept and a commit that reaches the disk only when a durable write asks for it. Every transaction begins IMMEDIATE,
+// taking the write lock at BEGIN rather than failing on a lock upgrade, and waits on the busy timeout for it
+// (RL-00da): the two always go together.
 func dsn(path string) string {
 	return "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=secure_delete(ON)" +
-		"&_pragma=temp_store(MEMORY)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(ON)"
+		"&_pragma=temp_store(MEMORY)" + busyTimeout + "&_pragma=foreign_keys(ON)&_txlock=immediate"
 }
+
+// busyTimeout is how long, 5 seconds, any connection to a store file waits for a lock another one holds before it
+// gives up with SQLITE_BUSY.
+const busyTimeout = "&_pragma=busy_timeout(5000)"
 
 func dialect(path string, db *sql.DB, schema [][]string) sqlstore.Dialect {
 	return sqlstore.Dialect{

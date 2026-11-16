@@ -48,10 +48,12 @@ func Inspect(ctx context.Context, path string) Health {
 }
 
 func readVersion(ctx context.Context, driver, path string) (int, error) {
-	db, err := sql.Open(driver, "file:"+path+"?mode=ro")
+	db, err := sql.Open(driver, "file:"+path+"?mode=ro"+busyTimeout)
 	if err != nil {
 		return 0, fmt.Errorf("opening %s: %w", path, err)
 	}
+	// One connection, waiting on the busy timeout while another process holds the file (RL-c595, RL-a7f8).
+	db.SetMaxOpenConns(1)
 	defer func() { _ = db.Close() }()
 	found := 0
 	err = db.QueryRowContext(ctx, `SELECT COALESCE(MAX(version), 0) FROM baori_schema`).Scan(&found)
