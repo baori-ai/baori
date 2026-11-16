@@ -26,3 +26,8 @@ func (s *Store) ReadOnly(on bool) error {
 	_, err := s.db.ExecContext(context.Background(), statement)
 	return err
 }
+
+// Steps is the embedded schema, one list of statements per version.
+func Steps() [][]string {
+	return steps()
+}
