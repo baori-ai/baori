@@ -1,0 +1,127 @@
+{
+  "format": 1,
+  "connection": "confluence",
+  "protocol": "2025-06-18",
+  "tools": [
+    {
+      "name": "createConfluenceContent",
+      "description": "Create a page, blog post, live doc, whiteboard, database, embed, smart link, or folder.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "cloudId": {
+            "type": "string",
+            "description": "The cloudId of the Atlassian site, as getAccessibleAtlassianResources lists it."
+          },
+          "spaceId": {
+            "type": "string",
+            "description": "The id of the space to create the page in."
+          },
+          "title": {
+            "type": "string",
+            "description": "The title of the page."
+          },
+          "body": {
+            "type": "string",
+            "description": "The body of the page in Markdown."
+          },
+          "parentId": {
+            "type": "string",
+            "description": "The id of the parent page; left out, the page is created at the top of the space."
+          }
+        },
+        "required": ["cloudId", "spaceId", "title", "body"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "create-confluence-content",
+      "hash": "sha256:edbc1302b9254c98fac2c82a31127acc2919476af199a2ccc818087a5b7db595"
+    },
+    {
+      "name": "getConfluenceContent",
+      "description": "Read any Confluence content such as page, blog, live doc, comment, whiteboard, embed, database, or folder.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "cloudId": {
+            "type": "string",
+            "description": "The cloudId of the Atlassian site, as getAccessibleAtlassianResources lists it."
+          },
+          "contentId": {
+            "type": "string",
+            "description": "The id of the page or other content."
+          }
+        },
+        "required": ["cloudId", "contentId"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "get-confluence-content",
+      "hash": "sha256:e52926eb8cffd2788d0c8937a2caa72e6fbd0ad77917d3038fd770243d63ae47"
+    },
+    {
+      "name": "searchConfluence",
+      "description": "Search Confluence content with CQL.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "cloudId": {
+            "type": "string",
+            "description": "The cloudId of the Atlassian site, as getAccessibleAtlassianResources lists it."
+          },
+          "cql": {
+            "type": "string",
+            "description": "The CQL query."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Most results in one page."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "The cursor of the next page."
+          }
+        },
+        "required": ["cloudId", "cql"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "search-confluence",
+      "hash": "sha256:96a9b60655a4c6ea898e7580d2a188ecf511c4c32c79518fddababd65cc69fea"
+    },
+    {
+      "name": "updateConfluenceContent",
+      "description": "Update docs, whiteboards, or databases, via full-body replacement or granular edits.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "cloudId": {
+            "type": "string",
+            "description": "The cloudId of the Atlassian site, as getAccessibleAtlassianResources lists it."
+          },
+          "contentId": {
+            "type": "string",
+            "description": "The id of the page or other content."
+          },
+          "body": {
+            "type": "string",
+            "description": "The new body of the page in Markdown, replacing the old one."
+          },
+          "title": {
+            "type": "string",
+            "description": "A new title; left out, the title is kept."
+          },
+          "versionMessage": {
+            "type": "string",
+            "description": "A note saved with the new version."
+          }
+        },
+        "required": ["cloudId", "contentId", "body"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "update-confluence-content",
+      "hash": "sha256:f39371fda2c73a9b6ae3409746df73997d9768bc9af303b7c5ed4f55525399cd"
+    }
+  ]
+}

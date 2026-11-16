@@ -61,6 +61,10 @@
       "entry": ["test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-confluence": {
+      "entry": ["test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/connector-jira": {
       "entry": ["test/*.test.js"],
       "project": ["*.js", "test/*.js"]
