@@ -1,3 +1,9 @@
+import { randomUUID } from 'node:crypto'
+import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach } from 'node:test'
+
 import type { Browser, Page } from 'playwright'
 
 import type { Event, Plan } from '@baori/contract'
@@ -41,6 +47,39 @@ export interface Opened {
   readonly done: () => Promise<void>
 }
 
+/** Where a failed page test leaves its Playwright trace: git-ignored, and filled only from fixture data. */
+export const TRACES = join(import.meta.dirname, '..', 'test-results', 'traces')
+
+const traced: string[] = []
+
+const traceName = (name: string): string =>
+  `${name.replace(/[^\w-]+/gu, '-').slice(0, 80)}-${randomUUID().slice(0, 8)}.zip`
+
+/**
+ * Keeps the traces of the pages a test closed when the test failed, and drops them when it passed (RL-5cf5). The
+ * node:test runner tells the outcome only after the test body, so each page's done() stops its trace to a scratch
+ * file and this decides once the outcome is known.
+ */
+export const settleTraces = (name: string, passed: boolean): readonly string[] => {
+  const kept: string[] = []
+  for (const path of traced.splice(0)) {
+    if (passed) {
+      rmSync(path, { force: true })
+      continue
+    }
+    mkdirSync(TRACES, { recursive: true })
+    const to = join(TRACES, traceName(name))
+    copyFileSync(path, to)
+    rmSync(path, { force: true })
+    kept.push(to)
+  }
+  return kept
+}
+
+afterEach((context) => {
+  settleTraces(context.name, 'passed' in context ? context.passed : false)
+})
+
 const openPage = async (
   browser: Browser,
   options: Partial<FakeOptions>,
@@ -49,6 +88,7 @@ const openPage = async (
   const guard = await startFakeGuard({ plan, mode: 'live', ...options })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(10_000)
+  await page.context().tracing.start({ screenshots: true, snapshots: true })
   await page.addInitScript(() => {
     sessionStorage.setItem('baori.answerer', 'sara')
   })
@@ -59,6 +99,9 @@ const openPage = async (
     page,
     guard,
     done: async () => {
+      const path = join(tmpdir(), `baori-trace-${randomUUID()}.zip`)
+      await page.context().tracing.stop({ path })
+      traced.push(path)
       await page.close()
       await guard.close()
     },
