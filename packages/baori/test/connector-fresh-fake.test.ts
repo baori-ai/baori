@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 
-import { FRESH_SCHEME, importFreshFake } from '../src/connector/fresh-fake.js'
+import { FRESH_SCHEME, importFreshFake } from '../src/connectors/fakes/fresh-fake.js'
 
 const FAKE = [
   "import { start } from './start.js'",
@@ -46,7 +46,7 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !QU
 const COVERED = [
   "import { test } from 'node:test'",
   "import assert from 'node:assert/strict'",
-  `import { importFreshFake } from ${JSON.stringify(pathToFileURL(join(import.meta.dirname, '../src/connector/fresh-fake.ts')).href)}`,
+  `import { importFreshFake } from ${JSON.stringify(pathToFileURL(join(import.meta.dirname, '../src/connectors/fakes/fresh-fake.ts')).href)}`,
   "import fake from './fake.js'",
   "test('covers', async () => {",
   '  assert.equal(fake.tool(true), 1)',
