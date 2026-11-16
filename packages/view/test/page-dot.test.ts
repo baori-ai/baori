@@ -53,7 +53,7 @@ interface Seen {
 }
 
 const dotsOf = (page: Page): Promise<readonly Seen[]> =>
-  page.locator('.dot').evaluateAll((dots) =>
+  page.locator('[data-dot]').evaluateAll((dots) =>
     dots.map((dot) => {
       const style = (dot as SVGGElement).style
       const [x = 'NaN', y = 'NaN'] =
@@ -72,7 +72,7 @@ void test('AC-8: once a step has been reached, one dot rests on the line just be
   const { page, done } = await openReplay()
   try {
     await replayTo(page, TYPE)
-    assert.equal(await page.locator('.dot-layer').getAttribute('aria-hidden'), 'true')
+    assert.equal(await page.locator('[data-dots]').getAttribute('aria-hidden'), 'true')
     const [dot, twin] = await dotsOf(page)
     const type = nodeOf('type')
     assert.ok(dot !== undefined)
@@ -111,7 +111,7 @@ void test('AC-9: leaving the story removes the dot', async () => {
     await page.locator('[data-run="run_fake"]').waitFor()
     await page.locator('[data-run="run_fake"]').click()
     await page.locator('[data-card="approval"]').waitFor()
-    assert.equal(await page.locator('.dot').count(), 0)
+    assert.equal(await page.locator('[data-dot]').count(), 0)
   } finally {
     await done()
   }

@@ -61,11 +61,11 @@ void test('AC-31: AC-35: the refund credits name the team, the owner and what wa
   try {
     await toCredits(page)
     const card = page.locator('[data-card="credits"]')
-    assert.equal(await card.locator('.frame-eyebrow').textContent(), 'Built by')
+    assert.equal(await card.locator('[data-frame="eyebrow"]').textContent(), 'Built by')
     assert.equal(await card.locator('h2').textContent(), 'The support team')
-    assert.equal(await card.locator('.frame-owned').textContent(), 'Sara · owner')
+    assert.equal(await card.locator('[data-frame="owned"]').textContent(), 'Sara · owner')
     assert.deepEqual(await card.locator('li').allTextContents(), designedIn(plan))
-    assert.equal(await card.locator('.frame-baori').textContent(), 'Built with Baori')
+    assert.equal(await card.locator('[data-frame="baori"]').textContent(), 'Built with Baori')
     assert.equal(await card.getByRole('button', { name: 'Watch again' }).count(), 1)
     await assertWide(page, plan)
     await page.clock.runFor(100)
@@ -168,7 +168,7 @@ void test('AC-35: AC-36: the title has no dot, and both cards pass axe with thei
 })
 
 const animationOf = (page: Page): Promise<readonly string[]> =>
-  page.locator('.stage-frame').evaluate((card) => {
+  page.locator('[data-stage-card]').evaluate((card) => {
     const style = getComputedStyle(card)
     return [style.animationName, style.animationDuration, style.animationTimingFunction]
   })
@@ -186,7 +186,7 @@ void test('AC-37: the cards rise on transform and opacity tokens, and only fade 
     await page.emulateMedia({ reducedMotion: 'reduce' })
     assert.equal((await animationOf(page))[0], 'stage-fade')
     const camera = await page
-      .locator('.camera')
+      .locator('[data-scale]')
       .evaluate((view) => getComputedStyle(view).transitionDuration)
     assert.equal(camera, '0s')
   } finally {

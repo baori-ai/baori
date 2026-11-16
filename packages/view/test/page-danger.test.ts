@@ -36,7 +36,9 @@ const toBeat = async (
   const beat = story.beats.find((one) => one.kind === kind && one.focus === focus)
   assert.ok(beat !== undefined, `${kind} ${focus}`)
   await onTitle(page, 'run_done', story.beats[0]?.caption ?? '')
-  await page.locator('.scrub').fill(String(Math.round(beat.start + beat.travel + 300)))
+  await page
+    .getByRole('slider', { name: 'Story position' })
+    .fill(String(Math.round(beat.start + beat.travel + 300)))
   await captionIs(page, beat.caption)
 }
 
@@ -49,10 +51,10 @@ const stampsLanded = (page: Page): Promise<unknown> =>
   )
 
 const layer = (page: Page, name: string): Promise<string | null> =>
-  page.locator('.dot-layer').getAttribute(name)
+  page.locator('[data-dots]').getAttribute(name)
 
 const shown = (page: Page, selector: string): Promise<string> =>
-  page.locator(`.dot[data-dot="0"] ${selector}`).evaluate((part) => getComputedStyle(part).opacity)
+  page.locator(`[data-dot="0"] ${selector}`).evaluate((part) => getComputedStyle(part).opacity)
 
 const replayOf = (name: string) => {
   const events = recorded(name)
@@ -64,11 +66,11 @@ void test('AC-5: past the classify step the dot carries the untrusted ring and t
   const { page, done } = await opened(browser, { runs: [finishedRow], events })
   try {
     await toBeat(page, events, { kind: 'gate', focus: 'unlessType' })
-    await page.locator('.dot-layer[data-untrusted]').waitFor()
+    await page.locator('[data-dots][data-untrusted]').waitFor()
     await stampsLanded(page)
-    assert.equal(await shown(page, '.dot-untrusted'), '1')
+    assert.equal(await shown(page, '[data-dot-part="untrusted"]'), '1')
     const classify = page.locator('[data-step="type"]')
-    assert.equal(await classify.locator('.journey-untrusted').textContent(), 'Untrusted')
+    assert.equal(await classify.locator('[data-journey="untrusted"]').textContent(), 'Untrusted')
     assert.equal(await classify.evaluate((node) => getComputedStyle(node).borderStyle), 'dashed')
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
@@ -84,13 +86,13 @@ void test('AC-6: on the fallback the dot shows its ! and the step says Failed wi
   const { page, done } = await open()
   try {
     await toBeat(page, events, { kind: 'fallback', focus: 'refund' })
-    await page.locator('.dot-layer[data-mark="failed"]').waitFor()
-    assert.equal(await shown(page, '.dot-badge'), '1')
-    assert.equal(await shown(page, '.dot-stop'), '0')
+    await page.locator('[data-dots][data-mark="failed"]').waitFor()
+    assert.equal(await shown(page, '[data-dot-part="badge"]'), '1')
+    assert.equal(await shown(page, '[data-dot-part="stop"]'), '0')
     const refund = page.locator('[data-step="refund"]')
-    assert.equal(await refund.locator('.journey-chip').textContent(), 'Failed')
+    assert.equal(await refund.locator('[data-chip]').textContent(), 'Failed')
     assert.equal(
-      await refund.locator('.journey-fallback').textContent(),
+      await refund.locator('[data-journey="fallback"]').textContent(),
       'Fallback: Queue a manual refund',
     )
     assert.equal(await layer(page, 'data-untrusted'), null)
@@ -104,9 +106,9 @@ void test('AC-7: once the fraud gate has stopped the run the dot is grey with it
   const { page, done } = await open()
   try {
     await toBeat(page, events, { kind: 'gate', focus: 'unlessFraudOk' })
-    await page.locator('.dot-layer[data-mark="stopped"]').waitFor()
-    assert.equal(await shown(page, '.dot-stop'), '1')
-    assert.equal(await shown(page, '.dot-bang'), '0')
+    await page.locator('[data-dots][data-mark="stopped"]').waitFor()
+    assert.equal(await shown(page, '[data-dot-part="stop"]'), '1')
+    assert.equal(await shown(page, '[data-dot-part="bang"]'), '0')
   } finally {
     await done()
   }
@@ -118,7 +120,7 @@ void test('AC-7: under reduced motion the marks are the same', async () => {
   try {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await toBeat(page, events, { kind: 'finish', focus: 'end', reduced: true })
-    await page.locator('.dot-layer[data-mark="stopped"]').waitFor()
+    await page.locator('[data-dots][data-mark="stopped"]').waitFor()
     if (process.env.BAORI_SHOTS !== undefined) {
       await page.screenshot({ path: `${process.env.BAORI_SHOTS}/fraud-finish.png` })
     }
