@@ -152,6 +152,26 @@ void test('AC-20: jscpd reads JavaScript and npm run duplicates finds no clone',
   assert.match(run.stdout, /Found 0 clones/u)
 })
 
+void test('AC-19: Prettier is pinned, checks the whole tree, and leaves out only managed or generated files', () => {
+  const manifest = JSON.parse(read('package.json')) as {
+    readonly scripts: Record<string, string>
+    readonly devDependencies: Record<string, string>
+  }
+  assert.match(manifest.devDependencies.prettier ?? '', /^\d+\.\d+\.\d+$/u)
+  assert.equal(manifest.scripts['format:check'], 'prettier . --check')
+  const ignored = read('.prettierignore')
+    .split('\n')
+    .filter((line) => line !== '' && !line.startsWith('#'))
+  for (const wide of ['docs/', 'docs', '*.md', '**/*.md', 'packages/', 'runtime/']) {
+    assert.equal(ignored.includes(wide), false, wide)
+  }
+  const run = spawnSync(join(root, 'node_modules/.bin/prettier'), ['.', '--check'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  assert.equal(run.status, 0, run.stdout + run.stderr)
+})
+
 void test('AC-32: the six sharpened rules keep their scripts in the generated map, and npm run rules passes', () => {
   const map = read('docs/instructions/rules/rule-script-map.yml')
   assert.match(
