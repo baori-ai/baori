@@ -57,6 +57,21 @@ void test('the schemas of a connector tool validate by the contract and convert 
   assert.deepEqual(convertSchema(output, owner, 'output'), search.outputSchema)
 })
 
+void test('AC-10: a connector tool schema converts to draft-2020-12 and refuses another target by name', () => {
+  setToolTable(table)
+  const { input, output } = new (tool('tracker/search-issues'))()
+  const { jsonSchema } = input['~standard'] as unknown as {
+    jsonSchema: Record<'input', (options: { target: string }) => object>
+  }
+  assert.deepEqual(jsonSchema.input({ target: 'draft-2020-12' }), search.inputSchema)
+  assert.throws(() => jsonSchema.input({ target: 'openapi-3.0' }), /not to openapi-3\.0/)
+  assert.throws(() => jsonSchema.input({ target: 'draft-07' }), /not to draft-07/)
+  assert.deepEqual(
+    convertSchema(output, { cls: 'Search', property: 'output' }, 'output'),
+    search.outputSchema,
+  )
+})
+
 void test('a name the table does not hold is a sentence naming the connection and the build', async () => {
   const construct = (name: string) => Promise.resolve().then(() => new (tool(name))())
   setToolTable(table)
