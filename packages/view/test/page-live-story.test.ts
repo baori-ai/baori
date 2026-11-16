@@ -48,11 +48,14 @@ const openHeld = (mode: string): ReturnType<typeof clocked> =>
 
 const toTheHold = async (page: Page): Promise<void> => {
   await page.locator('[data-run="run_fake"]').click()
-  await page.clock.runFor(3000)
-  await page
+  const approve = page
     .locator('[data-stage-card]')
     .getByRole('button', { name: 'Approve', exact: true, disabled: false })
-    .waitFor()
+  // The events may land after a stretch of story time, so the story clock moves until the card holds.
+  for (let ran = 0; (await approve.count()) === 0; ran += 500) {
+    assert.ok(ran < 10_000, 'the card never held on the stage')
+    await page.clock.runFor(500)
+  }
 }
 
 void test('AC-5: a live story on fakes holds the card on the stage until the real answer', async () => {
@@ -89,9 +92,6 @@ void test('AC-6: answering on the stage card sends one answer, and the story pla
       .locator('[data-stage-card]')
       .getByRole('button', { name: 'Approve', exact: true })
       .click()
-    await page.waitForFunction(
-      () => document.querySelector('.stage-card .approve') === null || true,
-    )
     await page.clock.runFor(1000)
     assert.equal(answerPosts(guard), 1)
     for (const event of answered) guard.push(event)
