@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "description": "The Baori contract: JSON Schemas for the plan, agent.yaml and the event stream, with generated types and validators. Everything in Baori meets here.",
   "license": "MIT",
-  "private": true,
   "type": "module",
   "sideEffects": false,
   "engines": {
