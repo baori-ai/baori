@@ -27,8 +27,10 @@ export function resolveAi(request: Request, step: AiStep, inherited?: Wiring): R
   const name = kebabCase(cls)
   const tier = tierOf(request, step, name)
   const input =
-    step.input === undefined ? undefined : convertSchema(step.input, { cls, property: 'input' })
-  const output = convertSchema(step.output, { cls, property: 'output' })
+    step.input === undefined
+      ? undefined
+      : convertSchema(step.input, { cls, property: 'input' }, 'input')
+  const output = convertSchema(step.output, { cls, property: 'output' }, 'output')
   const wiring = inherited ?? wiringOf(request, input)
   const unwrap = singleField(output)
   const fields = compact({

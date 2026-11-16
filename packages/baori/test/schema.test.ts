@@ -12,6 +12,7 @@ void test('a zod schema converts to JSON Schema 2020-12 without $schema, keeping
   const schema = convertSchema(
     z.object({ name: z.string().meta({ dataClass: 'personal' }) }),
     owner,
+    'output',
   )
   assert.deepEqual(schema, {
     type: 'object',
@@ -23,7 +24,7 @@ void test('a zod schema converts to JSON Schema 2020-12 without $schema, keeping
 
 void test('a missing schema names the class and the property to add', () => {
   assert.throws(
-    () => convertSchema(undefined, owner),
+    () => convertSchema(undefined, owner, 'output'),
     (error: unknown) => {
       assert.ok(error instanceof BuildError)
       assert.equal(
@@ -37,7 +38,7 @@ void test('a missing schema names the class and the property to add', () => {
 
 void test('a construct JSON Schema cannot represent is refused, never widened', () => {
   assert.throws(
-    () => convertSchema(z.object({ at: z.bigint() }), owner),
+    () => convertSchema(z.object({ at: z.bigint() }), owner, 'output'),
     /cannot represent \(BigInt/,
   )
 })
@@ -53,9 +54,9 @@ void test('a converter that throws something other than an Error is still refuse
       },
     },
   }
-  assert.throws(() => convertSchema(odd, owner), /the converter refused it/)
+  assert.throws(() => convertSchema(odd, owner, 'output'), /the converter refused it/)
 })
 
 void test('a value without a ~standard property is refused', () => {
-  assert.throws(() => convertSchema(42, owner), /no Standard JSON Schema interface/)
+  assert.throws(() => convertSchema(42, owner, 'output'), /no Standard JSON Schema interface/)
 })
