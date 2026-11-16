@@ -134,7 +134,7 @@ func openWith(
 			"in the environment is right", ErrUnreachable, connection)
 	}
 	opened, err := sqlstore.New(ctx, db, connection, sqlstore.Dialect{
-		Steps: steps(), Numbered: true, HexScopes: true,
+		Steps: steps(), Numbered: true, HexScopes: true, AddsColumnIfMissing: true,
 		ForUpdate: " FOR UPDATE", Words: words(), Meaning: meaning(),
 	})
 	if err != nil {

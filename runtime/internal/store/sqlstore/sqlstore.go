@@ -22,6 +22,9 @@ type Dialect struct {
 	Steps [][]string
 	// Numbered says placeholders are $1, $2 rather than ?.
 	Numbered bool
+	// AddsColumnIfMissing says the engine runs ADD COLUMN IF NOT EXISTS itself; otherwise the store reads the
+	// table's columns and skips a step statement whose column is there.
+	AddsColumnIfMissing bool
 	// ForUpdate locks the rows a read inside a transaction will change; empty where a writer already holds the file.
 	ForUpdate string
 	// Sync and Unsync run on the connection before and after a write that must be on disk before it is acknowledged.
@@ -106,7 +109,11 @@ func (s *Store) migrate(ctx context.Context) error {
 func (s *Store) step(ctx context.Context, version int) error {
 	return s.tx(ctx, true, func(tx *sql.Tx) error {
 		for _, statement := range s.d.Steps[version] {
-			if _, err := tx.ExecContext(ctx, statement); err != nil {
+			statement, run, err := s.rerunnable(ctx, tx, statement)
+			if err == nil && run {
+				_, err = tx.ExecContext(ctx, statement)
+			}
+			if err != nil {
 				return fmt.Errorf("migrating %s to schema version %d: %w", s.name, version+1, err)
 			}
 		}

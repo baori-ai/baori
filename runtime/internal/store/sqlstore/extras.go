@@ -165,8 +165,8 @@ func (s *Store) ForgetRepeat(scope, key string) error {
 // BucketSteps is version 4 of every SQL store: each rate limit bucket as the time it is full again.
 func BucketSteps(nanos string) []string {
 	return []string{
-		`CREATE TABLE buckets (id TEXT PRIMARY KEY, full_at ` + nanos + ` NOT NULL)`,
-		`CREATE INDEX buckets_full ON buckets (full_at)`,
+		`CREATE TABLE IF NOT EXISTS buckets (id TEXT PRIMARY KEY, full_at ` + nanos + ` NOT NULL)`,
+		`CREATE INDEX IF NOT EXISTS buckets_full ON buckets (full_at)`,
 	}
 }
 
