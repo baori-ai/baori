@@ -56,5 +56,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: no environment; reading one is a build error naming it"
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-544a",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

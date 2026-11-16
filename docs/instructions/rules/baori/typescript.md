@@ -36,6 +36,18 @@ The language and toolchain rules for every TypeScript file. Lint is ESLint with 
 - Lint packages/view with the eslint-plugin-react-hooks recommended flat config. <!-- @rule RL-759e discovered:rd-20261112-100935 -->
 - A catch block that throws a new error binds the caught error and passes it as the cause option. <!-- @rule RL-0854 discovered:rd-20261112-100935 -->
 - eslint.config.js keeps js.configs.recommended in the config chain so no-unassigned-vars, no-useless-assignment and preserve-caught-error stay enabled. <!-- @rule RL-381f discovered:rd-20261112-100935 -->
-- knip.json uses project and entry patterns to bound analysis and keeps ignore only for generated files such as packages/contract/src/types.ts. <!-- @rule RL-8d62 discovered:rd-20261112-100935 -->
+- knip.json uses no `ignore` patterns; generated or fixture files use ignoreFiles/ignoreIssues or narrower entry/project patterns instead. <!-- @rule RL-8d62 discovered:rd-20261116-025342 -->
 - eslint.config.js enables typed linting with parserOptions.projectService instead of parserOptions.project. <!-- @rule RL-de6b discovered:rd-20261112-100935 -->
 - eslint.config.js applies tseslint.configs.disableTypeChecked to every .js and .mjs file. <!-- @rule RL-9a95 discovered:rd-20261112-100935 -->
+- The lint run fails on any react-hooks finding: either the root lint script passes --max-warnings 0 or eslint.config.js raises react-hooks/exhaustive-deps, react-hooks/incompatible-library and react-hooks/unsupported-syntax to error. <!-- @rule RL-9f11 discovered:rd-20261116-025342 -->
+- tsconfig.base.json (and packages/baori/tsconfig.starter.json) set "erasableSyntaxOnly": true, so no enum, runtime namespace, parameter property or import=/export= assignment compiles. <!-- @rule RL-b886 discovered:rd-20261116-025342 -->
+- tsconfig.base.json and tsconfig.starter.json set "noUncheckedSideEffectImports": true. <!-- @rule RL-a1f8 discovered:rd-20261116-025342 -->
+- tsconfig target/lib track the Node engine floor (at least ES2023 as --module node20 implies, or esnext as Node's docs and nodenext imply) rather than ES2022 while engines.node is >=25. <!-- @rule RL-d6f7 discovered:rd-20261116-025342 -->
+- Published library packages (packages/contract, packages/baori) compile cleanly under --isolatedDeclarations (explicit types on every export). <!-- @rule RL-31c9 discovered:rd-20261116-025342 -->
+- tsconfig.base.json sets "libReplacement": false unless a @typescript/lib-* replacement package is used. <!-- @rule RL-a1b3 discovered:rd-20261116-025342 -->
+- eslint.config.js builds the config with ESLint core's defineConfig(), never the deprecated tseslint.config(). <!-- @rule RL-53ff discovered:rd-20261116-025342 -->
+- No ESLint config or script relies on options removed or changed in v10 (v10_config_lookup_from_file flag, ESLINT_USE_FLAT_CONFIG=false, radix 'as-needed', LegacyESLint/FlatESLint). <!-- @rule RL-aaef discovered:rd-20261116-025342 -->
+- prettier is pinned to an exact version in package.json (no ^ or ~ range). <!-- @rule RL-b059 discovered:rd-20261116-025342 -->
+- format:check runs `prettier . --check` (with .prettierignore listing exclusions) instead of only **/*.{ts,tsx,js,mjs}. <!-- @rule RL-b93f discovered:rd-20261116-025342 -->
+- knip.json sets "treatConfigHintsAsErrors": true so stale or redundant entry/project/ignore settings fail the run. <!-- @rule RL-3bd7 discovered:rd-20261116-025342 -->
+- Every package.json script that runs a .ts file goes through tsx (not bare node) while relative imports use .js specifiers; switching to Node's native type stripping needs .ts-extension imports plus rewriteRelativeImportExtensions first. <!-- @rule RL-60a1 discovered:rd-20261116-025342 -->

@@ -56,5 +56,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: teach the rule script to ignore Skip calls on the suite recorder (or exempt suite_test.go) through the rules workflow; real t.Skip stays forbidden"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "A fix to one rule script.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

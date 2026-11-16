@@ -49,5 +49,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner: one approval per write, first the send, then the note; no engine change."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-7228",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

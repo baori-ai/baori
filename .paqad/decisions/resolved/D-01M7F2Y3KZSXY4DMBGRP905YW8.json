@@ -56,5 +56,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner chose to keep Acme Shop's webhook connection and add a second connection on the package, granted read to triage; AC-11 gains rows, logged as a change to an earlier suite"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Example wiring for one PR.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

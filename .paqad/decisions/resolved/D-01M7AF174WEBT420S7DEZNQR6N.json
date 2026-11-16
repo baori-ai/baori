@@ -49,5 +49,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Developer chose drive.file with the Google Picker in chat on 2026-11-13"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Scope choice for one connector.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

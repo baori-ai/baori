@@ -1,0 +1,2 @@
+- Git hooks live in the tracked .githooks folder that git is pointed at, and a push stops when lefthook is missing. <!-- @rule RL-8a93 discovered:rd-20261116-025342 -->
+- lefthook.yml declares min_version at the 2.x release whose behaviour it relies on (for example 2.2.2). <!-- @rule RL-51a9 discovered:rd-20261116-025342 -->

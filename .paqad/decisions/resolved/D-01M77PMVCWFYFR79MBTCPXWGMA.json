@@ -72,5 +72,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner chose this in the spec questions round"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "A proof method chosen for one fix, not a lasting practice.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

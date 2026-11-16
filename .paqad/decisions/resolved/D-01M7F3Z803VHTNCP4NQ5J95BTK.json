@@ -49,5 +49,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner chose opt-in; Drive, Notion and calendar sign-ins unchanged"
+  },
+  "rules_discovery": {
+    "status": "not-a-rule",
+    "run_id": "rd-20261116-025342",
+    "reason": "Connector-specific sign-in option.",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }

@@ -44,5 +44,11 @@
     "responded_by": "human",
     "carry_over_scope": "task",
     "note": "Owner picked: SMTP, IMAP and Postgres all through the fence."
+  },
+  "rules_discovery": {
+    "status": "absorbed",
+    "run_id": "rd-20261116-025342",
+    "rule_id": "RL-b7b9",
+    "tagged_at": "2026-11-16T03:14:01.090Z"
   }
 }
