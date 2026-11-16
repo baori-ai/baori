@@ -1,0 +1,179 @@
+{
+  "format": 1,
+  "connection": "jira",
+  "protocol": "2025-06-18",
+  "tools": [
+    {
+      "name": "addOrEditJiraIssueComment",
+      "description": "Add a comment, or edit an existing one.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "cloudId": {
+            "type": "string",
+            "description": "The cloudId of the Atlassian site, as getAccessibleAtlassianResources lists it."
+          },
+          "issueIdOrKey": {
+            "type": "string",
+            "description": "The work item id or key, such as PROJ-7."
+          },
+          "commentBody": {
+            "type": "string",
+            "description": "The comment in Markdown."
+          },
+          "commentId": {
+            "type": "string",
+            "description": "The id of a comment to edit; left out, a new comment is added."
+          }
+        },
+        "required": ["cloudId", "issueIdOrKey", "commentBody"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "add-or-edit-jira-issue-comment",
+      "hash": "sha256:88535ebbc68bc462226ed4d1f625192cbb364627be5fb035bc9079d7a6af8c3a"
+    },
+    {
+      "name": "createJiraIssue",
+      "description": "Create a new Jira work item.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "cloudId": {
+            "type": "string",
+            "description": "The cloudId of the Atlassian site, as getAccessibleAtlassianResources lists it."
+          },
+          "projectKey": {
+            "type": "string",
+            "description": "The key of the Jira space."
+          },
+          "issueTypeName": {
+            "type": "string",
+            "description": "The work item type, such as Task or Bug."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The summary of the work item."
+          },
+          "description": {
+            "type": "string",
+            "description": "The description in Markdown."
+          },
+          "assignee_account_id": {
+            "type": "string",
+            "description": "The account id of the assignee."
+          },
+          "parent": {
+            "type": "string",
+            "description": "The key of the parent work item."
+          }
+        },
+        "required": ["cloudId", "projectKey", "issueTypeName", "summary"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "create-jira-issue",
+      "hash": "sha256:9a9f39122a412a5887bdae20459f44807684c39b854d6f1afabe3b23e88327c3"
+    },
+    {
+      "name": "getJiraIssue",
+      "description": "Get a Jira work item by ID or key.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "cloudId": {
+            "type": "string",
+            "description": "The cloudId of the Atlassian site, as getAccessibleAtlassianResources lists it."
+          },
+          "issueIdOrKey": {
+            "type": "string",
+            "description": "The work item id or key, such as PROJ-7."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The fields to return."
+          }
+        },
+        "required": ["cloudId", "issueIdOrKey"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "get-jira-issue",
+      "hash": "sha256:f997df8c67a77c095fa2f1e9777c553d3a55b413738d178b075bded9590a6557"
+    },
+    {
+      "name": "searchJiraIssuesUsingJql",
+      "description": "Search Jira work items using JQL.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "cloudId": {
+            "type": "string",
+            "description": "The cloudId of the Atlassian site, as getAccessibleAtlassianResources lists it."
+          },
+          "jql": {
+            "type": "string",
+            "description": "The JQL query."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The fields to return."
+          },
+          "maxResults": {
+            "type": "number",
+            "description": "Most work items in one page."
+          },
+          "nextPageToken": {
+            "type": "string",
+            "description": "The token of the next page."
+          }
+        },
+        "required": ["cloudId", "jql"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "search-jira-issues-using-jql",
+      "hash": "sha256:e713dfc1234f5e340e29d29705a8d25b28c4303f18938cd21dc58c31137cfb38"
+    },
+    {
+      "name": "transitionJiraIssue",
+      "description": "Transition an work item to a new status, and/or assign it to a sprint or backlog.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "cloudId": {
+            "type": "string",
+            "description": "The cloudId of the Atlassian site, as getAccessibleAtlassianResources lists it."
+          },
+          "issueIdOrKey": {
+            "type": "string",
+            "description": "The work item id or key, such as PROJ-7."
+          },
+          "transition": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The id of the transition."
+              }
+            },
+            "required": ["id"],
+            "additionalProperties": false,
+            "description": "The transition to make."
+          }
+        },
+        "required": ["cloudId", "issueIdOrKey", "transition"],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "tool": "transition-jira-issue",
+      "hash": "sha256:4658094cc4837b701325e46720b8c210b2a88c26f288b5b71c6e28a6403ce59b"
+    }
+  ]
+}
