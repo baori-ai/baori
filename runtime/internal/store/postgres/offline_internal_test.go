@@ -142,3 +142,24 @@ func TestAC36OfflineWordsAreMatchedByTheirStartAndRanked(t *testing.T) {
 		t.Fatal("the words are not ranked")
 	}
 }
+
+func TestAC3AStoreURLAskingForTheSimpleQueryModeFailsStartNamingTheSetting(t *testing.T) {
+	dialled := false
+	dial := func(config pgx.ConnConfig) *sql.DB {
+		dialled = true
+		if config.DefaultQueryExecMode == pgx.QueryExecModeSimpleProtocol {
+			t.Fatal("a simple query mode url was dialled")
+		}
+		return sql.OpenDB(&server{})
+	}
+	_, err := openWith(context.Background(), "orders-db", offlineURL+"&default_query_exec_mode=simple_protocol", dial)
+	if !errors.Is(err, ErrSimpleProtocol) || !strings.Contains(err.Error(), QueryModeSetting) ||
+		!strings.Contains(err.Error(), "orders-db") || strings.Contains(err.Error(), "db.example") || dialled {
+		t.Fatalf("a simple query mode url gave %v", err)
+	}
+	opened, err := openWith(context.Background(), "orders-db", offlineURL, dial)
+	if err != nil || !dialled {
+		t.Fatalf("a plain url gave %v", err)
+	}
+	_ = opened.Close()
+}
