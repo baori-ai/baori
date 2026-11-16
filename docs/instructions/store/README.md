@@ -4,7 +4,7 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
 
 ## Which store
 
-- **Embedded, the default.** One local file, `storage/baori.db`, written by a pure-Go SQLite engine, so the guard stays one static binary. `baori dev` passes it to the guard with `--store`. The file is created on first start with its schema, and it and its side files (`-wal`, `-shm`, `.lock`, backups) are owner-only in an owner-only folder.
+- **Embedded, the default.** One local file, `storage/baori.db`, written by a pure-Go SQLite engine, so the guard stays one static binary. `baori dev` passes it to the guard with `--store`. The file is created on first start with its schema, and it and its side files (`-wal`, `-shm`, `.lock`, backups) are owner-only in an owner-only folder. Every connection sets `busy_timeout(5000)`, so a writer waits up to 5 seconds for a lock instead of failing at once, and `_txlock=immediate`, so a transaction takes the write lock when it begins and two writers never deadlock upgrading a read lock; the guard refuses an address missing either.
 - **Postgres.** Declare a connection with `driver: 'postgres'` and its url read through `env()` in `config/connections.ts`, then name it in `config/store.ts`:
 
   ```ts
@@ -32,7 +32,7 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
 
 ## Schema versions
 
-The store records its schema version in itself. A store behind this guard is migrated forward on start, before any request is accepted; the embedded driver first copies the file to `storage/baori.db.v<version>.bak`, so going back to an older guard loses nothing. A store ahead of this guard, a corrupt file or a file held by a second guard stops the guard with one sentence naming the store and the next action; the file is never rewritten or started empty.
+The store records its schema version in itself. A store behind this guard is migrated forward on start, before any request is accepted; the embedded driver first copies the file to `storage/baori.db.v<version>.bak`, so going back to an older guard loses nothing. A store ahead of this guard, a corrupt file or a file held by a second guard stops the guard with one sentence naming the store and the next action; the file is never rewritten or started empty. Each schema step is re-runnable: tables, indexes and triggers use `IF NOT EXISTS`, and a step that adds a column first checks the column is absent, so a migration stopped part way runs again from the start without error.
 
 ## Run search (version 6)
 
