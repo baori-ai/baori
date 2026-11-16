@@ -51,3 +51,33 @@ void test('AC-26: a fixed waitForTimeout pause is left only in the recording scr
     [],
   )
 })
+
+/** A selector's class or id part, once attribute values and template substitutions are set aside. */
+const CLASS_OR_ID = /(?:^|[\s>+~,(])[\w-]*[.#][a-z_-]/iu
+
+const locatorsByClassOrId = (): readonly string[] =>
+  playwrightFiles()
+    .filter((file) => file.startsWith('packages/view/test/'))
+    .flatMap((file) =>
+      [
+        ...readFileSync(join(repo, file), 'utf8').matchAll(
+          /\.locator\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/gu,
+        ),
+      ]
+        .map((match) => match[2] ?? '')
+        .filter((selector) =>
+          CLASS_OR_ID.test(selector.replace(/\[[^\]]*\]/gu, '[]').replace(/\$\{[^}]*\}/gu, 'x')),
+        )
+        .map((selector) => `${file} ${selector}`),
+    )
+
+void test('AC-27: the view page tests find parts by role, label or data attribute, never by class or id', () => {
+  assert.deepEqual(locatorsByClassOrId(), [])
+})
+
+void test('AC-27: no view page test forces a match with first, last or nth', () => {
+  assert.deepEqual(
+    hits(/\.(?:first|last)\(\)|\.nth\(/gu, (file) => file.startsWith('packages/view/test/')),
+    [],
+  )
+})

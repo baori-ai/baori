@@ -50,13 +50,16 @@ export const TimelineMarks = ({ reel, total, current, fill }: TimelineMarksProps
           className={classOf(segment, current, total)}
           style={{ transform: at(segment.start, total) }}
         >
-          <span className="segment-name">{segment.chapter}</span>
+          <span className="segment-name" data-segment-name="yes">
+            {segment.chapter}
+          </span>
         </span>
       ))}
       {reel.beats.map((beat, index) => (
         <span
           key={ticks[index]}
           className={index === decision ? 'tick is-decision' : 'tick'}
+          data-tick={index === decision ? 'decision' : 'beat'}
           style={{ transform: at(beat.start, total) }}
         />
       ))}

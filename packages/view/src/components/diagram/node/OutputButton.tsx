@@ -32,7 +32,7 @@ export const OutputButton = (props: OutputButtonProps): ReactElement => (
   >
     {props.plain === true ? (
       <span className="well-ring" aria-hidden="true">
-        <span className="well-water" />
+        <span className="well-water" data-well-water="yes" />
       </span>
     ) : null}
     <span className="end-word">{wordOf(props)}</span>

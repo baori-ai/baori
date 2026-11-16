@@ -52,7 +52,7 @@ void test('AC-4: the stage says the story speed and the real time, and the ticke
       'Played at story speed · the real run took 63 seconds',
     )
     assert.equal(
-      await page.locator('.story-ticket-name').textContent(),
+      await page.locator('[data-ticket-name]').textContent(),
       'Ticket 4812 · Refund for order 1042',
     )
     assert.equal(await page.locator('[data-ticket-stamp="refund"]').count(), 1)
@@ -65,12 +65,15 @@ void test('AC-5: at a completed finish the well fills and the receipt rises besi
   const { page, done } = await openReplay()
   try {
     await replayTo(page, refundEvents(), { kind: 'finish' })
-    assert.equal(await page.locator('.story-receipt-headline').textContent(), 'Refunded 120 EUR')
-    const rows = (await page.locator('.story-receipt-rows').textContent()) ?? ''
+    assert.equal(
+      await page.getByRole('region', { name: 'Receipt' }).getByRole('heading').textContent(),
+      'Refunded 120 EUR',
+    )
+    const rows = (await page.getByRole('region', { name: 'Receipt' }).textContent()) ?? ''
     assert.ok(rows.includes('0.0035 EUR of a 0.05 EUR budget'), rows)
     assert.equal(await page.locator('[data-step="output"]').getAttribute('data-well'), 'filled')
     const fill = await page
-      .locator('.well-water')
+      .locator('[data-well-water]')
       .evaluate((water) => getComputedStyle(water).transitionDuration)
     assert.equal(fill, '2.4s')
   } finally {
@@ -85,7 +88,10 @@ void test('AC-6: a run that stopped leaves the well empty, says Stopped and chan
     await replayTo(page, expired, { kind: 'finish' })
     assert.equal(await page.locator('[data-step="output"]').getAttribute('data-well'), 'stopped')
     assert.match((await page.locator('[data-step="output"]').textContent()) ?? '', /Stopped/)
-    assert.equal(await page.locator('.story-receipt-headline').textContent(), 'Nothing changed')
+    assert.equal(
+      await page.getByRole('region', { name: 'Receipt' }).getByRole('heading').textContent(),
+      'Nothing changed',
+    )
   } finally {
     await done()
   }
@@ -97,11 +103,11 @@ void test('AC-7: under reduced motion the well is full at once and the receipt d
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await replayTo(page, refundEvents(), { kind: 'finish', reduced: true })
     const fill = await page
-      .locator('.well-water')
+      .locator('[data-well-water]')
       .evaluate((water) => getComputedStyle(water).transitionDuration)
     assert.equal(fill, '0s')
     const rise = await page
-      .locator('.stage-receipt')
+      .locator('[data-receipt-card]')
       .evaluate((card) => getComputedStyle(card).animationName)
     assert.equal(rise, 'stage-fade')
   } finally {
