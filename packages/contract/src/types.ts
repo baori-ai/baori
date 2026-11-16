@@ -2409,7 +2409,7 @@ export interface AllowList {
  */
 export interface Mcp {
   /**
-   * The https address of the vendor's MCP server.
+   * The https address of the vendor's MCP server. An http address is accepted only on loopback, for a fixture server under test.
    */
   url: string
   /**

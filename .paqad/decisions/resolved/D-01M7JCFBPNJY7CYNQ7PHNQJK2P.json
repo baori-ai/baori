@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7JCFBPNJY7CYNQ7PHNQJK2P",
+  "category": "spec.change",
+  "title": "Ship L7 as one pull request or a series",
+  "context": "Plan Q18 and the experts' ninth question. The brief says one branch, a PR series if review size demands, the publishing rail first, small commits. Thirty packages in one pull request is hard to review and slow to get green. An earlier sweep (D-01M7B22WSFYNY7WPK54D4B75CY) chose one pull request.",
+  "options": [
+    {
+      "option_key": "series",
+      "label": "PR 1 the publishing rail and assistant-server package support, then one PR per two connector batches (about six connectors), all from the same branch",
+      "one_line_preview": "PR 1 the publishing rail and assistant-server package support, then one PR per two connector batches (about six connectors), all from the same branch",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "one-pr",
+      "label": "One pull request for everything",
+      "one_line_preview": "One pull request for everything",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "per-connector",
+      "label": "One pull request per connector",
+      "one_line_preview": "One pull request per connector",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "series",
+  "created_at": "2026-11-16T14:34:14.101Z",
+  "status": "resolved",
+  "change": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 98,
+    "none_reason": "No earlier ruling answers this question for L7: the nearest rulings (L1 MCP pinning, Postgres, GitHub signing, Google Workspace keys, the sweep's single pull request) cover other packages or a different situation, and are cited in the context instead."
+  },
+  "chosen": "series",
+  "rationale": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026",
+  "resolved_at": "2026-11-16T14:39:11.787Z",
+  "decision_id": "D-01M7JCFBPNJY7CYNQ7PHNQJK2P",
+  "fingerprint": "sha256:d99a4aaf6a7fde7cd3fd971c132a14d761f8adb638fc5497efc7bd49a89f65e4",
+  "question": "Ship L7 as one pull request or a series",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "ttl_until": "2026-12-16T14:34:14.101Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "series",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T14:39:11.787Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026"
+  }
+}

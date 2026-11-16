@@ -17,6 +17,8 @@ export interface PinRun {
   readonly warn: (line: string) => void
   /** Fetches a server's tool list. Absent in a build that never contacts a server, like baori dev. */
   readonly list?: (connection: string) => Promise<Listing>
+  /** The tools a connection's package marks read, for a connection backed by a package's MCP server. */
+  readonly readOf?: (connection: string) => readonly string[] | undefined
 }
 
 /** The mcp connections of a project, sorted by name. */
@@ -46,7 +48,9 @@ export async function comparePin(
   connection: string,
 ): Promise<Compared> {
   const pinned = readPin(run.root, connection)
-  const fetched = pinOf(connection, await run.list(connection))
+  const read = run.readOf?.(connection)
+  const listed = pinOf(connection, await run.list(connection))
+  const fetched = read === undefined ? listed : { ...listed, read: [...read].sort() }
   return { pinned, fetched, changes: pinned === undefined ? [] : diffPins(pinned, fetched) }
 }
 

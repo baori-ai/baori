@@ -6,6 +6,8 @@ import { readPin } from './mcp/pin-file.js'
 import { describedTools } from './openapi/tools.js'
 import { packageTools } from './package/package-tools.js'
 import { connectorPackages } from './package/registry.js'
+import { mcpPackagesOf } from './package/package-mcp.js'
+import { packagePin } from './package/package-mcp-pins.js'
 
 const toStderr = (line: string): void => {
   process.stderr.write(`${line}\n`)
@@ -21,12 +23,18 @@ export function committedTools(
   connections: Connections,
   warn: (line: string) => void = toStderr,
 ): ConnectorTools {
+  const packages = connectorPackages(root)
+  const backed = mcpPackagesOf(connections, packages)
+  const seeded = (connection: string): PinnedTools | undefined => {
+    const pack = backed.get(connection)
+    return pack === undefined ? undefined : packagePin(pack, connection)
+  }
   const pins = mcpConnections(connections)
-    .map((connection) => readPin(root, connection))
+    .map((connection) => readPin(root, connection) ?? seeded(connection))
     .filter((pin): pin is PinnedTools => pin !== undefined)
   return toolsTable(
     capped(mcpTools(connections, pins), warn),
     capped(describedTools(root, connections), warn),
-    packageTools(connections, connectorPackages(root)),
+    packageTools(connections, packages),
   )
 }

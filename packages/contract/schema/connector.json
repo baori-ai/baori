@@ -941,8 +941,8 @@
       "properties": {
         "url": {
           "type": "string",
-          "pattern": "^https://[^/?#@]+(/[^?#]*)?$",
-          "description": "The https address of the vendor's MCP server."
+          "pattern": "^(https://[^/?#@]+|http://(127\\.0\\.0\\.1|localhost)(:[0-9]+)?)(/[^?#]*)?$",
+          "description": "The https address of the vendor's MCP server. An http address is accepted only on loopback, for a fixture server under test."
         },
         "pinned": {
           "$ref": "#/$defs/file",
