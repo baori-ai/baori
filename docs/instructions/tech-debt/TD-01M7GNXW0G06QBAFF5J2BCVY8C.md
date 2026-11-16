@@ -3,7 +3,7 @@ id: "TD-01M7GNXW0G06QBAFF5J2BCVY8C"
 title: "Gates ran on Node 26, not Node 25, and connector-zendesk coverage fails on Node 26 (also on main)"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/connector-zendesk/package.json"
 found_in:
@@ -15,7 +15,7 @@ session: "7e1c3dda-9c37-4eaa-b355-2c187a78ae4a"
 created_at: "2026-11-15T22:40:57.844Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "The coverage failure was not Node 26: the connector suite loaded each fake as fake.js?suite=<n>, and Node's coverage keys scripts by URL, so every suite copy counted as separate, partly covered code beside the fully covered fake. packages/baori/src/connector/fresh-fake.ts now loads each run's fresh fake under a baori-fake: URL that coverage does not count, with its imports resolved from its real file; connector-zendesk reaches 100% lines and functions and 97.62% branches, and every connector package holds its floor. Guarded by packages/baori/test/connector-fresh-fake.test.ts. CI pins Node 25 in go-race.yml and verified-packages.yml; local gates still run on Node 26.13."
 ---
 
 ## What
