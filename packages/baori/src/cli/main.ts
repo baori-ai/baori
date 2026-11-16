@@ -29,6 +29,7 @@ import {
   storyFlagsOf,
 } from './parse-flags.js'
 import { makeConnectorCommand, scaffoldOf } from './make/connector-command.js'
+import { withPackage } from './connections/into-package.js'
 import { makeKnowledgeCommand } from './make/knowledge-command.js'
 import { makeMemoryCommand } from './make/memory-command.js'
 import { storyCommand } from './story/story-command.js'
@@ -63,8 +64,16 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['story', (rest, io) => storyCommand(storyFlagsOf(rest), io)],
   ['entries:list', (rest, io) => entriesListCommand({ json: rest.includes('--json') }, io)],
   ['connect', (rest, io) => connectCommand(connectFlagsOf(rest), io)],
-  ['connections:accept', (rest, io, seams) => acceptCommand(acceptedOf(rest), io, seams)],
-  ['connections:record', (rest, io, seams) => recordCommand(recordedOf(rest), io, seams)],
+  [
+    'connections:accept',
+    (rest, io, seams) =>
+      withPackage(rest, io, (args) => acceptCommand(acceptedOf(args), io, seams)),
+  ],
+  [
+    'connections:record',
+    (rest, io, seams) =>
+      withPackage(rest, io, (args) => recordCommand(recordedOf(args), io, seams)),
+  ],
   ['make:connector', (rest, io) => makeConnectorCommand(scaffoldOf(rest), io)],
   ['make:memory', (rest, io) => makeMemoryCommand(rest, io)],
   ['make:knowledge', (rest, io) => makeKnowledgeCommand(rest, io)],
