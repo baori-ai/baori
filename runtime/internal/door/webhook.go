@@ -101,6 +101,7 @@ func (d *Door) Verify(delivery Delivery) Received {
 		Tolerance: time.Duration(signed.Tolerance) * time.Second,
 		Headers: signing.Headers{
 			Signature: signed.SignatureHeader, Timestamp: signed.TimestampHeader, Encoding: signed.Encoding,
+			Algorithm: signed.Algorithm, Prefix: signed.Prefix, Unstamped: signed.Timestamp != nil && !*signed.Timestamp,
 		},
 	})
 	if err != nil {

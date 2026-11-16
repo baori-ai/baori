@@ -60,6 +60,9 @@ type Signing struct {
 	SignatureHeader string     `json:"signatureHeader,omitempty"`
 	TimestampHeader string     `json:"timestampHeader,omitempty"`
 	Encoding        string     `json:"encoding,omitempty"`
+	Algorithm       string     `json:"algorithm,omitempty"`
+	Prefix          string     `json:"prefix,omitempty"`
+	Timestamp       *bool      `json:"timestamp,omitempty"`
 	Listed          *Listed    `json:"listed,omitempty"`
 }
 

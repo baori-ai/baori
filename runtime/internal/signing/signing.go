@@ -7,6 +7,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"errors"
+	"hash"
 	"net/http"
 	"strconv"
 	"strings"
@@ -54,6 +55,9 @@ type Headers struct {
 	Signature string
 	Timestamp string
 	Encoding  string
+	Algorithm string
+	Prefix    string
+	Unstamped bool
 }
 
 // Verify checks a delivery under its scheme: the timestamp within the window and a signature that matches the HMAC of
@@ -81,7 +85,11 @@ func Verify(r Request) error {
 }
 
 func sign(secret string, parts ...[]byte) []byte {
-	mac := hmac.New(sha256.New, []byte(secret))
+	return signWith(sha256.New, secret, parts...)
+}
+
+func signWith(hash func() hash.Hash, secret string, parts ...[]byte) []byte {
+	mac := hmac.New(hash, []byte(secret))
 	for _, part := range parts {
 		mac.Write(part)
 	}

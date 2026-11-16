@@ -1,9 +1,12 @@
 package signing
 
 import (
+	"crypto"
 	"crypto/hmac"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"hash"
 	"strings"
 )
 
@@ -13,6 +16,7 @@ const (
 	DefaultTimestampHeader = "X-Zendesk-Webhook-Signature-Timestamp"
 	EncodingBase64         = "base64"
 	EncodingHex            = "hex"
+	AlgorithmSHA1          = "sha1"
 )
 
 // verifyStripe reads Stripe-Signature as t=<unix>,v1=<hex>[,v1=<hex>...] and passes when any v1 is the HMAC of
@@ -60,18 +64,30 @@ func verifySlack(r Request) error {
 	return nil
 }
 
-// verifyHMAC checks the named signature header against the HMAC of <timestamp><raw body>, in hex or base64.
+// verifyHMAC checks the named signature header, after its prefix, against the HMAC of <timestamp><raw body>, in hex
+// or base64. An unstamped delivery signs the raw body alone, and AlgorithmSHA1 is taken only when a package names it.
 func verifyHMAC(r Request) error {
 	headers := r.Headers.orDefaults()
-	stamp := r.Header.Get(headers.Timestamp)
-	if !fresh(stamp, r) {
-		return ErrRefused
+	stamp := ""
+	if !headers.Unstamped {
+		stamp = r.Header.Get(headers.Timestamp)
+		if !fresh(stamp, r) {
+			return ErrRefused
+		}
 	}
-	got, ok := decode(headers.Encoding, strings.TrimSpace(r.Header.Get(headers.Signature)))
-	if !ok || !hmac.Equal(got, sign(r.Secret, []byte(stamp), r.Body)) {
+	text, found := strings.CutPrefix(strings.TrimSpace(r.Header.Get(headers.Signature)), headers.Prefix)
+	got, ok := decode(headers.Encoding, text)
+	if !found || !ok || !hmac.Equal(got, signWith(hashOf(headers.Algorithm), r.Secret, []byte(stamp), r.Body)) {
 		return ErrRefused
 	}
 	return nil
+}
+
+func hashOf(algorithm string) func() hash.Hash {
+	if algorithm == AlgorithmSHA1 {
+		return crypto.SHA1.New
+	}
+	return sha256.New
 }
 
 func (h Headers) orDefaults() Headers {
