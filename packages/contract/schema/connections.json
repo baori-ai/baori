@@ -144,13 +144,22 @@
     },
     "connectionSigning": {
       "type": "object",
-      "required": ["scheme", "secret", "deliveryId"],
+      "required": ["scheme", "deliveryId"],
       "additionalProperties": false,
       "description": "How a webhook signed for this connection is verified. It holds names only: the env key of the signing secret, never its value.",
       "properties": {
         "scheme": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github", "teams", "ed25519"]
+          "enum": [
+            "stripe",
+            "slack",
+            "hmac-sha256",
+            "hubspot-v3",
+            "github",
+            "teams",
+            "ed25519",
+            "hint"
+          ]
         },
         "secret": {
           "type": "string",
@@ -199,8 +208,41 @@
         },
         "events": {
           "$ref": "#/$defs/connectionEvents"
+        },
+        "fetch": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it."
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scheme": {
+                "const": "hint"
+              }
+            },
+            "required": ["scheme"]
+          },
+          "then": {
+            "required": ["fetch", "deliveryId"],
+            "properties": {
+              "secret": false,
+              "deliveryId": {
+                "type": "object",
+                "required": ["field"]
+              }
+            }
+          },
+          "else": {
+            "required": ["secret"],
+            "properties": {
+              "fetch": false
+            }
+          }
+        }
+      ]
     },
     "signingAccount": {
       "type": "object",

@@ -53,7 +53,7 @@ type Account struct {
 type Signing struct {
 	Scheme          string     `json:"scheme"`
 	Connection      string     `json:"connection"`
-	Secret          string     `json:"secret"`
+	Secret          string     `json:"secret,omitempty"`
 	Tolerance       int        `json:"tolerance"`
 	DeliveryID      DeliveryID `json:"deliveryId"`
 	Account         *Account   `json:"account,omitempty"`
@@ -65,6 +65,7 @@ type Signing struct {
 	PublicKey       string     `json:"publicKey,omitempty"`
 	Timestamp       *bool      `json:"timestamp,omitempty"`
 	Listed          *Listed    `json:"listed,omitempty"`
+	Fetch           string     `json:"fetch,omitempty"`
 }
 
 // Listed is the values a signed delivery's event must name in its field, one dot for a nested field, or it is

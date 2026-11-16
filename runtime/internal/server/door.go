@@ -147,7 +147,7 @@ func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, got.Answer())
 		return
 	}
-	repeat := door.DeliveryRepeat(route, door.Repeatable{Key: got.DeliveryID, Body: body, Now: s.now()})
+	repeat := door.DeliveryRepeat(route, door.Repeatable{Key: got.DeliveryID, Body: got.RepeatBody(body), Now: s.now()})
 	s.answerOnce(w, r, repeat, func() (string, error) {
 		return s.startThrough(route, door.WebhookActor(route), runRequest{Agent: route.Agent, Input: got.Input})
 	})

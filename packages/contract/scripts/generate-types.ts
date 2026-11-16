@@ -20,6 +20,15 @@ function read(file: string): unknown {
   return JSON.parse(readFileSync(join(schemaDir, file), 'utf8'))
 }
 
+function hintRule(part: unknown): boolean {
+  return (
+    typeof part === 'object' &&
+    part !== null &&
+    'if' in part &&
+    JSON.stringify(part.if).includes('"hint"')
+  )
+}
+
 function open(node: unknown): void {
   if (node === null || typeof node !== 'object') return
   const n = node as Record<string, unknown>
@@ -27,6 +36,7 @@ function open(node: unknown): void {
     delete n.patternProperties
     n.additionalProperties = {}
   }
+  if (Array.isArray(n.allOf) && n.allOf.every((part) => hintRule(part))) delete n.allOf
   for (const v of Object.values(n)) open(v)
 }
 
