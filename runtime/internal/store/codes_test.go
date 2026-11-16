@@ -8,7 +8,8 @@ import (
 	"testing"
 )
 
-var catalogRow = regexp.MustCompile("(?m)^\\| `([a-z_]+)` \\| (.+) \\|$")
+// catalogRow reads a row of the run error codes table, whose cells Prettier pads with spaces to the widest one.
+var catalogRow = regexp.MustCompile("(?m)^\\| `([a-z_]+)` +\\| (.+?) +\\|$")
 
 func TestAC29EveryRunErrorCodeIsDescribedAsTheCatalogSays(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "modules", "guard", "error-catalog.md"))

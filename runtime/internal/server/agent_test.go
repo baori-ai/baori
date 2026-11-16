@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -50,6 +51,8 @@ func readAgents(t *testing.T, s *site) agentsAnswer {
 	return answer
 }
 
+// The decoded plan lacks the white space after the value, such as the file's last newline, so it is held to the file's
+// bytes without it; the whole answer is held to hold every byte of the file.
 func TestTheAgentRouteAnswersThePlanBytesOfTheFileAndTheirDigest(t *testing.T) {
 	s := newSite(t)
 	data := refundBytes(t)
@@ -69,7 +72,7 @@ func TestTheAgentRouteAnswersThePlanBytesOfTheFileAndTheirDigest(t *testing.T) {
 	expect(t, "the digest", detail.Digest, sha256Hex(data))
 	expect(t, "the module", detail.Module, "support")
 	expect(t, "no samples", len(detail.Samples), 0)
-	expect(t, "the plan", string(detail.Plan), string(data))
+	expect(t, "the plan", string(detail.Plan), string(bytes.TrimRight(data, "\n")))
 }
 
 func TestTheAgentListCarriesDigestModeAndAllowRemote(t *testing.T) {

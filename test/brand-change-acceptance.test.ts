@@ -93,8 +93,10 @@ void test('AC-20: the committed types carry the owner behaviour and the refund s
   assert.ok(checked.ok, checked.ok ? '' : explain(checked.problems))
 })
 
-void test('AC-21: requirements line 31 holds the accepted wording with no filler word', () => {
+// The wording was on line 31 when it was accepted; Prettier's blank line before a list moved it, so it is found as the
+// fourth of the five qualities, which is where it was.
+void test('AC-21: the fourth quality in requirements holds the accepted wording with no filler word', () => {
   const lines = readFileSync(join(root, 'docs/requirements.md'), 'utf8').split('\n')
-  assert.ok(lines[30]?.includes('Predictable for AI, clear to a human.') === true)
+  assert.ok(lines.some((line) => line.startsWith('4. **Predictable for AI, clear to a human.**')))
   assert.deepEqual(rulesOn('baori/writing/003-no-filler-words', ['docs/requirements.md']), [])
 })

@@ -17,10 +17,5 @@ docs/instructions/tech-debt/TD-*.md
 # Prettier reads the bare *.local of RL-e9be as emphasis and would rewrite the rule's text.
 docs/instructions/rules/coding/stacks/_shared/git.md
 
-# Generated: the contract types, compiler output kept unedited for the Go tests, and the
-# scratch projects tests make.
-packages/contract/examples/refund/plan.json
-runtime/internal/plan/testdata/no-module.json
-runtime/internal/engine/testdata/compiled/
-packages/contract/src/types.ts
+# Scratch projects tests make and delete.
 **/test/__fixtures__/tmp-*
