@@ -8,6 +8,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/runsearch"
 )
 
@@ -19,17 +20,17 @@ func searchDB(t *testing.T) (*sql.DB, runsearch.DB) {
 	}
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = db.Close() })
-	statements := append([]string{`CREATE TABLE runs (ord INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
-		status TEXT NOT NULL, created INTEGER NOT NULL, doc TEXT NOT NULL, plan TEXT NOT NULL)`},
-		runsearch.Steps("INTEGER", "REAL")...)
-	statements = append(statements, `INSERT INTO runs (id, status, created, doc, plan, agent, error_code, finished,
-		cost_amount, currency, tokens, cost_called, filled) VALUES
+	runs := `CREATE TABLE runs (ord INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
+		status TEXT NOT NULL, created INTEGER NOT NULL, doc TEXT NOT NULL, plan TEXT NOT NULL)`
+	steps := [][]string{{runs}, runsearch.Steps("INTEGER", "REAL")}
+	if _, err := sqlstore.New(context.Background(), db, "search", sqlstore.Dialect{Steps: steps}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(context.Background(), `INSERT INTO runs (id, status, created, doc, plan, agent,
+		error_code, finished, cost_amount, currency, tokens, cost_called, filled) VALUES
 		('r1', 'failed', 10, '{}', '{}', 'refund', 'x', 20, 0.5, 'EUR', 9, 1, 1),
-		('r2', 'completed', 11, '{}', '{}', 'refund', NULL, NULL, 0, NULL, 0, 0, 0)`)
-	for _, statement := range statements {
-		if _, err := db.ExecContext(context.Background(), statement); err != nil {
-			t.Fatal(err)
-		}
+		('r2', 'completed', 11, '{}', '{}', 'refund', NULL, NULL, 0, NULL, 0, 0, 0)`); err != nil {
+		t.Fatal(err)
 	}
 	return db, runsearch.DB{Query: db, Rewrite: func(query string) string { return query }}
 }

@@ -101,8 +101,9 @@ func TestAC36OfflineAFreshServerIsMigratedThroughEveryStepAndSearchesByMeaning(t
 	}
 	all := strings.Join(s.ran, "\n")
 	for _, want := range []string{
-		"CREATE TABLE runs", "CREATE TABLE memory_records", "CREATE TABLE knowledge_passages",
-		"CREATE TABLE buckets", `"extensions".vector`, "VALUES ($1)",
+		"CREATE TABLE IF NOT EXISTS runs", "CREATE TABLE IF NOT EXISTS memory_records",
+		"CREATE TABLE IF NOT EXISTS knowledge_passages", "CREATE TABLE IF NOT EXISTS buckets", `"extensions".vector`,
+		"VALUES ($1)", "ALTER TABLE runs ADD COLUMN IF NOT EXISTS agent TEXT",
 	} {
 		if !strings.Contains(all, want) {
 			t.Errorf("the server never ran %s", want)
@@ -124,7 +125,7 @@ func TestAC36OfflineAServerWithoutTheVectorExtensionSearchesByWordsAndSaysWhy(t 
 
 func TestAC36OfflineAServerThatRefusesAMigrationOrIsAheadIsRefusedNamingOnlyTheConnection(t *testing.T) {
 	for name, s := range map[string]*server{
-		"refused": {refuse: "CREATE TABLE knowledge_sets"},
+		"refused": {refuse: "CREATE TABLE IF NOT EXISTS knowledge_sets"},
 		"ahead":   {version: int64(len(steps()) + 1)},
 	} {
 		_, err := openWith(context.Background(), "orders-db", offlineURL, to(s), DefaultPool())

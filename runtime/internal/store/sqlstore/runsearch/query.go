@@ -17,20 +17,20 @@ const Columns = `id, COALESCE(agent, ''), status, COALESCE(error_code, ''), crea
 // Older runs are marked unfilled, for the background fill.
 func Steps(integer, float string) []string {
 	return []string{
-		`ALTER TABLE runs ADD COLUMN agent TEXT`,
-		`ALTER TABLE runs ADD COLUMN error_code TEXT`,
-		`ALTER TABLE runs ADD COLUMN finished ` + integer,
-		`ALTER TABLE runs ADD COLUMN cost_amount ` + float + ` NOT NULL DEFAULT 0`,
-		`ALTER TABLE runs ADD COLUMN currency TEXT`,
-		`ALTER TABLE runs ADD COLUMN tokens ` + integer + ` NOT NULL DEFAULT 0`,
-		`ALTER TABLE runs ADD COLUMN cost_called ` + integer + ` NOT NULL DEFAULT 0`,
-		`ALTER TABLE runs ADD COLUMN cost_unknown ` + integer + ` NOT NULL DEFAULT 0`,
-		`ALTER TABLE runs ADD COLUMN filled ` + integer + ` NOT NULL DEFAULT 0`,
-		`CREATE INDEX runs_agent_created ON runs (agent, created, ord)`,
-		`CREATE INDEX runs_status_created ON runs (status, created, ord)`,
-		`CREATE INDEX runs_code_created ON runs (error_code, created, ord)`,
-		`CREATE INDEX runs_created_ord ON runs (created, ord)`,
-		`CREATE INDEX runs_unfilled ON runs (filled, ord)`,
+		`ALTER TABLE runs ADD COLUMN IF NOT EXISTS agent TEXT`,
+		`ALTER TABLE runs ADD COLUMN IF NOT EXISTS error_code TEXT`,
+		`ALTER TABLE runs ADD COLUMN IF NOT EXISTS finished ` + integer,
+		`ALTER TABLE runs ADD COLUMN IF NOT EXISTS cost_amount ` + float + ` NOT NULL DEFAULT 0`,
+		`ALTER TABLE runs ADD COLUMN IF NOT EXISTS currency TEXT`,
+		`ALTER TABLE runs ADD COLUMN IF NOT EXISTS tokens ` + integer + ` NOT NULL DEFAULT 0`,
+		`ALTER TABLE runs ADD COLUMN IF NOT EXISTS cost_called ` + integer + ` NOT NULL DEFAULT 0`,
+		`ALTER TABLE runs ADD COLUMN IF NOT EXISTS cost_unknown ` + integer + ` NOT NULL DEFAULT 0`,
+		`ALTER TABLE runs ADD COLUMN IF NOT EXISTS filled ` + integer + ` NOT NULL DEFAULT 0`,
+		`CREATE INDEX IF NOT EXISTS runs_agent_created ON runs (agent, created, ord)`,
+		`CREATE INDEX IF NOT EXISTS runs_status_created ON runs (status, created, ord)`,
+		`CREATE INDEX IF NOT EXISTS runs_code_created ON runs (error_code, created, ord)`,
+		`CREATE INDEX IF NOT EXISTS runs_created_ord ON runs (created, ord)`,
+		`CREATE INDEX IF NOT EXISTS runs_unfilled ON runs (filled, ord)`,
 	}
 }
 

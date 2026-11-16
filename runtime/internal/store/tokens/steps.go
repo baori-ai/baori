@@ -6,15 +6,15 @@ package tokens
 // per tenant, connection and actor with its expiry and needs-sign-in flag in clear, and each row's refresh lock.
 func Steps(nanos string) []string {
 	return []string{
-		`CREATE TABLE signin_pending (kind TEXT NOT NULL, digest TEXT NOT NULL, connection TEXT NOT NULL,
+		`CREATE TABLE IF NOT EXISTS signin_pending (kind TEXT NOT NULL, digest TEXT NOT NULL, connection TEXT NOT NULL,
 			tenant TEXT NOT NULL, actor TEXT NOT NULL, verifier TEXT NOT NULL, expires ` + nanos + ` NOT NULL,
 			PRIMARY KEY (kind, digest))`,
-		`CREATE INDEX signin_pending_expires ON signin_pending (expires)`,
-		`CREATE TABLE sign_ins (tenant TEXT NOT NULL, connection TEXT NOT NULL, actor TEXT NOT NULL,
+		`CREATE INDEX IF NOT EXISTS signin_pending_expires ON signin_pending (expires)`,
+		`CREATE TABLE IF NOT EXISTS sign_ins (tenant TEXT NOT NULL, connection TEXT NOT NULL, actor TEXT NOT NULL,
 			sealed TEXT NOT NULL, scopes TEXT NOT NULL, expires_at ` + nanos + ` NOT NULL,
 			needs_sign_in INTEGER NOT NULL DEFAULT 0, signed_at ` + nanos + ` NOT NULL,
 			PRIMARY KEY (tenant, connection, actor))`,
-		`CREATE TABLE signin_locks (tenant TEXT NOT NULL, connection TEXT NOT NULL, actor TEXT NOT NULL,
+		`CREATE TABLE IF NOT EXISTS signin_locks (tenant TEXT NOT NULL, connection TEXT NOT NULL, actor TEXT NOT NULL,
 			holder TEXT NOT NULL, lease_until ` + nanos + ` NOT NULL, PRIMARY KEY (tenant, connection, actor))`,
 	}
 }
