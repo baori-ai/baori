@@ -19,7 +19,9 @@ export const BoundWritePart = ({ write }: BoundWritePartProps): ReactElement => 
         <svg className="bound-lock" viewBox="-12 -12 24 24" role="img" aria-label="Locked write">
           <LockMark at={LOCK_AT} />
         </svg>
-        <span className="mono">{write.tool}</span>
+        <span className="mono" data-bound-tool={write.tool}>
+          {write.tool}
+        </span>
       </span>
     )}
   </div>

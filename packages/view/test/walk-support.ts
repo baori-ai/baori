@@ -88,7 +88,7 @@ export const outlineOfFocused = (page: Page): Promise<string | undefined> =>
 
 /** A plain drag across the stage, starting off any node. */
 export const pressAtStage = async (page: Page, by: number): Promise<void> => {
-  const box = await page.locator('.stage').boundingBox()
+  const box = await page.getByRole('region', { name: 'Diagram', exact: true }).boundingBox()
   if (box === null) throw new Error('There is no stage to drag.')
   const y = box.y + box.height - 10
   const x = box.x + box.width / 2
@@ -147,7 +147,7 @@ export const shootFrames = async (page: Page, shots: string, name: string): Prom
       }
     }
     await page.locator(`[data-step="${path}"]`).click({ force: true })
-    await page.locator('.panel').waitFor()
+    await page.getByRole('complementary', { name: 'Step detail' }).waitFor()
   }
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })

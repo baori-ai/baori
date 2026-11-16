@@ -6,5 +6,7 @@ export interface NoticeProps {
 }
 
 export const Notice = ({ tone, text }: NoticeProps): ReactElement => (
-  <p className={`notice notice-${tone}`}>{text}</p>
+  <p className={`notice notice-${tone}`} data-notice={tone}>
+    {text}
+  </p>
 )

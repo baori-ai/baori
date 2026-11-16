@@ -32,7 +32,7 @@ export const EndPoint = ({
     {node.kind === 'output' ? (
       <OutputButton done={done} onOpen={onOpen} plain={plain} ending={ending} />
     ) : (
-      <div className={`end end-${node.kind}`}>
+      <div className={`end end-${node.kind}`} data-end={node.kind}>
         <span className="end-word">{plain ? PLAIN[node.kind]?.[0] : WORDS[node.kind]}</span>
         <span className="end-label">{plain ? PLAIN[node.kind]?.[1] : node.label}</span>
       </div>
