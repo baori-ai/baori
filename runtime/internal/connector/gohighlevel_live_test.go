@@ -3,6 +3,7 @@ package connector_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -180,11 +181,24 @@ func TestAC42AnAnswerHoldingInstructionsIsDataThatAddsNoToolAndStartsNoWrite(t *
 	}
 }
 
-func TestAC25AnErrorThatEchoesTheTokenCarriesNoTokenInItsTextOrLog(t *testing.T) {
-	g := newGHL(t)
-	g.api.Script(vendortest.Answer{Status: http.StatusUnauthorized, Body: `{"message":"bad token ` + ghlToken + `"}`})
-	_, err := g.call("get-contact", map[string]any{"contactId": ghlContact})
-	if err == nil || strings.Contains(err.Error(), ghlToken) || strings.Contains(g.logs.String(), ghlToken) {
-		t.Fatalf("the token reached the error or the log: %v", err)
+func TestAC24AC25NoPathPutsTheTokenInAnAnswerALogRecordOrASentence(t *testing.T) {
+	echo := `{"message":"bad token ` + ghlToken + `"}`
+	for name, answer := range map[string]vendortest.Answer{
+		"success": {Body: `{"contact":{"id":"exampleContact501"}}`},
+		"401":     {Status: http.StatusUnauthorized, Body: echo},
+		"422":     {Status: http.StatusUnprocessableEntity, Body: echo, Reflect: true},
+		"429":     {Status: http.StatusTooManyRequests, Body: echo, Header: map[string]string{"X-RateLimit-Interval-Milliseconds": "10000"}},
+		"500":     {Status: http.StatusInternalServerError, Body: echo},
+	} {
+		g := newGHL(t)
+		g.api.Script(answer, answer, answer, answer)
+		output, err := g.call("get-contact", map[string]any{"contactId": ghlContact})
+		said := g.logs.String() + fmt.Sprint(output)
+		if err != nil {
+			said += err.Error()
+		}
+		if strings.Contains(said, ghlToken) || (name == "success") != (err == nil) {
+			t.Errorf("the %s path leaked the token or ended wrong: %s", name, said)
+		}
 	}
 }
