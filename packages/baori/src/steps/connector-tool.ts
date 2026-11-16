@@ -45,13 +45,15 @@ type Standard = StandardSchemaV1 & {
 /** The one JSON Schema dialect a connector tool's schema is written in, and so converts to. */
 const TARGET = 'draft-2020-12'
 
-/** A JSON Schema as a Standard Schema: it validates by the contract and converts to itself. */
+/**
+ * A JSON Schema as a Standard Schema: it validates by the contract and converts to itself. The schema is only ever
+ * handed over in its own dialect: any other target is refused, naming it (RL-d60b).
+ */
 function standardOf(schema: object): Standard {
   const validate = (value: unknown): StandardSchemaV1.Result<unknown> => {
     const result = checkValue(schema, value)
     return result.ok ? { value } : { issues: [{ message: explain(result.problems) }] }
   }
-  // A schema is only ever handed over in its own dialect: any other target is refused, naming it (RL-d60b).
   const same: Convert = ({ target }) => {
     if (target !== TARGET) {
       throw new Error(`a connector tool schema converts only to ${TARGET}, not to ${target}`)
