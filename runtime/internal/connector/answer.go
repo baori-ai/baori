@@ -85,18 +85,31 @@ func (e *Executor) now() time.Time {
 	return time.Now()
 }
 
-// rateInterval is the header in which HubSpot names, in milliseconds, the window its rate limit counts over.
-const rateInterval = "X-HubSpot-RateLimit-Interval-Milliseconds"
+// The headers a rate limit names its wait in when it sends no Retry-After: HubSpot's window, and HighLevel's burst
+// window, daily count left and the milliseconds until the daily window ends.
+const (
+	rateInterval = "X-HubSpot-RateLimit-Interval-Milliseconds"
+	burstWindow  = "X-RateLimit-Interval-Milliseconds"
+	dailyLeft    = "X-RateLimit-Daily-Remaining"
+	dailyReset   = "X-RateLimit-Daily-Reset"
+)
 
-// limitedOnce reports a 429 the far side asks not to be retried in a loop: it names no Retry-After and carries
-// HubSpot's rate limit window or its RATE_LIMIT error type. The wait is that window, or one second. Any other 429 is
-// retried a bounded number of times as before.
+// limitedOnce reports a 429 the far side asks not to be retried in a loop: it names no Retry-After and carries a rate
+// limit window or HubSpot's RATE_LIMIT error type. The wait is that window, HighLevel's daily reset when its daily
+// count is spent, or one second. Any other 429 is retried a bounded number of times as before.
 func limitedOnce(response *http.Response, data []byte) (time.Duration, bool) {
 	if strings.TrimSpace(response.Header.Get("Retry-After")) != "" {
 		return 0, false
 	}
-	if millis, err := strconv.Atoi(strings.TrimSpace(response.Header.Get(rateInterval))); err == nil && millis > 0 {
-		return min(time.Duration(millis)*time.Millisecond, longestWait), true
+	if strings.TrimSpace(response.Header.Get(dailyLeft)) == "0" {
+		if wait, ok := millisIn(response, dailyReset); ok {
+			return wait, true
+		}
+	}
+	for _, header := range []string{rateInterval, burstWindow} {
+		if wait, ok := millisIn(response, header); ok {
+			return min(wait, longestWait), true
+		}
 	}
 	var answer struct {
 		ErrorType string `json:"errorType"`
@@ -105,6 +118,11 @@ func limitedOnce(response *http.Response, data []byte) (time.Duration, bool) {
 		return time.Second, true
 	}
 	return 0, false
+}
+
+func millisIn(response *http.Response, header string) (time.Duration, bool) {
+	millis, err := strconv.Atoi(strings.TrimSpace(response.Header.Get(header)))
+	return time.Duration(millis) * time.Millisecond, err == nil && millis > 0
 }
 
 // retryAfter reads a Retry-After of seconds or a date, never longer than a minute, and a second when it says nothing.
