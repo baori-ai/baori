@@ -6,12 +6,15 @@ import {
   checkRecorded,
   recordedFormat,
   type Connection,
+  type ConnectorTool,
   type Connections,
   type RecordedAnswers,
 } from '@baori/contract'
 
 import { connectorBlockBad } from '../../errors/connectors/packages.js'
+import type { ToolEntries } from '../compile-tools.js'
 import type { Listing } from '../mcp/pin-file.js'
+import { classed } from './package-tools.js'
 import type { ConnectorPackage } from './registry.js'
 
 type Mcp = NonNullable<ConnectorPackage['block']['mcp']>
@@ -87,4 +90,25 @@ export function mcpPackagesOf(
     if (driver === 'mcp' && pack?.block.mcp !== undefined) found.set(name, pack)
   }
   return found
+}
+
+/**
+ * The tools of package-backed mcp connections with the data class of each field the package's mcp
+ * block names, set on the field in the input and output schemas. Every other tool is left as it is.
+ */
+export function withPackageClasses(
+  entries: ToolEntries,
+  connections: Connections,
+  packages: readonly ConnectorPackage[],
+): ToolEntries {
+  const backed = mcpPackagesOf(connections, packages)
+  return entries.map(([name, tool]) => {
+    const fields = backed.get(tool.connection)?.block.mcp?.tools?.[
+      name.slice(tool.connection.length + 1)
+    ]?.fields
+    if (fields === undefined) return [name, tool]
+    const input = classed(tool.input, fields) as ConnectorTool['input']
+    const output = classed(tool.output, fields) as ConnectorTool['output']
+    return [name, { ...tool, input, output }]
+  })
 }
