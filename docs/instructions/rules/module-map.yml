@@ -192,6 +192,7 @@ modules:
       - packages/connector-hubspot
       - packages/connector-intercom
       - packages/connector-gohighlevel
+      - packages/connector-perspective
       - packages/connector-google-workspace
       - packages/connector-github
       - packages/connector-email
@@ -226,6 +227,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-gohighlevel
+      - name: Perspective
+        slug: perspective
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-perspective
       - name: Google Workspace
         slug: google-workspace
         auto_update_feature_name: false
