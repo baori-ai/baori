@@ -55,3 +55,14 @@ void test('AC-61: a connection and a route take a capitalised event name and ref
     assert.equal(checkEntries(on([bad])).ok, false, bad)
   }
 })
+
+void test('AC-61: an event name may hold a colon between segments, as Jira writes jira:issue_created', () => {
+  passes(checkConnector(emitting(['jira:issue_created', 'jira:issue_updated', 'comment_created'])))
+  for (const bad of [':issue_created', 'jira:', 'jira::issue', 'jira:1issue', 'jira: issue']) {
+    assert.equal(checkConnector(emitting([bad])).ok, false, bad)
+  }
+  const entries = read('entries', 'events.json')
+  const [first] = entries.routes as Doc[]
+  const on = { ...(first?.events as Doc), on: named(['jira:issue_created']) }
+  passes(checkEntries({ ...entries, routes: [{ ...first, events: on }] }))
+})
