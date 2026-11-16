@@ -65,41 +65,38 @@ async function rpc(
   return { session: answer.headers.get('mcp-session-id') ?? session, result }
 }
 
-void test('AC-44: with a token, the pinned tools match the live list and a conversation reads', async (t) => {
-  if (intercomSmokeOff(process.env) !== undefined) {
-    t.skip('INTERCOM_SMOKE_TOKEN and INTERCOM_SMOKE_CONVERSATION are not set')
-    return
-  }
-  const token = process.env.INTERCOM_SMOKE_TOKEN ?? ''
-  const params = {
-    protocolVersion: '2025-06-18',
-    capabilities: {},
-    clientInfo: { name: 'baori-smoke', version: '1' },
-  }
-  const opened = await rpc(token, '', { id: 1, method: 'initialize', params })
-  await rpc(token, opened.session, { method: 'notifications/initialized' })
-  const listed = await rpc(token, opened.session, { id: 2, method: 'tools/list' })
-  const tools = (listed.result as { tools: Listed[] }).tools
-  const pin = JSON.parse(
-    readFileSync(join(repo, 'packages/connector-intercom/pinned.json'), 'utf8'),
-  ) as {
-    tools: { name: string; hash: string }[]
-  }
-  for (const { name, hash } of pin.tools) {
-    const live = tools.find((tool) => tool.name === name)
-    assert.ok(live !== undefined, name)
-    const { description, inputSchema: input, outputSchema: output } = live
-    assert.equal(
-      toolHash({ name, description, input, ...(output === undefined ? {} : { output }) }),
-      hash,
-      name,
-    )
-  }
-  const id = process.env.INTERCOM_SMOKE_CONVERSATION ?? ''
-  const read = await rpc(token, opened.session, {
-    id: 3,
-    method: 'tools/call',
-    params: { name: 'get_conversation', arguments: { id } },
+if (intercomSmokeOff(process.env) === undefined)
+  void test('AC-44: with a token, the pinned tools match the live list and a conversation reads', async () => {
+    const token = process.env.INTERCOM_SMOKE_TOKEN ?? ''
+    const params = {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'baori-smoke', version: '1' },
+    }
+    const opened = await rpc(token, '', { id: 1, method: 'initialize', params })
+    await rpc(token, opened.session, { method: 'notifications/initialized' })
+    const listed = await rpc(token, opened.session, { id: 2, method: 'tools/list' })
+    const tools = (listed.result as { tools: Listed[] }).tools
+    const pin = JSON.parse(
+      readFileSync(join(repo, 'packages/connector-intercom/pinned.json'), 'utf8'),
+    ) as {
+      tools: { name: string; hash: string }[]
+    }
+    for (const { name, hash } of pin.tools) {
+      const live = tools.find((tool) => tool.name === name)
+      assert.ok(live !== undefined, name)
+      const { description, inputSchema: input, outputSchema: output } = live
+      assert.equal(
+        toolHash({ name, description, input, ...(output === undefined ? {} : { output }) }),
+        hash,
+        name,
+      )
+    }
+    const id = process.env.INTERCOM_SMOKE_CONVERSATION ?? ''
+    const read = await rpc(token, opened.session, {
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'get_conversation', arguments: { id } },
+    })
+    assert.equal((read.result as { isError?: boolean }).isError ?? false, false)
   })
-  assert.equal((read.result as { isError?: boolean }).isError ?? false, false)
-})
