@@ -72,9 +72,16 @@ func NewClient(source Source, name string) (*client.Client, error) {
 	}
 	connection := source.Table.Connections[name]
 	address, _ := connection.Settings[settingURL].(string)
+	transport, err := signedTransport(source, name, source.network(name, 0))
+	if err != nil {
+		return nil, err
+	}
 	options := client.Options{
 		Connection: name, URL: address, Headers: plainHeaders(connection), Logger: source.Logger,
-		Transport: source.network(name, 0),
+		Transport: transport,
+	}
+	if connection.SignIn != nil {
+		return client.New(options), nil
 	}
 	for _, read := range connection.Env {
 		value := source.Env(read.Key)

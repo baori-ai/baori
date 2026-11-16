@@ -150,7 +150,12 @@ export function withPackageConnections(
       if (hasStatements(connection)) return [name, statementConnection(name, connection, pack)]
       if (pack === undefined || pack.block.statements === true) return [name, connection]
       if (isMail(pack.block)) return [name, mailConnection(name, connection)]
-      if (pack.block.mcp !== undefined) return [name, mcpPackageConnection(connection, pack)]
+      if (pack.block.mcp !== undefined) {
+        return [
+          name,
+          mcpPackageConnection(connection, pack, signInOf(pack.block.signIn, undefined)),
+        ]
+      }
       return [name, packageConnection(name, connection, pack)]
     },
   )
