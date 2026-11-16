@@ -134,12 +134,12 @@ func TestAC42APerspectiveAnswerHoldingInstructionsIsDataThatAddsNoToolAndStartsN
 func TestAC24AC25NoPerspectivePathPutsTheKeyInAnAnswerALogRecordOrASentence(t *testing.T) {
 	echo := `{"error":"bad key ` + perPlanted + `","status":401}`
 	for name, answer := range map[string]vendortest.Answer{
-		"success": {Body: `{"data":{"id":"cnt_example501"}}`},
-		"401":     {Status: http.StatusUnauthorized, Body: echo},
-		"403":     {Status: http.StatusForbidden, Body: echo},
-		"404":     {Status: http.StatusNotFound, Body: echo, Reflect: true},
-		"429":     {Status: http.StatusTooManyRequests, Body: echo, Header: map[string]string{"RateLimit-Reset": "60"}},
-		"500":     {Status: http.StatusInternalServerError, Body: echo},
+		ghlSuccess: {Body: `{"data":{"id":"cnt_example501"}}`},
+		"401":      {Status: http.StatusUnauthorized, Body: echo},
+		"403":      {Status: http.StatusForbidden, Body: echo},
+		"404":      {Status: http.StatusNotFound, Body: echo, Reflect: true},
+		"429":      {Status: http.StatusTooManyRequests, Body: echo, Header: map[string]string{"RateLimit-Reset": "60"}},
+		"500":      {Status: http.StatusInternalServerError, Body: echo},
 	} {
 		p := newPerspective(t)
 		p.api.Script(answer, answer, answer, answer)
@@ -148,7 +148,7 @@ func TestAC24AC25NoPerspectivePathPutsTheKeyInAnAnswerALogRecordOrASentence(t *t
 		if err != nil {
 			said += err.Error()
 		}
-		if strings.Contains(said, perPlanted) || (name == "success") != (err == nil) {
+		if strings.Contains(said, perPlanted) || (name == ghlSuccess) != (err == nil) {
 			t.Errorf("the %s path leaked the key or ended wrong: %s", name, said)
 		}
 	}

@@ -97,7 +97,8 @@ const (
 
 // limitedOnce reports a 429 the far side asks not to be retried in a loop: it names no Retry-After and carries a rate
 // limit window, the seconds of a RateLimit-Reset header or a retryAfter body field, as Perspective sends, or HubSpot's
-// RATE_LIMIT error type. The wait is that window, HighLevel's daily reset when its daily count is spent, or one second. Any other 429 is retried a bounded number of times as before.
+// RATE_LIMIT error type. The wait is that window, HighLevel's daily reset when its daily count is spent, or one
+// second. Any other 429 is retried a bounded number of times as before.
 func limitedOnce(response *http.Response, data []byte) (time.Duration, bool) {
 	if strings.TrimSpace(response.Header.Get("Retry-After")) != "" {
 		return 0, false
