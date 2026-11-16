@@ -125,3 +125,17 @@ void test('AC-18: contract and baori emit their declarations under isolatedDecla
     rmSync(scratch, { recursive: true, force: true })
   }
 })
+
+void test('AC-17: knip treats config hints as errors, uses no ignore key, and passes', () => {
+  const config = JSON.parse(read('knip.json')) as {
+    readonly treatConfigHintsAsErrors?: boolean
+    readonly workspaces: Record<string, Record<string, unknown>>
+  } & Record<string, unknown>
+  assert.equal(config.treatConfigHintsAsErrors, true)
+  assert.equal('ignore' in config, false)
+  for (const [name, workspace] of Object.entries(config.workspaces)) {
+    assert.equal('ignore' in workspace, false, name)
+  }
+  const run = spawnSync(join(root, 'node_modules/.bin/knip'), [], { cwd: root, encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stdout)
+})
