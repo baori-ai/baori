@@ -16,7 +16,7 @@ import {
   submissionProblem,
   withEntry,
 } from '../src/connector/index.js'
-import { olderThan } from '../src/connector/listing-file.js'
+import { olderThan } from '../src/connector/listing/listing-file.js'
 import { packagesFolder } from './connectors/suite-support.js'
 
 const scratch = mkdtempSync(join(tmpdir(), 'baori-listing-'))
