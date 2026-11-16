@@ -21,8 +21,9 @@ const (
 	shutSentence   = "Fails threw: the shop is shut"
 	boolSentence   = "The condition of fails must give true or false, and it gave undefined."
 	throwSentence  = "The code of failsWriting threw."
-	outputSentence = "BadOutput returned an output its schema refuses: said: Invalid input: expected string, received number"
-	fakeSentence   = "There is no AI.fake for NoFake. Register one in app/fakes."
+	outputSentence = "BadOutput returned an output its schema refuses: " +
+		"said: Invalid input: expected string, received number"
+	fakeSentence = "There is no AI.fake for NoFake. Register one in app/fakes."
 )
 
 // failureTargets are the workers the failure rows run against: a live one, one where one call's child ended and one
