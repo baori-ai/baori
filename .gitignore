@@ -19,3 +19,6 @@ examples/tmp-*/
 
 # Copies of fixture projects the tests make beside them and remove when done.
 **/test/__fixtures__/tmp-*/
+
+# Local overrides hold keys and settings for one machine only (RL-e9be).
+*.local
