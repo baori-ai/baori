@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { DEBT_DIR, debts, FEATURE_PREFIXES, overviewOf } from './tech-debt/overview.js'
+import {
+  DEBT_DIR,
+  debts,
+  FEATURE_PREFIXES,
+  KINDS,
+  overviewOf,
+  STATUSES,
+} from './tech-debt/overview.js'
 
 const overview = (): string => readFileSync(join(DEBT_DIR, 'overview.md'), 'utf8')
 
@@ -19,7 +26,16 @@ void test('AC-43: overview.md matches the TD files in counts, severities and sta
     assert.ok(!overview().includes(id), id)
 })
 
-void test('AC-43: the feature-shaped entries are re-rated as follow-up (feature) and stay open', () => {
+void test('AC-43: every TD file holds a kind, severity and status paqad reads, so none drops out of the overview', () => {
+  for (const debt of debts()) {
+    assert.ok(KINDS.includes(debt.kind), `${debt.id} kind ${debt.kind}`)
+    assert.ok(['high', 'medium', 'low'].includes(debt.severity), `${debt.id} severity`)
+    assert.ok(STATUSES.includes(debt.status), `${debt.id} status`)
+    assert.ok(/^\d{4}-\d\d-\d\dT/.test(debt.createdAt), `${debt.id} created_at`)
+  }
+})
+
+void test('AC-43: the feature-shaped entries are re-rated as follow-up (feature) and stay open until built', () => {
   const features = debts().filter((debt) => debt.feature)
   assert.deepEqual(
     features.map((debt) => debt.id.slice(0, 13)).sort(),
@@ -27,7 +43,12 @@ void test('AC-43: the feature-shaped entries are re-rated as follow-up (feature)
   )
   for (const debt of features) {
     assert.equal(debt.kind, 'follow-up', debt.id)
+    const listed = overview().includes(`[${debt.id}](${debt.file}) follow-up (feature),`)
+    if (debt.status === 'closed') {
+      assert.ok(debt.closedReason.length > 0 && !listed, debt.id)
+      continue
+    }
     assert.equal(debt.status, 'open', debt.id)
-    assert.ok(overview().includes(`[${debt.id}](${debt.file}) follow-up (feature),`), debt.id)
+    assert.ok(listed, debt.id)
   }
 })
