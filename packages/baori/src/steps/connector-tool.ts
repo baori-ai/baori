@@ -1,4 +1,4 @@
-import type { StandardSchemaV1 } from '@standard-schema/spec'
+import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec'
 
 import { checkValue, explain } from '@baori/contract'
 
@@ -36,9 +36,14 @@ export type ConnectorToolClass<N extends string> = new () => Tool & {
   readonly output: StandardSchemaV1<unknown, Side<N, 'output'>>
 }
 
+type Convert = (options: StandardJSONSchemaV1.Options) => object
+
 type Standard = StandardSchemaV1 & {
-  readonly '~standard': { readonly jsonSchema: Readonly<Record<'input' | 'output', () => object>> }
+  readonly '~standard': { readonly jsonSchema: Readonly<Record<'input' | 'output', Convert>> }
 }
+
+/** The one JSON Schema dialect a connector tool's schema is written in, and so converts to. */
+const TARGET = 'draft-2020-12'
 
 /** A JSON Schema as a Standard Schema: it validates by the contract and converts to itself. */
 function standardOf(schema: object): Standard {
@@ -46,7 +51,13 @@ function standardOf(schema: object): Standard {
     const result = checkValue(schema, value)
     return result.ok ? { value } : { issues: [{ message: explain(result.problems) }] }
   }
-  const same = (): object => schema
+  // A schema is only ever handed over in its own dialect: any other target is refused, naming it (RL-d60b).
+  const same: Convert = ({ target }) => {
+    if (target !== TARGET) {
+      throw new Error(`a connector tool schema converts only to ${TARGET}, not to ${target}`)
+    }
+    return schema
+  }
   const jsonSchema = { input: same, output: same }
   return { '~standard': { version: 1, vendor: 'baori', validate, jsonSchema } }
 }
