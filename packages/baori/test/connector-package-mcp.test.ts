@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import { checkConnector, type Connections, type ConnectorMetadata } from '@baori/contract'
 
 import { committedTools } from '../src/connectors/committed-tools.js'
+import { checkPins } from '../src/connectors/mcp/check-pins.js'
 import { diffPins } from '../src/connectors/mcp/pin-diff.js'
 import { readPin } from '../src/connectors/mcp/pin-file.js'
 import {
@@ -146,3 +147,24 @@ void test('AC-19: a package that signs in keeps its sign-in on the connection, a
   assert.deepEqual(signed.signIn, { kind: 'key', header: 'X-Vendor-Key' })
   assert.deepEqual(signed.env, [{ setting: 'key', key: 'TRACKER_TOKEN' }])
 })
+
+void test('AC-15: with the key set the server list is compared with the pin, read marks included', () =>
+  within({}, async (root) => {
+    seedPackagePins(seeding(root))
+    const listing = packageListing(pack)
+    const run = {
+      ...seeding(root, { TRACKER_TOKEN: 'set' }),
+      environment: { TRACKER_TOKEN: 'set' },
+      list: () => Promise.resolve(listing),
+      readOf: packageReads(connections, [pack]),
+    }
+    const pins = await checkPins(run)
+    assert.deepEqual(pins.get('issues')?.read, ['search-issues'])
+    const unmarked = { ...run, readOf: () => [] }
+    const warned: string[] = []
+    await assert.rejects(
+      checkPins({ ...unmarked, warn: (line) => warned.push(line) }),
+      /differently/u,
+    )
+    assert.match(warned.join('\n'), /issues\/search-issues changed/u)
+  }))
