@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
-import { join } from 'node:path'
 import { test } from 'node:test'
+import { dirname } from 'node:path'
 
 import { connectorFindings, connectorSuite } from 'baori/connector'
 
 import { connector } from '../index.js'
 
-const folder = join(import.meta.dirname, '..')
+const packageFolder = dirname(import.meta.dirname)
 
-connectorSuite(folder)
+connectorSuite(packageFolder)
 
-void test('AC-18: the connector suite of version 4 passes on @baori/connector-jira', async () => {
-  assert.deepEqual(await connectorFindings(folder), [])
+void test('AC-18: @baori/connector-jira passes the version 4 connector suite with no finding', async () => {
   assert.equal(connector.suite, 4)
+  assert.deepEqual(await connectorFindings(packageFolder), [])
 })

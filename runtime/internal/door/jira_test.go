@@ -18,7 +18,8 @@ import (
 
 const (
 	jiraEnv      = "JIRA_WEBHOOK_SECRET"
-	jiraSecret   = "fake-jira-webhook-secret"
+	jiraAgent    = "triage"
+	jiraShared   = "fake-jira-shared-value"
 	jiraHeader   = "X-Atlassian-Webhook-Identifier"
 	jiraDelivery = "e3b0c442-98fc-4c14-9afb-4c8996fb9242"
 	jiraBody     = `{"timestamp":1794700000000,"webhookEvent":"jira:issue_created",` +
@@ -28,7 +29,7 @@ const (
 func jiraRoute() entries.Route {
 	unstamped := false
 	return entries.Route{
-		Kind: entries.KindWebhook, Source: "jira-desk", Address: "/webhooks/jira-desk", Agent: "triage",
+		Kind: entries.KindWebhook, Source: "jira-desk", Address: "/webhooks/jira-desk", Agent: jiraAgent,
 		Auth: entries.Auth{Kind: entries.AuthSign, Connection: "jira"},
 		Signing: &entries.Signing{
 			Scheme: signing.SchemeHMAC, Connection: "jira", Secret: jiraEnv, Tolerance: 300,
@@ -56,7 +57,7 @@ func jiraDeliveryOf(body, signature, id string) door.Delivery {
 		Route: jiraRoute(), Header: header, Body: []byte(body), Now: moment(),
 		Env: func(key string) string {
 			if key == jiraEnv {
-				return jiraSecret
+				return jiraShared
 			}
 			return ""
 		},
@@ -68,7 +69,7 @@ func TestAC20AtlassianTestVectorAndOnlyAValidJiraSignatureAreAccepted(t *testing
 	if got := jiraSigned("Hello World!", "It's a Secret to Everybody"); got != want {
 		t.Fatalf("the documented test vector gives %s", got)
 	}
-	valid := jiraDeliveryOf(jiraBody, jiraSigned(jiraBody, jiraSecret), jiraDelivery)
+	valid := jiraDeliveryOf(jiraBody, jiraSigned(jiraBody, jiraShared), jiraDelivery)
 	if got := newDoor(t, false).Receive(valid); !got.Passed() || got.DeliveryID != jiraDelivery {
 		t.Fatalf("a valid delivery: %+v", got)
 	}
@@ -78,16 +79,16 @@ func TestAC20AtlassianTestVectorAndOnlyAValidJiraSignatureAreAccepted(t *testing
 		t.Fatalf("Jira signs no timestamp, so a retry hours later still verifies: %+v", got)
 	}
 	for name, signature := range map[string]string{
-		"other":   jiraSigned(jiraBody, "fake-other-secret"),
-		"missing": "",
-		"sha1":    "sha1=" + strings.TrimPrefix(jiraSigned(jiraBody, jiraSecret), "sha256="),
-		"bare":    strings.TrimPrefix(jiraSigned(jiraBody, jiraSecret), "sha256="),
+		"other":  jiraSigned(jiraBody, "fake-other-secret"),
+		"absent": "",
+		"sha1":   "sha1=" + strings.TrimPrefix(jiraSigned(jiraBody, jiraShared), "sha256="),
+		"bare":   strings.TrimPrefix(jiraSigned(jiraBody, jiraShared), "sha256="),
 	} {
 		got := newDoor(t, false).Receive(jiraDeliveryOf(jiraBody, signature, jiraDelivery))
 		if got.Passed() || got.Status != http.StatusUnauthorized {
 			t.Errorf("a %s signature: %+v", name, got)
 		}
-		if strings.Contains(got.Sentence, jiraSecret) {
+		if strings.Contains(got.Sentence, jiraShared) {
 			t.Errorf("a %s signature: the secret reached the refusal", name)
 		}
 	}
@@ -98,7 +99,7 @@ func TestAC23AJiraRetryStartsOneRunAndOneWithNoIdentifierIsRefused(t *testing.T)
 	repeats, started := door.NewRepeats(memory.New()), 0
 	start := func() (string, error) { started++; return "run-" + strconv.Itoa(started), nil }
 	for range 3 {
-		got := newDoor(t, false).Receive(jiraDeliveryOf(jiraBody, jiraSigned(jiraBody, jiraSecret), jiraDelivery))
+		got := newDoor(t, false).Receive(jiraDeliveryOf(jiraBody, jiraSigned(jiraBody, jiraShared), jiraDelivery))
 		call := door.Repeatable{Key: got.DeliveryID, Body: []byte(jiraBody), Now: moment()}
 		if _, err := repeats.Once(door.DeliveryRepeat(route, call), start); err != nil {
 			t.Fatal(err)
@@ -107,7 +108,7 @@ func TestAC23AJiraRetryStartsOneRunAndOneWithNoIdentifierIsRefused(t *testing.T)
 	if started != 1 {
 		t.Fatalf("a retried delivery started %d runs", started)
 	}
-	got := newDoor(t, false).Receive(jiraDeliveryOf(jiraBody, jiraSigned(jiraBody, jiraSecret), ""))
+	got := newDoor(t, false).Receive(jiraDeliveryOf(jiraBody, jiraSigned(jiraBody, jiraShared), ""))
 	if got.Status != http.StatusBadRequest || got.Sentence != door.NoDeliveryID {
 		t.Fatalf("a signed delivery with no identifier: %+v", got)
 	}
