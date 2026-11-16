@@ -61,6 +61,10 @@ void test('AC-11: example inputs refuse an unknown key, and every open input sta
   }
 })
 
+void test('AC-21: lefthook.yml asks for lefthook 2.2.2 or later', () => {
+  assert.match(read('lefthook.yml'), /^min_version: 2\.2\.2$/mu)
+})
+
 void test('AC-21: the root .gitignore ignores *.local and no *.local file is tracked', () => {
   const ignores = read('.gitignore').split('\n')
   assert.ok(ignores.includes('*.local'))

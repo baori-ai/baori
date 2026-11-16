@@ -1,3 +1,4 @@
+min_version: 2.2.2
 assert_lefthook_installed: true
 
 pre-commit:
