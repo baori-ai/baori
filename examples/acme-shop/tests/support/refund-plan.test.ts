@@ -21,9 +21,11 @@ const verdictSource = readFileSync(
 const stepOf = (plan: Plan, id: string): Step | undefined =>
   plan.steps.find((step) => step.id === id)
 
-void test('AC-5: the refund agent compiles to the bytes of the example plan', async () => {
+// plan.json is laid out by Prettier, which format:check holds it to, so the two are compared as JSON: the same keys in
+// the same order with the same values, written again by the same JSON.stringify.
+void test('AC-5: the refund agent compiles to the example plan, key for key and in order', async () => {
   const plan = await compileShop('refund')
-  const want = readFileSync(target, 'utf8')
+  const want = JSON.stringify(JSON.parse(readFileSync(target, 'utf8')), null, 2)
   const got = JSON.stringify(plan, null, 2)
   assert.ok(got === want, `the compiled plan differs from plan.json:\n${lineDiff(want, got)}`)
 })

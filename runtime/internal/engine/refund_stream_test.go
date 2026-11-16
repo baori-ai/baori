@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -77,6 +78,20 @@ func encodedStream(t *testing.T, lines []string) []byte {
 	return out.Bytes()
 }
 
+// sameEvents holds two streams equal when they have the same events in the same order, each with the same fields and
+// values. The captured file is laid out by Prettier, so its white space is not the encoder's; nothing else is let go.
+func sameEvents(t *testing.T, got, want []byte) bool {
+	t.Helper()
+	var gotEvents, wantEvents []any
+	if err := json.Unmarshal(got, &gotEvents); err != nil {
+		t.Fatalf("reading the stream of this run: %v", err)
+	}
+	if err := json.Unmarshal(want, &wantEvents); err != nil {
+		t.Fatalf("reading the captured stream: %v", err)
+	}
+	return reflect.DeepEqual(gotEvents, wantEvents)
+}
+
 func TestEveryRefundRunStaysIdenticalEventForEvent(t *testing.T) {
 	for _, total := range []float64{40, 140, 1200} {
 		t.Run(fmt.Sprintf("total %.0f", total), func(t *testing.T) {
@@ -86,7 +101,7 @@ func TestEveryRefundRunStaysIdenticalEventForEvent(t *testing.T) {
 				if err != nil {
 					b.t.Fatalf("reading the captured stream: %v", err)
 				}
-				if !bytes.Equal(got, want) {
+				if !sameEvents(b.t, got, want) {
 					b.t.Errorf("the stream at %.0f differs from the one captured:\n%s", total, got)
 				}
 			})

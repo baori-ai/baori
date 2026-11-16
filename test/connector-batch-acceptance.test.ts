@@ -174,7 +174,7 @@ void test(
 void test('AC-60: the L1 row names the eight first-party connectors, how each is proven, and the Gmail limit', () => {
   const row = read('docs/launch-scope.md')
     .split('\n')
-    .find((line) => line.startsWith('| L1 |'))
+    .find((line) => /^\| L1 +\|/.test(line))
   assert.ok(row !== undefined)
   for (const part of [
     'eight first-party connectors: Stripe, Slack, Zendesk, HubSpot, Google Workspace, GitHub, email and Postgres',
