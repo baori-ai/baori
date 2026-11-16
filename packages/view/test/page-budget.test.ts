@@ -49,7 +49,7 @@ void test('AC-24: on the parked card a person reaches the field and both actions
   })
   try {
     await page.locator('[data-card="budget"] [data-budget="raise"]').waitFor()
-    await page.focus('#budget-raise')
+    await page.getByLabel(/^New .+ limit$/u).focus()
     await page.keyboard.press('Tab')
     assert.equal(await focusedBudget(page), 'raise')
     const outline = await page.evaluate(
@@ -60,14 +60,14 @@ void test('AC-24: on the parked card a person reaches the field and both actions
     assert.equal(await page.locator('[data-problem]').textContent(), 'Enter the new limit.')
     await page.keyboard.press('Tab')
     assert.equal(await focusedBudget(page), 'stop')
-    await page.locator('#budget-raise').fill('2')
+    await page.getByLabel(/^New .+ limit$/u).fill('2')
     await page.locator('[data-budget="raise"]').click()
     assert.match(
       (await page.locator('[data-problem]').textContent()) ?? '',
       /above the 2 EUR spent/,
     )
     assert.equal(guard.posts.filter(({ url }) => url.endsWith('/budget')).length, 0)
-    await page.locator('#budget-raise').fill('5')
+    await page.getByLabel(/^New .+ limit$/u).fill('5')
     await page.locator('[data-budget="raise"]').click()
     await page.waitForFunction(() => document.querySelector('[data-problem]') === null)
     assert.deepEqual(

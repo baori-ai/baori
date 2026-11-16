@@ -34,7 +34,7 @@ export const HoldBar = ({ reel, index, who }: HoldBarProps): ReactElement => {
   return (
     <div className="hold">
       <span className="hold-track" aria-hidden="true">
-        <span className="hold-bar" ref={bar} />
+        <span className="hold-bar" data-hold-bar="yes" ref={bar} />
       </span>
       <p className="hold-line" data-hold="yes">
         {who === undefined

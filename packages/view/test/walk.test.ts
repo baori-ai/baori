@@ -210,7 +210,7 @@ void test('FR-53: the real guard refusing an amount reads as the rule, with no p
   assert.match(said, /^a change must keep a number between zero and what was proposed/)
   assert.match(said, /not 99999/)
   assert.doesNotMatch(said, /answering|apr_/)
-  assert.equal(await page.inputValue('#change-amount'), '99999')
+  assert.equal(await page.getByLabel('Change amount').inputValue(), '99999')
   await page.getByRole('button', { name: 'Read the values again' }).click()
   await page.waitForFunction(() => document.querySelector('[data-refused]') === null)
 })
