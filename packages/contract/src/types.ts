@@ -1279,12 +1279,12 @@ export interface Schedule {
  * How the guard verifies a webhook delivery, copied from its connection. It names the env key of the signing secret, never its value.
  */
 export interface RouteSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'ed25519'
+  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'ed25519' | 'hint'
   connection: string
   /**
    * The env key the guard reads the signing secret from.
    */
-  secret: string
+  secret?: string
   /**
    * How many seconds a delivery's timestamp may be from now, either way.
    */
@@ -1311,6 +1311,10 @@ export interface RouteSigning {
    */
   timestamp?: boolean
   listed?: SigningListed
+  /**
+   * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
+   */
+  fetch?: string
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
@@ -1492,11 +1496,12 @@ export interface EnvKey {
  * How a webhook signed for this connection is verified. It holds names only: the env key of the signing secret, never its value.
  */
 export interface ConnectionSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams' | 'ed25519'
+  scheme:
+    'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams' | 'ed25519' | 'hint'
   /**
    * The env key the guard reads the signing secret from.
    */
-  secret: string
+  secret?: string
   deliveryId: DeliveryId
   account?: SigningAccount
   signatureHeader?: string
@@ -1520,6 +1525,10 @@ export interface ConnectionSigning {
   timestamp?: boolean
   listed?: SigningListed
   events?: ConnectionEvents
+  /**
+   * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
+   */
+  fetch?: string
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
@@ -2174,11 +2183,12 @@ export type SignIn =
  * How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.
  */
 export interface Webhook {
-  signing: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams' | 'ed25519'
+  signing:
+    'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams' | 'ed25519' | 'hint'
   /**
    * The env key of the signing secret; it is listed under env too.
    */
-  secret: string
+  secret?: string
   deliveryId?: DeliveryId
   /**
    * The top-level field of each event that names the vendor account it comes from. A connection of the package names its own account with the account setting, and an event from another account starts nothing.
@@ -2209,6 +2219,10 @@ export interface Webhook {
    * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
    */
   timestamp?: boolean
+  /**
+   * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
+   */
+  fetch?: string
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.

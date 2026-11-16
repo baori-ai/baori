@@ -502,13 +502,22 @@
     },
     "webhook": {
       "type": "object",
-      "required": ["signing", "secret"],
+      "required": ["signing"],
       "additionalProperties": false,
       "description": "How the far side signs the events it sends: the scheme, the env key of the signing secret, and where a delivery carries its id. Names only, never code or a value.",
       "properties": {
         "signing": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github", "teams", "ed25519"]
+          "enum": [
+            "stripe",
+            "slack",
+            "hmac-sha256",
+            "hubspot-v3",
+            "github",
+            "teams",
+            "ed25519",
+            "hint"
+          ]
         },
         "secret": {
           "type": "string",
@@ -554,6 +563,11 @@
         "timestamp": {
           "type": "boolean",
           "description": "False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true."
+        },
+        "fetch": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it."
         }
       },
       "if": {
@@ -571,7 +585,35 @@
             "const": "hmac-sha256"
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "signing": {
+                "const": "hint"
+              }
+            },
+            "required": ["signing"]
+          },
+          "then": {
+            "required": ["fetch", "deliveryId"],
+            "properties": {
+              "secret": false,
+              "deliveryId": {
+                "type": "object",
+                "required": ["field"]
+              }
+            }
+          },
+          "else": {
+            "required": ["secret"],
+            "properties": {
+              "fetch": false
+            }
+          }
+        }
+      ]
     },
     "connectorEvents": {
       "type": "object",

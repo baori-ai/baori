@@ -1,0 +1,32 @@
+{
+  "driver": "funnel",
+  "kind": "connector",
+  "env": ["FUNNEL_TOKEN"],
+  "hosts": ["api.funnel.example"],
+  "scopes": ["crm:read"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "signIn": {
+    "kind": "key"
+  },
+  "webhook": {
+    "signing": "hint",
+    "fetch": "get-contact",
+    "deliveryId": {
+      "field": "contactId"
+    }
+  },
+  "tools": {
+    "get-contact": {
+      "operation": "get-contact",
+      "access": "read",
+      "scopes": ["crm:read"],
+      "fields": {
+        "contactId": "internal",
+        "email": "personal"
+      }
+    }
+  }
+}

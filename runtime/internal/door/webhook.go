@@ -47,6 +47,7 @@ type Received struct {
 	Dropped    string
 	DeliveryID string
 	Input      any
+	hint       []byte
 }
 
 // Unset is the sentence for a connection whose signing secret is not set: it names the env key, never a value.
@@ -83,13 +84,27 @@ func (d *Door) Receive(delivery Delivery) Received {
 }
 
 // Verify checks a signed delivery before anything reads it: the source's bucket, the signature and timestamp over the
-// raw bytes, then a token spent, which only a verified delivery spends. The answers of an approval channel are checked
-// here too.
+// raw bytes, then a token spent, which only a verified delivery spends. A hint delivery is never signed, so it skips
+// the signature and still spends its token. The answers of an approval channel are checked here too.
 func (d *Door) Verify(delivery Delivery) Received {
 	route, signed := delivery.Route, delivery.Route.Signing
 	if over, refusedNow := d.overLimit(route, delivery.Now, false); refusedNow {
 		return over
 	}
+	if signed.Scheme != signing.SchemeHint {
+		if checked := d.signature(delivery); !checked.Passed() {
+			return checked
+		}
+	}
+	if over, refusedNow := d.overLimit(route, delivery.Now, true); refusedNow {
+		return over
+	}
+	return Received{}
+}
+
+// signature checks a delivery's signature and timestamp over its raw bytes with the secret its route names.
+func (d *Door) signature(delivery Delivery) Received {
+	signed := delivery.Route.Signing
 	secret := delivery.Env(signed.Secret)
 	if secret == "" && signed.Scheme == signing.SchemeEd25519 {
 		secret = signed.PublicKey
@@ -109,9 +124,6 @@ func (d *Door) Verify(delivery Delivery) Received {
 	})
 	if err != nil {
 		return turnedAway(http.StatusUnauthorized, signing.Refused, "signature not verified")
-	}
-	if over, refusedNow := d.overLimit(route, delivery.Now, true); refusedNow {
-		return over
 	}
 	return Received{}
 }
@@ -135,6 +147,9 @@ func verified(delivery Delivery) Received {
 	}
 	fields, _ := input.(map[string]any)
 	signed := delivery.Route.Signing
+	if signed.Scheme == signing.SchemeHint {
+		return hinted(signed, fields)
+	}
 	if !fromAccount(signed, fields) {
 		return turnedAway(http.StatusForbidden, OtherAccount, "another account")
 	}

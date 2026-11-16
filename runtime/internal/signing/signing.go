@@ -22,6 +22,7 @@ const (
 	SchemeHubSpot = "hubspot-v3"
 	SchemeGitHub  = "github"
 	SchemeEd25519 = "ed25519"
+	SchemeHint    = "hint"
 )
 
 // Tolerance is how far a delivery's timestamp may be from now, either way, when a route states none.

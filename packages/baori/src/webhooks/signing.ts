@@ -81,7 +81,7 @@ function packageSigning(
   const listed = allowListed(pack.block, connection.settings)
   return {
     scheme,
-    secret,
+    ...(secret === undefined ? {} : { secret }),
     deliveryId: deliveryId ?? { header: 'X-Request-Id' },
     ...options,
     ...account,
@@ -92,7 +92,8 @@ function packageSigning(
 
 /**
  * The connections with the signing of each connector package connection whose package declares a
- * webhook block, and its secret's key named among the keys .env.example lists. Names only.
+ * webhook block, and its secret's key named among the keys .env.example lists. A hint webhook names
+ * no secret, as its notices are never signed. Names only.
  */
 export function withPackageSigning(
   connections: Connections,
@@ -107,7 +108,9 @@ export function withPackageSigning(
       const pack = backed.get(name) ?? packs.get(connection.driver)
       const signing = pack === undefined ? undefined : packageSigning(pack, connection)
       if (signing === undefined) return [name, connection]
-      owners.set(signing.secret, [...new Set([...(owners.get(signing.secret) ?? []), name])].sort())
+      const { secret } = signing
+      if (secret !== undefined)
+        owners.set(secret, [...new Set([...(owners.get(secret) ?? []), name])].sort())
       return [name, { ...connection, signing }]
     },
   )

@@ -144,13 +144,13 @@
     },
     "routeSigning": {
       "type": "object",
-      "required": ["scheme", "connection", "secret", "tolerance", "deliveryId"],
+      "required": ["scheme", "connection", "tolerance", "deliveryId"],
       "additionalProperties": false,
       "description": "How the guard verifies a webhook delivery, copied from its connection. It names the env key of the signing secret, never its value.",
       "properties": {
         "scheme": {
           "type": "string",
-          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github", "ed25519"]
+          "enum": ["stripe", "slack", "hmac-sha256", "hubspot-v3", "github", "ed25519", "hint"]
         },
         "connection": {
           "type": "string",
@@ -205,8 +205,41 @@
         },
         "listed": {
           "$ref": "#/$defs/signingListed"
+        },
+        "fetch": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it."
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scheme": {
+                "const": "hint"
+              }
+            },
+            "required": ["scheme"]
+          },
+          "then": {
+            "required": ["fetch", "deliveryId"],
+            "properties": {
+              "secret": false,
+              "deliveryId": {
+                "type": "object",
+                "required": ["field"]
+              }
+            }
+          },
+          "else": {
+            "required": ["secret"],
+            "properties": {
+              "fetch": false
+            }
+          }
+        }
+      ]
     },
     "signingAccount": {
       "type": "object",
