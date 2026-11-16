@@ -1,0 +1,117 @@
+{
+  "name": "@baori/connector-confluence",
+  "version": "0.1.0",
+  "description": "The Confluence connector for Baori: Atlassian's own MCP server wrapped with four pinned Confluence tools, its sign-in, its scopes and its authored answers, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "pinned.json",
+    "answers.json",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "confluence",
+    "kind": "connector",
+    "env": [
+      "CONFLUENCE_API_KEY"
+    ],
+    "hosts": [
+      "mcp.atlassian.com"
+    ],
+    "scopes": [
+      "read:confluence:agent-interface",
+      "search:confluence:agent-interface",
+      "write:confluence:agent-interface"
+    ],
+    "signIn": {
+      "kind": "key"
+    },
+    "suite": 4,
+    "baori": ">=0.1.0",
+    "mcp": {
+      "url": "https://mcp.atlassian.com/v2/mcp",
+      "pinned": "pinned.json",
+      "answers": "answers.json",
+      "read": [
+        "get-confluence-content",
+        "search-confluence"
+      ],
+      "tools": {
+        "get-confluence-content": {
+          "scopes": [
+            "read:confluence:agent-interface"
+          ],
+          "fields": {
+            "cloudId": "internal",
+            "contentId": "internal",
+            "text": "personal"
+          }
+        },
+        "search-confluence": {
+          "scopes": [
+            "search:confluence:agent-interface"
+          ],
+          "fields": {
+            "cloudId": "internal",
+            "cql": "personal",
+            "cursor": "internal",
+            "limit": "internal",
+            "text": "personal"
+          }
+        },
+        "create-confluence-content": {
+          "scopes": [
+            "write:confluence:agent-interface"
+          ],
+          "fields": {
+            "body": "personal",
+            "cloudId": "internal",
+            "parentId": "internal",
+            "spaceId": "internal",
+            "text": "personal",
+            "title": "personal"
+          }
+        },
+        "update-confluence-content": {
+          "scopes": [
+            "write:confluence:agent-interface"
+          ],
+          "fields": {
+            "body": "personal",
+            "cloudId": "internal",
+            "contentId": "internal",
+            "text": "personal",
+            "title": "personal",
+            "versionMessage": "personal"
+          }
+        }
+      }
+    },
+    "tools": {}
+  }
+}
