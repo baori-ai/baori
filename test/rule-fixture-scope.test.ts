@@ -89,3 +89,32 @@ void test('AC-6: no rule script lets a nested path through as a rule script fixt
   )
   assert.deepEqual(loose.map(shortName), [])
 })
+
+const PLAYWRIGHT_SPEC = "import { test } from '@playwright/test'\ntest('a', async ({ page }) => {\n"
+const PLAYWRIGHT_CALLS: readonly (readonly [string, string])[] = [
+  ['testing/007-locator-actions', "  await page.click('#a')\n"],
+  ['testing/008-no-wait-for-selector', "  await page.waitForSelector('#a')\n"],
+  ['testing/009-locator-evaluate', "  await page.$eval('#a', (el) => el.id)\n"],
+]
+
+for (const [script, call] of PLAYWRIGHT_CALLS) {
+  const text = `${PLAYWRIGHT_SPEC}${call}})\n`
+  void test(`AC-6: ${script} judges a Playwright spec under a project __fixtures__ folder`, () => {
+    inTemp((dir) => {
+      const file = 'packages/view/test/__fixtures__/bad.spec.ts'
+      put(dir, file, text)
+      const findings = judgedIn(dir, baori(script), [file])
+      assert.ok(
+        findings.some((finding) => finding.file === file),
+        JSON.stringify(findings),
+      )
+    })
+  })
+  void test(`AC-6: ${script} leaves out a Playwright spec in a rule script own fixture`, () => {
+    inTemp((dir) => {
+      const file = '.paqad/scripts/rules/demo/001-a/__fixtures__/fail/bad.spec.ts'
+      put(dir, file, text)
+      assert.deepEqual(judgedIn(dir, baori(script), [file]), [])
+    })
+  })
+}
