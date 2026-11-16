@@ -1,18 +1,16 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { resolve } from 'node:path'
 import { test } from 'node:test'
 
 import { events } from '../events.js'
 import { connector } from '../index.js'
 
-const here = join(import.meta.dirname, '..')
-const text = (name) => readFileSync(join(here, name), 'utf8')
-const json = (name) => JSON.parse(text(name))
-const pinned = json('pinned.json')
-const readme = text('README.md')
+const read = (name) => readFileSync(resolve(import.meta.dirname, '..', name), 'utf8')
+const pinned = JSON.parse(read('pinned.json'))
+const readme = read('README.md')
 const { mcp, webhook } = connector
-const section = (from, to) => readme.slice(readme.indexOf(from), readme.indexOf(to))
+const between = (start, end) => readme.slice(readme.indexOf(start), readme.indexOf(end))
 
 void test('AC-41: six Linear tools on the Linear server, each read or write within its scopes', () => {
   assert.deepEqual(connector.hosts, ['mcp.linear.app'])
@@ -80,7 +78,7 @@ void test('AC-20: each Linear event has a sample that holds what its shape requi
 })
 
 void test('AC-43: each Linear vendor fact names a Linear page or says it was not found', () => {
-  const facts = section('## Vendor facts and sources', '## Smoke test')
+  const facts = between('## Vendor facts and sources', '## Smoke test')
   assert.match(facts, /checked on 17 November 2026/u)
   const lines = facts.split('\n').filter((line) => line.startsWith('- '))
   assert.ok(lines.length >= 5)
@@ -91,7 +89,7 @@ void test('AC-43: each Linear vendor fact names a Linear page or says it was not
 })
 
 void test('AC-24: no Linear key or secret appears in the pin, the answers or the package data', () => {
-  const data = ['pinned.json', 'answers.json', 'package.json', 'events.js'].map(text).join('')
+  const data = ['pinned.json', 'answers.json', 'package.json', 'events.js'].map(read).join('')
   assert.doesNotMatch(
     data,
     /Bearer\s+\S{8,}|Basic\s+\S{8,}|"authorization"|lin_api_|lin_oauth_|lin_wh_/iu,
@@ -99,7 +97,7 @@ void test('AC-24: no Linear key or secret appears in the pin, the answers or the
 })
 
 void test('the Linear package is private, runs nothing on install and ships its data files', () => {
-  const manifest = json('package.json')
+  const manifest = JSON.parse(read('package.json'))
   assert.equal(manifest.private, true)
   assert.deepEqual(Object.keys(manifest.scripts), ['test'])
   for (const file of ['pinned.json', 'answers.json', 'events.js', 'README.md']) {
