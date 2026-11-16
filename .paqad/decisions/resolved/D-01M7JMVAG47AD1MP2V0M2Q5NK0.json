@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7JMVAG47AD1MP2V0M2Q5NK0",
+  "category": "spec.contradiction",
+  "title": "Perspective has a REST API and unsigned lead webhooks: keep event-only, or add a fetch tool",
+  "context": "Ruling Q17 made Perspective an event-only package with zero tools because it was assumed to publish no API. Its own pages (developers.perspective.co, read 16 November 2026) show a REST API at api.perspective.co/v1 with an x-perspective-api-key header (contacts list, get, create, update a value) and an OAuth-only MCP server. Its New Lead and Funnel completed webhooks carry no signature or secret, and the unsigned-notice ruling treats such a webhook only as a hint that must be fetched, which needs the API. Recorded in docs/modules/connectors/features/perspective/technical.md.",
+  "options": [
+    {
+      "option_key": "a",
+      "label": "Event-only as ruled: declare the two webhook events as unsigned hints with zero tools, and count it among the thirty; a run cannot confirm a lead",
+      "one_line_preview": "Event-only as ruled: declare the two webhook events as unsigned hints with zero tools, and count it among the thirty; a run cannot confirm a lead",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "b",
+      "label": "Hint then fetch: the events stay, plus one read tool get-contact over the REST API with the API key, so a run fetches the contact the hint names",
+      "one_line_preview": "Hint then fetch: the events stay, plus one read tool get-contact over the REST API with the API key, so a run fetches the contact the hint names",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "c",
+      "label": "Hint then fetch plus writes: also create-contact and update-contact-value as write tools",
+      "one_line_preview": "Hint then fetch plus writes: also create-contact and update-contact-value as write tools",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "b",
+  "created_at": "2026-11-16T17:00:34.693Z",
+  "status": "resolved",
+  "change": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 120,
+    "none_reason": "D-01M7JCFB7X chose event-only on the premise that Perspective may publish no API; its pages now show a key-based REST API, so that reason no longer holds. D-01M7JCF7MF (hint then fetch) applies to the unsigned webhooks but needs the API that D-01M7JCFB7X ruled out, so the two earlier answers conflict here and neither settles it."
+  },
+  "chosen": "b",
+  "rationale": "Decided by precedent after the freeze, as the owner instructed: D-01M7JCFB7XKGRMKCDJMZ6BWA7F rested on Perspective having no API, which the vendor pages disprove; D-01M7JCF7MF933KBJQ30NVD21FE requires an unsigned notice to be fetched before acting, so one read tool over the REST API keeps both rulings with the smallest tool set. Logged in the decisions log.",
+  "resolved_at": "2026-11-16T17:02:38.609Z",
+  "decision_id": "D-01M7JMVAG47AD1MP2V0M2Q5NK0",
+  "fingerprint": "sha256:eb00b566c8f9bdd8ea8313d9d04c7840d545186a60d5554f18d489b143dbd4fc",
+  "question": "Perspective has a REST API and unsigned lead webhooks: keep event-only, or add a fetch tool",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "ttl_until": "2026-11-23T17:00:34.693Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "b",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T17:02:38.609Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Decided by precedent after the freeze, as the owner instructed: D-01M7JCFB7XKGRMKCDJMZ6BWA7F rested on Perspective having no API, which the vendor pages disprove; D-01M7JCF7MF933KBJQ30NVD21FE requires an unsigned notice to be fetched before acting, so one read tool over the REST API keeps both rulings with the smallest tool set. Logged in the decisions log."
+  }
+}
