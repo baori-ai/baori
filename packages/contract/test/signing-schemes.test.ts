@@ -91,3 +91,28 @@ void test('AC-35: a connection and a route hold the account field and id, and re
   const field = { ...account(), webhook: { ...webhook(), account: 'portal.id' } }
   assert.equal(checkConnector(field).ok, false)
 })
+
+const sha1Options = {
+  signatureHeader: 'X-Hub-Signature',
+  encoding: 'hex',
+  algorithm: 'sha1',
+  prefix: 'sha1=',
+  timestamp: false,
+}
+
+void test('AC-21: hmac-sha256 takes algorithm, prefix and timestamp options in a package, a connection and a route', () => {
+  const declared = { ...webhook(), signing: 'hmac-sha256', ...sha1Options }
+  const result = checkConnector({ ...account(), webhook: declared })
+  assert.ok(result.ok, result.ok ? '' : explain(result.problems))
+  assert.ok(checkConnections(signed(signing('hmac-sha256', sha1Options))).ok)
+  const route = { connection: 'crm', tolerance: 300, ...sha1Options }
+  assert.ok(checkEntries(routed(signing('hmac-sha256', route))).ok)
+})
+
+void test('AC-21: the options belong to hmac-sha256 only, and no algorithm but sha256 or sha1 is named', () => {
+  const github = { ...webhook(), signing: 'github', algorithm: 'sha1' }
+  assert.equal(checkConnector({ ...account(), webhook: github }).ok, false)
+  const md5 = { ...webhook(), signing: 'hmac-sha256', algorithm: 'md5' }
+  assert.equal(checkConnector({ ...account(), webhook: md5 }).ok, false)
+  assert.equal(checkConnections(signed(signing('hmac-sha256', { algorithm: 'md5' }))).ok, false)
+})

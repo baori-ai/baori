@@ -1294,6 +1294,18 @@ export interface RouteSigning {
   signatureHeader?: string
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
+  /**
+   * The hash of the hmac-sha256 scheme's HMAC. Left out, sha256; sha1 only for a vendor that offers nothing stronger.
+   */
+  algorithm?: 'sha256' | 'sha1'
+  /**
+   * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
+   */
+  prefix?: string
+  /**
+   * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
+   */
+  timestamp?: boolean
   listed?: SigningListed
 }
 /**
@@ -1486,6 +1498,18 @@ export interface ConnectionSigning {
   signatureHeader?: string
   timestampHeader?: string
   encoding?: 'hex' | 'base64'
+  /**
+   * The hash of the hmac-sha256 scheme's HMAC. Left out, sha256; sha1 only for a vendor that offers nothing stronger.
+   */
+  algorithm?: 'sha256' | 'sha1'
+  /**
+   * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
+   */
+  prefix?: string
+  /**
+   * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
+   */
+  timestamp?: boolean
   listed?: SigningListed
   events?: ConnectionEvents
 }
@@ -2153,6 +2177,26 @@ export interface Webhook {
    */
   account?: string
   events?: ConnectorEvents
+  /**
+   * The header the hmac-sha256 scheme reads the signature from. Left out, Zendesk's.
+   */
+  signatureHeader?: string
+  /**
+   * How the hmac-sha256 scheme's signature is written. Left out, base64.
+   */
+  encoding?: 'hex' | 'base64'
+  /**
+   * The hash of the hmac-sha256 scheme's HMAC. Left out, sha256; sha1 only for a vendor that offers nothing stronger.
+   */
+  algorithm?: 'sha256' | 'sha1'
+  /**
+   * The text the vendor writes before the signature in its header, such as sha1=. Left out, none.
+   */
+  prefix?: string
+  /**
+   * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
+   */
+  timestamp?: boolean
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.

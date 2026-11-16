@@ -74,7 +74,7 @@ function packageSigning(
 ): ConnectionSigning | undefined {
   const declared = pack.block.webhook
   if (declared === undefined) return undefined
-  const { signing: scheme, secret, deliveryId, account: field, events } = declared
+  const { signing: scheme, secret, deliveryId, account: field, events, ...options } = declared
   const id = connection.settings.account
   const account = field !== undefined && typeof id === 'string' ? { account: { field, id } } : {}
   const listed = allowListed(pack.block, connection.settings)
@@ -82,6 +82,7 @@ function packageSigning(
     scheme,
     secret,
     deliveryId: deliveryId ?? { header: 'X-Request-Id' },
+    ...options,
     ...account,
     ...listed,
     ...(events === undefined ? {} : { events }),

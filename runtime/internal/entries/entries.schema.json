@@ -184,6 +184,20 @@
           "type": "string",
           "enum": ["hex", "base64"]
         },
+        "algorithm": {
+          "type": "string",
+          "enum": ["sha256", "sha1"],
+          "description": "The hash of the hmac-sha256 scheme's HMAC. Left out, sha256; sha1 only for a vendor that offers nothing stronger."
+        },
+        "prefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9=:_-]{1,16}$",
+          "description": "The text the vendor writes before the signature in its header, such as sha1=. Left out, none."
+        },
+        "timestamp": {
+          "type": "boolean",
+          "description": "False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true."
+        },
         "listed": {
           "$ref": "#/$defs/signingListed"
         }
