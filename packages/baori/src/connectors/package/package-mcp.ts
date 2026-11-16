@@ -23,7 +23,7 @@ function mcpOf(pack: ConnectorPackage): Mcp {
 }
 
 /** The setting that marks an mcp connection as backed by a connector package, by its package name. */
-export const packageSetting = 'package'
+const packageSetting = 'package'
 
 /**
  * A connection to a package backed by a vendor MCP server, as an mcp connection: the server's

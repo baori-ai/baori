@@ -17,7 +17,7 @@ const ACCESS = /ERR_ACCESS_DENIED[\s\S]*?permission: '(\w+)'/u
  * packages the framework is installed with. It may not write, reach the network, start a process
  * or a worker, and it gets no environment, so no key of the run that started it.
  */
-export function sandboxAllowance(folder: string): string[] {
+function sandboxAllowance(folder: string): string[] {
   const own = ['src', 'dist', 'package.json']
     .map((name) => join(framework, name))
     .filter((path) => existsSync(path))
