@@ -1426,4 +1426,4 @@ Status: accepted. Applies the owner's 23 L7 rulings D-01M7JC8608MJBGCRBC4QYHNDAM
 - **`mcp.url` accepts http on loopback only**, as an mcp connection's address does, so a fixture server can stand in for the vendor in tests.
 - **Edits to earlier suites (logged under NFR-3).** `packages/baori/test/connector-suite.test.ts` reads suite version 4; `packages/baori/test/make-connector.test.ts` reads the new flag sentence naming `--from`, `--only` and `--mcp`. Titles are unchanged.
 - **The development stage stays open across the PR series**, by the series ruling D-01M7JCFBPNJY7CYNQ7PHNQJK2P: `stage end development` checks every criterion of the frozen spec, so it runs after the last connector batch.
-- **The connector-zendesk coverage floor fails on main too** (the suite's `fake.js?suite=<n>` imports count as extra copies of the fake); filed as TD-01M7JG4NTAPSCCZ09QZ0DMSKH8.
+- **The connector-zendesk coverage floor fails on main too**, on Node 26, as TD-01M7GNXW0G06QBAFF5J2BCVY8C already records; the cause is the suite importing the fake as `fake.js?suite=<n>`, which Node counts as extra copies.
