@@ -4,14 +4,14 @@ What `@baori/contract` exposes as TypeScript types. They are generated from the 
 
 ## Exports
 
-| Export | Kind | Generated from | Purpose |
-| --- | --- | --- | --- |
-| `Plan` | type | `plan.json` | A whole compiled plan |
-| `PlanManifest` | type | `plan.json` `$defs.manifest` | The agent's promise a compiled plan may carry: `job`, `owner` (`team`, `person`), `success`, `never` and `riskDrivers` |
-| `Step` | type | `plan.json`, a union of the twelve step kinds | One step of a plan |
-| `DataClass`, `Risk`, `Envelope`, `Budget`, `Money`, `FailureAction`, `Retry` | types | `plan.json` definitions | The shared shapes a plan uses |
-| `AgentManifest` | type | `agent.json` | An agent's `agent.yaml` as read |
-| `Event` | type | `events.json` | One event of a run's stream |
+| Export                                                                       | Kind  | Generated from                                | Purpose                                                                                                                |
+| ---------------------------------------------------------------------------- | ----- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `Plan`                                                                       | type  | `plan.json`                                   | A whole compiled plan                                                                                                  |
+| `PlanManifest`                                                               | type  | `plan.json` `$defs.manifest`                  | The agent's promise a compiled plan may carry: `job`, `owner` (`team`, `person`), `success`, `never` and `riskDrivers` |
+| `Step`                                                                       | type  | `plan.json`, a union of the twelve step kinds | One step of a plan                                                                                                     |
+| `DataClass`, `Risk`, `Envelope`, `Budget`, `Money`, `FailureAction`, `Retry` | types | `plan.json` definitions                       | The shared shapes a plan uses                                                                                          |
+| `AgentManifest`                                                              | type  | `agent.json`                                  | An agent's `agent.yaml` as read                                                                                        |
+| `Event`                                                                      | type  | `events.json`                                 | One event of a run's stream                                                                                            |
 
 ## Behaviour
 

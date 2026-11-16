@@ -12,20 +12,20 @@ Required: `plan`, `agent`, `version`, `steps`. Also: `namespace`, `module`, `tit
 
 `steps` is an ordered array. Each step is exactly one of twelve kinds (`oneOf` over `$defs`):
 
-| Kind | Required beyond `kind` | Notes |
-| --- | --- | --- |
-| `tool` | `tool`, `access` | A tool call; `access` is `read` or `write` |
-| `ai` | `step`, `model`, `output` | An AI step; the guard makes the call |
-| `code` | none | A plain-code step, costs 0.00 |
-| `gate` | `condition`, `otherwise` | `stopUnless`, with what happens otherwise |
-| `approval` | `approvers`, `via` | A person decides |
-| `notify` | `via` | A message out to a channel |
-| `wait` | none | A visible pause |
-| `waitFor` | `event`, `within`, `otherwise` | Wait for an outside event |
-| `agent` | `agent`, `plan` | A sub-agent, its plan inline |
-| `parallel` | `steps` | Children run together |
-| `sequence` | `steps` | Children run in order |
-| `each` | `steps` | Over a list; after the first slice |
+| Kind       | Required beyond `kind`         | Notes                                      |
+| ---------- | ------------------------------ | ------------------------------------------ |
+| `tool`     | `tool`, `access`               | A tool call; `access` is `read` or `write` |
+| `ai`       | `step`, `model`, `output`      | An AI step; the guard makes the call       |
+| `code`     | none                           | A plain-code step, costs 0.00              |
+| `gate`     | `condition`, `otherwise`       | `stopUnless`, with what happens otherwise  |
+| `approval` | `approvers`, `via`             | A person decides                           |
+| `notify`   | `via`                          | A message out to a channel                 |
+| `wait`     | none                           | A visible pause                            |
+| `waitFor`  | `event`, `within`, `otherwise` | Wait for an outside event                  |
+| `agent`    | `agent`, `plan`                | A sub-agent, its plan inline               |
+| `parallel` | `steps`                        | Children run together                      |
+| `sequence` | `steps`                        | Children run in order                      |
+| `each`     | `steps`                        | Over a list; after the first slice         |
 
 Every kind shares the `common` block: `id`, `title`, `reads`, `readsPartial`, `condition`, `optional`, `after`, `retry`, `timeout`, `risk`, `untrusted`, `budget`, `orUse`, `otherwise`, `tags`, `metadata`.
 

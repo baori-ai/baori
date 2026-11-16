@@ -6,7 +6,6 @@ They were ruled by the owner in the design session for L4 of the launch scope (`
 
 ## The decisions
 
-
 47. **The memory contract.** Ruled 11 Nov 2026, 23:26 ("All agreed") and 12 Nov 2026, 10:48 to 10:56. Carried items ruled 12 Nov, 13:57 ("Accepted").
     1. **Shape.** A typed record per subject, looked up exactly, with no model call and no embedding. Shapes only grow. A hard cap of 2 KB by default; a write past it is refused, never cut. A memory may have no subject.
     2. **What the developer writes.** A class with a subject kind and a shape, and flow lines: `.recall(X).about(...)`, `.remember(X).with(...)`, `.increment`, a capped `.append`, and `forget`. Memory is reached through flow lines only; a tool's own code cannot call it.

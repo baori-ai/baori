@@ -53,13 +53,13 @@ Read and write are separate grants: `payments:write` does not cover a tool that 
 
 ## What the build writes
 
-| File | Holds | In git |
-| --- | --- | --- |
-| `.baori/connections.json` | Each connection's driver, plain settings, env key names and hosts, with a format version. Never a value | No |
-| `.baori/config.d.ts` | The connection names and env keys, so `this.connection()` is typed in the editor | No |
-| `.baori/pinned/` | The pinned tool lists and recorded answers of MCP connections. See [connectors](../connectors/README.md) | Yes |
-| `.baori/approvers.json` | Who may answer an approval from a channel, compiled from `config/approvers.ts`. See [approval channels](../approval-channels/README.md) | Yes |
-| `.env.example` | Every env key `config/` names, sorted, once, with an empty value under the names that read it. Hand-written lines are dropped, and an unchanged file is not rewritten | Yes |
+| File                      | Holds                                                                                                                                                                 | In git |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `.baori/connections.json` | Each connection's driver, plain settings, env key names and hosts, with a format version. Never a value                                                               | No     |
+| `.baori/config.d.ts`      | The connection names and env keys, so `this.connection()` is typed in the editor                                                                                      | No     |
+| `.baori/pinned/`          | The pinned tool lists and recorded answers of MCP connections. See [connectors](../connectors/README.md)                                                              | Yes    |
+| `.baori/approvers.json`   | Who may answer an approval from a channel, compiled from `config/approvers.ts`. See [approval channels](../approval-channels/README.md)                               | Yes    |
+| `.env.example`            | Every env key `config/` names, sorted, once, with an empty value under the names that read it. Hand-written lines are dropped, and an unchanged file is not rewritten | Yes    |
 
 A connection to a connector package that declares a `person` sign-in names only its OAuth client, `clientId` and `clientSecret` through `env()`. A `refreshToken` setting stops the build, naming `baori connect <connection>`: the guard keeps the token in its store, per installation or per end user, and never reads one from `.env`. See [signing in to a connection](../connectors/sign-in.md).
 

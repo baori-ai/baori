@@ -21,23 +21,11 @@
       "Refund an order that is not marked delivered.",
       "Send customer data to any address not listed here."
     ],
-    "riskDrivers": [
-      "moves money",
-      "reads personal data"
-    ]
+    "riskDrivers": ["moves money", "reads personal data"]
   },
-  "connections": [
-    "shop:read",
-    "payments:write",
-    "anthropic:read"
-  ],
-  "memory": [
-    "customer-notes:read",
-    "customer-notes:write"
-  ],
-  "knowledge": [
-    "policies:read"
-  ],
+  "connections": ["shop:read", "payments:write", "anthropic:read"],
+  "memory": ["customer-notes:read", "customer-notes:write"],
+  "knowledge": ["policies:read"],
   "input": {
     "type": "object",
     "properties": {
@@ -60,13 +48,7 @@
         "type": "string"
       }
     },
-    "required": [
-      "id",
-      "subject",
-      "body",
-      "orderId",
-      "customerId"
-    ],
+    "required": ["id", "subject", "body", "orderId", "customerId"],
     "additionalProperties": false
   },
   "output": {
@@ -82,18 +64,10 @@
         "type": "string"
       }
     },
-    "required": [
-      "refunded",
-      "amount",
-      "reply"
-    ],
+    "required": ["refunded", "amount", "reply"],
     "additionalProperties": false
   },
-  "outputReads": [
-    "refund.ok",
-    "refund.amount",
-    "reply"
-  ],
+  "outputReads": ["refund.ok", "refund.amount", "reply"],
   "budget": {
     "run": {
       "money": {
@@ -118,16 +92,9 @@
       "memory": "customer-notes",
       "verb": "recall",
       "subjectKind": "customer",
-      "aboutReads": [
-        "input.customerId"
-      ],
-      "reads": [
-        "input.customerId"
-      ],
-      "fields": [
-        "lastTopic",
-        "contacts"
-      ],
+      "aboutReads": ["input.customerId"],
+      "reads": ["input.customerId"],
+      "fields": ["lastTopic", "contacts"],
       "shape": {
         "type": "object",
         "properties": {
@@ -140,9 +107,7 @@
             "type": "number"
           }
         },
-        "required": [
-          "contacts"
-        ],
+        "required": ["contacts"],
         "additionalProperties": false
       },
       "keepDays": 365,
@@ -155,12 +120,8 @@
       "title": "Search policies",
       "set": "policies",
       "verb": "search",
-      "forReads": [
-        "input.body"
-      ],
-      "reads": [
-        "input.body"
-      ],
+      "forReads": ["input.body"],
+      "reads": ["input.body"],
       "dataClass": "internal",
       "sources": [
         {
@@ -183,10 +144,7 @@
       "step": "classify-ticket",
       "model": "cheap",
       "prompt": "prompts/classify-ticket.md",
-      "reads": [
-        "input.subject",
-        "input.body"
-      ],
+      "reads": ["input.subject", "input.body"],
       "input": {
         "type": "object",
         "properties": {
@@ -198,10 +156,7 @@
             "dataClass": "personal"
           }
         },
-        "required": [
-          "subject",
-          "body"
-        ],
+        "required": ["subject", "body"],
         "additionalProperties": false
       },
       "output": {
@@ -209,16 +164,10 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "refund",
-              "question",
-              "complaint"
-            ]
+            "enum": ["refund", "question", "complaint"]
           }
         },
-        "required": [
-          "type"
-        ],
+        "required": ["type"],
         "additionalProperties": false
       },
       "unwrap": "type"
@@ -228,9 +177,7 @@
       "kind": "gate",
       "title": "Stop unless type is refund, otherwise hand it to support",
       "condition": {
-        "reads": [
-          "type"
-        ],
+        "reads": ["type"],
         "label": "unless type is refund"
       },
       "otherwise": {
@@ -251,15 +198,10 @@
           "service": "shop",
           "connection": "shop",
           "access": "read",
-          "reads": [
-            "input.orderId"
-          ],
+          "reads": ["input.orderId"],
           "retry": {
             "tries": 3,
-            "backoff": [
-              1,
-              5
-            ],
+            "backoff": [1, 5],
             "timeout": "10s"
           },
           "input": {
@@ -269,9 +211,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "orderId"
-            ],
+            "required": ["orderId"],
             "additionalProperties": false
           },
           "output": {
@@ -288,20 +228,10 @@
               },
               "status": {
                 "type": "string",
-                "enum": [
-                  "placed",
-                  "shipped",
-                  "delivered",
-                  "returned"
-                ]
+                "enum": ["placed", "shipped", "delivered", "returned"]
               }
             },
-            "required": [
-              "id",
-              "total",
-              "currency",
-              "status"
-            ],
+            "required": ["id", "total", "currency", "status"],
             "additionalProperties": false
           }
         },
@@ -314,15 +244,10 @@
           "connection": "shop",
           "access": "read",
           "optional": true,
-          "reads": [
-            "input.customerId"
-          ],
+          "reads": ["input.customerId"],
           "retry": {
             "tries": 3,
-            "backoff": [
-              1,
-              5
-            ],
+            "backoff": [1, 5],
             "timeout": "10s"
           },
           "input": {
@@ -332,9 +257,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "customerId"
-            ],
+            "required": ["customerId"],
             "additionalProperties": false
           },
           "output": {
@@ -355,12 +278,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "id",
-              "name",
-              "email",
-              "since"
-            ],
+            "required": ["id", "name", "email", "since"],
             "additionalProperties": false
           }
         }
@@ -371,19 +289,14 @@
       "kind": "agent",
       "title": "Check for fraud",
       "agent": "fraud-check",
-      "reads": [
-        "input.customerId",
-        "order.total"
-      ],
+      "reads": ["input.customerId", "order.total"],
       "plan": {
         "plan": 1,
         "agent": "fraud-check",
         "version": "1.0.0",
         "title": "Fraud check",
         "risk": "low",
-        "connections": [
-          "shop:read"
-        ],
+        "connections": ["shop:read"],
         "input": {
           "type": "object",
           "properties": {
@@ -394,10 +307,7 @@
               "type": "number"
             }
           },
-          "required": [
-            "customerId",
-            "total"
-          ],
+          "required": ["customerId", "total"],
           "additionalProperties": false
         },
         "output": {
@@ -414,18 +324,10 @@
               "type": "string"
             }
           },
-          "required": [
-            "ok",
-            "score",
-            "reason"
-          ],
+          "required": ["ok", "score", "reason"],
           "additionalProperties": false
         },
-        "outputReads": [
-          "verdict.ok",
-          "verdict.score",
-          "verdict.reason"
-        ],
+        "outputReads": ["verdict.ok", "verdict.score", "verdict.reason"],
         "steps": [
           {
             "id": "history",
@@ -435,15 +337,10 @@
             "service": "shop",
             "connection": "shop",
             "access": "read",
-            "reads": [
-              "input.customerId"
-            ],
+            "reads": ["input.customerId"],
             "retry": {
               "tries": 3,
-              "backoff": [
-                1,
-                5
-              ],
+              "backoff": [1, 5],
               "timeout": "10s"
             },
             "input": {
@@ -453,9 +350,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "customerId"
-              ],
+              "required": ["customerId"],
               "additionalProperties": false
             },
             "output": {
@@ -468,10 +363,7 @@
                   "type": "number"
                 }
               },
-              "required": [
-                "count",
-                "total"
-              ],
+              "required": ["count", "total"],
               "additionalProperties": false
             }
           },
@@ -480,11 +372,7 @@
             "kind": "code",
             "title": "Score the risk",
             "step": "score-risk",
-            "reads": [
-              "history.count",
-              "history.total",
-              "input.total"
-            ],
+            "reads": ["history.count", "history.total", "input.total"],
             "output": {
               "type": "object",
               "properties": {
@@ -499,11 +387,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "ok",
-                "score",
-                "reason"
-              ],
+              "required": ["ok", "score", "reason"],
               "additionalProperties": false
             }
           }
@@ -515,9 +399,7 @@
       "kind": "gate",
       "title": "Stop unless it looks clean, otherwise hand it to fraud team",
       "condition": {
-        "reads": [
-          "fraud.ok"
-        ],
+        "reads": ["fraud.ok"],
         "label": "unless it looks clean"
       },
       "otherwise": {
@@ -531,9 +413,7 @@
       "title": "When order total is over 100, support lead approves within 2 days",
       "approval": "large-refund",
       "condition": {
-        "reads": [
-          "order.total"
-        ],
+        "reads": ["order.total"],
         "label": "when order total is over 100",
         "check": {
           "read": "order.total",
@@ -541,27 +421,17 @@
           "value": 100
         }
       },
-      "approvers": [
-        "support-lead"
-      ],
+      "approvers": ["support-lead"],
       "count": 1,
       "via": {
         "email": true,
         "slack": "#refund-approvals"
       },
-      "shows": [
-        "order.id",
-        "order.total",
-        "customer.name"
-      ],
-      "canChange": [
-        "amount"
-      ],
+      "shows": ["order.id", "order.total", "customer.name"],
+      "canChange": ["amount"],
       "remindAfter": "4h",
       "escalateAfter": "1d",
-      "escalateTo": [
-        "support-manager"
-      ],
+      "escalateTo": ["support-manager"],
       "within": "2d",
       "otherwise": {
         "action": "stop",
@@ -575,9 +445,7 @@
       "title": "When order total is over 1000, support lead and finance approve within 2 days",
       "approval": "four-eyes",
       "condition": {
-        "reads": [
-          "order.total"
-        ],
+        "reads": ["order.total"],
         "label": "when order total is over 1000",
         "check": {
           "read": "order.total",
@@ -585,19 +453,12 @@
           "value": 1000
         }
       },
-      "approvers": [
-        "support-lead",
-        "finance"
-      ],
+      "approvers": ["support-lead", "finance"],
       "count": 2,
       "via": {
         "email": true
       },
-      "shows": [
-        "order.id",
-        "order.total",
-        "customer.name"
-      ],
+      "shows": ["order.id", "order.total", "customer.name"],
       "within": "2d",
       "otherwise": {
         "action": "stop",
@@ -620,13 +481,8 @@
       "connection": "payments",
       "access": "write",
       "risk": "high",
-      "secrets": [
-        "PAYMENTS_KEY"
-      ],
-      "reads": [
-        "order.id",
-        "largeRefund.amount"
-      ],
+      "secrets": ["PAYMENTS_KEY"],
+      "reads": ["order.id", "largeRefund.amount"],
       "retry": {
         "tries": 2
       },
@@ -640,10 +496,7 @@
             "type": "number"
           }
         },
-        "required": [
-          "orderId",
-          "amount"
-        ],
+        "required": ["orderId", "amount"],
         "additionalProperties": false
       },
       "output": {
@@ -659,11 +512,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "ok",
-          "amount",
-          "reference"
-        ],
+        "required": ["ok", "amount", "reference"],
         "additionalProperties": false
       },
       "orUse": {
@@ -674,10 +523,7 @@
         "service": "payments",
         "connection": "payments",
         "access": "write",
-        "reads": [
-          "order.id",
-          "largeRefund.amount"
-        ],
+        "reads": ["order.id", "largeRefund.amount"],
         "input": {
           "type": "object",
           "properties": {
@@ -688,10 +534,7 @@
               "type": "number"
             }
           },
-          "required": [
-            "orderId",
-            "amount"
-          ],
+          "required": ["orderId", "amount"],
           "additionalProperties": false
         },
         "output": {
@@ -707,20 +550,12 @@
               "type": "string"
             }
           },
-          "required": [
-            "ok",
-            "amount",
-            "reference"
-          ],
+          "required": ["ok", "amount", "reference"],
           "additionalProperties": false
         },
-        "unique": [
-          "order.id"
-        ]
+        "unique": ["order.id"]
       },
-      "unique": [
-        "order.id"
-      ],
+      "unique": ["order.id"],
       "idempotency": {
         "supported": true,
         "retention": "24h",
@@ -737,13 +572,7 @@
       "model": "strong",
       "prompt": "prompts/draft-refund-reply.md",
       "skill": "writing-refund-replies@1.0.0",
-      "reads": [
-        "customer.name",
-        "order.id",
-        "refund.amount",
-        "customerNotes.contacts",
-        "policies"
-      ],
+      "reads": ["customer.name", "order.id", "refund.amount", "customerNotes.contacts", "policies"],
       "input": {
         "type": "object",
         "properties": {
@@ -789,19 +618,12 @@
                       "minLength": 1
                     }
                   },
-                  "required": [
-                    "name"
-                  ],
+                  "required": ["name"],
                   "additionalProperties": false
                 },
                 "dataClass": {
                   "type": "string",
-                  "enum": [
-                    "public",
-                    "internal",
-                    "personal",
-                    "secret"
-                  ]
+                  "enum": ["public", "internal", "personal", "secret"]
                 },
                 "date": {
                   "type": "string"
@@ -833,13 +655,7 @@
             }
           }
         },
-        "required": [
-          "name",
-          "orderId",
-          "amount",
-          "contacts",
-          "policies"
-        ],
+        "required": ["name", "orderId", "amount", "contacts", "policies"],
         "additionalProperties": false
       },
       "output": {
@@ -849,9 +665,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "text"
-        ],
+        "required": ["text"],
         "additionalProperties": false
       },
       "orUse": {
@@ -873,9 +687,7 @@
               "type": "string"
             }
           },
-          "required": [
-            "text"
-          ],
+          "required": ["text"],
           "additionalProperties": false
         },
         "unwrap": "text"
@@ -890,19 +702,10 @@
       "verb": "remember",
       "subjectKind": "customer",
       "optional": true,
-      "aboutReads": [
-        "input.customerId"
-      ],
-      "reads": [
-        "input.customerId",
-        "type"
-      ],
-      "fields": [
-        "lastTopic"
-      ],
-      "increment": [
-        "contacts"
-      ],
+      "aboutReads": ["input.customerId"],
+      "reads": ["input.customerId", "type"],
+      "fields": ["lastTopic"],
+      "increment": ["contacts"],
       "shape": {
         "type": "object",
         "properties": {
@@ -915,9 +718,7 @@
             "type": "number"
           }
         },
-        "required": [
-          "contacts"
-        ],
+        "required": ["contacts"],
         "additionalProperties": false
       },
       "keepDays": 365,
@@ -930,20 +731,14 @@
       "title": "Put a returning customer first",
       "notification": "second-contact",
       "condition": {
-        "reads": [
-          "customerNotes.contacts"
-        ],
+        "reads": ["customerNotes.contacts"],
         "label": "when customer notes contacts is over 0"
       },
       "via": {
         "slack": "#support"
       },
-      "dataClasses": [
-        "internal"
-      ],
-      "reads": [
-        "order.id"
-      ]
+      "dataClasses": ["internal"],
+      "reads": ["order.id"]
     },
     {
       "id": "refundIssued",
@@ -953,13 +748,8 @@
       "via": {
         "slack": "#support"
       },
-      "dataClasses": [
-        "internal"
-      ],
-      "reads": [
-        "order.id",
-        "refund.amount"
-      ]
+      "dataClasses": ["internal"],
+      "reads": ["order.id", "refund.amount"]
     }
   ],
   "onFailed": {

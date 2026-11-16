@@ -1,45 +1,75 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>Choose files for {{.Connection}}</title>
-<style>
-body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 36rem; padding: 1.5rem; }
-h1 { font-size: 1.4rem; }
-button { font: inherit; padding: 0.6rem 1rem; border: 2px solid #1d4ed8; border-radius: 6px; background: #1d4ed8; color: #fff; }
-button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
-@media (max-width: 30rem) { body { padding: 1rem; } button { display: block; width: 100%; } }
-</style>
-</head>
-<body>
-<main>
-<h1>Choose files for {{.Connection}}</h1>
-<p>Pick the files Baori may read. It reads only the files you pick, and you can pick more later from a new sign-in link.</p>
-<button id="pick" type="button" tabindex="1">Choose files</button>
-<p id="done" role="status"></p>
-</main>
-<script nonce="{{.Nonce}}">
-const shown = { token: {{.Token}}, app: {{.App}}, nonce: {{.Nonce}} };
-function open() {
-  const view = new google.picker.DocsView().setIncludeFolders(true).setSelectFolderEnabled(true);
-  new google.picker.PickerBuilder().setOAuthToken(shown.token).setAppId(shown.app).addView(view)
-    .enableFeature(google.picker.Feature.MULTISELECT_ENABLED)
-    .setCallback(function (data) {
-      if (data.action === google.picker.Action.PICKED) {
-        document.getElementById('done').textContent = 'Done. Baori will read the files you picked at its next sync. You may close this tab.';
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Choose files for {{.Connection}}</title>
+    <style>
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        margin: 0 auto;
+        max-width: 36rem;
+        padding: 1.5rem;
       }
-    }).build().setVisible(true);
-}
-function ready() {
-  gapi.load('picker', function () { document.getElementById('pick').addEventListener('click', open); });
-}
-const loader = document.createElement('script');
-loader.nonce = shown.nonce;
-loader.src = 'https://apis.google.com/js/api.js';
-loader.onload = ready;
-document.body.appendChild(loader);
-</script>
-</body>
+      h1 {
+        font-size: 1.4rem;
+      }
+      button {
+        font: inherit;
+        padding: 0.6rem 1rem;
+        border: 2px solid #1d4ed8;
+        border-radius: 6px;
+        background: #1d4ed8;
+        color: #fff;
+      }
+      button:focus-visible {
+        outline: 3px solid #f59e0b;
+        outline-offset: 2px;
+      }
+      @media (max-width: 30rem) {
+        body {
+          padding: 1rem;
+        }
+        button {
+          display: block;
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Choose files for {{.Connection}}</h1>
+      <p>
+        Pick the files Baori may read. It reads only the files you pick, and you can pick more later
+        from a new sign-in link.
+      </p>
+      <button id="pick" type="button" tabindex="1">Choose files</button>
+      <p id="done" role="status"></p>
+    </main>
+    <script nonce="{{.Nonce}}">
+      const shown = { token: {{.Token}}, app: {{.App}}, nonce: {{.Nonce}} };
+      function open() {
+        const view = new google.picker.DocsView().setIncludeFolders(true).setSelectFolderEnabled(true);
+        new google.picker.PickerBuilder().setOAuthToken(shown.token).setAppId(shown.app).addView(view)
+          .enableFeature(google.picker.Feature.MULTISELECT_ENABLED)
+          .setCallback(function (data) {
+            if (data.action === google.picker.Action.PICKED) {
+              document.getElementById('done').textContent = 'Done. Baori will read the files you picked at its next sync. You may close this tab.';
+            }
+          }).build().setVisible(true);
+      }
+      function ready() {
+        gapi.load('picker', function () { document.getElementById('pick').addEventListener('click', open); });
+      }
+      const loader = document.createElement('script');
+      loader.nonce = shown.nonce;
+      loader.src = 'https://apis.google.com/js/api.js';
+      loader.onload = ready;
+      document.body.appendChild(loader);
+    </script>
+  </body>
 </html>

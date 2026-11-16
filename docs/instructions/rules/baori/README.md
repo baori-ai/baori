@@ -12,20 +12,20 @@ Where it bites: in strict mode a deterministic finding blocks (`rule_compliance:
 
 ## Files
 
-| Rule file | What it holds |
-| --- | --- |
-| `constitution.md` | More code less AI, nothing new to learn, visible on the view, defaults never widen, build errors are sentences, the contract is the source of truth, standard library only in the runtime, no em dashes, change only what is asked, tests with every change, do not widen the slice, no `--no-verify`, shared tool config in its own commit |
-| `naming-grammar.md` | No suffixes, verb plus object, nouns for keys, kebab-case in `agent.yaml`, time verbs not strings, modifiers as verbs, mappings as functions |
-| `security-by-default.md` | No keys in code, no open route in `entries/` outside the example, writes are written down, secrets only through the guard, fakes cannot reach anything, writes are operations, approvals bind the action, pure mappings, untrusted stays untrusted, no private key in the worker, driver discovery without execution |
-| `code-shape.md` | No comments inside code (doc comments above declarations only), file, function and line limits, one concept per file, no duplication, early return, no single-implementation abstractions, no driver imports, side effects behind seams |
-| `typescript.md` | Strict compiler flags, no `any`, named exports (agent entry files excepted), `node:` and `.js` imports, exhaustive switches, handled promises, ESLint and Prettier at the root, `knip`, typecheck |
-| `go.md` | Standard library only, linters, no `tool` directive, no panic, `main` calls `run`, error wrapping and naming, owned goroutines, `log/slog`, HTTP timeouts, table tests, `testing/synctest`, `-race` |
-| `testing.md` | 95% lines, branches and functions, `node:test` and `testing` only, test names as sentences, boundary mocks, faked time, the milestone test, benchmarks |
-| `contract.md` | Schema ids and dialect, closed objects, every enum value exampled and tested, exported lists equal the enums, event naming, gapless `seq`, plan version, deterministic compile |
-| `framework-surface.md` | `api.md`, defaults proven by tests, manifest only narrows, error catalogs, failure events, structured redacted logs, driver package naming and ids, ESM packages, no install scripts, new dependencies decided |
-| `living-view.md` | Drawn from the plan and events only, every kind and event handled, words with every status, keyboard access, explain mode from the plan |
-| `../react/*.md` | The react family, for view code: components, state, styling, motion, accessibility, dependencies. Seven scripts enforce the checkable rules, and each rule says where it is enforced or that nothing runs it yet |
-| `writing.md` | No issue numbers, a README per package, the decision log, no "simply" or "compliant", claims tied to tests, compiling examples |
+| Rule file                | What it holds                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `constitution.md`        | More code less AI, nothing new to learn, visible on the view, defaults never widen, build errors are sentences, the contract is the source of truth, standard library only in the runtime, no em dashes, change only what is asked, tests with every change, do not widen the slice, no `--no-verify`, shared tool config in its own commit |
+| `naming-grammar.md`      | No suffixes, verb plus object, nouns for keys, kebab-case in `agent.yaml`, time verbs not strings, modifiers as verbs, mappings as functions                                                                                                                                                                                                |
+| `security-by-default.md` | No keys in code, no open route in `entries/` outside the example, writes are written down, secrets only through the guard, fakes cannot reach anything, writes are operations, approvals bind the action, pure mappings, untrusted stays untrusted, no private key in the worker, driver discovery without execution                        |
+| `code-shape.md`          | No comments inside code (doc comments above declarations only), file, function and line limits, one concept per file, no duplication, early return, no single-implementation abstractions, no driver imports, side effects behind seams                                                                                                     |
+| `typescript.md`          | Strict compiler flags, no `any`, named exports (agent entry files excepted), `node:` and `.js` imports, exhaustive switches, handled promises, ESLint and Prettier at the root, `knip`, typecheck                                                                                                                                           |
+| `go.md`                  | Standard library only, linters, no `tool` directive, no panic, `main` calls `run`, error wrapping and naming, owned goroutines, `log/slog`, HTTP timeouts, table tests, `testing/synctest`, `-race`                                                                                                                                         |
+| `testing.md`             | 95% lines, branches and functions, `node:test` and `testing` only, test names as sentences, boundary mocks, faked time, the milestone test, benchmarks                                                                                                                                                                                      |
+| `contract.md`            | Schema ids and dialect, closed objects, every enum value exampled and tested, exported lists equal the enums, event naming, gapless `seq`, plan version, deterministic compile                                                                                                                                                              |
+| `framework-surface.md`   | `api.md`, defaults proven by tests, manifest only narrows, error catalogs, failure events, structured redacted logs, driver package naming and ids, ESM packages, no install scripts, new dependencies decided                                                                                                                              |
+| `living-view.md`         | Drawn from the plan and events only, every kind and event handled, words with every status, keyboard access, explain mode from the plan                                                                                                                                                                                                     |
+| `../react/*.md`          | The react family, for view code: components, state, styling, motion, accessibility, dependencies. Seven scripts enforce the checkable rules, and each rule says where it is enforced or that nothing runs it yet                                                                                                                            |
+| `writing.md`             | No issue numbers, a README per package, the decision log, no "simply" or "compliant", claims tied to tests, compiling examples                                                                                                                                                                                                              |
 
 `npm run rules` runs every registered script over the tracked tree and every script's pass and fail fixtures, and fails on any finding of any severity, with no baseline. The commands and its limits are in `docs/instructions/stack/README.md`.
 
@@ -33,23 +33,23 @@ Why each rule is here, and which proposed rules were left out because a Paqad st
 
 The first scripts, validated with Paqad's own header parser and fixture runner. `rule-script-map.yml` lists every registered script:
 
-| Script | Rule | Kind |
-| --- | --- | --- |
-| `constitution/001-no-em-dash.mjs` | RL-3a5b, no em dashes anywhere | deterministic (blocks) |
-| `naming-grammar/001-no-class-suffix.mjs` | RL-36d9, no `Tool`, `Step`, `Agent`, `Service`... suffix on a class extending a base class | heuristic (warns) |
-| `naming-grammar/002-time-verbs-not-strings.mjs` | RL-c6bf, durations in a flow use the time verbs, never strings | deterministic (blocks) |
+| Script                                          | Rule                                                                                       | Kind                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------- |
+| `constitution/001-no-em-dash.mjs`               | RL-3a5b, no em dashes anywhere                                                             | deterministic (blocks) |
+| `naming-grammar/001-no-class-suffix.mjs`        | RL-36d9, no `Tool`, `Step`, `Agent`, `Service`... suffix on a class extending a base class | heuristic (warns)      |
+| `naming-grammar/002-time-verbs-not-strings.mjs` | RL-c6bf, durations in a flow use the time verbs, never strings                             | deterministic (blocks) |
 
 The react family's scripts live under `.paqad/scripts/rules/react/`:
 
-| Script | Rule |
-| --- | --- |
+| Script                                      | Rule    |
+| ------------------------------------------- | ------- |
 | `components/001-one-component-per-file.mjs` | RL-7e6c |
-| `dependencies/001-allowlist-and-pins.mjs` | RL-4af6 |
-| `motion/001-motion-values-from-tokens.mjs` | RL-f2d7 |
-| `state/001-network-only-in-data.mjs` | RL-80f5 |
-| `styling/001-no-color-literals.mjs` | RL-cc6b |
-| `styling/002-style-prop-allowlist.mjs` | RL-dd44 |
-| `styling/003-imports-allowed.mjs` | RL-2d58 |
+| `dependencies/001-allowlist-and-pins.mjs`   | RL-4af6 |
+| `motion/001-motion-values-from-tokens.mjs`  | RL-f2d7 |
+| `state/001-network-only-in-data.mjs`        | RL-80f5 |
+| `styling/001-no-color-literals.mjs`         | RL-cc6b |
+| `styling/002-style-prop-allowlist.mjs`      | RL-dd44 |
+| `styling/003-imports-allowed.mjs`           | RL-2d58 |
 
 Scripts to write once the code they check exists: a schema change ships with its example and test; no key-shaped strings in the tree; no bare `throw new Error` in the compiler; every plan step kind has a renderer in the view; every event name has a reducer case; no `process.env` or `fetch` in a `Tool` body.
 

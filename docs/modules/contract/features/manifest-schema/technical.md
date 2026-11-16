@@ -12,19 +12,19 @@ Editors pick the schema up from the first line of the file:
 
 Required: `name`, `version`, `job`, `risk`.
 
-| Group | Fields |
-| --- | --- |
-| Identity | `name`, `version`, `description`, `status`, `owner` |
-| Purpose | `job`, `users`, `success`, `never`, `shape` |
-| Risk | `risk` (`low`, `medium`, `high`), `riskDrivers` |
-| Ways in and out | `entry`, `input`, `output` |
-| What it may use | `tools`, `steps`, `agents`, `models` |
-| Data | `data` (classes in and out, region, retention) |
-| Limits | `budget` (`run` and `month` envelopes) |
-| People | `approvals`, `notifications` |
-| Secrets | `secrets` (names only, each with the hosts it may be sent to) |
-| Later | `knowledge`, `memory`, `evals`, `compliance` |
-| Extensions | `metadata` |
+| Group           | Fields                                                        |
+| --------------- | ------------------------------------------------------------- |
+| Identity        | `name`, `version`, `description`, `status`, `owner`           |
+| Purpose         | `job`, `users`, `success`, `never`, `shape`                   |
+| Risk            | `risk` (`low`, `medium`, `high`), `riskDrivers`               |
+| Ways in and out | `entry`, `input`, `output`                                    |
+| What it may use | `tools`, `steps`, `agents`, `models`                          |
+| Data            | `data` (classes in and out, region, retention)                |
+| Limits          | `budget` (`run` and `month` envelopes)                        |
+| People          | `approvals`, `notifications`                                  |
+| Secrets         | `secrets` (names only, each with the hosts it may be sent to) |
+| Later           | `knowledge`, `memory`, `evals`, `compliance`                  |
+| Extensions      | `metadata`                                                    |
 
 ## Conventions the schema encodes
 

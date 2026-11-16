@@ -20,13 +20,13 @@ export const connections = defineConnections({
 
 ## Tools
 
-| Tool              | Access | Scope           | What it does                                                                                                                                                                                       |
-| ----------------- | ------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `search-messages` | read   | gmail.readonly  | Finds messages in the person's inbox by sender, one subject word and the days after and before. The guard writes the Gmail query `in:inbox from:... subject:... after:... before:...`.            |
-| `read-message`    | read   | gmail.readonly  | Reads one message: From, To, Cc, Subject and Date, and its text/plain part, quoted-printable or base64 decoded, multipart walked, at most 100,000 bytes, with `truncated` set when cut.             |
-| `send-message`    | write  | gmail.send      | Sends one plain text message from the person's own address. The guard writes the RFC 5322 message from `to`, `cc`, `subject` and `body` and sends it base64url in `raw`.                        |
-| `list-events`     | read   | calendar.events | Lists the person's events on their primary calendar, single events in start order.                                                                                                                |
-| `create-event`    | write  | calendar.events | Makes one event on the person's primary calendar and invites every guest (`sendUpdates=all`); the approval shows "an invitation goes to every guest".                                              |
+| Tool              | Access | Scope           | What it does                                                                                                                                                                            |
+| ----------------- | ------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search-messages` | read   | gmail.readonly  | Finds messages in the person's inbox by sender, one subject word and the days after and before. The guard writes the Gmail query `in:inbox from:... subject:... after:... before:...`.  |
+| `read-message`    | read   | gmail.readonly  | Reads one message: From, To, Cc, Subject and Date, and its text/plain part, quoted-printable or base64 decoded, multipart walked, at most 100,000 bytes, with `truncated` set when cut. |
+| `send-message`    | write  | gmail.send      | Sends one plain text message from the person's own address. The guard writes the RFC 5322 message from `to`, `cc`, `subject` and `body` and sends it base64url in `raw`.                |
+| `list-events`     | read   | calendar.events | Lists the person's events on their primary calendar, single events in start order.                                                                                                      |
+| `create-event`    | write  | calendar.events | Makes one event on the person's primary calendar and invites every guest (`sendUpdates=all`); the approval shows "an invitation goes to every guest".                                   |
 
 No tool takes raw message text or Gmail query syntax: the search takes plain fields and the guard writes the query; send-message takes structured fields, a line break in any header value is refused before the approval binds, and the approval and the tool hash bind those fields, never the bytes sent. From is the signed-in account's own address, read from `GET /gmail/v1/users/me/profile` before the send. The Message-ID is made from the operation id.
 

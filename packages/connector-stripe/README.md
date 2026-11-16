@@ -80,14 +80,14 @@ The package declares the events Stripe sends, so an agent subscribes to one by n
 entry.webhook('stripe', Billing).signedWith('stripe').on('invoice.payment_failed')
 ```
 
-| Event | What happened |
-| --- | --- |
-| `checkout.session.completed` | A Checkout session was completed. |
-| `payment_intent.succeeded` | A payment intent succeeded. |
-| `invoice.paid` | An invoice was paid. |
-| `invoice.payment_failed` | A payment of an invoice failed. |
-| `charge.refunded` | A charge was refunded. |
-| `customer.subscription.deleted` | A subscription ended. |
+| Event                           | What happened                     |
+| ------------------------------- | --------------------------------- |
+| `checkout.session.completed`    | A Checkout session was completed. |
+| `payment_intent.succeeded`      | A payment intent succeeded.       |
+| `invoice.paid`                  | An invoice was paid.              |
+| `invoice.payment_failed`        | A payment of an invoice failed.   |
+| `charge.refunded`               | A charge was refunded.            |
+| `customer.subscription.deleted` | A subscription ended.             |
 
 The type is read from `type`, the event's own id from `id` and when it happened from `created` in seconds. Each event starts a run with `{ event, occurredAt }`, and a resent event starts none. The fake exports a sample of each event under `events`. Adding the endpoint in the Stripe Dashboard and choosing these events is a manual step.
 

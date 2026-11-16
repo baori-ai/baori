@@ -14,10 +14,7 @@
         "type": "number"
       }
     },
-    "required": [
-      "orderId",
-      "amount"
-    ],
+    "required": ["orderId", "amount"],
     "additionalProperties": false
   },
   "output": {
@@ -33,15 +30,10 @@
       "tool": "screen",
       "access": "read",
       "optional": true,
-      "reads": [
-        "input.orderId"
-      ],
+      "reads": ["input.orderId"],
       "retry": {
         "tries": 3,
-        "backoff": [
-          1,
-          5
-        ],
+        "backoff": [1, 5],
         "timeout": "10s"
       },
       "input": {
@@ -51,9 +43,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "orderId"
-        ],
+        "required": ["orderId"],
         "additionalProperties": false
       },
       "output": {
@@ -63,9 +53,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "risky"
-        ],
+        "required": ["risky"],
         "additionalProperties": false
       }
     },
@@ -74,11 +62,7 @@
       "kind": "agent",
       "title": "Inner",
       "agent": "inner",
-      "reads": [
-        "input.orderId",
-        "input.amount",
-        "screen.risky"
-      ],
+      "reads": ["input.orderId", "input.amount", "screen.risky"],
       "plan": {
         "plan": 1,
         "agent": "inner",
@@ -98,11 +82,7 @@
               "type": "boolean"
             }
           },
-          "required": [
-            "orderId",
-            "amount",
-            "risky"
-          ],
+          "required": ["orderId", "amount", "risky"],
           "additionalProperties": false
         },
         "output": {
@@ -116,9 +96,7 @@
             "kind": "code",
             "title": "Mark",
             "step": "mark",
-            "reads": [
-              "input.risky"
-            ],
+            "reads": ["input.risky"],
             "output": {
               "type": "object",
               "properties": {
@@ -126,9 +104,7 @@
                   "type": "boolean"
                 }
               },
-              "required": [
-                "noted"
-              ],
+              "required": ["noted"],
               "additionalProperties": false
             },
             "unwrap": "noted"
@@ -139,9 +115,7 @@
             "title": "When input is risky, lead approves",
             "approval": "inner-ask",
             "condition": {
-              "reads": [
-                "input.risky"
-              ],
+              "reads": ["input.risky"],
               "label": "when input is risky",
               "check": {
                 "read": "input.risky",
@@ -149,17 +123,12 @@
                 "value": true
               }
             },
-            "approvers": [
-              "lead"
-            ],
+            "approvers": ["lead"],
             "count": 1,
             "via": {
               "email": true
             },
-            "shows": [
-              "input.orderId",
-              "input.amount"
-            ],
+            "shows": ["input.orderId", "input.amount"],
             "binds": "sent"
           },
           {
@@ -168,10 +137,7 @@
             "title": "Send",
             "tool": "send",
             "access": "write",
-            "reads": [
-              "input.orderId",
-              "innerAsk.amount"
-            ],
+            "reads": ["input.orderId", "innerAsk.amount"],
             "input": {
               "type": "object",
               "properties": {
@@ -182,10 +148,7 @@
                   "type": "number"
                 }
               },
-              "required": [
-                "orderId",
-                "amount"
-              ],
+              "required": ["orderId", "amount"],
               "additionalProperties": false
             },
             "output": {
@@ -195,14 +158,10 @@
                   "type": "boolean"
                 }
               },
-              "required": [
-                "ok"
-              ],
+              "required": ["ok"],
               "additionalProperties": false
             },
-            "unique": [
-              "input.orderId"
-            ],
+            "unique": ["input.orderId"],
             "idempotency": {
               "supported": true,
               "retention": "24h",

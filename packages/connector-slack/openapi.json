@@ -20,10 +20,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "channel",
-                  "text"
-                ],
+                "required": ["channel", "text"],
                 "properties": {
                   "channel": {
                     "type": "string",
@@ -50,9 +47,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "ok"
-                  ],
+                  "required": ["ok"],
                   "properties": {
                     "ok": {
                       "type": "boolean",
@@ -99,9 +94,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "ok"
-                  ],
+                  "required": ["ok"],
                   "properties": {
                     "ok": {
                       "type": "boolean",
@@ -113,9 +106,7 @@
                     },
                     "user": {
                       "type": "object",
-                      "required": [
-                        "id"
-                      ],
+                      "required": ["id"],
                       "properties": {
                         "id": {
                           "type": "string"
@@ -165,9 +156,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "ok"
-                  ],
+                  "required": ["ok"],
                   "properties": {
                     "ok": {
                       "type": "boolean",
@@ -179,9 +168,7 @@
                     },
                     "channel": {
                       "type": "object",
-                      "required": [
-                        "id"
-                      ],
+                      "required": ["id"],
                       "properties": {
                         "id": {
                           "type": "string"

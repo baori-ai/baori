@@ -10,13 +10,13 @@ The `baori` command builds agents into plans, runs the dev loop and explains a f
 
 ## What the manifest already fixes
 
-| Item | Value |
-| --- | --- |
-| Entry points | `baori` (main), `baori/testing` (fakes) and `baori/worker` (`startWorker`) |
-| CLI | `bin/baori.js` |
-| Depends on | `@baori/contract`, `@standard-schema/spec`, `yaml` |
-| Schema library | `zod` 4.2 or later as an optional peer; any Standard Schema library works |
-| Tests | `tsx --test test/*.test.ts` |
+| Item           | Value                                                                      |
+| -------------- | -------------------------------------------------------------------------- |
+| Entry points   | `baori` (main), `baori/testing` (fakes) and `baori/worker` (`startWorker`) |
+| CLI            | `bin/baori.js`                                                             |
+| Depends on     | `@baori/contract`, `@standard-schema/spec`, `yaml`                         |
+| Schema library | `zod` 4.2 or later as an optional peer; any Standard Schema library works  |
+| Tests          | `tsx --test test/*.test.ts`                                                |
 
 ## Memory and knowledge
 

@@ -38,15 +38,15 @@ A new employee keeps a notebook; that is memory. The company only gets better wh
 
 ## 3. The ladder (the owner)
 
-| Level | What it is |
-| --- | --- |
-| 0 | The foundation: a knowledge base and memory, both already approved |
-| 1 | Raw data: every run, recorded as it happened |
-| 2 | Each agent learns from its own data, using the knowledge and memory. Every lesson is backed by data, rationale and logic |
-| 3 | Learning across many agents (for example 100), built from the lessons of level 2 |
-| 4 | Consolidation of the lessons, together with data and memory |
-| 5 | A proposal presented to a person |
-| 6 | When the person approves, it becomes knowledge or memory |
+| Level | What it is                                                                                                               |
+| ----- | ------------------------------------------------------------------------------------------------------------------------ |
+| 0     | The foundation: a knowledge base and memory, both already approved                                                       |
+| 1     | Raw data: every run, recorded as it happened                                                                             |
+| 2     | Each agent learns from its own data, using the knowledge and memory. Every lesson is backed by data, rationale and logic |
+| 3     | Learning across many agents (for example 100), built from the lessons of level 2                                         |
+| 4     | Consolidation of the lessons, together with data and memory                                                              |
+| 5     | A proposal presented to a person                                                                                         |
+| 6     | When the person approves, it becomes knowledge or memory                                                                 |
 
 Level 6 feeds level 0, so it is a loop: each round starts from a better base.
 
@@ -95,14 +95,14 @@ Proposed in the design session: every lesson says which number it expects to mov
 
 ## 6. The journey after the proposal (ruled by the owner, 11 Nov 2026, 22:30)
 
-| # | What happens | Who |
-| --- | --- | --- |
-| 1 | The proposals are listed per agent, each with its reason and data | The learner |
-| 2 | A person approves or refuses them one by one | A person |
-| 3 | Each approved proposal that changes the agent becomes a brief: what needs to change and why, with the cases behind it | Automatic |
-| 4 | The brief is created as a ticket in the business's connected system, such as Jira | Automatic, through the business's own connection |
-| 5 | A developer picks up the ticket and makes the change, with Claude Code on their desktop or by hand | Developer |
-| 6 | Testing, release and deployment follow the team's normal process | The team |
+| #   | What happens                                                                                                          | Who                                              |
+| --- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1   | The proposals are listed per agent, each with its reason and data                                                     | The learner                                      |
+| 2   | A person approves or refuses them one by one                                                                          | A person                                         |
+| 3   | Each approved proposal that changes the agent becomes a brief: what needs to change and why, with the cases behind it | Automatic                                        |
+| 4   | The brief is created as a ticket in the business's connected system, such as Jira                                     | Automatic, through the business's own connection |
+| 5   | A developer picks up the ticket and makes the change, with Claude Code on their desktop or by hand                    | Developer                                        |
+| 6   | Testing, release and deployment follow the team's normal process                                                      | The team                                         |
 
 What this replaces: an earlier proposal in which the approved lesson was built, tested and deployed automatically. the owner's reason: it would require everything to be online, and it is too big. The question of whether deployment follows on its own or needs a second signature therefore no longer exists.
 
@@ -115,13 +115,13 @@ Proposed in the design session, not yet confirmed:
 
 ## 7. What an approved lesson changes (the two paths, confirmed by the owner)
 
-| The lesson changes | After approval |
-| --- | --- |
+| The lesson changes                                    | After approval                                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------- |
 | What the agent knows: a knowledge page, a memory fact | Takes effect at once, as a new version. It is data; there is nothing to build |
-| How it is instructed: a skill or prompt | A ticket for developers |
-| How it works: a rule, a gate, a step in the flow | A ticket for developers |
-| How it is set up: a cheaper model, a different limit | A ticket for developers |
-| How it is tested: a new eval case | A ticket for developers |
+| How it is instructed: a skill or prompt               | A ticket for developers                                                       |
+| How it works: a rule, a gate, a step in the flow      | A ticket for developers                                                       |
+| How it is set up: a cheaper model, a different limit  | A ticket for developers                                                       |
+| How it is tested: a new eval case                     | A ticket for developers                                                       |
 
 ### How approved knowledge lessons are put in place (ruled by the owner, 12 Nov 2026, 10:59)
 
@@ -149,12 +149,12 @@ Why this keeps context small: each lesson goes to the cheapest place that works.
 
 Improve, create and remove are the owner's. Merge or split is a proposal from the design session.
 
-| Proposal | Example | The evidence behind it |
-| --- | --- | --- |
-| Improve | "These 20 agents also draft replies; the lesson about shipping costs applies to them too" | Learned from 80, matched to 20 that do the same kind of work |
-| Create | "40 percent of hand-overs to finance ask for an invoice copy; an agent could do this" | Counted hand-overs, with the cases attached |
-| Remove | "This agent ran twice in 90 days" or "nobody has used this permission in months" | Usage and cost numbers |
-| Merge or split | "Two agents do the same job" or "one agent does three" | Overlap in what they touch |
+| Proposal       | Example                                                                                   | The evidence behind it                                       |
+| -------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Improve        | "These 20 agents also draft replies; the lesson about shipping costs applies to them too" | Learned from 80, matched to 20 that do the same kind of work |
+| Create         | "40 percent of hand-overs to finance ask for an invoice copy; an agent could do this"     | Counted hand-overs, with the cases attached                  |
+| Remove         | "This agent ran twice in 90 days" or "nobody has used this permission in months"          | Usage and cost numbers                                       |
+| Merge or split | "Two agents do the same job" or "one agent does three"                                    | Overlap in what they touch                                   |
 
 Remove covers more than whole agents: a step, a permission, a stale knowledge page, a memory nobody reads.
 
@@ -168,10 +168,10 @@ Proposed in the design session:
 
 Raised by the owner; the answer is a proposal from the design session, built on the memory design (memories and knowledge sets are granted per agent in the manifest).
 
-| Reach | Example | Who may use it |
-| --- | --- | --- |
-| One agent | The refund agent's own notes | Only that agent |
-| A module | What the support team's agents share | Agents in that module |
+| Reach              | Example                                | Who may use it               |
+| ------------------ | -------------------------------------- | ---------------------------- |
+| One agent          | The refund agent's own notes           | Only that agent              |
+| A module           | What the support team's agents share   | Agents in that module        |
 | The whole business | Policies, the glossary, customer notes | Any agent that is granted it |
 
 - **The manifest decides.** Each agent lists what it may touch, with read and write separate.
@@ -200,11 +200,11 @@ There are two kinds of knowledge, and the agent sees both, each named.
 
 **Must knowledge be RAG?** Raised by the owner; the answer is a proposal from the design session, settled since in the knowledge contract. Memory is not RAG: it is a small record, looked up exactly. For knowledge, the rule is that an agent asks a question and gets passages back, each with its source; how the passages are found sits behind that. So search over documents is the default engine, not the definition.
 
-| Situation | What happens |
-| --- | --- |
-| Documents live somewhere (Drive, a folder, S3) | The business connects it; we build the search on their server |
-| The knowledge is tiny, like a two-page policy | No search; the agent reads it whole. Cheaper and more accurate |
-| The business already has a search (Elastic, a vector database) | They connect that; we ask it instead of building our own |
+| Situation                                                      | What happens                                                   |
+| -------------------------------------------------------------- | -------------------------------------------------------------- |
+| Documents live somewhere (Drive, a folder, S3)                 | The business connects it; we build the search on their server  |
+| The knowledge is tiny, like a two-page policy                  | No search; the agent reads it whole. Cheaper and more accurate |
+| The business already has a search (Elastic, a vector database) | They connect that; we ask it instead of building our own       |
 
 ## 11. What it learns, bit by bit
 
@@ -237,16 +237,16 @@ The first is the owner's rule. The others are proposals from the design session.
 
 ## 14. How it fits earlier decisions
 
-| Decision | Fit |
-| --- | --- |
-| Governing principle, more code less AI | Code watches and matches; AI only writes the lesson. A lesson that turns an AI step into code is the principle applied over time |
+| Decision                                       | Fit                                                                                                                                                                                     |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Governing principle, more code less AI         | Code watches and matches; AI only writes the lesson. A lesson that turns an AI step into code is the principle applied over time                                                        |
 | 22, production agents never rewrite themselves | Stronger than before: the loop stops at a ticket, and a developer makes the change. Knowledge and memory are data, so a lesson that only changes them is not the agent rewriting itself |
-| 24, skills are versioned with evals | A lesson that changes a skill arrives as a ticket and ships as a new skill version with its evals |
-| 35, evals and cost | The three numbers per agent show whether a shipped lesson helped |
-| 36, the agent inventory and evidence | The fleet review is the inventory put to work; every change has a source and a signature |
-| 46, connections as the one reusable concept | A knowledge source, the home for learned knowledge and the ticket system are all connections the business already has. One connection can serve more than one of these roles |
-| L1, connectors | The ticket is created through a connection |
-| Data boundary | Everything stays on the customer's server or in the business's own systems, by its own choice. Nothing reaches Egret except counts and status |
+| 24, skills are versioned with evals            | A lesson that changes a skill arrives as a ticket and ships as a new skill version with its evals                                                                                       |
+| 35, evals and cost                             | The three numbers per agent show whether a shipped lesson helped                                                                                                                        |
+| 36, the agent inventory and evidence           | The fleet review is the inventory put to work; every change has a source and a signature                                                                                                |
+| 46, connections as the one reusable concept    | A knowledge source, the home for learned knowledge and the ticket system are all connections the business already has. One connection can serve more than one of these roles            |
+| L1, connectors                                 | The ticket is created through a connection                                                                                                                                              |
+| Data boundary                                  | Everything stays on the customer's server or in the business's own systems, by its own choice. Nothing reaches Egret except counts and status                                           |
 
 ## 15. What the L4 contracts must reserve for it
 
@@ -282,19 +282,19 @@ What follows from that (proposed in the design session, not yet confirmed):
 
 From the competitor research kept in the design project, where each item's source and the full comparison are recorded.
 
-| # | What we take | Learned from |
-| --- | --- | --- |
-| 1 | **Proof travels with the proposal.** The lesson is replayed on the case that exposed it and on a kept set of good cases. The approver sees the result and the exact difference | Decagon |
-| 2 | **Rules before it starts.** Brand voice, policies and off-limits topics bind the learner. The manifest's `never` list is the first source | Decagon |
-| 3 | **More signals, grouped into named issues.** Besides failures, hand-overs and corrections: cost and speed anomalies, failed checks, negative feedback, questions outside the agent's scope | LangSmith Engine |
-| 4 | **"This AI step can become a rule" as its own kind of lesson,** with the expected saving | Microsoft Copilot Studio |
-| 5 | **The human's answer as the first draft.** Where the agent failed, look at how a person solved the same thing | Intercom, Sierra |
-| 6 | **Contradictions and duplicates as kinds of proposal,** so knowledge stays clean and not only bigger | Intercom |
-| 7 | **A teach action.** A person corrects one run and it becomes a proposal at once, without waiting for a pattern | CrewAI, done properly |
-| 8 | **A success verdict per run and a confidence score per lesson** | Amazon AgentCore |
-| 9 | **A weekly health report:** accepted lessons and their effect on one number per agent | Decagon, Zendesk |
-| 10 | **Versions, a tested copy, and undo** for everything a lesson changes | Microsoft, OpenAI, Google |
-| 11 | **Ask your runs a question,** in plain language. A later door for the business map | Sierra |
+| #   | What we take                                                                                                                                                                               | Learned from              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| 1   | **Proof travels with the proposal.** The lesson is replayed on the case that exposed it and on a kept set of good cases. The approver sees the result and the exact difference             | Decagon                   |
+| 2   | **Rules before it starts.** Brand voice, policies and off-limits topics bind the learner. The manifest's `never` list is the first source                                                  | Decagon                   |
+| 3   | **More signals, grouped into named issues.** Besides failures, hand-overs and corrections: cost and speed anomalies, failed checks, negative feedback, questions outside the agent's scope | LangSmith Engine          |
+| 4   | **"This AI step can become a rule" as its own kind of lesson,** with the expected saving                                                                                                   | Microsoft Copilot Studio  |
+| 5   | **The human's answer as the first draft.** Where the agent failed, look at how a person solved the same thing                                                                              | Intercom, Sierra          |
+| 6   | **Contradictions and duplicates as kinds of proposal,** so knowledge stays clean and not only bigger                                                                                       | Intercom                  |
+| 7   | **A teach action.** A person corrects one run and it becomes a proposal at once, without waiting for a pattern                                                                             | CrewAI, done properly     |
+| 8   | **A success verdict per run and a confidence score per lesson**                                                                                                                            | Amazon AgentCore          |
+| 9   | **A weekly health report:** accepted lessons and their effect on one number per agent                                                                                                      | Decagon, Zendesk          |
+| 10  | **Versions, a tested copy, and undo** for everything a lesson changes                                                                                                                      | Microsoft, OpenAI, Google |
+| 11  | **Ask your runs a question,** in plain language. A later door for the business map                                                                                                         | Sierra                    |
 
 What we avoid, for the same reasons:
 
@@ -320,18 +320,18 @@ The three clicks:
 
 Where everything it needs comes from, without a question:
 
-| It needs | It comes from |
-| --- | --- |
-| The agents and what each one does | Their manifests and plans |
-| What "better" means | Each agent's success criteria, and the three numbers every agent already has: does it work, what does it cost, is it safe |
-| The off-limits rules | Each manifest's `never` list and data rules |
-| Who approves | Whoever holds the permission to approve lessons (rule 19). Proposed in the design session: the owner and approver roles that exist already hold it from the start, so nothing has to be set up |
-| Where tickets go | The ticket connection the business already has; the console when there is none |
-| Where learned knowledge lives | The server |
-| The kept set of good cases | Built by code from past runs that ended well without a person stepping in, and kept up to date by itself |
-| The signals and their thresholds | Defaults, all on |
-| Its schedule and budget | Weekly, with a capped share of the agent's own budget |
-| A model | The one the business already uses |
+| It needs                          | It comes from                                                                                                                                                                                  |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The agents and what each one does | Their manifests and plans                                                                                                                                                                      |
+| What "better" means               | Each agent's success criteria, and the three numbers every agent already has: does it work, what does it cost, is it safe                                                                      |
+| The off-limits rules              | Each manifest's `never` list and data rules                                                                                                                                                    |
+| Who approves                      | Whoever holds the permission to approve lessons (rule 19). Proposed in the design session: the owner and approver roles that exist already hold it from the start, so nothing has to be set up |
+| Where tickets go                  | The ticket connection the business already has; the console when there is none                                                                                                                 |
+| Where learned knowledge lives     | The server                                                                                                                                                                                     |
+| The kept set of good cases        | Built by code from past runs that ended well without a person stepping in, and kept up to date by itself                                                                                       |
+| The signals and their thresholds  | Defaults, all on                                                                                                                                                                               |
+| Its schedule and budget           | Weekly, with a capped share of the agent's own budget                                                                                                                                          |
+| A model                           | The one the business already uses                                                                                                                                                              |
 
 What stays optional, for later and never for setup: extra guidance in words, outcome signals from business systems, a different home for learned knowledge, tuning what counts as a surprise. In line with the rule the owner set for Egret, these live in config with sensible defaults and do not clutter the screen.
 
@@ -341,9 +341,9 @@ No configuration to start. Depth is there for whoever wants it, by configuring a
 
 How that looks (proposed in the design session):
 
-| | Start at once | Go deeper, only if wanted |
-| --- | --- | --- |
-| Memory | Write a memory class and use it in a flow. It is stored in the application's own store | Point a memory at another driver |
+|           | Start at once                                                                                        | Go deeper, only if wanted                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Memory    | Write a memory class and use it in a flow. It is stored in the application's own store               | Point a memory at another driver                                                                                                                   |
 | Knowledge | Put files in the project's `knowledge/` folder. They are searchable at once, by keyword, with no key | Connect a source and choose how often it syncs. Turn on embeddings, reranking and chunking settings. Or connect a search the business already runs |
 
 Two things keep the two ends compatible:

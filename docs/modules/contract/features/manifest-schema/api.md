@@ -4,15 +4,15 @@ What `@baori/contract` exposes for the manifest. Every name here is exported fro
 
 ## Exports
 
-| Export | Kind | Shape | Purpose |
-| --- | --- | --- | --- |
-| `AgentManifest` | type | Generated from `agent.json` | A whole manifest |
-| `DataClass`, `Risk`, `Envelope`, `Budget`, `Money` | types | Generated from the schemas | The shared definitions a manifest uses |
-| `checkManifest` | function | `(value: unknown) => Checked<AgentManifest>` | Validates a parsed `agent.yaml` against `agent.json` |
-| `riskLevels` | value | `['low', 'medium', 'high']` | The values of `risk` |
-| `dataClasses` | value | `['public', 'internal', 'personal', 'secret']` | The classes `data.in` and `data.out` take |
-| `schemas.agent` | value | The parsed `agent.json` | The raw schema, for editors, docs and other languages |
-| `schemaIds.agent` | value | `'https://baori.ai/schema/agent.json'` | The schema's id |
+| Export                                             | Kind     | Shape                                          | Purpose                                               |
+| -------------------------------------------------- | -------- | ---------------------------------------------- | ----------------------------------------------------- |
+| `AgentManifest`                                    | type     | Generated from `agent.json`                    | A whole manifest                                      |
+| `DataClass`, `Risk`, `Envelope`, `Budget`, `Money` | types    | Generated from the schemas                     | The shared definitions a manifest uses                |
+| `checkManifest`                                    | function | `(value: unknown) => Checked<AgentManifest>`   | Validates a parsed `agent.yaml` against `agent.json`  |
+| `riskLevels`                                       | value    | `['low', 'medium', 'high']`                    | The values of `risk`                                  |
+| `dataClasses`                                      | value    | `['public', 'internal', 'personal', 'secret']` | The classes `data.in` and `data.out` take             |
+| `schemas.agent`                                    | value    | The parsed `agent.json`                        | The raw schema, for editors, docs and other languages |
+| `schemaIds.agent`                                  | value    | `'https://baori.ai/schema/agent.json'`         | The schema's id                                       |
 
 The package also serves the files themselves: `@baori/contract/schema/agent.json`, the refund agent's manifest at `@baori/contract/examples/refund/agent.yaml`, and manifests with the other `status` values at `@baori/contract/examples/coverage/`.
 

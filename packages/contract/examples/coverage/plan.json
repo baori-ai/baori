@@ -22,20 +22,11 @@
         }
       }
     },
-    "required": [
-      "total",
-      "card",
-      "items"
-    ],
+    "required": ["total", "card", "items"],
     "additionalProperties": false
   },
-  "memory": [
-    "customer-notes:read",
-    "customer-notes:write"
-  ],
-  "knowledge": [
-    "policies:read"
-  ],
+  "memory": ["customer-notes:read", "customer-notes:write"],
+  "knowledge": ["policies:read"],
   "steps": [
     {
       "id": "notes",
@@ -44,18 +35,9 @@
       "memory": "customer-notes",
       "verb": "recall",
       "subjectKind": "customer",
-      "aboutReads": [
-        "input.card"
-      ],
-      "reads": [
-        "input.card"
-      ],
-      "fields": [
-        "lastTopic",
-        "contacts",
-        "email",
-        "topics"
-      ],
+      "aboutReads": ["input.card"],
+      "reads": ["input.card"],
+      "fields": ["lastTopic", "contacts", "email", "topics"],
       "shape": {
         "type": "object",
         "properties": {
@@ -94,12 +76,8 @@
       "title": "Search the policies",
       "set": "policies",
       "verb": "search",
-      "forReads": [
-        "input.items"
-      ],
-      "reads": [
-        "input.items"
-      ],
+      "forReads": ["input.items"],
+      "reads": ["input.items"],
       "dataClass": "public",
       "sources": [
         {
@@ -123,9 +101,7 @@
       "kind": "gate",
       "title": "Stop unless atLeast",
       "condition": {
-        "reads": [
-          "input.total"
-        ],
+        "reads": ["input.total"],
         "label": "total >= 1",
         "check": {
           "read": "input.total",
@@ -143,9 +119,7 @@
       "kind": "gate",
       "title": "Stop unless below",
       "condition": {
-        "reads": [
-          "input.total"
-        ],
+        "reads": ["input.total"],
         "label": "total < 1000",
         "check": {
           "read": "input.total",
@@ -163,9 +137,7 @@
       "kind": "gate",
       "title": "Stop unless atMost",
       "condition": {
-        "reads": [
-          "input.total"
-        ],
+        "reads": ["input.total"],
         "label": "total <= 999",
         "check": {
           "read": "input.total",
@@ -183,9 +155,7 @@
       "kind": "gate",
       "title": "Stop unless exactly",
       "condition": {
-        "reads": [
-          "input.total"
-        ],
+        "reads": ["input.total"],
         "label": "total === 140",
         "check": {
           "read": "input.total",
@@ -203,9 +173,7 @@
       "kind": "gate",
       "title": "Stop unless notZero",
       "condition": {
-        "reads": [
-          "input.total"
-        ],
+        "reads": ["input.total"],
         "label": "total !== 0",
         "check": {
           "read": "input.total",
@@ -245,9 +213,7 @@
       "id": "perItem",
       "kind": "each",
       "title": "Check each item",
-      "reads": [
-        "input.items"
-      ],
+      "reads": ["input.items"],
       "concurrency": 2,
       "steps": [
         {
@@ -303,22 +269,11 @@
       "memory": "customer-notes",
       "verb": "remember",
       "subjectKind": "customer",
-      "aboutReads": [
-        "input.card"
-      ],
-      "reads": [
-        "input.card",
-        "input.items"
-      ],
-      "fields": [
-        "lastTopic"
-      ],
-      "increment": [
-        "contacts"
-      ],
-      "append": [
-        "topics"
-      ],
+      "aboutReads": ["input.card"],
+      "reads": ["input.card", "input.items"],
+      "fields": ["lastTopic"],
+      "increment": ["contacts"],
+      "append": ["topics"],
       "optional": true
     },
     {
@@ -328,12 +283,8 @@
       "memory": "customer-notes",
       "verb": "forget",
       "subjectKind": "customer",
-      "aboutReads": [
-        "input.card"
-      ],
-      "reads": [
-        "input.card"
-      ]
+      "aboutReads": ["input.card"],
+      "reads": ["input.card"]
     }
   ]
 }

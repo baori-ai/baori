@@ -9,6 +9,7 @@ What the view may depend on. These rules hold for view code.
 - Anything new needs a ruling from the owner. No script checks this: a ruling is a person's decision, read and followed in review. The findings under RL-4af6 and RL-2d58 say a ruling is needed. <!-- @rule RL-e247 -->
 
 vite, playwright and axe-core were added by the owner's ruling for the view change, recorded in `docs/decisions-during-build.md`: pinned exact, dev dependencies of `packages/view` only. The axe checks of RL-1642 use axe-core's source under `packages/view/test/`.
+
 - Keep @types/react-dom on the same major.minor as @types/react and react-dom. Enforced by `.paqad/scripts/rules/react/dependencies/002-react-dom-types-version.mjs`. <!-- @rule RL-de62 discovered:rd-20261112-100935 -->
 - packages/view/src/diagram/layout.ts uses the Graph and layout types bundled with @dagrejs/dagre instead of a hand-written DagreApi interface reached through an as unknown as cast. Enforced by `.paqad/scripts/rules/react/dependencies/003-dagre-bundled-types.mjs`. <!-- @rule RL-595d discovered:rd-20261112-100935 -->
 - Code imports @dagrejs/dagre only through its package entry point, never through a dist/ file path. Enforced by `.paqad/scripts/rules/react/dependencies/004-dagre-entry-point.mjs`. <!-- @rule RL-6373 discovered:rd-20261112-100935 -->
