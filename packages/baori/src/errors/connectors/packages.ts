@@ -82,3 +82,13 @@ export function makeFolderTaken(folder: string): BuildError {
       'Nothing was written. Pick another name, or remove the folder first.',
   )
 }
+
+/** baori make:connector --from chose no operation of the API description. */
+export function fromNoOperation(file: string, operations: readonly string[]): BuildError {
+  const held = operations.length === 0 ? 'none' : operations.join(', ')
+  return new BuildError(
+    'connector-make-from-empty',
+    `The API description ${file} gives no operation to make a tool of. It holds: ${held}. ` +
+      'Nothing was written. Name operations it holds with --only, or leave --only out.',
+  )
+}
