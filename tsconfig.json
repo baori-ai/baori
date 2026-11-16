@@ -8,6 +8,7 @@
     { "path": "packages/baori/test" },
     { "path": "packages/connector-email" },
     { "path": "packages/connector-github" },
+    { "path": "packages/connector-gohighlevel" },
     { "path": "packages/connector-google-drive" },
     { "path": "packages/connector-google-workspace" },
     { "path": "packages/connector-hubspot" },
