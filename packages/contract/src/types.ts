@@ -2587,7 +2587,7 @@ export interface RegistrationApi {
  * One call of the vendor's webhook API: its method, and its path under the server, where {id} stands for the registration's id.
  */
 export interface RegistrationCall {
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH'
+  method: 'GET' | 'POST' | 'PUT'
   path: string
 }
 /**
