@@ -40,6 +40,8 @@ Acme Shop's `zendesk-tickets` connection is a connector package connection of dr
 
 One worker serves every plan: `startWorker({ plans })`, with one front, one sealed fake host and one sealed child per call, used once. At start the worker copies the project's loadable files, every entry but the dot entries and `node_modules`, plus `.baori/tools.json`, into a snapshot beside its scratch folder, and forks the fake host and every call's child from that snapshot, so a later build does not change the code a running worker runs. The snapshot links the project's installed packages and its committed answers in `.baori/pinned`, so a call recorded while the worker runs still answers on the next play. A relative import that leaves the snapshot resolves as it would from the project. A child reads the snapshot and writes only its scratch folder. A request naming an agent it does not hold is refused before any answer runs.
 
+The sealing does not stop signals. A sealed child runs as the same OS user as the front, and Node's permission model does not gate `process.kill`, so a tool can signal the front and any process of that user. No mechanism closes this on both macOS and Linux without privilege, so it stays a named limit (TD-01M6P9JT3SZVSCS6E8EPN00PDK): run the guard and worker as a dedicated user, in a container, or on Linux in their own PID namespace, and keep the sandbox step before live mode.
+
 Both processes serve on loopback, in fakes mode, and dev never passes `--allow-remote`.
 
 ### Stopping
