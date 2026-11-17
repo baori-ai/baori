@@ -52,6 +52,13 @@ void test(
 )
 
 void test(
+  'AC-39, TD-01M6HPC6M2YEGW0RZM54FD4EV3: an event behind a driven run is answered queued, and delivered only when the run takes it',
+  goProof(
+    engine('TestTD01M6HPC6M2YEAC39AnEventBehindADrivenRunIsQueuedNotDeliveredUntilTheRunTakesIt'),
+  ),
+)
+
+void test(
   'AC-40, TD-01M6KW9YJMKWRH6SFMF68WM8P0: gate-handover-tells-the-team through the outbox and each role holder',
   goProof(
     engine('TestTD01M6KW9YJMAC40GateHandoverTellsTheTeam'),

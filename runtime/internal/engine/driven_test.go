@@ -57,19 +57,19 @@ func TestTD01M6HPC6M2YEAC39AnEventIsNotBlockedByARunBeingDriven(t *testing.T) {
 		waiting := b.runToRest(planOf(t, waitForParcel), nil)
 		held := b.start(planOf(t, slowLookup), nil)
 		synctest.Wait()
-		var delivered int
+		var delivered engine.Delivered
 		var err error
 		within(t, "a delivery", func() {
 			delivered, err = b.engine.Deliver(engine.Delivery{Event: "parcel.arrived", Payload: map[string]any{}})
 		})
-		if err != nil || delivered != 1 {
-			t.Fatalf("delivered %d with %v, want the waiting run to take it", delivered, err)
+		if err != nil || delivered.Taken != 1 {
+			t.Fatalf("delivered %+v with %v, want the waiting run to take it", delivered, err)
 		}
 		within(t, "an unrelated delivery", func() {
 			delivered, err = b.engine.Deliver(engine.Delivery{Event: unrelatedEvent})
 		})
-		if err != nil || delivered != 0 {
-			t.Fatalf("delivered %d with %v, want none", delivered, err)
+		if err != nil || delivered.Taken != 0 || delivered.Queued != 0 {
+			t.Fatalf("delivered %+v with %v, want none", delivered, err)
 		}
 		expect(t, "held run", b.status(held), store.RunRunning)
 		release()

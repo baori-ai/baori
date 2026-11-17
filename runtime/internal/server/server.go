@@ -223,7 +223,7 @@ func (s *Server) deliverEvent(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"delivered": delivered})
+	writeJSON(w, http.StatusOK, delivered)
 }
 
 // fromLoopback judges the connection itself; Host and X-Forwarded-For are for anyone to write.
