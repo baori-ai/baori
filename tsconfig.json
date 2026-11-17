@@ -26,6 +26,7 @@
     { "path": "packages/connector-slack" },
     { "path": "packages/connector-stripe" },
     { "path": "packages/connector-teams" },
+    { "path": "packages/connector-telegram" },
     { "path": "packages/connector-twilio" },
     { "path": "packages/connector-whatsapp" },
     { "path": "packages/connector-woocommerce" },
