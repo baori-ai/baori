@@ -24,7 +24,7 @@ The HTTP executor on the REST API v3. WooCommerce's MCP support is served by eac
 ## Unconfirmed
 
 1. A rate limit for authenticated REST API v3 calls: none is published.
-2. Whether a retried delivery keeps its `X-WC-Webhook-Delivery-ID`. The source makes a new id per attempt from the webhook id and the current second, so a retry may start a second run, and two deliveries of one webhook in one second share an id, so the second is dropped as a repeat.
+2. Whether a retried delivery keeps its `X-WC-Webhook-Delivery-ID`. The source makes a new id per attempt from the webhook id and the current second, so a retry may start a second run, and two deliveries of one webhook in the same second share an id, so the guard answers the second, whose body differs, HTTP 422 as another delivery with that id. WooCommerce counts a 422 as a failed delivery and does not resend it, so that order starts no run.
 3. Whether the ping a store sends when a webhook is saved carries a signature. The route refuses it either way.
 4. Whether every store's host passes the `Authorization` header. The package never falls back to a key in the query string.
 
