@@ -47,6 +47,14 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
         'update-status',
       ].map((tool) => `● live-callable  zendesk-tickets/${tool} (reaches acme-shop.zendesk.com)`),
     ]
+    const webhooks = [
+      'Webhooks:',
+      '○ zendesk: webhook /webhooks/zendesk is registered by hand in the vendor settings.',
+      "  Paste in the vendor's webhook settings for zendesk:",
+      "    Address: <the guard's public address, set with --console>/webhooks/zendesk",
+      '    Events: every event it sends',
+      '    Its package declares no registration through the vendor API.',
+    ]
     const rows = grey.stdout.trim().split('\n')
     assert.deepEqual(rows, [
       'Connections, judged for live mode:',
@@ -65,6 +73,7 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       '  Fix: Set ZENDESK_CLIENT_ID and ZENDESK_CLIENT_SECRET in .env or the environment, then run baori doctor again.',
       ...store,
       ...tools,
+      ...webhooks,
       'A granted connection is grey, so live mode is not ready.',
     ])
     writeFileSync(
@@ -84,6 +93,7 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       '● green  zendesk-tickets (zendesk, granted): ready, and baori doctor lists which of its tools a live run calls',
       ...store,
       ...tools,
+      ...webhooks,
     ])
   } finally {
     rmSync(root, { recursive: true, force: true })
