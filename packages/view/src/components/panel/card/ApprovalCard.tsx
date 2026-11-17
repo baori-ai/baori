@@ -5,8 +5,10 @@ import type { BoundWrite } from '../../../diagram/plan-steps.js'
 import type { Answering } from '../../../hooks/use-actions.js'
 import { useAnswerForm } from '../../../hooks/use-answer-form.js'
 import type { PendingRow } from '../../../state/run-rows.js'
+import { otherShows } from '../../../state/answer.js'
 import type { ApprovalState } from '../../../state/run-state.js'
 import { AnswererField } from '../AnswererField.js'
+import { AddresseeRows } from './AddresseeRows.js'
 import { BoundWritePart } from './BoundWritePart.js'
 import { CardButtons } from './CardButtons.js'
 import { CardHead } from './CardHead.js'
@@ -37,7 +39,8 @@ export const ApprovalCard = (props: ApprovalCardProps): ReactElement => {
       <CardHead takeFocus={takeFocus} condition={condition} />
       <Countdown approval={approval} clock={clock} />
       {binds === undefined ? null : <BoundWritePart write={binds} />}
-      <CardValues values={approval.shows} />
+      <AddresseeRows shows={approval.shows} />
+      <CardValues values={otherShows(approval.shows)} />
       {approval.canChange.map((field) => (
         <ChangeField
           key={field}
