@@ -53,6 +53,7 @@ export type {
   Price,
   Approvers,
   StoreChoice,
+  SignInConfig,
   Person,
 } from './types.js'
 export type {

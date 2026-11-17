@@ -8,7 +8,8 @@ import type { GroupSettings, Recorded } from './recorder.js'
 const NAME = /^[a-z][a-z0-9-]*$/
 
 /**
- * What a group may set: a path prefix, who may call, and a token bucket per caller: rateLimit
+ * What a group may set: a path prefix, who may call (a key, a person an issuer of config/signin.ts
+ * signs for by user, or an OAuth client carrying its person by client), and a token bucket per caller: rateLimit
  * refills count tokens per span, and burst, at least the count, is how many may come at once.
  */
 export interface GroupOptions {
@@ -30,10 +31,13 @@ function checkedBurst(
   return burst
 }
 
+const SIGNED_IN = new Set(['user', 'client'])
+
 function checkedBy(by: string): string {
-  if (by === 'api-key' || by === 'none') return by
+  if (by === 'api-key' || by === 'none' || SIGNED_IN.has(by)) return by
   const scope = by.startsWith('api-key:') ? by.slice(8) : ''
-  if (!NAME.test(scope)) throw badGroup(`by '${by}' is not api-key, api-key:<group> or none`)
+  if (!NAME.test(scope))
+    throw badGroup(`by '${by}' is not api-key, api-key:<group>, user, client or none`)
   return by
 }
 
@@ -42,6 +46,9 @@ export function groupSettings(options: GroupOptions): GroupSettings {
   const { prefix, by = 'api-key', rateLimit } = options
   if (prefix !== undefined && !NAME.test(prefix)) {
     throw badGroup(`prefix '${prefix}' must be lowercase words joined by hyphens`)
+  }
+  if (SIGNED_IN.has(by) && prefix === undefined) {
+    throw badGroup(`by '${by}' needs a prefix, the name config/signin.ts lists the group by`)
   }
   if (rateLimit !== undefined) parseRateLimit(rateLimit)
   const burst = checkedBurst(options.burst, rateLimit)
@@ -63,6 +70,7 @@ export interface Access {
 function authOf(route: Pick<Recorded, 'open' | 'signedWith'>, by: string): Auth {
   if (route.signedWith !== undefined) return { kind: 'signature', connection: route.signedWith }
   if (route.open) return { kind: 'none' }
+  if (by === 'user' || by === 'client') return { kind: by }
   return by.startsWith('api-key:') ? { kind: 'api-key', scope: by.slice(8) } : { kind: 'api-key' }
 }
 

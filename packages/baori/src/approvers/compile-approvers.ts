@@ -63,18 +63,37 @@ function checkId({ identity, connection, id }: Given, channel: string): string {
   )
 }
 
+/** A subject at an issuer: the issuer's own id for the person, never an email. */
+function usersOf(identity: string, users: unknown): Record<string, string> {
+  const given = Object.entries((users ?? {}) as Record<string, unknown>)
+  for (const [issuer, subject] of given) {
+    const fits = typeof subject === 'string' && subject !== '' && subject.length <= 255
+    if (!NAME.test(issuer) || !fits || subject.includes('@')) {
+      throw badApprover(
+        identity,
+        `gives the issuer ${issuer} the subject ${JSON.stringify(subject)}, which is not a subject. ` +
+          "Copy the person's sub from the issuer, never an email",
+      )
+    }
+  }
+  return Object.fromEntries(given.sort(([a], [b]) => (a < b ? -1 : 1))) as Record<string, string>
+}
+
 function personOf(sources: ApproverSources, identity: string, spec: ApproverSpec): Person {
   if (!NAME.test(identity)) {
     throw badApprover(identity, 'is not an identity name. Name it in kebab-case, like support-lead')
   }
-  const { roles = [], ...named } = spec
+  const { roles = [], users, ...named } = spec
+  const people = usersOf(identity, users)
   const channels = Object.entries(named)
     .sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
     .map(([connection, id]) => [
       connection,
       checkId({ identity, connection, id }, channelOf(sources, identity, connection)),
     ])
-  return { roles: [...roles], channels: Object.fromEntries(channels) as Record<string, string> }
+  const channelIds = Object.fromEntries(channels) as Record<string, string>
+  if (Object.keys(people).length === 0) return { roles: [...roles], channels: channelIds }
+  return { roles: [...roles], channels: channelIds, users: people }
 }
 
 function checkUnique(people: readonly [string, Person][]): void {
