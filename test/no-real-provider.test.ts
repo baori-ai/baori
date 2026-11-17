@@ -55,6 +55,7 @@ const connectorFolders = [
   'packages/connector-woocommerce',
   'packages/connector-mollie',
   'packages/connector-twilio',
+  'packages/connector-telegram',
   'packages/connector-whatsapp',
 ]
 const REACHES = /\bfetch\s*\(|XMLHttpRequest|WebSocket|process\.env|\bimport\s*\(/
