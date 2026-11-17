@@ -187,8 +187,8 @@ func setEntries(routes *entries.Source, table *entries.Table, s serving) {
 		}
 	}
 	if len(named) > 0 {
-		s.logger.Warn("a hubspot-v3 or twilio route is signed over the listening address, as no --console is set: set --console "+
-			"to the public address the deliveries are sent to", slog.String("routes", strings.Join(named, ", ")))
+		s.logger.Warn("a hubspot-v3 or twilio route is signed over the listening address, as no --console is set: "+
+			"set --console to the public address the deliveries are sent to", slog.String("routes", strings.Join(named, ", ")))
 	}
 }
 

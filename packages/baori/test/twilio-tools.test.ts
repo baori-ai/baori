@@ -10,7 +10,7 @@ import {
   accountInput,
   accountSettings,
   requireAccount,
-} from '../src/connectors/package/package-account.js'
+} from '../src/connectors/package/package-allow.js'
 import { toolsOfPackage } from '../src/connectors/package/package-tools.js'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')

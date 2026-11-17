@@ -3,29 +3,25 @@ import { test } from 'node:test'
 
 import { connectorSuite } from 'baori/connector'
 
-import {
-  assertFakeOffline,
-  assertSuiteHolds,
-  connectorPackage,
-} from '../../../test/connectors/package-support.js'
+import * as support from '../../../test/connectors/package-support.js'
 import fake from '../fake.js'
 import { connector } from '../index.js'
 
-const { folder, operationOf, spec } = connectorPackage(import.meta.dirname)
+const { folder, operationOf, spec } = support.connectorPackage(import.meta.dirname)
 
 connectorSuite(folder)
+
+const parameter = (id, name) => operationOf(id).parameters.find((one) => one.name === name)
 
 const callsOf = ([path, item]) =>
   Object.keys(item).map((method) => `${method.toUpperCase()} ${path}`)
 
-const parameter = (id, name) => operationOf(id).parameters.find((one) => one.name === name)
-
 void test('AC-18: the connector suite passes on @baori/connector-twilio and fails on a broken package', async () => {
-  await assertSuiteHolds(folder, connector)
+  await support.assertSuiteHolds(folder, connector)
 })
 
 void test('AC-40: every tool answers on the fake with fetch refusing, so Play needs no key', async () => {
-  await assertFakeOffline(folder, connector, {
+  await support.assertFakeOffline(folder, connector, {
     ...fake,
     'send-sms': () =>
       fake['send-sms']({ To: '+14017122661', From: '+15558675310', Body: 'On its way.' }),
