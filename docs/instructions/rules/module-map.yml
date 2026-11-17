@@ -205,6 +205,7 @@ modules:
       - packages/connector-woocommerce
       - packages/connector-mollie
       - packages/connector-twilio
+      - packages/connector-whatsapp
     evidence: {}
     features:
       - name: Zendesk tickets
@@ -270,6 +271,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-twilio
+      - name: WhatsApp
+        slug: whatsapp
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-whatsapp
       - name: Jira
         slug: jira
         auto_update_feature_name: false
