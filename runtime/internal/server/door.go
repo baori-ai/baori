@@ -118,9 +118,9 @@ func (s *Server) writeStartError(w http.ResponseWriter, r *http.Request, err err
 	writeSentence(w, http.StatusUnprocessableEntity, door.InputRefused(problem))
 }
 
-// webhook serves POST /webhooks/<source>: the raw body is read once, the door verifies and counts it, and a verified
-// delivery with a new id starts its run as webhook:<source>, answered 202 once the run is accepted. A path with a
-// route subscribed to events with .on starts a run per event instead.
+// webhook serves POST /webhooks/<source>: the raw body is read once, the door verifies and counts it, reads the item
+// a hint notice names, and a verified delivery with a new id starts its run as webhook:<source>, answered 202 once
+// the run is accepted. A path with a route subscribed to events with .on starts a run per event instead.
 func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
 	routes := s.options.Entries.Table().Webhooks(r.URL.Path)
 	if len(routes) == 0 || routes[0].Signing == nil {
@@ -136,9 +136,11 @@ func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
 	if !read {
 		return
 	}
-	got := s.options.Door.Receive(door.Delivery{
-		Route: route, Header: r.Header, Body: body, Now: s.now(), Env: s.options.Env, Request: r,
-	})
+	delivery := door.Delivery{Route: route, Header: r.Header, Body: body, Now: s.now(), Env: s.options.Env, Request: r}
+	got := s.options.Door.Receive(delivery)
+	if got.Passed() && got.DeliveryID != "" {
+		got = s.options.Door.Confirm(r.Context(), delivery, got)
+	}
 	if !got.Passed() {
 		s.refuseDelivery(w, route, got)
 		return

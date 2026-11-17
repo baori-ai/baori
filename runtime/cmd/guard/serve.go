@@ -159,9 +159,10 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	memoryStore := storeOf(s)
 	hub, tools := events.NewHub(), loadTools(s)
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
+	live := connectorOf(ctx, s, table, tools)
 	e := engine.New(engine.Options{
 		Store: memoryStore, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
-		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: connectorOf(ctx, s, table, tools),
+		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 	})
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
@@ -177,7 +178,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	}
 	api := server.New(server.Options{
 		Entries: routes, Clock: s.clock, Env: s.env,
-		Door:   doorOf(s, memoryStore),
+		Door:   doorOf(s, memoryStore, hintFetcher(live, tools)),
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.allowRemote,
 		View: viewOf(s.options.view), Mode: s.options.mode, Samples: samplesOf(s.options.samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
@@ -195,9 +196,9 @@ func storeOf(s serving) store.Store {
 	return s.kept.Store
 }
 
-func doorOf(s serving, held store.Store) *door.Door {
+func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {
 	live, public, limiter := s.options.mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
-	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public}
+	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public, Fetch: fetch}
 }
 
 // refuseOpenRemote refuses --allow-remote while an open route is held, since a proxy makes outside callers look local.

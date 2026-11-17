@@ -47,13 +47,15 @@ func (v Verdict) RetrySeconds() int {
 }
 
 // Door holds the keys, the limiter, the repeat records, whether the guard runs live, where the dev key is refused,
-// and the guard's public address, which a scheme signing the address reads the delivery's address from.
+// the guard's public address, which a scheme signing the address reads the delivery's address from, and how a hint
+// notice's item is read. A nil Fetch reads none, so a hint notice is keyed on its id alone, as on fakes.
 type Door struct {
 	Keys    *keys.Store
 	Limiter *Limiter
 	Repeats *Repeats
 	Live    bool
 	Public  string
+	Fetch   Fetcher
 }
 
 func refused(status int, sentence string) Verdict {
