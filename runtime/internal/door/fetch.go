@@ -16,8 +16,9 @@ const FetchFailed = "The item this notice names could not be read from its sende
 // FetchTimeout bounds the guard's read of the item a hint notice names.
 const FetchTimeout = 10 * time.Second
 
-// HintLimit is how many hint notices of one connection the guard reads an item for, when the route states no limit.
-var HintLimit = entries.RateLimit{Count: 60, Per: "min"}
+// HintPerMinute is how many hint notices of one connection the guard reads an item for in a minute, when the route
+// states no limit.
+const HintPerMinute = 60
 
 // Fetcher reads the item a hint notice names with its route's fetch tool, given the input the notice carries.
 type Fetcher func(ctx context.Context, route entries.Route, input any) (any, error)
@@ -50,9 +51,9 @@ func (d *Door) Confirm(ctx context.Context, delivery Delivery, got Received) Rec
 	return got
 }
 
-// hintOverLimit spends a token of the connection's hint bucket: the route's own limit, or HintLimit.
+// hintOverLimit spends a token of the connection's hint bucket: the route's own limit, or HintPerMinute.
 func (d *Door) hintOverLimit(route entries.Route, now time.Time) (Received, bool) {
-	limit := HintLimit
+	limit := entries.RateLimit{Count: HintPerMinute, Per: "min"}
 	if route.RateLimit != nil {
 		limit = *route.RateLimit
 	}

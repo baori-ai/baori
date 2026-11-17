@@ -169,9 +169,13 @@ func verified(delivery Delivery) Received {
 	if id == "" {
 		return turnedAway(http.StatusBadRequest, NoDeliveryID, "no delivery id")
 	}
-	got := Received{DeliveryID: id, Input: input}
-	if composite(signed.DeliveryID) {
-		got.keyed = []byte(id)
+	return keyedBy(signed.DeliveryID, Received{DeliveryID: id, Input: input})
+}
+
+// keyedBy has a delivery whose id is built from a body field and a header compared by that id, not its raw body.
+func keyedBy(at entries.DeliveryID, got Received) Received {
+	if composite(at) {
+		got.keyed = []byte(got.DeliveryID)
 	}
 	return got
 }

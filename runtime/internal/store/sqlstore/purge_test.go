@@ -2,6 +2,7 @@ package sqlstore_test
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -32,11 +33,19 @@ func TestAC14RepeatRecordsPastTheirWindowArePurgedByTheIndexedExpiry(t *testing.
 	}
 	raw := rawOver(t, path)
 	var left int
-	if err := raw.QueryRow(`SELECT count(*) FROM repeats`).Scan(&left); err != nil || left != 1 {
+	if err := raw.QueryRowContext(t.Context(), `SELECT count(*) FROM repeats`).Scan(&left); err != nil || left != 1 {
 		t.Fatalf("after the purge %d repeat records are left (%v), want the live one", left, err)
 	}
-	rows, err := raw.Query(`EXPLAIN QUERY PLAN SELECT ord FROM repeats WHERE expires <= ? ORDER BY expires LIMIT ?`,
-		now.UnixNano(), 100)
+	if plan := purgePlan(t, raw, now); !strings.Contains(plan, "repeats_expires") {
+		t.Fatalf("the purge does not read the expiry index: %s", plan)
+	}
+}
+
+// purgePlan is SQLite's query plan of the purge's read of expired records.
+func purgePlan(t *testing.T, raw *sql.DB, now time.Time) string {
+	t.Helper()
+	rows, err := raw.QueryContext(t.Context(),
+		`EXPLAIN QUERY PLAN SELECT ord FROM repeats WHERE expires <= ? ORDER BY expires LIMIT ?`, now.UnixNano(), 100)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +59,5 @@ func TestAC14RepeatRecordsPastTheirWindowArePurgedByTheIndexedExpiry(t *testing.
 		}
 		plan = append(plan, detail)
 	}
-	if !strings.Contains(strings.Join(plan, " "), "repeats_expires") {
-		t.Fatalf("the purge does not read the expiry index: %v", plan)
-	}
+	return strings.Join(plan, " ")
 }

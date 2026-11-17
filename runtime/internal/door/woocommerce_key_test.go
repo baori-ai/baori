@@ -14,8 +14,10 @@ const wooModified = `"date_modified_gmt":"2026-11-17T09:00:00"`
 
 // wooKeyed is the WooCommerce route as the package now declares it: keyed on the resource id, the topic and
 // date_modified_gmt, for the delivery and for each event.
-var wooKeyed = strings.ReplaceAll(wooRoute, `{"header":"X-WC-Webhook-Delivery-ID"}`,
-	`{"field":"id","header":"X-WC-Webhook-Topic","with":"date_modified_gmt"}`)
+func wooKeyed() string {
+	return strings.ReplaceAll(wooRoute, `{"header":"X-WC-Webhook-Delivery-ID"}`,
+		`{"field":"id","header":"X-WC-Webhook-Topic","with":"date_modified_gmt"}`)
+}
 
 func wooOrderOf(id, status string, modified bool) string {
 	body := `{"id":` + id + `,"status":"` + status + `","date_modified":"2026-11-17T10:00:00"`
@@ -29,7 +31,7 @@ func keyedWoo(t *testing.T, body, topic string) door.Delivery {
 	t.Helper()
 	sent := wooSent{body: body, signature: wooSigned(body, wooSignWith), topic: topic, delivery: wooDelivery}
 	delivery := sent.delivered(t)
-	table, err := entries.Parse([]byte(wooKeyed))
+	table, err := entries.Parse([]byte(wooKeyed()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +56,7 @@ func TestTD01M7MG1TA2AC15TwoOrdersInOneSecondSharingADeliveryIDAreTwoKeys(t *tes
 	if first.Key != "727:order.created:2026-11-17T09:00:00" || second.Key == first.Key {
 		t.Fatalf("two orders in one second are keyed %q and %q", first.Key, second.Key)
 	}
-	table, _ := entries.Parse([]byte(wooKeyed))
+	table, _ := entries.Parse([]byte(wooKeyed()))
 	plan := newDoor(t, false).ReceiveEvents(keyedWoo(t, wooOrderOf("728", "processing", true), "order.created"),
 		table.Routes)
 	if len(plan.Runs) != 1 || plan.Runs[0].ID != "728:order.created:2026-11-17T09:00:00" {
