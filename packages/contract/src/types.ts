@@ -1028,14 +1028,18 @@ export interface RunStarted {
   threadId: string
 }
 /**
- * Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, or the dev key in fakes mode. Never the key itself.
+ * Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, the dev key in fakes mode, a person signed in through an issuer config/signin.ts lists (user), or an OAuth client carrying its person (client). Never the key or a token itself.
  */
 export interface Actor {
-  kind: 'api-key' | 'system' | 'none' | 'dev'
+  kind: 'api-key' | 'system' | 'none' | 'dev' | 'user' | 'client'
   /**
-   * The key name, or schedule:<agent> for the scheduler.
+   * The key name, schedule:<agent> for the scheduler, or for a user or client the issuer's configured name and the subject joined by #, never an email.
    */
   name?: string
+  /**
+   * For a client, the OAuth client id the token names in client_id or azp.
+   */
+  client?: string
 }
 export interface RunFinished {
   type: 'RUN_FINISHED'
@@ -1224,9 +1228,9 @@ export interface Route {
 }
 export interface Auth {
   /**
-   * Who may call: a caller with a key, anyone on this machine for a public route, or a sender whose signature verifies under a connection.
+   * Who may call: a caller with a key, anyone on this machine for a public route, a sender whose signature verifies under a connection, a person whose token an issuer config/signin.ts lists for the route's group signs (user), or an OAuth client whose access token for the guard's resource address carries its person (client).
    */
-  kind: 'api-key' | 'none' | 'signature'
+  kind: 'api-key' | 'none' | 'signature' | 'user' | 'client'
   /**
    * The group a key's <group>:* permission names, from by: 'api-key:<group>'.
    */
@@ -2909,7 +2913,7 @@ export interface Approvers {
   }
 }
 /**
- * One approver: the roles they answer for and their user id in each channel connection.
+ * One approver: the roles they answer for, their user id in each channel connection, and their subject at each sign-in issuer.
  */
 export interface Person {
   /**
@@ -2920,6 +2924,12 @@ export interface Person {
    * Per connection name, the person's user id in that channel: for Slack, U or W then capitals and digits; for Teams, the Microsoft directory object id, a lowercase GUID.
    */
   channels: {
+    [k: string]: string
+  }
+  /**
+   * Per issuer config/signin.ts names, the person's subject at that issuer: a signed-in person is user:<issuer>#<subject>, matched exactly, never by email. Two people sharing an email under another issuer or subject never share a role.
+   */
+  users?: {
     [k: string]: string
   }
 }
@@ -2936,6 +2946,78 @@ export interface StoreChoice {
    * The name of a connection in config/connections.ts whose driver is postgres.
    */
   connection: string
+}
+
+export type Name = string
+/**
+ * The name of an env key the guard reads the value from.
+ */
+export interface SignInConfig {
+  /**
+   * Sign-in format version.
+   */
+  format: 1
+  /**
+   * Each trusted issuer by its name, the name approvers.json maps a subject under.
+   */
+  issuers: {
+    [k: string]: Issuer
+  }
+  console?: Console
+}
+/**
+ * One issuer: where its tokens say they come from, where its keys are published, the audience a user token names, the claim naming the person, the kinds it signs, the entry groups it may serve and its re-confirmation window.
+ */
+export interface Issuer {
+  /**
+   * The env key holding the exact iss value.
+   */
+  issuer: string
+  /**
+   * The env key holding the https address of the key set.
+   */
+  jwks: string
+  /**
+   * The env key holding the aud a user token must name. A client token names the guard's resource address instead.
+   */
+  audience?: string
+  /**
+   * The claim that names the person, sub when absent.
+   */
+  person?: string
+  /**
+   * The caller kinds the issuer signs for: user, client or both.
+   *
+   * @minItems 1
+   */
+  kinds: ['user' | 'client', ...('user' | 'client')[]]
+  /**
+   * The entry groups, by prefix, whose user or client routes take this issuer's tokens. A token is refused at any other.
+   */
+  entries: Name[]
+  /**
+   * How many seconds a sign-in counts as fresh for a high-risk answer, overriding the default.
+   */
+  reconfirm?: number
+}
+/**
+ * The console's own sign-in: OpenID Connect authorization code with PKCE against one listed user issuer.
+ */
+export interface Console {
+  /**
+   * The name of a listed issuer that signs user tokens.
+   */
+  issuer: string
+  clientId: EnvKey
+  clientSecret?: EnvKey
+  /**
+   * The name of an env key the guard reads the value from.
+   */
+  authorize: string
+  /**
+   * The name of an env key the guard reads the value from.
+   */
+  token: string
 }
 
 /**

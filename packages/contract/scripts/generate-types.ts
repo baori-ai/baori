@@ -87,6 +87,7 @@ const connector = await one('connector.json', 'ConnectorMetadata')
 const verified = await one('verified.json', 'VerifiedPackages')
 const approvers = await one('approvers.json', 'Approvers')
 const storeChoice = await one('store.json', 'StoreChoice')
+const signIn = await one('signin.json', 'SignInConfig')
 const memoryWire = await one('memory-driver.json', 'MemoryWire')
 const passage = await one('passage.json', 'Passage')
 const knowledgeWire = await one('knowledge-driver.json', 'KnowledgeWire')
@@ -135,6 +136,8 @@ const text =
   dedupe(approvers) +
   '\n' +
   dedupe(storeChoice) +
+  '\n' +
+  dedupe(signIn) +
   '\n' +
   dedupe(memoryWire) +
   '\n' +

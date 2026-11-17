@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "issuers": {
+    "shop": {
+      "issuer": "SHOP_ISSUER",
+      "jwks": "SHOP_JWKS_URL",
+      "audience": "SHOP_AUDIENCE",
+      "kinds": ["user", "client"],
+      "entries": ["desk", "portal"],
+      "reconfirm": 300
+    },
+    "partner": {
+      "issuer": "PARTNER_ISSUER",
+      "jwks": "PARTNER_JWKS_URL",
+      "person": "uid",
+      "kinds": ["user"],
+      "entries": []
+    }
+  },
+  "console": {
+    "issuer": "shop",
+    "clientId": "CONSOLE_CLIENT_ID",
+    "clientSecret": "CONSOLE_CLIENT_SECRET",
+    "authorize": "SHOP_AUTHORIZE_URL",
+    "token": "SHOP_TOKEN_URL"
+  }
+}
