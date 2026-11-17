@@ -2297,6 +2297,27 @@ export type ConnectorMetadata = {
  */
 export type Scope = string
 /**
+ * How the vendor is told where to send the webhook and which events, as read on the vendor's own page on the date checked: through its API with the connection's existing credential, or by hand, when doctor prints the exact address and events to paste.
+ */
+export type WebhookRegistration = {
+  /**
+   * The date the vendor's page was read.
+   */
+  checked: string
+  /**
+   * The vendor's own page the finding was read on.
+   */
+  source: string
+  api?: RegistrationApi
+  /**
+   * Why the guard cannot register it with the connection's existing credential, and where the operator pastes the address and events instead.
+   */
+  manual?: string
+} & WebhookRegistration1
+export type WebhookRegistration1 = {
+  [k: string]: unknown
+}
+/**
  * The name of one field of an output.
  */
 export type FieldName = string
@@ -2444,6 +2465,7 @@ export interface Webhook {
    * For the ed25519 scheme: the vendor's published Ed25519 public key, PEM or the base64 of its DER form, used when the env key secret names holds no value. A public key, never a secret.
    */
   publicKey?: string
+  registration?: WebhookRegistration
   /**
    * False when the vendor signs the raw body only, with no timestamp, so a repeat is refused by its delivery id alone. Left out, true.
    */
@@ -2523,6 +2545,53 @@ export interface ConnectorEvents {
 }
 /**
  * Where an event names its type: a top-level field or a header, then an action field joined with a dot when one is named, with a prefix the vendor puts before every type taken off.
+ */
+export interface RegistrationApi {
+  /**
+   * The vendor API's address; its host is one of the package's hosts.
+   */
+  server: string
+  list: RegistrationCall
+  create: RegistrationCall
+  update: RegistrationCall
+  /**
+   * The field of the list answer that holds the registrations. Left out, the answer is the list.
+   */
+  items?: string
+  /**
+   * How a registration's fields are sent: a JSON object whose dotted names nest, or a form whose list field repeats with [] after its name.
+   */
+  encoding: 'json' | 'form'
+  /**
+   * The field of a registration that holds the address the vendor sends to.
+   */
+  address: string
+  /**
+   * The field of a registration that lists its events, sent as the build's subscribed event names.
+   */
+  events: string
+  /**
+   * The field of a registration that holds its id.
+   */
+  id: string
+  /**
+   * The field of the create answer that holds a signing secret the vendor issues, kept in the env file under the webhook's secret key.
+   */
+  secret?: string
+  /**
+   * The scope or permission the vendor's page says these calls need, named when the vendor refuses one.
+   */
+  scope: string
+}
+/**
+ * One call of the vendor's webhook API: its method, and its path under the server, where {id} stands for the registration's id.
+ */
+export interface RegistrationCall {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH'
+  path: string
+}
+/**
+ * The approval channel the package carries: the guard's channel driver id, and the token scopes posting and updating a card needs. A package declaring it also declares webhook signing, since every answer arrives signed.
  */
 export interface Approvals {
   /**

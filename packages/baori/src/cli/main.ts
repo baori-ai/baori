@@ -11,6 +11,7 @@ import { devCommand } from './dev-command.js'
 import { doctorCommand } from './doctor/doctor-command.js'
 import { guardSignIns } from './doctor/doctor-signins.js'
 import { guardStore } from './doctor/doctor-store.js'
+import { guardWebhooks } from './doctor/doctor-webhooks.js'
 import { builtGuardTools } from './doctor/doctor-tools.js'
 import { entriesListCommand } from './entries-list-command.js'
 import { explainCommand } from './explain-command.js'
@@ -56,6 +57,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
           readStore: guardStore,
           readTools: builtGuardTools,
           readSignIns: guardSignIns,
+          readWebhooks: guardWebhooks,
         },
         io,
       ),
