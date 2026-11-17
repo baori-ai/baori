@@ -8,10 +8,11 @@ import {
   assertSuiteHolds,
   connectorPackage,
 } from '../../../test/connectors/package-support.js'
-import { connector } from '../index.js'
 import fake from '../fake.js'
+import { connector } from '../index.js'
 
 const { folder, operationOf, spec } = connectorPackage(import.meta.dirname)
+
 connectorSuite(folder)
 
 const callsOf = ([path, item]) =>

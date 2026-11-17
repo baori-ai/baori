@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { URLSearchParams } from 'node:url'
 
 import fake, { notice } from '../fake.js'
 
@@ -62,7 +61,10 @@ void test('AC-47: a refund is queued for a stated amount up to what remains, and
 })
 
 void test('AC-20: the sample notice is a form naming only the payment id the fake reads', () => {
-  const fields = new URLSearchParams(notice)
-  assert.deepEqual([...fields.keys()], ['id'])
-  assert.equal(fake['get-payment']({ id: fields.get('id') }).id, PAID)
+  const fields = notice.split('&').map((pair) => pair.split('='))
+  assert.deepEqual(
+    fields.map(([name]) => name),
+    ['id'],
+  )
+  assert.equal(fake['get-payment']({ id: fields[0][1] }).id, PAID)
 })

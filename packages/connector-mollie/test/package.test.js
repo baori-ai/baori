@@ -10,9 +10,9 @@ import {
 } from '../../../test/connectors/package-support.js'
 import { connector } from '../index.js'
 
-const { folder, spec, readme, operationOf } = connectorPackage(import.meta.dirname)
+const { folder, operationOf, readme, spec } = connectorPackage(import.meta.dirname)
 
-const named = (operation) => [
+const namedIn = (operation) => [
   ...inputOf(operation),
   ...Object.values(operation.responses).flatMap(({ content }) =>
     fieldsOf(content['application/json'].schema),
@@ -57,7 +57,7 @@ void test('AC-47: four reads and one refund write, each with its narrowest scope
 })
 
 void test('AC-41: every field has a data class, and names, emails, payer details and descriptions are personal', () => {
-  assertFieldsClassed(connector, operationOf, named)
+  assertFieldsClassed(connector, operationOf, namedIn)
   const payment = connector.tools['get-payment'].fields
   for (const field of ['description', 'details', 'countryCode', 'locale']) {
     assert.equal(payment[field], 'personal', field)

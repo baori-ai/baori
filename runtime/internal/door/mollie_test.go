@@ -56,7 +56,7 @@ func TestAC20AMollieFormNoticeCarriesOnlyItsPaymentIDIntoTheRun(t *testing.T) {
 
 func TestAC23AMollieFormNoticeWithNoOneIDIsRefused(t *testing.T) {
 	for name, body := range map[string]string{
-		"missing": "status=paid",
+		"absent":  "status=paid",
 		"empty":   "id=",
 		"twice":   "id=tr_1&id=tr_2",
 		"nothing": "",
