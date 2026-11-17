@@ -408,6 +408,40 @@
       }
     },
     {
+      "name": "@baori/connector-mailchimp",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:3db5b3c8305f14a516184a8ecc0fc42e6c9d94746befb67dd8fc437caccb3b4d",
+      "suite": 3,
+      "result": "pass",
+      "hosts": [],
+      "scopes": ["read", "write"],
+      "tools": {
+        "get-list": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "get-member": {
+          "access": "read",
+          "scopes": ["read"]
+        },
+        "upsert-member": {
+          "access": "write",
+          "scopes": ["write"]
+        },
+        "tag-member": {
+          "access": "write",
+          "scopes": ["write"]
+        },
+        "list-campaigns": {
+          "access": "read",
+          "scopes": ["read"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-microsoft-365",
       "version": "0.1.0",
       "source": {

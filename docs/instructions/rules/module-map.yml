@@ -195,6 +195,7 @@ modules:
       - packages/connector-perspective
       - packages/connector-jira
       - packages/connector-linear
+      - packages/connector-mailchimp
       - packages/connector-microsoft-365
       - packages/connector-confluence
       - packages/connector-google-workspace
@@ -300,6 +301,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-linear
+      - name: Mailchimp
+        slug: mailchimp
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-mailchimp
       - name: Microsoft 365
         slug: microsoft-365
         auto_update_feature_name: false
