@@ -32,7 +32,6 @@ const UNJUDGED_BY_AXE = 'svg.diagram'
 
 type Kind = 'violations' | 'incomplete'
 type Run = (on: Document, options: object) => Promise<Record<Kind, Violation[]>>
-
 type Found = Promise<readonly Violation[]>
 
 export const axeViolations = async (page: Page, kind: Kind = 'violations'): Found => {
@@ -40,6 +39,8 @@ export const axeViolations = async (page: Page, kind: Kind = 'violations'): Foun
   return page.evaluate(
     async ({ runOnly, unjudged, wanted }) => {
       const { axe } = globalThis as unknown as { axe: { run: Run } }
+      const moving = document.getAnimations().filter((one) => one instanceof CSSTransition)
+      await Promise.allSettled(moving.map(({ finished }) => finished))
       const veil = document.createElement('style')
       veil.textContent = `${unjudged} { display: none !important; }`
       if (wanted === 'incomplete') document.head.append(veil)
@@ -147,9 +148,8 @@ export const shootFrames = async (page: Page, shots: string, name: string): Prom
       await measured(page, path)
       for (const colorScheme of THEMES) {
         await page.emulateMedia({ colorScheme })
-        await page.screenshot({
-          path: join(shots, `${colorScheme}-${name}-${String(width)}-${panel}.png`),
-        })
+        const file = `${colorScheme}-${name}-${String(width)}-${panel}.png`
+        await page.screenshot({ path: join(shots, file) })
       }
     }
     await page.locator(`[data-step="${path}"]`).click({ force: true })
