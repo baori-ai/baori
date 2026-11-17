@@ -1,0 +1,210 @@
+{
+  "name": "@baori/connector-microsoft-365",
+  "version": "0.1.0",
+  "description": "The Microsoft 365 connector for Baori: Outlook mail search, read and send, and Outlook calendar list and create, over Microsoft Graph v1.0 on each end user's own Microsoft sign-in, with its scopes, its hosts and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "microsoft-365",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "MICROSOFT_365_CLIENT_ID",
+      "MICROSOFT_365_CLIENT_SECRET"
+    ],
+    "hosts": [
+      "graph.microsoft.com",
+      "login.microsoftonline.com"
+    ],
+    "scopes": [
+      "calendars.read",
+      "calendars.readwrite",
+      "mail.read",
+      "mail.send"
+    ],
+    "version": "graph-v1.0",
+    "encoding": "json",
+    "signIn": {
+      "kind": "person",
+      "authorize": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+      "token": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+      "scopes": [
+        "offline_access",
+        "Mail.Read",
+        "Mail.Send",
+        "Calendars.Read",
+        "Calendars.ReadWrite"
+      ],
+      "grantedScope": "entra",
+      "endUser": true
+    },
+    "tools": {
+      "search-messages": {
+        "operation": "searchMessages",
+        "access": "read",
+        "scopes": [
+          "mail.read"
+        ],
+        "compose": {
+          "param": "$search",
+          "quoted": true,
+          "terms": {
+            "from": "from:",
+            "subject": "subject:",
+            "after": "received>",
+            "before": "received<"
+          }
+        },
+        "fields": {
+          "address": "personal",
+          "after": "internal",
+          "before": "internal",
+          "bodyPreview": "personal",
+          "conversationId": "internal",
+          "emailAddress": "personal",
+          "from": "personal",
+          "id": "internal",
+          "isRead": "internal",
+          "name": "personal",
+          "receivedDateTime": "internal",
+          "subject": "personal",
+          "value": "personal"
+        }
+      },
+      "read-message": {
+        "operation": "readMessage",
+        "access": "read",
+        "scopes": [
+          "mail.read"
+        ],
+        "fields": {
+          "address": "personal",
+          "body": "personal",
+          "ccRecipients": "personal",
+          "content": "personal",
+          "contentType": "internal",
+          "conversationId": "internal",
+          "emailAddress": "personal",
+          "from": "personal",
+          "id": "internal",
+          "name": "personal",
+          "receivedDateTime": "internal",
+          "subject": "personal",
+          "toRecipients": "personal"
+        }
+      },
+      "send-message": {
+        "operation": "sendMessage",
+        "access": "write",
+        "scopes": [
+          "mail.send"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "address": "personal",
+          "body": "personal",
+          "ccRecipients": "personal",
+          "content": "personal",
+          "contentType": "internal",
+          "emailAddress": "personal",
+          "message": "personal",
+          "subject": "personal",
+          "toRecipients": "personal"
+        }
+      },
+      "list-events": {
+        "operation": "listEvents",
+        "access": "read",
+        "scopes": [
+          "calendars.read"
+        ],
+        "fields": {
+          "address": "personal",
+          "attendees": "personal",
+          "bodyPreview": "personal",
+          "dateTime": "internal",
+          "emailAddress": "personal",
+          "end": "internal",
+          "endDateTime": "internal",
+          "id": "internal",
+          "isCancelled": "internal",
+          "name": "personal",
+          "response": "internal",
+          "start": "internal",
+          "startDateTime": "internal",
+          "status": "internal",
+          "subject": "personal",
+          "timeZone": "internal",
+          "value": "personal",
+          "webLink": "personal"
+        }
+      },
+      "create-event": {
+        "operation": "createEvent",
+        "access": "write",
+        "scopes": [
+          "calendars.readwrite"
+        ],
+        "idempotency": {
+          "accepted": true,
+          "field": "transactionId"
+        },
+        "fields": {
+          "address": "personal",
+          "attendees": "personal",
+          "body": "personal",
+          "content": "personal",
+          "contentType": "internal",
+          "dateTime": "internal",
+          "emailAddress": "personal",
+          "end": "internal",
+          "id": "internal",
+          "name": "personal",
+          "response": "internal",
+          "start": "internal",
+          "status": "internal",
+          "subject": "personal",
+          "timeZone": "internal",
+          "transactionId": "internal",
+          "type": "internal",
+          "webLink": "personal"
+        }
+      }
+    }
+  }
+}

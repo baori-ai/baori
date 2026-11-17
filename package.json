@@ -21,6 +21,7 @@
     "packages/connector-intercom",
     "packages/connector-jira",
     "packages/connector-linear",
+    "packages/connector-microsoft-365",
     "packages/connector-notion",
     "packages/connector-perspective",
     "packages/connector-postgres",
