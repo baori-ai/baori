@@ -1,7 +1,6 @@
 package door
 
 import (
-	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -139,9 +138,9 @@ func (p *Plan) route(event Event, routes []entries.Route, now time.Time) {
 // More than MaxEvents is refused whole, an event from another account refuses the delivery, an event with no id
 // refuses it as a plain delivery with no id is, and an id seen twice counts once.
 func split(delivery Delivery, spec *entries.Events) ([]Event, Received) {
-	var input any
-	if err := json.Unmarshal(delivery.Body, &input); err != nil {
-		return nil, turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON")
+	input, refusal := bodyOf(delivery)
+	if !refusal.Passed() {
+		return nil, refusal
 	}
 	items, isList := input.([]any)
 	if !isList {
@@ -182,8 +181,14 @@ func eventOf(delivery Delivery, spec *entries.Events, body map[string]any) Event
 }
 
 // typeOf is an event's declared type: its field or header with the vendor's prefix taken off, then its action
-// joined with a dot when the delivery names one.
+// joined with a dot when the delivery names one. A type named for a present or absent field is that name.
 func typeOf(header http.Header, at entries.EventType, body map[string]any) string {
+	if at.Present != "" || at.Absent != "" {
+		if idOf(body[at.Field]) != "" {
+			return at.Present
+		}
+		return at.Absent
+	}
 	name := header.Get(at.Header)
 	if at.Field != "" {
 		name = idOf(body[at.Field])

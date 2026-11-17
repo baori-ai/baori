@@ -12,6 +12,7 @@ const SCHEMES = [
   'teams',
   'ed25519',
   'hint',
+  'twilio',
 ]
 
 interface Declared {

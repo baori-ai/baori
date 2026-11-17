@@ -93,6 +93,11 @@
       "pattern": "^\\.([a-z0-9][a-z0-9.-]*)?$",
       "description": "The ending of the one host each connection names in its site setting, such as .sharepoint.com, for a far side that serves each customer from their own host. A lone dot names no fixed ending: each connection names its whole host, such as shop.example.com, for a vendor each customer runs on their own server, and the fence lets only a public address of it be reached. The named host joins the connection's hosts."
     },
+    "accountField": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "The input field, such as a path parameter, that names the vendor account a call reaches, for a far side whose every path names it, such as Twilio's Account SID. Each connection names its own account in its account setting, and the build fixes the field of every tool to it, so no call reaches another account."
+    },
     "suite": {
       "type": "integer",
       "minimum": 1,
@@ -522,7 +527,8 @@
             "github",
             "teams",
             "ed25519",
-            "hint"
+            "hint",
+            "twilio"
           ]
         },
         "secret": {
@@ -678,6 +684,18 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 64
+        },
+        "present": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*([./:][A-Za-z][A-Za-z0-9_]*)*$",
+          "maxLength": 96,
+          "description": "The type of every event whose field holds a value, such as Twilio's status callback, which names the status in MessageStatus. Named with absent, the field's value is not the type."
+        },
+        "absent": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*([./:][A-Za-z][A-Za-z0-9_]*)*$",
+          "maxLength": 96,
+          "description": "The type of every event whose field is missing or empty, such as Twilio's incoming message, which names no status."
         }
       }
     },

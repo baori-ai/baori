@@ -171,8 +171,8 @@ func bound(options serveOptions, listener net.Listener) serveOptions {
 	return options
 }
 
-// setEntries routes from a table, and on a live guard with no --console says once which hubspot-v3 routes are
-// signed over the listening address, which a delivery sent to a public address never matches.
+// setEntries routes from a table, and on a live guard with no --console says once which hubspot-v3 or twilio routes
+// are signed over the listening address, which a delivery sent to a public address never matches.
 func setEntries(routes *entries.Source, table *entries.Table, s serving) {
 	routes.Set(table)
 	if s.options.mode != engine.ModeLive || s.options.console != "" {
@@ -180,13 +180,14 @@ func setEntries(routes *entries.Source, table *entries.Table, s serving) {
 	}
 	var named []string
 	for _, route := range table.Routes {
-		hubSpot := route.Signing != nil && route.Signing.Scheme == signing.SchemeHubSpot
-		if hubSpot && !slices.Contains(named, route.Address) {
+		public := route.Signing != nil &&
+			(route.Signing.Scheme == signing.SchemeHubSpot || route.Signing.Scheme == signing.SchemeTwilio)
+		if public && !slices.Contains(named, route.Address) {
 			named = append(named, route.Address)
 		}
 	}
 	if len(named) > 0 {
-		s.logger.Warn("a hubspot-v3 route is signed over the listening address, as no --console is set: set --console "+
+		s.logger.Warn("a hubspot-v3 or twilio route is signed over the listening address, as no --console is set: set --console "+
 			"to the public address the deliveries are sent to", slog.String("routes", strings.Join(named, ", ")))
 	}
 }

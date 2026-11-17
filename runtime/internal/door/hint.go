@@ -5,6 +5,8 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+
+	"github.com/baori-ai/baori/runtime/internal/signing"
 )
 
 // NotForm is the sentence for a hint notice sent as a form whose body cannot be read as one.
@@ -33,24 +35,48 @@ func hinted(delivery Delivery) Received {
 
 // hintFields reads a notice's fields from its form body when its Content-Type names a form, else from its JSON body.
 func hintFields(delivery Delivery) (map[string]any, Received, bool) {
-	if kind, _, err := mime.ParseMediaType(delivery.Header.Get("Content-Type")); err == nil && kind == formType {
-		values, err := url.ParseQuery(string(delivery.Body))
-		if err != nil {
-			return nil, turnedAway(http.StatusUnprocessableEntity, NotForm, "body not a form"), false
-		}
-		fields := map[string]any{}
-		for key, list := range values {
-			if len(list) == 1 {
-				fields[key] = list[0]
-			}
-		}
-		return fields, Received{}, true
+	if isForm(delivery.Header) {
+		return formFields(delivery.Body)
 	}
 	var body any
 	if err := json.Unmarshal(delivery.Body, &body); err != nil {
 		return nil, turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON"), false
 	}
 	fields, _ := body.(map[string]any)
+	return fields, Received{}, true
+}
+
+// bodyOf reads a verified delivery's body: a twilio delivery sent as a form, as Twilio sends its messaging webhooks,
+// as its form fields, and any other as JSON.
+func bodyOf(delivery Delivery) (any, Received) {
+	if delivery.Route.Signing.Scheme == signing.SchemeTwilio && isForm(delivery.Header) {
+		fields, refusal, _ := formFields(delivery.Body)
+		return fields, refusal
+	}
+	var input any
+	if err := json.Unmarshal(delivery.Body, &input); err != nil {
+		return nil, turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON")
+	}
+	return input, Received{}
+}
+
+func isForm(header http.Header) bool {
+	kind, _, err := mime.ParseMediaType(header.Get("Content-Type"))
+	return err == nil && kind == formType
+}
+
+// formFields reads a form body as its fields. A field named more than once is left out, so it carries no id.
+func formFields(body []byte) (map[string]any, Received, bool) {
+	values, err := url.ParseQuery(string(body))
+	if err != nil {
+		return nil, turnedAway(http.StatusUnprocessableEntity, NotForm, "body not a form"), false
+	}
+	fields := map[string]any{}
+	for key, list := range values {
+		if len(list) == 1 {
+			fields[key] = list[0]
+		}
+	}
 	return fields, Received{}, true
 }
 
