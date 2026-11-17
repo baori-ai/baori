@@ -28,7 +28,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/plan"
-	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
@@ -107,24 +106,6 @@ func New(options Options) *Server {
 		options.Env = os.Getenv
 	}
 	return &Server{options: options, waiter: waiterOf(options)}
-}
-
-// waiterOf holds callers that ask to wait for their run, on the hub's signals; with no hub nobody waits.
-func waiterOf(options Options) *entrywait.Waiter {
-	if options.Hub == nil {
-		return nil
-	}
-	var clock entrywait.Clock = scheduler.SystemClock{}
-	if options.Clock != nil {
-		clock = options.Clock
-	}
-	load := func(runID string) (store.Run, error) {
-		run, _, err := options.Store.LoadRun(runID)
-		return run, err
-	}
-	return entrywait.New(entrywait.Options{
-		Cap: options.WaitCap, Limit: options.WaitLimit, Clock: clock, Hub: options.Hub, Load: load,
-	})
 }
 
 // Handler serves the API of design section 4.5.

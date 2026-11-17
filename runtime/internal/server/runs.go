@@ -4,7 +4,10 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/baori-ai/baori/runtime/internal/door"
+	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -65,4 +68,59 @@ func evalsOf(stream []events.Event) []map[string]any {
 		}
 	}
 	return evals
+}
+
+// runIDKey names the run id in an answer that starts a run.
+const runIDKey = "runId"
+
+// mayRead says whether the caller may read a run's output and status. An operator, the dev key and a mapped person
+// read every run; any other caller reads only a run it started itself, of an agent it may run, so a run id alone shows
+// nobody another caller's output.
+func (s *Server) mayRead(who caller, run store.Run) bool {
+	if who.full() || s.mapped(who.verdict.Person) {
+		return true
+	}
+	return s.mayAgent(who, run.Agent) && run.Actor.OrNone() == who.verdict.Actor.OrNone()
+}
+
+// guardRead answers 403 and says false when the caller may not read the run. An unknown run passes, so it reads as
+// not found.
+func (s *Server) guardRead(w http.ResponseWriter, r *http.Request, runID string) bool {
+	run, _, err := s.options.Store.LoadRun(runID)
+	if err != nil || s.mayRead(callerOf(r), run) {
+		return true
+	}
+	s.refuse(w, r, door.Verdict{Status: http.StatusForbidden, Sentence: door.NotForKey, Key: callerOf(r).verdict.Key})
+	return false
+}
+
+// waitFor holds a caller of a way in that sent Prefer: wait until its run finishes, within the cap, and gives the
+// finished run. A webhook never waits: its vendor wants an answer at once.
+func (s *Server) waitFor(r *http.Request, runID string) (store.Run, bool) {
+	if s.waiter == nil || door.IsWebhookPath(r.URL.Path) {
+		return store.Run{}, false
+	}
+	most, asked := s.waiter.Asked(r)
+	if !asked {
+		return store.Run{}, false
+	}
+	return s.waiter.Wait(r.Context(), runID, most)
+}
+
+// waiterOf holds callers that ask to wait for their run, on the hub's signals; with no hub nobody waits.
+func waiterOf(options Options) *entrywait.Waiter {
+	if options.Hub == nil {
+		return nil
+	}
+	var clock entrywait.Clock = scheduler.SystemClock{}
+	if options.Clock != nil {
+		clock = options.Clock
+	}
+	load := func(runID string) (store.Run, error) {
+		run, _, err := options.Store.LoadRun(runID)
+		return run, err
+	}
+	return entrywait.New(entrywait.Options{
+		Cap: options.WaitCap, Limit: options.WaitLimit, Clock: clock, Hub: options.Hub, Load: load,
+	})
 }
