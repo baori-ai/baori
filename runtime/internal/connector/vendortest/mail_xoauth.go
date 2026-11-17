@@ -11,8 +11,10 @@ const xoauthMechanism = "XOAUTH2"
 
 // xoauthError is the error challenge a refused token gets, Google's documented form: a JSON status, its schemes and
 // the scope, base64 encoded.
-var xoauthError = base64.StdEncoding.EncodeToString(
-	[]byte(`{"status":"401","schemes":"bearer","scope":"https://mail.google.com/"}`))
+func xoauthError() string {
+	return base64.StdEncoding.EncodeToString(
+		[]byte(`{"status":"401","schemes":"bearer","scope":"https://mail.google.com/"}`))
+}
 
 // xoauthAuth reads a SASL XOAUTH2 initial response into the sign-in it carries.
 func xoauthAuth(protocol string, secure bool, encoded string) Auth {
@@ -50,7 +52,7 @@ func (s *smtpSession) xoauth(encoded string) {
 	case slices.Contains(s.script.Tokens, auth.Password):
 		s.reply("235 2.7.0 Accepted")
 	default:
-		s.reply("334 " + xoauthError)
+		s.reply("334 " + xoauthError())
 		if _, err := s.text.ReadLine(); err != nil {
 			s.stopped = true
 			return
@@ -69,7 +71,7 @@ func (s *imapSession) authenticate(tag, rest string) {
 		s.write(tag + " OK AUTHENTICATE completed")
 		return
 	}
-	s.write("+ " + xoauthError)
+	s.write("+ " + xoauthError())
 	if _, err := s.reader.ReadString('\n'); err != nil {
 		s.stopped = true
 		return

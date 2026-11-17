@@ -87,11 +87,7 @@ func (e *Executor) send(
 ) (any, error) {
 	renewed := false
 	for attempt := 0; ; attempt++ {
-		if !Spend(ctx) {
-			return nil, fmt.Errorf("connection %s: %w", tool.Connection, ErrBound)
-		}
-		e.count(func(t *Tally) { t.Calls++ })
-		answer, retryAfter, err := e.once(ctx, signIn, tool, connection, address, body)
+		answer, retryAfter, err := e.budgeted(ctx, signIn, tool, connection, address, body)
 		var refused *unauthorized
 		if errors.As(err, &refused) {
 			if renewed {
@@ -106,14 +102,28 @@ func (e *Executor) send(
 		if retryAfter < 0 || attempt >= e.retries() {
 			return answer, err
 		}
-		if spent(ctx) {
-			return nil, fmt.Errorf("connection %s: %w", tool.Connection, ErrBound)
-		}
 		e.count(func(t *Tally) { t.Retries++ })
 		if err := e.wait(ctx, retryAfter); err != nil {
 			return nil, stated(fmt.Errorf("connection %s: the call was stopped while waiting to retry", tool.Connection))
 		}
 	}
+}
+
+// budgeted sends one attempt the context's budget pays for, counted, and ends the call when the budget cannot pay for
+// a retry, so no wait is spent on one.
+func (e *Executor) budgeted(
+	ctx context.Context, signIn *SignIn, tool connections.Tool, connection connections.Connection, address string,
+	body []byte,
+) (any, time.Duration, error) {
+	if !Spend(ctx) {
+		return nil, -1, fmt.Errorf("connection %s: %w", tool.Connection, ErrBound)
+	}
+	e.count(func(t *Tally) { t.Calls++ })
+	answer, retryAfter, err := e.once(ctx, signIn, tool, connection, address, body)
+	if retryAfter >= 0 && spent(ctx) {
+		return nil, -1, fmt.Errorf("connection %s: %w", tool.Connection, ErrBound)
+	}
+	return answer, retryAfter, err
 }
 
 // once sends one attempt and says how long to wait before the next one, or -1 when the attempt is final.

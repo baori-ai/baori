@@ -25,6 +25,9 @@ const (
 	cursorKey  = "start_cursor"
 	typeKey    = "type"
 	childFlag  = "has_children"
+	resultsKey = "results"
+	nextKey    = "next_cursor"
+	helpSet    = "help"
 )
 
 // fake is a Notion block list: each block id's list as its pages of blocks, every call counted and each attempt
@@ -37,7 +40,7 @@ type fake struct {
 
 func (f *fake) Call(ctx context.Context, grant string, input map[string]any) (any, error) {
 	if grant == queryGrant {
-		return map[string]any{"results": []any{map[string]any{"id": pageID, "archived": false}}}, nil
+		return map[string]any{resultsKey: []any{map[string]any{"id": pageID, "archived": false}}}, nil
 	}
 	if !connector.Spend(ctx) {
 		return nil, connector.ErrBound
@@ -50,12 +53,12 @@ func (f *fake) Call(ctx context.Context, grant string, input map[string]any) (an
 	cursor, _ := input[cursorKey].(string)
 	at, _ := strconv.Atoi(strings.TrimPrefix(cursor, "c"))
 	list := f.lists[id]
-	answer := map[string]any{typeKey: "block", "results": []any{}, "next_cursor": nil}
+	answer := map[string]any{typeKey: "block", resultsKey: []any{}, nextKey: nil}
 	if at < len(list) {
-		answer["results"] = list[at]
+		answer[resultsKey] = list[at]
 	}
 	if at+1 < len(list) {
-		answer["next_cursor"] = "c" + strconv.Itoa(at+1)
+		answer[nextKey] = "c" + strconv.Itoa(at+1)
 	}
 	return answer, nil
 }
@@ -94,13 +97,13 @@ func longPage(nested int) *fake {
 func ability() connections.Source {
 	return connections.Source{
 		Changes: connections.SourceChanges{
-			Tool: "query-database", Marker: cursorKey, Next: "next_cursor", Items: "results", ID: "id",
+			Tool: "query-database", Marker: cursorKey, Next: nextKey, Items: resultsKey, ID: "id",
 			Deleted: "archived", Location: "database_id", Full: true,
 		},
 		Read: connections.SourceRead{
-			Tool: "read-blocks", ID: blockID, Body: "results", Media: typeKey,
+			Tool: "read-blocks", ID: blockID, Body: resultsKey, Media: typeKey,
 			Pages: &connections.SourcePages{
-				Cursor: cursorKey, Next: "next_cursor", Children: childFlag, Calls: 50, Depth: 3,
+				Cursor: cursorKey, Next: nextKey, Children: childFlag, Calls: 50, Depth: 3,
 			},
 		},
 	}
@@ -108,7 +111,7 @@ func ability() connections.Source {
 
 func read(t *testing.T, caller knowledge.SourceCaller, source connections.Source) (knowledge.Listing, []time.Duration) {
 	t.Helper()
-	set := &plan.Step{ID: "help", Kind: plan.KindKnowledge, Set: "help", Verb: plan.VerbSearch}
+	set := &plan.Step{ID: helpSet, Kind: plan.KindKnowledge, Set: helpSet, Verb: plan.VerbSearch}
 	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: "help-db"}
 	set.Sources = []plan.KnowledgeSource{place}
 	reader := blocks.Wrap(knowledge.Connection{
@@ -193,7 +196,7 @@ func TestTD01M7ASCM0GAC49ANestingStopsAtDepthThreeAndIsNamed(t *testing.T) {
 func TestTD01M7ASCM0GAC49AFailedListCallFailsTheSourceAndOtherSourcesReadAsTheyAre(t *testing.T) {
 	refused := errors.New("connection notion: the far side answered 500")
 	page := &fake{fail: refused}
-	set := &plan.Step{ID: "help", Kind: plan.KindKnowledge, Set: "help", Verb: plan.VerbSearch}
+	set := &plan.Step{ID: helpSet, Kind: plan.KindKnowledge, Set: helpSet, Verb: plan.VerbSearch}
 	place := plan.KnowledgeSource{Kind: plan.SourceConnection, Connection: connection, Location: "help-db"}
 	reader := blocks.Wrap(knowledge.Connection{
 		Source: place, Ability: ability(), Caller: page,

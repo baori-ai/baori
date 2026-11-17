@@ -11,6 +11,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 )
 
+const goodToken = "good"
+
 func initial(token string) string {
 	return base64.StdEncoding.EncodeToString([]byte("user=ada@example.com\x01auth=Bearer " + token + "\x01\x01"))
 }
@@ -28,11 +30,11 @@ func smtpSaid(t *testing.T, text *textproto.Conn, line string) string {
 }
 
 func TestTheSMTPFixtureAnswersXOAUTH2WithAndWithoutTheInitialResponse(t *testing.T) {
-	script := vendortest.MailScript{SMTP: vendortest.MailImplicit, Tokens: []string{"good"}}
+	script := vendortest.MailScript{SMTP: vendortest.MailImplicit, Tokens: []string{goodToken}}
 	fixture := vendortest.NewMail(465, script, fixtureHost)
 	text := textproto.NewConn(dialed(t, fixture, "465", true))
 	_, _ = text.ReadLine()
-	if got := smtpSaid(t, text, "AUTH XOAUTH2 "+initial("good")); !strings.HasPrefix(got, "235") {
+	if got := smtpSaid(t, text, "AUTH XOAUTH2 "+initial(goodToken)); !strings.HasPrefix(got, "235") {
 		t.Fatalf("want the token accepted, got %q", got)
 	}
 	if got := smtpSaid(t, text, "AUTH XOAUTH2"); got != "334 " {
@@ -47,7 +49,7 @@ func TestTheSMTPFixtureAnswersXOAUTH2WithAndWithoutTheInitialResponse(t *testing
 	_ = smtpSaid(t, text, "QUIT")
 	fixture.Wait()
 	auths := fixture.Auths()
-	if len(auths) != 2 || auths[0].Password != "good" || auths[1].Password != "bad" || auths[0].Mechanism != "XOAUTH2" {
+	if len(auths) != 2 || auths[0].Password != goodToken || auths[1].Password != "bad" || auths[0].Mechanism != "XOAUTH2" {
 		t.Fatalf("want both sign-ins recorded with their tokens, got %+v", auths)
 	}
 }
@@ -56,7 +58,7 @@ func TestTheSMTPFixtureNamesATenantWithSMTPAuthOffAndEndsOnABrokenExchange(t *te
 	off := vendortest.NewMail(465, vendortest.MailScript{SMTP: vendortest.MailImplicit, TenantAuthOff: true}, fixtureHost)
 	text := textproto.NewConn(dialed(t, off, "465", true))
 	_, _ = text.ReadLine()
-	if got := smtpSaid(t, text, "AUTH XOAUTH2 "+initial("good")); !strings.Contains(got, "5.7.139") {
+	if got := smtpSaid(t, text, "AUTH XOAUTH2 "+initial(goodToken)); !strings.Contains(got, "5.7.139") {
 		t.Fatalf("want the tenant refusal, got %q", got)
 	}
 	_ = text.Close()
@@ -77,13 +79,13 @@ func write(c *imapClient, line string) {
 }
 
 func TestTheIMAPFixtureAnswersAuthenticateXOAUTH2AndRecordsNoTokenAsACommand(t *testing.T) {
-	script := vendortest.MailScript{IMAP: vendortest.MailImplicit, Tokens: []string{"good"}}
+	script := vendortest.MailScript{IMAP: vendortest.MailImplicit, Tokens: []string{goodToken}}
 	fixture := vendortest.NewMail(465, script, fixtureHost)
 	conn := dialed(t, fixture, "993", true)
 	c := &imapClient{t: t, conn: conn, reader: bufio.NewReader(conn)}
 	_, _ = c.reader.ReadString('\n')
 	if !strings.Contains(c.send("CAPABILITY"), "AUTH=XOAUTH2") ||
-		!strings.Contains(c.send("AUTHENTICATE XOAUTH2 "+initial("good")), "a OK") {
+		!strings.Contains(c.send("AUTHENTICATE XOAUTH2 "+initial(goodToken)), "a OK") {
 		t.Fatal("want XOAUTH2 offered and the token accepted")
 	}
 	write(c, "a AUTHENTICATE XOAUTH2 "+initial("bad"))
