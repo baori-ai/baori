@@ -86,6 +86,8 @@ func Verify(r Request) error {
 		return verifyEd25519(r)
 	case SchemeTwilio:
 		return verifyTwilio(r)
+	case SchemeSecretHeader:
+		return verifySecretHeader(r)
 	default:
 		return ErrRefused
 	}

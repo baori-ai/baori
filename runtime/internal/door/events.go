@@ -193,7 +193,7 @@ func eventOf(delivery Delivery, spec *entries.Events, body map[string]any) Event
 // joined with a dot when the delivery names one. A type named for a present or absent field is that name.
 func typeOf(header http.Header, at entries.EventType, body map[string]any) string {
 	if at.Present != "" || at.Absent != "" {
-		if idOf(body[at.Field]) != "" {
+		if holds(body[at.Field]) {
 			return at.Present
 		}
 		return at.Absent
@@ -207,6 +207,15 @@ func typeOf(header http.Header, at entries.EventType, body map[string]any) strin
 		name += "." + action
 	}
 	return name
+}
+
+// holds says whether a field the type is named by is present: a text or number, or an object with a field, as
+// Telegram's update holds edited_message for an edit and message for a new message.
+func holds(value any) bool {
+	if object, ok := value.(map[string]any); ok {
+		return len(object) > 0
+	}
+	return idOf(value) != ""
 }
 
 // occurredAt is when an event happened as an RFC 3339 time in UTC: its declared field read in its unit, or the time

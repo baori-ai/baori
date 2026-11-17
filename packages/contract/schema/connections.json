@@ -159,7 +159,8 @@
             "teams",
             "ed25519",
             "hint",
-            "twilio"
+            "twilio",
+            "secret-header"
           ]
         },
         "secret": {
@@ -494,6 +495,9 @@
           "pattern": "^[A-Za-z]*$"
         },
         "basic": {
+          "type": "boolean"
+        },
+        "path": {
           "type": "boolean"
         },
         "authorize": {
