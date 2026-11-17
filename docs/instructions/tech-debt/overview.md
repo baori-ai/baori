@@ -1,6 +1,4 @@
 <!-- paqad:tech-debt:start -->
-- [TD-01M7MG1TA2F8R40Y6B7PQRMAAH](TD-01M7MG1TA2F8R40Y6B7PQRMAAH.md) (gap, medium): Two WooCommerce deliveries in the same second share an id, so the second gets 422 and that order starts no run
-- [TD-01M7MF8XB2Q32FNS3SQ4YCRYE0](TD-01M7MF8XB2Q32FNS3SQ4YCRYE0.md) (gap, medium): A forged hint notice can use up the repeat slot of a real item id, so the genuine status-change notice starts no run
 - [TD-01M7M5YJGC5KAMP4FJ44KYC6QB](TD-01M7M5YJGC5KAMP4FJ44KYC6QB.md) (follow-up, low): No real published outside package is listed yet; the publishing rail is proven only on a fixture
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0T](TD-01M7HQ1A2B3C4D5E6F7G8H9J0T.md) (debt, low): The connectors page still lists live HTTP calls and per-person sign-in as not in this change
 - [TD-01M7GM4D6T41KXPF1BPPAGWH0D](TD-01M7GM4D6T41KXPF1BPPAGWH0D.md) (follow-up, medium): Registering a webhook and its events with the vendor is a manual step
@@ -23,7 +21,6 @@
 - [TD-01M7DC6332NKM0S6QJFQXXSA6E](TD-01M7DC6332NKM0S6QJFQXXSA6E.md) (debt, low): Vendor failed-block reason is uncapped and loses its untrusted mark after an unknown attempt
 - [TD-01M7D7BWP5ZCZXH629P6Q9HYMK](TD-01M7D7BWP5ZCZXH629P6Q9HYMK.md) (gap, low): The fence lets NAT64, 6to4, IPv4-compatible and other special-use ranges through
 - [TD-01M7CQJ8CR8939DEP31FWJZZN4](TD-01M7CQJ8CR8939DEP31FWJZZN4.md) (gap, low): baori.config.ts env reads made through an imported helper are not named by the build
-- [TD-01M7CQJ7W62WSZNTAZP6HXZ1CK](TD-01M7CQJ7W62WSZNTAZP6HXZ1CK.md) (bug, medium): A pending repeat claim left by a crashed start blocks its key with 409 for the whole 72h window
 - [TD-01M7CQJ7BMHN65QHJB8S5KNPH8](TD-01M7CQJ7BMHN65QHJB8S5KNPH8.md) (bug, medium): Starting a second guard on one spend file settles the other guard's live reservations, so calls count twice
 - [TD-01M7ASCP1PVF9A6MBQ06X9100P](TD-01M7ASCP1PVF9A6MBQ06X9100P.md) (follow-up, medium): The run 2 live checks AC-16 to AC-18 have not been run
 - [TD-01M7ASCNHKESVPMANSG3K6HJWX](TD-01M7ASCNHKESVPMANSG3K6HJWX.md) (bug, low): A Drive file whose download answers application/json is refused
@@ -112,12 +109,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 109 open, 93 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 106 open, 96 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 21   |
+| medium   | 18   |
 | low      | 88   |
 
 ## Re-rated as features
