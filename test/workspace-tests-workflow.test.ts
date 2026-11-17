@@ -18,7 +18,7 @@ interface Step {
 interface Workflow {
   readonly on: Record<string, unknown>
   readonly permissions: Record<string, string>
-  readonly jobs: Record<string, { steps: Step[] }>
+  readonly jobs: Record<string, { steps: Step[]; 'timeout-minutes'?: number }>
 }
 
 const workflow = (): Workflow => parse(readFileSync(join(root, FILE), 'utf8')) as Workflow
@@ -49,4 +49,18 @@ void test('AC-61: the workspace job installs without scripts, builds, then runs 
     order,
   )
   assert.ok(runs.every((command) => !command.includes('test:tooling')))
+})
+
+void test('AC-61: a workspace suite that never settles fails by name, and the job stops within half an hour', () => {
+  for (const job of Object.values(workflow().jobs))
+    assert.ok(
+      (job['timeout-minutes'] ?? Infinity) <= 30,
+      'the job has no limit of 30 minutes or less',
+    )
+  const view = (
+    JSON.parse(readFileSync(join(root, 'packages/view/package.json'), 'utf8')) as {
+      scripts: { test: string }
+    }
+  ).scripts.test
+  assert.match(view, /--test --test-timeout=300000 --test-force-exit /)
 })
