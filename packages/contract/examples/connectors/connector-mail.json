@@ -19,7 +19,15 @@
         "field": "raw",
         "sender": { "operation": "getProfile", "field": "emailAddress" }
       },
-      "fields": { "to": "personal", "subject": "personal", "body": "personal", "id": "internal" }
+      "fields": { "to": "personal", "subject": "personal", "body": "personal", "id": "internal" },
+      "addresses": {
+        "to": "to",
+        "cc": "cc",
+        "bcc": "bcc",
+        "replyTo": "replyTo",
+        "guests.email": "invitees"
+      },
+      "sender": { "signedIn": true }
     }
   }
 }
