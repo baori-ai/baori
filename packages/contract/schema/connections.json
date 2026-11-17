@@ -158,7 +158,8 @@
             "github",
             "teams",
             "ed25519",
-            "hint"
+            "hint",
+            "twilio"
           ]
         },
         "secret": {
@@ -317,6 +318,18 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 64
+        },
+        "present": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*([./:][A-Za-z][A-Za-z0-9_]*)*$",
+          "maxLength": 96,
+          "description": "The type of every event whose field holds a value, such as Twilio's status callback, which names the status in MessageStatus. Named with absent, the field's value is not the type."
+        },
+        "absent": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*([./:][A-Za-z][A-Za-z0-9_]*)*$",
+          "maxLength": 96,
+          "description": "The type of every event whose field is missing or empty, such as Twilio's incoming message, which names no status."
         }
       }
     },

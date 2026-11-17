@@ -8,12 +8,15 @@ import (
 )
 
 // EventType is where a delivery's event names its type: a top-level field or a header, then an action field joined
-// with a dot when one is named, with the vendor's prefix taken off.
+// with a dot when one is named, with the vendor's prefix taken off. Present and Absent, when named, are the types of
+// an event whose field holds a value and of one whose field is missing, and the field's value is not the type.
 type EventType struct {
-	Field  string `json:"field,omitempty"`
-	Header string `json:"header,omitempty"`
-	Action string `json:"action,omitempty"`
-	Prefix string `json:"prefix,omitempty"`
+	Field   string `json:"field,omitempty"`
+	Header  string `json:"header,omitempty"`
+	Action  string `json:"action,omitempty"`
+	Prefix  string `json:"prefix,omitempty"`
+	Present string `json:"present,omitempty"`
+	Absent  string `json:"absent,omitempty"`
 }
 
 // EventTime is the top-level field that says when an event happened, in ms or s since 1970, or as an ISO 8601 time.

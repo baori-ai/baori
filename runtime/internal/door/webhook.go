@@ -1,7 +1,6 @@
 package door
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -141,9 +140,9 @@ func (d *Door) requestLine(r *http.Request) (string, string) {
 }
 
 func verified(delivery Delivery) Received {
-	var input any
-	if err := json.Unmarshal(delivery.Body, &input); err != nil {
-		return turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON")
+	input, refusal := bodyOf(delivery)
+	if !refusal.Passed() {
+		return refusal
 	}
 	if list, isList := input.([]any); isList && delivery.Route.Signing.Scheme == signing.SchemeHubSpot {
 		return batch(delivery.Route.Signing, list)

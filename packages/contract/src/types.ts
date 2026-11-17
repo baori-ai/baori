@@ -1279,7 +1279,8 @@ export interface Schedule {
  * How the guard verifies a webhook delivery, copied from its connection. It names the env key of the signing secret, never its value.
  */
 export interface RouteSigning {
-  scheme: 'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'ed25519' | 'hint'
+  scheme:
+    'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'ed25519' | 'hint' | 'twilio'
   connection: string
   /**
    * The env key the guard reads the signing secret from.
@@ -1362,6 +1363,14 @@ export interface EventType {
   header?: string
   action?: string
   prefix?: string
+  /**
+   * The type of every event whose field holds a value, such as Twilio's status callback, which names the status in MessageStatus. Named with absent, the field's value is not the type.
+   */
+  present?: string
+  /**
+   * The type of every event whose field is missing or empty, such as Twilio's incoming message, which names no status.
+   */
+  absent?: string
 }
 /**
  * The top-level field that says when the event happened, in milliseconds or seconds since 1970 or as an ISO 8601 time.
@@ -1497,7 +1506,15 @@ export interface EnvKey {
  */
 export interface ConnectionSigning {
   scheme:
-    'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams' | 'ed25519' | 'hint'
+    | 'stripe'
+    | 'slack'
+    | 'hmac-sha256'
+    | 'hubspot-v3'
+    | 'github'
+    | 'teams'
+    | 'ed25519'
+    | 'hint'
+    | 'twilio'
   /**
    * The env key the guard reads the signing secret from.
    */
@@ -2063,6 +2080,10 @@ export type ConnectorMetadata = {
    */
   siteHost?: string
   /**
+   * The input field, such as a path parameter, that names the vendor account a call reaches, for a far side whose every path names it, such as Twilio's Account SID. Each connection names its own account in its account setting, and the build fixes the field of every tool to it, so no call reaches another account.
+   */
+  accountField?: string
+  /**
    * The version of the conformance suite the package passed.
    */
   suite: number
@@ -2190,7 +2211,15 @@ export type SignIn =
  */
 export interface Webhook {
   signing:
-    'stripe' | 'slack' | 'hmac-sha256' | 'hubspot-v3' | 'github' | 'teams' | 'ed25519' | 'hint'
+    | 'stripe'
+    | 'slack'
+    | 'hmac-sha256'
+    | 'hubspot-v3'
+    | 'github'
+    | 'teams'
+    | 'ed25519'
+    | 'hint'
+    | 'twilio'
   /**
    * The env key of the signing secret; it is listed under env too.
    */
