@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -28,18 +28,11 @@ const enforced = [
   'baori/typescript/015-yaml-log-level',
   'project/standard-schema/004-meta-not-describe',
   'react/accessibility/001-axe-runonly-tags',
+  'react/accessibility/002-axe-incomplete-results',
   'react/components/006-root-error-handlers',
   'react/dependencies/003-dagre-bundled-types',
   'react/dependencies/005-vite-default-target',
 ]
-
-const heldScripts = (dir: string): string[] =>
-  readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
-    if (entry.name === '__fixtures__') return []
-    const path = `${dir}/${entry.name}`
-    if (entry.isDirectory()) return heldScripts(path)
-    return entry.name.endsWith('.mjs') ? [path.replace('.paqad/scripts/rules-held/', '')] : []
-  })
 
 void test('AC-2: AC-25: each enforced script sits under rules/ with its fixtures and is in the map', () => {
   const map = read('docs/instructions/rules/rule-script-map.yml')
@@ -51,10 +44,13 @@ void test('AC-2: AC-25: each enforced script sits under rules/ with its fixtures
   }
 })
 
-void test('AC-2: AC-23 held: rules-held keeps only the axe incomplete script, which axe cannot meet yet', () => {
-  assert.deepEqual(heldScripts('.paqad/scripts/rules-held').sort(), [
-    'react/accessibility/002-axe-incomplete-results.mjs',
-  ])
+void test('AC-60: TD-01M77TS1A72 closed: no rule script is held, and RL-d85d runs with the others', () => {
+  assert.equal(existsSync(join(root, '.paqad/scripts/rules-held')), false)
+  const rule = read('docs/instructions/rules/react/accessibility.md')
+    .split('\n')
+    .find((line) => line.includes('@rule RL-d85d'))
+  assert.match(rule ?? '', /Only nodes inside the diagram SVG \(`svg\.diagram`/u)
+  assert.match(rule ?? '', /axe cannot judge colour contrast inside that SVG/u)
 })
 
 void test('AC-14: typed linting uses the project service and the lint tsconfig is gone', async () => {
