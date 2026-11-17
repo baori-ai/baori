@@ -2,6 +2,49 @@
   "format": 1,
   "packages": [
     {
+      "name": "@baori/connector-calendly",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:711bbd63c474fcee4ae21e67ac9d2656694641a31b23855f825fd33ed54be190",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["api.calendly.com"],
+      "scopes": [
+        "scheduled_events:read",
+        "scheduled_events:write",
+        "scheduling_links:write",
+        "users:read"
+      ],
+      "tools": {
+        "get-current-user": {
+          "access": "read",
+          "scopes": ["users:read"]
+        },
+        "list-scheduled-events": {
+          "access": "read",
+          "scopes": ["scheduled_events:read"]
+        },
+        "get-scheduled-event": {
+          "access": "read",
+          "scopes": ["scheduled_events:read"]
+        },
+        "list-event-invitees": {
+          "access": "read",
+          "scopes": ["scheduled_events:read"]
+        },
+        "cancel-scheduled-event": {
+          "access": "write",
+          "scopes": ["scheduled_events:write"]
+        },
+        "create-scheduling-link": {
+          "access": "write",
+          "scopes": ["scheduling_links:write"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-confluence",
       "version": "0.1.0",
       "source": {

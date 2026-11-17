@@ -196,6 +196,7 @@ modules:
       - packages/connector-jira
       - packages/connector-linear
       - packages/connector-mailchimp
+      - packages/connector-calendly
       - packages/connector-microsoft-365
       - packages/connector-confluence
       - packages/connector-google-workspace
@@ -315,6 +316,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-microsoft-365
+      - name: Calendly
+        slug: calendly
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-calendly
       - name: Confluence
         slug: confluence
         auto_update_feature_name: false
