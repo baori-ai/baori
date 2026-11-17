@@ -2346,7 +2346,7 @@ export interface Webhook {
   account?: string
   events?: ConnectorEvents
   /**
-   * The header the hmac-sha256 scheme reads the signature from, left out Zendesk's, or the one the secret-header scheme compares with the shared secret, which it must name.
+   * The header the hmac-sha256 scheme reads the signature from, left out Zendesk's; the one the stripe scheme reads its t= and v1= signature from, left out Stripe-Signature, as Calendly names Calendly-Webhook-Signature; or the one the secret-header scheme compares with the shared secret, which it must name.
    */
   signatureHeader?: string
   /**

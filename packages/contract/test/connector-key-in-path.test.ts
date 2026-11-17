@@ -46,12 +46,14 @@ void test('AC-24: a compiled connection carries a key sign-in in the address', (
   assert.equal(checkConnections({ format: 1, connections: { bot: wrong } }).ok, false)
 })
 
-void test('AC-20: a secret-header webhook may name its header, and only it or hmac-sha256 name one', () => {
+void test('AC-20: a secret-header webhook may name its header, and only it, hmac-sha256 or stripe name one', () => {
   const result = checkConnector(telegram())
   assert.ok(result.ok, result.ok ? '' : explain(result.problems))
   for (const change of [{ encoding: 'hex' }, { prefix: 'sha256=' }, { timestamp: false }]) {
     assert.equal(checkConnector(hooked(change)).ok, false, JSON.stringify(change))
   }
-  assert.equal(checkConnector(hooked({ signing: 'stripe' })).ok, false)
+  assert.equal(checkConnector(hooked({ signing: 'slack' })).ok, false)
+  assert.equal(checkConnector(hooked({ signing: 'stripe' })).ok, true)
+  assert.equal(checkConnector(hooked({ signing: 'stripe', encoding: 'hex' })).ok, false)
   assert.equal(checkConnector(hooked({ signing: 'hmac-sha256' })).ok, true)
 })
