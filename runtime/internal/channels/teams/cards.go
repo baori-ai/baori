@@ -134,7 +134,7 @@ func outcome(card channels.Card) (string, []any) {
 	case card.State == store.CardAnswered:
 		return answeredLine(card), []any{}
 	case card.HighRisk():
-		return "A high-risk approval is answered on the run page in the console.", []any{}
+		return channels.HighRiskLine + " [Sign in and answer it in the console](" + card.RunLink + ").", []any{}
 	default:
 		return "", buttons(card)
 	}
