@@ -78,8 +78,14 @@ func grantedOf(declared connections.SignIn, granted string) string {
 	return granted
 }
 
-// implicitEntra are the OpenID Connect scopes the Microsoft identity platform grants with any delegated permission.
-var implicitEntra = map[string]bool{"offline_access": true, "openid": true, "profile": true, "email": true}
+// implicitEntra reports the OpenID Connect scopes the Microsoft identity platform grants with any delegated permission.
+func implicitEntra(name string) bool {
+	switch name {
+	case "offline_access", "openid", "profile", "email":
+		return true
+	}
+	return false
+}
 
 // entraName is one scope without its resource address, lowercase.
 func entraName(scope string) string {
@@ -99,12 +105,12 @@ func entraGranted(declared []string, granted string) string {
 	for _, scope := range strings.Fields(granted) {
 		name := entraName(scope)
 		have[name] = true
-		delegated = delegated || (name != "" && !implicitEntra[name])
+		delegated = delegated || (name != "" && !implicitEntra(name))
 	}
 	kept := []string{}
 	for _, scope := range declared {
 		name := entraName(scope)
-		if have[name] || (implicitEntra[name] && delegated) {
+		if have[name] || (implicitEntra(name) && delegated) {
 			kept = append(kept, scope)
 		}
 	}

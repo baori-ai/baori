@@ -59,13 +59,11 @@ func composed(compose *connections.Compose, query map[string]any) map[string]any
 		return rest
 	}
 	if len(terms) > 0 {
-		rest[compose.Param] = `"` + kqlEscaper.Replace(strings.Join(terms, " ")) + `"`
+		escaper := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
+		rest[compose.Param] = `"` + escaper.Replace(strings.Join(terms, " ")) + `"`
 	}
 	return rest
 }
-
-// kqlEscaper escapes a backslash and a double quote inside a quoted Microsoft Graph $search.
-var kqlEscaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`)
 
 // requestOf fills the path's {fields} from the input and sends the rest as the query of a GET or the JSON body of a
 // POST that only queries.
