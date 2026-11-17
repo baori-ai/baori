@@ -63,6 +63,9 @@ export interface ApprovalState {
   readonly canChange: readonly string[]
   readonly expiresAt?: number
   readonly by?: string
+  /** The verified person a console sign-in named, and when they answered, for an answer given signed in. */
+  readonly person?: string
+  readonly answeredAt?: number
   readonly via?: string
   readonly comment?: string
   readonly sentence?: string

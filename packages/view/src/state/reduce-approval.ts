@@ -110,6 +110,8 @@ export const answered = (run: RunState, value: Value): RunState => {
   const by = stringOf(value, 'by')
   const via = stringOf(value, 'via')
   const comment = stringOf(value, 'comment')
+  const person = stringOf(value, 'person')
+  const answeredAt = typeof value.answeredAt === 'number' ? value.answeredAt : undefined
   return setApproval(run, path, (approval) => ({
     ...approval,
     status: answerStatus(value),
@@ -117,6 +119,8 @@ export const answered = (run: RunState, value: Value): RunState => {
     ...(by === undefined ? {} : { by }),
     ...(via === undefined ? {} : { via }),
     ...(comment === undefined ? {} : { comment }),
+    ...(person === undefined ? {} : { person }),
+    ...(answeredAt === undefined ? {} : { answeredAt }),
   }))
 }
 

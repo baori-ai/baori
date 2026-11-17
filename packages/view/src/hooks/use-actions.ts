@@ -1,6 +1,6 @@
 import { useCallback, useRef, type Dispatch } from 'react'
 
-import { isRefusal, type Api, type BudgetWord, type Settlement } from '../data/api.js'
+import { isRefusal, signInAsked, type Api, type BudgetWord, type Settlement } from '../data/api.js'
 import { answerKey } from '../state/answer.js'
 import { canPlay, nextSample, type ViewAction } from '../state/reduce-view.js'
 import { liveCardRun } from '../state/replay.js'
@@ -89,9 +89,15 @@ const useAnswer = ({
       dispatch({ type: 'answering', answering: false })
       await refresh()
     } catch (error) {
-      if (isRefusal(error)) sent.current.set(key, sentenceOf(error))
+      const signIn = signInAsked(error)
+      if (isRefusal(error) && signIn === undefined) sent.current.set(key, sentenceOf(error))
       else sent.current.delete(key)
-      dispatch({ type: 'answering', answering: false, refused: sentenceOf(error) })
+      dispatch({
+        type: 'answering',
+        answering: false,
+        refused: sentenceOf(error),
+        ...(signIn === undefined ? {} : { signIn }),
+      })
     }
   }
   const freshRead: Actions['freshRead'] = async () => {

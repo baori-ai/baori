@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { useRef, type ReactElement } from 'react'
 
 import type { Clock } from '../../../data/clock.js'
 import type { BoundWrite } from '../../../diagram/plan-steps.js'
@@ -8,11 +8,11 @@ import type { PendingRow } from '../../../state/run-rows.js'
 import { otherShows } from '../../../state/answer.js'
 import type { ApprovalState } from '../../../state/run-state.js'
 import { AnswererField } from '../AnswererField.js'
+import { CardSaid } from '../ReconfirmPrompt.js'
 import { AddresseeRows } from './AddresseeRows.js'
 import { BoundWritePart } from './BoundWritePart.js'
 import { CardButtons } from './CardButtons.js'
 import { CardHead } from './CardHead.js'
-import { CardRefusal } from './CardRefusal.js'
 import { CardValues } from './CardValues.js'
 import { CommentField } from './CommentField.js'
 import { ChangeField } from './ChangeField.js'
@@ -24,6 +24,8 @@ export interface ApprovalCardProps {
   readonly condition?: string | undefined
   readonly binds?: BoundWrite | undefined
   readonly refused?: string | undefined
+  readonly signInAsked?: string | undefined
+  readonly runId?: string | undefined
   readonly answering: boolean
   readonly takeFocus: boolean
   readonly clock: Clock
@@ -34,8 +36,9 @@ export interface ApprovalCardProps {
 export const ApprovalCard = (props: ApprovalCardProps): ReactElement => {
   const { approval, pending, condition, binds, refused, answering, takeFocus, clock } = props
   const form = useAnswerForm(approval, pending, props.onAnswer)
+  const card = useRef<HTMLElement>(null)
   return (
-    <section className="card" data-card="approval" aria-label="Approval">
+    <section className="card" data-card="approval" aria-label="Approval" ref={card}>
       <CardHead takeFocus={takeFocus} condition={condition} />
       <Countdown approval={approval} clock={clock} />
       {binds === undefined ? null : <BoundWritePart write={binds} />}
@@ -51,9 +54,13 @@ export const ApprovalCard = (props: ApprovalCardProps): ReactElement => {
       ))}
       <CommentField value={form.comment} onChange={form.setComment} />
       <AnswererField value={form.name} problem={form.nameProblem} onChange={form.setName} />
-      {refused === undefined ? null : (
-        <CardRefusal refused={refused} onFreshRead={props.onFreshRead} />
-      )}
+      <CardSaid
+        refused={refused}
+        signIn={props.signInAsked}
+        runId={props.runId}
+        card={card}
+        onFreshRead={props.onFreshRead}
+      />
       <CardButtons
         closed={pending === undefined || answering}
         onApprove={() => {
