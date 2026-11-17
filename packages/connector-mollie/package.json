@@ -1,0 +1,250 @@
+{
+  "name": "@baori/connector-mollie",
+  "version": "0.1.0",
+  "description": "The Mollie connector for Baori: its payment, refund and customer tools, its key, its scopes, its unsigned payment notices and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "mollie",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "hint",
+      "fetch": "get-payment",
+      "deliveryId": {
+        "field": "id"
+      }
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "MOLLIE_API_KEY"
+    ],
+    "hosts": [
+      "api.mollie.com"
+    ],
+    "scopes": [
+      "payments.read",
+      "refunds.read",
+      "refunds.write",
+      "customers.read"
+    ],
+    "version": "v2",
+    "encoding": "json",
+    "signIn": {
+      "kind": "key"
+    },
+    "tools": {
+      "get-payment": {
+        "operation": "get-payment",
+        "access": "read",
+        "scopes": [
+          "payments.read"
+        ],
+        "fields": {
+          "amount": "internal",
+          "amountCaptured": "internal",
+          "amountChargedBack": "internal",
+          "amountRefunded": "internal",
+          "amountRemaining": "internal",
+          "authorizedAt": "internal",
+          "canceledAt": "internal",
+          "code": "public",
+          "countryCode": "personal",
+          "createdAt": "internal",
+          "currency": "public",
+          "customerId": "internal",
+          "description": "personal",
+          "details": "personal",
+          "expiredAt": "internal",
+          "expiresAt": "internal",
+          "failedAt": "internal",
+          "id": "internal",
+          "isCancelable": "public",
+          "locale": "personal",
+          "mandateId": "internal",
+          "message": "internal",
+          "metadata": "internal",
+          "method": "public",
+          "mode": "public",
+          "orderId": "internal",
+          "paidAt": "internal",
+          "profileId": "internal",
+          "redirectUrl": "internal",
+          "resource": "public",
+          "sequenceType": "public",
+          "settlementId": "internal",
+          "status": "public",
+          "statusReason": "internal",
+          "subscriptionId": "internal",
+          "testmode": "internal",
+          "value": "internal",
+          "webhookUrl": "internal"
+        }
+      },
+      "list-payments": {
+        "operation": "list-payments",
+        "access": "read",
+        "scopes": [
+          "payments.read"
+        ],
+        "fields": {
+          "_embedded": "internal",
+          "_links": "internal",
+          "amount": "internal",
+          "amountCaptured": "internal",
+          "amountChargedBack": "internal",
+          "amountRefunded": "internal",
+          "amountRemaining": "internal",
+          "authorizedAt": "internal",
+          "canceledAt": "internal",
+          "code": "public",
+          "count": "internal",
+          "countryCode": "personal",
+          "createdAt": "internal",
+          "currency": "public",
+          "customerId": "internal",
+          "description": "personal",
+          "details": "personal",
+          "expiredAt": "internal",
+          "expiresAt": "internal",
+          "failedAt": "internal",
+          "from": "internal",
+          "href": "internal",
+          "id": "internal",
+          "isCancelable": "public",
+          "limit": "internal",
+          "locale": "personal",
+          "mandateId": "internal",
+          "message": "internal",
+          "metadata": "internal",
+          "method": "public",
+          "mode": "public",
+          "next": "internal",
+          "orderId": "internal",
+          "paidAt": "internal",
+          "payments": "internal",
+          "previous": "internal",
+          "profileId": "internal",
+          "redirectUrl": "internal",
+          "resource": "public",
+          "sequenceType": "public",
+          "settlementId": "internal",
+          "sort": "internal",
+          "status": "public",
+          "statusReason": "internal",
+          "subscriptionId": "internal",
+          "testmode": "internal",
+          "type": "internal",
+          "value": "internal",
+          "webhookUrl": "internal"
+        }
+      },
+      "list-refunds": {
+        "operation": "list-refunds",
+        "access": "read",
+        "scopes": [
+          "refunds.read"
+        ],
+        "fields": {
+          "_embedded": "internal",
+          "_links": "internal",
+          "amount": "internal",
+          "count": "internal",
+          "createdAt": "internal",
+          "currency": "public",
+          "description": "personal",
+          "href": "internal",
+          "id": "internal",
+          "metadata": "internal",
+          "mode": "public",
+          "next": "internal",
+          "paymentId": "internal",
+          "previous": "internal",
+          "refunds": "internal",
+          "resource": "public",
+          "settlementId": "internal",
+          "status": "public",
+          "testmode": "internal",
+          "type": "internal",
+          "value": "internal"
+        }
+      },
+      "create-refund": {
+        "operation": "create-refund",
+        "access": "write",
+        "scopes": [
+          "refunds.write"
+        ],
+        "idempotency": {
+          "accepted": true,
+          "header": "Idempotency-Key"
+        },
+        "fields": {
+          "amount": "internal",
+          "createdAt": "internal",
+          "currency": "public",
+          "description": "personal",
+          "id": "internal",
+          "metadata": "internal",
+          "mode": "public",
+          "paymentId": "internal",
+          "resource": "public",
+          "settlementId": "internal",
+          "status": "public",
+          "testmode": "internal",
+          "value": "internal"
+        }
+      },
+      "get-customer": {
+        "operation": "get-customer",
+        "access": "read",
+        "scopes": [
+          "customers.read"
+        ],
+        "fields": {
+          "createdAt": "internal",
+          "email": "personal",
+          "id": "internal",
+          "locale": "personal",
+          "metadata": "internal",
+          "mode": "public",
+          "name": "personal",
+          "resource": "public",
+          "testmode": "internal"
+        }
+      }
+    }
+  }
+}

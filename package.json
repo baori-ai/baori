@@ -22,6 +22,7 @@
     "packages/connector-jira",
     "packages/connector-linear",
     "packages/connector-microsoft-365",
+    "packages/connector-mollie",
     "packages/connector-notion",
     "packages/connector-perspective",
     "packages/connector-postgres",

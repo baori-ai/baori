@@ -1,0 +1,887 @@
+{
+  "format": 1,
+  "tools": {
+    "mollie/create-refund": {
+      "connection": "mollie",
+      "source": "package",
+      "access": "write",
+      "description": "Refund a payment in whole or in part. The amount is always stated.",
+      "input": {
+        "type": "object",
+        "required": ["paymentId", "amount"],
+        "additionalProperties": false,
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "pattern": "^tr_[A-Za-z0-9]{1,64}$",
+            "examples": ["tr_7UhSN1zuXS"],
+            "dataClass": "internal"
+          },
+          "amount": {
+            "type": "object",
+            "required": ["currency", "value"],
+            "additionalProperties": false,
+            "description": "The amount to refund, at most what remains of the payment.",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "examples": ["EUR"],
+                "dataClass": "public"
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^[0-9]{1,10}\\.[0-9]{2}$",
+                "examples": ["10.00"],
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255,
+            "examples": ["One mug arrived broken"],
+            "description": "The text the customer may see.",
+            "dataClass": "personal"
+          },
+          "testmode": {
+            "type": "boolean",
+            "description": "Only for an advanced access token: true refunds in test mode.",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["resource", "id", "amount", "status", "paymentId", "createdAt"],
+        "properties": {
+          "resource": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "mode": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "description": {
+            "type": ["string", "null"],
+            "dataClass": "personal"
+          },
+          "amount": {
+            "type": "object",
+            "required": ["currency", "value"],
+            "properties": {
+              "currency": {
+                "type": "string",
+                "dataClass": "public"
+              },
+              "value": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "status": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "paymentId": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "settlementId": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "metadata": {
+            "type": ["object", "string", "number", "array", "null"],
+            "dataClass": "internal"
+          },
+          "createdAt": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/payments/{paymentId}/refunds",
+      "hash": "sha256:075587085a67b94ec609492f8fbcfc2cc0fc4de7013e0dd140923ea1150d17a5",
+      "request": {
+        "body": "flat",
+        "encoding": "json",
+        "in": {
+          "paymentId": "path"
+        },
+        "idempotency": {
+          "header": "Idempotency-Key"
+        }
+      }
+    },
+    "mollie/get-customer": {
+      "connection": "mollie",
+      "source": "package",
+      "access": "read",
+      "description": "Read one customer by their id: name, email and locale.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^cst_[A-Za-z0-9]{1,64}$",
+            "examples": ["cst_8wmqcHMN4U"],
+            "dataClass": "internal"
+          },
+          "testmode": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["resource", "id"],
+        "properties": {
+          "resource": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "mode": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "name": {
+            "type": ["string", "null"],
+            "dataClass": "personal"
+          },
+          "email": {
+            "type": ["string", "null"],
+            "dataClass": "personal"
+          },
+          "locale": {
+            "type": ["string", "null"],
+            "dataClass": "personal"
+          },
+          "metadata": {
+            "type": ["object", "string", "number", "array", "null"],
+            "dataClass": "internal"
+          },
+          "createdAt": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/customers/{id}",
+      "hash": "sha256:89eea1a081eeef349541441d7c7f94451e1ea14d0d5fcd6c6491733966a7d286",
+      "request": {
+        "body": "none",
+        "in": {
+          "id": "path",
+          "testmode": "query"
+        }
+      }
+    },
+    "mollie/get-payment": {
+      "connection": "mollie",
+      "source": "package",
+      "access": "read",
+      "description": "Read one payment by its id: its status, amounts and dates.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^tr_[A-Za-z0-9]{1,64}$",
+            "examples": ["tr_7UhSN1zuXS"],
+            "dataClass": "internal"
+          },
+          "testmode": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["resource", "id", "status", "amount", "createdAt"],
+        "properties": {
+          "resource": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "id": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "mode": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "status": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "description": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "amount": {
+            "type": "object",
+            "required": ["currency", "value"],
+            "properties": {
+              "currency": {
+                "type": "string",
+                "dataClass": "public"
+              },
+              "value": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "amountRefunded": {
+            "type": ["object", "null"],
+            "required": ["currency", "value"],
+            "properties": {
+              "currency": {
+                "type": "string",
+                "dataClass": "public"
+              },
+              "value": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "amountRemaining": {
+            "type": ["object", "null"],
+            "required": ["currency", "value"],
+            "properties": {
+              "currency": {
+                "type": "string",
+                "dataClass": "public"
+              },
+              "value": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "amountCaptured": {
+            "type": ["object", "null"],
+            "required": ["currency", "value"],
+            "properties": {
+              "currency": {
+                "type": "string",
+                "dataClass": "public"
+              },
+              "value": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "amountChargedBack": {
+            "type": ["object", "null"],
+            "required": ["currency", "value"],
+            "properties": {
+              "currency": {
+                "type": "string",
+                "dataClass": "public"
+              },
+              "value": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "method": {
+            "type": ["string", "null"],
+            "dataClass": "public"
+          },
+          "metadata": {
+            "type": ["object", "string", "number", "array", "null"],
+            "dataClass": "internal"
+          },
+          "sequenceType": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "profileId": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "customerId": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "mandateId": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "subscriptionId": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "settlementId": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "orderId": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "isCancelable": {
+            "type": ["boolean", "null"],
+            "dataClass": "public"
+          },
+          "countryCode": {
+            "type": ["string", "null"],
+            "dataClass": "personal"
+          },
+          "locale": {
+            "type": ["string", "null"],
+            "dataClass": "personal"
+          },
+          "redirectUrl": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "webhookUrl": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "details": {
+            "type": ["object", "null"],
+            "dataClass": "personal"
+          },
+          "statusReason": {
+            "type": ["object", "null"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "dataClass": "public"
+              },
+              "message": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "createdAt": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "authorizedAt": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "paidAt": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "canceledAt": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "expiresAt": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "expiredAt": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "failedAt": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/payments/{id}",
+      "hash": "sha256:d6fd8db007d1bec4d371c0268120a15dca73ffcf17de911f983803a69ad368cc",
+      "request": {
+        "body": "none",
+        "in": {
+          "id": "path",
+          "testmode": "query"
+        }
+      }
+    },
+    "mollie/list-payments": {
+      "connection": "mollie",
+      "source": "package",
+      "access": "read",
+      "description": "List payments newest first, fifty a page at most.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^tr_[A-Za-z0-9]{1,64}$",
+            "dataClass": "internal"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "dataClass": "internal"
+          },
+          "sort": {
+            "type": "string",
+            "enum": ["asc", "desc"],
+            "dataClass": "internal"
+          },
+          "profileId": {
+            "type": "string",
+            "pattern": "^pfl_[A-Za-z0-9]{1,64}$",
+            "dataClass": "internal"
+          },
+          "testmode": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["count", "_embedded"],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "_embedded": {
+            "type": "object",
+            "required": ["payments"],
+            "properties": {
+              "payments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["resource", "id", "status", "amount", "createdAt"],
+                  "properties": {
+                    "resource": {
+                      "type": "string",
+                      "dataClass": "public"
+                    },
+                    "id": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "dataClass": "public"
+                    },
+                    "status": {
+                      "type": "string",
+                      "dataClass": "public"
+                    },
+                    "description": {
+                      "type": "string",
+                      "dataClass": "personal"
+                    },
+                    "amount": {
+                      "type": "object",
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string",
+                          "dataClass": "public"
+                        },
+                        "value": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        }
+                      },
+                      "dataClass": "internal"
+                    },
+                    "amountRefunded": {
+                      "type": ["object", "null"],
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string",
+                          "dataClass": "public"
+                        },
+                        "value": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        }
+                      },
+                      "dataClass": "internal"
+                    },
+                    "amountRemaining": {
+                      "type": ["object", "null"],
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string",
+                          "dataClass": "public"
+                        },
+                        "value": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        }
+                      },
+                      "dataClass": "internal"
+                    },
+                    "amountCaptured": {
+                      "type": ["object", "null"],
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string",
+                          "dataClass": "public"
+                        },
+                        "value": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        }
+                      },
+                      "dataClass": "internal"
+                    },
+                    "amountChargedBack": {
+                      "type": ["object", "null"],
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string",
+                          "dataClass": "public"
+                        },
+                        "value": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        }
+                      },
+                      "dataClass": "internal"
+                    },
+                    "method": {
+                      "type": ["string", "null"],
+                      "dataClass": "public"
+                    },
+                    "metadata": {
+                      "type": ["object", "string", "number", "array", "null"],
+                      "dataClass": "internal"
+                    },
+                    "sequenceType": {
+                      "type": "string",
+                      "dataClass": "public"
+                    },
+                    "profileId": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "customerId": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "mandateId": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "subscriptionId": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "settlementId": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "orderId": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "isCancelable": {
+                      "type": ["boolean", "null"],
+                      "dataClass": "public"
+                    },
+                    "countryCode": {
+                      "type": ["string", "null"],
+                      "dataClass": "personal"
+                    },
+                    "locale": {
+                      "type": ["string", "null"],
+                      "dataClass": "personal"
+                    },
+                    "redirectUrl": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "webhookUrl": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "details": {
+                      "type": ["object", "null"],
+                      "dataClass": "personal"
+                    },
+                    "statusReason": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "dataClass": "public"
+                        },
+                        "message": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        }
+                      },
+                      "dataClass": "internal"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "authorizedAt": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "paidAt": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "canceledAt": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "expiresAt": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "expiredAt": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "failedAt": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    }
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "_links": {
+            "type": "object",
+            "properties": {
+              "next": {
+                "type": ["object", "null"],
+                "properties": {
+                  "href": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "type": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              },
+              "previous": {
+                "type": ["object", "null"],
+                "properties": {
+                  "href": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "type": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/payments",
+      "hash": "sha256:c997b9a3a761da4a62abfb44c5f17f5c82047c9b6b34c43dfabb6cba1cb843c7",
+      "request": {
+        "body": "none",
+        "in": {
+          "from": "query",
+          "limit": "query",
+          "sort": "query",
+          "profileId": "query",
+          "testmode": "query"
+        }
+      }
+    },
+    "mollie/list-refunds": {
+      "connection": "mollie",
+      "source": "package",
+      "access": "read",
+      "description": "List the refunds of one payment.",
+      "input": {
+        "type": "object",
+        "required": ["paymentId"],
+        "additionalProperties": false,
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "pattern": "^tr_[A-Za-z0-9]{1,64}$",
+            "examples": ["tr_7UhSN1zuXS"],
+            "dataClass": "internal"
+          },
+          "testmode": {
+            "type": "boolean",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["count", "_embedded"],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "_embedded": {
+            "type": "object",
+            "required": ["refunds"],
+            "properties": {
+              "refunds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["resource", "id", "amount", "status", "paymentId", "createdAt"],
+                  "properties": {
+                    "resource": {
+                      "type": "string",
+                      "dataClass": "public"
+                    },
+                    "id": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "dataClass": "public"
+                    },
+                    "description": {
+                      "type": ["string", "null"],
+                      "dataClass": "personal"
+                    },
+                    "amount": {
+                      "type": "object",
+                      "required": ["currency", "value"],
+                      "properties": {
+                        "currency": {
+                          "type": "string",
+                          "dataClass": "public"
+                        },
+                        "value": {
+                          "type": "string",
+                          "dataClass": "internal"
+                        }
+                      },
+                      "dataClass": "internal"
+                    },
+                    "status": {
+                      "type": "string",
+                      "dataClass": "public"
+                    },
+                    "paymentId": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "settlementId": {
+                      "type": ["string", "null"],
+                      "dataClass": "internal"
+                    },
+                    "metadata": {
+                      "type": ["object", "string", "number", "array", "null"],
+                      "dataClass": "internal"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "_links": {
+            "type": "object",
+            "properties": {
+              "next": {
+                "type": ["object", "null"],
+                "properties": {
+                  "href": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "type": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              },
+              "previous": {
+                "type": ["object", "null"],
+                "properties": {
+                  "href": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  },
+                  "type": {
+                    "type": "string",
+                    "dataClass": "internal"
+                  }
+                },
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/payments/{paymentId}/refunds",
+      "hash": "sha256:94a2acc3dd38aec20826ad16ea8eb087b04f99749ce95ea5f17a68920139598b",
+      "request": {
+        "body": "none",
+        "in": {
+          "paymentId": "path",
+          "testmode": "query"
+        }
+      }
+    }
+  }
+}
