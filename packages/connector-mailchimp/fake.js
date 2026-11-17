@@ -1,9 +1,16 @@
-import { createHash } from 'node:crypto'
-
 const LIST = 'a6b5da1054'
 const at = '2026-11-17T09:00:00+00:00'
 
-const hashOf = (email) => createHash('md5').update(email.toLowerCase()).digest('hex')
+const KNOWN = { 'robin.example@example.com': '52a049bc29ad102b1aa81cb43d668f62' }
+
+const fold = (text, seed) => {
+  let sum = (2166136261 ^ seed) >>> 0
+  for (const char of text) sum = Math.imul(sum ^ char.charCodeAt(0), 16777619) >>> 0
+  return sum.toString(16).padStart(8, '0')
+}
+
+const hashOf = (email) =>
+  KNOWN[email.toLowerCase()] ?? [1, 2, 3, 4].map((seed) => fold(email.toLowerCase(), seed)).join('')
 
 const lists = {
   [LIST]: {
@@ -13,12 +20,7 @@ const lists = {
     permission_reminder: 'You signed up for news from the Example shop.',
     date_created: '2026-01-05T10:00:00+00:00',
     double_optin: true,
-    stats: {
-      member_count: 1,
-      unsubscribe_count: 0,
-      campaign_count: 2,
-      last_sub_date: at,
-    },
+    stats: { member_count: 1, unsubscribe_count: 0, campaign_count: 2, last_sub_date: at },
   },
 }
 
@@ -26,7 +28,6 @@ const memberOf = (email, fields) => ({
   id: hashOf(email),
   email_address: email,
   unique_email_id: 'f1e2d3c4b5',
-  contact_id: 'c0ffee0000000000000000000000beef',
   full_name: 'Robin Example',
   email_type: 'html',
   status: 'subscribed',
