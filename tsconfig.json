@@ -21,6 +21,7 @@
     { "path": "packages/connector-perspective" },
     { "path": "packages/connector-postgres" },
     { "path": "packages/connector-sharepoint" },
+    { "path": "packages/connector-shopify" },
     { "path": "packages/connector-slack" },
     { "path": "packages/connector-stripe" },
     { "path": "packages/connector-teams" },

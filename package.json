@@ -25,6 +25,7 @@
     "packages/connector-notion",
     "packages/connector-perspective",
     "packages/connector-postgres",
+    "packages/connector-shopify",
     "packages/connector-sharepoint",
     "packages/connector-slack",
     "packages/connector-stripe",
