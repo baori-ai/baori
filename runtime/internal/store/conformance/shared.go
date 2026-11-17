@@ -37,6 +37,11 @@ func shared(t suite.T, h Harness) {
 			s := fresh(t, h)
 			leaseTakenOver(t, s, h.second(t, s))
 		})
+	t.Run("27 TD-01M7CQJ7W62 AC-17 AC-12 a claim taken over is neither settled nor let go by its old holder",
+		func(t suite.T) {
+			s := fresh(t, h)
+			takenOverStaysTaken(t, s, h.second(t, s))
+		})
 }
 
 // second gives another handle on the store's database, open beside it, or the store itself when the driver opens one.
@@ -79,14 +84,14 @@ func claimLetGo(t suite.T, s store.Store) {
 	if _, claimed, err := s.ClaimRepeat(claimOf(0), noon()); !claimed || err != nil {
 		t.Fatalf("the first claim gave %v and %v", claimed, err)
 	}
-	must(t, s.ForgetRepeat(repeatScope, "idem-0"))
+	must(t, s.ForgetRepeat(repeatScope, "idem-0", claimOf(0).Expires))
 	if _, claimed, err := s.ClaimRepeat(claimOf(0), noon()); !claimed || err != nil {
 		t.Fatalf("the key was not free again after its claim was let go: %v and %v", claimed, err)
 	}
 	started := claimOf(0)
 	started.RunID = "r1"
 	must(t, s.SaveRepeat(started))
-	must(t, s.ForgetRepeat(repeatScope, "idem-0"))
+	must(t, s.ForgetRepeat(repeatScope, "idem-0", claimOf(0).Expires))
 	held, claimed, err := s.ClaimRepeat(claimOf(0), noon())
 	if claimed || err != nil || held.RunID != "r1" {
 		t.Fatalf("a record with a run was let go: %+v, %v and %v", held, claimed, err)
@@ -174,5 +179,38 @@ func leaseTakenOver(t suite.T, s, other store.Store) {
 			return errNotClaimed
 		})
 		oneWon(t, round, results, errNotClaimed)
+	}
+}
+
+// takenOverStaysTaken has a first guard claim a key and a second take it over past the lease; the first guard's late
+// settle and let-go then change nothing, and only the second guard's own claim settles.
+func takenOverStaysTaken(t suite.T, s, other store.Store) {
+	t.Helper()
+	first, past := leasedClaimOf(0, noon()), noon().Add(lease+time.Second)
+	second := leasedClaimOf(0, past)
+	if _, claimed, err := s.ClaimRepeat(first, noon()); !claimed || err != nil {
+		t.Fatalf("the first claim gave %v and %v", claimed, err)
+	}
+	if _, claimed, err := other.ClaimRepeat(second, past); !claimed || err != nil {
+		t.Fatalf("the claim past the lease gave %v and %v", claimed, err)
+	}
+	late := first
+	late.RunID, late.Expires = "r-late", noon().Add(time.Hour)
+	if settled, err := s.SettleRepeat(late, first.Expires); settled || err != nil {
+		t.Fatalf("the old holder settled a claim taken over: %v and %v", settled, err)
+	}
+	must(t, s.ForgetRepeat(repeatScope, "idem-0", first.Expires))
+	if held, claimed, err := s.ClaimRepeat(leasedClaimOf(0, past), past.Add(time.Second)); claimed || err != nil ||
+		held.RunID != "" || !held.Expires.Equal(second.Expires) {
+		t.Fatalf("the taken-over claim did not hold: %+v, %v and %v", held, claimed, err)
+	}
+	kept := second
+	kept.RunID, kept.Expires = "r-kept", past.Add(time.Hour)
+	if settled, err := other.SettleRepeat(kept, second.Expires); !settled || err != nil {
+		t.Fatalf("the holder could not settle its claim: %v and %v", settled, err)
+	}
+	if held, found, err := s.Repeat(repeatScope, "idem-0", past.Add(time.Minute)); !found || err != nil ||
+		held.RunID != "r-kept" {
+		t.Fatalf("the settled record: %+v, %v and %v", held, found, err)
 	}
 }

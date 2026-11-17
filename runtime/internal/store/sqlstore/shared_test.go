@@ -52,7 +52,8 @@ func TestTD01M75WA8BMARepeatScopeWithANULIsKeptAsHexWhereTextRefusesIt(t *testin
 func TestTD01M75WA8BMEveryRepeatClaimAndBucketCallOnAClosedStoreFails(t *testing.T) {
 	s := closed(t)
 	at := time.Now()
-	calls := map[string]error{"forget": s.ForgetRepeat("s", "k"), "down": s.StepDown(context.Background())}
+	calls := map[string]error{"forget": s.ForgetRepeat("s", "k", at), "down": s.StepDown(context.Background())}
+	_, calls["settle"] = s.SettleRepeat(store.Repeat{Scope: "s", Key: "k"}, at)
 	_, _, calls["claim"] = s.ClaimRepeat(store.Repeat{Scope: "s", Key: "k"}, at)
 	_, calls["take"] = s.TakeToken(store.Take{ID: "b", Burst: 1, Now: at, Spend: true})
 	_, calls["check"] = s.TakeToken(store.Take{ID: "b", Burst: 1, Now: at})

@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -116,6 +117,6 @@ type unsaved struct {
 	*memory.Store
 }
 
-func (unsaved) SaveRepeat(store.Repeat) error {
-	return errDown
+func (unsaved) SettleRepeat(store.Repeat, time.Time) (bool, error) {
+	return false, errDown
 }
