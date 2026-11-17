@@ -17,7 +17,13 @@ So the package takes the REST API, whose few calls it can name.
 
 ## Install
 
-It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it. Then name a connection of driver `twilio`:
+It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it:
+
+```sh
+npm install
+```
+
+Then name a connection of driver `twilio`:
 
 ```ts
 import { defineConnections, env } from 'baori'

@@ -1,8 +1,8 @@
 package signing_test
 
 import (
+	"crypto"
 	"crypto/hmac"
-	"crypto/sha1"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -45,7 +45,7 @@ func twilio(t *testing.T) (signing.Request, twilioFixture) {
 }
 
 func twilioSigned(r signing.Request, text string) signing.Request {
-	mac := hmac.New(sha1.New, []byte(r.Secret))
+	mac := hmac.New(crypto.SHA1.New, []byte(r.Secret))
 	mac.Write([]byte(text))
 	r.Header = http.Header{}
 	r.Header.Set(signing.TwilioSignatureHeader, base64.StdEncoding.EncodeToString(mac.Sum(nil)))

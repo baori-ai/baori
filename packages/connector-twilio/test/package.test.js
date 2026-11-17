@@ -1,21 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import * as support from '../../../test/connectors/package-support.js'
 import { connector } from '../index.js'
-import {
-  assertFieldsClassed,
-  assertInstallsNothing,
-  connectorPackage,
-  inputOf,
-  propertiesOf,
-} from '../../../test/connectors/package-support.js'
 
-const { folder, readme, operationOf } = connectorPackage(import.meta.dirname)
+const { inputOf, propertiesOf } = support
+const { folder, readme, operationOf } = support.connectorPackage(import.meta.dirname)
 
 const named = (operation) => {
-  const code = Object.keys(operation.responses).find((one) => one.startsWith('2'))
-  const answer = operation.responses[code].content['application/json'].schema
-  return [...inputOf(operation, propertiesOf), ...propertiesOf(answer)]
+  const [answered] = Object.values(operation.responses)
+  return [
+    ...inputOf(operation, propertiesOf),
+    ...propertiesOf(answered.content['application/json'].schema),
+  ]
 }
 
 void test('AC-27: one host, form bodies, the account in every path, and the API key as basic auth', () => {
@@ -50,7 +47,7 @@ void test('AC-30: two reads and one SMS write that is never sent twice, as Twili
 })
 
 void test('AC-41: every field of every tool has a data class, and numbers and texts are personal', () => {
-  assertFieldsClassed(connector, operationOf, named)
+  support.assertFieldsClassed(connector, operationOf, named)
   for (const tool of Object.values(connector.tools)) {
     for (const field of ['to', 'from', 'body']) assert.equal(tool.fields[field], 'personal', field)
   }
@@ -92,5 +89,5 @@ void test('AC-43: the README records the facts with their sources and date, the 
 })
 
 void test('the package runs nothing on install and is private', () => {
-  assertInstallsNothing(folder)
+  support.assertInstallsNothing(folder)
 })

@@ -668,7 +668,7 @@
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:78c7a438f275bdcd64ee52fb0be68841fb123bccc74e9830c15a923cdbbd577c",
+      "content": "sha256:268b0809388de9de7eec00a1f4aa989fef5ed1d3e9667de30d07085204317b03",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.twilio.com"],
