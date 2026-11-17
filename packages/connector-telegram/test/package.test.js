@@ -4,12 +4,11 @@ import { test } from 'node:test'
 import * as support from '../../../test/connectors/package-support.js'
 import { connector } from '../index.js'
 
-const { inputOf, propertiesOf } = support
 const { folder, readme, operationOf } = support.connectorPackage(import.meta.dirname)
-
+const answerOf = (operation) => operation.responses[200].content['application/json'].schema
 const named = (operation) => [
-  ...inputOf(operation, propertiesOf),
-  ...propertiesOf(operation.responses[200].content['application/json'].schema),
+  ...support.inputOf(operation, support.propertiesOf),
+  ...support.propertiesOf(answerOf(operation)),
 ]
 
 void test('AC-24: one host, JSON bodies, and the bot token put in the address after bot', () => {
