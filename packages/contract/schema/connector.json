@@ -7,6 +7,45 @@
   "required": ["driver", "kind", "env", "hosts", "scopes", "suite", "baori", "tools"],
   "additionalProperties": false,
   "properties": {
+    "mailSignIn": {
+      "type": "object",
+      "description": "The hosted per-person sign-ins a mail package offers, by name, such as gmail or microsoft365: the person sign-in the guard keeps each person's tokens by, the hosts its sign-in addresses reach, and the provider's own SMTP and IMAP servers. A connection that names one in its signIn setting signs in with SASL XOAUTH2 after TLS, on those servers only, and reads no username or password.",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9]{0,31}$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["signIn", "hosts", "smtp", "imap"],
+        "additionalProperties": false,
+        "properties": {
+          "signIn": { "$ref": "#/$defs/signIn" },
+          "hosts": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" }
+          },
+          "smtp": {
+            "type": "object",
+            "required": ["host", "port", "tls"],
+            "additionalProperties": false,
+            "properties": {
+              "host": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+              "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "tls": { "enum": ["implicit", "starttls"] }
+            }
+          },
+          "imap": {
+            "type": "object",
+            "required": ["host", "port", "tls"],
+            "additionalProperties": false,
+            "properties": {
+              "host": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+              "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "tls": { "enum": ["implicit", "starttls"] }
+            }
+          }
+        }
+      }
+    },
     "driver": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$",

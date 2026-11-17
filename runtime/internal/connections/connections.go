@@ -55,6 +55,9 @@ type Mail struct {
 	SMTP Endpoint `json:"smtp"`
 	IMAP Endpoint `json:"imap"`
 	From string   `json:"from"`
+	// Provider names the hosted per-person sign-in the connection uses, such as gmail or microsoft365; empty, the
+	// username and password are read through env().
+	Provider string `json:"provider,omitempty"`
 }
 
 // Endpoint is one mail server: its host, its port and how TLS starts on it.

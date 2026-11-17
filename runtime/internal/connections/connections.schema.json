@@ -735,13 +735,18 @@
       "type": "object",
       "required": ["smtp", "imap", "from"],
       "additionalProperties": false,
-      "description": "The mail endpoints of a mail package connection: the SMTP server it sends through and the IMAP server it reads, each a host, a port and a TLS mode, implicit TLS or a STARTTLS upgrade that must complete, and the one fixed From address. The username and password are read through env() only.",
+      "description": "The mail endpoints of a mail package connection: the SMTP server it sends through and the IMAP server it reads, each a host, a port and a TLS mode, implicit TLS or a STARTTLS upgrade that must complete, and the one fixed From address. The username and password are read through env(), unless the connection signs in on a hosted per-person sign-in named in provider.",
       "properties": {
         "smtp": {
           "$ref": "#/$defs/mailEndpoint"
         },
         "imap": {
           "$ref": "#/$defs/mailEndpoint"
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]{0,31}$",
+          "description": "The hosted per-person sign-in the connection uses, as its package names it, such as gmail or microsoft365: the person signed in on the guard's sign-in page, their access token sent with SASL XOAUTH2 only after TLS. Left out, the username and password are read through env()."
         },
         "from": {
           "type": "string",

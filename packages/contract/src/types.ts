@@ -1777,11 +1777,15 @@ export interface LivePolicy {
   idempotencyHeader?: string
 }
 /**
- * The mail endpoints of a mail package connection: the SMTP server it sends through and the IMAP server it reads, each a host, a port and a TLS mode, implicit TLS or a STARTTLS upgrade that must complete, and the one fixed From address. The username and password are read through env() only.
+ * The mail endpoints of a mail package connection: the SMTP server it sends through and the IMAP server it reads, each a host, a port and a TLS mode, implicit TLS or a STARTTLS upgrade that must complete, and the one fixed From address. The username and password are read through env(), unless the connection signs in on a hosted per-person sign-in named in provider.
  */
 export interface ConnectionMail {
   smtp: MailEndpoint
   imap: MailEndpoint
+  /**
+   * The hosted per-person sign-in the connection uses, as its package names it, such as gmail or microsoft365: the person signed in on the guard's sign-in page, their access token sent with SASL XOAUTH2 only after TLS. Left out, the username and password are read through env().
+   */
+  provider?: string
   from: string
 }
 export interface MailEndpoint {
@@ -2221,6 +2225,28 @@ export type ConnectorMetadata = {
   [k: string]: unknown
 } & {
   /**
+   * The hosted per-person sign-ins a mail package offers, by name, such as gmail or microsoft365: the person sign-in the guard keeps each person's tokens by, the hosts its sign-in addresses reach, and the provider's own SMTP and IMAP servers. A connection that names one in its signIn setting signs in with SASL XOAUTH2 after TLS, on those servers only, and reads no username or password.
+   */
+  mailSignIn?: {
+    [k: string]: {
+      signIn: SignIn
+      /**
+       * @minItems 1
+       */
+      hosts: [string, ...string[]]
+      smtp: {
+        host: string
+        port: number
+        tls: 'implicit' | 'starttls'
+      }
+      imap: {
+        host: string
+        port: number
+        tls: 'implicit' | 'starttls'
+      }
+    }
+  }
+  /**
    * The driver id, the last part of the package name: @baori/connector-stripe is stripe.
    */
   driver: string
@@ -2302,35 +2328,6 @@ export type ConnectorMetadata = {
   statements?: true
   mcp?: Mcp
 }
-/**
- * One token scope, in the far side's own words.
- */
-export type Scope = string
-/**
- * How the vendor is told where to send the webhook and which events, as read on the vendor's own page on the date checked: through its API with the connection's existing credential, or by hand, when doctor prints the exact address and events to paste.
- */
-export type WebhookRegistration = {
-  /**
-   * The date the vendor's page was read.
-   */
-  checked: string
-  /**
-   * The vendor's own page the finding was read on.
-   */
-  source: string
-  api?: RegistrationApi
-  /**
-   * Why the guard cannot register it with the connection's existing credential, and where the operator pastes the address and events instead.
-   */
-  manual?: string
-} & WebhookRegistration1
-export type WebhookRegistration1 = {
-  [k: string]: unknown
-}
-/**
- * The name of one field of an output.
- */
-export type FieldName = string
 /**
  * How the guard signs the package's live calls in. key: the connection's key setting as a bearer token or in a named header, with its secret setting as basic auth or as an AWS Signature Version 4, or in the address. person: a person signed in once with their own account; the guard keeps their refresh token and renews a short-lived access token from the token address. client-credentials: the guard asks the token address for a short-lived token with the connection's client id and secret, the address naming {tenant} for the connection's tenant setting.
  */
@@ -2426,6 +2423,35 @@ export type SignIn =
        */
       scope: string
     }
+/**
+ * One token scope, in the far side's own words.
+ */
+export type Scope = string
+/**
+ * How the vendor is told where to send the webhook and which events, as read on the vendor's own page on the date checked: through its API with the connection's existing credential, or by hand, when doctor prints the exact address and events to paste.
+ */
+export type WebhookRegistration = {
+  /**
+   * The date the vendor's page was read.
+   */
+  checked: string
+  /**
+   * The vendor's own page the finding was read on.
+   */
+  source: string
+  api?: RegistrationApi
+  /**
+   * Why the guard cannot register it with the connection's existing credential, and where the operator pastes the address and events instead.
+   */
+  manual?: string
+} & WebhookRegistration1
+export type WebhookRegistration1 = {
+  [k: string]: unknown
+}
+/**
+ * The name of one field of an output.
+ */
+export type FieldName = string
 /**
  * Where the From of a write that addresses people comes from, shown on its approval card: a setting of the compiled connection by dotted path, such as mail.from, an input field by dotted path, or the account signed in to the connection.
  */
