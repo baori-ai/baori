@@ -1,0 +1,860 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Shopify Admin GraphQL, orders, customers and products",
+    "version": "2026-10",
+    "description": "The five fixed GraphQL documents the Baori Shopify connector sends to the GraphQL Admin API, written from https://shopify.dev/docs/api/admin-graphql read on 17 November 2026. Every call posts to https://{shop}.myshopify.com/admin/api/2026-10/graphql.json with the X-Shopify-Access-Token header. GraphQL has one address, so each path names it with a fragment after #, which is never sent."
+  },
+  "servers": [
+    {
+      "url": "https://{site}/admin/api/2026-10",
+      "variables": {
+        "site": {
+          "default": "example-shop.myshopify.com",
+          "description": "The store's own myshopify.com host, filled from the connection's site setting."
+        }
+      }
+    }
+  ],
+  "paths": {
+    "/graphql.json#get-order": {
+      "post": {
+        "operationId": "getOrder",
+        "summary": "Read one order by its global id, with its status, total, note, tags and first fifty line items.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["variables"],
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "const": "query GetOrder($id: ID!) { order(id: $id) { id name createdAt updatedAt cancelledAt displayFinancialStatus displayFulfillmentStatus note tags totalPriceSet { shopMoney { amount currencyCode } } lineItems(first: 50) { nodes { title quantity sku } } } }",
+                    "description": "The fixed GraphQL document of this tool. The guard fills it; no other document is sent."
+                  },
+                  "variables": {
+                    "type": "object",
+                    "required": ["id"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^gid://shopify/Order/[0-9]{1,20}$",
+                        "examples": ["gid://shopify/Order/5101"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The GraphQL answer: data, or errors such as THROTTLED, with the query cost under extensions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "order": {
+                          "type": ["object", "null"],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "createdAt": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            },
+                            "cancelledAt": {
+                              "type": ["string", "null"]
+                            },
+                            "displayFinancialStatus": {
+                              "type": ["string", "null"]
+                            },
+                            "displayFulfillmentStatus": {
+                              "type": "string"
+                            },
+                            "note": {
+                              "type": ["string", "null"]
+                            },
+                            "tags": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "totalPriceSet": {
+                              "type": "object",
+                              "properties": {
+                                "shopMoney": {
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {
+                                      "type": "string"
+                                    },
+                                    "currencyCode": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "lineItems": {
+                              "type": "object",
+                              "properties": {
+                                "nodes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": {
+                                        "type": "string"
+                                      },
+                                      "quantity": {
+                                        "type": "integer"
+                                      },
+                                      "sku": {
+                                        "type": ["string", "null"]
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "extensions": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "extensions": {
+                      "type": "object",
+                      "properties": {
+                        "cost": {
+                          "type": "object",
+                          "properties": {
+                            "requestedQueryCost": {
+                              "type": "number"
+                            },
+                            "actualQueryCost": {
+                              "type": ["number", "null"]
+                            },
+                            "throttleStatus": {
+                              "type": "object",
+                              "properties": {
+                                "maximumAvailable": {
+                                  "type": "number"
+                                },
+                                "currentlyAvailable": {
+                                  "type": "number"
+                                },
+                                "restoreRate": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/graphql.json#search-orders": {
+      "post": {
+        "operationId": "searchOrders",
+        "summary": "Search orders, newest first, with Shopify's order search syntax, at most fifty a page.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["variables"],
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "const": "query SearchOrders($search: String, $first: Int!, $after: String) { orders(first: $first, after: $after, query: $search, sortKey: CREATED_AT, reverse: true) { nodes { id name createdAt updatedAt cancelledAt displayFinancialStatus displayFulfillmentStatus note tags totalPriceSet { shopMoney { amount currencyCode } } } pageInfo { hasNextPage endCursor } } }",
+                    "description": "The fixed GraphQL document of this tool. The guard fills it; no other document is sent."
+                  },
+                  "variables": {
+                    "type": "object",
+                    "required": ["first"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "search": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "Shopify's order search syntax, such as status:open or name:#1001."
+                      },
+                      "first": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 50,
+                        "default": 10
+                      },
+                      "after": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The GraphQL answer: data, or errors such as THROTTLED, with the query cost under extensions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orders": {
+                          "type": "object",
+                          "properties": {
+                            "nodes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "createdAt": {
+                                    "type": "string"
+                                  },
+                                  "updatedAt": {
+                                    "type": "string"
+                                  },
+                                  "cancelledAt": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "displayFinancialStatus": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "displayFulfillmentStatus": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "tags": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "totalPriceSet": {
+                                    "type": "object",
+                                    "properties": {
+                                      "shopMoney": {
+                                        "type": "object",
+                                        "properties": {
+                                          "amount": {
+                                            "type": "string"
+                                          },
+                                          "currencyCode": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "pageInfo": {
+                              "type": "object",
+                              "properties": {
+                                "hasNextPage": {
+                                  "type": "boolean"
+                                },
+                                "endCursor": {
+                                  "type": ["string", "null"]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "extensions": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "extensions": {
+                      "type": "object",
+                      "properties": {
+                        "cost": {
+                          "type": "object",
+                          "properties": {
+                            "requestedQueryCost": {
+                              "type": "number"
+                            },
+                            "actualQueryCost": {
+                              "type": ["number", "null"]
+                            },
+                            "throttleStatus": {
+                              "type": "object",
+                              "properties": {
+                                "maximumAvailable": {
+                                  "type": "number"
+                                },
+                                "currentlyAvailable": {
+                                  "type": "number"
+                                },
+                                "restoreRate": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/graphql.json#get-customer": {
+      "post": {
+        "operationId": "getCustomer",
+        "summary": "Read one customer by its global id, with their name, email, phone, order count and amount spent.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["variables"],
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "const": "query GetCustomer($id: ID!) { customer(id: $id) { id displayName firstName lastName defaultEmailAddress { emailAddress } defaultPhoneNumber { phoneNumber } numberOfOrders amountSpent { amount currencyCode } tags note createdAt updatedAt } }",
+                    "description": "The fixed GraphQL document of this tool. The guard fills it; no other document is sent."
+                  },
+                  "variables": {
+                    "type": "object",
+                    "required": ["id"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^gid://shopify/Customer/[0-9]{1,20}$",
+                        "examples": ["gid://shopify/Customer/7201"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The GraphQL answer: data, or errors such as THROTTLED, with the query cost under extensions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "customer": {
+                          "type": ["object", "null"],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "displayName": {
+                              "type": "string"
+                            },
+                            "firstName": {
+                              "type": ["string", "null"]
+                            },
+                            "lastName": {
+                              "type": ["string", "null"]
+                            },
+                            "defaultEmailAddress": {
+                              "type": ["object", "null"],
+                              "properties": {
+                                "emailAddress": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "defaultPhoneNumber": {
+                              "type": ["object", "null"],
+                              "properties": {
+                                "phoneNumber": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "numberOfOrders": {
+                              "type": "string"
+                            },
+                            "amountSpent": {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": "string"
+                                },
+                                "currencyCode": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "tags": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "note": {
+                              "type": ["string", "null"]
+                            },
+                            "createdAt": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "extensions": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "extensions": {
+                      "type": "object",
+                      "properties": {
+                        "cost": {
+                          "type": "object",
+                          "properties": {
+                            "requestedQueryCost": {
+                              "type": "number"
+                            },
+                            "actualQueryCost": {
+                              "type": ["number", "null"]
+                            },
+                            "throttleStatus": {
+                              "type": "object",
+                              "properties": {
+                                "maximumAvailable": {
+                                  "type": "number"
+                                },
+                                "currentlyAvailable": {
+                                  "type": "number"
+                                },
+                                "restoreRate": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/graphql.json#get-product": {
+      "post": {
+        "operationId": "getProduct",
+        "summary": "Read one product by its global id, with its status, tags and first fifty variants.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["variables"],
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "const": "query GetProduct($id: ID!) { product(id: $id) { id title handle status vendor productType tags updatedAt variants(first: 50) { nodes { id title sku price } } } }",
+                    "description": "The fixed GraphQL document of this tool. The guard fills it; no other document is sent."
+                  },
+                  "variables": {
+                    "type": "object",
+                    "required": ["id"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^gid://shopify/Product/[0-9]{1,20}$",
+                        "examples": ["gid://shopify/Product/9301"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The GraphQL answer: data, or errors such as THROTTLED, with the query cost under extensions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "product": {
+                          "type": ["object", "null"],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "handle": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "vendor": {
+                              "type": "string"
+                            },
+                            "productType": {
+                              "type": "string"
+                            },
+                            "tags": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            },
+                            "variants": {
+                              "type": "object",
+                              "properties": {
+                                "nodes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "title": {
+                                        "type": "string"
+                                      },
+                                      "sku": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "price": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "extensions": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "extensions": {
+                      "type": "object",
+                      "properties": {
+                        "cost": {
+                          "type": "object",
+                          "properties": {
+                            "requestedQueryCost": {
+                              "type": "number"
+                            },
+                            "actualQueryCost": {
+                              "type": ["number", "null"]
+                            },
+                            "throttleStatus": {
+                              "type": "object",
+                              "properties": {
+                                "maximumAvailable": {
+                                  "type": "number"
+                                },
+                                "currentlyAvailable": {
+                                  "type": "number"
+                                },
+                                "restoreRate": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/graphql.json#add-order-tags": {
+      "post": {
+        "operationId": "addOrderTags",
+        "summary": "Add tags to one order. Existing tags stay; only an order id is taken.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["variables"],
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "const": "mutation AddOrderTags($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tags) { node { id } userErrors { field message } } }",
+                    "description": "The fixed GraphQL document of this tool. The guard fills it; no other document is sent."
+                  },
+                  "variables": {
+                    "type": "object",
+                    "required": ["id", "tags"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^gid://shopify/Order/[0-9]{1,20}$",
+                        "examples": ["gid://shopify/Order/5101"]
+                      },
+                      "tags": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 10,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40,
+                          "pattern": "^[^,]+$"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The GraphQL answer: data, or errors such as THROTTLED, with the query cost under extensions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "tagsAdd": {
+                          "type": ["object", "null"],
+                          "properties": {
+                            "node": {
+                              "type": ["object", "null"],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "userErrors": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "field": {
+                                    "type": ["array", "null"],
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "extensions": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "extensions": {
+                      "type": "object",
+                      "properties": {
+                        "cost": {
+                          "type": "object",
+                          "properties": {
+                            "requestedQueryCost": {
+                              "type": "number"
+                            },
+                            "actualQueryCost": {
+                              "type": ["number", "null"]
+                            },
+                            "throttleStatus": {
+                              "type": "object",
+                              "properties": {
+                                "maximumAvailable": {
+                                  "type": "number"
+                                },
+                                "currentlyAvailable": {
+                                  "type": "number"
+                                },
+                                "restoreRate": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
