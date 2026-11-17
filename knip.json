@@ -33,6 +33,10 @@
       "project": ["src/**/*.ts", "test/**/*.ts"],
       "ignoreDependencies": ["@baori/view"]
     },
+    "packages/connector-s3": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/connector-shopify": {
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
