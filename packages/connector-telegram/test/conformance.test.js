@@ -7,12 +7,13 @@ import * as support from '../../../test/connectors/package-support.js'
 import fake from '../fake.js'
 import { connector } from '../index.js'
 
-const { spec, operationOf, folder } = support.connectorPackage(import.meta.dirname)
+const telegram = support.connectorPackage(import.meta.dirname)
+const { spec, operationOf, folder } = telegram
+connectorSuite(folder)
+
 const sendBody = () => operationOf('send-message').requestBody.content['application/json'].schema
 const chatParameter = () => operationOf('get-chat').parameters[0]
 const matches = (schema, value) => new RegExp(schema.pattern, 'u').test(value)
-
-connectorSuite(folder)
 
 void test('AC-18: the connector suite passes on @baori/connector-telegram and fails on a broken package', async () => {
   await support.assertSuiteHolds(folder, connector)
