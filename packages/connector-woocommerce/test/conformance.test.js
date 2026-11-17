@@ -3,22 +3,21 @@ import { test } from 'node:test'
 
 import { connectorSuite } from 'baori/connector'
 
-import fake from '../fake.js'
-import { connector } from '../index.js'
 import {
   assertFakeOffline,
   assertSuiteHolds,
   connectorPackage,
 } from '../../../test/connectors/package-support.js'
+import { connector } from '../index.js'
+import fake from '../fake.js'
 
-const { folder, spec, operationOf } = connectorPackage(import.meta.dirname)
+const { folder, operationOf, spec } = connectorPackage(import.meta.dirname)
+connectorSuite(folder)
 
 const callsOf = ([path, item]) =>
   Object.keys(item).map((method) => `${method.toUpperCase()} ${path}`)
 
 const parameter = (id, name) => operationOf(id).parameters.find((one) => one.name === name)
-
-connectorSuite(folder)
 
 void test('AC-18: the connector suite passes on @baori/connector-woocommerce and fails on a broken package', async () => {
   await assertSuiteHolds(folder, connector)

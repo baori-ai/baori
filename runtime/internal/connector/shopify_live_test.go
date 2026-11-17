@@ -113,7 +113,7 @@ func TestAC41EachToolPostsItsOwnDocumentAndNoAgentDocumentIsTaken(t *testing.T) 
 		grant, root string
 		variables   map[string]any
 	}{
-		{"search-orders", "orders(", map[string]any{"search": "status:open", "first": float64(5)}},
+		{searchOrdersTool, "orders(", map[string]any{"search": "status:open", "first": float64(5)}},
 		{"get-customer", "customer(", map[string]any{"id": "gid://shopify/Customer/7201"}},
 		{"add-order-tags", "tagsAdd(", map[string]any{"id": shopOrder, shopTags: []any{"vip"}}},
 	}
@@ -138,7 +138,7 @@ func TestAC41AnIdOfAnotherKindOrTooManyTagsIsRefusedBeforeAnyRequest(t *testing.
 		shopGetOrder:     {"id": "gid://shopify/Customer/7201"},
 		"get-product":    {"id": "../../graphql.json"},
 		"add-order-tags": {"id": "gid://shopify/Product/9301", shopTags: []any{"x"}},
-		"search-orders":  {"first": float64(51)},
+		searchOrdersTool: {"first": float64(51)},
 	}
 	for grant, variables := range refused {
 		if _, err := s.call(grant, variables); err == nil {

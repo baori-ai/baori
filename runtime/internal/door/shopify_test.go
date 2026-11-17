@@ -80,12 +80,12 @@ func TestAC20OnlyAShopifyBase64HMACOverTheRawBodyWithTheClientSecretIsAccepted(t
 	}
 	raw, _ := base64.StdEncoding.DecodeString(good)
 	wrong := map[string]string{
-		"keyed with another secret": shopifySigned(shopifyOrder, "fake-unrelated-value"),
-		"left out":                  "",
-		"cut short":                 good[:20],
-		"with a sha256= prefix":     "sha256=" + good,
-		"written as hex":            hex.EncodeToString(raw),
-		"over a changed body":       shopifySigned(strings.Replace(shopifyOrder, "#1001", "#1002", 1), shopifyClient),
+		wrongKeyed:       shopifySigned(shopifyOrder, "fake-unrelated-value"),
+		wrongLeftOut:     "",
+		"cut short":      good[:20],
+		wrongPrefixed:    "sha256=" + good,
+		"written as hex": hex.EncodeToString(raw),
+		wrongBody:        shopifySigned(strings.Replace(shopifyOrder, "#1001", "#1002", 1), shopifyClient),
 	}
 	for name, signature := range wrong {
 		got := newDoor(t, false).Receive(shopifyDelivery(t, signature, "orders/create"))

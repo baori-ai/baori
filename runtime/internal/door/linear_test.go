@@ -69,11 +69,11 @@ func TestAC20OnlyALinearSignatureOverTheRawBodyWithItsSecretIsAccepted(t *testin
 		t.Fatalf("only the body is signed, so the six hour retry still verifies: %+v", got)
 	}
 	wrong := map[string]string{
-		"keyed with another secret": linearSigned(linearPayload, "fake-unrelated-value"),
-		"left out":                  "",
-		"cut short":                 good[:32],
-		"with a sha256= prefix":     "sha256=" + good,
-		"over a changed body":       linearSigned(strings.Replace(linearPayload, "ENG-7", "ENG-8", 1), linearShared),
+		wrongKeyed:    linearSigned(linearPayload, "fake-unrelated-value"),
+		wrongLeftOut:  "",
+		"cut short":   good[:32],
+		wrongPrefixed: "sha256=" + good,
+		wrongBody:     linearSigned(strings.Replace(linearPayload, "ENG-7", "ENG-8", 1), linearShared),
 	}
 	for name, signature := range wrong {
 		got := newDoor(t, false).Receive(linearDelivery(signature, linearID))
