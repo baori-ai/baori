@@ -39,6 +39,7 @@ type RateLimit struct {
 
 // DeliveryID is where a webhook delivery carries its id: a header or a top-level field of the JSON body. With, when
 // named, is a second field whose value joins the id after a colon, for a sender that reuses one id for each status.
+// A header named beside a field joins the id after a colon before With, for a sender whose own id names a second.
 type DeliveryID struct {
 	Header string `json:"header,omitempty"`
 	Field  string `json:"field,omitempty"`
@@ -78,6 +79,7 @@ type Signing struct {
 	Timestamp       *bool      `json:"timestamp,omitempty"`
 	Listed          *Listed    `json:"listed,omitempty"`
 	Fetch           string     `json:"fetch,omitempty"`
+	State           []string   `json:"state,omitempty"`
 	Items           *Items     `json:"items,omitempty"`
 	VerifyToken     string     `json:"verifyToken,omitempty"`
 }

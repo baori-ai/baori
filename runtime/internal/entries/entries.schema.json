@@ -226,6 +226,15 @@
           "pattern": "^[a-z][a-z0-9-]*$",
           "description": "For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it."
         },
+        "state": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$"
+          },
+          "description": "For the hint scheme only: the fields of the fetched item that tell its state, one dot for each nested object, such as a payment's status. The guard fetches the item with the fetch tool before it claims a repeat record, and keys the repeat on the id and these values, so a notice for an item in a state already seen starts no second run, a notice whose fetch fails records nothing, and a forged notice cannot use up the record of a later change."
+        },
         "items": {
           "type": "object",
           "required": ["path", "lists"],
@@ -288,7 +297,8 @@
           "else": {
             "required": ["secret"],
             "properties": {
-              "fetch": false
+              "fetch": false,
+              "state": false
             }
           }
         }
@@ -436,7 +446,7 @@
         "with": {
           "type": "string",
           "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
-          "description": "A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status."
+          "description": "A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status. With a field, a header named too joins the id after a colon before it, when it holds one, for a sender whose own delivery id names only the second it was sent in, such as WooCommerce's resource id with its topic and date_modified_gmt."
         }
       },
       "minProperties": 1

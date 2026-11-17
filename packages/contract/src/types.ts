@@ -1329,6 +1329,12 @@ export interface RouteSigning {
    */
   fetch?: string
   /**
+   * For the hint scheme only: the fields of the fetched item that tell its state, one dot for each nested object, such as a payment's status. The guard fetches the item with the fetch tool before it claims a repeat record, and keys the repeat on the id and these values, so a notice for an item in a state already seen starts no second run, a notice whose fetch fails records nothing, and a forged notice cannot use up the record of a later change.
+   *
+   * @minItems 1
+   */
+  state?: [string, ...string[]]
+  /**
    * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
    */
   items?: {
@@ -1384,7 +1390,7 @@ export interface DeliveryId {
   header?: string
   field?: string
   /**
-   * A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status.
+   * A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status. With a field, a header named too joins the id after a colon before it, when it holds one, for a sender whose own delivery id names only the second it was sent in, such as WooCommerce's resource id with its topic and date_modified_gmt.
    */
   with?: string
 }
@@ -1616,6 +1622,12 @@ export interface ConnectionSigning {
    * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
    */
   fetch?: string
+  /**
+   * For the hint scheme only: the fields of the fetched item that tell its state, one dot for each nested object, such as a payment's status. The guard fetches the item with the fetch tool before it claims a repeat record, and keys the repeat on the id and these values, so a notice for an item in a state already seen starts no second run, a notice whose fetch fails records nothing, and a forged notice cannot use up the record of a later change.
+   *
+   * @minItems 1
+   */
+  state?: [string, ...string[]]
   /**
    * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
    */
@@ -2436,6 +2448,12 @@ export interface Webhook {
    * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
    */
   fetch?: string
+  /**
+   * For the hint scheme only: the fields of the fetched item that tell its state, one dot for each nested object, such as a payment's status. The guard fetches the item with the fetch tool before it claims a repeat record, and keys the repeat on the id and these values, so a notice for an item in a state already seen starts no second run, a notice whose fetch fails records nothing, and a forged notice cannot use up the record of a later change.
+   *
+   * @minItems 1
+   */
+  state?: [string, ...string[]]
   /**
    * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
    */

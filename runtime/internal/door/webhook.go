@@ -46,7 +46,7 @@ type Received struct {
 	Dropped    string
 	DeliveryID string
 	Input      any
-	hint       []byte
+	keyed      []byte
 }
 
 // Unset is the sentence for a connection whose signing secret is not set: it names the env key, never a value.
@@ -60,7 +60,11 @@ func turnedAway(status int, sentence, reason string) Received {
 }
 
 func (d *Door) overLimit(route entries.Route, now time.Time, spend bool) (Received, bool) {
-	ok, wait, err := d.Limiter.take("webhook:"+route.Source, route, now, spend)
+	return d.overLimitOf("webhook:"+route.Source, route, now, spend)
+}
+
+func (d *Door) overLimitOf(key string, route entries.Route, now time.Time, spend bool) (Received, bool) {
+	ok, wait, err := d.Limiter.take(key, route, now, spend)
 	if err != nil {
 		return turnedAway(http.StatusServiceUnavailable, StoreDown, "the store did not answer"), true
 	}
@@ -165,7 +169,11 @@ func verified(delivery Delivery) Received {
 	if id == "" {
 		return turnedAway(http.StatusBadRequest, NoDeliveryID, "no delivery id")
 	}
-	return Received{DeliveryID: id, Input: input}
+	got := Received{DeliveryID: id, Input: input}
+	if composite(signed.DeliveryID) {
+		got.keyed = []byte(id)
+	}
+	return got
 }
 
 // batch reads a JSON array of events on a hubspot-v3 route, as HubSpot posts them, or the events a route's signing
