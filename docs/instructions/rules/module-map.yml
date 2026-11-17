@@ -203,6 +203,7 @@ modules:
       - packages/connector-postgres
       - packages/connector-shopify
       - packages/connector-woocommerce
+      - packages/connector-mollie
     evidence: {}
     features:
       - name: Zendesk tickets
@@ -254,6 +255,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-woocommerce
+      - name: Mollie
+        slug: mollie
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-mollie
       - name: Jira
         slug: jira
         auto_update_feature_name: false
