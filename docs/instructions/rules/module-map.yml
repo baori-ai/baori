@@ -205,6 +205,7 @@ modules:
       - packages/connector-woocommerce
       - packages/connector-mollie
       - packages/connector-twilio
+      - packages/connector-telegram
       - packages/connector-whatsapp
     evidence: {}
     features:
@@ -271,6 +272,13 @@ modules:
         confidence: medium
         source_paths:
           - packages/connector-twilio
+      - name: Telegram
+        slug: telegram
+        auto_update_feature_name: false
+        derivation: user
+        confidence: medium
+        source_paths:
+          - packages/connector-telegram
       - name: WhatsApp
         slug: whatsapp
         auto_update_feature_name: false
