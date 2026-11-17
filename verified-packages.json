@@ -2,6 +2,48 @@
   "format": 1,
   "packages": [
     {
+      "name": "@baori/connector-airtable",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:a9466e885913550546daa4c41d3775f8d6bec1fe8b5a906c457f3d2fb04be1a8",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["api.airtable.com"],
+      "scopes": ["data.records:read", "data.records:write", "schema.bases:read", "webhook:manage"],
+      "tools": {
+        "list-records": {
+          "access": "read",
+          "scopes": ["data.records:read"]
+        },
+        "get-record": {
+          "access": "read",
+          "scopes": ["data.records:read"]
+        },
+        "create-records": {
+          "access": "write",
+          "scopes": ["data.records:write"]
+        },
+        "update-records": {
+          "access": "write",
+          "scopes": ["data.records:write"]
+        },
+        "list-bases": {
+          "access": "read",
+          "scopes": ["schema.bases:read"]
+        },
+        "get-base-schema": {
+          "access": "read",
+          "scopes": ["schema.bases:read"]
+        },
+        "list-webhook-payloads": {
+          "access": "read",
+          "scopes": ["webhook:manage"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-calendly",
       "version": "0.1.0",
       "source": {
