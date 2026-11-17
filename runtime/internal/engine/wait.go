@@ -8,6 +8,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -122,7 +123,7 @@ func (e *Engine) deliverTo(runID string, d Delivery) (bool, error) {
 	}
 	var took bool
 	var failed error
-	now := e.afterDrive(runID, func(later bool) {
+	now := e.runs.After(runID, func(later bool) {
 		took, failed = e.deliverLocked(runID, d)
 		if took && failed == nil {
 			e.resume(runID)
@@ -254,7 +255,7 @@ func (r *runner) raise(a at, envelope, reached string, answer BudgetAnswer) erro
 			spent = total.Cost
 		}
 	}
-	field, old, used, most := fieldOf(limit, reached, spent, r.top.Budget.Park.Most)
+	field, old, used, most := ledger.FieldOf(limit, reached, spent, r.top.Budget.Park.Most)
 	if answer.Raise <= used || answer.Raise > most {
 		return fmt.Errorf("%w: a new %s limit must be above the %s spent so far and at most %s, the highest this "+
 			"agent allows", ErrRaise, field, ledger.Trim(used), ledger.Trim(most))
@@ -265,7 +266,7 @@ func (r *runner) raise(a at, envelope, reached string, answer BudgetAnswer) erro
 	if r.run.Raised == nil {
 		r.run.Raised = map[string]*plan.Envelope{}
 	}
-	r.run.Raised[envelope] = withField(limit, field, answer.Raise)
+	r.run.Raised[envelope] = ledger.WithField(limit, field, answer.Raise)
 	r.save(a.path, store.StepResult{Status: store.StepRunning, Cost: r.savedCost(a.path), Resumed: true})
 	r.run.Reason, r.run.ParkedAt = "", time.Time{}
 	r.setStatus(store.RunRunning)
@@ -280,58 +281,6 @@ func (r *runner) stopAtBudget(a at, by, sentence string) {
 	r.complete(a, store.StepResult{Status: events.StatusStopped, Attempt: 1, Error: sentence})
 	r.run.Reason, r.run.ParkedAt = "", time.Time{}
 	r.endWithOutcome(flow{kind: flowStop, stoppedBy: ref(a), message: sentence}, nil)
-}
-
-// fieldOf names the field a raise changes, the one the run reached, or money when that is not known and the envelope
-// has it, with its limit, what is spent and the most.
-func fieldOf(
-	limit *plan.Envelope, reached string, spent *events.Cost, most *plan.Envelope,
-) (string, float64, float64, float64) {
-	if limit.Money != nil && reached != ledger.FieldTokens {
-		var used float64
-		if spent != nil && spent.Money != nil {
-			used = spent.Money.Amount
-		}
-		var top float64
-		if most != nil && most.Money != nil {
-			top = most.Money.Amount
-		}
-		return ledger.FieldMoney, limit.Money.Amount, used, top
-	}
-	used := 0
-	if spent != nil {
-		used = spent.Tokens()
-	}
-	top := 0
-	if most != nil {
-		top = most.Tokens
-	}
-	return ledger.FieldTokens, float64(limit.Tokens), float64(used), float64(top)
-}
-
-func withField(limit *plan.Envelope, field string, value float64) *plan.Envelope {
-	next := *limit
-	if field == ledger.FieldMoney {
-		next.Money = &plan.Money{Amount: value, Currency: limit.Money.Currency}
-		return &next
-	}
-	next.Tokens = int(value)
-	return &next
-}
-
-// raised lays the limits a person raised over the plan's budget.
-func raised(budget *plan.Budget, by map[string]*plan.Envelope) *plan.Budget {
-	if budget == nil || len(by) == 0 {
-		return budget
-	}
-	next := *budget
-	if run, ok := by[ledger.EnvelopeRun]; ok {
-		next.Run = run
-	}
-	if month, ok := by[ledger.EnvelopeMonth]; ok {
-		next.Month = month
-	}
-	return &next
 }
 
 // stopUnanswered stops every run parked at its budget that nobody answered within the park setting's wait.
@@ -369,4 +318,30 @@ func (e *Engine) stopIfDue(runID string, now time.Time) error {
 func (r *runner) savedCost(path string) *events.Cost {
 	saved, _ := r.result(path)
 	return saved.Cost
+}
+
+// needsOf gives the fields a person settling a parked write as happened supplies: those its output schema requires.
+func (e *Engine) needsOf(runID, path string) []string {
+	r, err := e.load(runID)
+	if err != nil {
+		return nil
+	}
+	return answering.Needs(r.stepOutput(path))
+}
+
+// withHandOver makes a gate that stops with a hand-over tell the team it handed the run to.
+func withHandOver(table map[string]kind) map[string]kind {
+	gate := table[plan.KindGate]
+	gate.leaf = (*runner).runGateHandingOver
+	table[plan.KindGate] = gate
+	return table
+}
+
+func (r *runner) runGateHandingOver(ctx context.Context, a at) store.StepResult {
+	res := r.runGate(ctx, a)
+	action := a.step.Otherwise
+	if res.Status == events.StatusStopped && action != nil && action.Action == plan.ActionHandOver && action.To != "" {
+		r.handOver(a, action)
+	}
+	return res
 }

@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -331,4 +333,32 @@ func unorderedOf(answered *store.Approval) []string {
 		return nil
 	}
 	return approvalrules.Unordered(answered)
+}
+
+// handOver tells the team a gate handed its run to: an outbox message to the team, by the action's via when it names
+// one, and a note through the approval channels to each person the approvers file gives the team's role.
+func (r *runner) handOver(a at, action *plan.FailureAction) {
+	gate := a.step.Title
+	if gate == "" {
+		gate = a.path
+	}
+	text := handover.Text(r.run.ID, r.top.Agent, action.To, gate)
+	r.saveOutbox(handover.Outbox(r.outboxOnly(action.Via), action.To), a.path, text)
+	holders, lists := r.e.options.Approvers.(Holders)
+	if r.e.options.Channels == nil || !lists {
+		return
+	}
+	people, err := holders.Holding(action.To)
+	if err != nil {
+		r.e.options.Logger.Warn("the approvers file could not name the team a gate handed its run to",
+			slog.String("runId", r.run.ID), slog.String("team", action.To), slog.Any("error", err))
+		return
+	}
+	shown := cardsShown{runID: r.run.ID, step: ref(a), trace: r.stepTrace(a)}
+	for _, via := range handover.People(people) {
+		note := ChannelNote{
+			Kind: NoteHandedOver, Approval: store.Approval{RunID: r.run.ID}, Agent: r.top.Agent, Title: text, Via: via,
+		}
+		r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.recordCards(shown, sent) })
+	}
 }

@@ -117,22 +117,6 @@ func (s *Server) answerStarted(
 	writeJSON(w, http.StatusAccepted, map[string]string{runIDKey: runID})
 }
 
-// runIDKey names the run id in an answer that starts a run.
-const runIDKey = "runId"
-
-// waitFor holds a caller of a way in that sent Prefer: wait until its run finishes, within the cap, and gives the
-// finished run. A webhook never waits: its vendor wants an answer at once.
-func (s *Server) waitFor(r *http.Request, runID string) (store.Run, bool) {
-	if s.waiter == nil || door.IsWebhookPath(r.URL.Path) {
-		return store.Run{}, false
-	}
-	most, asked := s.waiter.Asked(r)
-	if !asked {
-		return store.Run{}, false
-	}
-	return s.waiter.Wait(r.Context(), runID, most)
-}
-
 // writeStartError answers a failed start: on a webhook an input the agent refuses is 422 naming the field path only.
 func (s *Server) writeStartError(w http.ResponseWriter, r *http.Request, err error) {
 	if !door.IsWebhookPath(r.URL.Path) || !errors.Is(err, engine.ErrInput) {
@@ -312,27 +296,6 @@ func (s *Server) mayAgent(who caller, agent string) bool {
 func (s *Server) mayRun(who caller, runID string) bool {
 	run, _, err := s.options.Store.LoadRun(runID)
 	return err != nil || s.mayAgent(who, run.Agent)
-}
-
-// mayRead says whether the caller may read a run's output and status. An operator, the dev key and a mapped person
-// read every run; any other caller reads only a run it started itself, of an agent it may run, so a run id alone shows
-// nobody another caller's output.
-func (s *Server) mayRead(who caller, run store.Run) bool {
-	if who.full() || s.mapped(who.verdict.Person) {
-		return true
-	}
-	return s.mayAgent(who, run.Agent) && run.Actor.OrNone() == who.verdict.Actor.OrNone()
-}
-
-// guardRead answers 403 and says false when the caller may not read the run. An unknown run passes, so it reads as
-// not found.
-func (s *Server) guardRead(w http.ResponseWriter, r *http.Request, runID string) bool {
-	run, _, err := s.options.Store.LoadRun(runID)
-	if err != nil || s.mayRead(callerOf(r), run) {
-		return true
-	}
-	s.refuse(w, r, door.Verdict{Status: http.StatusForbidden, Sentence: door.NotForKey, Key: callerOf(r).verdict.Key})
-	return false
 }
 
 // guardRun answers 403 and says false when the caller may not see the run.

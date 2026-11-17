@@ -5,9 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
-	"maps"
-	"slices"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -296,53 +293,7 @@ func (r *runner) runGate(ctx context.Context, a at) store.StepResult {
 		action = &plan.FailureAction{Action: "stop"}
 	}
 	r.custom(a, events.NameGateStopped, map[string]any{keyStep: ref(a), "action": action})
-	if action.Action == plan.ActionHandOver && action.To != "" {
-		r.handOver(a, action)
-	}
 	return store.StepResult{Status: events.StatusStopped, Attempt: 1, StoppedBy: ref(a)}
-}
-
-// handOver tells the team a gate handed its run to: an outbox message to the team, by the action's via when it names
-// one, and a note through the approval channels to each person the approvers file gives the team's role.
-func (r *runner) handOver(a at, action *plan.FailureAction) {
-	text := fmt.Sprintf("Run %s of %s is handed to %s: the gate %s did not hold.", r.run.ID, r.top.Agent, action.To,
-		gateName(a))
-	via := r.outboxOnly(action.Via)
-	if len(via) == 0 {
-		via = map[string]any{teamChannel: action.To}
-	}
-	r.saveOutbox(via, a.path, text)
-	holders, lists := r.e.options.Approvers.(Holders)
-	if r.e.options.Channels == nil || !lists {
-		return
-	}
-	people, err := holders.Holding(action.To)
-	if err != nil {
-		r.e.options.Logger.Warn("the approvers file could not name the team a gate handed its run to",
-			slog.String("runId", r.run.ID), slog.String("team", action.To), slog.Any("error", err))
-		return
-	}
-	shown := cardsShown{runID: r.run.ID, step: ref(a), trace: r.stepTrace(a)}
-	for _, name := range slices.Sorted(maps.Keys(people)) {
-		via := map[string]any{}
-		for connection, user := range people[name] {
-			via[connection] = user
-		}
-		note := ChannelNote{
-			Kind: NoteHandedOver, Approval: store.Approval{RunID: r.run.ID}, Agent: r.top.Agent, Title: text, Via: via,
-		}
-		r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.recordCards(shown, sent) })
-	}
-}
-
-// teamChannel is the outbox channel a hand-over goes to when its action names no via.
-const teamChannel = "team"
-
-func gateName(a at) string {
-	if a.step.Title != "" {
-		return a.step.Title
-	}
-	return a.path
 }
 
 func (r *runner) runSequence(ctx context.Context, a at) flow {

@@ -3,7 +3,6 @@ package engine
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -87,7 +86,7 @@ func (e *Engine) load(runID string) (*runner, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading the plan of run %s: %w", runID, err)
 	}
-	top.Budget = raised(top.Budget, run.Raised)
+	top.Budget = ledger.Raised(top.Budget, run.Raised)
 	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
 	r.hidden = hidden.New(top, e.options.Memory.SubjectKey(), run.Input)
 	r.month = r.monthOf()
@@ -106,7 +105,7 @@ func (e *Engine) load(runID string) (*runner, error) {
 
 func (e *Engine) drive(ctx context.Context, runID string) {
 	defer e.lockRun(runID)()
-	defer e.markDriven(runID)()
+	defer e.runs.Drive(runID)()
 	r, err := e.load(runID)
 	if err != nil {
 		e.options.Logger.Error("a run could not be loaded", slog.String("runId", runID), slog.Any("error", err))
@@ -199,16 +198,6 @@ func (r *runner) topOutput(ctx context.Context, sc *scope.Scope) (any, flow) {
 			r.top.Agent, problem)}
 	}
 	return output, flow{}
-}
-
-// failureFlow is a failure that came from no step's result, such as asking for an agent's output. It carries the same
-// mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.
-func failureFlow(err error) flow {
-	cutOff := errors.Is(err, context.Canceled)
-	if errors.Is(err, wire.ErrUnreachable) {
-		return flow{kind: flowFail, code: codeWorker, message: err.Error(), cutOff: cutOff}
-	}
-	return flow{kind: flowFail, message: err.Error(), cutOff: cutOff}
 }
 
 // outputOf names an agent whose output is wanted; the path is empty for the top agent.

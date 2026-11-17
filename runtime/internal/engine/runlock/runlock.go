@@ -1,0 +1,71 @@
+// Package runlock holds one lock per run, which every change to a run takes, and knows which runs a drive holds, so
+// work that would wait behind a long drive can be done once the drive lets the run go instead.
+package runlock
+
+import "sync"
+
+// Set is the locks of every run the engine touched, and the runs being driven now.
+type Set struct {
+	mu      sync.Mutex
+	locks   map[string]*sync.Mutex
+	driving map[string]bool
+	spawn   func(func())
+}
+
+// New returns a set that runs work it puts off on goroutines spawn starts.
+func New(spawn func(func())) *Set {
+	return &Set{locks: map[string]*sync.Mutex{}, driving: map[string]bool{}, spawn: spawn}
+}
+
+// Of gives the lock of a run.
+func (s *Set) Of(runID string) *sync.Mutex {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lock, ok := s.locks[runID]
+	if !ok {
+		lock = &sync.Mutex{}
+		s.locks[runID] = lock
+	}
+	return lock
+}
+
+// Lock takes a run's lock and gives what lets it go.
+func (s *Set) Lock(runID string) func() {
+	lock := s.Of(runID)
+	lock.Lock()
+	return lock.Unlock
+}
+
+// Drive marks a run as being driven until the mark it gives is let go; the caller holds the run's lock.
+func (s *Set) Drive(runID string) func() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.driving[runID] = true
+	return func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		delete(s.driving, runID)
+	}
+}
+
+func (s *Set) driven(runID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.driving[runID]
+}
+
+// After runs work under the run's lock now, and tells true, unless a drive holds the lock. Then work runs on a
+// spawned goroutine once the drive lets the lock go, told it runs later, and After tells false, so an answer or a
+// delivery never waits behind a run being driven.
+func (s *Set) After(runID string, work func(later bool)) bool {
+	if !s.driven(runID) {
+		defer s.Lock(runID)()
+		work(false)
+		return true
+	}
+	s.spawn(func() {
+		defer s.Lock(runID)()
+		work(true)
+	})
+	return false
+}

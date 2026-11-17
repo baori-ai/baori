@@ -137,7 +137,7 @@ func (e *Engine) RefuseAnswer(approvalID string, refusal Refusal) error {
 // answers at once.
 func (e *Engine) atApproval(approval store.Approval, do func(*runner, at, store.StepResult), then func(error)) error {
 	var failed error
-	now := e.afterDrive(approval.RunID, func(later bool) {
+	now := e.runs.After(approval.RunID, func(later bool) {
 		failed = e.atApprovalLocked(approval, do)
 		then(failed)
 		if later {
@@ -354,13 +354,4 @@ func (e *Engine) recordCards(shown cardsShown, sent []CardSent) {
 func (r *runner) stepOutput(path string) json.RawMessage {
 	saved, _ := r.result(path)
 	return grant.OutputSchema(r.e.options.Tools, r.atPath(path, saved).step)
-}
-
-// needsOf gives the fields a person settling a parked write as happened supplies: those its output schema requires.
-func (e *Engine) needsOf(runID, path string) []string {
-	r, err := e.load(runID)
-	if err != nil {
-		return nil
-	}
-	return answering.Needs(r.stepOutput(path))
 }

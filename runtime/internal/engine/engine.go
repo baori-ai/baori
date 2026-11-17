@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
+	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -175,8 +176,7 @@ type Engine struct {
 	cancel    context.CancelFunc
 	owner     *drivers.Set
 	mu        sync.Mutex
-	locks     map[string]*sync.Mutex
-	driving   map[string]bool
+	runs      *runlock.Set
 	listeners map[*listener]struct{}
 	kinds     map[string]kind
 	schemas   sync.Map
@@ -186,13 +186,13 @@ type Engine struct {
 func New(options Options) *Engine {
 	ctx, cancel := context.WithCancel(context.Background())
 	e := &Engine{
-		options: withDefaults(options), cancel: cancel, owner: drivers.New(), locks: map[string]*sync.Mutex{},
-		driving:   map[string]bool{},
-		listeners: map[*listener]struct{}{}, kinds: kindTable(),
+		options: withDefaults(options), cancel: cancel, owner: drivers.New(),
+		listeners: map[*listener]struct{}{}, kinds: withHandOver(kindTable()),
 	}
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
 	}
+	e.runs = runlock.New(e.owner.Go)
 	return e
 }
 
@@ -230,55 +230,8 @@ func (e *Engine) Close() {
 	}
 }
 
-func (e *Engine) runLock(runID string) *sync.Mutex {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	lock, ok := e.locks[runID]
-	if !ok {
-		lock = &sync.Mutex{}
-		e.locks[runID] = lock
-	}
-	return lock
-}
-
 func (e *Engine) lockRun(runID string) func() {
-	lock := e.runLock(runID)
-	lock.Lock()
-	return lock.Unlock
-}
-
-// afterDrive runs work under the run's lock now, and tells true, unless a drive holds the lock. Then work runs on a
-// goroutine the engine owns once the drive lets the lock go, told it runs later, and afterDrive tells false, so an
-// answer or a delivery never waits behind a run being driven.
-func (e *Engine) afterDrive(runID string, work func(later bool)) bool {
-	if !e.driven(runID) {
-		defer e.lockRun(runID)()
-		work(false)
-		return true
-	}
-	e.spawn(func(context.Context) {
-		defer e.lockRun(runID)()
-		work(true)
-	})
-	return false
-}
-
-// markDriven marks a run as being driven until the mark it gives is let go; the caller holds the run's lock.
-func (e *Engine) markDriven(runID string) func() {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	e.driving[runID] = true
-	return func() {
-		e.mu.Lock()
-		defer e.mu.Unlock()
-		delete(e.driving, runID)
-	}
-}
-
-func (e *Engine) driven(runID string) bool {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	return e.driving[runID]
+	return e.runs.Lock(runID)
 }
 
 // failedLater logs what work that ran after a drive could not do, as nobody waits for its answer.
@@ -412,4 +365,14 @@ func (randomIDs) Hex(size int) string {
 	buffer := make([]byte, size)
 	_, _ = rand.Read(buffer)
 	return hex.EncodeToString(buffer)
+}
+
+// failureFlow is a failure that came from no step's result, such as asking for an agent's output. It carries the same
+// mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.
+func failureFlow(err error) flow {
+	cutOff := errors.Is(err, context.Canceled)
+	if errors.Is(err, wire.ErrUnreachable) {
+		return flow{kind: flowFail, code: codeWorker, message: err.Error(), cutOff: cutOff}
+	}
+	return flow{kind: flowFail, message: err.Error(), cutOff: cutOff}
 }
