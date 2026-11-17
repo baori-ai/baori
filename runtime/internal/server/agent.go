@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/mcp"
 )
 
@@ -70,7 +71,16 @@ func (s *Server) samplesOf(agent string) []json.RawMessage {
 const guardVersion = "0.1.0"
 
 func (s *Server) mcpHandler() http.HandlerFunc {
-	return mcp.Handler(mcp.Backend{List: s.mcpTools, Start: s.mcpStart}, guardVersion)
+	return mcp.Handler(mcp.Backend{List: s.mcpTools, Start: s.mcpStart, Finish: s.mcpFinish}, guardVersion)
+}
+
+// mcpFinish answers a started tools/call with the run id, or, when the caller sent Prefer: wait and the run finished
+// within the cap, with how it ended and its checked output.
+func (s *Server) mcpFinish(r *http.Request, runID string) any {
+	if run, waited := s.waitFor(r, runID); waited {
+		return entrywait.Answer(run)
+	}
+	return map[string]string{"runId": runID}
 }
 
 // mcpCaller decides who lists or calls: a key that passes, no key from this machine, which sees public routes, or a

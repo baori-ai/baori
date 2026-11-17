@@ -44,6 +44,8 @@ curl -X POST http://127.0.0.1:4317/support/refunds \
 
 It answers `202` with `{"runId": ...}`. No key or a wrong one answers `401` with `WWW-Authenticate: Bearer`; a key that may not call it answers `403`; a call over the bucket answers `429` with `Retry-After`, the time until the next token. The sentence never says which part failed.
 
+A call that wants the run's output in the same answer sends `Prefer: wait=<seconds>`. See [Waiting for the output](#waiting-for-the-output).
+
 A public local call needs no key, from this machine only: `curl -X POST http://127.0.0.1:4317/order-status -H 'content-type: application/json' -d '{"orderId":"A-1001"}'`.
 
 A call with no `Idempotency-Key` header starts a new run. A caller that may retry sends one: a repeat with the same key and body answers the first run's id with `Idempotent-Replayed: true`, and the same key with another body is refused with 422. See [Repeated calls](../idempotency/README.md).
@@ -51,6 +53,18 @@ A call with no `Idempotency-Key` header starts a new run. A caller that may retr
 ## MCP
 
 `POST /mcp` speaks MCP (JSON-RPC 2.0, protocol `2025-06-18`). `tools/list` shows only the agents routed `mcp` that the presented key may run; `tools/call` starts a run and answers its id, checked against the key like any http call.
+
+## Waiting for the output
+
+A caller of an http or MCP way in may send `Prefer: wait=<seconds>`. The guard then holds the answer until the run finishes, and answers `200` with `{"runId", "status", "output"}`; `output` is there when the run completed, and it is the output the guard checked against the agent's output schema before keeping it. A run still going when the wait runs out, such as one waiting on an approval, answers `202` with `{"runId": ...}` as a call that did not ask would.
+
+- The wait is at most the guard's cap: 30 seconds unless the operator starts the guard with `--wait-cap`, which takes at most `60s`. A longer ask is cut to the cap, never refused.
+- Only so many callers wait at once. A caller past that limit gets `202` with the run id at once.
+- The wait listens for the run's own finish signal and reads the run once per signal; it never polls.
+- A webhook never waits: its vendor gets its answer at once.
+- `tools/call` on `POST /mcp` reads the same header, and its text answer carries the same fields.
+
+Only the caller that started a run reads its output or status by its id: `GET /api/runs/<id>` and its event stream refuse another key with `403`, even one that may run the agent. An operator key, the dev key and a signed-in person in `approvers.json` read every run. There are no callbacks.
 
 ## Schedules
 

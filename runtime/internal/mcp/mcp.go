@@ -31,9 +31,11 @@ type Tool struct {
 }
 
 // Backend is what the guard lends the adapter. Each call writes its own refusal and says false when it refused.
+// Finish, when set, gives what a started call answers: the run id, and its output when the caller waited for it.
 type Backend struct {
-	List  func(w http.ResponseWriter, r *http.Request) ([]Tool, bool)
-	Start func(w http.ResponseWriter, r *http.Request, name string, input any) (string, bool)
+	List   func(w http.ResponseWriter, r *http.Request) ([]Tool, bool)
+	Start  func(w http.ResponseWriter, r *http.Request, name string, input any) (string, bool)
+	Finish func(r *http.Request, runID string) any
 }
 
 type request struct {
