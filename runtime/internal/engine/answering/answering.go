@@ -88,6 +88,7 @@ func Value(approval store.Approval) map[string]any {
 	}
 	if last.Person != "" {
 		value["person"], value["signedInAt"] = last.Person, last.SignedInAt.UnixMilli()
+		value["answeredAt"] = last.At.UnixMilli()
 	}
 	return value
 }

@@ -869,6 +869,10 @@
           "type": "integer",
           "description": "When that person last signed in, the auth_time the answer was checked against, in milliseconds."
         },
+        "answeredAt": {
+          "type": "integer",
+          "description": "When the signed-in person answered, by the guard's clock, in milliseconds."
+        },
         "received": {
           "type": "integer",
           "description": "Approvals received so far."
