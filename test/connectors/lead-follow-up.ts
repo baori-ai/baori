@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import { join } from 'node:path'
 
-import { exampleCopy, type ExampleCopy } from '../example-copies.js'
+import { exampleCopy, type ExampleCopy } from './example-copies.js'
 import { devHeaders, eventsUntil, keyed, repo, startDev, type Dev } from '../cli-harness.js'
 import { finished, type StreamEvent } from '../worker-harness.js'
 

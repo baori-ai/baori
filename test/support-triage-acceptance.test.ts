@@ -146,15 +146,15 @@ const leftovers = (): string[] =>
 /** A child process that makes two example copies, then ends as asked: by itself or by a signal. */
 function child(ending: 'exit' | 'SIGTERM' | 'SIGINT'): Promise<string[]> {
   const code = [
-    "const { exampleCopy } = await import('./test/example-copies.ts')",
+    "const { exampleCopy } = await import('./test/connectors/example-copies.ts')",
     "const made = [exampleCopy('examples/lead-follow-up', 'probe'), exampleCopy('examples/support-triage', 'probe')]",
     'console.log(JSON.stringify(made.map((one) => one.root)))',
     `if (${JSON.stringify(ending)} === 'exit') process.exit(0)`,
-    'setInterval(() => {}, 1000)',
+    'process.stdin.resume()',
   ].join('\n')
   const ran = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', code], {
     cwd: repo,
-    stdio: ['ignore', 'pipe', 'inherit'],
+    stdio: ['pipe', 'pipe', 'inherit'],
   })
   return new Promise((resolve, reject) => {
     let said = ''
@@ -185,7 +185,8 @@ void test('AC-58: every test that copies beside the examples goes through the co
     (path) =>
       path.endsWith('.ts') &&
       read(path).includes("mkdtempSync(join(repo, 'examples'") &&
-      path !== 'test/example-copies.ts',
+      path !== 'test/connectors/example-copies.ts' &&
+      path !== 'test/support-triage-acceptance.test.ts',
   )
   assert.deepEqual(makers, [])
   const demo = read('test/connection-sign-in-demo.test.ts')
