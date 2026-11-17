@@ -98,6 +98,17 @@ func (d Directory) Person(name string) (Identity, bool) {
 	return Identity{Name: name, Roles: slices.Clone(person.Roles)}, true
 }
 
+// Holding gives each person who holds a role, by name, with their user id on each channel connection.
+func (d Directory) Holding(role string) map[string]map[string]string {
+	found := map[string]map[string]string{}
+	for name, person := range d.People {
+		if slices.Contains(person.Roles, role) {
+			found[name] = maps.Clone(person.Channels)
+		}
+	}
+	return found
+}
+
 // File is the approvers file on disk, read again on each lookup. An empty path maps nobody.
 type File struct {
 	Path string
@@ -123,6 +134,12 @@ func (f File) Person(name string) (Identity, bool, error) {
 	directory, err := f.read()
 	who, found := directory.Person(name)
 	return who, found, err
+}
+
+// Holding reads the file and gives each person who holds a role with their channel user ids.
+func (f File) Holding(role string) (map[string]map[string]string, error) {
+	directory, err := f.read()
+	return directory.Holding(role), err
 }
 
 func (f File) read() (Directory, error) {

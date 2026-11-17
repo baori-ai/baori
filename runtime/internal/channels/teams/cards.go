@@ -60,6 +60,9 @@ func Card(card channels.Card) map[string]any {
 		block{keyType: textBlock, keyText: escape(card.Title), "wrap": true, "weight": "Bolder"},
 		line(fmt.Sprintf("Agent %s, run %s", escape(card.Agent), escape(card.RunID))),
 	}
+	if card.State == channels.CardHandedOver {
+		return adaptive(append(body, line("[Open the run page]("+card.RunLink+") for the details.")), []any{})
+	}
 	body = append(body, addresseeLines(card)...)
 	if values := valueLines(card); values != "" {
 		body = append(body, line(values))

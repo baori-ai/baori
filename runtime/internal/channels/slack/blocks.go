@@ -47,6 +47,9 @@ func Message(channel string, card channels.Card) map[string]any {
 }
 
 func fallback(card channels.Card) string {
+	if card.State == channels.CardHandedOver {
+		return card.Title
+	}
 	return "Approval needed: " + card.Title
 }
 
@@ -56,6 +59,9 @@ func Blocks(card channels.Card) []any {
 	blocks := []any{
 		section("*" + escape(card.Title) + "*"),
 		contextBlock(fmt.Sprintf("Agent %s, run %s", escape(card.Agent), escape(card.RunID))),
+	}
+	if card.State == channels.CardHandedOver {
+		return append(blocks, contextBlock("<"+card.RunLink+"|Open the run page> for the details."))
 	}
 	blocks = append(blocks, addresseeBlocks(card)...)
 	if values := valueLines(card); values != "" {

@@ -115,6 +115,12 @@ type People interface {
 	Person(name string) (approvers.Identity, bool, error)
 }
 
+// Holders is what People may also do: list each person holding a role with their user id on each channel connection,
+// so a gate's hand-over reaches the team's people. People that cannot list tell nobody.
+type Holders interface {
+	Holding(role string) (map[string]map[string]string, error)
+}
+
 // The notes the engine gives approval channels.
 const (
 	NoteRequested = "requested"
@@ -123,6 +129,8 @@ const (
 	NoteExpired   = "expired"
 	NoteReminded  = "reminded"
 	NoteEscalated = "escalated"
+	// NoteHandedOver tells one person a gate handed its run to a team they belong to; it carries no approval.
+	NoteHandedOver = "handedOver"
 )
 
 // Channels is the outbound seam to approval channels, a driver seam: internal/channels satisfies it. The engine tells

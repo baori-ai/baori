@@ -65,6 +65,10 @@ type Card struct {
 	ReplacedBy string
 }
 
+// CardHandedOver is the state of a card that tells one person a gate handed its run to their team: words and the run
+// page link, with nothing to answer.
+const CardHandedOver = "handedOver"
+
 // Compose builds the card of a note: open while the approval waits, answered, or expired.
 func Compose(note engine.ChannelNote, console string) Card {
 	approval := note.Approval
