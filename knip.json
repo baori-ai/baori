@@ -37,6 +37,10 @@
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
     },
+    "packages/connector-mollie": {
+      "entry": ["fake.js", "test/*.test.js"],
+      "project": ["*.js", "test/*.js"]
+    },
     "packages/connector-woocommerce": {
       "entry": ["fake.js", "test/*.test.js"],
       "project": ["*.js", "test/*.js"]
