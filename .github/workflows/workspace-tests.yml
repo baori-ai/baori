@@ -1,0 +1,31 @@
+name: workspace-tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  workspace-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: runtime/go.mod
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Install Chromium for the view walk
+        run: npx playwright install --with-deps chromium
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Run every workspace suite
+        run: npm run test --workspaces --if-present
