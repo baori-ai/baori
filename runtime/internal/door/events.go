@@ -1,7 +1,6 @@
 package door
 
 import (
-	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -139,16 +138,12 @@ func (p *Plan) route(event Event, routes []entries.Route, now time.Time) {
 // More than MaxEvents is refused whole, an event from another account refuses the delivery, an event with no id
 // refuses it as a plain delivery with no id is, and an id seen twice counts once.
 func split(delivery Delivery, spec *entries.Events) ([]Event, Received) {
-	var input any
-	if err := json.Unmarshal(delivery.Body, &input); err != nil {
-		return nil, turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON")
+	items, refusal := eventItems(delivery)
+	if !refusal.Passed() {
+		return nil, refusal
 	}
-	items, isList := input.([]any)
-	if !isList {
-		items = []any{input}
-	}
-	if len(items) > MaxEvents {
-		return nil, turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
+	if len(items) == 0 && delivery.Route.Signing.Items != nil {
+		return nil, Received{}
 	}
 	seen, found := map[string]bool{}, []Event{}
 	for _, item := range items {
@@ -170,20 +165,39 @@ func split(delivery Delivery, spec *entries.Events) ([]Event, Received) {
 	return found, Received{}
 }
 
-func eventOf(delivery Delivery, spec *entries.Events, body map[string]any) Event {
-	id := delivery.Header.Get(spec.ID.Header)
-	if spec.ID.Field != "" {
-		id = idOf(body[spec.ID.Field])
+// eventItems reads a verified delivery's body as its items: an array as one item each, any other body as one item.
+// More than MaxEvents is refused whole.
+func eventItems(delivery Delivery) ([]any, Received) {
+	input, refusal := bodyOf(delivery)
+	if !refusal.Passed() {
+		return nil, refusal
 	}
+	items, isList := input.([]any)
+	if !isList {
+		items = []any{input}
+	}
+	if len(items) > MaxEvents {
+		return nil, turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
+	}
+	return items, Received{}
+}
+
+func eventOf(delivery Delivery, spec *entries.Events, body map[string]any) Event {
 	return Event{
-		Type: typeOf(delivery.Header, spec.Type, body), ID: id, Body: body,
+		Type: typeOf(delivery.Header, spec.Type, body), ID: idFor(spec.ID, delivery.Header.Get, body), Body: body,
 		OccurredAt: occurredAt(spec.OccurredAt, body, delivery.Now),
 	}
 }
 
 // typeOf is an event's declared type: its field or header with the vendor's prefix taken off, then its action
-// joined with a dot when the delivery names one.
+// joined with a dot when the delivery names one. A type named for a present or absent field is that name.
 func typeOf(header http.Header, at entries.EventType, body map[string]any) string {
+	if at.Present != "" || at.Absent != "" {
+		if holds(body[at.Field]) {
+			return at.Present
+		}
+		return at.Absent
+	}
 	name := header.Get(at.Header)
 	if at.Field != "" {
 		name = idOf(body[at.Field])
@@ -193,6 +207,15 @@ func typeOf(header http.Header, at entries.EventType, body map[string]any) strin
 		name += "." + action
 	}
 	return name
+}
+
+// holds says whether a field the type is named by is present: a text or number, or an object with a field, as
+// Telegram's update holds edited_message for an edit and message for a new message.
+func holds(value any) bool {
+	if object, ok := value.(map[string]any); ok {
+		return len(object) > 0
+	}
+	return idOf(value) != ""
 }
 
 // occurredAt is when an event happened as an RFC 3339 time in UTC: its declared field read in its unit, or the time

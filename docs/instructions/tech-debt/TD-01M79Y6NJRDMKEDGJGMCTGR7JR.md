@@ -1,7 +1,7 @@
 ---
 id: 'TD-01M79Y6NJRDMKEDGJGMCTGR7JR'
 title: 'A Postgres server that asks for a clear-text password gets one, inside TLS only by default'
-kind: 'risk'
+kind: 'gap'
 severity: 'low'
 status: 'open'
 files:

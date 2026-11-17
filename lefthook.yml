@@ -33,3 +33,5 @@ pre-push:
       run: npm run rules
     - name: go-race
       run: npm run test:go
+    - name: listing-check
+      run: npm run listing:check

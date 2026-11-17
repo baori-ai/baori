@@ -7,6 +7,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"errors"
+	"hash"
 	"net/http"
 	"strconv"
 	"strings"
@@ -20,6 +21,9 @@ const (
 	SchemeHMAC    = "hmac-sha256"
 	SchemeHubSpot = "hubspot-v3"
 	SchemeGitHub  = "github"
+	SchemeEd25519 = "ed25519"
+	SchemeHint    = "hint"
+	SchemeTwilio  = "twilio"
 )
 
 // Tolerance is how far a delivery's timestamp may be from now, either way, when a route states none.
@@ -33,9 +37,9 @@ const Refused = "This delivery could not be verified. Check that the sender sign
 var ErrRefused = errors.New("the delivery could not be verified")
 
 // Request is what a delivery is verified from. Headers name the hmac-sha256 scheme's headers and encoding; an empty
-// one takes the Zendesk default. Method and URL are the request line the hubspot-v3 scheme signs, the URL built from
-// the guard's configured public address. Keys are Microsoft's published keys the teams scheme checks a token against,
-// and the teams scheme's Secret is the bot's app id the token must be meant for.
+// one takes the Zendesk default. Method and URL are the request line the hubspot-v3 and twilio schemes sign, the URL
+// built from the guard's configured public address. Keys are Microsoft's published keys the teams scheme checks a token
+// against, and the teams scheme's Secret is the bot's app id the token must be meant for.
 type Request struct {
 	Scheme    string
 	Method    string
@@ -51,9 +55,13 @@ type Request struct {
 
 // Headers are where the hmac-sha256 scheme reads its signature and timestamp, and how the signature is written.
 type Headers struct {
-	Signature string
-	Timestamp string
-	Encoding  string
+	Signature    string
+	Timestamp    string
+	Encoding     string
+	Algorithm    string
+	Prefix       string
+	Unstamped    bool
+	SecretBase64 bool
 }
 
 // Verify checks a delivery under its scheme: the timestamp within the window and a signature that matches the HMAC of
@@ -62,26 +70,34 @@ func Verify(r Request) error {
 	if r.Secret == "" {
 		return ErrRefused
 	}
-	switch r.Scheme {
-	case SchemeStripe:
-		return verifyStripe(r)
-	case SchemeSlack:
-		return verifySlack(r)
-	case SchemeHMAC:
-		return verifyHMAC(r)
-	case SchemeHubSpot:
-		return verifyHubSpot(r)
-	case SchemeGitHub:
-		return verifyGitHub(r)
-	case SchemeTeams:
-		return verifyTeams(r)
-	default:
+	verify, known := verifiers()[r.Scheme]
+	if !known {
 		return ErrRefused
+	}
+	return verify(r)
+}
+
+// verifiers is the check of each scheme by its name.
+func verifiers() map[string]func(Request) error {
+	return map[string]func(Request) error{
+		SchemeStripe:       verifyStripe,
+		SchemeSlack:        verifySlack,
+		SchemeHMAC:         verifyHMAC,
+		SchemeHubSpot:      verifyHubSpot,
+		SchemeGitHub:       verifyGitHub,
+		SchemeTeams:        verifyTeams,
+		SchemeEd25519:      verifyEd25519,
+		SchemeTwilio:       verifyTwilio,
+		SchemeSecretHeader: verifySecretHeader,
 	}
 }
 
 func sign(secret string, parts ...[]byte) []byte {
-	mac := hmac.New(sha256.New, []byte(secret))
+	return signWith(sha256.New, secret, parts...)
+}
+
+func signWith(hash func() hash.Hash, secret string, parts ...[]byte) []byte {
+	mac := hmac.New(hash, []byte(secret))
 	for _, part := range parts {
 		mac.Write(part)
 	}

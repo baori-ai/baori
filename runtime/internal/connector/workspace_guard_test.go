@@ -15,11 +15,13 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/memory"
 )
 
+const supplierCall = "Supplier call"
+
 const rateLimitJSON = `{"error":{"code":403,"errors":[{"reason":"rateLimitExceeded"}]}}`
 
 func eventInput() map[string]any {
 	return map[string]any{
-		"summary": "Supplier call", "start": map[string]any{"dateTime": "2026-11-16T09:00:00Z"},
+		"summary": supplierCall, "start": map[string]any{"dateTime": "2026-11-16T09:00:00Z"},
 		"end": map[string]any{"dateTime": "2026-11-16T10:00:00Z"}, "attendees": []any{
 			map[string]any{"email": wsRobin},
 		},
@@ -42,7 +44,7 @@ func TestAC8CreateEventInvitesEveryGuestUnderTheOperationsEventIdAndReadsA409AsM
 	var body map[string]any
 	_ = json.Unmarshal(seen[0].Body, &body)
 	if seen[0].Method != http.MethodPost || seen[0].Host != calendarHost || query.Get("sendUpdates") != "all" ||
-		body["id"] != "op0a1b2c3d4e5f" || body["summary"] != "Supplier call" {
+		body["id"] != "op0a1b2c3d4e5f" || body["summary"] != supplierCall {
 		t.Fatalf("create-event sent %s %s?%s %s", seen[0].Method, seen[0].Path, seen[0].Query, seen[0].Body)
 	}
 }

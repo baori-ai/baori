@@ -1,0 +1,26 @@
+{
+  "driver": "tracker",
+  "kind": "connector",
+  "env": ["TRACKER_TOKEN"],
+  "hosts": ["mcp.tracker.example"],
+  "scopes": ["issues:read", "issues:write"],
+  "suite": 4,
+  "baori": ">=0.1.0",
+  "mcp": {
+    "url": "https://mcp.tracker.example/mcp",
+    "pinned": "pinned.json",
+    "answers": "answers.json",
+    "read": ["search-issues"],
+    "tools": {
+      "search-issues": {
+        "scopes": ["issues:read"],
+        "fields": { "query": "internal", "issues": "internal" }
+      },
+      "create-issue": {
+        "scopes": ["issues:write"],
+        "fields": { "title": "personal", "text": "personal" }
+      }
+    }
+  },
+  "tools": {}
+}

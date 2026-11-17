@@ -1,0 +1,53 @@
+{
+  "id": "D-01M7JCF9DC4XZ36A8ASRKQWA11",
+  "category": "architecture-path",
+  "title": "S3-compatible storage: request signing written by hand",
+  "context": "Plan Q12. S3 requests must be signed with AWS Signature Version 4. Recommended: write it with the Go standard library, checked against AWS's published test vectors, rather than adding the AWS SDK under rule RL-cc7d.",
+  "options": [
+    {
+      "option_key": "hand-sigv4",
+      "label": "Write the signing by hand with the standard library, checked against AWS's test vectors",
+      "one_line_preview": "Write the signing by hand with the standard library, checked against AWS's test vectors",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "aws-sdk",
+      "label": "Add the AWS SDK as an outside dependency",
+      "one_line_preview": "Add the AWS SDK as an outside dependency",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "hand-sigv4",
+  "created_at": "2026-11-16T14:34:11.756Z",
+  "status": "resolved",
+  "change": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 98,
+    "none_reason": "No earlier ruling answers this question for L7: the nearest rulings (L1 MCP pinning, Postgres, GitHub signing, Google Workspace keys, the sweep's single pull request) cover other packages or a different situation, and are cited in the context instead."
+  },
+  "chosen": "hand-sigv4",
+  "rationale": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026",
+  "resolved_at": "2026-11-16T14:39:09.252Z",
+  "decision_id": "D-01M7JCF9DC4XZ36A8ASRKQWA11",
+  "fingerprint": "sha256:3686358f8011ebfef4ef5270c1335580bd6135230e1dd0c96e594e660a4e1b85",
+  "question": "S3-compatible storage: request signing written by hand",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "ttl_until": "2027-02-14T14:34:11.756Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "hand-sigv4",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T14:39:09.252Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026"
+  }
+}

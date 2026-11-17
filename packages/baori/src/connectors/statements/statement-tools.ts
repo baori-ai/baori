@@ -5,7 +5,9 @@ import type { ToolEntries } from '../compile-tools.js'
 import { isObject } from '../openapi/schema.js'
 import { digestOf } from '../tool-hash.js'
 import { grantName } from '../tool-name.js'
-import { checkStatement, type Checked, type SqlType } from './statement-checks.js'
+import { checkStatement, type Checked } from './statement-checks.js'
+import type { SqlType } from './statement-types.js'
+import type { Dialect } from './statement-sql.js'
 
 const FILE = 'config/connections.ts'
 const HOST = /^[a-z0-9](?:[a-z0-9.-]{0,252}[a-z0-9])?$|^[0-9a-f:]+$/u
@@ -20,7 +22,16 @@ const SCHEMAS: Readonly<Record<SqlType, Readonly<Record<string, unknown>>>> = {
   timestamptz: { type: 'string', format: 'date-time' },
   uuid: { type: 'string', format: 'uuid' },
   jsonb: {},
+  decimal: { type: 'string', pattern: '^-?[0-9]+(\\.[0-9]+)?$' },
+  double: { type: 'number' },
+  datetime: { type: 'string', format: 'date-time' },
+  bit: { type: 'integer', minimum: 0 },
+  binary: { type: 'string', pattern: '^[A-Za-z0-9+/]*={0,2}$' },
+  json: {},
 }
+
+const PORTS: Readonly<Record<Dialect, number>> = { postgres: 5432, mysql: 3306 }
+const ADDRESS: Readonly<Record<Dialect, string>> = { postgres: 'url', mysql: 'dsn' }
 
 const nullable = (type: SqlType): Record<string, unknown> => {
   const schema = SCHEMAS[type]
@@ -29,9 +40,16 @@ const nullable = (type: SqlType): Record<string, unknown> => {
     : { ...schema }
 }
 
-/** Whether a connection is a postgres connection that declares statements, the connector one. */
+/**
+ * Whether a connection is a database connection with statements, the connector one: a postgres
+ * connection that declares statements, or any mysql connection, which is never a store.
+ */
 export const hasStatements = (connection: Connection): boolean =>
-  connection.driver === 'postgres' && connection.settings.statements !== undefined
+  connection.driver === 'mysql' ||
+  (connection.driver === 'postgres' && connection.settings.statements !== undefined)
+
+const dialectOf = (connection: Connection): Dialect =>
+  connection.driver === 'mysql' ? 'mysql' : 'postgres'
 
 function inputOf({ params }: Checked): ConnectorTool['input'] {
   const properties = Object.fromEntries(params.map(({ name, type }) => [name, SCHEMAS[type]]))
@@ -61,9 +79,11 @@ function outputOf({ columns, maxRows, examples }: Checked): ConnectorTool['outpu
 }
 
 function toolOf(connection: string, checked: Checked): ConnectorTool {
-  const { name, access, description, sql, params, maxRows, maxBytes, timeout, columns } = checked
+  const { dialect, name, access, description, sql, params, maxRows, maxBytes, timeout, columns } =
+    checked
   const types = Object.fromEntries(Object.entries(columns).map(([key, { type }]) => [key, type]))
   const statement = {
+    ...(dialect === 'mysql' && { dialect }),
     sql,
     params: params.map((param) => ({ ...param })),
     maxRows,
@@ -77,17 +97,19 @@ function toolOf(connection: string, checked: Checked): ConnectorTool {
   return { connection, source: 'package', access, description, input, output, hash, statement }
 }
 
-/** The statements a postgres connection declares, each checked, sorted by name. */
+/** The statements a postgres or mysql connection declares, each checked, sorted by name. */
 function statementsOf(name: string, connection: Connection): Checked[] {
   const { statements } = connection.settings
   if (!isObject(statements) || Object.keys(statements).length === 0)
     throw badSetting(FILE, name, 'has statements that name no statement')
   return Object.entries(statements)
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map((entry) => checkStatement(name, entry, connection.live))
+    .map((entry) =>
+      checkStatement(name, entry, { live: connection.live, dialect: dialectOf(connection) }),
+    )
 }
 
-/** The tools of a postgres connection with statements: one <connection>/<statement> per statement. */
+/** The tools of a database connection with statements: one <connection>/<statement> per statement. */
 export function statementTools(name: string, connection: Connection): ToolEntries {
   return statementsOf(name, connection).map((checked) => [
     grantName(name, checked.name),
@@ -96,20 +118,25 @@ export function statementTools(name: string, connection: Connection): ToolEntrie
 }
 
 /**
- * A postgres connection with statements as the guard needs it: the one host and port its url
- * must name, given plainly, which become its only host and its postgres endpoint, and statements
- * the build accepts. The store's postgres connection, with no statements, is left as it is.
+ * A postgres or mysql connection with statements as the guard needs it: the one host and port its
+ * url or dsn must name, given plainly, which become its only host and its database endpoint, and
+ * statements the build accepts. The store's postgres connection, with no statements, is left as it is.
  */
-export function postgresConnection(name: string, connection: Connection): Connection {
+export function databaseConnection(name: string, connection: Connection): Connection {
+  const dialect = dialectOf(connection)
   const { host, port } = connection.settings
   if (typeof host !== 'string' || !HOST.test(host))
     throw badSetting(
       FILE,
       name,
-      "needs host: the plain database host its url names, such as 'db.internal'",
+      `needs host: the plain database host its ${ADDRESS[dialect]} names, such as 'db.internal'`,
     )
   if (!Number.isInteger(port) || (port as number) < 1 || (port as number) > 65_535)
-    throw badSetting(FILE, name, 'needs port: the database port its url names, such as 5432')
+    throw badSetting(
+      FILE,
+      name,
+      `needs port: the database port its ${ADDRESS[dialect]} names, such as ${String(PORTS[dialect])}`,
+    )
   statementsOf(name, connection)
-  return { ...connection, hosts: [host], postgres: { host, port: port as number } }
+  return { ...connection, hosts: [host], [dialect]: { host, port: port as number } }
 }

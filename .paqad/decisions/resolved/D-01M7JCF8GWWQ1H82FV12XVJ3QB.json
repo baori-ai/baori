@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7JCF8GWWQ1H82FV12XVJ3QB",
+  "category": "spec.change",
+  "title": "MySQL at launch: look-up only or changes too, and MySQL only or MariaDB as well",
+  "context": "Experts' seventh question. MySQL follows the Postgres connector's rules (named statements only, declared in config, row, size and time limits, a read in a read-only transaction). Changes need approval and a safe undo story; MariaDB differs on time limits and read-only behaviour, so promising it needs its own proof. Applied by precedent and logged, not asked: the Postgres reach rule (declared host and port, any address) and a real MySQL server job in CI on every change, reported skipped offline (D-01M79TER27S23KQBATGJ1EYKJ7).",
+  "options": [
+    {
+      "option_key": "read-mysql",
+      "label": "Look-up only, MySQL only, MariaDB not promised",
+      "one_line_preview": "Look-up only, MySQL only, MariaDB not promised",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "read-write-mysql",
+      "label": "Look-up and changes like the Postgres connection, MySQL only",
+      "one_line_preview": "Look-up and changes like the Postgres connection, MySQL only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "read-write-both",
+      "label": "Look-up and changes, MySQL and MariaDB both proven",
+      "one_line_preview": "Look-up and changes, MySQL and MariaDB both proven",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "read-write-mysql",
+  "created_at": "2026-11-16T14:34:10.844Z",
+  "status": "resolved",
+  "change": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 98,
+    "none_reason": "No earlier ruling answers this question for L7: the nearest rulings (L1 MCP pinning, Postgres, GitHub signing, Google Workspace keys, the sweep's single pull request) cover other packages or a different situation, and are cited in the context instead."
+  },
+  "chosen": "read-write-mysql",
+  "rationale": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026",
+  "resolved_at": "2026-11-16T14:39:08.240Z",
+  "decision_id": "D-01M7JCF8GWWQ1H82FV12XVJ3QB",
+  "fingerprint": "sha256:2e1e38fd4154a81611564e89c5b4944402cbe08770fdd2680c4080d541e3d25f",
+  "question": "MySQL at launch: look-up only or changes too, and MySQL only or MariaDB as well",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "ttl_until": "2026-12-16T14:34:10.844Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "read-write-mysql",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T14:39:08.240Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026"
+  }
+}

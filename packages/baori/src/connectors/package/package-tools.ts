@@ -12,8 +12,7 @@ import { isObject } from '../openapi/schema.js'
 import { serverRefusal } from '../openapi/servers.js'
 import { digestOf } from '../tool-hash.js'
 import { grantName } from '../tool-name.js'
-import { allowedValues, allowTool } from './package-allow.js'
-import { senderInput } from './package-mail.js'
+import { allowedValues, allowTool, settledInput } from './package-allow.js'
 import { hasStatements, statementTools } from '../statements/statement-tools.js'
 import { composed } from './package-options.js'
 import { packageRequest } from './package-request.js'
@@ -101,7 +100,7 @@ function packageTool(
     source: 'package',
     access: declared.access,
     ...described,
-    input: senderInput({ block: pack.block, connection, tool: name }, settings, input),
+    input: settledInput({ block: pack.block, connection, tool: name }, settings, input),
     hash: digestOf({ name, ...described }),
     request: withServer(
       { pack, operations },

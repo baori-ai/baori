@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "description": "Baori: steps, agents and agent.yaml. The framework for production AI agents.",
   "license": "MIT",
-  "private": true,
   "type": "module",
   "engines": {
     "node": ">=25"

@@ -3,6 +3,7 @@ import type { Connection, ConnectionSigning, Connections, Entries } from '@baori
 import type { KeyOwners } from '../compile/config/child-main.js'
 import type { Driver } from '../connections/drivers.js'
 import { allowListed } from '../connectors/package/package-allow.js'
+import { mcpPackagesOf } from '../connectors/package/package-mcp.js'
 import type { ConnectorPackage } from '../connectors/package/registry.js'
 import { badSetting } from '../errors/config/connections.js'
 
@@ -74,14 +75,15 @@ function packageSigning(
 ): ConnectionSigning | undefined {
   const declared = pack.block.webhook
   if (declared === undefined) return undefined
-  const { signing: scheme, secret, deliveryId, account: field, events } = declared
+  const { signing: scheme, secret, deliveryId, account: field, events, ...options } = declared
   const id = connection.settings.account
   const account = field !== undefined && typeof id === 'string' ? { account: { field, id } } : {}
   const listed = allowListed(pack.block, connection.settings)
   return {
     scheme,
-    secret,
+    ...(secret === undefined ? {} : { secret }),
     deliveryId: deliveryId ?? { header: 'X-Request-Id' },
+    ...options,
     ...account,
     ...listed,
     ...(events === undefined ? {} : { events }),
@@ -90,7 +92,8 @@ function packageSigning(
 
 /**
  * The connections with the signing of each connector package connection whose package declares a
- * webhook block, and its secret's key named among the keys .env.example lists. Names only.
+ * webhook block, and its secret's key named among the keys .env.example lists. A hint webhook names
+ * no secret, as its notices are never signed. Names only.
  */
 export function withPackageSigning(
   connections: Connections,
@@ -98,13 +101,16 @@ export function withPackageSigning(
   packages: readonly ConnectorPackage[],
 ): { connections: Connections; keys: KeyOwners[] } {
   const packs = new Map(packages.map((pack) => [pack.block.driver, pack]))
+  const backed = mcpPackagesOf(connections, packages)
   const owners = new Map(keys.map(({ key, owners: names }) => [key, [...names]]))
   const filled = Object.entries(connections.connections).map(
     ([name, connection]): [string, Connection] => {
-      const pack = packs.get(connection.driver)
+      const pack = backed.get(name) ?? packs.get(connection.driver)
       const signing = pack === undefined ? undefined : packageSigning(pack, connection)
       if (signing === undefined) return [name, connection]
-      owners.set(signing.secret, [...new Set([...(owners.get(signing.secret) ?? []), name])].sort())
+      const { secret } = signing
+      if (secret !== undefined)
+        owners.set(secret, [...new Set([...(owners.get(secret) ?? []), name])].sort())
       return [name, { ...connection, signing }]
     },
   )

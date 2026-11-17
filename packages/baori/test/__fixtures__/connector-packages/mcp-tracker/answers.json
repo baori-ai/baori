@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "connection": "tracker",
+  "calls": [
+    {
+      "tool": "create-issue",
+      "hash": "sha256:a62fb54477d6c5a4d68a6cbeef1e3e67b26bf1542d4b925e28816399204c1f3a",
+      "input": {
+        "title": "Refund failed"
+      },
+      "digest": "sha256:170665922f50abebca6a3e2e63a6b1ba6ed1b685c23af48cf89daffbe7232d8d",
+      "answer": {
+        "text": "Made ISSUE-8."
+      }
+    },
+    {
+      "tool": "search-issues",
+      "hash": "sha256:abf6cb173874200e0ca4597facdb6b929a66ec73a5ae1dd6606791687b109d34",
+      "input": {
+        "query": "refund"
+      },
+      "digest": "sha256:09767e36e2729250f1da9ad04bd07bf67bbefad95e39e71a8b7aa4e3db44da82",
+      "answer": {
+        "issues": ["ISSUE-7"]
+      }
+    }
+  ]
+}

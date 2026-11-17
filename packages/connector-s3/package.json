@@ -1,0 +1,128 @@
+{
+  "name": "@baori/connector-s3",
+  "version": "0.1.0",
+  "description": "The S3 connector for Baori: get, head, list and put objects in one bucket on Amazon S3 or an S3-compatible endpoint, signed with AWS Signature Version 4, its permissions and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "s3",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "AWS_ACCESS_KEY_ID",
+      "AWS_SECRET_ACCESS_KEY"
+    ],
+    "hosts": [],
+    "siteHost": ".",
+    "scopes": [
+      "read",
+      "write"
+    ],
+    "version": "2006-03-01",
+    "encoding": "text",
+    "accountField": "Bucket",
+    "signIn": {
+      "kind": "key",
+      "sigv4": "s3"
+    },
+    "tools": {
+      "get-object": {
+        "operation": "get-object",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "Bucket": "internal",
+          "Key": "internal",
+          "response-content-type": "internal",
+          "content": "personal",
+          "mediaType": "internal"
+        }
+      },
+      "head-object": {
+        "operation": "head-object",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "Bucket": "internal",
+          "Key": "internal",
+          "content-length": "internal",
+          "content-type": "internal",
+          "etag": "internal",
+          "last-modified": "internal",
+          "x-amz-version-id": "internal"
+        }
+      },
+      "list-objects": {
+        "operation": "list-objects",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "Bucket": "internal",
+          "list-type": "internal",
+          "prefix": "internal",
+          "max-keys": "internal",
+          "continuation-token": "internal",
+          "content": "personal",
+          "mediaType": "internal"
+        }
+      },
+      "put-object": {
+        "operation": "put-object",
+        "access": "write",
+        "scopes": [
+          "write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "Bucket": "internal",
+          "Key": "internal",
+          "body": "personal",
+          "etag": "internal",
+          "x-amz-version-id": "internal",
+          "x-amz-checksum-sha256": "internal"
+        }
+      }
+    }
+  }
+}

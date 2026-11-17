@@ -1,7 +1,9 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M7MG1TA2F8R40Y6B7PQRMAAH](TD-01M7MG1TA2F8R40Y6B7PQRMAAH.md) (gap, medium): Two WooCommerce deliveries in the same second share an id, so the second gets 422 and that order starts no run
+- [TD-01M7MF8XB2Q32FNS3SQ4YCRYE0](TD-01M7MF8XB2Q32FNS3SQ4YCRYE0.md) (gap, medium): A forged hint notice can use up the repeat slot of a real item id, so the genuine status-change notice starts no run
+- [TD-01M7M5YJGC5KAMP4FJ44KYC6QB](TD-01M7M5YJGC5KAMP4FJ44KYC6QB.md) (follow-up, low): No real published outside package is listed yet; the publishing rail is proven only on a fixture
 - [TD-01M7J92ZR93YWP05Q74JVAWWQG](TD-01M7J92ZR93YWP05Q74JVAWWQG.md) (gap, medium): Approval screen does not show a write's recipients, invitees and fixed From unless the plan's shows names them (RL-64eb)
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0T](TD-01M7HQ1A2B3C4D5E6F7G8H9J0T.md) (debt, low): The connectors page still lists live HTTP calls and per-person sign-in as not in this change
-- [TD-01M7GNXW0G06QBAFF5J2BCVY8C](TD-01M7GNXW0G06QBAFF5J2BCVY8C.md) (gap, medium): Gates ran on Node 26, not Node 25, and connector-zendesk coverage fails on Node 26 (also on main)
 - [TD-01M7GM4D6T41KXPF1BPPAGWH0D](TD-01M7GM4D6T41KXPF1BPPAGWH0D.md) (follow-up, medium): Registering a webhook and its events with the vendor is a manual step
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0S](TD-01M7HQ1A2B3C4D5E6F7G8H9J0S.md) (gap, low): A Postgres write statement with no parameters goes over the simple protocol
 - [TD-01M7GD696R09DGAPC0SNTG4BJ6](TD-01M7GD696R09DGAPC0SNTG4BJ6.md) (follow-up, medium): Mistral prices and the tracing page's image versions need a check against the live pages
@@ -31,6 +33,7 @@
 - [TD-01M7AQ8TP1SJ5C8BKCFR88X0NY](TD-01M7AQ8TP1SJ5C8BKCFR88X0NY.md) (gap, medium): knowledge:sync plans no re-read when a set's embedding model changes
 - [TD-01M7AJ47DABEASZHW6GK1HCNFP](TD-01M7AJ47DABEASZHW6GK1HCNFP.md) (gap, low): A set pinned to an embedding model builds when no driver declares meaning
 - [TD-01M79Y6NJSQ8DF9DYAG9QNYEFW](TD-01M79Y6NJSQ8DF9DYAG9QNYEFW.md) (gap, low): Doctor on a Postgres store migrates its schema when it reads the version
+- [TD-01M79Y6NJRDMKEDGJGMCTGR7JR](TD-01M79Y6NJRDMKEDGJGMCTGR7JR.md) (gap, low): A Postgres server that asks for a clear-text password gets one, inside TLS only by default
 - [TD-01M79Y6NJQ6W819X0VXB99MPER](TD-01M79Y6NJQ6W819X0VXB99MPER.md) (gap, low): Finished runs are kept with no time limit
 - [TD-01M79Y6NJPY72SC1T21GGKSCCB](TD-01M79Y6NJPY72SC1T21GGKSCCB.md) (gap, low): No copy of an embedded store into Postgres
 - [TD-01M79Y6NJNBF22KC2AZSNR3VX2](TD-01M79Y6NJNBF22KC2AZSNR3VX2.md) (gap, medium): Runs found running at start are shown interrupted and not resumed
@@ -110,13 +113,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 112 open, 83 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 110 open, 92 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
 | medium   | 22   |
-| low      | 90   |
+| low      | 88   |
 
 ## Re-rated as features
 
@@ -125,7 +128,5 @@ These stay open as follow-up (feature): each is a feature still to build, not ha
 - [TD-01M7ASCN1F8NNZBBJSJXGPG9BM](TD-01M7ASCN1F8NNZBBJSJXGPG9BM.md) follow-up (feature), low: SharePoint folder items are counted as not read on fakes only, not confirmed live
 - [TD-01M7ASCM0G8X5QEZ36QZH3K6X2](TD-01M7ASCM0G8X5QEZ36QZH3K6X2.md) follow-up (feature), medium: Notion reads only a page's first hundred blocks, with no child blocks
 - [TD-01M77BT3GQEHGDQKMHFVDBCZNC](TD-01M77BT3GQEHGDQKMHFVDBCZNC.md) follow-up (feature), medium: High-risk approvals need identity re-confirmation after sign-in
-- [TD-01M77BT3214FWK9ABX7A34PQBY](TD-01M77BT3214FWK9ABX7A34PQBY.md) follow-up (feature), medium: The Teams approval channel driver on the same seam
-- [TD-01M75WAAN0CK93VPY07MDTYH2X](TD-01M75WAAN0CK93VPY07MDTYH2X.md) follow-up (feature), medium: Connector event triggers
 - [TD-01M75WA7RBS44WP8S8SNSXDWXY](TD-01M75WA7RBS44WP8S8SNSXDWXY.md) follow-up (feature), medium: Returning a run's output on the way in
 - [TD-01M6TWBPZVVWACE7A3FR5DWQ1W](TD-01M6TWBPZVVWACE7A3FR5DWQ1W.md) follow-up (feature), medium: The user and client (OAuth) auth kinds

@@ -2,6 +2,7 @@ import type { CatalogCode } from '../src/index.js'
 import { runConfig } from '../src/compile/config/run-config.js'
 import { pinPath, readPin } from '../src/connectors/mcp/pin-file.js'
 import { toolNameOf, toolNames } from '../src/connectors/tool-name.js'
+import { fromNoOperation } from '../src/errors/connectors/packages.js'
 import { connectionsFile, within } from './config-support.js'
 
 type Case = readonly [CatalogCode, string, () => Promise<unknown>]
@@ -63,5 +64,12 @@ export const connectorCases: readonly Case[] = [
     'connection-insecure-address',
     'an mcp connection whose address is http',
     one(`{ t: { driver: 'mcp', url: 'http://mcp.tracker.example/mcp' } }`),
+  ],
+  [
+    'connector-make-from-empty',
+    'an API description that gives make:connector --from no operation',
+    later(() => {
+      throw fromNoOperation('openapi.json', ['getNote'])
+    }),
   ],
 ]

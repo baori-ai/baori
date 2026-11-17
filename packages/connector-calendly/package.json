@@ -1,0 +1,446 @@
+{
+  "name": "@baori/connector-calendly",
+  "version": "0.1.0",
+  "description": "The Calendly connector for Baori: its current user, scheduled event, invitee, cancellation and single-use link tools over the Calendly API v2, its signed invitee events, its token, its scopes and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "events.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "calendly",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "CALENDLY_API_TOKEN",
+      "CALENDLY_WEBHOOK_SIGNING_KEY"
+    ],
+    "hosts": [
+      "api.calendly.com"
+    ],
+    "scopes": [
+      "users:read",
+      "scheduled_events:read",
+      "scheduled_events:write",
+      "scheduling_links:write"
+    ],
+    "version": "v2",
+    "encoding": "json",
+    "signIn": {
+      "kind": "key"
+    },
+    "tools": {
+      "get-current-user": {
+        "operation": "get-current-user",
+        "access": "read",
+        "scopes": [
+          "users:read"
+        ],
+        "fields": {
+          "avatar_url": "personal",
+          "created_at": "internal",
+          "current_organization": "internal",
+          "email": "personal",
+          "locale": "internal",
+          "name": "personal",
+          "resource": "personal",
+          "resource_type": "internal",
+          "scheduling_url": "personal",
+          "slug": "personal",
+          "time_notation": "internal",
+          "timezone": "personal",
+          "updated_at": "internal",
+          "uri": "personal"
+        }
+      },
+      "list-scheduled-events": {
+        "operation": "list-scheduled-events",
+        "access": "read",
+        "scopes": [
+          "scheduled_events:read"
+        ],
+        "fields": {
+          "active": "internal",
+          "canceled_by": "personal",
+          "canceler_type": "internal",
+          "cancellation": "personal",
+          "collection": "personal",
+          "count": "internal",
+          "created_at": "internal",
+          "email": "personal",
+          "end_time": "internal",
+          "event_guests": "personal",
+          "event_memberships": "personal",
+          "event_type": "internal",
+          "invitee_email": "personal",
+          "invitees_counter": "internal",
+          "join_url": "personal",
+          "limit": "internal",
+          "location": "personal",
+          "max_start_time": "internal",
+          "meeting_notes_plain": "personal",
+          "min_start_time": "internal",
+          "name": "internal",
+          "next_page": "internal",
+          "next_page_token": "internal",
+          "organization": "internal",
+          "page_token": "internal",
+          "pagination": "internal",
+          "previous_page": "internal",
+          "previous_page_token": "internal",
+          "reason": "personal",
+          "sort": "internal",
+          "start_time": "internal",
+          "status": "internal",
+          "total": "internal",
+          "type": "internal",
+          "updated_at": "internal",
+          "uri": "internal",
+          "user": "personal",
+          "user_email": "personal",
+          "user_name": "personal"
+        }
+      },
+      "get-scheduled-event": {
+        "operation": "get-scheduled-event",
+        "access": "read",
+        "scopes": [
+          "scheduled_events:read"
+        ],
+        "fields": {
+          "active": "internal",
+          "canceled_by": "personal",
+          "canceler_type": "internal",
+          "cancellation": "personal",
+          "created_at": "internal",
+          "email": "personal",
+          "end_time": "internal",
+          "event_guests": "personal",
+          "event_memberships": "personal",
+          "event_type": "internal",
+          "invitees_counter": "internal",
+          "join_url": "personal",
+          "limit": "internal",
+          "location": "personal",
+          "meeting_notes_plain": "personal",
+          "name": "internal",
+          "reason": "personal",
+          "resource": "personal",
+          "start_time": "internal",
+          "status": "internal",
+          "total": "internal",
+          "type": "internal",
+          "updated_at": "internal",
+          "uri": "internal",
+          "user": "personal",
+          "user_email": "personal",
+          "user_name": "personal",
+          "uuid": "internal"
+        }
+      },
+      "list-event-invitees": {
+        "operation": "list-event-invitees",
+        "access": "read",
+        "scopes": [
+          "scheduled_events:read"
+        ],
+        "fields": {
+          "answer": "personal",
+          "cancel_url": "personal",
+          "canceled_by": "personal",
+          "canceler_type": "internal",
+          "cancellation": "personal",
+          "collection": "personal",
+          "count": "internal",
+          "created_at": "internal",
+          "email": "personal",
+          "event": "internal",
+          "first_name": "personal",
+          "last_name": "personal",
+          "name": "personal",
+          "new_invitee": "personal",
+          "next_page": "internal",
+          "next_page_token": "internal",
+          "old_invitee": "personal",
+          "page_token": "internal",
+          "pagination": "internal",
+          "position": "internal",
+          "previous_page": "internal",
+          "previous_page_token": "internal",
+          "question": "personal",
+          "questions_and_answers": "personal",
+          "reason": "personal",
+          "reschedule_url": "personal",
+          "rescheduled": "internal",
+          "sort": "internal",
+          "status": "internal",
+          "text_reminder_number": "personal",
+          "timezone": "personal",
+          "updated_at": "internal",
+          "uri": "personal",
+          "uuid": "internal"
+        }
+      },
+      "cancel-scheduled-event": {
+        "operation": "cancel-scheduled-event",
+        "access": "write",
+        "scopes": [
+          "scheduled_events:write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "canceled_by": "personal",
+          "canceler_type": "internal",
+          "created_at": "internal",
+          "reason": "personal",
+          "resource": "personal",
+          "uuid": "internal"
+        }
+      },
+      "create-scheduling-link": {
+        "operation": "create-scheduling-link",
+        "access": "write",
+        "scopes": [
+          "scheduling_links:write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "booking_url": "internal",
+          "max_event_count": "internal",
+          "owner": "internal",
+          "owner_type": "internal",
+          "resource": "internal"
+        }
+      }
+    },
+    "webhook": {
+      "signing": "stripe",
+      "secret": "CALENDLY_WEBHOOK_SIGNING_KEY",
+      "signatureHeader": "Calendly-Webhook-Signature",
+      "deliveryId": {
+        "field": "created_at",
+        "with": "event"
+      },
+      "events": {
+        "type": {
+          "field": "event"
+        },
+        "id": {
+          "field": "created_at",
+          "with": "event"
+        },
+        "occurredAt": {
+          "field": "created_at",
+          "unit": "iso"
+        },
+        "emits": {
+          "invitee.created": {
+            "type": "object",
+            "description": "An invitee booked an event, or booked the new time of a rescheduled one. Names, emails and answers are untrusted.",
+            "required": [
+              "event",
+              "created_at",
+              "created_by",
+              "payload"
+            ],
+            "properties": {
+              "event": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "created_by": {
+                "type": "string"
+              },
+              "payload": {
+                "type": "object",
+                "required": [
+                  "uri",
+                  "email",
+                  "status",
+                  "event"
+                ],
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "event": {
+                    "type": "string"
+                  },
+                  "cancel_url": {
+                    "type": "string"
+                  },
+                  "reschedule_url": {
+                    "type": "string"
+                  },
+                  "rescheduled": {
+                    "type": "boolean"
+                  },
+                  "scheduled_event": {
+                    "type": "object",
+                    "properties": {
+                      "uri": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "start_time": {
+                        "type": "string"
+                      },
+                      "end_time": {
+                        "type": "string"
+                      },
+                      "event_type": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "invitee.canceled": {
+            "type": "object",
+            "description": "An invitee cancelled, was cancelled by the host, or moved to a new time when rescheduled is true. The reason is untrusted.",
+            "required": [
+              "event",
+              "created_at",
+              "created_by",
+              "payload"
+            ],
+            "properties": {
+              "event": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "created_by": {
+                "type": "string"
+              },
+              "payload": {
+                "type": "object",
+                "required": [
+                  "uri",
+                  "email",
+                  "status",
+                  "event",
+                  "cancellation"
+                ],
+                "properties": {
+                  "uri": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "event": {
+                    "type": "string"
+                  },
+                  "cancel_url": {
+                    "type": "string"
+                  },
+                  "reschedule_url": {
+                    "type": "string"
+                  },
+                  "rescheduled": {
+                    "type": "boolean"
+                  },
+                  "scheduled_event": {
+                    "type": "object",
+                    "properties": {
+                      "uri": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "start_time": {
+                        "type": "string"
+                      },
+                      "end_time": {
+                        "type": "string"
+                      },
+                      "event_type": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "cancellation": {
+                    "type": "object",
+                    "properties": {
+                      "canceled_by": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "canceler_type": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

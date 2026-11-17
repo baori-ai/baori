@@ -54,7 +54,14 @@ func composed(compose *connections.Compose, query map[string]any) map[string]any
 			terms = append(terms, compose.Terms[name]+fmt.Sprint(value))
 		}
 	}
-	rest[compose.Param] = strings.Join(terms, " ")
+	if !compose.Quoted {
+		rest[compose.Param] = strings.Join(terms, " ")
+		return rest
+	}
+	if len(terms) > 0 {
+		escaper := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
+		rest[compose.Param] = `"` + escaper.Replace(strings.Join(terms, " ")) + `"`
+	}
 	return rest
 }
 
@@ -198,6 +205,9 @@ func encode(request *connections.Request, body any) ([]byte, string, error) {
 		values := url.Values{}
 		formOf("", body, values)
 		return []byte(values.Encode()), "application/x-www-form-urlencoded", nil
+	}
+	if text, ok := body.(string); ok && request.Encoding == connections.EncodingText {
+		return []byte(text), "text/plain; charset=utf-8", nil
 	}
 	written, err := json.Marshal(body)
 	return written, mediaJSON, err

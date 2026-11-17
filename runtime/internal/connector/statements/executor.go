@@ -1,7 +1,8 @@
-// Package statements runs the statements of a postgres connection live: each tool is one statement the project
-// declared, sent over pgx to the one host and port the connection names through the fence. A read runs in a READ ONLY
-// transaction that is always rolled back; a write runs only after its bound approval, in its own transaction, and is
-// never retried. Parameters are only ever bound, and the url, with its password, is in no answer, error or log line.
+// Package statements runs the statements of a postgres or mysql connection live: each tool is one statement the
+// project declared, sent over pgx or the MySQL driver to the one host and port the connection names through the fence.
+// A read runs in a READ ONLY transaction that is always rolled back; a write runs only after its bound approval, in
+// its own transaction, and is never retried. Parameters are only ever bound, and the url or dsn, with its password, is
+// in no answer, error or log line.
 package statements
 
 import (
@@ -37,9 +38,9 @@ type Executor struct {
 }
 
 // nameOf is the statement's own name, found by the tool's hash among the compiled tools.
-func (e *Executor) nameOf(tool connections.Tool) string {
-	if e.Tools != nil {
-		for grant, held := range e.Tools.Tools {
+func nameOf(tools *connections.Tools, tool connections.Tool) string {
+	if tools != nil {
+		for grant, held := range tools.Tools {
 			if held.Hash == tool.Hash && held.Connection == tool.Connection {
 				return strings.TrimPrefix(grant, tool.Connection+"/")
 			}
@@ -56,9 +57,13 @@ func (e *Executor) Handles(tool connections.Tool) bool {
 
 // Expresses says whether a statement is called live here, or gives its refusal sentence.
 func (e *Executor) Expresses(tool connections.Tool) error {
-	if !e.Handles(tool) {
+	return expressed(e.Handles(tool), e.Tools, tool)
+}
+
+func expressed(handled bool, tools *connections.Tools, tool connections.Tool) error {
+	if !handled {
 		return fmt.Errorf("%w: connection %s has no statement %s", connector.ErrNotExpressed, tool.Connection,
-			e.nameOf(tool))
+			nameOf(tools, tool))
 	}
 	return nil
 }
@@ -72,15 +77,23 @@ func stated(err error) error {
 // written; any other error leaves a write's outcome unknown, so it parks. The url and its password are taken out of
 // every answer and error.
 func (e *Executor) Run(ctx context.Context, tool connections.Tool, input any) (any, error) {
-	if err := e.Expresses(tool); err != nil {
-		return nil, stated(err)
+	return runCall(ctx, e.Expresses(tool), tool, input, postgresDialect{}, e.open)
+}
+
+// runCall binds the input, opens the call's own database handle and runs the statement once, taking every secret out
+// of what it says.
+func runCall(ctx context.Context, refusal error, tool connections.Tool, input any, kind dialect,
+	open func(connections.Tool) (*call, error),
+) (any, error) {
+	if refusal != nil {
+		return nil, stated(refusal)
 	}
 	given, _ := input.(map[string]any)
-	args, err := bind(tool, given)
+	args, err := bind(tool, given, kind)
 	if err != nil {
 		return nil, stated(err)
 	}
-	c, err := e.open(tool)
+	c, err := open(tool)
 	if err != nil {
 		return nil, stated(err)
 	}
@@ -93,25 +106,35 @@ func (e *Executor) Run(ctx context.Context, tool connections.Tool, input any) (a
 	return output, nil
 }
 
-func (e *Executor) open(tool connections.Tool) (*call, error) {
-	source := e.Source
+// prepared is a call with no database yet and the secret setting it reads, its value and its env key, or the refusal
+// sentence when the guard's environment does not hold it.
+func prepared(source connector.Source, tools *connections.Tools, tool connections.Tool, kind dialect,
+	setting string,
+) (*call, string, string, error) {
 	if source.Env == nil {
 		source.Env = func(string) string { return "" }
 	}
-	connection := source.Table.Connections[tool.Connection]
 	c := &call{
-		tool: tool, name: e.nameOf(tool), statement: *tool.Statement, logger: source.Logger,
-		secrets: connector.SecretsOf(source, tool.Connection),
+		tool: tool, name: nameOf(tools, tool), statement: *tool.Statement, logger: source.Logger,
+		secrets: connector.SecretsOf(source, tool.Connection), dialect: kind,
 	}
-	address, key := "", ""
-	for _, read := range connection.Env {
-		if read.Setting == settingURL {
-			address, key = source.Env(read.Key), read.Key
+	value, key := "", ""
+	for _, read := range source.Table.Connections[tool.Connection].Env {
+		if read.Setting == setting {
+			value, key = source.Env(read.Key), read.Key
 		}
 	}
-	if address == "" {
-		return nil, fmt.Errorf("%w: connection %s needs its url in the guard's environment, read through env() in "+
-			"config/connections.ts", connector.ErrNoKey, tool.Connection)
+	if value == "" {
+		return nil, "", "", fmt.Errorf("%w: connection %s needs its %s in the guard's environment, read through env() "+
+			"in config/connections.ts", connector.ErrNoKey, tool.Connection, setting)
+	}
+	return c, value, key, nil
+}
+
+func (e *Executor) open(tool connections.Tool) (*call, error) {
+	c, address, key, err := prepared(e.Source, e.Tools, tool, postgresDialect{}, settingURL)
+	if err != nil {
+		return nil, err
 	}
 	config, err := parsed(address, tool.Connection, c.logger)
 	if err != nil {
@@ -120,7 +143,7 @@ func (e *Executor) open(tool connections.Tool) (*call, error) {
 	if config.Password != "" {
 		c.secrets[key+" password"] = config.Password
 	}
-	fenced(config, source, tool.Connection)
+	fenced(config, e.Source, tool.Connection)
 	opener := e.Open
 	if opener == nil {
 		opener = func(config pgx.ConnConfig) *sql.DB { return stdlib.OpenDB(config) }
@@ -169,7 +192,7 @@ func (c *call) report(err error) {
 		outcome = "failed"
 	}
 	c.logger.Info("live connector call", slog.String("connection", c.tool.Connection),
-		slog.String("tool", c.tool.Connection+"/"+c.name), slog.String("transport", "postgres"),
+		slog.String("tool", c.tool.Connection+"/"+c.name), slog.String("transport", c.dialect.transport()),
 		slog.String("outcome", outcome))
 }
 

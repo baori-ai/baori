@@ -1,0 +1,79 @@
+{
+  "driver": "texts",
+  "kind": "connector",
+  "env": ["TEXTS_KEY_SID", "TEXTS_KEY_SECRET", "TEXTS_AUTH_TOKEN"],
+  "hosts": ["api.texts.example"],
+  "scopes": ["read", "write"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "encoding": "form",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "accountField": "AccountSid",
+  "signIn": {
+    "kind": "key",
+    "basic": true
+  },
+  "webhook": {
+    "signing": "twilio",
+    "secret": "TEXTS_AUTH_TOKEN",
+    "deliveryId": {
+      "header": "I-Twilio-Idempotency-Token"
+    },
+    "account": "AccountSid",
+    "events": {
+      "type": {
+        "field": "MessageStatus",
+        "present": "message.status",
+        "absent": "message.received"
+      },
+      "id": {
+        "header": "I-Twilio-Idempotency-Token"
+      },
+      "emits": {
+        "message.received": {
+          "type": "object",
+          "required": ["MessageSid", "From", "Body"],
+          "properties": {
+            "MessageSid": {
+              "type": "string"
+            },
+            "From": {
+              "type": "string"
+            },
+            "Body": {
+              "type": "string"
+            }
+          }
+        },
+        "message.status": {
+          "type": "object",
+          "required": ["MessageSid", "MessageStatus"],
+          "properties": {
+            "MessageSid": {
+              "type": "string"
+            },
+            "MessageStatus": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "tools": {
+    "send-sms": {
+      "operation": "send-sms",
+      "access": "write",
+      "scopes": ["write"],
+      "idempotency": {
+        "accepted": false
+      },
+      "fields": {
+        "AccountSid": "internal",
+        "Body": "personal",
+        "To": "personal"
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M7JCF2NZ0SWYS6RVBBDYF5B2",
+  "category": "architecture-path",
+  "title": "Listing: how an outside author asks to be listed, and whose check run decides",
+  "context": "Plan Q5 and the experts' first question. A pass the author reports from their own checks can be faked, and running a stranger's package code here needs a locked-down run. This also fixes what the end-to-end proof with the outside fixture package must show. The wording of the listing rule itself is the separate expert-conflict packet on the verified-packages file.",
+  "options": [
+    {
+      "option_key": "pr-rerun",
+      "label": "They open a pull request adding their package to the verified-packages file; our checks rerun the suite here in a locked-down run with no keys and no network before it can merge",
+      "one_line_preview": "They open a pull request adding their package to the verified-packages file; our checks rerun the suite here in a locked-down run with no keys and no network before it can merge",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "submit-result",
+      "label": "They run one command that submits their own suite result, accepted if it matches the version",
+      "one_line_preview": "They run one command that submits their own suite result, accepted if it matches the version",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "human-review",
+      "label": "A person reviews the code before our checks run",
+      "one_line_preview": "A person reviews the code before our checks run",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "pr-rerun",
+  "created_at": "2026-11-16T14:34:04.864Z",
+  "status": "resolved",
+  "change": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 98,
+    "none_reason": "No earlier ruling answers this question for L7: the nearest rulings (L1 MCP pinning, Postgres, GitHub signing, Google Workspace keys, the sweep's single pull request) cover other packages or a different situation, and are cited in the context instead."
+  },
+  "chosen": "pr-rerun",
+  "rationale": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026",
+  "resolved_at": "2026-11-16T14:39:01.641Z",
+  "decision_id": "D-01M7JCF2NZ0SWYS6RVBBDYF5B2",
+  "fingerprint": "sha256:5ef006a60048570578629ffdf217b2dd7478122a6f3373590a0e7432d210430d",
+  "question": "Listing: how an outside author asks to be listed, and whose check run decides",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M7JBAX5RWZFGGSB40TD4Q4SG",
+  "ttl_until": "2027-02-14T14:34:04.864Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "pr-rerun",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-11-16T14:39:01.641Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the recommended answer in the L7 spec-freeze round on 16 November 2026"
+  }
+}

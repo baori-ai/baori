@@ -1,0 +1,477 @@
+{
+  "format": 1,
+  "tools": {
+    "twilio/get-message": {
+      "connection": "twilio",
+      "source": "package",
+      "access": "read",
+      "description": "Read one message by its SID: its text, numbers, status and error.",
+      "input": {
+        "type": "object",
+        "required": ["AccountSid", "Sid"],
+        "additionalProperties": false,
+        "properties": {
+          "AccountSid": {
+            "type": "string",
+            "pattern": "^AC[0-9a-fA-F]{32}$",
+            "examples": ["AC0123456789abcdef0123456789abcdef"],
+            "dataClass": "internal",
+            "const": "AC0123456789abcdef0123456789abcdef",
+            "default": "AC0123456789abcdef0123456789abcdef"
+          },
+          "Sid": {
+            "type": "string",
+            "pattern": "^(SM|MM)[0-9a-fA-F]{32}$",
+            "examples": ["SM1342fe1b2c904d1ab04f0fc7a58abca9"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["sid", "account_sid", "status", "direction", "to", "date_created"],
+        "properties": {
+          "sid": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "account_sid": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "api_version": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "body": {
+            "type": ["string", "null"],
+            "dataClass": "personal"
+          },
+          "date_created": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "date_sent": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "date_updated": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "direction": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "error_code": {
+            "type": ["integer", "null"],
+            "dataClass": "internal"
+          },
+          "error_message": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "from": {
+            "type": ["string", "null"],
+            "dataClass": "personal"
+          },
+          "messaging_service_sid": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "num_media": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "num_segments": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "price": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "price_unit": {
+            "type": ["string", "null"],
+            "dataClass": "public"
+          },
+          "status": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "subresource_uris": {
+            "type": ["object", "null"],
+            "properties": {
+              "media": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "feedback": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "to": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "uri": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/Accounts/{AccountSid}/Messages/{Sid}.json",
+      "hash": "sha256:bc4336296afc1f5dfc525842a4e454fa081c77f07ba4456f6b540635f758172d",
+      "request": {
+        "body": "none",
+        "in": {
+          "AccountSid": "path",
+          "Sid": "path"
+        }
+      }
+    },
+    "twilio/list-messages": {
+      "connection": "twilio",
+      "source": "package",
+      "access": "read",
+      "description": "List the messages of the account, the most recently sent first, at most fifty a page.",
+      "input": {
+        "type": "object",
+        "required": ["AccountSid"],
+        "additionalProperties": false,
+        "properties": {
+          "AccountSid": {
+            "type": "string",
+            "pattern": "^AC[0-9a-fA-F]{32}$",
+            "examples": ["AC0123456789abcdef0123456789abcdef"],
+            "dataClass": "internal",
+            "const": "AC0123456789abcdef0123456789abcdef",
+            "default": "AC0123456789abcdef0123456789abcdef"
+          },
+          "To": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{6,14}$",
+            "dataClass": "personal"
+          },
+          "From": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{6,14}$",
+            "dataClass": "personal"
+          },
+          "DateSent": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "dataClass": "internal"
+          },
+          "PageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "dataClass": "internal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["messages", "page", "page_size"],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["sid", "account_sid", "status", "direction", "to", "date_created"],
+              "properties": {
+                "sid": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "account_sid": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "api_version": {
+                  "type": "string",
+                  "dataClass": "public"
+                },
+                "body": {
+                  "type": ["string", "null"],
+                  "dataClass": "personal"
+                },
+                "date_created": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "date_sent": {
+                  "type": ["string", "null"],
+                  "dataClass": "internal"
+                },
+                "date_updated": {
+                  "type": ["string", "null"],
+                  "dataClass": "internal"
+                },
+                "direction": {
+                  "type": "string",
+                  "dataClass": "public"
+                },
+                "error_code": {
+                  "type": ["integer", "null"],
+                  "dataClass": "internal"
+                },
+                "error_message": {
+                  "type": ["string", "null"],
+                  "dataClass": "internal"
+                },
+                "from": {
+                  "type": ["string", "null"],
+                  "dataClass": "personal"
+                },
+                "messaging_service_sid": {
+                  "type": ["string", "null"],
+                  "dataClass": "internal"
+                },
+                "num_media": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "num_segments": {
+                  "type": "string",
+                  "dataClass": "internal"
+                },
+                "price": {
+                  "type": ["string", "null"],
+                  "dataClass": "internal"
+                },
+                "price_unit": {
+                  "type": ["string", "null"],
+                  "dataClass": "public"
+                },
+                "status": {
+                  "type": "string",
+                  "dataClass": "public"
+                },
+                "subresource_uris": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "media": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    },
+                    "feedback": {
+                      "type": "string",
+                      "dataClass": "internal"
+                    }
+                  },
+                  "dataClass": "internal"
+                },
+                "to": {
+                  "type": "string",
+                  "dataClass": "personal"
+                },
+                "uri": {
+                  "type": "string",
+                  "dataClass": "internal"
+                }
+              }
+            },
+            "dataClass": "internal"
+          },
+          "page": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "page_size": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "start": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "end": {
+            "type": "integer",
+            "dataClass": "internal"
+          },
+          "uri": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "first_page_uri": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "next_page_uri": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "previous_page_uri": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "GET",
+      "path": "/Accounts/{AccountSid}/Messages.json",
+      "hash": "sha256:91f419a102a3fad1d6ee3d4a8baef8e957181790fe9d4977fb9f6325b1689e5c",
+      "request": {
+        "body": "none",
+        "in": {
+          "AccountSid": "path",
+          "To": "query",
+          "From": "query",
+          "DateSent": "query",
+          "PageSize": "query"
+        }
+      }
+    },
+    "twilio/send-sms": {
+      "connection": "twilio",
+      "source": "package",
+      "access": "write",
+      "description": "Send one SMS from a number of the account to one person. Twilio takes no idempotency key, so it is never sent twice.",
+      "input": {
+        "type": "object",
+        "required": ["AccountSid", "To", "From", "Body"],
+        "additionalProperties": false,
+        "properties": {
+          "AccountSid": {
+            "type": "string",
+            "pattern": "^AC[0-9a-fA-F]{32}$",
+            "examples": ["AC0123456789abcdef0123456789abcdef"],
+            "dataClass": "internal",
+            "const": "AC0123456789abcdef0123456789abcdef",
+            "default": "AC0123456789abcdef0123456789abcdef"
+          },
+          "To": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{6,14}$",
+            "description": "The person's phone number, in E.164.",
+            "dataClass": "personal"
+          },
+          "From": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{6,14}$",
+            "description": "The account's own phone number the message is sent from, in E.164.",
+            "dataClass": "personal"
+          },
+          "Body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1600,
+            "description": "The text of the message, at most 1600 characters.",
+            "dataClass": "personal"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["sid", "account_sid", "status", "direction", "to", "date_created"],
+        "properties": {
+          "sid": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "account_sid": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "api_version": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "body": {
+            "type": ["string", "null"],
+            "dataClass": "personal"
+          },
+          "date_created": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "date_sent": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "date_updated": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "direction": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "error_code": {
+            "type": ["integer", "null"],
+            "dataClass": "internal"
+          },
+          "error_message": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "from": {
+            "type": ["string", "null"],
+            "dataClass": "personal"
+          },
+          "messaging_service_sid": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "num_media": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "num_segments": {
+            "type": "string",
+            "dataClass": "internal"
+          },
+          "price": {
+            "type": ["string", "null"],
+            "dataClass": "internal"
+          },
+          "price_unit": {
+            "type": ["string", "null"],
+            "dataClass": "public"
+          },
+          "status": {
+            "type": "string",
+            "dataClass": "public"
+          },
+          "subresource_uris": {
+            "type": ["object", "null"],
+            "properties": {
+              "media": {
+                "type": "string",
+                "dataClass": "internal"
+              },
+              "feedback": {
+                "type": "string",
+                "dataClass": "internal"
+              }
+            },
+            "dataClass": "internal"
+          },
+          "to": {
+            "type": "string",
+            "dataClass": "personal"
+          },
+          "uri": {
+            "type": "string",
+            "dataClass": "internal"
+          }
+        }
+      },
+      "method": "POST",
+      "path": "/Accounts/{AccountSid}/Messages.json",
+      "hash": "sha256:0439d3b1844d01f039c8d7d981f0ce6ce2e8868d603cefaaef596c21bc27f782",
+      "request": {
+        "body": "flat",
+        "encoding": "form",
+        "in": {
+          "AccountSid": "path"
+        }
+      }
+    }
+  }
+}

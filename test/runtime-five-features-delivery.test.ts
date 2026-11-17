@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -31,7 +40,11 @@ void test('AC-58: test:go runs with -race and the coverage floor, on Node 25 or 
   assert.equal(manifest.engines.node, '>=25')
   assert.ok(Number(process.versions.node.split('.')[0]) >= 25, process.versions.node)
   assert.match(readFileSync(join(root, 'scripts/go-coverage-floor.mjs'), 'utf8'), /FLOOR = 95/u)
-  assert.deepEqual(changed('ACDMR', 'runtime/go.mod', 'runtime/go.sum'), [])
+  const added = git('diff', '-U0', BEFORE, 'HEAD', '--', 'runtime/go.mod')
+    .out.split('\n')
+    .filter((line) => line.startsWith('+\t'))
+    .map((line) => line.slice(1).trim().split(' ')[0])
+  assert.deepEqual(added, ['github.com/go-sql-driver/mysql', 'filippo.io/edwards25519'])
 })
 
 const kept = (line: string): string => line.trim().replace(/, (async )?\(t?\) => \{$/u, '')
@@ -68,12 +81,19 @@ void test(
 )
 
 const findingsOf = (script: string, files: readonly string[]): { file: string }[] => {
+  const dir = mkdtempSync(join(tmpdir(), 'baori-rule-input-'))
+  const path = join(dir, 'input.json')
+  writeFileSync(path, JSON.stringify({ projectRoot: root, files }))
+  const input = openSync(path, 'r')
   const done = spawnSync(process.execPath, [join(root, rules, script)], {
     cwd: root,
     encoding: 'utf8',
-    input: JSON.stringify({ projectRoot: root, files }),
+    stdio: [input, 'pipe', 'pipe'],
     maxBuffer: 2 ** 26,
+    timeout: 60_000,
   })
+  closeSync(input)
+  rmSync(dir, { recursive: true, force: true })
   assert.equal(done.status, 0, `${script}: ${done.stderr}`)
   return (JSON.parse(done.stdout) as { findings: { file: string }[] }).findings
 }

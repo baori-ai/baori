@@ -63,7 +63,11 @@ func TestALiveGuardWithACRMRouteAndNoConsoleWarnsOnceNamingIt(t *testing.T) {
 		Kind: entries.KindWebhook, Source: "hubspot-leads", Address: "/webhooks/hubspot-leads",
 		Signing: &entries.Signing{Scheme: signing.SchemeHubSpot},
 	}
-	table := &entries.Table{Routes: []entries.Route{route, route}}
+	texts := entries.Route{
+		Kind: entries.KindWebhook, Source: "twilio-texts", Address: "/webhooks/twilio-texts",
+		Signing: &entries.Signing{Scheme: signing.SchemeTwilio},
+	}
+	table := &entries.Table{Routes: []entries.Route{route, route, texts}}
 	for _, held := range []serveOptions{
 		{mode: engine.ModeLive},
 		{mode: engine.ModeLive, console: "https://guard.example.com"},
@@ -77,7 +81,7 @@ func TestALiveGuardWithACRMRouteAndNoConsoleWarnsOnceNamingIt(t *testing.T) {
 			want = 1
 		}
 		if got := strings.Count(logged.String(), "level=WARN"); got != want || routes.Table() != table ||
-			want == 1 && !strings.Contains(logged.String(), "/webhooks/hubspot-leads") {
+			want == 1 && !strings.Contains(logged.String(), "/webhooks/hubspot-leads, /webhooks/twilio-texts") {
 			t.Errorf("%+v logged %q", held, logged.String())
 		}
 	}

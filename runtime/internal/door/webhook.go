@@ -1,7 +1,6 @@
 package door
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -47,6 +46,7 @@ type Received struct {
 	Dropped    string
 	DeliveryID string
 	Input      any
+	hint       []byte
 }
 
 // Unset is the sentence for a connection whose signing secret is not set: it names the env key, never a value.
@@ -74,23 +74,43 @@ func (d *Door) overLimit(route entries.Route, now time.Time, spend bool) (Receiv
 }
 
 // Receive checks a webhook delivery in order: Verify, then Slack's challenge and the delivery id. Nothing is parsed
-// before the signature verifies.
+// before the signature verifies, and a hint notice, which is never signed, is read for its id alone.
 func (d *Door) Receive(delivery Delivery) Received {
 	if checked := d.Verify(delivery); !checked.Passed() {
 		return checked
+	}
+	if delivery.Route.Signing.Scheme == signing.SchemeHint {
+		return hinted(delivery)
 	}
 	return verified(delivery)
 }
 
 // Verify checks a signed delivery before anything reads it: the source's bucket, the signature and timestamp over the
-// raw bytes, then a token spent, which only a verified delivery spends. The answers of an approval channel are checked
-// here too.
+// raw bytes, then a token spent, which only a verified delivery spends. A hint delivery is never signed, so it skips
+// the signature and still spends its token. The answers of an approval channel are checked here too.
 func (d *Door) Verify(delivery Delivery) Received {
 	route, signed := delivery.Route, delivery.Route.Signing
 	if over, refusedNow := d.overLimit(route, delivery.Now, false); refusedNow {
 		return over
 	}
+	if signed.Scheme != signing.SchemeHint {
+		if checked := d.signature(delivery); !checked.Passed() {
+			return checked
+		}
+	}
+	if over, refusedNow := d.overLimit(route, delivery.Now, true); refusedNow {
+		return over
+	}
+	return Received{}
+}
+
+// signature checks a delivery's signature and timestamp over its raw bytes with the secret its route names.
+func (d *Door) signature(delivery Delivery) Received {
+	signed := delivery.Route.Signing
 	secret := delivery.Env(signed.Secret)
+	if secret == "" && signed.Scheme == signing.SchemeEd25519 {
+		secret = signed.PublicKey
+	}
 	if secret == "" {
 		return turnedAway(http.StatusServiceUnavailable, Unset(signed.Secret), "signing secret not set")
 	}
@@ -101,13 +121,12 @@ func (d *Door) Verify(delivery Delivery) Received {
 		Tolerance: time.Duration(signed.Tolerance) * time.Second,
 		Headers: signing.Headers{
 			Signature: signed.SignatureHeader, Timestamp: signed.TimestampHeader, Encoding: signed.Encoding,
+			Algorithm: signed.Algorithm, Prefix: signed.Prefix, Unstamped: signed.Timestamp != nil && !*signed.Timestamp,
+			SecretBase64: signed.SecretEncoding == signing.EncodingBase64,
 		},
 	})
 	if err != nil {
 		return turnedAway(http.StatusUnauthorized, signing.Refused, "signature not verified")
-	}
-	if over, refusedNow := d.overLimit(route, delivery.Now, true); refusedNow {
-		return over
 	}
 	return Received{}
 }
@@ -122,11 +141,12 @@ func (d *Door) requestLine(r *http.Request) (string, string) {
 }
 
 func verified(delivery Delivery) Received {
-	var input any
-	if err := json.Unmarshal(delivery.Body, &input); err != nil {
-		return turnedAway(http.StatusUnprocessableEntity, NotJSON, "body not JSON")
+	input, refusal := bodyOf(delivery)
+	if !refusal.Passed() {
+		return refusal
 	}
-	if list, isList := input.([]any); isList && delivery.Route.Signing.Scheme == signing.SchemeHubSpot {
+	if list, isList := input.([]any); isList &&
+		(delivery.Route.Signing.Scheme == signing.SchemeHubSpot || delivery.Route.Signing.Items != nil) {
 		return batch(delivery.Route.Signing, list)
 	}
 	fields, _ := input.(map[string]any)
@@ -141,27 +161,28 @@ func verified(delivery Delivery) Received {
 	if signed.Scheme == signing.SchemeGitHub {
 		return gitHub(delivery, fields, input)
 	}
-	id := delivery.Header.Get(signed.DeliveryID.Header)
-	if signed.DeliveryID.Field != "" {
-		id = idOf(fields[signed.DeliveryID.Field])
-	}
+	id := idFor(signed.DeliveryID, delivery.Header.Get, fields)
 	if id == "" {
 		return turnedAway(http.StatusBadRequest, NoDeliveryID, "no delivery id")
 	}
 	return Received{DeliveryID: id, Input: input}
 }
 
-// batch reads a JSON array of events on a hubspot-v3 route, as HubSpot posts them: each event carries its id and its
-// account, a repeated id counts once, and the delivery's id is the ids joined. The run gets the events, each once. Any
-// other route reads an array body as before. More than MaxEvents is refused whole.
+// batch reads a JSON array of events on a hubspot-v3 route, as HubSpot posts them, or the events a route's signing
+// lists from a nested body: each event carries its id and its account, a repeated id counts once, and the delivery's
+// id is the ids joined. The run gets the events, each once. Any other route reads an array body as before. More than
+// MaxEvents is refused whole, and a nested body that lists none is answered and starts nothing.
 func batch(signed *entries.Signing, list []any) Received {
 	if len(list) > MaxEvents {
 		return turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
 	}
+	if len(list) == 0 && signed.Items != nil {
+		return Received{Dropped: DroppedNoItems}
+	}
 	seen, ids, events := map[string]bool{}, []string{}, []any{}
 	for _, item := range list {
 		event, _ := item.(map[string]any)
-		id := idOf(event[signed.DeliveryID.Field])
+		id := idFor(signed.DeliveryID, func(string) string { return "" }, event)
 		if id == "" {
 			return turnedAway(http.StatusBadRequest, NoEvents, "an event with no id")
 		}
@@ -178,13 +199,13 @@ func batch(signed *entries.Signing, list []any) Received {
 	return Received{DeliveryID: strings.Join(ids, ","), Input: map[string]any{"events": events}}
 }
 
-// fromAccount says whether an event names its connection's account. A hubspot-v3 route holding no account refuses
-// every event, as one client secret signs the events of every account that installs the app.
+// fromAccount says whether an event names its connection's account. A hubspot-v3 or ed25519 route holding no account
+// refuses every event, as one vendor key signs the events of every account that installs the app.
 func fromAccount(signed *entries.Signing, event map[string]any) bool {
 	if signed.Account == nil {
-		return signed.Scheme != signing.SchemeHubSpot
+		return signed.Scheme != signing.SchemeHubSpot && signed.Scheme != signing.SchemeEd25519
 	}
-	return idOf(event[signed.Account.Field]) == signed.Account.ID
+	return idOf(fieldAt(event, signed.Account.Field)) == signed.Account.ID
 }
 
 func idOf(value any) string {

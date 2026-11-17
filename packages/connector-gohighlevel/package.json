@@ -1,0 +1,451 @@
+{
+  "name": "@baori/connector-gohighlevel",
+  "version": "0.1.0",
+  "description": "The GoHighLevel connector for Baori: its contact, note, tag and opportunity tools, its key, its scopes, its signed events and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "events.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "gohighlevel",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "ed25519",
+      "secret": "GOHIGHLEVEL_WEBHOOK_PUBLIC_KEY",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg=\n-----END PUBLIC KEY-----\n",
+      "deliveryId": {
+        "field": "webhookId"
+      },
+      "account": "locationId",
+      "events": {
+        "type": {
+          "field": "type"
+        },
+        "id": {
+          "field": "webhookId"
+        },
+        "emits": {
+          "ContactCreate": {
+            "type": "object",
+            "description": "A contact was created.",
+            "required": [
+              "type",
+              "locationId",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "locationId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "webhookId": {
+                "type": "string"
+              }
+            }
+          },
+          "ContactUpdate": {
+            "type": "object",
+            "description": "A contact was changed.",
+            "required": [
+              "type",
+              "locationId",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "locationId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "webhookId": {
+                "type": "string"
+              }
+            }
+          },
+          "ContactTagUpdate": {
+            "type": "object",
+            "description": "A contact's tags changed.",
+            "required": [
+              "type",
+              "locationId",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "locationId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "webhookId": {
+                "type": "string"
+              }
+            }
+          },
+          "NoteCreate": {
+            "type": "object",
+            "description": "A note was added to a contact.",
+            "required": [
+              "type",
+              "locationId",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "locationId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "webhookId": {
+                "type": "string"
+              }
+            }
+          },
+          "OpportunityCreate": {
+            "type": "object",
+            "description": "An opportunity was created.",
+            "required": [
+              "type",
+              "locationId",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "locationId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "webhookId": {
+                "type": "string"
+              }
+            }
+          },
+          "OpportunityStageUpdate": {
+            "type": "object",
+            "description": "An opportunity moved to another pipeline stage.",
+            "required": [
+              "type",
+              "locationId",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "locationId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "webhookId": {
+                "type": "string"
+              }
+            }
+          },
+          "OpportunityStatusUpdate": {
+            "type": "object",
+            "description": "An opportunity's status changed.",
+            "required": [
+              "type",
+              "locationId",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "locationId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "webhookId": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "GOHIGHLEVEL_TOKEN",
+      "GOHIGHLEVEL_WEBHOOK_PUBLIC_KEY"
+    ],
+    "hosts": [
+      "services.leadconnectorhq.com"
+    ],
+    "scopes": [
+      "contacts.readonly",
+      "contacts.write",
+      "opportunities.readonly"
+    ],
+    "version": "2021-07-28",
+    "encoding": "json",
+    "signIn": {
+      "kind": "key"
+    },
+    "headers": {
+      "Version": "2021-07-28"
+    },
+    "tools": {
+      "add-tags": {
+        "operation": "add-tags",
+        "access": "write",
+        "scopes": [
+          "contacts.write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "contactId": "internal",
+          "tags": "personal"
+        }
+      },
+      "create-contact": {
+        "operation": "create-contact",
+        "access": "write",
+        "scopes": [
+          "contacts.write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "companyName": "personal",
+          "contact": "personal",
+          "dateAdded": "internal",
+          "dateUpdated": "internal",
+          "email": "personal",
+          "firstName": "personal",
+          "id": "internal",
+          "lastName": "personal",
+          "locationId": "internal",
+          "name": "personal",
+          "phone": "personal",
+          "source": "internal",
+          "tags": "personal"
+        }
+      },
+      "create-note": {
+        "operation": "create-note",
+        "access": "write",
+        "scopes": [
+          "contacts.write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "body": "personal",
+          "contactId": "internal",
+          "dateAdded": "internal",
+          "id": "internal",
+          "note": "personal",
+          "title": "personal",
+          "userId": "internal"
+        }
+      },
+      "get-contact": {
+        "operation": "get-contact",
+        "access": "read",
+        "scopes": [
+          "contacts.readonly"
+        ],
+        "fields": {
+          "companyName": "personal",
+          "contact": "personal",
+          "contactId": "internal",
+          "dateAdded": "internal",
+          "dateUpdated": "internal",
+          "email": "personal",
+          "firstName": "personal",
+          "id": "internal",
+          "lastName": "personal",
+          "locationId": "internal",
+          "name": "personal",
+          "phone": "personal",
+          "source": "internal",
+          "tags": "personal"
+        }
+      },
+      "get-opportunity": {
+        "operation": "get-opportunity",
+        "access": "read",
+        "scopes": [
+          "opportunities.readonly"
+        ],
+        "fields": {
+          "companyName": "personal",
+          "contact": "personal",
+          "contactId": "internal",
+          "createdAt": "internal",
+          "email": "personal",
+          "id": "internal",
+          "lastStageChangeAt": "internal",
+          "lastStatusChangeAt": "internal",
+          "locationId": "internal",
+          "monetaryValue": "internal",
+          "name": "personal",
+          "opportunity": "personal",
+          "phone": "personal",
+          "pipelineId": "internal",
+          "pipelineStageId": "internal",
+          "source": "internal",
+          "status": "public",
+          "tags": "personal",
+          "updatedAt": "internal"
+        }
+      },
+      "search-contacts": {
+        "operation": "search-contacts-advanced",
+        "access": "read",
+        "scopes": [
+          "contacts.readonly"
+        ],
+        "query": true,
+        "fields": {
+          "companyName": "personal",
+          "contacts": "personal",
+          "dateAdded": "internal",
+          "dateUpdated": "internal",
+          "email": "personal",
+          "firstName": "personal",
+          "id": "internal",
+          "lastName": "personal",
+          "locationId": "internal",
+          "name": "personal",
+          "page": "public",
+          "pageLimit": "public",
+          "phone": "personal",
+          "query": "personal",
+          "source": "internal",
+          "tags": "personal",
+          "total": "public"
+        }
+      },
+      "search-opportunities": {
+        "operation": "search-opportunity",
+        "access": "read",
+        "scopes": [
+          "opportunities.readonly"
+        ],
+        "fields": {
+          "companyName": "personal",
+          "contact": "personal",
+          "contactId": "internal",
+          "contact_id": "internal",
+          "createdAt": "internal",
+          "currentPage": "public",
+          "email": "personal",
+          "id": "internal",
+          "lastStageChangeAt": "internal",
+          "lastStatusChangeAt": "internal",
+          "limit": "public",
+          "locationId": "internal",
+          "location_id": "internal",
+          "meta": "internal",
+          "monetaryValue": "internal",
+          "name": "personal",
+          "nextPage": "public",
+          "opportunities": "personal",
+          "page": "public",
+          "phone": "personal",
+          "pipelineId": "internal",
+          "pipelineStageId": "internal",
+          "pipeline_id": "internal",
+          "pipeline_stage_id": "internal",
+          "prevPage": "public",
+          "q": "personal",
+          "source": "internal",
+          "status": "public",
+          "tags": "personal",
+          "total": "public",
+          "updatedAt": "internal"
+        }
+      },
+      "update-contact": {
+        "operation": "update-contact",
+        "access": "write",
+        "scopes": [
+          "contacts.write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "companyName": "personal",
+          "contact": "personal",
+          "contactId": "internal",
+          "dateAdded": "internal",
+          "dateUpdated": "internal",
+          "email": "personal",
+          "firstName": "personal",
+          "id": "internal",
+          "lastName": "personal",
+          "locationId": "internal",
+          "name": "personal",
+          "phone": "personal",
+          "source": "internal",
+          "succeded": "public",
+          "tags": "personal"
+        }
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	gomysql "github.com/go-sql-driver/mysql"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -46,6 +47,7 @@ type server struct {
 	broken   error
 	down     error
 	config   pgx.ConnConfig
+	mysql    *gomysql.Config
 }
 
 func (s *server) Connect(context.Context) (driver.Conn, error) {
@@ -172,4 +174,49 @@ func rig(s *server, address string) *Executor {
 			return sql.OpenDB(s)
 		},
 	}
+}
+
+const (
+	myConn      = "sales"
+	myKey       = "SALES_MYSQL_DSN"
+	myPassword  = "canary-pass-9"
+	myDSN       = "ann:" + myPassword + "@tcp(" + rigHost + ":3306)/shop"
+	mySQL       = "SELECT id, status FROM orders WHERE status = ?"
+	myInject    = "x' OR 1=1; DROP TABLE orders; -- "
+	mySelect    = "SELECT id"
+	driverMySQL = "mysql"
+	kindDecimal = "decimal"
+	myText      = "a text"
+)
+
+func myTool(access string, timeout int64, columns map[string]string) connections.Tool {
+	tool := statementTool(access, connections.Statement{
+		Dialect: driverMySQL, SQL: mySQL, Params: []connections.Param{{Name: colStatus, Type: typeText}},
+		MaxRows: 5, MaxBytes: 4096, Timeout: timeout, Columns: columns,
+	}, `{"type":"object","required":["status"],"properties":{"status":{"type":"string"}}}`)
+	tool.Connection = myConn
+	return tool
+}
+
+func myFind() connections.Tool {
+	return myTool("read", 5000, map[string]string{"id": typeBigint, colStatus: typeText})
+}
+
+func myRig(s *server, dsn string) *MySQL {
+	table := &connections.Table{Format: connections.Format, Connections: map[string]connections.Connection{
+		myConn: {
+			Driver: driverMySQL, Hosts: []string{rigHost}, MySQL: &connections.MySQL{Host: rigHost, Port: 3306},
+			Env: []connections.EnvKey{{Setting: settingDSN, Key: myKey}},
+		},
+	}}
+	env := func(key string) string {
+		if key == myKey {
+			return dsn
+		}
+		return ""
+	}
+	return &MySQL{Source: connector.Source{Table: table, Env: env}, Open: func(config *gomysql.Config) (*sql.DB, error) {
+		s.mysql = config
+		return sql.OpenDB(s), nil
+	}}
 }

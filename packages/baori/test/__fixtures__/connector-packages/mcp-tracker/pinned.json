@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "connection": "tracker",
+  "protocol": "2025-06-18",
+  "tools": [
+    {
+      "name": "create_issue",
+      "description": "Opens an issue.",
+      "input": {
+        "type": "object",
+        "required": ["title"],
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "tool": "create-issue",
+      "hash": "sha256:a62fb54477d6c5a4d68a6cbeef1e3e67b26bf1542d4b925e28816399204c1f3a"
+    },
+    {
+      "name": "search_issues",
+      "description": "Finds issues by a text query.",
+      "input": {
+        "type": "object",
+        "required": ["query"],
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["issues"],
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "tool": "search-issues",
+      "hash": "sha256:abf6cb173874200e0ca4597facdb6b929a66ec73a5ae1dd6606791687b109d34"
+    }
+  ]
+}

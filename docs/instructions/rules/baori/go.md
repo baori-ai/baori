@@ -1,11 +1,11 @@
 # Go
 
-The rules for the guard under `runtime/`. The runtime is standard library plus the two store modules RL-cc7d names, so the rules lean on what the standard library and the toolchain give: `gofmt`, `go vet`, `log/slog`, `testing/synctest`, `sync.WaitGroup.Go`. Lint is `golangci-lint`, installed as a tool on the machine and in CI, never as a module dependency.
+The rules for the guard under `runtime/`. The runtime is standard library plus the three modules RL-cc7d names, so the rules lean on what the standard library and the toolchain give: `gofmt`, `go vet`, `log/slog`, `testing/synctest`, `sync.WaitGroup.Go`. Lint is `golangci-lint`, installed as a tool on the machine and in CI, never as a module dependency.
 
 <!-- trigger: runtime/** -->
 
 - Code is formatted with `gofumpt` and `goimports`, and passes `go vet` and `golangci-lint` with `errcheck`, `govet`, `staticcheck`, `unused`, `ineffassign`, `gosec`, `errorlint`, `exhaustive`, `nilerr`, `bodyclose`, `noctx`, `gocritic`, `revive`, `gocyclo`, `gocognit`, `funlen`, `nestif`, `lll`, `misspell`, `nolintlint`, `depguard`, `forbidigo`, `nakedret`, `thelper`, `tparallel`, `dupl`, `goconst`, `gochecknoinits`, `gochecknoglobals` and `musttag` enabled. <!-- @rule RL-0abb -->
-- Development tools are installed outside the module. MUST NOT add a `tool` directive to `runtime/go.mod`; it adds `require` lines beyond the two store modules RL-cc7d allows. <!-- @rule RL-ea87 -->
+- Development tools are installed outside the module. MUST NOT add a `tool` directive to `runtime/go.mod`; it adds `require` lines beyond the three modules RL-cc7d allows. <!-- @rule RL-ea87 -->
 - MUST NOT `panic`; return an error. <!-- @rule RL-ff3b -->
 - `os.Exit` and `log.Fatal` appear only in `main()`, once; `main()` calls `run(args []string) error` and holds no other logic. <!-- @rule RL-7083 -->
 - Wrap an error with `fmt.Errorf("...: %w", err)` and match it with `errors.Is` or `errors.As`. MUST NOT compare error strings. <!-- @rule RL-c817 -->

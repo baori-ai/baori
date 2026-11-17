@@ -50,9 +50,11 @@ type Tool struct {
 	Statement   *Statement      `json:"statement,omitempty"`
 }
 
-// Statement is the one statement a tool of a postgres connection runs: its fixed SQL, its parameters bound in order as
-// $1, $2 and on, its row, byte and time limits, the time in milliseconds, and the type of each column it returns.
+// Statement is the one statement a tool of a postgres or mysql connection runs: its dialect, empty for postgres, its
+// fixed SQL, its parameters bound in order as $1, $2 and on or as each ?, its row, byte and time limits, the time in
+// milliseconds, and the type of each column it returns.
 type Statement struct {
+	Dialect  string            `json:"dialect,omitempty"`
 	SQL      string            `json:"sql"`
 	Params   []Param           `json:"params"`
 	MaxRows  int               `json:"maxRows"`
@@ -80,8 +82,11 @@ const (
 	BodyNone  = "none"
 )
 
-// EncodingForm is a body sent as a form. Any other body is sent as JSON.
-const EncodingForm = "form"
+// The ways a body is sent other than JSON: as a form, or as the text of the whole body field as it is.
+const (
+	EncodingForm = "form"
+	EncodingText = "text"
+)
 
 // Request is how the guard calls an openapi or package tool live, kept outside the tool hash: where each input field
 // goes, how the body is held and sent, the idempotency mechanism, the answer that is a stated failure, or the one
@@ -127,12 +132,14 @@ type Sender struct {
 }
 
 // Compose is a query parameter the guard assembles from plain input fields: the fixed terms, the fixed first term
-// when one is named, then each given field after its prefix, as its own term.
+// when one is named, then each given field after its prefix, as its own term. Quoted sends the terms inside double
+// quotes, as Microsoft Graph's $search takes them.
 type Compose struct {
-	Param string            `json:"param"`
-	Fixed []string          `json:"fixed,omitempty"`
-	First string            `json:"first,omitempty"`
-	Terms map[string]string `json:"terms"`
+	Param  string            `json:"param"`
+	Quoted bool              `json:"quoted,omitempty"`
+	Fixed  []string          `json:"fixed,omitempty"`
+	First  string            `json:"first,omitempty"`
+	Terms  map[string]string `json:"terms"`
 }
 
 // Idempotency names where a write sends the operation id as the vendor's idempotency key, the only characters the

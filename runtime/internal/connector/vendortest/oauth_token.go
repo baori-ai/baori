@@ -51,6 +51,7 @@ func (o *OAuth) token(w http.ResponseWriter, r *http.Request) {
 		hold = nil
 	}
 	if !o.wait(r.Context(), script.Delay, hold) {
+		drop(w)
 		return
 	}
 	switch {

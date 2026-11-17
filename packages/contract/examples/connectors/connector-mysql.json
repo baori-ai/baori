@@ -1,0 +1,14 @@
+{
+  "driver": "mysql",
+  "transport": "mysql",
+  "statements": true,
+  "kind": "connector",
+  "env": [],
+  "hosts": [],
+  "scopes": [],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "suite": 1,
+  "baori": ">=0.1.0",
+  "tools": {}
+}

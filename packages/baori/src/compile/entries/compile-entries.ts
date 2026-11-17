@@ -53,7 +53,8 @@ function signingOf(
   if (scheme === 'teams') {
     throw webhookConnection(where, connection, 'whose Teams token signs approval answers only')
   }
-  const signing = { scheme, connection, secret, tolerance: TOLERANCE, deliveryId, ...headers }
+  const held = secret === undefined ? {} : { secret }
+  const signing = { scheme, connection, ...held, tolerance: TOLERANCE, deliveryId, ...headers }
   const subscribed = routeEvents({ where, connection, declared: events, route })
   return { source: route.source ?? '', signing, ...subscribed }
 }

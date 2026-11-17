@@ -1,0 +1,31 @@
+{
+  "driver": "objects",
+  "kind": "connector",
+  "env": ["OBJECTS_ACCESS_KEY_ID", "OBJECTS_SECRET_ACCESS_KEY"],
+  "hosts": [],
+  "siteHost": ".",
+  "scopes": ["read", "write"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "version": "2006-03-01",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "encoding": "text",
+  "accountField": "Bucket",
+  "signIn": { "kind": "key", "sigv4": "s3" },
+  "tools": {
+    "get-object": {
+      "operation": "get-object",
+      "access": "read",
+      "scopes": ["read"],
+      "fields": { "Bucket": "internal", "Key": "internal", "content": "personal" }
+    },
+    "put-object": {
+      "operation": "put-object",
+      "access": "write",
+      "scopes": ["write"],
+      "idempotency": { "accepted": false },
+      "fields": { "Bucket": "internal", "Key": "internal", "body": "personal" }
+    }
+  }
+}

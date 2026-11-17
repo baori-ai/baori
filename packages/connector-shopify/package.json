@@ -1,0 +1,394 @@
+{
+  "name": "@baori/connector-shopify",
+  "version": "0.1.0",
+  "description": "The Shopify connector for Baori: its order, customer and product tools over the GraphQL Admin API, its key, its scopes, its signed events and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "events.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "shopify",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "hmac-sha256",
+      "secret": "SHOPIFY_WEBHOOK_SECRET",
+      "signatureHeader": "X-Shopify-Hmac-Sha256",
+      "encoding": "base64",
+      "algorithm": "sha256",
+      "timestamp": false,
+      "deliveryId": {
+        "header": "X-Shopify-Webhook-Id"
+      },
+      "events": {
+        "type": {
+          "header": "X-Shopify-Topic"
+        },
+        "id": {
+          "header": "X-Shopify-Webhook-Id"
+        },
+        "occurredAt": {
+          "field": "updated_at",
+          "unit": "iso"
+        },
+        "emits": {
+          "orders/create": {
+            "type": "object",
+            "description": "An order was created.",
+            "required": [
+              "id",
+              "admin_graphql_api_id",
+              "updated_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "admin_graphql_api_id": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "updated_at": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "financial_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fulfillment_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "orders/updated": {
+            "type": "object",
+            "description": "An order was changed.",
+            "required": [
+              "id",
+              "admin_graphql_api_id",
+              "updated_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "admin_graphql_api_id": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "updated_at": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "financial_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fulfillment_status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "customers/create": {
+            "type": "object",
+            "description": "A customer was created.",
+            "required": [
+              "id",
+              "admin_graphql_api_id",
+              "updated_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "admin_graphql_api_id": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "updated_at": {
+                "type": "string"
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "SHOPIFY_ACCESS_TOKEN",
+      "SHOPIFY_WEBHOOK_SECRET"
+    ],
+    "hosts": [],
+    "siteHost": ".myshopify.com",
+    "scopes": [
+      "read_customers",
+      "read_orders",
+      "read_products",
+      "write_orders"
+    ],
+    "version": "2026-10",
+    "encoding": "json",
+    "signIn": {
+      "kind": "key",
+      "header": "X-Shopify-Access-Token"
+    },
+    "tools": {
+      "get-order": {
+        "operation": "getOrder",
+        "access": "read",
+        "scopes": [
+          "read_orders"
+        ],
+        "query": true,
+        "fields": {
+          "actualQueryCost": "internal",
+          "amount": "internal",
+          "cancelledAt": "internal",
+          "code": "internal",
+          "cost": "internal",
+          "createdAt": "internal",
+          "currencyCode": "internal",
+          "currentlyAvailable": "internal",
+          "data": "personal",
+          "displayFinancialStatus": "internal",
+          "displayFulfillmentStatus": "internal",
+          "errors": "internal",
+          "extensions": "internal",
+          "id": "internal",
+          "lineItems": "personal",
+          "maximumAvailable": "internal",
+          "message": "internal",
+          "name": "personal",
+          "nodes": "personal",
+          "note": "personal",
+          "order": "personal",
+          "quantity": "internal",
+          "query": "internal",
+          "requestedQueryCost": "internal",
+          "restoreRate": "internal",
+          "shopMoney": "internal",
+          "sku": "internal",
+          "tags": "personal",
+          "throttleStatus": "internal",
+          "title": "personal",
+          "totalPriceSet": "internal",
+          "updatedAt": "internal",
+          "variables": "internal"
+        }
+      },
+      "search-orders": {
+        "operation": "searchOrders",
+        "access": "read",
+        "scopes": [
+          "read_orders"
+        ],
+        "query": true,
+        "fields": {
+          "actualQueryCost": "internal",
+          "after": "internal",
+          "amount": "internal",
+          "cancelledAt": "internal",
+          "code": "internal",
+          "cost": "internal",
+          "createdAt": "internal",
+          "currencyCode": "internal",
+          "currentlyAvailable": "internal",
+          "data": "personal",
+          "displayFinancialStatus": "internal",
+          "displayFulfillmentStatus": "internal",
+          "endCursor": "internal",
+          "errors": "internal",
+          "extensions": "internal",
+          "first": "public",
+          "hasNextPage": "public",
+          "id": "internal",
+          "maximumAvailable": "internal",
+          "message": "internal",
+          "name": "personal",
+          "nodes": "personal",
+          "note": "personal",
+          "orders": "personal",
+          "pageInfo": "public",
+          "query": "internal",
+          "requestedQueryCost": "internal",
+          "restoreRate": "internal",
+          "search": "personal",
+          "shopMoney": "internal",
+          "tags": "personal",
+          "throttleStatus": "internal",
+          "totalPriceSet": "internal",
+          "updatedAt": "internal",
+          "variables": "internal"
+        }
+      },
+      "get-customer": {
+        "operation": "getCustomer",
+        "access": "read",
+        "scopes": [
+          "read_customers"
+        ],
+        "query": true,
+        "fields": {
+          "actualQueryCost": "internal",
+          "amount": "internal",
+          "amountSpent": "internal",
+          "code": "internal",
+          "cost": "internal",
+          "createdAt": "internal",
+          "currencyCode": "internal",
+          "currentlyAvailable": "internal",
+          "customer": "personal",
+          "data": "personal",
+          "defaultEmailAddress": "personal",
+          "defaultPhoneNumber": "personal",
+          "displayName": "personal",
+          "emailAddress": "personal",
+          "errors": "internal",
+          "extensions": "internal",
+          "firstName": "personal",
+          "id": "internal",
+          "lastName": "personal",
+          "maximumAvailable": "internal",
+          "message": "internal",
+          "note": "personal",
+          "numberOfOrders": "internal",
+          "phoneNumber": "personal",
+          "query": "internal",
+          "requestedQueryCost": "internal",
+          "restoreRate": "internal",
+          "tags": "personal",
+          "throttleStatus": "internal",
+          "updatedAt": "internal",
+          "variables": "internal"
+        }
+      },
+      "get-product": {
+        "operation": "getProduct",
+        "access": "read",
+        "scopes": [
+          "read_products"
+        ],
+        "query": true,
+        "fields": {
+          "actualQueryCost": "internal",
+          "code": "internal",
+          "cost": "internal",
+          "currentlyAvailable": "internal",
+          "data": "public",
+          "errors": "internal",
+          "extensions": "internal",
+          "handle": "public",
+          "id": "internal",
+          "maximumAvailable": "internal",
+          "message": "internal",
+          "nodes": "public",
+          "price": "public",
+          "product": "public",
+          "productType": "public",
+          "query": "internal",
+          "requestedQueryCost": "internal",
+          "restoreRate": "internal",
+          "sku": "internal",
+          "status": "public",
+          "tags": "public",
+          "throttleStatus": "internal",
+          "title": "public",
+          "updatedAt": "internal",
+          "variables": "internal",
+          "variants": "public",
+          "vendor": "public"
+        }
+      },
+      "add-order-tags": {
+        "operation": "addOrderTags",
+        "access": "write",
+        "scopes": [
+          "write_orders"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "actualQueryCost": "internal",
+          "code": "internal",
+          "cost": "internal",
+          "currentlyAvailable": "internal",
+          "data": "personal",
+          "errors": "internal",
+          "extensions": "internal",
+          "field": "internal",
+          "id": "internal",
+          "maximumAvailable": "internal",
+          "message": "internal",
+          "node": "internal",
+          "query": "internal",
+          "requestedQueryCost": "internal",
+          "restoreRate": "internal",
+          "tags": "personal",
+          "tagsAdd": "internal",
+          "throttleStatus": "internal",
+          "userErrors": "internal",
+          "variables": "internal"
+        }
+      }
+    }
+  }
+}

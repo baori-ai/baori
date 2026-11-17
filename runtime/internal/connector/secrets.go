@@ -2,11 +2,43 @@ package connector
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
+	"net/http"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/connector/vendorwire"
 	"github.com/baori-ai/baori/runtime/internal/mcp/client"
+	"github.com/baori-ai/baori/runtime/internal/sigv4"
 )
+
+// The plain settings an AWS Signature Version 4 sign-in reads besides its key and secret: the one bucket, the
+// region and whether the bucket is addressed in the host or the path.
+const (
+	settingAccount    = "account"
+	settingRegion     = "region"
+	settingAddressing = "addressing"
+)
+
+// sigV4 keeps a call in the connection's one bucket and signs it with AWS Signature Version 4 at the guard's time.
+// Each signature is kept as a secret, in one of sixteen places chosen by its first digit, so none is ever shown.
+func (s *SignIn) sigV4(request *http.Request) error {
+	if err := vendorwire.Bucketed(request.URL, s.settings[settingAccount], s.settings[settingAddressing]); err != nil {
+		return fmt.Errorf("connection %s: %w", s.connection, err)
+	}
+	signature, err := sigv4.SignHTTP(request, sigv4.Scope{
+		AccessKey: s.settings[settingKey], Secret: s.settings[settingSecret], Region: s.settings[settingRegion],
+		Service: s.declared.SigV4, Time: s.now(),
+	})
+	if err != nil {
+		return fmt.Errorf("%w: connection %s: the call could not be signed", ErrSignIn, s.connection)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.secrets[s.connection+" signature "+signature[:1]] = signature
+	return nil
+}
 
 // Secrets holds the value of each env key a connection reads, by key name, so it can be taken out of what a server
 // sent before anything is printed, stored or shown.
@@ -99,4 +131,9 @@ func (s Secrets) Listing(listing client.Listing) client.Listing {
 func (s Secrets) Result(result client.Result) client.Result {
 	result.Structured, result.Content = s.JSON(result.Structured), s.JSON(result.Content)
 	return result
+}
+
+// basicAuth is the key and the secret setting as HTTP basic auth sends them, base64 encoded.
+func basicAuth(settings map[string]string) string {
+	return base64.StdEncoding.EncodeToString([]byte(settings[settingKey] + ":" + settings[settingSecret]))
 }

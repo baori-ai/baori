@@ -1,9 +1,12 @@
 package signing
 
 import (
+	"crypto"
 	"crypto/hmac"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"hash"
 	"strings"
 )
 
@@ -13,14 +16,22 @@ const (
 	DefaultTimestampHeader = "X-Zendesk-Webhook-Signature-Timestamp"
 	EncodingBase64         = "base64"
 	EncodingHex            = "hex"
+	AlgorithmSHA1          = "sha1"
 )
 
-// verifyStripe reads Stripe-Signature as t=<unix>,v1=<hex>[,v1=<hex>...] and passes when any v1 is the HMAC of
-// <t>.<raw body>.
+// StripeSignatureHeader is where the stripe scheme reads its signature when a package names no other header.
+const StripeSignatureHeader = "Stripe-Signature"
+
+// verifyStripe reads Stripe-Signature, or the header a package names, such as Calendly-Webhook-Signature, as
+// t=<unix>,v1=<hex>[,v1=<hex>...] and passes when any v1 is the HMAC of <t>.<raw body>.
 func verifyStripe(r Request) error {
+	header := r.Headers.Signature
+	if header == "" {
+		header = StripeSignatureHeader
+	}
 	var stamp string
 	var candidates []string
-	for part := range strings.SplitSeq(r.Header.Get("Stripe-Signature"), ",") {
+	for part := range strings.SplitSeq(r.Header.Get(header), ",") {
 		name, value, found := strings.Cut(strings.TrimSpace(part), "=")
 		switch {
 		case !found:
@@ -60,18 +71,40 @@ func verifySlack(r Request) error {
 	return nil
 }
 
-// verifyHMAC checks the named signature header against the HMAC of <timestamp><raw body>, in hex or base64.
+// verifyHMAC checks the named signature header, after its prefix, against the HMAC of <timestamp><raw body>, in hex
+// or base64. An unstamped delivery signs the raw body alone, and AlgorithmSHA1 is taken only when a package names it.
 func verifyHMAC(r Request) error {
 	headers := r.Headers.orDefaults()
-	stamp := r.Header.Get(headers.Timestamp)
-	if !fresh(stamp, r) {
-		return ErrRefused
+	stamp := ""
+	if !headers.Unstamped {
+		stamp = r.Header.Get(headers.Timestamp)
+		if !fresh(stamp, r) {
+			return ErrRefused
+		}
 	}
-	got, ok := decode(headers.Encoding, strings.TrimSpace(r.Header.Get(headers.Signature)))
-	if !ok || !hmac.Equal(got, sign(r.Secret, []byte(stamp), r.Body)) {
+	key, keyed := keyOf(headers, r.Secret)
+	text, found := strings.CutPrefix(strings.TrimSpace(r.Header.Get(headers.Signature)), headers.Prefix)
+	got, ok := decode(headers.Encoding, text)
+	if !keyed || !found || !ok || !hmac.Equal(got, signWith(hashOf(headers.Algorithm), key, []byte(stamp), r.Body)) {
 		return ErrRefused
 	}
 	return nil
+}
+
+// keyOf is the HMAC key: the secret as it is, or the bytes of a base64 secret when the package says so.
+func keyOf(headers Headers, secret string) (string, bool) {
+	if !headers.SecretBase64 {
+		return secret, true
+	}
+	decoded, ok := decode(EncodingBase64, secret)
+	return string(decoded), ok
+}
+
+func hashOf(algorithm string) func() hash.Hash {
+	if algorithm == AlgorithmSHA1 {
+		return crypto.SHA1.New
+	}
+	return sha256.New
 }
 
 func (h Headers) orDefaults() Headers {
