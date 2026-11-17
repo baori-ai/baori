@@ -23,6 +23,7 @@
     "packages/connector-linear",
     "packages/connector-microsoft-365",
     "packages/connector-mollie",
+    "packages/connector-twilio",
     "packages/connector-notion",
     "packages/connector-perspective",
     "packages/connector-postgres",

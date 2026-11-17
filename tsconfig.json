@@ -18,6 +18,7 @@
     { "path": "packages/connector-linear" },
     { "path": "packages/connector-microsoft-365" },
     { "path": "packages/connector-mollie" },
+    { "path": "packages/connector-twilio" },
     { "path": "packages/connector-notion" },
     { "path": "packages/connector-perspective" },
     { "path": "packages/connector-postgres" },

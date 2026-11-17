@@ -1,0 +1,268 @@
+{
+  "name": "@baori/connector-twilio",
+  "version": "0.1.0",
+  "description": "The Twilio connector for Baori: its SMS send and message read tools over the REST API, its API key, its read and write reach, its signed messaging webhooks and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "events.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "twilio",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "webhook": {
+      "signing": "twilio",
+      "secret": "TWILIO_AUTH_TOKEN",
+      "deliveryId": {
+        "header": "I-Twilio-Idempotency-Token"
+      },
+      "account": "AccountSid",
+      "events": {
+        "type": {
+          "field": "MessageStatus",
+          "present": "message.status",
+          "absent": "message.received"
+        },
+        "id": {
+          "header": "I-Twilio-Idempotency-Token"
+        },
+        "emits": {
+          "message.received": {
+            "type": "object",
+            "description": "A person sent a message to a number of the account.",
+            "required": [
+              "MessageSid",
+              "AccountSid",
+              "From",
+              "To",
+              "Body"
+            ],
+            "properties": {
+              "MessageSid": {
+                "type": "string"
+              },
+              "AccountSid": {
+                "type": "string"
+              },
+              "MessagingServiceSid": {
+                "type": "string"
+              },
+              "From": {
+                "type": "string"
+              },
+              "To": {
+                "type": "string"
+              },
+              "Body": {
+                "type": "string"
+              },
+              "NumMedia": {
+                "type": "string"
+              },
+              "NumSegments": {
+                "type": "string"
+              }
+            }
+          },
+          "message.status": {
+            "type": "object",
+            "description": "A message the account sent changed status: queued, sent, delivered, undelivered, failed, read or canceled.",
+            "required": [
+              "MessageSid",
+              "AccountSid",
+              "MessageStatus"
+            ],
+            "properties": {
+              "MessageSid": {
+                "type": "string"
+              },
+              "AccountSid": {
+                "type": "string"
+              },
+              "MessageStatus": {
+                "type": "string"
+              },
+              "ErrorCode": {
+                "type": "string"
+              },
+              "From": {
+                "type": "string"
+              },
+              "To": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "TWILIO_API_KEY_SID",
+      "TWILIO_API_KEY_SECRET",
+      "TWILIO_AUTH_TOKEN"
+    ],
+    "hosts": [
+      "api.twilio.com"
+    ],
+    "scopes": [
+      "read",
+      "write"
+    ],
+    "version": "2010-04-01",
+    "encoding": "form",
+    "accountField": "AccountSid",
+    "signIn": {
+      "kind": "key",
+      "basic": true
+    },
+    "tools": {
+      "send-sms": {
+        "operation": "send-sms",
+        "access": "write",
+        "scopes": [
+          "write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "AccountSid": "internal",
+          "Body": "personal",
+          "From": "personal",
+          "To": "personal",
+          "account_sid": "internal",
+          "api_version": "public",
+          "body": "personal",
+          "date_created": "internal",
+          "date_sent": "internal",
+          "date_updated": "internal",
+          "direction": "public",
+          "error_code": "internal",
+          "error_message": "internal",
+          "feedback": "internal",
+          "from": "personal",
+          "media": "internal",
+          "messaging_service_sid": "internal",
+          "num_media": "internal",
+          "num_segments": "internal",
+          "price": "internal",
+          "price_unit": "public",
+          "sid": "internal",
+          "status": "public",
+          "subresource_uris": "internal",
+          "to": "personal",
+          "uri": "internal"
+        }
+      },
+      "get-message": {
+        "operation": "get-message",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "AccountSid": "internal",
+          "Sid": "internal",
+          "account_sid": "internal",
+          "api_version": "public",
+          "body": "personal",
+          "date_created": "internal",
+          "date_sent": "internal",
+          "date_updated": "internal",
+          "direction": "public",
+          "error_code": "internal",
+          "error_message": "internal",
+          "feedback": "internal",
+          "from": "personal",
+          "media": "internal",
+          "messaging_service_sid": "internal",
+          "num_media": "internal",
+          "num_segments": "internal",
+          "price": "internal",
+          "price_unit": "public",
+          "sid": "internal",
+          "status": "public",
+          "subresource_uris": "internal",
+          "to": "personal",
+          "uri": "internal"
+        }
+      },
+      "list-messages": {
+        "operation": "list-messages",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "AccountSid": "internal",
+          "DateSent": "internal",
+          "From": "personal",
+          "PageSize": "internal",
+          "To": "personal",
+          "account_sid": "internal",
+          "api_version": "public",
+          "body": "personal",
+          "date_created": "internal",
+          "date_sent": "internal",
+          "date_updated": "internal",
+          "direction": "public",
+          "end": "internal",
+          "error_code": "internal",
+          "error_message": "internal",
+          "feedback": "internal",
+          "first_page_uri": "internal",
+          "from": "personal",
+          "media": "internal",
+          "messages": "internal",
+          "messaging_service_sid": "internal",
+          "next_page_uri": "internal",
+          "num_media": "internal",
+          "num_segments": "internal",
+          "page": "internal",
+          "page_size": "internal",
+          "previous_page_uri": "internal",
+          "price": "internal",
+          "price_unit": "public",
+          "sid": "internal",
+          "start": "internal",
+          "status": "public",
+          "subresource_uris": "internal",
+          "to": "personal",
+          "uri": "internal"
+        }
+      }
+    }
+  }
+}
