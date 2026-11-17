@@ -1,22 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import * as support from '../../../test/connectors/package-support.js'
 import { connector } from '../index.js'
-import {
-  assertFieldsClassed,
-  assertInstallsNothing,
-  connectorPackage,
-  inputOf,
-  propertiesOf,
-} from '../../../test/connectors/package-support.js'
 
-const { folder, readme, operationOf } = connectorPackage(import.meta.dirname)
+const { folder, readme, operationOf } = support.connectorPackage(import.meta.dirname)
 
-const named = (operation) => {
-  const code = Object.keys(operation.responses).find((one) => one.startsWith('2'))
-  const answer = operation.responses[code].content?.['application/json'].schema
-  return [...inputOf(operation, propertiesOf), ...propertiesOf(answer)]
-}
+const answerOf = ({ responses }) =>
+  Object.entries(responses).find(([code]) => code.startsWith('2'))[1].content?.['application/json']
+    .schema
+const named = (operation) => [
+  ...support.inputOf(operation, support.propertiesOf),
+  ...support.propertiesOf(answerOf(operation)),
+]
 
 void test('AC-27: no fixed host, the connection names its data centre host, and the key goes as a bearer token', () => {
   assert.deepEqual(connector.hosts, [])
@@ -56,7 +52,7 @@ void test('AC-41: each tool is read or write with the one key permission it need
 })
 
 void test('AC-41: every field of every tool has a data class, and the email, its hash and names are personal', () => {
-  assertFieldsClassed(connector, operationOf, named)
+  support.assertFieldsClassed(connector, operationOf, named)
   const { tools } = connector
   for (const tool of ['get-member', 'upsert-member']) {
     for (const field of [
@@ -93,5 +89,5 @@ void test('AC-43: the README records the facts with their sources and date, the 
 })
 
 void test('the package runs nothing on install and is private', () => {
-  assertInstallsNothing(folder)
+  support.assertInstallsNothing(folder)
 })
