@@ -46,6 +46,7 @@ const connectorFolders = [
   'packages/connector-jira',
   'packages/connector-linear',
   'packages/connector-mailchimp',
+  'packages/connector-s3',
   'packages/connector-airtable',
   'packages/connector-calendly',
   'packages/connector-microsoft-365',
