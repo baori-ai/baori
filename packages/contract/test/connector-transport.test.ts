@@ -71,3 +71,16 @@ void test('AC-49: a compiled postgres connection names the one host and port it 
   const moved = { ...orders, postgres: { host: 'db.internal.example', port: 70000 } }
   assert.equal(checkConnections({ ...connections, connections: { orders: moved } }).ok, false)
 })
+
+void test('AC-39: a mysql package declares statements with no tools, and its connection names the one host and port it reaches', () => {
+  const mysql = example('connectors', 'connector-mysql.json')
+  assert.equal(checkConnector(mysql).ok, true)
+  assert.equal(checkConnector({ ...mysql, hosts: ['db.example.com'] }).ok, false)
+  assert.equal(checkConnector({ ...mysql, tools: https.tools }).ok, false)
+  assert.equal(checkConnector({ ...https, transport: 'mysql' }).ok, false)
+  const connections = example('connections', 'connections-mysql.json')
+  assert.equal(checkConnections(connections).ok, true)
+  const sales = (connections.connections as Record<string, Record<string, unknown>>).sales
+  const moved = { ...sales, mysql: { host: 'db.internal.example', port: 70000 } }
+  assert.equal(checkConnections({ ...connections, connections: { sales: moved } }).ok, false)
+})

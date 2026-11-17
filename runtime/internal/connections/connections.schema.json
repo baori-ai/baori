@@ -48,7 +48,7 @@
         "driver": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$",
-          "description": "The driver: a built-in one (fakes, http, mcp, openapi, otlp, webhook, postgres) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only. An otlp connection is the one trace collector the guard exports to: its url is a plain setting whose host joins the hosts, and its auth headers are read through env() only."
+          "description": "The driver: a built-in one (fakes, http, mcp, openapi, otlp, webhook, postgres, mysql) or the driver id of an installed driver package. A postgres connection is a database the guard can keep its store in, named by config/store.ts; its url is read through env() only. A mysql connection declares statements a connector package runs; its dsn is read through env() only. An otlp connection is the one trace collector the guard exports to: its url is a plain setting whose host joins the hosts, and its auth headers are read through env() only."
         },
         "settings": {
           "type": "object",
@@ -105,6 +105,9 @@
         },
         "postgres": {
           "$ref": "#/$defs/connectionPostgres"
+        },
+        "mysql": {
+          "$ref": "#/$defs/connectionMysql"
         }
       }
     },
@@ -737,6 +740,23 @@
         "tls": {
           "type": "string",
           "enum": ["implicit", "starttls"]
+        }
+      }
+    },
+    "connectionMysql": {
+      "type": "object",
+      "required": ["host", "port"],
+      "additionalProperties": false,
+      "description": "The one database a mysql connection reaches: the host and the port its dsn must name. The fence dials only this host and port, at any address it answers, public, private or this machine. The dsn, with its password, is read through env() only.",
+      "properties": {
+        "host": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.:-]*$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
         }
       }
     },

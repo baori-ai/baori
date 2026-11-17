@@ -14,8 +14,8 @@
     },
     "transport": {
       "type": "string",
-      "enum": ["https", "mail", "postgres"],
-      "description": "How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; or postgres: the statements each connection declares, run over the Postgres wire protocol at the host and port the connection names. A mail or postgres package declares no hosts and no server."
+      "enum": ["https", "mail", "postgres", "mysql"],
+      "description": "How the guard reaches the far side: https calls to the declared hosts, the default; mail: SMTP and IMAP over TLS to the hosts and ports each connection names; postgres or mysql: the statements each connection declares, run over the database's own protocol at the host and port the connection names. A mail, postgres or mysql package declares no hosts and no server."
     },
     "kind": {
       "const": "connector"
@@ -135,7 +135,7 @@
     },
     "statements": {
       "const": true,
-      "description": "True for a postgres package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own."
+      "description": "True for a postgres or mysql package: its tools are the statements each connection declares in config/*.ts, so the package declares none of its own."
     },
     "mcp": {
       "$ref": "#/$defs/mcp"
@@ -147,7 +147,7 @@
         "required": ["transport"],
         "properties": {
           "transport": {
-            "enum": ["mail", "postgres"]
+            "enum": ["mail", "postgres", "mysql"]
           }
         }
       },
@@ -226,7 +226,7 @@
         "required": ["transport"],
         "properties": {
           "transport": {
-            "const": "postgres"
+            "enum": ["postgres", "mysql"]
           },
           "tools": {
             "type": "object",
@@ -248,7 +248,7 @@
             },
             "transport": {
               "not": {
-                "const": "postgres"
+                "enum": ["postgres", "mysql"]
               }
             }
           }
@@ -265,7 +265,7 @@
             },
             "transport": {
               "not": {
-                "const": "postgres"
+                "enum": ["postgres", "mysql"]
               }
             }
           }

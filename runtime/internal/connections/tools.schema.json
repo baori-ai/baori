@@ -276,8 +276,12 @@
       "type": "object",
       "required": ["sql", "params", "maxRows", "maxBytes", "timeout", "columns"],
       "additionalProperties": false,
-      "description": "For a tool of a postgres connection, the one statement it runs: its fixed SQL, its parameters bound in order as $1, $2 and on, its limits and the type of each column it returns. A read runs in a READ ONLY transaction that is always rolled back.",
+      "description": "For a tool of a postgres or mysql connection, the one statement it runs: its fixed SQL, its parameters bound in order as $1, $2 and on, or as each ? for mysql, its limits and the type of each column it returns. A read runs in a READ ONLY transaction that is always rolled back.",
       "properties": {
+        "dialect": {
+          "const": "mysql",
+          "description": "Set for a statement of a mysql connection, whose parameters are each ? in order; a postgres statement has none."
+        },
         "sql": {
           "type": "string",
           "minLength": 1,
@@ -313,7 +317,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 300000,
-          "description": "The time limit of one call in milliseconds, set with SET LOCAL so it never carries over."
+          "description": "The time limit of one call in milliseconds, set with SET LOCAL for Postgres, and for MySQL with MAX_EXECUTION_TIME for a read and the call's deadline for a write, so it never carries over."
         },
         "columns": {
           "type": "object",
@@ -334,9 +338,15 @@
         "date",
         "timestamptz",
         "uuid",
-        "jsonb"
+        "jsonb",
+        "decimal",
+        "double",
+        "datetime",
+        "bit",
+        "binary",
+        "json"
       ],
-      "description": "The Postgres type of a statement parameter or column."
+      "description": "The type of a statement parameter or column: text, integer, bigint, numeric, boolean, date, timestamptz, uuid and jsonb for Postgres; text, integer, bigint, decimal, double, boolean, date, datetime, bit, binary and json for MySQL."
     }
   }
 }

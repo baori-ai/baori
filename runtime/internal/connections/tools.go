@@ -50,9 +50,11 @@ type Tool struct {
 	Statement   *Statement      `json:"statement,omitempty"`
 }
 
-// Statement is the one statement a tool of a postgres connection runs: its fixed SQL, its parameters bound in order as
-// $1, $2 and on, its row, byte and time limits, the time in milliseconds, and the type of each column it returns.
+// Statement is the one statement a tool of a postgres or mysql connection runs: its dialect, empty for postgres, its
+// fixed SQL, its parameters bound in order as $1, $2 and on or as each ?, its row, byte and time limits, the time in
+// milliseconds, and the type of each column it returns.
 type Statement struct {
+	Dialect  string            `json:"dialect,omitempty"`
 	SQL      string            `json:"sql"`
 	Params   []Param           `json:"params"`
 	MaxRows  int               `json:"maxRows"`
