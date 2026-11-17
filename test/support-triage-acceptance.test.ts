@@ -149,8 +149,7 @@ function child(ending: 'exit' | 'SIGTERM' | 'SIGINT'): Promise<string[]> {
     "const { exampleCopy } = await import('./test/connectors/example-copies.ts')",
     "const made = [exampleCopy('examples/lead-follow-up', 'probe'), exampleCopy('examples/support-triage', 'probe')]",
     'console.log(JSON.stringify(made.map((one) => one.root)))',
-    `if (${JSON.stringify(ending)} === 'exit') process.exit(0)`,
-    'process.stdin.resume()',
+    'process.stdin.once("data", () => process.exit(0))',
   ].join('\n')
   const ran = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', code], {
     cwd: repo,
@@ -163,7 +162,8 @@ function child(ending: 'exit' | 'SIGTERM' | 'SIGINT'): Promise<string[]> {
       if (!said.includes('\n')) return
       const roots = JSON.parse(said) as string[]
       for (const root of roots) assert.ok(existsSync(root), root)
-      if (ending !== 'exit') ran.kill(ending)
+      if (ending === 'exit') ran.stdin.write('\n')
+      else ran.kill(ending)
       ran.once('exit', () => {
         resolve(roots)
       })
