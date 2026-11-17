@@ -1316,6 +1316,54 @@ export interface RouteSigning {
    * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
    */
   fetch?: string
+  /**
+   * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
+   */
+  items?: {
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    path:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    lists:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @maxItems 8
+     */
+    keep?:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+  }
+  /**
+   * The env key of the token a sender's one-time subscribe check presents, as Meta's GET with hub.mode, hub.verify_token and hub.challenge does. The guard answers the challenge only when the token matches; the key is listed under env too, never its value.
+   */
+  verifyToken?: string
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
@@ -1323,9 +1371,13 @@ export interface RouteSigning {
 export interface DeliveryId {
   header?: string
   field?: string
+  /**
+   * A second top-level field whose value joins the id after a colon when it holds one, for a sender that reuses one id for each status of a message, such as Meta's status id with its status.
+   */
+  with?: string
 }
 /**
- * The vendor account a signed delivery must come from: the top-level field of each event that names it, and the connection's own account id.
+ * The vendor account a signed delivery must come from: the field of each event that names it, one dot for each nested object, and the connection's own account id.
  */
 export interface SigningAccount {
   field: string
@@ -1546,6 +1598,54 @@ export interface ConnectionSigning {
    * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
    */
   fetch?: string
+  /**
+   * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
+   */
+  items?: {
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    path:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    lists:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @maxItems 8
+     */
+    keep?:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+  }
+  /**
+   * The env key of the token a sender's one-time subscribe check presents, as Meta's GET with hub.mode, hub.verify_token and hub.challenge does. The guard answers the challenge only when the token matches; the key is listed under env too, never its value.
+   */
+  verifyToken?: string
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.
@@ -2226,7 +2326,7 @@ export interface Webhook {
   secret?: string
   deliveryId?: DeliveryId
   /**
-   * The top-level field of each event that names the vendor account it comes from. A connection of the package names its own account with the account setting, and an event from another account starts nothing.
+   * The field of each event that names the vendor account it comes from, one dot for each nested object. A connection of the package names its own account with the account setting, and an event from another account starts nothing.
    */
   account?: string
   events?: ConnectorEvents
@@ -2258,6 +2358,54 @@ export interface Webhook {
    * For the hint scheme only: the read tool of the package that fetches the item a notice names. The notice is never trusted: the run gets only the id its delivery id field carries, and fetches the item with this tool before acting on it.
    */
   fetch?: string
+  /**
+   * Where a sender nests its events in one JSON object, as Meta does under entry[].changes[].value: the keys walked from the body, an array at any step walked item by item, the lists of the object reached whose items are the events, and the fields of that object each event carries with it. A delivery whose lists hold no event is answered and starts nothing.
+   */
+  items?: {
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    path:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @minItems 1
+     * @maxItems 8
+     */
+    lists:
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+    /**
+     * @maxItems 8
+     */
+    keep?:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+  }
+  /**
+   * The env key of the token a sender's one-time subscribe check presents, as Meta's GET with hub.mode, hub.verify_token and hub.challenge does. The guard answers the challenge only when the token matches; the key is listed under env too, never its value.
+   */
+  verifyToken?: string
 }
 /**
  * Where a delivery carries its id: a header, or a top-level field of the JSON body.

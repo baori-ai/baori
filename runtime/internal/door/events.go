@@ -146,6 +146,9 @@ func split(delivery Delivery, spec *entries.Events) ([]Event, Received) {
 	if !isList {
 		items = []any{input}
 	}
+	if len(items) == 0 && delivery.Route.Signing.Items != nil {
+		return nil, Received{}
+	}
 	if len(items) > MaxEvents {
 		return nil, turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
 	}
@@ -170,12 +173,8 @@ func split(delivery Delivery, spec *entries.Events) ([]Event, Received) {
 }
 
 func eventOf(delivery Delivery, spec *entries.Events, body map[string]any) Event {
-	id := delivery.Header.Get(spec.ID.Header)
-	if spec.ID.Field != "" {
-		id = idOf(body[spec.ID.Field])
-	}
 	return Event{
-		Type: typeOf(delivery.Header, spec.Type, body), ID: id, Body: body,
+		Type: typeOf(delivery.Header, spec.Type, body), ID: idFor(spec.ID, delivery.Header.Get, body), Body: body,
 		OccurredAt: occurredAt(spec.OccurredAt, body, delivery.Now),
 	}
 }

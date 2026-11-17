@@ -144,7 +144,8 @@ func verified(delivery Delivery) Received {
 	if !refusal.Passed() {
 		return refusal
 	}
-	if list, isList := input.([]any); isList && delivery.Route.Signing.Scheme == signing.SchemeHubSpot {
+	if list, isList := input.([]any); isList &&
+		(delivery.Route.Signing.Scheme == signing.SchemeHubSpot || delivery.Route.Signing.Items != nil) {
 		return batch(delivery.Route.Signing, list)
 	}
 	fields, _ := input.(map[string]any)
@@ -159,27 +160,28 @@ func verified(delivery Delivery) Received {
 	if signed.Scheme == signing.SchemeGitHub {
 		return gitHub(delivery, fields, input)
 	}
-	id := delivery.Header.Get(signed.DeliveryID.Header)
-	if signed.DeliveryID.Field != "" {
-		id = idOf(fields[signed.DeliveryID.Field])
-	}
+	id := idFor(signed.DeliveryID, delivery.Header.Get, fields)
 	if id == "" {
 		return turnedAway(http.StatusBadRequest, NoDeliveryID, "no delivery id")
 	}
 	return Received{DeliveryID: id, Input: input}
 }
 
-// batch reads a JSON array of events on a hubspot-v3 route, as HubSpot posts them: each event carries its id and its
-// account, a repeated id counts once, and the delivery's id is the ids joined. The run gets the events, each once. Any
-// other route reads an array body as before. More than MaxEvents is refused whole.
+// batch reads a JSON array of events on a hubspot-v3 route, as HubSpot posts them, or the events a route's signing
+// lists from a nested body: each event carries its id and its account, a repeated id counts once, and the delivery's
+// id is the ids joined. The run gets the events, each once. Any other route reads an array body as before. More than
+// MaxEvents is refused whole, and a nested body that lists none is answered and starts nothing.
 func batch(signed *entries.Signing, list []any) Received {
 	if len(list) > MaxEvents {
 		return turnedAway(http.StatusRequestEntityTooLarge, TooManyEvents, "over the event cap")
 	}
+	if len(list) == 0 && signed.Items != nil {
+		return Received{Dropped: DroppedNoItems}
+	}
 	seen, ids, events := map[string]bool{}, []string{}, []any{}
 	for _, item := range list {
 		event, _ := item.(map[string]any)
-		id := idOf(event[signed.DeliveryID.Field])
+		id := idFor(signed.DeliveryID, func(string) string { return "" }, event)
 		if id == "" {
 			return turnedAway(http.StatusBadRequest, NoEvents, "an event with no id")
 		}
@@ -202,7 +204,7 @@ func fromAccount(signed *entries.Signing, event map[string]any) bool {
 	if signed.Account == nil {
 		return signed.Scheme != signing.SchemeHubSpot && signed.Scheme != signing.SchemeEd25519
 	}
-	return idOf(event[signed.Account.Field]) == signed.Account.ID
+	return idOf(fieldAt(event, signed.Account.Field)) == signed.Account.ID
 }
 
 func idOf(value any) string {

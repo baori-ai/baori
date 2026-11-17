@@ -88,7 +88,7 @@ void test('AC-35: a connection and a route hold the account field and id, and re
   ]) {
     assert.equal(checkConnections(signed(signing('hubspot-v3', { account: bad }))).ok, false)
   }
-  const field = { ...account(), webhook: { ...webhook(), account: 'portal.id' } }
+  const field = { ...account(), webhook: { ...webhook(), account: 'portal..id' } }
   assert.equal(checkConnector(field).ok, false)
 })
 

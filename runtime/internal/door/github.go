@@ -41,12 +41,7 @@ func listed(list *entries.Listed, fields map[string]any) bool {
 	if list == nil {
 		return true
 	}
-	var value any = fields
-	for name := range strings.SplitSeq(list.Field, ".") {
-		held, _ := value.(map[string]any)
-		value = held[name]
-	}
-	named, _ := value.(string)
+	named, _ := fieldAt(fields, list.Field).(string)
 	for _, one := range list.Values {
 		if named != "" && strings.EqualFold(named, one) {
 			return true
