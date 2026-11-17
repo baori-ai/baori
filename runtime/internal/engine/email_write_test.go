@@ -134,26 +134,26 @@ func TestAC32ASendMailWithNoApprovalSendsNothingToTheSMTPFixture(t *testing.T) {
 	})
 }
 
-// TestTD01M7J92ZR9RL64ebAMailApprovalWithNoShowsNamesNeitherTheRecipientsNorTheFixedFrom pins today's gap of RL-64eb,
-// recorded as TD-01M7J92ZR93YWP05Q74JVAWWQG: the guard binds the recipients but shows only what the plan's approval
-// names, so an approval with no shows tells the approver neither who receives the mail nor the From it is sent from.
-func TestTD01M7J92ZR9RL64ebAMailApprovalWithNoShowsNamesNeitherTheRecipientsNorTheFixedFrom(t *testing.T) {
+// TestTD01M7J92ZR9AC1AMailApprovalWithNoShowsNamesItsRecipientsAndTheFixedFrom closes TD-01M7J92ZR93YWP05Q74JVAWWQG
+// for RL-64eb: an approval whose plan shows nothing still names who receives the mail and the fixed From, in the
+// stored approval every channel reads and in its requested event.
+func TestTD01M7J92ZR9AC1AMailApprovalWithNoShowsNamesItsRecipientsAndTheFixedFrom(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		onMailEngine(b)
 		b.stub.On(wsWriteStep, mapsTo(mlInput("robin@example.com", "Re: Prices", "Thanks.")))
 		runID := mlRun(b)
 		approval := pendingApproval(b)
-		expect(t, "bound recipients", asText(t, approval.Proposed["to"]), asText(t, []any{"robin@example.com"}))
+		row := func(label string, names []any, text string) any {
+			return map[string]any{"label": label, "names": names, textKey: text}
+		}
+		want := []any{
+			row("From", []any{mlFrom}, mlFrom), row("To", []any{"robin@example.com"}, "robin@example.com"),
+			row("Cc", []any{}, connections.NobodyNamed),
+		}
+		expect(t, "stored rows", asText(t, approval.Shows[connections.AddresseesKey]), asText(t, want))
 		requested := named(b.events(runID), events.NameApprovalRequested)
 		expect(t, "requested", len(requested), 1)
 		shown, _ := requested[0].Value["shows"].(map[string]any)
-		for _, effect := range []string{"to", "from"} {
-			if _, there := shown[effect]; there {
-				t.Errorf("the approval now shows %q: TD-01M7J92ZR93YWP05Q74JVAWWQG may be fixed, update this test", effect)
-			}
-		}
-		if _, there := approval.Shows["to"]; there {
-			t.Error("the approval now shows its recipients: TD-01M7J92ZR93YWP05Q74JVAWWQG may be fixed, update this test")
-		}
+		expect(t, "requested rows", asText(t, shown[connections.AddresseesKey]), asText(t, want))
 	})
 }

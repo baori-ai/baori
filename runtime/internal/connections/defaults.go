@@ -50,11 +50,8 @@ func defaultedItems(schema map[string]any, list []any) []any {
 
 // writeOf gives the input schema of the package write a step calls, the one kind whose defaults the guard fills.
 func (t *Tools) writeOf(s *plan.Step) (map[string]any, bool) {
-	if s == nil {
-		return nil, false
-	}
-	tool, ok := t.Find(s.Tool)
-	if !ok || tool.Source != SourcePackage || tool.Access != plan.AccessWrite {
+	tool, ok := t.packageWrite(s)
+	if !ok {
 		return nil, false
 	}
 	var described map[string]any
