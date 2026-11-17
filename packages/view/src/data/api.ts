@@ -12,12 +12,19 @@ export const LOCAL_DEVELOPER = 'local developer'
 /** The guard's own answer that it will not do this. */
 export class GuardRefusal extends Error {
   readonly status: number
+  /** Where the console signs the person in again, when the guard refused for want of a fresh sign-in. */
+  readonly signIn: string | undefined
 
-  constructor(sentence: string, status: number) {
+  constructor(sentence: string, status: number, signIn?: string) {
     super(sentence)
     this.status = status
+    this.signIn = signIn
   }
 }
+
+/** The fresh sign-in a refusal asks for, if it asks for one. */
+export const signInAsked = (error: unknown): string | undefined =>
+  error instanceof GuardRefusal ? error.signIn : undefined
 
 /** A 4xx is the guard's word on this answer. A 5xx, or no answer at all, says nothing about it. */
 export const isRefusal = (error: unknown): boolean =>
@@ -83,9 +90,19 @@ export interface RunPage {
   readonly filling?: boolean
 }
 
-const refusalOf = async (response: Response): Promise<string> => {
-  const body = (await response.json().catch(() => ({}))) as { readonly error?: string }
-  return body.error ?? `The guard answered ${String(response.status)} and gave no sentence.`
+interface Refused {
+  readonly sentence: string
+  readonly signIn?: string
+}
+
+const refusalOf = async (response: Response): Promise<Refused> => {
+  const body = (await response.json().catch(() => ({}))) as {
+    readonly error?: string
+    readonly signIn?: string
+  }
+  const sentence =
+    body.error ?? `The guard answered ${String(response.status)} and gave no sentence.`
+  return typeof body.signIn === 'string' ? { sentence, signIn: body.signIn } : { sentence }
 }
 
 function caller(transport: Transport, hold: KeyHold) {
@@ -98,9 +115,9 @@ function caller(transport: Transport, hold: KeyHold) {
       throw new Error(NO_ANSWER)
     })
     if (!response.ok) {
-      const sentence = await refusalOf(response)
+      const { sentence, signIn } = await refusalOf(response)
       if (response.status === 401) hold.refused(sentence)
-      throw new GuardRefusal(sentence, response.status)
+      throw new GuardRefusal(sentence, response.status, signIn)
     }
     return (await response.json()) as T
   }

@@ -50,6 +50,8 @@ export interface ViewState {
   readonly streamGone: boolean
   readonly notice?: string
   readonly answerRefused?: string
+  /** Where to sign in again, when the guard refused a high-risk answer for want of a fresh sign-in. */
+  readonly signInAsked?: string
   readonly answering: boolean
   readonly settleRefused?: string
   readonly settling: boolean
