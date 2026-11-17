@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { connectorSuite } from 'baori/connector'
+
 import * as support from '../../../test/connectors/package-support.js'
 import fake from '../fake.js'
 import { connector } from '../index.js'
 
 const airtable = support.connectorPackage(import.meta.dirname)
 const { spec, operationOf, folder } = airtable
+connectorSuite(folder)
 
 const BASE = 'appFixture0000001'
 const TABLE = 'tblFixture0000001'

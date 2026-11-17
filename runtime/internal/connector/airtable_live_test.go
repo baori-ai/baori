@@ -34,6 +34,8 @@ const (
 	atRecords  = "records"
 	atBaseID   = "baseId"
 	atTableID  = "tableIdOrName"
+	atFields   = "fields"
+	atRecordID = "recordId"
 	atOne      = `{"id":"` + atRecord + `","createdTime":"2026-11-11T08:00:00.000Z","fields":{"Name":"Review"}}`
 	atPage     = `{"records":[` + atOne + `]}`
 )
@@ -109,15 +111,16 @@ func TestAC44RecordsAreListedWithTheFormulaAsAQueryValueAndTheTokenAsABearer(t *
 func TestAC44ACreatePostsAndAnUpdatePatchesOnlyTheirOwnRecords(t *testing.T) {
 	rig := openAirtable(t)
 	rig.api.Script(vendortest.Answer{Body: atPage}, vendortest.Answer{Body: atPage}, vendortest.Answer{Body: atOne})
-	made := []any{map[string]any{"fields": map[string]any{"Name": "Review"}}}
+	made := []any{map[string]any{atFields: map[string]any{"Name": "Review"}}}
 	if _, err := rig.call(atCreate, inTable(map[string]any{atRecords: made})); err != nil {
 		t.Fatal(err)
 	}
-	changed := []any{map[string]any{"id": atRecord, "fields": map[string]any{"Status": "Done"}}}
+	changed := []any{map[string]any{"id": atRecord, atFields: map[string]any{"Status": "Done"}}}
 	if _, err := rig.call(atUpdate, inTable(map[string]any{atRecords: changed})); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := rig.call(atGet, map[string]any{atBaseID: atBase, atTableID: "Sales pipeline", "recordId": atRecord}); err != nil {
+	named := map[string]any{atBaseID: atBase, atTableID: "Sales pipeline", atRecordID: atRecord}
+	if _, err := rig.call(atGet, named); err != nil {
 		t.Fatal(err)
 	}
 	seen := rig.api.Seen()
@@ -158,17 +161,17 @@ func TestAC44TheBasesTheirSchemaAndAPingsPayloadsAreRead(t *testing.T) {
 
 func TestAC30EachAirtableToolRefusesAnotherToolsFieldsAndABadIDBeforeAnyRequest(t *testing.T) {
 	rig := openAirtable(t)
-	rows := []any{map[string]any{"fields": map[string]any{}}}
+	rows := []any{map[string]any{atFields: map[string]any{}}}
 	eleven := make([]any, 11)
 	for i := range eleven {
-		eleven[i] = map[string]any{"fields": map[string]any{}}
+		eleven[i] = map[string]any{atFields: map[string]any{}}
 	}
 	for name, try := range map[string]struct {
 		grant string
 		input map[string]any
 	}{
 		"a list with records":    {atList, inTable(map[string]any{atRecords: rows})},
-		"a get with a formula":   {atGet, inTable(map[string]any{"recordId": atRecord, atFormula: "1"})},
+		"a get with a formula":   {atGet, inTable(map[string]any{atRecordID: atRecord, atFormula: "1"})},
 		"a create with a filter": {atCreate, inTable(map[string]any{atRecords: rows, atFormula: "1"})},
 		"an update with no id":   {atUpdate, inTable(map[string]any{atRecords: rows})},
 		"a create of eleven":     {atCreate, inTable(map[string]any{atRecords: eleven})},
@@ -178,7 +181,7 @@ func TestAC30EachAirtableToolRefusesAnotherToolsFieldsAndABadIDBeforeAnyRequest(
 		"a table climbing out":   {atList, map[string]any{atBaseID: atBase, atTableID: ".."}},
 		"a table with a slash":   {atList, map[string]any{atBaseID: atBase, atTableID: "Tasks/x"}},
 		"a base that is meta":    {atList, map[string]any{atBaseID: "meta", atTableID: atTable}},
-		"a record with a query":  {atGet, inTable(map[string]any{"recordId": atRecord + "?x=1"})},
+		"a record with a query":  {atGet, inTable(map[string]any{atRecordID: atRecord + "?x=1"})},
 	} {
 		if _, err := rig.call(try.grant, try.input); err == nil {
 			t.Errorf("%s was taken", name)
@@ -196,7 +199,7 @@ func TestAC30AnAirtableWriteAnswered429IsNeverSentAgainAndARead429IsRetried(t *t
 	}
 	rig := openAirtable(t)
 	rig.api.Script(busy, busy)
-	rows := []any{map[string]any{"fields": map[string]any{"Name": "x"}}}
+	rows := []any{map[string]any{atFields: map[string]any{"Name": "x"}}}
 	if _, err := rig.call(atCreate, inTable(map[string]any{atRecords: rows})); err == nil || len(rig.api.Seen()) != 1 {
 		t.Fatalf("the create was sent again: %v after %d calls", err, len(rig.api.Seen()))
 	}
@@ -237,7 +240,8 @@ func TestAC26NoAirtableTokenReachesAnAnswerAnErrorOrALogLine(t *testing.T) {
 		if err != nil {
 			said += err.Error()
 		}
-		if strings.Contains(said, atPlanted) || strings.Contains(said, "patFixtureAirtable") || (name == "ok") != (err == nil) {
+		leaked := strings.Contains(said, atPlanted) || strings.Contains(said, "patFixtureAirtable")
+		if leaked || (name == "ok") != (err == nil) {
 			t.Errorf("the %s path leaked the token or ended wrong: %s", name, said)
 		}
 	}
