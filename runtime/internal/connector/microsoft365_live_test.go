@@ -26,16 +26,18 @@ const (
 	msSend       = "send-message"
 	msNoValue    = `{"value":[]}`
 	msGraphScope = "https://graph.microsoft.com/"
+	msMailSend   = "Mail.Send"
+	msDateTime   = "dateTime"
 )
 
-var msAsked []string
-
-func microsoftEnv(key string) string {
-	msAsked = append(msAsked, key)
-	return map[string]string{"MICROSOFT_365_CLIENT_ID": msClient, "MICROSOFT_365_CLIENT_SECRET": msSecret}[key]
+func microsoftEnv(asked *[]string) func(string) string {
+	return func(key string) string {
+		*asked = append(*asked, key)
+		return map[string]string{"MICROSOFT_365_CLIENT_ID": msClient, "MICROSOFT_365_CLIENT_SECRET": msSecret}[key]
+	}
 }
 
-func microsoftRig() personRig {
+func microsoftRig(asked *[]string) personRig {
 	login := "https://" + msLogin + "/common/oauth2/v2.0/"
 	table := &connections.Table{Format: 1, Connections: map[string]connections.Connection{msName: {
 		Driver: "microsoft-365", Hosts: []string{graphHost, msLogin}, Server: "https://" + graphHost, EndUser: true,
@@ -45,25 +47,25 @@ func microsoftRig() personRig {
 		},
 		SignIn: &connections.SignIn{
 			Kind: connections.SignInPerson, Authorize: login + "authorize", Token: login + "token",
-			Scopes:       []string{"offline_access", "Mail.Read", "Mail.Send", "Calendars.Read", "Calendars.ReadWrite"},
+			Scopes:       []string{"offline_access", "Mail.Read", msMailSend, "Calendars.Read", "Calendars.ReadWrite"},
 			GrantedScope: connections.ScopeEntra,
 		},
 	}}}
 	return personRig{
-		name: msName, tools: "testdata/microsoft-365-tools.json", table: table, env: microsoftEnv,
+		name: msName, tools: "testdata/microsoft-365-tools.json", table: table, env: microsoftEnv(asked),
 		api: map[string]string{graphHost: "203.0.113.60"}, oauth: [2]string{msLogin, msLogin}, tokenIP: "203.0.113.61",
 	}
 }
 
 func newMicrosoft(t *testing.T) *workspace {
 	t.Helper()
-	return newPersonRig(t, microsoftRig())
+	return newPersonRig(t, microsoftRig(&[]string{}))
 }
 
 func msEventInput() map[string]any {
-	at := func(stamp string) map[string]any { return map[string]any{"dateTime": stamp, "timeZone": "UTC"} }
+	at := func(stamp string) map[string]any { return map[string]any{msDateTime: stamp, "timeZone": "UTC"} }
 	return map[string]any{
-		wsSubject: "Supplier call", "start": at("2026-11-16T09:00:00"), "end": at("2026-11-16T10:00:00"),
+		wsSubject: supplierCall, "start": at("2026-11-16T09:00:00"), "end": at("2026-11-16T10:00:00"),
 		"attendees": []any{map[string]any{"emailAddress": map[string]any{"address": wsRobin}}},
 	}
 }
@@ -135,17 +137,17 @@ func TestAC44ReadListSendAndCreateReachTheirGraphPathsAndAnEmpty202IsASend(t *te
 	_ = json.Unmarshal(seen[2].Body, &mail)
 	_ = json.Unmarshal(seen[3].Body, &event)
 	if !strings.Contains(seen[1].Query, "startDateTime=2026-11-16T00%3A00%3A00Z") || mail["message"] == nil ||
-		event["transactionId"] != wsOperation || event[wsSubject] != "Supplier call" {
+		event["transactionId"] != wsOperation || event[wsSubject] != supplierCall {
 		t.Fatalf("the calls sent %s, %s and %s", seen[1].Query, seen[2].Body, seen[3].Body)
 	}
 }
 
 func TestAC46TheEntraScopeAnswerSignsInOnTheOwnKeysAndAPartialGrantIsRefused(t *testing.T) {
-	msAsked = nil
-	w := newMicrosoft(t)
+	asked := []string{}
+	w := newPersonRig(t, microsoftRig(&asked))
 	w.oauth.Set(func(s *vendortest.OAuthScript) {
 		s.Granted = []string{
-			url.QueryEscape(msGraphScope + "mail.read"), "Mail.Send",
+			url.QueryEscape(msGraphScope + "mail.read"), msMailSend,
 			msGraphScope + "Calendars.Read", "calendars.readwrite", "openid", "profile",
 		}
 	})
@@ -156,7 +158,7 @@ func TestAC46TheEntraScopeAnswerSignsInOnTheOwnKeysAndAPartialGrantIsRefused(t *
 		s.Granted = []string{url.QueryEscape("Mail.Read Calendars.Read Calendars.ReadWrite offline_access")}
 	})
 	got := w.signIn("dan", "")
-	if got.Kind == hsSignedIn || !slices.Equal(got.Missing, []string{"Mail.Send"}) {
+	if got.Kind == hsSignedIn || !slices.Equal(got.Missing, []string{msMailSend}) {
 		t.Fatalf("a grant without Mail.Send gave %+v", got)
 	}
 	if held := w.tokens.Secrets(msName, memory.DefaultTenant, subjectOf("dan")); len(held) != 0 {
@@ -166,7 +168,7 @@ func TestAC46TheEntraScopeAnswerSignsInOnTheOwnKeysAndAPartialGrantIsRefused(t *
 	if got := w.signIn("erin", ""); !slices.Contains(got.Missing, "offline_access") {
 		t.Fatalf("a grant naming no scope gave %+v", got)
 	}
-	for _, key := range msAsked {
+	for _, key := range asked {
 		if !strings.HasPrefix(key, "MICROSOFT_365_") {
 			t.Errorf("the sign-in read %s", key)
 		}
@@ -175,7 +177,7 @@ func TestAC46TheEntraScopeAnswerSignsInOnTheOwnKeysAndAPartialGrantIsRefused(t *
 
 func TestAC30AReadAnswered429WaitsItsRetryAfterAndASendIsNeverRetried(t *testing.T) {
 	w := newMicrosoft(t)
-	limited := vendortest.Answer{Status: http.StatusTooManyRequests, Header: map[string]string{"Retry-After": "7"}}
+	limited := vendortest.Answer{Status: http.StatusTooManyRequests, Header: map[string]string{retryHeader: "7"}}
 	w.api.Script(limited, vendortest.Answer{Body: msNoValue})
 	if _, err := w.call(wsAnn, msSearch, map[string]any{}); err != nil {
 		t.Fatal(err)
