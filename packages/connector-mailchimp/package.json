@@ -1,0 +1,210 @@
+{
+  "name": "@baori/connector-mailchimp",
+  "version": "0.1.0",
+  "description": "The Mailchimp connector for Baori: its audience, member, tag and campaign tools over the Mailchimp Marketing API, its key, its permissions and its fake, as data. It makes no call and reads no key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=25"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "openapi.json",
+    "fake.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='*.js' test/*.test.js"
+  },
+  "dependencies": {
+    "@baori/contract": "*"
+  },
+  "devDependencies": {
+    "baori": "*"
+  },
+  "baori": {
+    "driver": "mailchimp",
+    "kind": "connector",
+    "description": "openapi.json",
+    "fake": "fake.js",
+    "suite": 3,
+    "baori": ">=0.1.0",
+    "env": [
+      "MAILCHIMP_API_KEY"
+    ],
+    "hosts": [],
+    "siteHost": ".api.mailchimp.com",
+    "scopes": [
+      "read",
+      "write"
+    ],
+    "version": "3.0",
+    "encoding": "json",
+    "signIn": {
+      "kind": "key"
+    },
+    "tools": {
+      "get-list": {
+        "operation": "get-list",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "campaign_count": "internal",
+          "campaign_last_sent": "internal",
+          "cleaned_count": "internal",
+          "date_created": "internal",
+          "double_optin": "internal",
+          "email_type_option": "internal",
+          "id": "internal",
+          "last_sub_date": "internal",
+          "last_unsub_date": "internal",
+          "list_id": "internal",
+          "list_rating": "internal",
+          "member_count": "internal",
+          "name": "internal",
+          "permission_reminder": "internal",
+          "stats": "internal",
+          "unsubscribe_count": "internal",
+          "visibility": "internal",
+          "web_id": "internal"
+        }
+      },
+      "get-member": {
+        "operation": "get-member",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "contact_id": "personal",
+          "email_address": "personal",
+          "email_type": "internal",
+          "full_name": "personal",
+          "id": "personal",
+          "language": "internal",
+          "last_changed": "internal",
+          "list_id": "internal",
+          "member_rating": "internal",
+          "merge_fields": "personal",
+          "name": "internal",
+          "source": "internal",
+          "status": "internal",
+          "subscriber_hash": "personal",
+          "tags": "internal",
+          "tags_count": "internal",
+          "timestamp_opt": "internal",
+          "timestamp_signup": "internal",
+          "unique_email_id": "personal",
+          "vip": "internal"
+        }
+      },
+      "upsert-member": {
+        "operation": "upsert-member",
+        "access": "write",
+        "scopes": [
+          "write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "contact_id": "personal",
+          "email_address": "personal",
+          "email_type": "internal",
+          "full_name": "personal",
+          "id": "personal",
+          "language": "internal",
+          "last_changed": "internal",
+          "list_id": "internal",
+          "member_rating": "internal",
+          "merge_fields": "personal",
+          "name": "internal",
+          "source": "internal",
+          "status": "internal",
+          "status_if_new": "internal",
+          "subscriber_hash": "personal",
+          "tags": "internal",
+          "tags_count": "internal",
+          "timestamp_opt": "internal",
+          "timestamp_signup": "internal",
+          "unique_email_id": "personal",
+          "vip": "internal"
+        }
+      },
+      "tag-member": {
+        "operation": "tag-member",
+        "access": "write",
+        "scopes": [
+          "write"
+        ],
+        "idempotency": {
+          "accepted": false
+        },
+        "fields": {
+          "list_id": "internal",
+          "name": "internal",
+          "status": "internal",
+          "subscriber_hash": "personal",
+          "tags": "internal"
+        }
+      },
+      "list-campaigns": {
+        "operation": "list-campaigns",
+        "access": "read",
+        "scopes": [
+          "read"
+        ],
+        "fields": {
+          "before_send_time": "internal",
+          "campaigns": "internal",
+          "click_rate": "internal",
+          "clicks": "internal",
+          "content_type": "internal",
+          "count": "internal",
+          "create_time": "internal",
+          "emails_sent": "internal",
+          "from_name": "internal",
+          "id": "internal",
+          "list_id": "internal",
+          "list_name": "internal",
+          "offset": "internal",
+          "open_rate": "internal",
+          "opens": "internal",
+          "preview_text": "internal",
+          "recipient_count": "internal",
+          "recipients": "internal",
+          "reply_to": "internal",
+          "report_summary": "internal",
+          "segment_text": "internal",
+          "send_time": "internal",
+          "settings": "internal",
+          "since_send_time": "internal",
+          "sort_dir": "internal",
+          "sort_field": "internal",
+          "status": "internal",
+          "subject_line": "internal",
+          "subscriber_clicks": "internal",
+          "title": "internal",
+          "total_items": "internal",
+          "type": "internal",
+          "unique_opens": "internal",
+          "web_id": "internal"
+        }
+      }
+    }
+  }
+}
