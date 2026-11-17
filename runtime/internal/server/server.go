@@ -262,8 +262,13 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	_ = json.NewEncoder(w).Encode(value)
 }
 
-func writeSentence(w http.ResponseWriter, status int, sentence string) {
-	writeJSON(w, status, map[string]string{"error": sentence})
+// writeSentence answers with the sentence a person reads and, in pairs, any field beside it.
+func writeSentence(w http.ResponseWriter, status int, sentence string, more ...string) {
+	body := map[string]string{"error": sentence}
+	for at := 0; at+1 < len(more); at += 2 {
+		body[more[at]] = more[at+1]
+	}
+	writeJSON(w, status, body)
 }
 
 func statusOf(err error) int {
@@ -281,6 +286,7 @@ func statusOf(err error) int {
 		{engine.ErrMovedOn, http.StatusConflict},
 		{approvers.ErrIneligible, http.StatusForbidden},
 		{approvers.ErrStarter, http.StatusForbidden},
+		{engine.ErrReconfirm, http.StatusForbidden},
 		{engine.ErrRaise, http.StatusBadRequest},
 		{store.ErrNoSuchSlot, http.StatusBadRequest},
 		{store.ErrNotChangeable, http.StatusBadRequest},
@@ -305,6 +311,10 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	status := statusOf(err)
 	if status == http.StatusInternalServerError {
 		s.options.Logger.Error("a request failed", slog.String("path", r.URL.Path), slog.Any("error", err))
+	}
+	if errors.Is(err, engine.ErrReconfirm) && s.options.Console != nil {
+		writeSentence(w, status, err.Error(), "signIn", console.StartPath+"?fresh=1")
+		return
 	}
 	writeSentence(w, status, ruleOf(err))
 }

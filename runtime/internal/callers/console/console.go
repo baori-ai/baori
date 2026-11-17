@@ -65,6 +65,7 @@ type pending struct {
 	nonce    string
 	verifier string
 	redirect string
+	back     string
 	expires  time.Time
 }
 
@@ -84,6 +85,11 @@ type Service struct {
 // New returns the console sign-in.
 func New(options Options) *Service {
 	return &Service{options: options, pending: map[string]pending{}, sessions: map[string]session{}}
+}
+
+// Window is how long this console's sign-in vouches for a high-risk answer.
+func (s *Service) Window() time.Duration {
+	return s.options.Console.Issuer.Window()
 }
 
 // Redirect is the exact address to register with the issuer, from the public address only.
@@ -106,7 +112,8 @@ func (s *Service) record(kind, reason string) {
 }
 
 // start sends the browser to the issuer with a fresh state, nonce and S256 challenge, the state kept in a cookie
-// bound to this browser. With fresh=1 the issuer is asked to sign the person in again, for a re-confirmation.
+// bound to this browser. With fresh=1 the issuer is asked to sign the person in again, for a re-confirmation, and a
+// return path brings the person back to the card they came from, whichever way the sign-in ends.
 func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 	state, errState := signin.RandomText(s.options.Random, stateSize)
 	nonce, errNonce := signin.RandomText(s.options.Random, stateSize)
@@ -118,7 +125,8 @@ func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.prune()
 	s.pending[state] = pending{
-		nonce: nonce, verifier: verifier, redirect: s.Redirect(), expires: s.options.Now().Add(pendingFor),
+		nonce: nonce, verifier: verifier, redirect: s.Redirect(), back: backTo(r.URL.Query().Get("return")),
+		expires: s.options.Now().Add(pendingFor),
 	}
 	s.mu.Unlock()
 	http.SetCookie(w, s.cookie(stateCookie, state, http.SameSiteLaxMode, pendingFor))
@@ -137,6 +145,32 @@ func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 	}
 	s.record("started", "")
 	http.Redirect(w, r, s.options.Console.Authorize+joiner+query.Encode(), http.StatusFound)
+}
+
+// backTo is a return path the console may send a person back to: a path on this guard only, never another site.
+func backTo(path string) string {
+	parsed, err := url.Parse(path)
+	if err != nil || !strings.HasPrefix(path, "/") || strings.HasPrefix(path, "//") || strings.Contains(path, "\\") ||
+		parsed.Host != "" || parsed.Scheme != "" {
+		return ""
+	}
+	return path
+}
+
+// Reconfirmed is the word a return path is given when a sign-in for a re-confirmation ends.
+const (
+	Reconfirmed     = "done"
+	NotReconfirmed  = "failed"
+	ReconfirmedWord = "reconfirm"
+)
+
+// returning sends the person back to the path they came from, with how the sign-in ended.
+func returning(path, outcome string) string {
+	joiner := "?"
+	if strings.Contains(path, "?") {
+		joiner = "&"
+	}
+	return path + joiner + ReconfirmedWord + "=" + outcome
 }
 
 func (s *Service) cookie(name, value string, same http.SameSite, life time.Duration) *http.Cookie {

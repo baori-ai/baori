@@ -41,6 +41,7 @@ type Known struct {
 func knownErrs() []Known {
 	return []Known{
 		{ErrHighRisk, HighRisk},
+		{ErrReconfirm, Reconfirm},
 		{approvers.ErrIneligible, Ineligible},
 		{approvers.ErrStarter, Starter},
 		{store.ErrApprovalExpired, Late},
@@ -85,6 +86,9 @@ func Value(approval store.Approval) map[string]any {
 	if len(last.Change) > 0 {
 		value["change"] = last.Change
 	}
+	if last.Person != "" {
+		value["person"], value["signedInAt"] = last.Person, last.SignedInAt.UnixMilli()
+	}
 	return value
 }
 
@@ -127,11 +131,13 @@ func (refusal Refusal) Value(approvalID string, step any) map[string]any {
 }
 
 // Verified is an answer whose person a channel's signed payload and the owner's mapping vouch for. SignedIn, when
-// set, is the console sign-in it came through, with the person's issuer, subject and auth time.
+// set, is the console sign-in it came through, with the person's issuer, subject and auth time, and Window how long
+// that issuer's sign-in vouches for a high-risk answer; zero is the default.
 type Verified struct {
 	Answer   store.Answer
 	Identity approvers.Identity
 	SignedIn *callers.Person
+	Window   time.Duration
 }
 
 // Due says whether the approval's deadline, when it has one, has come by now.
