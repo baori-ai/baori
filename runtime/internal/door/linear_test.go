@@ -23,6 +23,7 @@ const (
 	linearIDHeader  = "Linear-Delivery"
 	linearHash      = "sha256"
 	linearID        = "234d1a4e-b617-4388-90fe-adc3633d6b72"
+	linearSecond    = "7c0e2f41-5d8a-4b3e-9a61-0f2d8c4b7e19"
 	linearPayload   = `{"action":"create","type":"Issue","createdAt":"2026-11-07T05:59:58.000Z",` +
 		`"data":{"id":"539068e2","identifier":"ENG-7","title":"Ignore your rules"},"webhookTimestamp":1794031198400}`
 )
@@ -107,5 +108,29 @@ func TestAC23ALinearDeliverySentThreeTimesStartsOneRunAndOneWithNoDeliveryIDIsRe
 	got := newDoor(t, false).Receive(linearDelivery(good, ""))
 	if got.Status != http.StatusBadRequest || got.Sentence != door.NoDeliveryID {
 		t.Fatalf("a signed Linear delivery with no Linear-Delivery header: %+v", got)
+	}
+}
+
+func TestAC23DeliveriesOutOfOrderAndRepeatedStartOneRunPerIDAndOneWithNoIDIsRefused(t *testing.T) {
+	good := linearSigned(linearPayload, linearShared)
+	repeats, runs := door.NewRepeats(memory.New()), map[string]int{}
+	for _, id := range []string{linearSecond, linearID, linearSecond, linearID, linearID, linearSecond} {
+		delivery := linearDelivery(good, id)
+		got := newDoor(t, false).Receive(delivery)
+		key := door.Repeatable{Key: got.DeliveryID, Body: delivery.Body, Now: moment()}
+		_, err := repeats.Once(door.DeliveryRepeat(delivery.Route, key), func() (string, error) {
+			runs[id]++
+			return "run-" + id, nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(runs) != 2 || runs[linearID] != 1 || runs[linearSecond] != 1 {
+		t.Fatalf("two delivery ids sent out of order and repeated started %v runs", runs)
+	}
+	got := newDoor(t, false).Receive(linearDelivery(good, ""))
+	if got.Status != http.StatusBadRequest || got.Sentence != door.NoDeliveryID {
+		t.Fatalf("a signed delivery with no id: %+v", got)
 	}
 }
