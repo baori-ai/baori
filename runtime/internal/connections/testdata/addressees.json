@@ -1,0 +1,92 @@
+{
+  "@baori/connector-email/send-mail": {
+    "addresses": {
+      "to": "to",
+      "cc": "cc"
+    },
+    "sender": {
+      "connection": "mail.from"
+    }
+  },
+  "@baori/connector-google-workspace/create-event": {
+    "addresses": {
+      "attendees.email": "invitees"
+    },
+    "sender": {
+      "signedIn": true
+    }
+  },
+  "@baori/connector-google-workspace/send-message": {
+    "addresses": {
+      "to": "to",
+      "cc": "cc"
+    },
+    "sender": {
+      "signedIn": true
+    }
+  },
+  "@baori/connector-hubspot/create-note": {
+    "addresses": {}
+  },
+  "@baori/connector-microsoft-365/create-event": {
+    "addresses": {
+      "attendees.emailAddress.address": "invitees"
+    },
+    "sender": {
+      "signedIn": true
+    }
+  },
+  "@baori/connector-microsoft-365/send-message": {
+    "addresses": {
+      "message.toRecipients.emailAddress.address": "to",
+      "message.ccRecipients.emailAddress.address": "cc"
+    },
+    "sender": {
+      "signedIn": true
+    }
+  },
+  "@baori/connector-slack/post-message": {
+    "addresses": {
+      "channel": "to"
+    }
+  },
+  "@baori/connector-slack/reply-to-message": {
+    "addresses": {
+      "channel": "to"
+    }
+  },
+  "@baori/connector-teams/reply-in-thread": {
+    "addresses": {
+      "conversationId": "to"
+    }
+  },
+  "@baori/connector-telegram/send-message": {
+    "addresses": {
+      "chat_id": "to"
+    }
+  },
+  "@baori/connector-twilio/send-sms": {
+    "addresses": {
+      "To": "to"
+    },
+    "sender": {
+      "field": "From"
+    }
+  },
+  "@baori/connector-whatsapp/send-template": {
+    "addresses": {
+      "to": "to"
+    },
+    "sender": {
+      "field": "phone_number_id"
+    }
+  },
+  "@baori/connector-whatsapp/send-text": {
+    "addresses": {
+      "to": "to"
+    },
+    "sender": {
+      "field": "phone_number_id"
+    }
+  }
+}
