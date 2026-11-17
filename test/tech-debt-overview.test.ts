@@ -35,7 +35,7 @@ void test('AC-43: every TD file holds a kind, severity and status paqad reads, s
   }
 })
 
-void test('AC-43: the feature-shaped entries are re-rated as follow-up (feature) and stay open until built', () => {
+void test('AC-43: the feature-shaped entries are re-rated as follow-up (feature) and stay open', () => {
   const features = debts().filter((debt) => debt.feature)
   assert.deepEqual(
     features.map((debt) => debt.id.slice(0, 13)).sort(),
@@ -51,4 +51,18 @@ void test('AC-43: the feature-shaped entries are re-rated as follow-up (feature)
     assert.equal(debt.status, 'open', debt.id)
     assert.ok(listed, debt.id)
   }
+})
+
+void test('AC-51: the tech-debt index holds one open item stating that no real published outside package is listed yet', () => {
+  const found = debts().filter(
+    (debt) =>
+      debt.status === 'open' && /no real published outside package is listed yet/i.test(debt.title),
+  )
+  assert.equal(found.length, 1, found.map((debt) => debt.id).join(', '))
+  const [item] = found
+  assert.ok(item !== undefined)
+  assert.ok(overview().includes(`[${item.id}](${item.file})`), `${item.id} is not in the index`)
+  const body = readFileSync(join(DEBT_DIR, item.file), 'utf8')
+  assert.match(body, /D-01M7JCF4YGGJZDD6CQWSV9D219/)
+  assert.match(body, /proven end to end on a test fixture/)
 })
