@@ -33,3 +33,9 @@ The HTTP executor on the API v2. Mollie runs an official MCP server at `https://
 - Five tools on the HTTP executor; every id is its Mollie prefix and a plain word, a list reads fifty a page at most, and a refund takes only `amount`, `description` and `testmode`.
 - `create-refund` declares `Idempotency-Key`, as Stripe's `create-refund` does, so the guard retries it only with the same key and body, and a lost answer is asked once more and otherwise parks unknown.
 - Proofs: the conformance suite; the live path against the fixture API in `runtime/internal/connector/mollie_live_test.go`, the tools exactly as built in `packages/baori/test/mollie-tools.test.ts`; a built shop in `test/connector-mollie-acceptance.test.ts`; and the opt-in smoke `test/connector-mollie-smoke.test.ts` (`MOLLIE_SMOKE_KEY`, a `test_` key only).
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://docs.mollie.com/reference/webhooks](https://docs.mollie.com/reference/webhooks). The webhooks page says an endpoint that supports webhooks takes the parameter webhookUrl on each request. The page read names no account-wide registration.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Mollie takes the webhook address on each request: pass this URL as webhookUrl when a payment is created.

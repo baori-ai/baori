@@ -38,3 +38,9 @@ Not found on Perspective's pages. Each is held as not found and never guessed.
 - The funnel id comes from the project: `get-contact` takes `funnelId` as input, the way the GoHighLevel tools take a location id.
 - One tool on the HTTP executor with the key in `x-perspective-api-key`. A 429 waits the seconds of `RateLimit-Reset`, or of `retryAfter` in its body, and is not retried in a loop.
 - Proofs: the conformance suite, the live path against the fixture server in `runtime/internal/connector/perspective_live_test.go`, the door in `runtime/internal/door/perspective_test.go`, a built shop in `test/connector-perspective-acceptance.test.ts`, and the opt-in smoke `test/connector-perspective-smoke.test.ts` (`PERSPECTIVE_SMOKE_TOKEN`, `PERSPECTIVE_SMOKE_FUNNEL`), registered only when both are set.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://intercom.help/perspective-funnels/en/articles/5199389-how-do-i-use-webhooks-for-my-funnel](https://intercom.help/perspective-funnels/en/articles/5199389-how-do-i-use-webhooks-for-my-funnel). The help article says Perspective forwards each new response to the webhook URL set in the funnel's webhook integration, with triggers such as New Lead. No registration API was found.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. In the funnel's Webhooks integration, set this URL for the New Lead trigger.

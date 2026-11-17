@@ -53,3 +53,7 @@ Map each approver to their directory object id in `config/approvers.ts`, and nam
 ## Docs
 
 How the channel works, and the vendor facts it rests on: [the Teams technical page](../../docs/modules/connectors/features/teams/technical.md) and [approval channels](../../docs/instructions/approval-channels/README.md).
+
+## Registering the webhook
+
+The guard does not register this webhook. In the Azure Bot resource, Configuration, set the Messaging endpoint to this URL. `baori doctor --console <the guard's public address>` and `baori connect <connection> --console <address>` print the exact address and events to paste. The vendor finding, read on 2026-11-17 on the vendor's own page, is recorded in the repository's `docs/modules/connectors/features/webhook-registration/technical.md`.

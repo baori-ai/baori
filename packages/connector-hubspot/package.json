@@ -188,6 +188,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://developers.hubspot.com/docs/api-reference/webhooks-webhooks-v3/guide",
+        "manual": "Set this target URL in the HubSpot app's webhook settings and subscribe to the events below."
       }
     },
     "suite": 3,

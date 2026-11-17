@@ -16,3 +16,9 @@ How the guard holds it:
 - **Webhook.** `signing/github.go` verifies; `door/github.go` answers a ping, refuses a delivery with no id, drops an unlisted repository and gives the run `{event, payload}`. The 72 hour repeat window stops a redelivery.
 
 Proofs: `runtime/internal/signing/github_test.go`, `runtime/internal/door/github_test.go`, `runtime/internal/signin/github_test.go`, `runtime/internal/connector/github_live_test.go`, `runtime/internal/engine/github_write_test.go`, `packages/baori/test/github-tools.test.ts`, the package tests, `test/connector-batch-secrets.test.ts` and `test/connector-github-smoke.test.ts`.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://docs.github.com/en/rest/repos/webhooks](https://docs.github.com/en/rest/repos/webhooks). The REST docs list repository webhooks (GET and POST /repos/{owner}/{repo}/hooks, PATCH /repos/{owner}/{repo}/hooks/{hook_id}). Classic and OAuth app tokens need read:repo_hook or repo to read a hook's configuration and write:repo_hook or repo to update it; fine-grained tokens need the Webhooks repository permission, write to create. This connection signs in as a person, so the guard holds no token of its own to register with; registering through a person's sign-in is filed as follow-up.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Add a repository webhook with this payload URL, content type application/json, the connection's signing secret and the events below.

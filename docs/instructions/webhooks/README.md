@@ -56,7 +56,7 @@ For a delivery to such a source the guard:
 
 Proven by `TestAC45AC57ThreeEventsStartARunEachPerSubscribedRouteAndThePlainRouteKeepsItsEvents`, `TestAC46AReplayedDeliveryStartsNothingAndAnswersTheFirstRunIDsMarkedReplayed`, `TestAC48OneNewEventInAReplayStartsOneRunPerRouteAndTwoAtOnceStartNothingExtra`, `TestAC49ARunThatCannotBeRecordedAnswers503AndTheResendStartsOnlyTheMissingRuns`, `TestAC50AMalformedOrUnsubscribedEventIsLoggedAndADeliveryNoRouteTakesIs200` and `TestAC51AC53AnOversizedOrAlteredDeliveryStartsNoRun` in `runtime/internal/server/door_events_test.go`.
 
-Telling the vendor to send these events stays a manual step: subscribe the HubSpot app, create the Zendesk webhook, choose the GitHub webhook's events or add the Stripe endpoint in each vendor's own settings, pointed at `POST /webhooks/<source>`. Each package's README names where.
+Telling the vendor to send these events: a package declares how its vendor registers a webhook, read on the vendor's own page. Where its API lets the connection's own key register it, `baori connect <connection> --console <the guard's public address>` registers the address and events through the guard, behind the fence, once however often it runs, and `baori doctor --console <address>` shows whether it is registered, an event missing or an old address, and names the scope a refusal asks for. Everywhere else, and after any failure, doctor and connect print the exact address and events to paste. Stripe registers through its API; the findings for every package are on the [webhook registration](../../modules/connectors/features/webhook-registration/technical.md) page.
 
 ## Which senders
 
@@ -102,7 +102,9 @@ A sender retries a delivery it did not see acknowledged. A retry with the same d
 
 ## The signing secret
 
-The compiled `.baori/connections.json` and `.baori/entries.json` name the secret's env key, never its value; `.env.example` lists the key. The guard reads it from its environment when a delivery arrives. When it is not set, every delivery is refused with a sentence naming the key, and `baori doctor` shows the connection grey. A connection holds one secret: rotating it means a short window of refused deliveries, which the sender retries.
+The compiled `.baori/connections.json` and `.baori/entries.json` name the secret's env key, never its value; `.env.example` lists the key. The guard reads it from its environment when a delivery arrives. When it is not set, every delivery is refused with a sentence naming the key, and `baori doctor` shows the connection grey.
+
+During a rotation, set the old value as `<KEY>_PREVIOUS` beside the new one in `<KEY>`: a delivery signed with either verifies, each compared in constant time, in every signing scheme but `teams`. `<KEY>_PREVIOUS_UNTIL`, a date or an RFC 3339 time, ends the window; after it, or once `<KEY>_PREVIOUS` is unset, the old secret is refused. A previous secret only verifies its own connection's deliveries. `baori doctor` warns while one is set, and louder with no end date. When `baori connect` registers a webhook and the vendor issues a new secret, as Stripe does on creating an endpoint, the guard writes it into `.env` and moves the old value to `<KEY>_PREVIOUS` itself. Proven by `TestAC41PreviousSigningSecretAcceptedDuringRotation` in `runtime/internal/signing/previous_test.go` and `TestAC41TD01M75WA9GXADeliverySignedWithTheReplacedSecretPassesDuringTheRotationAndFailsAfter` in `runtime/internal/door/previous_test.go`.
 
 ## Answers from an approval channel
 

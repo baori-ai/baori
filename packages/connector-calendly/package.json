@@ -440,6 +440,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://developer.calendly.com/api-docs/c1ddc06ce1f1b-create-webhook-subscription",
+        "manual": "Create a webhook subscription with this URL and the events below, with a signing key you also set as the connection's signing secret."
       }
     }
   }

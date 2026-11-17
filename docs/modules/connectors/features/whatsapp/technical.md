@@ -41,3 +41,9 @@ The HTTP executor on the Cloud API. Meta's official WhatsApp Business Tools MCP 
 - Whether Meta takes the door's 202 for a delivery that starts runs as received.
 - The HTTP status of a throttled send; Meta documents the codes only.
 - The longest template parameter; the package bounds it at 1024 characters.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://developers.facebook.com/docs/graph-api/reference/app/subscriptions/](https://developers.facebook.com/docs/graph-api/reference/app/subscriptions/). The app subscriptions reference says "An app access token is required". The connection holds a WhatsApp business token, not the app access token, so it cannot register.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Set this callback URL on the Meta app's WhatsApp webhook and subscribe to the messages field.

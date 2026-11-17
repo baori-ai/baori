@@ -268,6 +268,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://developers.intercom.com/docs/webhooks/setting-up-webhooks",
+        "manual": "Set this endpoint URL on the Intercom app and subscribe it to the topics below."
       }
     },
     "suite": 4,

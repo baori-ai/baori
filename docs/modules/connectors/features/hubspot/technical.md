@@ -30,3 +30,9 @@ Each is package data, and `test/connector-hubspot-smoke.test.ts` reports what Hu
 1. The token path family, 2026-09 or 2026-03.
 2. The notes path `POST /crm/objects/2026-09/notes` is inferred from the contacts and deals pattern, and notes are reached through the contacts and deals scopes; if they need a further scope, that is a new owner decision.
 3. Whether the refresh token rotates. It is treated as not rotating, and a refresh token a renewal returns is stored over the old one.
+
+## Webhook registration
+
+Read on 17 November 2026 on [https://developers.hubspot.com/docs/api-reference/webhooks-webhooks-v3/guide](https://developers.hubspot.com/docs/api-reference/webhooks-webhooks-v3/guide). The Webhooks v3 guide was read; that a connection's OAuth access token may create the app's subscriptions was not stated on the part read, so it is unconfirmed. This connection signs in as a person.
+
+The guard does not register it; `baori doctor --console <address>` and `baori connect` print the exact address and events to paste. Set this target URL in the HubSpot app's webhook settings and subscribe to the events below.

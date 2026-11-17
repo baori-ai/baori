@@ -89,7 +89,7 @@ entry.webhook('stripe', Billing).signedWith('stripe').on('invoice.payment_failed
 | `charge.refunded`               | A charge was refunded.            |
 | `customer.subscription.deleted` | A subscription ended.             |
 
-The type is read from `type`, the event's own id from `id` and when it happened from `created` in seconds. Each event starts a run with `{ event, occurredAt }`, and a resent event starts none. The fake exports a sample of each event under `events`. Adding the endpoint in the Stripe Dashboard and choosing these events is a manual step.
+The type is read from `type`, the event's own id from `id` and when it happened from `created` in seconds. Each event starts a run with `{ event, occurredAt }`, and a resent event starts none. The fake exports a sample of each event under `events`.
 
 ## Check it
 
@@ -102,3 +102,7 @@ It runs the Baori connector suite on this folder, then checks the tool set and t
 ## Docs
 
 See [Connectors](../../docs/instructions/connectors/README.md) and [Writing a connector](../../docs/instructions/connectors/authoring.md).
+
+## Registering the webhook
+
+`baori connect <connection> --console <the guard's public address>` registers the webhook through this API with the connection's own key, behind the fence: it lists the endpoints, updates the one at the address or at an old address of the same route, or creates one, so running it twice registers once. The signing secret Stripe returns on creating is kept in `.env` as `STRIPE_WEBHOOK_SECRET`, and a value it held moves to `STRIPE_WEBHOOK_SECRET_PREVIOUS`. `baori doctor --console <address>` shows whether it is registered, an event missing or an old address, and a refusal names the permission it needs. A failed or refused registration saves nothing and prints the address and events to paste. The vendor finding, read on 2026-11-17 on the vendor's own page, is recorded in the repository's `docs/modules/connectors/features/webhook-registration/technical.md`.

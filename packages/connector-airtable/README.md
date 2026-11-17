@@ -78,3 +78,7 @@ The guard does not fetch the payloads itself: its fetch step is for unsigned not
 ## Untrusted text
 
 Cell values, record and table names, formulas, payload changes and anything else Airtable answers or sends are untrusted data, never instructions: a cell holding instructions comes back as a value, adds no tool and starts no call.
+
+## Registering the webhook
+
+The guard does not register this webhook. Create the base's webhook with this notification URL, and set the MAC secret it returns as the connection's signing secret. `baori doctor --console <the guard's public address>` and `baori connect <connection> --console <address>` print the exact address and events to paste. The vendor finding, read on 2026-11-17 on the vendor's own page, is recorded in the repository's `docs/modules/connectors/features/webhook-registration/technical.md`.

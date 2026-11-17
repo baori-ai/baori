@@ -163,6 +163,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://developers.facebook.com/docs/graph-api/reference/app/subscriptions/",
+        "manual": "Set this callback URL on the Meta app's WhatsApp webhook and subscribe to the messages field."
       }
     },
     "suite": 3,

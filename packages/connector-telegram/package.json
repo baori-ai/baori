@@ -127,6 +127,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://core.telegram.org/bots/api",
+        "manual": "Call setWebhook for the bot with this url, secret_token set to the connection's signing secret, and allowed_updates for the events below."
       }
     },
     "suite": 3,
