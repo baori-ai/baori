@@ -25,7 +25,9 @@ const DefaultPace = time.Second / 3
 
 // pageKinds are the blocks whose children are another page or database, read as their own document, never as part of
 // the page that holds them.
-var pageKinds = []string{"child_page", "child_database"}
+func pageKinds() []string {
+	return []string{"child_page", "child_database"}
+}
 
 // Pager is a source caller that answers the read tool with every block of a document in reading order, each block
 // followed by its children, and passes any other call through.
@@ -160,7 +162,7 @@ func (r *reading) children(ctx context.Context, item any, level int) ([]any, err
 	if has, _ := block[r.pager.Read.Pages.Children].(bool); !has || r.spent {
 		return nil, nil
 	}
-	if kind, _ := block["type"].(string); slices.Contains(pageKinds, kind) {
+	if kind, _ := block["type"].(string); slices.Contains(pageKinds(), kind) {
 		return nil, nil
 	}
 	id, _ := block[r.pager.ID].(string)

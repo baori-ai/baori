@@ -98,6 +98,19 @@ func sendOne(r *rig) (any, error) {
 	return r.run(sendTool, map[string]any{"to": []any{adaAddress}, subjectField: "Quote", fieldBody: "Attached."})
 }
 
+func xoauthed(t *testing.T, provider string, r *rig) {
+	t.Helper()
+	auths := r.fixture.Auths()
+	if len(auths) != 2 || len(r.fixture.Deliveries()) != 1 {
+		t.Fatalf("%s: want one SMTP and one IMAP sign-in and one delivery, got %+v", provider, auths)
+	}
+	for _, auth := range auths {
+		if auth.Mechanism != "XOAUTH2" || !auth.TLS || auth.Username != fixedFrom || auth.Password != firstToken {
+			t.Fatalf("%s: want XOAUTH2 with the token after TLS as the fixed sender, got %+v", provider, auth)
+		}
+	}
+}
+
 func TestTD01M7HQ1AAC50GmailAndMicrosoft365SignInWithXOAUTH2OnlyAfterTLS(t *testing.T) {
 	scripts := map[string]vendortest.MailScript{
 		gmail:     {SMTP: vendortest.MailImplicit, IMAP: vendortest.MailImplicit, Tokens: []string{firstToken}},
@@ -114,15 +127,7 @@ func TestTD01M7HQ1AAC50GmailAndMicrosoft365SignInWithXOAUTH2OnlyAfterTLS(t *test
 		if err != nil {
 			t.Fatalf("%s: search: %v", provider, err)
 		}
-		auths := r.fixture.Auths()
-		if len(auths) != 2 || len(r.fixture.Deliveries()) != 1 {
-			t.Fatalf("%s: want one SMTP and one IMAP sign-in and one delivery, got %+v", provider, auths)
-		}
-		for _, auth := range auths {
-			if auth.Mechanism != "XOAUTH2" || !auth.TLS || auth.Username != fixedFrom || auth.Password != firstToken {
-				t.Fatalf("%s: want XOAUTH2 with the token after TLS as the fixed sender, got %+v", provider, auth)
-			}
-		}
+		xoauthed(t, provider, r)
 		secretFree(t, r, sent, listed)
 	}
 }
@@ -138,7 +143,8 @@ func TestTD01M7HQ1AAC50ATokenIsNeverSentWhenTLSDoesNotComplete(t *testing.T) {
 		t.Fatalf("want both refused with no sign-in sent, got %v, %v and %+v", sendErr, readErr, r.fixture.Auths())
 	}
 	r = hostedRig(t, gmail, vendortest.MailScript{SMTP: vendortest.MailImplicit, IMAP: vendortest.MailImplicit}, nil)
-	if _, err := sendOne(r); !errors.Is(err, connector.ErrSignIn) && !strings.Contains(stringOf(err), "holds no sign-ins") {
+	_, err := sendOne(r)
+	if !errors.Is(err, connector.ErrSignIn) && !strings.Contains(stringOf(err), "holds no sign-ins") {
 		t.Fatalf("want a guard with no custody refused, got %v", err)
 	}
 }
