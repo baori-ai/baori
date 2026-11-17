@@ -154,3 +154,9 @@ void test('TD-01M6REMJCSJQWJV707ENGW9J4Z: npm install points git at the tracked 
     /run: node scripts\/check-pre-push-hook\.mjs/,
   )
 })
+
+void test('the pre-push hook checks the listing, so a package edited after it was listed is caught before CI', () => {
+  const config = readFileSync(join(root, 'lefthook.yml'), 'utf8')
+  const prePush = config.slice(config.indexOf('pre-push:'))
+  assert.match(prePush, /- name: listing-check\n\s+run: npm run listing:check\n/)
+})
