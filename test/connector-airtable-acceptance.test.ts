@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test'
 import { connectorAnswer, useAnswers } from '../packages/baori/src/connectors/fakes/answer.js'
 import { setToolTable } from '../packages/baori/src/connectors/tool-table.js'
 import { compiledTools } from '../packages/baori/src/connectors/tools-file.js'
-import { bin, shopCopy } from './cli-harness.js'
+import { bin, triageCopy } from './cli-harness.js'
 import { builtText, doctorOf } from './connectors/zendesk-shop.js'
 
 const secrets = {
@@ -28,7 +28,7 @@ const built = (name: string): unknown =>
   JSON.parse(readFileSync(join(project, '.baori', name), 'utf8'))
 
 before(() => {
-  project = shopCopy()
+  project = triageCopy()
   change(
     'package.json',
     '"dependencies": {',
@@ -41,13 +41,13 @@ before(() => {
   )
   change(
     'entries/agents.ts',
-    "entry.webhook('zendesk', Refund).signedWith('zendesk')",
-    "entry.webhook('zendesk', Refund).signedWith('zendesk')\nentry.webhook('airtable-changes', Triage).signedWith('airtable').on('webhook.ping')",
+    "entry.webhook('zendesk', Triage).signedWith('zendesk')",
+    "entry.webhook('zendesk', Triage).signedWith('zendesk')\nentry.webhook('airtable-changes', Triage).signedWith('airtable').on('webhook.ping')",
   )
   change(
     'app/support/agents/triage/agent.yaml',
-    'entry: [http]',
-    'entry: [http, webhook:airtable-changes]',
+    "entry: [http, 'webhook:zendesk']",
+    "entry: [http, 'webhook:zendesk', webhook:airtable-changes]",
   )
   const run = spawnSync(process.execPath, [bin, 'build'], {
     cwd: project,

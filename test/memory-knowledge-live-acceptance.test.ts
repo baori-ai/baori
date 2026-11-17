@@ -10,13 +10,13 @@ import {
   eventsUntil,
   repo,
   startDev,
-  shopCopy,
+  triageCopy,
   stopLeftovers,
 } from './cli-harness.js'
 import { ticket } from './stories/triage-story.js'
 import type { StreamEvent } from './worker-harness.js'
 
-/** Five cents, in the currency config/models.ts prices acme-shop's models in. */
+/** Five cents, in the currency config/models.ts prices support-triage's models in. */
 const MOST_COST = 0.05
 
 type Env = Readonly<Record<string, string | undefined>>
@@ -90,9 +90,9 @@ void test('TD-01M7ASCP1PVF9A6MBQ06X9100P: the live checks AC-16 to AC-18 stay of
   )
 })
 
-/** A copy of acme-shop on the Postgres store; the example's own files and captured hashes stay as they are. */
+/** A copy of support-triage on the Postgres store; the example's own files and captured hashes stay as they are. */
 function liveShop(drive: boolean): string {
-  const root = shopCopy()
+  const root = triageCopy()
   const connections = join(root, 'config', 'connections.ts')
   let text = readFileSync(connections, 'utf8').replace(
     "  shop: { driver: 'fakes' },",

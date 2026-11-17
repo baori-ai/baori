@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { repo } from './cli-harness.js'
+import { repo, triageCopy } from './cli-harness.js'
 import {
   builtShop,
   builtText,
@@ -60,7 +60,7 @@ const approvalProof = proven(
 let shop: BuiltShop
 
 before(() => {
-  shop = builtShop()
+  shop = builtShop(triageCopy)
 })
 
 after(() => {

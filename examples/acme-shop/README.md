@@ -31,10 +31,6 @@ From this folder, `npm run dev` builds every agent into `.baori/plans/`, starts 
 
 A sample in `samples.json` that fails the input schema does not stop dev: the printed command gets a 400 naming the field. A SIGHUP sent to the `npm run dev` process alone stops nothing, and `kill -9` on dev leaves the guard running. See [the limits](../../docs/modules/framework/features/cli/business.md#limits).
 
-## The shoe shop triage
-
-The triage agent in `app/support/agents/triage/` is the shoe shop story of the memory and knowledge demos. It answers a customer mail from the five documents in `knowledge/policies`, searched by words on fakes with no key, and cites the passage it used. It remembers a returning customer in `CustomerNotes`: when Sara writes a second time about the same order, it apologises and `SecondContact` puts her at the top of the owner's list with "Second time about the same order". A question the documents do not answer, such as delivery to Belgium, goes to a person with no invented answer. Its samples are in `app/support/agents/triage/samples.json`; Play takes them in order. The living view shows the returning customer in the notebook and the cited passages on the bookshelf. `test/triage-acceptance.test.ts` at the root runs the whole story on a real guard on fakes.
-
 ## Docs
 
 - [The framework API](../../packages/baori/api.md)

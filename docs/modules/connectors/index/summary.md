@@ -52,5 +52,6 @@ Each of the nineteen packages with a webhook declares how its vendor is told whe
 - [The framework](../../framework/index/summary.md) compiles each package's block into `.baori/connections.json` and `.baori/tools.json`, and answers its tools from the package fake in Play.
 - [The guard](../../guard/index/summary.md) calls the tools live through its fence, keeps the sign-ins and verifies webhook signatures. HubSpot, Zendesk, GitHub and Stripe also declare the events their vendor sends, each with its shape, and a way in subscribes to them with `.on` so each event starts its own run ([webhooks](../../../instructions/webhooks/README.md)).
 - [Knowledge](../../knowledge/index/summary.md) reads documents in through the three source packages.
-- [Acme Shop](../../acme-shop/index/summary.md) uses Slack for approvals and grants its triage agent read on Zendesk tickets.
+- [Acme Shop](../../acme-shop/index/summary.md) uses Slack for approvals.
+- [Support triage](../../support-triage/index/summary.md) grants its triage agent read on Zendesk tickets and is started by a signed Zendesk webhook.
 - [Lead follow-up](../../lead-follow-up/index/summary.md) looks leads up in HubSpot and saves a note on the contact after its approval.

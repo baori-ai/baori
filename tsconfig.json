@@ -47,6 +47,7 @@
     { "path": "packages/view/scripts" },
     { "path": "examples/acme-shop" },
     { "path": "examples/lead-follow-up" },
+    { "path": "examples/support-triage" },
     { "path": "test" }
   ]
 }
