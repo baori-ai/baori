@@ -30,6 +30,7 @@
     "packages/connector-slack",
     "packages/connector-stripe",
     "packages/connector-teams",
+    "packages/connector-woocommerce",
     "packages/connector-zendesk",
     "packages/memory-postgres",
     "packages/knowledge-postgres",
