@@ -26,18 +26,18 @@ void test('AC-27: one host, JSON bodies, the number in every path, and the syste
   ])
 })
 
-void test('AC-30: three writes on the one messages call, each never sent twice, as Meta takes no key', () => {
+void test('AC-30: three writes, each on its own operation of the messages call, never sent twice', () => {
   const declared = Object.entries(connector.tools).map(([name, tool]) => [
     name,
     tool.operation,
     tool.access,
     tool.scopes.join(' '),
-    tool.required.join(' '),
+    tool.required,
   ])
   assert.deepEqual(declared, [
-    ['send-text', 'send-message', 'write', 'whatsapp_business_messaging', 'to type text'],
-    ['send-template', 'send-message', 'write', 'whatsapp_business_messaging', 'to type template'],
-    ['mark-read', 'send-message', 'write', 'whatsapp_business_messaging', 'status message_id'],
+    ['send-text', 'send-text', 'write', 'whatsapp_business_messaging', undefined],
+    ['send-template', 'send-template', 'write', 'whatsapp_business_messaging', undefined],
+    ['mark-read', 'mark-read', 'write', 'whatsapp_business_messaging', undefined],
   ])
   for (const tool of Object.values(connector.tools)) {
     assert.deepEqual(tool.idempotency, { accepted: false })
@@ -49,11 +49,21 @@ void test('AC-30: three writes on the one messages call, each never sent twice, 
 
 void test('AC-41: every field of every tool has a data class, and numbers and texts are personal', () => {
   support.assertFieldsClassed(connector, operationOf, named)
-  for (const tool of Object.values(connector.tools)) {
-    for (const field of ['to', 'text', 'body', 'parameters', 'wa_id', 'input']) {
-      assert.equal(tool.fields[field], 'personal', field)
-    }
+  const personal = {
+    'send-text': ['to', 'text', 'body', 'wa_id', 'input'],
+    'send-template': ['to', 'template', 'parameters', 'components', 'wa_id', 'input'],
+    'mark-read': [],
   }
+  for (const [name, tool] of Object.entries(connector.tools)) {
+    for (const field of personal[name]) assert.equal(tool.fields[field], 'personal', field)
+  }
+  assert.deepEqual(Object.keys(connector.tools['mark-read'].fields).sort(), [
+    'message_id',
+    'messaging_product',
+    'phone_number_id',
+    'status',
+    'success',
+  ])
 })
 
 void test('AC-21: the webhook is hmac-sha256 over the raw body keyed with the app secret, events nested', () => {

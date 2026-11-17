@@ -20,7 +20,9 @@ const built = (settings: Record<string, unknown> = { account }): Record<string, 
   Object.fromEntries(
     toolsOfPackage('whatsapp', { name: '@baori/connector-whatsapp', folder, block }, settings),
   )
-const inputOf = (tool: ConnectorTool | undefined): { required: string[]; properties: object } =>
+const inputOf = (
+  tool: ConnectorTool | undefined,
+): { required: string[]; properties: object; additionalProperties?: boolean } =>
   tool?.input as { required: string[]; properties: object }
 
 void test('AC-44: the Go live proofs run the three WhatsApp tools exactly as the build makes them', () => {
@@ -29,20 +31,23 @@ void test('AC-44: the Go live proofs run the three WhatsApp tools exactly as the
   assert.equal(Object.keys(held.tools).length, 3)
 })
 
-void test('AC-30: the three tools are POST writes on one call, each requiring its own fields, with no key', () => {
+void test('AC-30: the three tools are POST writes on one call, each taking only its own fields, with no key', () => {
   const tools = built()
-  const wants: Record<string, string[]> = {
-    'send-text': ['text', 'to', 'type'],
-    'send-template': ['template', 'to', 'type'],
-    'mark-read': ['message_id', 'status'],
+  const wants: Record<string, [string, string[], string[]]> = {
+    'send-text': ['text', ['text', 'to', 'type'], ['template', 'status', 'message_id']],
+    'send-template': ['template', ['template', 'to', 'type'], ['text', 'status', 'message_id']],
+    'mark-read': ['read', ['message_id', 'status'], ['to', 'type', 'text', 'template']],
   }
-  for (const [name, fields] of Object.entries(wants)) {
+  for (const [name, [fragment, fields, foreign]] of Object.entries(wants)) {
     const tool = tools[`whatsapp/${name}`]
     assert.equal(tool?.access, 'write', name)
     assert.equal(tool.method, 'POST', name)
-    assert.equal(tool.path, '/{phone_number_id}/messages', name)
+    assert.equal(tool.path, `/{phone_number_id}/messages#${fragment}`, name)
     assert.equal(tool.request?.idempotency, undefined, name)
-    for (const field of fields) assert.ok(inputOf(tool).required.includes(field), field)
+    const input = inputOf(tool)
+    assert.equal(input.additionalProperties, false, name)
+    for (const field of fields) assert.ok(input.required.includes(field), field)
+    for (const field of foreign) assert.equal(Object.hasOwn(input.properties, field), false, field)
   }
 })
 
