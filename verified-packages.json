@@ -442,6 +442,40 @@
       }
     },
     {
+      "name": "@baori/connector-mollie",
+      "version": "0.1.0",
+      "source": {
+        "kind": "repository"
+      },
+      "content": "sha256:527ae29089ad2237ca31390961b69816de723ea19c32dfdbf2e429c9c9206663",
+      "suite": 3,
+      "result": "pass",
+      "hosts": ["api.mollie.com"],
+      "scopes": ["customers.read", "payments.read", "refunds.read", "refunds.write"],
+      "tools": {
+        "get-payment": {
+          "access": "read",
+          "scopes": ["payments.read"]
+        },
+        "list-payments": {
+          "access": "read",
+          "scopes": ["payments.read"]
+        },
+        "list-refunds": {
+          "access": "read",
+          "scopes": ["refunds.read"]
+        },
+        "create-refund": {
+          "access": "write",
+          "scopes": ["refunds.write"]
+        },
+        "get-customer": {
+          "access": "read",
+          "scopes": ["customers.read"]
+        }
+      }
+    },
+    {
       "name": "@baori/connector-notion",
       "version": "0.1.0",
       "source": {
