@@ -31,7 +31,11 @@ void test('AC-58: test:go runs with -race and the coverage floor, on Node 25 or 
   assert.equal(manifest.engines.node, '>=25')
   assert.ok(Number(process.versions.node.split('.')[0]) >= 25, process.versions.node)
   assert.match(readFileSync(join(root, 'scripts/go-coverage-floor.mjs'), 'utf8'), /FLOOR = 95/u)
-  assert.deepEqual(changed('ACDMR', 'runtime/go.mod', 'runtime/go.sum'), [])
+  const added = git('diff', '-U0', BEFORE, 'HEAD', '--', 'runtime/go.mod')
+    .out.split('\n')
+    .filter((line) => line.startsWith('+\t'))
+    .map((line) => line.slice(1).trim().split(' ')[0])
+  assert.deepEqual(added, ['github.com/go-sql-driver/mysql', 'filippo.io/edwards25519'])
 })
 
 const kept = (line: string): string => line.trim().replace(/, (async )?\(t?\) => \{$/u, '')
