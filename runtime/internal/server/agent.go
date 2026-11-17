@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	"github.com/baori-ai/baori/runtime/internal/callers"
-
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/mcp"

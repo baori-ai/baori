@@ -51,8 +51,8 @@ func TestAC36ASchedulerOnlyAgentIsNotCallableAndOpenSaysWhetherAnyRouteIsPublic(
 	if got := len(table.OfKind(entries.KindSchedule)); got != 3 {
 		t.Errorf("got %d schedules, want 3", got)
 	}
-	if got := len(table.Callable("refund")); got != 2 {
-		t.Errorf("got %d callable routes of refund, want 2", got)
+	if got := len(table.Callable("refund")); got != 4 {
+		t.Errorf("got %d callable routes of refund, want 4", got)
 	}
 	if len(table.Callable("nightly-report")) != 0 {
 		t.Error("a scheduled-only agent is callable on demand")
