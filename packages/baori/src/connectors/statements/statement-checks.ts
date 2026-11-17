@@ -2,6 +2,7 @@ import type { Connection } from '@baori/contract'
 
 import { badSetting } from '../../errors/config/connections.js'
 import { isObject } from '../openapi/schema.js'
+import { mysqlRefusal } from './statement-mysql.js'
 import { sqlShape, type Dialect } from './statement-sql.js'
 import { TYPES, type SqlType } from './statement-types.js'
 
@@ -72,13 +73,19 @@ function checkMarks(marks: number, params: Checked['params'], refuse: Refuse): v
     )
 }
 
-function checkSql(sql: unknown, params: Checked['params'], reading: Reading): string {
-  const { dialect } = reading
+function checkSql(
+  sql: unknown,
+  params: Checked['params'],
+  reading: Reading & { readonly access: Checked['access'] },
+): string {
+  const { dialect, access } = reading
   const refuse: Refuse = reading.refuse
   if (typeof sql !== 'string' || sql.trim() === '') return refuse('has no sql')
-  const { commands, placeholders, marks } = sqlShape(sql, dialect)
+  const { code, commands, placeholders, marks } = sqlShape(sql, dialect)
   if (commands !== 1) refuse('holds more than one command. Give each statement one command')
   if (dialect === 'mysql') {
+    const refusal = mysqlRefusal(code, access)
+    if (refusal !== undefined) refuse(refusal)
     checkMarks(marks, params, refuse)
     return sql
   }
@@ -135,7 +142,8 @@ function examplesOf(given: unknown, columns: Checked['columns'], refuse: Refuse)
 
 /**
  * One declared statement, checked: a name, read or write, one command of fixed SQL whose every $n
- * a typed parameter fills and every parameter is used, or for MySQL one parameter for each ?, row, size and time limits within the
+ * a typed parameter fills and every parameter is used, or for MySQL one parameter for each ? and
+ * none of the forms MySQL commits, locks, files or stalls with, row, size and time limits within the
  * live policy, and a type and a data class for each column. Anything else stops the build.
  */
 export function checkStatement(
@@ -152,7 +160,7 @@ export function checkStatement(
   if (access !== 'read' && access !== 'write') return refuse('is not marked read or write')
   const reading = { dialect, refuse }
   const params = paramsOf(given.params, reading)
-  const sql = checkSql(given.sql, params, reading)
+  const sql = checkSql(given.sql, params, { ...reading, access })
   const columns = columnsOf(given.columns, reading)
   const told =
     typeof description === 'string' ? description : `Runs the ${access} statement ${name}.`

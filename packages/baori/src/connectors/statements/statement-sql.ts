@@ -1,8 +1,9 @@
 /**
  * What the build reads from a statement's SQL: whether it holds more than one command, the $n it
- * names, and how many ? it holds, which MySQL fills in order.
+ * names, how many ? it holds, which MySQL fills in order, and the code the server runs.
  */
 export interface SqlShape {
+  readonly code: string
   readonly commands: number
   readonly placeholders: ReadonlySet<number>
   readonly marks: number
@@ -12,6 +13,7 @@ export interface SqlShape {
 export type Dialect = 'postgres' | 'mysql'
 
 const DOLLAR_TAG = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/u
+const EXECUTABLE = /^\/\*(?:![0-9]*|\+)/u
 
 /** A statement's SQL and the database it is read for. */
 interface Source {
@@ -64,23 +66,30 @@ function skipped(source: Source, at: number): number | undefined {
   return quoted ? skipQuoted(source, at) : skippedDollar(source, at)
 }
 
+/** The length of the MySQL executable comment marker at a place, opening or closing, if one is there. */
+function marker(source: Source, at: number, executable: boolean): number | undefined {
+  if (executable) return source.sql.slice(at, at + 2) === '*/' ? 2 : undefined
+  const opening = source.dialect === 'mysql' ? EXECUTABLE.exec(source.sql.slice(at)) : null
+  return opening === null ? undefined : opening[0].length
+}
+
 /**
  * The code of a statement with its comments, quoted text and dollar-quoted bodies left out. For
  * MySQL a backslash escapes the next character in quoted text, a backtick quotes a name, and # or
- * -- with a space after it starts a comment.
+ * -- with a space after it starts a comment. A MySQL executable comment, slash-star-bang with an
+ * optional version or slash-star-plus for optimizer hints, is code the server runs, so its body is
+ * kept as code and only its markers are left out.
  */
 function codeOf(sql: string, dialect: Dialect): string {
   let code = ''
   let at = 0
+  let executable = false
   while (at < sql.length) {
-    const next = skipped({ sql, dialect }, at)
-    if (next === undefined) {
-      code += sql[at] ?? ''
-      at += 1
-    } else {
-      code += ' '
-      at = next
-    }
+    const marks = marker({ sql, dialect }, at, executable)
+    const next = marks === undefined ? skipped({ sql, dialect }, at) : at + marks
+    if (marks !== undefined) executable = !executable
+    code += next === undefined ? (sql[at] ?? '') : ' '
+    at = next ?? at + 1
   }
   return code
 }
@@ -95,5 +104,5 @@ export function sqlShape(sql: string, dialect: Dialect = 'postgres'): SqlShape {
   const commands = code === '' ? 0 : code.split(';').length
   const placeholders = new Set([...code.matchAll(/\$(\d+)/gu)].map((match) => Number(match[1])))
   const marks = [...code.matchAll(/\?/gu)].length
-  return { commands, placeholders, marks }
+  return { code, commands, placeholders, marks }
 }
