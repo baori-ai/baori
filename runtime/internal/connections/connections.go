@@ -87,14 +87,16 @@ const (
 )
 
 // SignIn is how the guard signs a connector package connection's live calls in: the key as it is, or with the secret
-// setting as basic auth when Basic is set, or in the address when Path is set, a person's refresh token renewed at
-// the token address, or client credentials asked at the token address. Names and addresses only.
+// setting as basic auth when Basic is set, or as AWS Signature Version 4 for the service SigV4 names, or in the
+// address when Path is set, a person's refresh token renewed at the token address, or client credentials asked at the
+// token address. Names and addresses only.
 type SignIn struct {
 	Kind      string   `json:"kind"`
 	Header    string   `json:"header,omitempty"`
 	Prefix    string   `json:"prefix,omitempty"`
 	Basic     bool     `json:"basic,omitempty"`
 	Path      bool     `json:"path,omitempty"`
+	SigV4     string   `json:"sigv4,omitempty"`
 	Authorize string   `json:"authorize,omitempty"`
 	Token     string   `json:"token,omitempty"`
 	Scopes    []string `json:"scopes,omitempty"`

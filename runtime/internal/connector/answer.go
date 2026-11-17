@@ -144,3 +144,19 @@ func retryAfter(value string, now time.Time) time.Duration {
 	}
 	return min(max(wait, 0), longestWait)
 }
+
+// headersOf is an answer with no body, such as a HEAD call's: each header its tool's output schema names, by that
+// lowercase name, and no other.
+func headersOf(c *call, response *http.Response) map[string]any {
+	output := map[string]any{}
+	var described struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+	}
+	_ = json.Unmarshal(c.tool.Output, &described)
+	for name := range described.Properties {
+		if value := response.Header.Get(name); value != "" {
+			output[name] = value
+		}
+	}
+	return output
+}

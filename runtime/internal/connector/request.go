@@ -206,6 +206,9 @@ func encode(request *connections.Request, body any) ([]byte, string, error) {
 		formOf("", body, values)
 		return []byte(values.Encode()), "application/x-www-form-urlencoded", nil
 	}
+	if text, ok := body.(string); ok && request.Encoding == connections.EncodingText {
+		return []byte(text), "text/plain; charset=utf-8", nil
+	}
 	written, err := json.Marshal(body)
 	return written, mediaJSON, err
 }

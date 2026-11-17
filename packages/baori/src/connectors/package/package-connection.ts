@@ -10,7 +10,7 @@ import { mcpPackageConnection } from './package-mcp.js'
 import { isMail, mailConnection, mailSettings } from './package-mail.js'
 import { databaseConnection, hasStatements } from '../statements/statement-tools.js'
 import { serverOf } from '../openapi/servers.js'
-import { siteHostOf, siteSetting } from './package-site.js'
+import { requireSigV4, sigv4Settings, siteHostOf, siteSetting } from './package-site.js'
 import type { ConnectorPackage } from './registry.js'
 
 /** What the config child needs to know of a connector package: its driver and the settings its sign-in reads. */
@@ -31,7 +31,9 @@ const basicSetting = 'secret'
 
 function signInSettings(signIn: SignIn | undefined): string[] {
   const read = [...settingsBySignIn[signIn?.kind ?? 'key']]
-  return signIn?.kind === 'key' && signIn.basic === true ? [...read, basicSetting] : read
+  return signIn?.kind === 'key' && (signIn.basic === true || signIn.sigv4 !== undefined)
+    ? [...read, basicSetting]
+    : read
 }
 
 /** The settings a connection of a package accepts: those its sign-in reads, and site when it serves each customer from a host of their own. */
@@ -41,6 +43,7 @@ export function packageSettings(block: ConnectorMetadata): PackageDriverSpec {
   const plain = [
     ...(block.siteHost === undefined ? [] : [siteSetting]),
     ...accountSettings(block),
+    ...sigv4Settings(block),
     ...Object.keys(block.options ?? {}),
     ...allowSetting(block),
   ]
@@ -104,6 +107,7 @@ function packageConnection(
   requireAccount(block, name, connection.settings)
   const site =
     block.siteHost === undefined ? undefined : siteHostOf(name, connection, block.siteHost)
+  requireSigV4(block, name, { settings: connection.settings, site })
   const server = serverOf(readSpec(pack.folder, name, block.description), site)
   const hosts = [...block.hosts, ...(site === undefined ? [] : [site])]
   return {

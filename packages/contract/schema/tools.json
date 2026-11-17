@@ -172,7 +172,7 @@
         },
         "encoding": {
           "type": "string",
-          "enum": ["json", "form"],
+          "enum": ["json", "form", "text"],
           "description": "How the body is sent."
         },
         "idempotency": {
