@@ -218,6 +218,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://marketplace.gohighlevel.com/docs/webhook/WebhookIntegrationGuide/index.html",
+        "manual": "In the marketplace app's Advanced Settings, Webhooks section, paste this URL against the events below."
       }
     },
     "suite": 3,

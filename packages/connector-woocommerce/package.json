@@ -161,6 +161,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://woocommerce.github.io/woocommerce-rest-api-docs/",
+        "manual": "WooCommerce holds one topic per webhook: add one webhook per event below with this delivery URL and the connection's signing secret as its secret."
       }
     },
     "suite": 3,

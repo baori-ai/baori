@@ -41,7 +41,12 @@
     "fake": "fake.js",
     "webhook": {
       "signing": "teams",
-      "secret": "TEAMS_APP_ID"
+      "secret": "TEAMS_APP_ID",
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://learn.microsoft.com/en-us/azure/bot-service/bot-service-manage-settings",
+        "manual": "In the Azure Bot resource, Configuration, set the Messaging endpoint to this URL."
+      }
     },
     "approvals": {
       "channel": "teams",

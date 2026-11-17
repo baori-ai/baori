@@ -90,3 +90,7 @@ It runs the Baori connector suite on this folder, then checks the tool set and t
 ## Docs
 
 See [Connectors](../../docs/instructions/connectors/README.md) and [Writing a connector](../../docs/instructions/connectors/authoring.md).
+
+## Registering the webhook
+
+The guard does not register this webhook. In the Slack app settings, turn on Event Subscriptions and set this Request URL. `baori doctor --console <the guard's public address>` and `baori connect <connection> --console <address>` print the exact address and events to paste. The vendor finding, read on 2026-11-17 on the vendor's own page, is recorded in the repository's `docs/modules/connectors/features/webhook-registration/technical.md`.

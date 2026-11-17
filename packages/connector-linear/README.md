@@ -79,3 +79,7 @@ Run `test/connector-linear-smoke.test.ts` from the repository with `LINEAR_SMOKE
 ## Check it
 
 Run `npm test`. It runs the Baori connector suite on this folder.
+
+## Registering the webhook
+
+The guard does not register this webhook. Create a Linear webhook with this URL for the resource types of the events below, as a workspace admin. `baori doctor --console <the guard's public address>` and `baori connect <connection> --console <address>` print the exact address and events to paste. The vendor finding, read on 2026-11-17 on the vendor's own page, is recorded in the repository's `docs/modules/connectors/features/webhook-registration/technical.md`.

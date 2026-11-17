@@ -97,3 +97,7 @@ Run `test/connector-woocommerce-smoke.test.ts` from the repository with `WOOCOMM
 Run `npm test`. It runs the Baori connector suite on this folder and the package's own tests.
 
 More: [the WooCommerce page of the Connectors module](../../docs/modules/connectors/features/woocommerce/technical.md).
+
+## Registering the webhook
+
+The guard does not register this webhook. WooCommerce holds one topic per webhook: add one webhook per event below with this delivery URL and the connection's signing secret as its secret. `baori doctor --console <the guard's public address>` and `baori connect <connection> --console <address>` print the exact address and events to paste. The vendor finding, read on 2026-11-17 on the vendor's own page, is recorded in the repository's `docs/modules/connectors/features/webhook-registration/technical.md`.

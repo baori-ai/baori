@@ -140,6 +140,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://docs.github.com/en/rest/repos/webhooks",
+        "manual": "Add a repository webhook with this payload URL, content type application/json, the connection's signing secret and the events below."
       }
     },
     "allowList": {

@@ -124,6 +124,11 @@
             }
           }
         }
+      },
+      "registration": {
+        "checked": "2026-11-17",
+        "source": "https://www.twilio.com/docs/phone-numbers/api/incomingphonenumber-resource",
+        "manual": "Set this URL as the phone number's smsUrl, with smsMethod POST."
       }
     },
     "suite": 3,
