@@ -9,7 +9,9 @@ import (
 func TestAC46AnEntraAnswerGrantsEachDeclaredScopeInItsOwnWordsAndOfflineAccessOnlyWithAPermission(t *testing.T) {
 	declared := connections.SignIn{
 		GrantedScope: connections.ScopeEntra,
-		Scopes:       []string{"offline_access", "Mail.Read", "Mail.Send", "https://graph.microsoft.com/Calendars.Read"},
+		Scopes: []string{
+			"offline_access", "Mail.Read", "Mail.Send", "https://graph.microsoft.com/Calendars.Read",
+		},
 	}
 	for granted, want := range map[string]string{
 		"https%3A%2F%2Fgraph.microsoft.com%2Fmail.read":  "offline_access Mail.Read",

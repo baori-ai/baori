@@ -271,11 +271,12 @@ func waitOf(response *http.Response, now time.Time) time.Duration {
 
 func (e *Executor) success(c *call, response *http.Response, data []byte) outcome {
 	name, status := c.tool.Connection, response.StatusCode
+	if len(data) == 0 {
+		return outcome{status: status, output: map[string]any{}}
+	}
 	media, _, _ := mime.ParseMediaType(response.Header.Get("Content-Type"))
 	var output any
-	if len(data) == 0 {
-		output = map[string]any{}
-	} else if media != mediaJSON && !strings.HasSuffix(media, "+json") {
+	if media != mediaJSON && !strings.HasSuffix(media, "+json") {
 		output = map[string]any{FieldContent: string(data), FieldMediaType: response.Header.Get("Content-Type")}
 	} else if err := json.Unmarshal(data, &output); err != nil {
 		return outcome{status: status, unknown: true, err: fmt.Errorf("connection %s: %w: it cannot be read", name,

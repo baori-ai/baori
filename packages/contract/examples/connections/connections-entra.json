@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "connections": {
+    "outlook": {
+      "driver": "outlook",
+      "settings": {},
+      "env": [
+        {
+          "setting": "clientId",
+          "key": "OUTLOOK_CLIENT_ID",
+          "fallback": false
+        },
+        {
+          "setting": "clientSecret",
+          "key": "OUTLOOK_CLIENT_SECRET",
+          "fallback": false
+        }
+      ],
+      "hosts": ["graph.example.com", "login.example.com"],
+      "signIn": {
+        "kind": "person",
+        "authorize": "https://login.example.com/common/oauth2/v2.0/authorize",
+        "token": "https://login.example.com/common/oauth2/v2.0/token",
+        "scopes": ["offline_access", "Mail.Read"],
+        "grantedScope": "entra"
+      },
+      "endUser": true
+    }
+  }
+}

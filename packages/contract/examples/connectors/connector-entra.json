@@ -1,0 +1,41 @@
+{
+  "driver": "outlook",
+  "kind": "connector",
+  "env": ["OUTLOOK_CLIENT_ID", "OUTLOOK_CLIENT_SECRET"],
+  "hosts": ["graph.example.com", "login.example.com"],
+  "scopes": ["mail.read"],
+  "description": "openapi.json",
+  "fake": "fake.js",
+  "suite": 3,
+  "baori": ">=0.1.0",
+  "signIn": {
+    "kind": "person",
+    "authorize": "https://login.example.com/common/oauth2/v2.0/authorize",
+    "token": "https://login.example.com/common/oauth2/v2.0/token",
+    "scopes": ["offline_access", "Mail.Read"],
+    "grantedScope": "entra",
+    "endUser": true
+  },
+  "tools": {
+    "search-messages": {
+      "operation": "searchMessages",
+      "access": "read",
+      "scopes": ["mail.read"],
+      "compose": {
+        "param": "$search",
+        "quoted": true,
+        "terms": {
+          "from": "from:",
+          "after": "received>"
+        }
+      },
+      "fields": {
+        "from": "personal",
+        "after": "internal",
+        "value": "personal",
+        "id": "internal",
+        "subject": "personal"
+      }
+    }
+  }
+}
